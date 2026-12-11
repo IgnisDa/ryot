@@ -34,10 +34,10 @@ import { isDefaultSystemInstallation } from "../installation-state";
 const MAX_RESTORE_TARGET_INSTALLATIONS = 4_096;
 
 export type AccountCleanlinessState = {
-	readonly hasPages: boolean;
 	readonly hasEvents: boolean;
 	readonly hasAssistant: boolean;
 	readonly hasReminders: boolean;
+	readonly hasPluginDrafts: boolean;
 	readonly hasPublications: boolean;
 	readonly hasIntegrations: boolean;
 	readonly hasRelationships: boolean;
@@ -91,8 +91,8 @@ export const classifyAccountCleanliness = (
 	if (state.hasAssistant) {
 		return "assistant";
 	}
-	if (state.hasPages) {
-		return "pages";
+	if (state.hasPluginDrafts) {
+		return "plugin-drafts";
 	}
 	if (state.hasEvents) {
 		return "events";

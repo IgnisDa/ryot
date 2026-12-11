@@ -77,10 +77,10 @@ const systemInstallation = (
 const cleanState = (overrides: Partial<AccountCleanlinessState> = {}): AccountCleanlinessState => ({
 	savedViews: [],
 	pluginState: [],
-	hasPages: false,
 	hasEvents: false,
 	hasAssistant: false,
 	hasReminders: false,
+	hasPluginDrafts: false,
 	expectedSavedViews: [],
 	hasIntegrations: false,
 	hasPublications: false,
@@ -493,7 +493,7 @@ describe("classifyAccountCleanliness", () => {
 		["notification-channels", { hasNotificationChannels: true }],
 		["calendar-source-overrides", { hasCalendarSourceOverrides: true }],
 		["publications", { hasPublications: true }],
-		["pages", { hasPages: true }],
+		["plugin-drafts", { hasPluginDrafts: true }],
 		["assistant", { hasAssistant: true }],
 	] as const)("rejects %s", (category, override) => {
 		expect(classifyAccountCleanliness(cleanState(override))).toBe(category);

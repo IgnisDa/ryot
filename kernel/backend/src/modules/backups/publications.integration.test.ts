@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import type { PageDefinition } from "@ryot-io/contract/modules/pages/schemas";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	BackupRunId,
@@ -13,13 +12,12 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import {
+	CLIENT_RUNTIME_ARTIFACT_NAME,
 	clientArtifactFile,
 	clientArtifactMetadata,
 	clientRuntimeArtifactMetadata,
-	type PageClientArtifact,
-	pageClientArtifactMetadata,
-	pageDeclarationHash,
 } from "@ryot-io/plugin-client-contract";
 import { column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
@@ -39,8 +37,6 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { preparePageDefinition } from "#modules/pages/authoring/definition";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -50,7 +46,6 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
-import { page } from "#schema/tables/pages";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { createArchiveStream, validateArchiveStream } from "./archive/archive";
@@ -77,7 +72,6 @@ const capturedAssetHash = sha256Hex(capturedAssetBytes);
 const services = Layer.mergeAll(
 	BackupExportSnapshot.layer,
 	BackupRestoreWriterLive,
-	PageAuthoringRepository.layer,
 	ClientArtifactsRepository.layer,
 ).pipe(
 	Layer.provideMerge(dependencies),
@@ -126,93 +120,55 @@ const beginRun = Effect.fn(function* (kind: "export" | "restore", userId: UserId
 });
 
 const subject = table("entity", "subject");
-const definition: PageDefinition = {
-	pluginDependencies: {},
-	entry: "client/page.tsx",
-	files: [
-		{
-			path: "client/page.tsx",
-			content: Buffer.from("export default () => null;").toString("base64"),
-		},
-	],
-	queries: {
-		...document({ items: rows(subject, { fields: [field("id", column(subject, "id"))] }) }),
-		parameters: {
-			fields: {
-				text: { label: "Text", type: "string", description: "Opaque text" },
-				visitor: {
-					type: "string",
-					label: "Visitor",
-					description: "Visitor input",
-					validation: { required: true },
-				},
-				source: {
-					type: "string",
-					label: "Source",
-					description: "Collection source",
-					reference: { kind: "entity-source" },
-				},
+const capturedDocument = {
+	...document({ items: rows(subject, { fields: [field("id", column(subject, "id"))] }) }),
+	parameters: {
+		fields: {
+			text: { label: "Text", type: "string" as const, description: "Opaque text" },
+			visitor: {
+				label: "Visitor",
+				type: "string" as const,
+				description: "Visitor input",
+				validation: { required: true as const },
+			},
+			source: {
+				label: "Source",
+				type: "string" as const,
+				description: "Collection source",
+				reference: { kind: "entity-source" as const },
 			},
 		},
 	},
 };
-const artifactFor = (label: string) => {
-	const file = clientArtifactFile({
-		path: "module.js",
+const javascriptFile = (path: string, source: string) =>
+	clientArtifactFile({
+		path,
+		bytes: new TextEncoder().encode(source),
 		contentType: "text/javascript; charset=utf-8",
-		bytes: new TextEncoder().encode(`export default () => "${label}";`),
-	});
-	return {
-		...pageClientArtifactMetadata("page", [file], {
-			imports: [],
-			pageDeclarationHash: pageDeclarationHash(definition),
-		}),
-		files: [file],
-	};
-};
-
-const insertPage = (row: typeof page.$inferInsert, artifact: null | PageClientArtifact) =>
-	Effect.gen(function* () {
-		if (artifact) {
-			yield* (yield* ClientArtifactsRepository).persistClientArtifact(artifact);
-		}
-		yield* (yield* PageAuthoringRepository).insertMany([row]);
 	});
 
 layer(services)((test) => {
 	test.effect(
-		"round-trips live bindings and frozen page code and results independently of current page code, without links",
+		"round-trips frozen code and results independently of current code, without links",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const definitions = yield* DefinitionRepository;
 				const artifacts = yield* ClientArtifactsRepository;
 				yield* session.transaction(definitions.replaceKernelDefinitions(kernelDefinitionSource()));
-				const oldArtifact = artifactFor("captured");
-				const currentArtifact = artifactFor("current");
-				const currentDefinition: PageDefinition = {
-					...definition,
-					files: [
-						{
-							path: "client/page.tsx",
-							content: Buffer.from('export default () => "updated page";').toString("base64"),
-						},
-					],
-				};
-				const current = yield* preparePageDefinition(currentDefinition);
-				const prepared = yield* preparePageDefinition(definition);
 				const source = encodeEntitySourceReference({
 					kind: "collection",
 					collectionId: EntityId.make("deleted-source"),
 				});
-				const runtimeFile = clientArtifactFile({
-					path: "bootstrap.js",
-					contentType: "text/javascript; charset=utf-8",
-					bytes: new TextEncoder().encode("export {}; // captured runtime"),
-				});
+				const runtimeFile = javascriptFile("bootstrap.js", "export {}; // captured runtime");
 				const runtimeArtifact = {
-					...clientRuntimeArtifactMetadata("runtime", [runtimeFile]),
+					...clientRuntimeArtifactMetadata(CLIENT_RUNTIME_ARTIFACT_NAME, [runtimeFile]),
 					files: [runtimeFile],
+				};
+				const rendererFile = javascriptFile("module.js", 'export default () => "captured";');
+				const rendererArtifact = {
+					...clientRuntimeArtifactMetadata(kernelPublicationRenderer.name, [rendererFile]),
+					files: [rendererFile],
 				};
 				const dependencyFile = clientArtifactFile({
 					path: "module.js",
@@ -239,36 +195,18 @@ layer(services)((test) => {
 					files: [currentDependencyFile],
 				};
 
-				const capturedPage = {
-					definition,
-					revision: 1,
-					authorityRevision: 1,
-					pageId: "source-page",
-					name: "Captured page",
-					artifactHash: oldArtifact.hash,
-					definitionHash: prepared.definitionHash,
-				};
 				const capturedComposition = yield* publicationComposition(
-					capturedPage,
 					runtimeArtifact.hash,
+					rendererArtifact.hash,
 				);
 				const deletedCustomSource = encodeEntitySourceReference({
 					kind: "saved-view",
 					reference: { kind: "custom", savedViewId: SavedViewId.make("deleted-view") },
 				});
 				const snapshot: PublicationSnapshot = {
-					document: definition.queries,
+					document: capturedDocument,
 					settings: { title: "Frozen" },
 					arguments: { source, visitor: "captured", text: "source-page" },
-					page: {
-						definition,
-						revision: 1,
-						authorityRevision: 1,
-						pageId: "source-page",
-						name: "Captured page",
-						artifactHash: oldArtifact.hash,
-						definitionHash: prepared.definitionHash,
-					},
 					result: {
 						data: {
 							items: {
@@ -314,27 +252,10 @@ layer(services)((test) => {
 				};
 				yield* session.transaction(
 					Effect.gen(function* () {
-						yield* artifacts.persistClientArtifact(oldArtifact);
+						yield* artifacts.persistClientArtifact(rendererArtifact);
 						yield* artifacts.persistClientArtifact(runtimeArtifact);
 						yield* artifacts.persistClientArtifact(dependencyArtifact);
 						yield* artifacts.persistClientArtifact(currentDependencyArtifact);
-						yield* insertPage(
-							{
-								slug: "page",
-								origin: "user",
-								draftRevision: 2,
-								id: "source-page",
-								userId: sourceUser,
-								name: "Current page",
-								publishedRevision: 2,
-								draftDefinition: currentDefinition,
-								publishedDefinition: currentDefinition,
-								publishedArtifactHash: currentArtifact.hash,
-								draftDefinitionHash: current.definitionHash,
-								publishedDefinitionHash: current.definitionHash,
-							},
-							currentArtifact,
-						);
 						yield* session.run((db) =>
 							db.insert(tables.publication).values([
 								{
@@ -343,23 +264,19 @@ layer(services)((test) => {
 									title: "Frozen",
 									userId: sourceUser,
 									showOwnerName: false,
-									pageId: "source-page",
 									id: PublicationId.make("frozen"),
-									snapshotArtifactHash: oldArtifact.hash,
 									definition: {
 										mode: "snapshot",
 										visitorParameters: [],
 										arguments: { source, visitor: "captured" },
-										page: { kind: "page", pageId: "source-page" },
+										page: { kind: "kernel", name: "publication" },
 									},
 								},
 								{
 									icon: "share",
 									userId: sourceUser,
 									showOwnerName: false,
-									pageId: "source-page",
 									title: "Frozen custom source",
-									snapshotArtifactHash: oldArtifact.hash,
 									snapshot: {
 										...snapshot,
 										arguments: { ...snapshot.arguments, source: deletedCustomSource },
@@ -367,22 +284,8 @@ layer(services)((test) => {
 									definition: {
 										mode: "snapshot",
 										visitorParameters: [],
-										page: { kind: "page", pageId: "source-page" },
+										page: { kind: "kernel", name: "publication" },
 										arguments: { visitor: "captured", source: deletedCustomSource },
-									},
-								},
-								{
-									title: "Live",
-									icon: "share",
-									userId: sourceUser,
-									showOwnerName: true,
-									pageId: "source-page",
-									id: PublicationId.make("live"),
-									definition: {
-										mode: "live",
-										visitorParameters: ["visitor"],
-										arguments: { text: "source-page" },
-										page: { kind: "page", pageId: "source-page" },
 									},
 								},
 								...[
@@ -393,12 +296,11 @@ layer(services)((test) => {
 									icon: "share",
 									userId: sourceUser,
 									showOwnerName: false,
-									pageId: "source-page",
 									definition: {
 										mode: "live" as const,
-										visitorParameters: ["visitor"],
+										visitorParameters: [],
 										arguments: { source: liveSource },
-										page: { kind: "page" as const, pageId: "source-page" },
+										page: { kind: "kernel" as const, name: "publication" as const },
 									},
 								})),
 								{
@@ -407,13 +309,12 @@ layer(services)((test) => {
 									userId: sourceUser,
 									showOwnerName: false,
 									revokedAt: createdAt,
-									pageId: "source-page",
 									id: PublicationId.make("revoked"),
 									definition: {
 										mode: "live",
 										arguments: {},
-										visitorParameters: ["visitor"],
-										page: { kind: "page", pageId: "source-page" },
+										visitorParameters: [],
+										page: { kind: "kernel", name: "publication" },
 									},
 								},
 							]),
@@ -443,12 +344,8 @@ layer(services)((test) => {
 				expect(records.publications.map(({ title }) => title).sort()).toEqual([
 					"Frozen",
 					"Frozen custom source",
-					"Live",
 				]);
-				expect(
-					records.publications.find(({ title }) => title === "Live")?.definition.arguments,
-				).toEqual({ text: "source-page" });
-				expect(exported.blobs).toHaveLength(4);
+				expect(exported.blobs).toHaveLength(3);
 				expect(exported.blobs.map(({ sha256 }) => sha256)).toContain(
 					sha256Hex(dependencyFile.contents),
 				);
@@ -510,7 +407,7 @@ layer(services)((test) => {
 					destinationDefinitions,
 				);
 				const withoutCapturedArtifact = new Map(blobs);
-				for (const file of oldArtifact.files) {
+				for (const file of rendererArtifact.files) {
 					withoutCapturedArtifact.delete(sha256Hex(file.contents));
 				}
 				const missingCapture = yield* Effect.result(
@@ -555,12 +452,6 @@ layer(services)((test) => {
 						blobs,
 					),
 				);
-				const [restoredPage] = yield* session.run((db) =>
-					db.select().from(page).where(eq(page.userId, destinationUser)),
-				);
-				assert(restoredPage);
-				expect(restoredPage.id).not.toBe("source-page");
-				expect(restoredPage.publishedArtifactHash).toBe(currentArtifact.hash);
 				const restored = yield* session.run((db) =>
 					db
 						.select()
@@ -568,13 +459,9 @@ layer(services)((test) => {
 						.where(eq(tables.publication.userId, destinationUser)),
 				);
 				const frozen = restored.find(({ title }) => title === "Frozen");
-				const live = restored.find(({ title }) => title === "Live");
-				assert(frozen?.snapshot && live);
-				expect(frozen.definition.page).toEqual({ kind: "page", pageId: restoredPage.id });
-				expect(frozen.snapshot.page?.pageId).toBe(restoredPage.id);
-				expect(frozen.snapshot.page?.definition).toEqual(definition);
-				expect(restoredPage.publishedDefinition).toEqual(currentDefinition);
-				expect(frozen.snapshotArtifactHash).toBe(oldArtifact.hash);
+				assert(frozen?.snapshot);
+				expect(frozen.definition.page).toEqual({ kind: "kernel", name: "publication" });
+				expect(frozen.snapshot.composition.identity).toEqual(snapshot.composition.identity);
 				expect(frozen.snapshot.result).toEqual({
 					data: {
 						items: {
@@ -592,15 +479,15 @@ layer(services)((test) => {
 				});
 				expect(frozen.snapshot.arguments).toEqual(snapshot.arguments);
 				expect(frozen.snapshot.settings).toEqual(snapshot.settings);
-				expect(live.definition.arguments).toEqual({ text: "source-page" });
-				expect(live.snapshot).toBeNull();
 				expect(
 					restored.find(({ title }) => title === "Frozen custom source")?.snapshot?.arguments[
 						"source"
 					],
 				).toBe(deletedCustomSource);
 				expect(frozen.revision).toBe(1);
-				expect(yield* artifacts.loadClientArtifact(oldArtifact.hash)).toEqual(oldArtifact);
+				expect(yield* artifacts.loadClientArtifact(rendererArtifact.hash)).toEqual(
+					rendererArtifact,
+				);
 				expect(yield* artifacts.loadClientArtifact(dependencyArtifact.hash)).toEqual(
 					dependencyArtifact,
 				);
@@ -612,11 +499,6 @@ layer(services)((test) => {
 					revisionId: "old-revision",
 					clientArtifactHash: dependencyArtifact.hash,
 				});
-				expect(
-					frozen.snapshot.composition.identity.contributors.find(
-						(contributor) => contributor.kind === "page",
-					),
-				).toMatchObject({ pageId: restoredPage.id });
 				expect(
 					yield* session.run((db) =>
 						db

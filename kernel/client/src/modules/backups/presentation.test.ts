@@ -29,18 +29,20 @@ it("retains the damaged-archive notice for failed integrity checks", () => {
 	});
 });
 
-it("explains that unpublished pages also prevent restore", () => {
-	expect(renderedNotice({ category: "pages", code: "account-not-clean" })).toEqual<unknown>({
-		label: "Account has pages",
-		detail:
-			"This account already had pages, including any unpublished drafts, so nothing was changed. Restore this backup into a new, empty account.",
-	});
+it("explains that plugin drafts prevent restore", () => {
+	expect(renderedNotice({ category: "plugin-drafts", code: "account-not-clean" })).toEqual<unknown>(
+		{
+			label: "Account has plugin drafts",
+			detail:
+				"This account already had plugin drafts, so nothing was changed. Restore this backup into a new, empty account.",
+		},
+	);
 	const restore = backupRestoreFailure(
-		new BackupConflict({ reason: { category: "pages", code: "account-not-clean" } }),
+		new BackupConflict({ reason: { category: "plugin-drafts", code: "account-not-clean" } }),
 	);
 	expect(restore.step).toBe("confirm");
 	expect<string>(testKernelText(restore.detail)).toBe(
-		"This account already has pages, including any unpublished drafts. Restore this backup into a new, empty account.",
+		"This account already has plugin drafts. Restore this backup into a new, empty account.",
 	);
 });
 

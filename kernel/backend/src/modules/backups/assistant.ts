@@ -119,9 +119,6 @@ export const assistantReferences = (record: ArchiveAssistantRecord) => {
 			if (part.kind === "tool-result" && part.result.truncated === "retained") {
 				add("call", part.result.outputId);
 			}
-			if (part.kind === "page-preview") {
-				references.push({ id: part.pageId, namespace: "page" });
-			}
 		}
 	}
 	return references;

@@ -7,11 +7,7 @@ import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-prov
 import { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
-import {
-	ClientPageCompositionIdentity,
-	PageDefinition,
-	PageOrigin,
-} from "@ryot-io/contract/modules/pages/schemas";
+import { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
@@ -44,7 +40,6 @@ import { MessageKey, MessageValueParam } from "@ryot-io/i18n/message";
 import {
 	clientArtifactFileFields,
 	ClientRuntimeArtifactMetadata,
-	PageClientArtifactMetadata,
 	PluginClientArtifactFromBase64,
 	PluginClientArtifactMetadata,
 } from "@ryot-io/plugin-client-contract";
@@ -63,10 +58,6 @@ const nonNegativeInteger = Schema.Finite.pipe(
 	Schema.check(Schema.isInt()),
 	Schema.check(Schema.isGreaterThanOrEqualTo(0)),
 );
-const positiveInteger = Schema.Finite.pipe(
-	Schema.check(Schema.isInt()),
-	Schema.check(Schema.isGreaterThanOrEqualTo(1)),
-);
 const sha256 = Schema.String.pipe(
 	Schema.check(Schema.makeFilter((value) => /^[a-f0-9]{64}$/.test(value))),
 );
@@ -80,7 +71,7 @@ export const ARCHIVE_SECTION_PATHS = [
 	"entity-dependencies.ndjson",
 	"relationships.ndjson",
 	"events.ndjson",
-	"pages.ndjson",
+	"plugin-workspaces.ndjson",
 	"saved-views.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
@@ -120,21 +111,13 @@ const ArchiveBlobManifest = strictStruct({
 });
 export type ArchiveBlobManifest = typeof ArchiveBlobManifest.Type;
 
-const ArchivePageArtifact = strictStruct({
-	...PageClientArtifactMetadata.fields,
-	files: Schema.Array(
-		strictStruct({ sha256, size: nonNegativeInteger, ...clientArtifactFileFields }),
-	),
-});
-export type ArchivePageArtifact = typeof ArchivePageArtifact.Type;
+const ArchiveClientArtifactFiles = Schema.Array(
+	strictStruct({ sha256, size: nonNegativeInteger, ...clientArtifactFileFields }),
+);
 
 const ArchiveClientArtifact = Schema.Union([
-	ArchivePageArtifact,
-	strictStruct({
-		...ClientRuntimeArtifactMetadata.fields,
-		files: ArchivePageArtifact.fields.files,
-	}),
-	strictStruct({ ...PluginClientArtifactMetadata.fields, files: ArchivePageArtifact.fields.files }),
+	strictStruct({ ...ClientRuntimeArtifactMetadata.fields, files: ArchiveClientArtifactFiles }),
+	strictStruct({ ...PluginClientArtifactMetadata.fields, files: ArchiveClientArtifactFiles }),
 ]);
 export type ArchiveClientArtifact = typeof ArchiveClientArtifact.Type;
 
@@ -146,32 +129,15 @@ const ArchivePublicationComposition = strictStruct({
 
 type ArchivePublicationComposition = typeof ArchivePublicationComposition.Type;
 
-export const ArchivePage = strictStruct({
-	origin: PageOrigin,
-	id: Schema.NonEmptyString,
-	slug: Schema.NonEmptyString,
-	name: Schema.NonEmptyString,
-	writeAccess: Schema.Boolean,
-	draftRevision: positiveInteger,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	draftDefinition: PageDefinition,
-	authorityRevision: positiveInteger,
-	published: Schema.NullOr(
-		strictStruct({
-			revision: positiveInteger,
-			definition: PageDefinition,
-			artifact: ArchivePageArtifact,
-		}),
-	),
-}).pipe(
-	Schema.check(
-		Schema.makeFilter(
-			(page) => page.published === null || page.published.revision <= page.draftRevision,
-		),
-	),
-);
-export type ArchivePage = typeof ArchivePage.Type;
+export const ArchivePluginWorkspace = strictStruct({
+	packageKey: Schema.String,
+	origin: Schema.Literals(["user", "assistant"]),
+	files: Schema.Union([
+		Schema.Literal("active-source"),
+		Schema.Array(strictStruct({ sha256, path: Schema.String, size: nonNegativeInteger })),
+	]),
+});
+export type ArchivePluginWorkspace = typeof ArchivePluginWorkspace.Type;
 
 const ArchivePluginDefinitionContract = strictStruct({
 	client: PluginManifest.fields.client,
@@ -615,7 +581,6 @@ const savedViewFields = {
 	settings: Schema.Record(Schema.String, JsonValue),
 	arguments: Schema.Record(Schema.String, JsonValue),
 	renderer: Schema.Union([
-		strictStruct({ pageId: Schema.String, kind: Schema.Literal("page") }),
 		strictStruct({ kind: Schema.Literal("kernel"), name: KernelSavedViewRendererName }),
 		strictStruct({
 			pluginKey: Schema.String,
@@ -786,23 +751,12 @@ export const ArchivePublication = strictStruct({
 			composition: ArchivePublicationComposition,
 			settings: Schema.Record(Schema.String, JsonValue),
 			arguments: Schema.Record(Schema.String, JsonValue),
-			page: Schema.NullOr(
-				strictStruct({
-					name: Schema.String,
-					revision: positiveInteger,
-					definition: PageDefinition,
-					pageId: Schema.NonEmptyString,
-					artifact: ArchivePageArtifact,
-					authorityRevision: positiveInteger,
-				}),
-			),
 		}),
 	),
 });
 export type ArchivePublication = typeof ArchivePublication.Type;
 
 export const ARCHIVE_CODECS = {
-	"pages.ndjson": ArchivePage,
 	"events.ndjson": ArchiveEvent,
 	"profile.json": ArchiveProfile,
 	"reminders.ndjson": ArchiveReminder,
@@ -814,6 +768,7 @@ export const ARCHIVE_CODECS = {
 	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,
+	"plugin-workspaces.ndjson": ArchivePluginWorkspace,
 	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,

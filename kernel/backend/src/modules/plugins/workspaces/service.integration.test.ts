@@ -6,11 +6,16 @@ import {
 	type PluginDiagnostic,
 	PluginFirstPartyAppRequired,
 	PluginNotFoundError,
+	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
-import { buildError, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
+import {
+	buildError,
+	pluginBuildFailure,
+	PluginBuildUnavailable,
+} from "@ryot-io/plugin-build/diagnostics";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -28,6 +33,7 @@ import { PluginInstallationRepository } from "../installations/repository";
 import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer } from "../installations/service.test-support";
 import { recordedAsBuilt } from "../source.test-support";
+import { runPluginWorkspaceBuild } from "./build-job";
 import { PluginWorkspaceRepository } from "./repository";
 import { PluginWorkspaceService } from "./service";
 
@@ -48,6 +54,7 @@ const sourceOf = (manifest: PluginManifest): PluginSourceTree => {
 };
 
 const brokenSource = { [manifestEntry]: text("export default {") };
+const unavailableSource = { [manifestEntry]: text("unavailable") };
 
 const builderLayer = Layer.mergeAll(
 	Layer.succeed(
@@ -56,7 +63,11 @@ const builderLayer = Layer.mergeAll(
 			build: ({ tree }) =>
 				Effect.gen(function* () {
 					yield* duringBuilds.shift() ?? Effect.void;
-					const manifest = manifests.get(new TextDecoder().decode(tree[manifestEntry]));
+					const token = new TextDecoder().decode(tree[manifestEntry]);
+					if (token === "unavailable") {
+						return yield* new PluginBuildUnavailable({ message: "Compiler worker exited" });
+					}
+					const manifest = manifests.get(token);
 					if (manifest === undefined) {
 						return yield* pluginBuildFailure([
 							buildError("compile", "syntax", "Unexpected end of input", manifestEntry),
@@ -251,6 +262,37 @@ layer(
 					builtRevisionId: null,
 					lastBuild: { diagnostics, draftRevision: 1, status: "failed" },
 				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"records a restored draft's build that would fail again as failed, and retries an unavailable build",
+		() =>
+			Effect.gen(function* () {
+				const mismatched = yield* create(draftSlug(), sourceOf(draftManifest(draftSlug())));
+				yield* runPluginWorkspaceBuild({
+					userId: owner,
+					draftRevision: 1,
+					pluginId: mismatched.pluginId,
+				});
+				expect(yield* workspace(mismatched.pluginId)).toMatchObject({
+					builtRevisionId: null,
+					lastBuild: { diagnostics: [], draftRevision: 1, status: "failed" },
+				});
+
+				const unavailable = yield* create(draftSlug(), unavailableSource);
+				assertExitFails(
+					yield* Effect.exit(
+						runPluginWorkspaceBuild({
+							userId: owner,
+							draftRevision: 1,
+							pluginId: unavailable.pluginId,
+						}),
+					),
+					new PluginRequestError({ reason: { code: "build-unavailable" } }),
+				);
+				expect(yield* workspace(unavailable.pluginId)).toMatchObject({ lastBuild: null });
 			}),
 		testTimeout,
 	);

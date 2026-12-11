@@ -8,11 +8,14 @@ import {
 	type SavedViewReference,
 	savedViewReferenceKey,
 } from "@ryot-io/contract/modules/plugins/references";
+import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	type BackupRunId,
 	EntityId,
 	EventId,
+	PluginId,
 	PluginPackageId,
 	type PublicationId,
 	type UserId,
@@ -22,12 +25,10 @@ import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/
 import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import {
-	type ClientArtifact,
-	PageClientArtifact,
-	PluginClientArtifact,
-} from "@ryot-io/plugin-client-contract";
+import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
+import { type ClientArtifact, PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, FileSystem, Layer, Schema, Stream } from "effect";
 
 import {
@@ -54,6 +55,7 @@ import { clientPageArtifactHashes } from "#modules/pages/preparation/composition
 import { concretePluginConfigSecretPaths } from "#modules/plugins/configuration/redaction";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { publishedPluginDocument } from "#modules/publications/query-document";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 
@@ -77,7 +79,7 @@ import type {
 	ArchiveInstallation,
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
-	ArchivePage,
+	ArchivePluginWorkspace,
 	ArchivePublication,
 	ArchiveRecords,
 	ArchiveRelationship,
@@ -102,12 +104,6 @@ import { ArchiveAssistantRecord } from "../assistant";
 import { isDefaultSystemInstallation } from "../installation-state";
 import {
 	describeClientArtifact,
-	describePageArtifact,
-	exportPageDefinition,
-	pagePluginKeys,
-	validatePageArtifact,
-} from "../pages";
-import {
 	kernelPublicationDocument,
 	publicationArguments,
 	rewritePublicationAssets,
@@ -495,6 +491,26 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 
 			type BackupExportContext = Effect.Success<ReturnType<typeof readExportContext>>;
 
+			/** The document a live publication reads, or null when what it publishes is gone. */
+			const livePublicationDocument = (
+				definition: PublicationDefinition,
+				context: BackupExportContext,
+			): null | RyotQLDocument => {
+				const published = definition.page;
+				if (published.kind === "kernel") {
+					const [definitions] = context.definitionSnapshots;
+					return definitions ? kernelPublicationDocument(definitions) : null;
+				}
+				const plugin = context.pluginByKey.get(pluginPackageKey(published));
+				return plugin
+					? publishedPluginDocument(
+							PluginId.make(plugin.id),
+							plugin.manifest.queries ?? null,
+							definition,
+						)
+					: null;
+			};
+
 			const readExportData = Effect.fn("BackupExportSnapshot.readExportData")(function* (
 				userId: UserId,
 				context: BackupExportContext,
@@ -821,11 +837,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						createdAt: row.createdAt.toISOString(),
 					};
 					const document =
-						row.snapshot?.document ??
-						row.pageDefinition?.queries ??
-						(row.definition.page.kind === "kernel" && context.definitionSnapshots[0]
-							? kernelPublicationDocument(context.definitionSnapshots[0])
-							: null);
+						row.snapshot?.document ?? livePublicationDocument(row.definition, context);
 					if (!document) {
 						continue;
 					}
@@ -859,25 +871,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					let snapshot: ArchivePublication["snapshot"] = null;
 					if (row.snapshot) {
 						const captured = row.snapshot;
-						const page = captured.page;
-						let archivedPage = null;
-						if (page) {
-							const definition = yield* exportPageDefinition(page.definition, portablePackages);
-							const artifact = yield* validatePageArtifact(
-								yield* pageArtifacts.loadClientArtifact(page.artifactHash),
-								definition,
-							);
-							archivedPage = {
-								definition,
-								name: page.name,
-								pageId: page.pageId,
-								revision: page.revision,
-								artifact: describePageArtifact(artifact),
-								authorityRevision: page.authorityRevision,
-							};
-						}
 						snapshot = {
-							page: archivedPage,
 							result: captured.result,
 							settings: captured.settings,
 							arguments: yield* exportSavedArguments(document, captured.arguments, pluginKeyById),
@@ -1818,7 +1812,11 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						});
 						hasPublications = rows.length > 0;
 						for (const row of rows) {
-							const document = row.snapshot?.document ?? row.pageDefinition?.queries;
+							const document =
+								row.snapshot?.document ??
+								(row.definition.page.kind === "plugin-route"
+									? livePublicationDocument(row.definition, context)
+									: null);
 							if (document?.parameters) {
 								yield* exportRepository.addDependencyIds(
 									runId,
@@ -1882,7 +1880,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					};
 					const spools = {
 						assistant: spool("assistant.ndjson", ArchiveAssistantRecord),
-						pages: spool("pages.ndjson", ARCHIVE_CODECS["pages.ndjson"]),
 						entities: spool("entities.ndjson", ARCHIVE_CODECS["entities.ndjson"]),
 						reminders: spool("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
@@ -1890,6 +1887,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						integrations: spool("integrations.ndjson", ARCHIVE_CODECS["integrations.ndjson"]),
 						publications: spool("publications.ndjson", ARCHIVE_CODECS["publications.ndjson"]),
 						relationships: spool("relationships.ndjson", ARCHIVE_CODECS["relationships.ndjson"]),
+						pluginWorkspaces: spool(
+							"plugin-workspaces.ndjson",
+							ARCHIVE_CODECS["plugin-workspaces.ndjson"],
+						),
 						entityDependencies: spool(
 							"entity-dependencies.ndjson",
 							ARCHIVE_CODECS["entity-dependencies.ndjson"],
@@ -1923,33 +1924,33 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						string,
 						ArchiveBlobManifest & { readonly filePath: string }
 					>();
+					const retainBlob = Effect.fnUntraced(function* (contents: Uint8Array) {
+						const sha256 = sha256Hex(contents);
+						if (!blobsByHash.has(sha256)) {
+							if (
+								blobsByHash.size + assetsBySha.size + ARCHIVE_SECTION_PATHS.length + 1 >=
+								ARCHIVE_LIMITS.maxEntryCount
+							) {
+								return yield* archiveError(
+									"entry_count_exceeded",
+									"Backup binary entry limit exceeded",
+								);
+							}
+							const filePath = `${eventsPath}.blob-${sha256}`;
+							yield* fs.writeFile(filePath, contents);
+							blobsByHash.set(sha256, {
+								sha256,
+								filePath,
+								path: `blobs/${sha256}`,
+								size: contents.byteLength,
+								contentType: "application/octet-stream",
+							});
+						}
+						return { sha256, size: contents.byteLength };
+					});
 					const retainArtifact = Effect.fnUntraced(function* (artifact: ClientArtifact) {
-						const artifactMetadata = describeClientArtifact(artifact);
 						for (const file of artifact.files) {
-							const description = artifactMetadata.files.find(({ name }) => name === file.name);
-							if (!description) {
-								return yield* archiveError("invalid_entry", "Page file metadata is missing");
-							}
-							if (!blobsByHash.has(description.sha256)) {
-								if (
-									blobsByHash.size + assetsBySha.size + ARCHIVE_SECTION_PATHS.length + 1 >=
-									ARCHIVE_LIMITS.maxEntryCount
-								) {
-									return yield* archiveError(
-										"entry_count_exceeded",
-										"Backup binary entry limit exceeded",
-									);
-								}
-								const filePath = `${eventsPath}.blob-${description.sha256}`;
-								yield* fs.writeFile(filePath, file.contents);
-								blobsByHash.set(description.sha256, {
-									filePath,
-									size: description.size,
-									sha256: description.sha256,
-									path: `blobs/${description.sha256}`,
-									contentType: "application/octet-stream",
-								});
-							}
+							yield* retainBlob(file.contents);
 						}
 						return yield* Effect.void;
 					});
@@ -2044,89 +2045,32 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					);
 					yield* retainSummary(eventPage);
 
-					const packages = new Map(
-						context.installedPlugins.map((plugin) => [
-							plugin.id,
-							{ scope: plugin.scope, packageId: plugin.packageId },
-						]),
+					if (!metadata) {
+						return yield* archiveError("invalid_entry", "Backup metadata is unavailable");
+					}
+					const activeSourceHashes = new Map(
+						metadata.privatePlugins.map((plugin) => [plugin.key, pluginSourceHash(plugin.source)]),
 					);
-					let afterPageId: string | undefined;
-					let hasMorePages = true;
-					while (hasMorePages) {
-						const rows = yield* exportRepository.listPages(userId, afterPageId);
-						hasMorePages = rows.length > 0;
+					let afterWorkspace: string | undefined;
+					let hasMoreWorkspaces = true;
+					while (hasMoreWorkspaces) {
+						const rows = yield* exportRepository.listPluginWorkspaces(userId, afterWorkspace);
+						hasMoreWorkspaces = rows.length > 0;
 						for (const row of rows) {
-							const draftDefinition = yield* exportPageDefinition(row.draftDefinition, packages);
-							let published: ArchivePage["published"] = null;
-							if (row.publishedDefinition !== null) {
-								if (row.publishedArtifactHash === null || row.publishedRevision === null) {
-									return yield* archiveError(
-										"invalid_entry",
-										"Published page metadata is incomplete",
-										"pages.ndjson",
-									);
-								}
-								const definition = yield* exportPageDefinition(row.publishedDefinition, packages);
-								const artifact = yield* Schema.decodeUnknownEffect(PageClientArtifact)(
-									yield* pageArtifacts.loadClientArtifact(row.publishedArtifactHash),
-								).pipe(
-									Effect.mapError((error) =>
-										archiveError("invalid_entry", error.message, "pages.ndjson"),
-									),
-								);
-								yield* validatePageArtifact(artifact, definition);
-								published = {
-									definition,
-									revision: row.publishedRevision,
-									artifact: describePageArtifact(artifact),
-								};
-								yield* retainArtifact(artifact);
-							} else if (row.publishedRevision !== null || row.publishedArtifactHash !== null) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Unpublished page metadata is inconsistent",
-									"pages.ndjson",
-								);
-							}
-							for (const definition of [
-								draftDefinition,
-								...(published ? [published.definition] : []),
-							]) {
-								for (const key of pagePluginKeys(definition)) {
-									const plugin = context.pluginByKey.get(key);
-									if (!plugin) {
-										return yield* archiveError(
-											"missing_reference_mapping",
-											"Page references an unavailable plugin",
-											"pages.ndjson",
+							const packageKey = pluginPackageKey({ scope: "user", packageId: row.packageId });
+							const files: ArchivePluginWorkspace["files"] =
+								activeSourceHashes.get(packageKey) === row.draftSourceHash
+									? "active-source"
+									: yield* Effect.forEach(
+											yield* exportRepository.listPluginWorkspaceFiles(row.pluginId),
+											({ path, contents }) =>
+												Effect.map(retainBlob(new Uint8Array(contents)), (blob) => ({
+													...blob,
+													path,
+												})),
 										);
-									}
-									if (plugin.scope === "system") {
-										requiredByPackage.set(plugin.packageId, {
-											version: plugin.version,
-											packageId: plugin.packageId,
-											contentHash: plugin.contentHash,
-											definitionContract: archivePluginDefinitionContract(plugin.manifest),
-										});
-									}
-								}
-							}
-							yield* spools.pages.append([
-								{
-									published,
-									id: row.id,
-									slug: row.slug,
-									name: row.name,
-									draftDefinition,
-									origin: row.origin,
-									writeAccess: row.writeAccess,
-									draftRevision: row.draftRevision,
-									createdAt: row.createdAt.toISOString(),
-									updatedAt: row.updatedAt.toISOString(),
-									authorityRevision: row.authorityRevision,
-								},
-							]);
-							afterPageId = row.id;
+							yield* spools.pluginWorkspaces.append([{ files, packageKey, origin: row.origin }]);
+							afterWorkspace = row.pluginId;
 						}
 					}
 					let afterAssistantConversation: string | undefined;
@@ -2241,9 +2185,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						if (assistantProvider.hasApiKey) {
 							redactions.add("/assistant/provider/apiKey");
 						}
-					}
-					if (!metadata) {
-						return yield* archiveError("invalid_entry", "Backup metadata is unavailable");
 					}
 					const sections = Object.values(spools).map((section) => section.summary());
 					return {

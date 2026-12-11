@@ -12,7 +12,6 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepositoryLive } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
@@ -81,7 +80,6 @@ export const BackupRestoreWriterLive = BackupRestoreWriter.layer.pipe(
 			PublicationsRepository.layer,
 			TranslationsRepository.layer,
 			RelationshipsRepository.layer,
-			PageAuthoringRepository.layer,
 			ClientArtifactsRepository.layer,
 			CalendarSourcesRepository.layer,
 			AssistantProviderRepository.layer,

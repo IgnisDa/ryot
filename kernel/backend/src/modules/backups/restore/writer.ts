@@ -51,12 +51,11 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import { type ClientArtifact, isCurrentServerArtifact } from "@ryot-io/plugin-client-contract";
-import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
+import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
+import { Context, DateTime, Effect, Layer, Option, Result, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -89,8 +88,6 @@ import {
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { queuePageArtifactRebuild } from "#modules/pages/authoring/rebuild-queue";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
@@ -103,13 +100,13 @@ import {
 } from "#modules/plugins/preferences/user-settings-size";
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
 import { PUBLICATION_RESULT_BYTES } from "#modules/publications/model";
+import { publishedPluginDocument } from "#modules/publications/query-document";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
-import { JobQueue } from "#platform/jobs/queue";
 import type { reminder } from "#schema/tables/reminders";
 import type { entityTranslation } from "#schema/tables/translations";
 
@@ -132,8 +129,8 @@ import {
 	type ArchiveInstallation,
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
-	ArchivePage,
 	archivePluginDefinitionContract,
+	ArchivePluginWorkspace,
 	ArchivePublication,
 	type ArchiveRecords,
 	ArchiveRelationship,
@@ -152,13 +149,9 @@ import {
 	type StreamedSectionPath,
 } from "../archive/sections";
 import { ArchiveAssistantRecord, assistantArchiveId, assistantReferences } from "../assistant";
+import { readArchivedWorkspace } from "../plugin-workspaces";
 import {
-	importPageDefinition,
-	pagePluginKeys,
-	readPageArtifact,
-	validatePageArtifactImports,
-} from "../pages";
-import {
+	checkPublishedComposition,
 	importPublicationComposition,
 	kernelPublicationDocument,
 	publicationArguments,
@@ -451,7 +444,6 @@ const emptyArchiveRecords = (
 });
 
 const archiveSectionNamespaces = {
-	"pages.ndjson": "page",
 	"events.ndjson": "event",
 	"entities.ndjson": "entity",
 	"reminders.ndjson": "reminder",
@@ -462,6 +454,7 @@ const archiveSectionNamespaces = {
 	"publications.ndjson": "publication",
 	"relationships.ndjson": "relationship",
 	"entity-dependencies.ndjson": "entity",
+	"plugin-workspaces.ndjson": "plugin-workspace",
 	"calendar-source-overrides.ndjson": "calendar",
 	"notification-subscriptions.ndjson": "subscription",
 } satisfies Record<StreamedSectionPath, string>;
@@ -480,6 +473,9 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	}
 	if (path === "fold-values.ndjson") {
 		return typeof value["entityId"] === "string" ? value["entityId"] : "";
+	}
+	if (path === "plugin-workspaces.ndjson") {
+		return typeof value["packageKey"] === "string" ? value["packageKey"] : "";
 	}
 	return typeof value["id"] === "string" ? value["id"] : "";
 };
@@ -926,7 +922,12 @@ export const preflightProvenance = Effect.fn(function* (
 		);
 	}
 	for (const publication of records.publications) {
-		if ((publication.definition.mode === "snapshot") !== (publication.snapshot !== null)) {
+		if (
+			(publication.definition.mode === "snapshot") !== (publication.snapshot !== null) ||
+			(publication.snapshot !== null &&
+				(publication.definition.page.kind === "plugin-route") !==
+					(publication.snapshot.composition.identity.application === "plugin-route"))
+		) {
 			return yield* archiveError(
 				"invalid_entry",
 				"Backup publication snapshot mode is inconsistent",
@@ -985,16 +986,6 @@ export const preflightProvenance = Effect.fn(function* (
 				"saved view",
 			);
 		} else {
-			if (
-				view.renderer.kind === "page" &&
-				(view.dataSources !== null ||
-					Object.keys(view.settings).length !== 0 ||
-					Object.keys(view.arguments).length !== 0 ||
-					view.filter !== undefined ||
-					view.sort !== undefined)
-			) {
-				return yield* archiveError("invalid_entry", "Backup page view configuration is invalid");
-			}
 			if (view.pluginKey !== null) {
 				yield* mappedPluginId(pluginIdByKey, view.pluginKey);
 			}
@@ -1156,7 +1147,6 @@ type RestoredEvent = Parameters<EventsRepository["Service"]["insertMany"]>[0][nu
 };
 
 type RestoreRecordBatchContext = {
-	readonly pageIds: ReadonlyMap<string, string>;
 	readonly eventIdMap: ReadonlyMap<string, string>;
 	readonly reminderIds: ReadonlyMap<string, string>;
 	readonly entityIdMap: ReadonlyMap<string, EntityId>;
@@ -1177,8 +1167,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
 			const auth = yield* AuthRepository;
 			const folds = yield* FoldMarks;
-			const pages = yield* PageAuthoringRepository;
-			const jobs = yield* JobQueue.make;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
 			const assistant = yield* AssistantRepository;
@@ -1336,9 +1324,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						if (path === "saved-views.ndjson") {
 							auxiliaryNamespace = "saved-view-slug";
 						}
-						if (path === "pages.ndjson") {
-							auxiliaryNamespace = "page-slug";
-						}
 						if (path === "assistant.ndjson") {
 							auxiliaryNamespace = "assistant-identity";
 						}
@@ -1414,10 +1399,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								batch.push({ id, value });
 								batchBytes += valueBytes;
-								if (path === "pages.ndjson") {
-									const page = yield* Schema.decodeUnknownEffect(ArchivePage)(value);
-									auxiliaryBatch.push({ id: page.slug, value: { id: page.id } });
-								}
 								if (path === "saved-views.ndjson" && isObjectRecord(value)) {
 									const kind = value["kind"];
 									const slug = value["slug"];
@@ -1562,7 +1543,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							for (const row of rows) {
 								const value = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(row.value);
 								for (const ref of assistantReferences(value)) {
-									add("assistant", row.id, ref.namespace, ref.id, ref.namespace !== "page");
+									add("assistant", row.id, ref.namespace, ref.id);
 								}
 								if (value.kind === "call" && value.call.id !== value.id) {
 									return yield* archiveError(
@@ -1849,12 +1830,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							(row) =>
 								Effect.gen(function* () {
 									const value = yield* Schema.decodeUnknownEffect(ArchivePublication)(row.value);
-									if (value.definition.page.kind === "page") {
-										add("publication", value.id, "page", value.definition.page.pageId);
-									}
-									if (value.snapshot?.page) {
-										add("publication", value.id, "page", value.snapshot.page.pageId);
-									}
 									for (const values of yield* publicationArguments(value)) {
 										if (value.document.parameters && !value.snapshot) {
 											addProperties(
@@ -1903,9 +1878,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								Effect.gen(function* () {
 									const value = yield* Schema.decodeUnknownEffect(ArchiveSavedView)(row.value);
 									if (value.kind === "custom") {
-										if (value.renderer.kind === "page") {
-											add("saved-view", value.id, "page", value.renderer.pageId);
-										}
 										const savedValues = yield* savedArgumentSources(
 											value.dataSources,
 											value.arguments,
@@ -2014,19 +1986,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				required: ReadonlyArray<ArchiveRequiredPlugin>,
 				blobs: ReadonlyMap<string, ValidatedArchiveBinary> = new Map(),
 			) {
-				const pageClients = new Map<
-					string,
-					ArchiveRequiredPlugin["definitionContract"]["client"]
-				>();
-				for (const plugin of required) {
-					pageClients.set(
-						pluginPackageKey({ scope: "system", packageId: plugin.packageId }),
-						plugin.definitionContract.client,
-					);
-				}
-				for (const plugin of metadata.privatePlugins) {
-					pageClients.set(plugin.key, plugin.manifest.client);
-				}
+				const pluginManifests = new Map<string, PluginManifest>([
+					...(yield* plugins.listActiveSystemPlugins()).map(
+						(plugin) => [pluginPackageKey(plugin), plugin.manifest] as const,
+					),
+					...metadata.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
+				]);
 
 				yield* preflight(
 					emptyArchiveRecords(metadata),
@@ -2039,58 +2004,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					yield* forEachStagePage(runId, path, (rows) =>
 						Effect.gen(function* () {
 							switch (path) {
-								case "pages.ndjson": {
-									for (const row of rows) {
-										const value = yield* Schema.decodeUnknownEffect(ArchivePage)(row.value);
-										for (const definition of [
-											value.draftDefinition,
-											...(value.published ? [value.published.definition] : []),
-										]) {
-											for (const key of pagePluginKeys(definition)) {
-												if (!pluginIdByKey.has(key)) {
-													return yield* archiveError(
-														"missing_reference_mapping",
-														"Page references an undeclared plugin",
-														"pages.ndjson",
-													);
-												}
-											}
-											const prepared = yield* importPageDefinition(definition, pluginIdByKey);
-											if (
-												definition === value.published?.definition &&
-												Object.keys(prepared.definition.queries.queries).length > 0
-											) {
-												yield* Effect.fromResult(
-													storedValidationBranches(
-														prepared.definition.queries,
-														Object.values(definitions.entitySchemas).map((entry) =>
-															Object.assign({}, entry, {
-																packageId: null,
-																pluginScope: null,
-																isEffective: true,
-																browse: entry.browse ?? null,
-															}),
-														),
-													),
-												).pipe(
-													Effect.mapError((error) =>
-														archiveError("invalid_entry", error.message, "pages.ndjson"),
-													),
-												);
-											}
-										}
-										if (value.published) {
-											yield* validatePageArtifactImports(value.published.artifact, pageClients);
-
-											yield* readPageArtifact(
-												value.published.artifact,
-												value.published.definition,
-												blobs,
-											);
-										}
-									}
-									break;
-								}
 								case "events.ndjson": {
 									const values = yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
@@ -2191,25 +2104,33 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 													.map((endpoint) => [endpoint.id, endpoint]),
 											),
 										);
-										if (value.definition.page.kind === "page") {
-											const [pageRow] = yield* staging.getRecords(runId, "page", [
-												value.definition.page.pageId,
-											]);
-											if (!pageRow) {
-												return yield* archiveError(
-													"invalid_entry",
-													"Backup publication page is unavailable",
-												);
-											}
-											const page = yield* Schema.decodeUnknownEffect(ArchivePage)(pageRow.value);
+										const published = value.definition.page;
+										if (published.kind === "plugin-route" && !value.snapshot) {
+											const key = pluginPackageKey(published);
+											const pluginId = pluginIdByKey.get(key);
+											const manifest = pluginManifests.get(key);
+											const canonical =
+												pluginId && manifest
+													? publishedPluginDocument(
+															PluginId.make(pluginId),
+															manifest.queries ?? null,
+															value.definition,
+														)
+													: null;
+											const archived = yield* importQueryPluginReferences(
+												value.document,
+												pluginIdByKey,
+											);
 											if (
-												!value.snapshot &&
-												(!page.published ||
-													!jsonValueEquals(page.published.definition.queries, value.document))
+												!canonical ||
+												!jsonValueEquals(canonical.queries, archived?.queries) ||
+												Result.isFailure(
+													bindPublicationArguments(canonical.parameters, value.definition),
+												)
 											) {
 												return yield* archiveError(
 													"invalid_entry",
-													"Backup publication document does not match its page",
+													"Backup publication document does not match its plugin",
 												);
 											}
 										}
@@ -2228,25 +2149,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 												);
 											}
 											yield* readPublicationComposition(value.snapshot, blobs);
-											if (value.snapshot.page) {
-												const page = value.snapshot.page;
-												if (
-													value.definition.page.kind !== "page" ||
-													value.definition.page.pageId !== page.pageId ||
-													!jsonValueEquals(page.definition.queries, value.document)
-												) {
-													return yield* archiveError(
-														"invalid_entry",
-														"Backup publication snapshot page is inconsistent",
-													);
-												}
-												yield* importPageDefinition(page.definition, pluginIdByKey);
-											} else if (value.definition.page.kind !== "kernel") {
-												return yield* archiveError(
-													"invalid_entry",
-													"Backup publication snapshot page is missing",
-												);
-											}
+											yield* checkPublishedComposition(value, pluginManifests);
 										}
 									}
 									break;
@@ -2283,6 +2186,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										required,
 										endpointMap,
 									);
+									break;
+								}
+								case "plugin-workspaces.ndjson": {
+									for (const row of rows) {
+										yield* readArchivedWorkspace(
+											yield* Schema.decodeUnknownEffect(ArchivePluginWorkspace)(row.value),
+											metadata,
+											blobs,
+										);
+									}
 									break;
 								}
 								case "entity-dependencies.ndjson": {
@@ -2551,14 +2464,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					...relationshipIds,
 				]);
 				const eventIdMap = yield* staging.resolveMappings(runId, "event", [...eventIds]);
-				const pageIds = yield* staging.resolveMappings(runId, "page", [
-					...records.savedViews.flatMap((view) =>
-						view.kind === "custom" && view.renderer.kind === "page" ? [view.renderer.pageId] : [],
-					),
-					...records.publications.flatMap((publication) =>
-						publication.definition.page.kind === "page" ? [publication.definition.page.pageId] : [],
-					),
-				]);
 				const mappedViews = yield* staging.resolveMappings(runId, "saved-view", [...savedViewIds]);
 				const customViewIds = new Map(
 					[...mappedViews].map(
@@ -2608,7 +2513,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					}
 				}
 				return {
-					pageIds,
 					eventIdMap,
 					entityIdMap,
 					customViewIds,
@@ -2626,7 +2530,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					userId: UserId,
 					record: ArchiveAssistantRecord,
 					ids: ReadonlyMap<string, string>,
-					pageIds: ReadonlyMap<string, string>,
 				) {
 					const idFor = (kind: ArchiveAssistantRecord["kind"], id: string) => {
 						const mapped = ids.get(assistantArchiveId(kind, id));
@@ -2756,7 +2659,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						}
 						return yield* Effect.void;
 					}
-					const parts = yield* Effect.forEach(record.parts, (part) =>
+					const kept = record.parts.filter((part) => part.kind !== "plugin-preview");
+					const parts = yield* Effect.forEach(kept, (part) =>
 						Effect.gen(function* () {
 							if (part.kind === "tool-call") {
 								return {
@@ -2778,22 +2682,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								return {
 									...part,
 									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
-								};
-							}
-							if (part.kind === "page-preview") {
-								const pageId = pageIds.get(part.pageId);
-								if (pageId === undefined) {
-									return {
-										kind: "text" as const,
-										text: "This historical page preview is no longer available.",
-									};
-								}
-								return { ...part, pageId };
-							}
-							if (part.kind === "plugin-preview") {
-								return {
-									kind: "text" as const,
-									text: "This historical plugin preview is no longer available.",
 								};
 							}
 							return part;
@@ -2848,6 +2736,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						...systemPlugins.map((plugin) => ({
 							id: plugin.id,
 							client: plugin.manifest.client,
+							queries: plugin.manifest.queries,
 							configSchema: plugin.manifest.configSchema,
 							userSettingsSchema: plugin.manifest.userSettingsSchema,
 							integrationProviders: plugin.manifest.integrationProviders,
@@ -2855,6 +2744,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						...privatePlugins.map((plugin) => ({
 							id: plugin.id,
 							client: plugin.manifest.client,
+							queries: plugin.manifest.queries,
 							configSchema: plugin.manifest.configSchema,
 							userSettingsSchema: plugin.manifest.userSettingsSchema,
 							integrationProviders: plugin.manifest.integrationProviders,
@@ -3200,13 +3090,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							);
 						}
 						renderer = { pluginId, kind: "plugin", exportName: view.renderer.exportName };
-					} else if (view.renderer.kind === "page") {
-						renderer = {
-							kind: "page",
-							pageId:
-								context.pageIds.get(view.renderer.pageId) ??
-								(yield* archiveError("invalid_entry", "Backup page mapping is incomplete")),
-						};
 					} else {
 						renderer = view.renderer;
 					}
@@ -3312,7 +3195,17 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					);
 				}
 				for (const publication of records.publications) {
-					const document = yield* importQueryPluginReferences(publication.document, pluginIdByKey);
+					const routePluginId =
+						publication.definition.page.kind === "plugin-route" && !publication.snapshot
+							? pluginIdByKey.get(pluginPackageKey(publication.definition.page))
+							: undefined;
+					const document = routePluginId
+						? publishedPluginDocument(
+								PluginId.make(routePluginId),
+								installedPlugins.get(routePluginId)?.queries ?? null,
+								publication.definition,
+							)
+						: yield* importQueryPluginReferences(publication.document, pluginIdByKey);
 					if (!document) {
 						return yield* archiveError("invalid_entry", "Backup publication document is missing");
 					}
@@ -3353,57 +3246,19 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							yield* rewritePublicationAssets(references, assetLocators),
 						);
 					});
-					const pageId =
-						publication.definition.page.kind === "page"
-							? context.pageIds.get(publication.definition.page.pageId)
-							: null;
-					if (publication.definition.page.kind === "page" && !pageId) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup publication page mapping is incomplete",
-						);
-					}
 					const definition = {
 						...publication.definition,
 						arguments: yield* rewriteArguments(publication.definition.arguments),
-						page: pageId
-							? { pageId, kind: "page" as const }
-							: { kind: "kernel" as const, name: "publication" as const },
 					};
 					let snapshot = null;
-					let artifact = null;
 					let capturedArtifacts: readonly ClientArtifact[] = [];
 					if (publication.snapshot) {
 						const captured = publication.snapshot;
 						capturedArtifacts = yield* readPublicationComposition(captured, blobs);
-						let page = null;
-						if (captured.page) {
-							const prepared = yield* importPageDefinition(captured.page.definition, pluginIdByKey);
-							artifact =
-								capturedArtifacts.find(
-									(candidate) => candidate.hash === captured.page?.artifact.hash,
-								) ??
-								(yield* archiveError("invalid_entry", "Backup snapshot page artifact is missing"));
-							page = {
-								name: captured.page.name,
-								artifactHash: artifact.hash,
-								definition: prepared.definition,
-								revision: captured.page.revision,
-								definitionHash: prepared.definitionHash,
-								authorityRevision: captured.page.authorityRevision,
-								pageId:
-									pageId ??
-									(yield* archiveError(
-										"invalid_entry",
-										"Backup snapshot page mapping is incomplete",
-									)),
-							};
-						}
 						snapshot = {
-							page,
 							document,
 							arguments: yield* rewriteArguments(captured.arguments),
-							composition: importPublicationComposition(captured.composition, pluginIdByKey, page),
+							composition: importPublicationComposition(captured.composition, pluginIdByKey),
 							result: yield* Schema.decodeUnknownEffect(RyotQLResponse)(
 								yield* rewritePublicationAssets(captured.result, assetLocators),
 							),
@@ -3418,7 +3273,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					yield* publications.insertMany([
 						{
 							userId,
-							pageId,
 							snapshot,
 							definition,
 							icon: publication.icon,
@@ -3426,7 +3280,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							description: publication.description,
 							showOwnerName: publication.showOwnerName,
 							createdAt: parseDate(publication.createdAt),
-							snapshotArtifactHash: artifact?.hash ?? null,
 						},
 					]);
 				}
@@ -3546,12 +3399,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									readonly destinationId: string;
 								}> = [];
 								switch (path) {
-									case "pages.ndjson":
-									case "assistant.ndjson":
-										for (const row of rows) {
-											mappings.push({ id: row.id, destinationId: yield* newUuid });
-										}
-										break;
 									case "events.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
 											Schema.decodeUnknownEffect(ArchiveEvent)(row.value),
@@ -3619,6 +3466,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										}
 										break;
 									}
+									case "assistant.ndjson":
+										for (const row of rows) {
+											mappings.push({ id: row.id, destinationId: yield* newUuid });
+										}
+										break;
 									case "reminders.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
 											Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
@@ -3646,6 +3498,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									}
 									case "integrations.ndjson":
 									case "publications.ndjson":
+									case "plugin-workspaces.ndjson":
 										break;
 									case "relationships.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
@@ -4008,60 +3861,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			) {
 				yield* database.requireTransaction;
 				yield* allocateArchiveMappings(userId, runId, pluginIdByKey);
-				yield* forEachStagePage(runId, "pages.ndjson", (rows) =>
-					Effect.gen(function* () {
-						const pageIds = yield* staging.resolveMappings(
-							runId,
-							"page",
-							rows.map(({ id }) => id),
-						);
-						for (const row of rows) {
-							const value = yield* Schema.decodeUnknownEffect(ArchivePage)(row.value);
-							const draft = yield* importPageDefinition(value.draftDefinition, pluginIdByKey);
-							const published = value.published
-								? yield* importPageDefinition(value.published.definition, pluginIdByKey)
-								: null;
-							const artifact = value.published
-								? yield* readPageArtifact(
-										value.published.artifact,
-										value.published.definition,
-										blobs,
-									)
-								: null;
-							if (artifact) {
-								yield* artifacts.persistClientArtifact(artifact);
-								if (!isCurrentServerArtifact(artifact)) {
-									yield* queuePageArtifactRebuild(jobs);
-								}
-							}
-							yield* pages.insertMany([
-								{
-									userId,
-									slug: value.slug,
-									name: value.name,
-									origin: value.origin,
-									draftArtifactHash: null,
-									draftCompiledRevision: null,
-									writeAccess: value.writeAccess,
-									draftDefinition: draft.definition,
-									draftRevision: value.draftRevision,
-									createdAt: parseDate(value.createdAt),
-									updatedAt: parseDate(value.updatedAt),
-									draftDefinitionHash: draft.definitionHash,
-									authorityRevision: value.authorityRevision,
-									publishedArtifactHash: artifact?.hash ?? null,
-									publishedDefinition: published?.definition ?? null,
-									publishedRevision: value.published?.revision ?? null,
-									publishedDefinitionHash: published?.definitionHash ?? null,
-									id:
-										pageIds.get(value.id) ??
-										(yield* archiveError("invalid_entry", "Backup page mapping is incomplete")),
-								},
-							]);
-						}
-					}),
-				);
-
 				const restoredMetadata = yield* restoreMetadata(
 					userId,
 					runId,
@@ -4077,7 +3876,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					restoredMetadata.privateKeys,
 				);
 				for (const path of STREAMED_SECTION_PATHS) {
-					if (path === "pages.ndjson") {
+					if (path === "plugin-workspaces.ndjson") {
 						continue;
 					}
 					yield* forEachStagePage(runId, path, (rows) =>
@@ -4092,12 +3891,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										row.id,
 										...refs.filter((ref) => ref.namespace === "assistant").map((ref) => ref.id),
 									]);
-									const pageIds = yield* staging.resolveMappings(
-										runId,
-										"page",
-										refs.filter((ref) => ref.namespace === "page").map((ref) => ref.id),
-									);
-									yield* restoreAssistantRecord(userId, value, assistantIds, pageIds);
+									yield* restoreAssistantRecord(userId, value, assistantIds);
 								}
 								return yield* Effect.void;
 							}
@@ -4242,7 +4036,38 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				);
 			});
 
-			return { preflight, stageArchive, restoreArchive, preflightArchive, assertRequiredPlugins };
+			/** The archive's plugin workspaces, each with its draft's files. */
+			const archivedWorkspaces = (
+				runId: BackupRunId,
+				metadata: ArchiveMetadata,
+				blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
+			) =>
+				Stream.paginate<
+					string | undefined,
+					Effect.Success<ReturnType<typeof staging.listRecords>>[number],
+					Effect.Error<ReturnType<typeof staging.listRecords>>
+				>(undefined, (afterId) =>
+					Effect.map(staging.listRecords(runId, "plugin-workspaces.ndjson", afterId), (rows) => {
+						const last = rows.at(-1);
+						return [rows, last === undefined ? Option.none() : Option.some(last.id)] as const;
+					}),
+				).pipe(
+					Stream.mapEffect((row) =>
+						Effect.flatMap(
+							Schema.decodeUnknownEffect(ArchivePluginWorkspace)(row.value),
+							(workspace) => readArchivedWorkspace(workspace, metadata, blobs),
+						),
+					),
+				);
+
+			return {
+				preflight,
+				stageArchive,
+				restoreArchive,
+				preflightArchive,
+				archivedWorkspaces,
+				assertRequiredPlugins,
+			};
 		}),
 	},
 ) {

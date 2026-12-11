@@ -22,7 +22,6 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { pluginContentHash } from "#modules/plugins/packages/pipeline";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -157,7 +156,6 @@ const dependencies = Layer.mergeAll(
 	PublicationsRepository.layer,
 	TranslationsRepository.layer,
 	RelationshipsRepository.layer,
-	PageAuthoringRepository.layer,
 	CalendarSourcesRepository.layer,
 	AssistantProviderRepository.layer,
 	PluginInstallationRepository.layer,

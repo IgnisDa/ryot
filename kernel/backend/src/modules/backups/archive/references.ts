@@ -479,15 +479,16 @@ export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
 		add(subscription.signalSchemaPluginKey);
 	}
 	for (const publication of records.publications) {
-		for (const reference of pluginIdentityReferences(publication.document)) {
-			if (reference.kind === "package") {
-				add(pluginPackageKey(reference));
+		if (publication.definition.page.kind === "plugin-route") {
+			add(pluginPackageKey(publication.definition.page));
+		}
+		for (const contributor of publication.snapshot?.composition.identity.contributors ?? []) {
+			if (contributor.kind === "plugin" && contributor.scope === "user") {
+				add(pluginPackageKey(contributor));
 			}
 		}
-		for (const definition of publication.snapshot?.page
-			? [publication.snapshot.page.definition]
-			: []) {
-			for (const reference of Object.values(definition.pluginDependencies)) {
+		for (const reference of pluginIdentityReferences(publication.document)) {
+			if (reference.kind === "package") {
 				add(pluginPackageKey(reference));
 			}
 		}

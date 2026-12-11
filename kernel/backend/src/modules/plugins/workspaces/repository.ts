@@ -356,6 +356,43 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			});
 
 			/**
+			 * Creates the workspace of a plugin a backup restored, at draft revision 1. When the tree is the
+			 * source of the plugin's active revision, that revision is recorded as its build; returns
+			 * whether it was.
+			 */
+			const createRestored = Effect.fn("PluginWorkspaceRepository.createRestored")(
+				function* (input: {
+					readonly pluginId: string;
+					readonly ownerUserId: string;
+					readonly tree: PluginSourceTree;
+					readonly origin: PluginWorkspaceOrigin;
+				}) {
+					const created = yield* create(input);
+					const [active] = yield* database.run((db) =>
+						db
+							.select({ revisionId: schema.plugin.activeRevisionId })
+							.from(schema.plugin)
+							.where(
+								and(
+									eq(schema.plugin.id, input.pluginId),
+									sql`${revisionSourceHash(schema.plugin.activeRevisionId)} = ${created.draftSourceHash}`,
+								),
+							)
+							.limit(1),
+					);
+					if (!active?.revisionId) {
+						return { built: false, draftRevision: created.draftRevision };
+					}
+					yield* recordBuild({
+						pluginId: input.pluginId,
+						draftRevision: created.draftRevision,
+						build: { status: "built", diagnostics: [], revisionId: active.revisionId },
+					});
+					return { built: true, draftRevision: created.draftRevision };
+				},
+			);
+
+			/**
 			 * Points the plugin's workspace at `revisionId`, a revision of the plugin just activated, when
 			 * the workspace's build is another build of the same source, such as the one a rebuild replaced.
 			 */
@@ -393,6 +430,7 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				writeTree,
 				recordBuild,
 				replaceBuilt,
+				createRestored,
 				adoptActivatedBuild,
 			};
 		}),

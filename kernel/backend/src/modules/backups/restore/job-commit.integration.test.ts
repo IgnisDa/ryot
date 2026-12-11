@@ -138,6 +138,7 @@ const dependencies = Layer.unwrap(
 			}),
 			Layer.mock(PluginBackupRestore)({
 				prepare: () => Effect.succeed([]),
+				restoreWorkspaces: () => Effect.void,
 				lockIngestionForUser: () => Effect.void,
 				persist: () => Effect.succeed(new Map()),
 				buildDefinitions: () =>
@@ -152,6 +153,7 @@ const dependencies = Layer.unwrap(
 			Layer.mock(BackupRestoreWriter)({
 				stageArchive: () => Effect.void,
 				preflightArchive: () => Effect.void,
+				archivedWorkspaces: () => Stream.empty,
 				assertRequiredPlugins: () => Effect.succeed(new Map()),
 				restoreArchive: (userId, _runId, metadata) =>
 					Effect.gen(function* () {

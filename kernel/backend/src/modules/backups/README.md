@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `pages.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -69,7 +69,7 @@ account preferences still make the target unclean.
 ## Streaming
 
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
-pages, saved views, calendar overrides, integrations, subscriptions, reminders, publications and assistant history. Export uses stable
+plugin workspaces, saved views, calendar overrides, integrations, subscriptions, reminders, publications and assistant history. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
 advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
 so a highly compressible entry never inflates into one large buffer. Profile, private packages,
@@ -196,29 +196,22 @@ Installation records include per-user plugin preferences as JSON. Plugin manifes
 
 Calendar source overrides carry the exact owner package key, source slug, and hidden state. Export skips an override whose source no longer resolves to a current or retained definition, so stale state never blocks a backup. Restore maps the package key like built-in view overrides and rejects an override whose restored definition is unavailable. An existing override makes the destination account unclean.
 
-Authored pages are a required streamed `pages.ndjson` section, including pages that have only a draft.
-Records retain draft and published definitions, definition revisions, authority revision, origin,
-write access, names and timestamps. Definitions reuse the page contract codecs. Only typed query
-plugin identities become scoped package references; source files, base64 assets and ordinary query
-literal values remain opaque. Restore recomputes definition hashes after mapping query owners.
+Client artifact bytes, from captured publication compositions and plugin workspace files, use
+content-addressed `blobs/` entries, streamed and spooled through the same bounded binary machinery as
+assets; an 8 MiB client artifact never becomes a base64 NDJSON record or requires increasing the
+4 MiB record limit. Archive validation verifies binary sizes and digests.
 
-Published artifact metadata carries its page kind, versions, hash, portable declaration identity,
-imports and file descriptors. File bytes use content-addressed `blobs/` entries, streamed and spooled
-through the same bounded binary machinery as assets; an 8 MiB client artifact never becomes a
-base64 NDJSON record or requires increasing the 4 MiB record limit. Archive validation verifies
-binary sizes and digests. Page preflight verifies artifact kind, file names,
-MIME types, byte limits, imports, declaration identity and the owning package's content hash.
-Artifact versions are recorded data: the hash is checked with the versions the artifact records, so
-artifacts built before a client version change export and restore unchanged. Restoring a published
-page artifact that is not current queues page authoring's rebuild job.
-
-Restore allocates page IDs before rewriting saved-view renderers and inserts pages and immutable
-published artifacts through their repositories inside the restore transaction.
-It never invokes the compiler. Draft preview artifacts and their compiled-revision markers,
-derived composition rows and capability grants are omitted. Live composition is derived afresh;
-snapshot composition uses its captured graph. Any page,
-including an unpublished draft, makes a destination account unclean. Publications reference the
-restored page identities.
+Plugin workspaces are a required streamed `plugin-workspaces.ndjson` section with one record per
+private plugin draft, including drafts of plugins that were never activated. A record carries the
+plugin package key, the draft origin and either `"active-source"`, when the draft equals the
+exported active source, or file descriptors whose bytes use content-addressed `blobs/` entries.
+Preflight checks package identity, file count and total size limits, duplicate paths, blob sizes and
+digests, and the source tree rules. After the archive records are written, the restore job creates
+each workspace through the plugin backup port at draft revision 1. Every restored active private plugin
+without a record gets a workspace from its active source. A draft whose source matches its plugin's
+active revision is marked built from that revision. Every other draft queues a
+`plugin-workspace-build` job that builds it after the restore commits and skips a draft that has
+moved on. A plugin draft whose plugin is not active makes a destination account unclean.
 
 Client page compositions are derived from restored compiled artifacts and current runtime state. The archive contains custom views and only non-default built-in state overrides (or a selected built-in home), not copies of built-in content. Built-ins use exact owner plus local slug; custom views have their own namespace. Homes use tagged custom, kernel, or plugin references. The archive format version remains 1.
 
@@ -244,28 +237,29 @@ delivery claim. Original date/time values remain, including whether a Processing
 sent. Settled/cancelled outcomes remain history. Existing reminders make an account unclean, including
 retained removal fences. Channels and delivery ledgers are not portable and are never restored.
 
-Publication records carry active publication details, the page reference, owner-bound arguments,
-and live or snapshot mode. The archived query declaration supplies argument reference metadata;
-restore verifies live declarations against the archived page and validates partial owner bindings.
+Publication records carry active publication details, the kernel or plugin-route page reference,
+owner-bound arguments, and live or snapshot mode. The archived query declaration supplies argument
+reference metadata; restore validates partial owner bindings against it.
+A live plugin-route publication's document is derived from the plugin manifest's query
+declarations. Restore requires the archived queries to match the restored plugin's declarations,
+validates the owner bindings against its parameters, and rewrites arguments with the derived
+document. Snapshot plugin-route compositions may bind private plugin contributors.
 Encoded collection, custom-view and plugin-view arguments reuse saved-argument reference handling.
 Only schema-declared IDs are remapped. Ordinary strings and captured query result IDs remain frozen.
-Live publications follow the restored page's current published definition. Export omits live
+Live plugin-route publications follow the restored plugin's active revision. Export omits live
 publications whose bound collection or custom/built-in view no longer exists, including encoded
 entity-source arguments. Frozen snapshots remain independent of source existence.
 
-Snapshots retain the captured page definition, name and revisions, fully bound capture arguments,
-settings and first-page query results. Captured managed locators are collected independently of
+Snapshots retain fully bound capture arguments, settings and first-page query results. Captured managed locators are collected independently of
 source rows and rewritten through content-addressed assets, so deleting a source does not discard
 its captured assets. Missing historical argument targets remain inert captured values; references
 with archived targets are remapped. Snapshot documents are never executed during restore.
 
-The captured artifact has its own metadata and blob entries, independent of the page's current
-published artifact. Both survive when they differ. Restore validates and persists the captured
-artifact using the page artifact machinery, with no compiler. Captured composition identities,
-runtime entries, and all dependency/kernel/runtime artifact metadata and blob bytes are also retained
-independently of current plugin artifacts. Restore reconstructs these generic artifacts without
-compilation and remaps composition page and plugin bindings; it never resolves current exports.
-Captured definition hashes are recomputed after mapping typed query owners. Publication links and visitor sessions are omitted;
+Captured composition identities, runtime entries, and all plugin, kernel and runtime artifact
+metadata and blob bytes are retained independently of current plugin artifacts; both survive when
+they differ. Restore validates and persists these artifacts without compilation and remaps
+composition plugin bindings by package key, so a snapshot of a private plugin route binds the
+restored plugin; it never resolves current exports. Publication links and visitor sessions are omitted;
 restored publications start active at revision 1 with no links. Existing publications, including
 revoked ones, make an account unclean.
 
@@ -292,7 +286,7 @@ spool backpressure apply. Restore stages composite kind/ID identities and refere
 allocates destination identities before rewriting, and writes in conversation/turn/call/message order.
 Text, tool names, pinned capabilities, opaque arguments and opaque results retain their historical
 values. Only typed conversation, turn, message, call (including a capability call's parent and a
-retained result's `outputId`) and inline preview page references change identity. A capability
+retained result's `outputId`) references change identity. A capability
 call's parent must be a model tool call in the same turn. A stored output shares its call's ID and
 turn and is restored under the restored call ID. Queued mid-turn messages and prompt-size
 measurements are not exported.
@@ -300,10 +294,7 @@ measurements are not exported.
 Queued, running, awaiting-approval and awaiting-input turns become interrupted history. Every unfinished call gains
 an inert `{ interrupted: true }` result, including approved and undecided calls; existing decisions
 and completed results remain intact. No assistant workflows, wakes or execution authority are
-created. Draft preview page IDs are remapped, but compiled draft markers/artifacts remain omitted;
-the preview host reports these historical previews as unavailable and the user must prepare them
-again. Previews of deleted pages, and plugin previews, whose workspaces are not backed up, become
-explicit unavailable text.
+created. Plugin previews become explicit unavailable text.
 
 Only user provider URL, model, context window and output limit configuration is exported. Key presence is recorded and
 `/assistant/provider/apiKey` appears in manifest redactions when applicable; plaintext, ciphertext,

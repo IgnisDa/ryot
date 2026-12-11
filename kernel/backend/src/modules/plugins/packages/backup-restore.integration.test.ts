@@ -10,8 +10,9 @@ import { partialFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Ref, Schema } from "effect";
+import { Context, Effect, Layer, Ref, Schema, Stream } from "effect";
 
+import { archiveError } from "#modules/backups/archive/error";
 import { ArchivePrivatePluginRecord } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { ServerRelease } from "#platform/build-info";
@@ -28,6 +29,7 @@ import {
 	withCatalogs,
 } from "../source.test-support";
 import { PluginBackupRestore } from "./backup-restore";
+import { PluginIngestionLock } from "./ingestion-lock";
 import { checkPluginSource, pluginContentHash } from "./pipeline";
 import { PluginRepository } from "./repository";
 import { revisionDatabaseLayer } from "./revision.test-support";
@@ -58,6 +60,12 @@ const snapshot = {
 	},
 };
 
+const reservedPackageId = testPluginPackageId();
+
+const reservedPackages = Layer.mock(PluginIngestionLock)({
+	reservedSystemPackageIds: () => Effect.succeed(new Set([reservedPackageId])),
+});
+
 class FakeBackupRepository extends Context.Service<
 	FakeBackupRepository,
 	{ readonly persists: Effect.Effect<number> }
@@ -82,6 +90,7 @@ const makeLayer = (input?: { readonly definitions?: DefinitionSnapshot }) => {
 	return PluginBackupRestore.layer.pipe(
 		Layer.provide(
 			Layer.mergeAll(
+				reservedPackages,
 				Layer.mock(JobQueue)({ enqueue: () => Effect.succeed(true) }),
 				Layer.mock(DefinitionRepository)({
 					getGlobalSnapshot: Effect.succeed(input?.definitions ?? snapshot.definitions),
@@ -388,7 +397,9 @@ const packageAt = (version: string, packageId = privateManifest().metadata.packa
 describe("private package backup restore in PostgreSQL", () => {
 	layer(
 		PluginBackupRestore.layer.pipe(
-			Layer.provideMerge(Layer.merge(JobQueue.layer, PluginPendingActivationRepository.layer)),
+			Layer.provideMerge(
+				Layer.mergeAll(JobQueue.layer, PluginPendingActivationRepository.layer, reservedPackages),
+			),
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
@@ -529,6 +540,46 @@ describe("private package backup restore in PostgreSQL", () => {
 								.select()
 								.from(tables.pluginPendingActivation)
 								.where(eq(tables.pluginPendingActivation.pluginId, staged.pluginId)),
+						),
+					).toEqual([]);
+				}),
+			testTimeout,
+		);
+
+		test.effect(
+			"refuses a never-activated draft under a system plugin's identity",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const service = yield* PluginBackupRestore;
+					const error = yield* session
+						.transaction(
+							service.restoreWorkspaces(
+								UserId.make("recipient"),
+								[],
+								new Map(),
+								Stream.make({
+									origin: "assistant" as const,
+									packageId: reservedPackageId,
+									tree: fixturePluginSource.files,
+								}),
+							),
+						)
+						.pipe(Effect.flip);
+
+					expect(error).toEqual(
+						archiveError(
+							"invalid_entry",
+							"Backup plugin workspace identity is reserved",
+							"plugin-workspaces.ndjson",
+						),
+					);
+					expect(
+						yield* session.run((db) =>
+							db
+								.select({ id: tables.plugin.id })
+								.from(tables.plugin)
+								.where(eq(tables.plugin.packageId, reservedPackageId)),
 						),
 					).toEqual([]);
 				}),

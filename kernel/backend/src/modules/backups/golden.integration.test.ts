@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { PluginPackageId, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
@@ -43,6 +43,7 @@ import { TransientValues } from "#platform/transient-values";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { provisionAccount } from "./account.test-support";
 import { validateArchiveStream } from "./archive/archive";
 import { ExportBackupOperations, ExportBackupOperationsLive } from "./export/job";
 import { BackupExportSnapshotLive, BackupRestoreWriterLive } from "./layer";
@@ -128,28 +129,6 @@ const seedKernelDefinitions = Effect.gen(function* () {
 	yield* (yield* DatabaseSession).transaction(
 		definitions.replaceKernelDefinitions(kernelDefinitionSource()),
 	);
-});
-
-// A new account starts with the default subscription to every active kernel signal.
-const provisionAccount = Effect.fnUntraced(function* (userId: UserId) {
-	yield* (yield* DatabaseSession).run((db) =>
-		db
-			.insert(tables.user)
-			.values({ id: userId, name: userId, email: `${userId}@example.test` })
-			.onConflictDoNothing(),
-	);
-	const automations = yield* AutomationsRepository;
-	for (const { slug, catalogState } of kernelDefinitionSource().signalSchemas) {
-		if (catalogState === "active") {
-			yield* automations.insertNotificationSubscription({
-				userId,
-				metadata: null,
-				isActive: true,
-				signalSchemaPluginId: null,
-				signalSchemaSlug: SignalSchemaSlug.make(slug),
-			});
-		}
-	}
 });
 
 const shelf = table("entity", "book");
@@ -471,6 +450,22 @@ layer(goldenLayer)((test) => {
 							.where(eq(tables.plugin.ownerId, userId)),
 					);
 					expect(plugin?.packageId).toBe(readingManifest.metadata.packageId);
+					const [workspace] = yield* session.run((db) =>
+						db
+							.select({
+								origin: tables.pluginWorkspace.origin,
+								activeRevisionId: tables.plugin.activeRevisionId,
+								builtRevisionId: tables.pluginWorkspace.builtRevisionId,
+							})
+							.from(tables.pluginWorkspace)
+							.innerJoin(tables.plugin, eq(tables.plugin.id, tables.pluginWorkspace.pluginId))
+							.where(eq(tables.pluginWorkspace.ownerUserId, userId)),
+					);
+					assert(workspace?.activeRevisionId);
+					expect(workspace).toMatchObject({
+						origin: "user",
+						builtRevisionId: workspace.activeRevisionId,
+					});
 					const entities = yield* session.run((db) =>
 						db
 							.select({

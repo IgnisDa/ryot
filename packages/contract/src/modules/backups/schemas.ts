@@ -10,7 +10,7 @@ export type BackupRunKind = typeof BackupRunKind.Type;
 
 export const BackupAccountDataCategory = Schema.Literals([
 	"assistant",
-	"pages",
+	"plugin-drafts",
 	"reminders",
 	"events",
 	"entities",

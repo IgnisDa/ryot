@@ -284,6 +284,12 @@ export const RestoreBackupOperationsLive = Layer.effect(
 								assetLocators,
 								blobs,
 							);
+							yield* pluginRestore.restoreWorkspaces(
+								payload.userId,
+								preparedPlugins,
+								pluginIdByKey,
+								writer.archivedWorkspaces(payload.runId, validated.records, blobs),
+							);
 							yield* folds.queueRebuilds(
 								[...new Set(pluginIdByKey.values())].map((pluginId) => ({
 									userId: payload.userId,

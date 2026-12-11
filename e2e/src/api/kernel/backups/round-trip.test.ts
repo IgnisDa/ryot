@@ -14,6 +14,10 @@ import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-user-settings";
+import {
+	pluginWorkspaceFileRecipe,
+	pluginWorkspacesRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -76,6 +80,9 @@ import {
 import { installBackupReferencePlugin, readBackupSection } from "~/fixtures/kernel/backups";
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import { pollUntil } from "~/fixtures/kernel/polling";
+import { activateReadingLogPlugin, visitorAddressHeaders } from "~/fixtures/kernel/publications";
+import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import {
 	assertCompleted,
 	assertPresent,
@@ -144,8 +151,10 @@ describe("backup export and restore round trip", () => {
 				expect(row["id"]).not.toBe(original.publicationId);
 				const publicationId = yield* Schema.decodeUnknownEffect(PublicationId)(row["id"]);
 				const rejectedLink = yield* Effect.flip(
-					target.client.call((c) =>
-						c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+					target.client.call(
+						(c) =>
+							c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+						visitorAddressHeaders(),
 					),
 				);
 				assertTaggedError(rejectedLink, "PublicationUnavailable");
@@ -193,6 +202,63 @@ describe("backup export and restore round trip", () => {
 			}),
 		);
 	}
+
+	it.live("restores plugin drafts, including one never switched on, and builds them", () =>
+		Effect.gen(function* () {
+			const source = yield* createAuthenticatedClient();
+			const target = yield* createAuthenticatedClient();
+			const readingLog = yield* activateReadingLogPlugin(source.client);
+			yield* readingLog.tools.build("plugin_edit", {
+				pluginId: readingLog.pluginId,
+				expectedDraftRevision: readingLog.draftRevision,
+				edits: [
+					{
+						path: "shared/messages/en.json",
+						oldText: "Keep a log of your items.",
+						newText: "Keep a log of your reading.",
+					},
+				],
+			});
+			const wishlist = yield* readingLog.tools.build("plugin_create", {
+				name: "Wishlist",
+				slug: "wishlist",
+				template: "blank",
+			});
+
+			const backup = yield* exportAndDownloadBackup(source.client);
+			const records = yield* readBackupSection(backup.bytes, "plugin-workspaces.ndjson");
+			expect(records.map((record) => Array.isArray(record["files"]))).toEqual([true, true]);
+			const restored = yield* restoreBackup(target.client, backup.bytes);
+			assertCompleted(restored.run, "plugin workspace restore");
+
+			const workspaces = yield* pollUntil(
+				"the restored drafts' builds",
+				executeRyotQLRecipe(target.client, pluginWorkspacesRecipe, {}).pipe(
+					Effect.map(({ items }) =>
+						items.length === 2 && items.every(({ build }) => build.status === "built")
+							? items
+							: null,
+					),
+				),
+			);
+			expect(workspaces.map(({ draftRevision }) => draftRevision)).toEqual([1, 1]);
+			const restoredLog = requirePresent(
+				workspaces.find(({ isActivated }) => isActivated),
+				"Restored reading log workspace missing",
+			);
+			const restoredWishlist = requirePresent(
+				workspaces.find(({ isActivated }) => !isActivated),
+				"Restored wishlist draft missing",
+			);
+			expect(restoredLog.pluginId).not.toBe(readingLog.pluginId);
+			expect(restoredWishlist.pluginId).not.toBe(wishlist.pluginId);
+			const messages = yield* executeRyotQLRecipe(target.client, pluginWorkspaceFileRecipe, {
+				pluginId: restoredLog.pluginId,
+				path: "shared/messages/en.json",
+			});
+			expect(messages?.text).toContain("Keep a log of your reading.");
+		}),
+	);
 
 	it.live(
 		"restores a missing compact provider reference without provider access or historical recapture",

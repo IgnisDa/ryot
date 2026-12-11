@@ -1,14 +1,24 @@
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
 import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
-import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
+import {
+	CLIENT_RUNTIME_ARTIFACT_NAME,
+	ClientArtifact,
+	clientArtifactMetadata,
+	clientRuntimeArtifactMetadata,
+	isPluginClientArtifactContentType,
+} from "@ryot-io/plugin-client-contract";
 import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
-import { jsonValueEquals } from "@ryot-io/ts-utils/json";
-import { Effect, Schema } from "effect";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { decodeExecutableText } from "@ryot-io/ts-utils/executable-text";
+import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
+import { Effect, Schema, Stream } from "effect";
 
 import { managedAssetLocatorKey } from "#lib/domain/managed-asset-locators";
 import { managedAssetLocators } from "#modules/assets/storage/locators";
@@ -16,14 +26,12 @@ import {
 	type CapturedClientPageComposition,
 	clientPageArtifactHashes,
 	composeClientPage,
+	pluginDependencyClosure,
 } from "#modules/pages/preparation/composition";
-import { pageModule } from "#modules/pages/preparation/graph";
-import type { PublishedPage } from "#modules/pages/preparation/published-page";
 
 import type { ValidatedArchiveBinary } from "./archive/archive";
 import { archiveError } from "./archive/error";
-import type { ArchivePublication } from "./archive/schemas";
-import { describeClientArtifact, readClientArtifact, validatePageArtifact } from "./pages";
+import type { ArchiveClientArtifact, ArchivePublication } from "./archive/schemas";
 import { savedArgumentSources } from "./saved-arguments";
 
 export const kernelPublicationDocument = (
@@ -88,10 +96,124 @@ export const rewritePublicationAssets = Effect.fn(function* (
 	return rewrite(decoded);
 });
 
+export const describeClientArtifact = (artifact: ClientArtifact): ArchiveClientArtifact => ({
+	...artifact,
+	files: artifact.files.map(({ contents, ...file }) => ({
+		...file,
+		size: contents.byteLength,
+		sha256: sha256Hex(contents),
+	})),
+});
+
+const validateClientArtifactFiles = Effect.fn(function* (files: ClientArtifact["files"]) {
+	for (const file of files) {
+		if (
+			canonicalRelativePosixPathIssue(file.name) !== null ||
+			!isPluginClientArtifactContentType(file.contentType)
+		) {
+			return yield* archiveError(
+				"invalid_entry",
+				"Invalid client artifact file",
+				"publications.ndjson",
+			);
+		}
+		if (file.contentType.startsWith("text/javascript")) {
+			yield* Effect.try({
+				try: () => decodeExecutableText(file.contents),
+				catch: () =>
+					archiveError("invalid_entry", "Invalid client JavaScript", "publications.ndjson"),
+			});
+		}
+	}
+	return yield* Effect.void;
+});
+
+const readClientArtifactFiles = Effect.fn(function* (
+	metadata: ArchiveClientArtifact,
+	blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
+) {
+	let size = 0;
+	if (
+		metadata.files.length >
+		("packageId" in metadata
+			? CLIENT_PLUGIN_COMPILER_LIMITS.artifactFileCount
+			: CLIENT_PLUGIN_COMPILER_LIMITS.runtimeArtifactFileCount)
+	) {
+		return yield* archiveError(
+			"invalid_entry",
+			"Too many client artifact files",
+			"publications.ndjson",
+		);
+	}
+	const files = [];
+	for (const file of metadata.files) {
+		size += file.size;
+		const blob = blobs.get(file.sha256);
+		if (!blob || blob.size !== file.size || size > CLIENT_PLUGIN_COMPILER_LIMITS.artifactBytes) {
+			return yield* archiveError(
+				"invalid_entry",
+				"Client artifact binary is missing or invalid",
+				"publications.ndjson",
+			);
+		}
+		const contents = new Uint8Array(file.size);
+		let offset = 0;
+		yield* Stream.runForEach(blob.stream, (chunk) =>
+			Effect.gen(function* () {
+				if (offset + chunk.byteLength > contents.byteLength) {
+					return yield* archiveError("checksum_mismatch", "Backup binary size mismatch", blob.path);
+				}
+				contents.set(chunk, offset);
+				offset += chunk.byteLength;
+				return yield* Effect.void;
+			}),
+		);
+		if (offset !== file.size || sha256Hex(contents) !== file.sha256) {
+			return yield* archiveError(
+				"checksum_mismatch",
+				"Client artifact binary checksum mismatch",
+				blob.path,
+			);
+		}
+		files.push({
+			contents,
+			name: file.name,
+			contentType: file.contentType,
+			staticImports: file.staticImports,
+		});
+	}
+	return files;
+});
+
+const readClientArtifact = Effect.fn(function* (
+	metadata: ArchiveClientArtifact,
+	blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
+	runtimeName: string | undefined,
+) {
+	const files = yield* readClientArtifactFiles(metadata, blobs);
+	yield* validateClientArtifactFiles(files);
+	const artifact = yield* Schema.decodeEffect(ClientArtifact)({ ...metadata, files }).pipe(
+		Effect.mapError((error) => archiveError("invalid_entry", error.message)),
+	);
+	let hash = null;
+	if ("packageId" in artifact) {
+		hash = clientArtifactMetadata(artifact.packageId, artifact.files, artifact).hash;
+	} else if (runtimeName !== undefined) {
+		hash = clientRuntimeArtifactMetadata(runtimeName, artifact.files, artifact.imports).hash;
+	}
+	if (hash !== artifact.hash) {
+		return yield* archiveError(
+			"checksum_mismatch",
+			"Client artifact hash mismatch",
+			"publications.ndjson",
+		);
+	}
+	return artifact;
+});
+
 export const importPublicationComposition = (
 	composition: CapturedClientPageComposition,
 	plugins: ReadonlyMap<string, string>,
-	page: null | PublishedPage,
 ): CapturedClientPageComposition => {
 	const pluginIds = new Map(
 		composition.identity.contributors.flatMap((contributor) =>
@@ -107,15 +229,11 @@ export const importPublicationComposition = (
 	);
 	const owner = (id: PluginId) => pluginIds.get(id) ?? id;
 	const previous = composition.identity;
-	const contributors = previous.contributors.map((contributor) => {
-		if (contributor.kind === "plugin") {
-			return { ...contributor, pluginId: owner(contributor.pluginId) };
-		}
-		if (contributor.kind === "page" && page) {
-			return { ...contributor, pageId: page.pageId, definitionHash: page.definitionHash };
-		}
-		return contributor;
-	});
+	const contributors = previous.contributors.map((contributor) =>
+		contributor.kind === "plugin"
+			? { ...contributor, pluginId: owner(contributor.pluginId) }
+			: contributor,
+	);
 	const common = {
 		...previous,
 		contributors,
@@ -129,7 +247,7 @@ export const importPublicationComposition = (
 			? {
 					...common,
 					application: "page",
-					entry: page ? pageModule(page.pageId) : previous.entry,
+					entry: previous.entry,
 					analyticsSections: previous.analyticsSections.map((entry) => ({
 						...entry,
 						ownerPluginId: owner(entry.ownerPluginId),
@@ -143,26 +261,14 @@ export const readPublicationComposition = Effect.fn(function* (
 	snapshot: NonNullable<ArchivePublication["snapshot"]>,
 	blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
 ) {
-	const { page, composition } = snapshot;
-	const roots = composition.identity.contributors.filter(
-		(contributor) => contributor.kind === "page",
-	);
-	if (
-		composition.identity.application !== "page" ||
-		(page
-			? roots.length !== 1 ||
-				roots[0]?.pageId !== page.pageId ||
-				roots[0].artifactHash !== page.artifact.hash ||
-				roots[0].revision !== page.revision
-			: roots.length !== 0)
-	) {
-		return yield* archiveError("invalid_entry", "Publication composition page mismatch");
-	}
+	const { composition } = snapshot;
+	const pluginRoute = composition.identity.application === "plugin-route";
 	const hashes = clientPageArtifactHashes(composition.identity);
 	if (
-		composition.identity.contributors.some(
-			(contributor) => contributor.kind === "plugin" && contributor.scope !== "system",
-		) ||
+		(!pluginRoute &&
+			composition.identity.contributors.some(
+				(contributor) => contributor.kind === "plugin" && contributor.scope !== "system",
+			)) ||
 		composition.artifacts.length !== hashes.length ||
 		new Set(composition.artifacts.map(({ hash }) => hash)).size !== hashes.length
 	) {
@@ -174,7 +280,17 @@ export const readPublicationComposition = Effect.fn(function* (
 		if (!metadata) {
 			return yield* archiveError("invalid_entry", "Missing publication composition artifact");
 		}
-		const artifact = yield* readClientArtifact(metadata, blobs);
+		const artifact = yield* readClientArtifact(
+			metadata,
+			blobs,
+			hash === composition.identity.runtimeArtifactHash
+				? CLIENT_RUNTIME_ARTIFACT_NAME
+				: composition.identity.contributors.flatMap((contributor) =>
+						contributor.kind === "kernel-renderer" && contributor.artifactHash === hash
+							? [contributor.name]
+							: [],
+					)[0],
+		);
 		for (const contributor of composition.identity.contributors) {
 			if (
 				contributor.kind === "plugin" &&
@@ -182,12 +298,6 @@ export const readPublicationComposition = Effect.fn(function* (
 				(!("packageId" in artifact) || artifact.packageId !== contributor.packageId)
 			) {
 				return yield* archiveError("invalid_entry", "Publication artifact owner mismatch");
-			}
-		}
-		if (hash === page?.artifact.hash) {
-			yield* validatePageArtifact(artifact, page.definition);
-			if (!jsonValueEquals(describeClientArtifact(artifact), page.artifact)) {
-				return yield* archiveError("invalid_entry", "Publication page artifact mismatch");
 			}
 		}
 		artifacts.push(artifact);
@@ -201,4 +311,39 @@ export const readPublicationComposition = Effect.fn(function* (
 			}),
 	});
 	return artifacts;
+});
+
+/**
+ * Refuses a plugin-route snapshot whose composition omits the published package or composes a
+ * private plugin outside the package's dependencies, as the archived revisions declare them.
+ */
+export const checkPublishedComposition = Effect.fn(function* (
+	publication: Pick<ArchivePublication, "snapshot" | "definition">,
+	manifests: ReadonlyMap<string, PluginManifest>,
+) {
+	const published = publication.definition.page;
+	const identity = publication.snapshot?.composition.identity;
+	if (published.kind !== "plugin-route" || !identity) {
+		return yield* Effect.void;
+	}
+	const closure = pluginDependencyClosure(published, (key) => {
+		const manifest = manifests.get(key);
+		return manifest ? (manifest.dependencies ?? {}) : null;
+	});
+	const plugins = identity.contributors.flatMap((contributor) =>
+		contributor.kind === "plugin" ? [contributor] : [],
+	);
+	if (
+		identity.application !== "plugin-route" ||
+		!plugins.some(
+			(plugin) => plugin.scope === published.scope && plugin.packageId === published.packageId,
+		) ||
+		plugins.some((plugin) => plugin.scope === "user" && !closure.has(pluginPackageKey(plugin)))
+	) {
+		return yield* archiveError(
+			"invalid_entry",
+			"Backup publication composition does not match its plugin",
+		);
+	}
+	return yield* Effect.void;
 });

@@ -561,7 +561,6 @@ const pluginViewPublication = (id: string, pluginId: string) => ({
 	description: null,
 	showOwnerName: false,
 	title: "Plugin view",
-	pageDefinition: null,
 	id: PublicationId.make(id),
 	createdAt: privateTimestamp,
 	definition: publicationDefinition({
@@ -584,13 +583,13 @@ const privateRecordsExportLayer = (
 				Layer.mergeAll(
 					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(BackupExportRepository, {
-						listPages: () => Effect.succeed([]),
 						assertMetadataBounds: () => Effect.void,
 						listReminders: () => Effect.succeed([]),
 						discoverDependencies: () => Effect.void,
 						listFoldValues: () => Effect.succeed([]),
 						listAssistantTurns: () => Effect.succeed([]),
 						readAssistantProvider: () => Effect.undefined,
+						listPluginWorkspaces: () => Effect.succeed([]),
 						listAssistantOutputs: () => Effect.succeed([]),
 						listAssistantMessages: () => Effect.succeed([]),
 						listAssistantToolCalls: () => Effect.succeed([]),
@@ -653,7 +652,6 @@ const privateRecordsExportLayer = (
 												description: null,
 												title: "Collection",
 												showOwnerName: false,
-												pageDefinition: null,
 												createdAt: privateTimestamp,
 												id: PublicationId.make("publication-collection"),
 												definition: publicationDefinition({
@@ -668,7 +666,6 @@ const privateRecordsExportLayer = (
 												snapshot: null,
 												description: null,
 												showOwnerName: false,
-												pageDefinition: null,
 												createdAt: privateTimestamp,
 												title: "Removed kernel view",
 												id: PublicationId.make("publication-removed-kernel"),
@@ -1131,7 +1128,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 			Layer.mergeAll(
 				Layer.mock(ClientArtifactsRepository, {}),
 				Layer.mock(BackupExportRepository, {
-					listPages: () => Effect.succeed([]),
 					addDependencyIds: () => Effect.void,
 					assertMetadataBounds: () => Effect.void,
 					listReminders: () => Effect.succeed([]),
@@ -1140,6 +1136,7 @@ const eventPagesExportLayer = withExportReads((reads) =>
 					listPublications: () => Effect.succeed([]),
 					listAssistantTurns: () => Effect.succeed([]),
 					readAssistantProvider: () => Effect.undefined,
+					listPluginWorkspaces: () => Effect.succeed([]),
 					listAssistantOutputs: () => Effect.succeed([]),
 					listAssistantMessages: () => Effect.succeed([]),
 					listAssistantToolCalls: () => Effect.succeed([]),

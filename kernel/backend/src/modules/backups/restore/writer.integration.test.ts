@@ -63,10 +63,10 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository, RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
+import { PluginIngestionLock } from "#modules/plugins/packages/ingestion-lock";
 import { normalizePluginPackage, pluginContentHash } from "#modules/plugins/packages/pipeline";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import {
@@ -1196,7 +1196,6 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(PublicationsRepository, {}),
-					Layer.mock(PageAuthoringRepository, {}),
 					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
 					Layer.mock(AssistantProviderRepository, {}),
@@ -1630,7 +1629,6 @@ describe("account backup restore in PostgreSQL", () => {
 		RemindersRepository.layer,
 		AssistantRepository.layer,
 		PublicationsRepository.layer,
-		PageAuthoringRepository.layer,
 		ClientArtifactsRepository.layer,
 		CalendarSourcesRepository.layer,
 		AssistantProviderRepository.layer,
@@ -2025,9 +2023,14 @@ describe("account backup restore in PostgreSQL", () => {
 				Layer.provideMerge(revisionDatabaseLayer),
 				Layer.provideMerge(BunFileSystem.layer),
 				Layer.provide(
-					Layer.mock(ManagedAssetsService, {
-						verifyManagedAssetOwnership: () => Effect.succeed([]),
-					}),
+					Layer.merge(
+						Layer.mock(ManagedAssetsService, {
+							verifyManagedAssetOwnership: () => Effect.succeed([]),
+						}),
+						Layer.mock(PluginIngestionLock)({
+							reservedSystemPackageIds: () => Effect.succeed(new Set()),
+						}),
+					),
 				),
 			),
 		)((test) => {
@@ -2980,7 +2983,6 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(PublicationsRepository, {}),
-					Layer.mock(PageAuthoringRepository, {}),
 					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
 					Layer.mock(AssistantProviderRepository, {}),

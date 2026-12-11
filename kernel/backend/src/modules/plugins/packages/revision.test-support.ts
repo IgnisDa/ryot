@@ -1,8 +1,9 @@
 import { BunCrypto } from "@effect/platform-bun";
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
 import { randomUuid } from "@ryot-io/testing/random";
 import { eq, sql } from "drizzle-orm";
@@ -208,6 +209,35 @@ export const revisionPackage = (
 		contentHash: `${slug}-${version}`,
 		catalogs: manifestCatalogs(manifest),
 		scripts: revisionScripts(manifest, version),
+	};
+};
+
+/** Gives a revision package a client and a compiled `module.js` artifact for it. */
+export const revisionClientPackage = (
+	value: NormalizedPlugin,
+	client: PluginClientEntry,
+	sections: Pick<PluginManifest, "queries" | "dependencies"> = {},
+) => {
+	const files = [
+		{
+			staticImports: [],
+			name: "module.js",
+			contentType: "text/javascript; charset=utf-8",
+			contents: new TextEncoder().encode(value.contentHash),
+		},
+	];
+	const manifest = { ...value.manifest, ...sections, client };
+	return {
+		...value,
+		manifest,
+		recordedManifest: manifest,
+		compiledClient: {
+			...clientArtifactMetadata(value.manifest.metadata.packageId, files, {
+				imports: [],
+				clientDeclarationHash: clientDeclarationHash(client),
+			}),
+			files,
+		},
 	};
 };
 

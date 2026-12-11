@@ -1090,7 +1090,6 @@ const validateExtracted = (
 		);
 	};
 	const streamedSections: ArchiveSections = {
-		"pages.ndjson": createSectionReader("pages.ndjson", ARCHIVE_CODECS["pages.ndjson"]),
 		"events.ndjson": createSectionReader("events.ndjson", ARCHIVE_CODECS["events.ndjson"]),
 		"entities.ndjson": createSectionReader("entities.ndjson", ARCHIVE_CODECS["entities.ndjson"]),
 		"assistant.ndjson": createSectionReader("assistant.ndjson", ARCHIVE_CODECS["assistant.ndjson"]),
@@ -1114,6 +1113,10 @@ const validateExtracted = (
 		"relationships.ndjson": createSectionReader(
 			"relationships.ndjson",
 			ARCHIVE_CODECS["relationships.ndjson"],
+		),
+		"plugin-workspaces.ndjson": createSectionReader(
+			"plugin-workspaces.ndjson",
+			ARCHIVE_CODECS["plugin-workspaces.ndjson"],
 		),
 		"entity-dependencies.ndjson": createSectionReader(
 			"entity-dependencies.ndjson",

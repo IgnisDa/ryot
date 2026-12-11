@@ -21,9 +21,9 @@ const fallback = {
 
 const presentReason = (reason: BackupConflict["reason"]): BackupRestoreFailure =>
 	Match.value(reason).pipe(
-		Match.when({ category: "pages", code: "account-not-clean" }, () => ({
+		Match.when({ category: "plugin-drafts", code: "account-not-clean" }, () => ({
 			step: "confirm" as const,
-			detail: kernelMessage("client.backups.restore-failure.account-has-pages"),
+			detail: kernelMessage("client.backups.restore-failure.account-has-plugin-drafts"),
 		})),
 		Match.when({ code: "account-not-clean" }, () => ({
 			step: "confirm" as const,
