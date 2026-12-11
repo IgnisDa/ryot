@@ -31,6 +31,7 @@ import {
 	type PluginPublisher,
 	pluginPublisherRecipe,
 	pluginWorkspaceFileRecipe,
+	type PluginWorkspaceFilesPage,
 	pluginWorkspaceFilesRecipe,
 	type PluginWorkspacesPage,
 	pluginWorkspacesRecipe,
@@ -434,24 +435,22 @@ export const managedInstallationsQuery = createRyotQuery<
 	),
 );
 export const pluginSourceFilesQuery = createRyotQuery<
-	{ readonly pluginId: string },
-	readonly { readonly path: string; readonly isText: boolean }[],
+	{ readonly pluginId: string; readonly after: string | undefined },
+	PluginWorkspaceFilesPage,
 	PluginManagementError
->(({ input, client }) =>
-	loadAllPages((after) =>
-		client.data.query(pluginWorkspaceFilesRecipe, input, {
-			pages: { files: { after, limit: 1000 } },
-		}),
-	).pipe(
-		Effect.mapError(
-			() =>
-				new PluginManagementError({
-					diagnostics: [],
-					reviewStale: false,
-					detail: kernelMessage("client.plugins.source.load-failed"),
-				}),
+>(({ client, input: { after, pluginId } }) =>
+	client.data
+		.query(pluginWorkspaceFilesRecipe, { pluginId }, { pages: { files: { after, limit: 100 } } })
+		.pipe(
+			Effect.mapError(
+				() =>
+					new PluginManagementError({
+						diagnostics: [],
+						reviewStale: false,
+						detail: kernelMessage("client.plugins.source.load-failed"),
+					}),
+			),
 		),
-	),
 );
 export const pluginSourceFileQuery = createRyotQuery<
 	{ readonly path: string; readonly pluginId: string },

@@ -23,5 +23,5 @@ Each private plugin's card marks a draft whose latest build failed, that waits f
 that was built but isn't active, and offers its preview and read-only source. Plugins never
 activated are listed as drafts, named from their built revision's catalogs, with preview, source
 and a confirmed discard fenced on the shown draft revision. The source view lists the workspace's
-files and loads one file's text at a time with line numbers; files that aren't text aren't shown.
+files a page at a time and loads one file's text at a time with line numbers; files that aren't text aren't shown.
 The publisher is editable while `PUT /plugins/publisher` would accept a change.

@@ -165,6 +165,8 @@ export const pluginWorkspaceFilesRecipe = (() => {
 	});
 })();
 
+export type PluginWorkspaceFilesPage = Recipe.Success<typeof pluginWorkspaceFilesRecipe>;
+
 /** One workspace file's text, `null` when it isn't text. */
 export const pluginWorkspaceFileRecipe = (() => {
 	const recipeParameters = parameters({

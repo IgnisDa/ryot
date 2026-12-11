@@ -3,6 +3,7 @@ import { afterEach, expect } from "bun:test";
 import { RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { bindTestRequest, rowsResponse } from "@ryot-io/ryotql-recipes/test-utils";
+import { MAX_ROOT_PAGE_SIZE } from "@ryot-io/ryotql/validator";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
@@ -13,12 +14,17 @@ import { testI18nWrapper } from "#/modules/i18n/provider.test-support";
 import { PluginSourceFile, PluginSourceFiles } from "#/modules/plugins/management/source-view";
 
 const wrapper = testI18nWrapper();
-const pageInfo = { limit: 1000, hasMore: false, nextCursor: null };
-
 const files: Readonly<Record<string, null | string>> = {
 	"assets/icon.png": null,
 	"manifest/plugin.ts": "export default {\n\tname: 1,\n};\n",
+	...Object.fromEntries(
+		Array.from({ length: MAX_ROOT_PAGE_SIZE }, (_, index) => [
+			`shared/file-${String(index).padStart(3, "0")}.ts`,
+			"",
+		]),
+	),
 };
+const paths = Object.keys(files);
 
 const clocks: ReturnType<typeof createTestRyotClock>[] = [];
 afterEach(() => Promise.all(clocks.splice(0).map((clock) => clock.dispose())));
@@ -27,21 +33,32 @@ const renderSource = (children: ReactNode) => {
 	const requests: unknown[] = [];
 	const clock = createTestRyotClock({
 		query: (request) => {
-			requests.push(request.arguments);
+			requests.push({ ...request.arguments, ...request.pages });
 			const queries = bindTestRequest(request).queries;
 			if ("files" in queries) {
+				const limit = request.pages?.["files"]?.limit ?? 0;
+				const start = Number(request.pages?.["files"]?.after ?? 0);
+				const end = start + limit;
 				return Effect.succeed(
 					rowsResponse(
 						"files",
-						Object.entries(files).map(([path, text]) => ({ path, isText: text !== null })),
-						pageInfo,
+						paths.slice(start, end).map((path) => ({ path, isText: files[path] !== null })),
+						{
+							limit,
+							hasMore: end < paths.length,
+							nextCursor: end < paths.length ? `${end}` : null,
+						},
 					),
 				);
 			}
 			const path = request.arguments?.["path"];
 			const text = typeof path === "string" ? files[path] : undefined;
 			return Effect.succeed(
-				rowsResponse("file", text === undefined ? [] : [{ path, text }], { ...pageInfo, limit: 1 }),
+				rowsResponse("file", text === undefined ? [] : [{ path, text }], {
+					limit: 1,
+					hasMore: false,
+					nextCursor: null,
+				}),
 			);
 		},
 	});
@@ -50,8 +67,11 @@ const renderSource = (children: ReactNode) => {
 	return requests;
 };
 
+const listedPaths = (list: HTMLElement) =>
+	Array.from(list.querySelectorAll("li"), (item) => item.textContent.trim());
+
 it.live(
-	"lists a workspace's files in order and opens the chosen one",
+	"lists a workspace's files in order a page at a time and opens the chosen one",
 	() =>
 		Effect.gen(function* () {
 			const opened: string[] = [];
@@ -59,13 +79,19 @@ it.live(
 				<PluginSourceFiles pluginId="draft-plugin" onOpen={(path) => opened.push(path)} />,
 			);
 			const list = yield* Effect.promise(() => screen.findByRole("list", { name: "Files" }));
-			expect(Array.from(list.querySelectorAll("li"), (item) => item.textContent.trim())).toEqual([
-				"assets/icon.png",
-				"manifest/plugin.ts",
-			]);
+			expect(listedPaths(list)).toEqual(paths.slice(0, MAX_ROOT_PAGE_SIZE));
+			fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+			yield* Effect.promise(() => waitFor(() => expect(listedPaths(list)).toEqual(paths)));
+			expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
 			fireEvent.click(screen.getByRole("button", { name: "manifest/plugin.ts" }));
 			expect(opened).toEqual(["manifest/plugin.ts"]);
-			expect(requests).toEqual([{ pluginId: "draft-plugin" }]);
+			expect(requests).toEqual([
+				{ pluginId: "draft-plugin", files: { limit: MAX_ROOT_PAGE_SIZE } },
+				{
+					pluginId: "draft-plugin",
+					files: { limit: MAX_ROOT_PAGE_SIZE, after: `${MAX_ROOT_PAGE_SIZE}` },
+				},
+			]);
 		}),
 	testTimeout,
 );

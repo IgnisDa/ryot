@@ -1,8 +1,13 @@
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	nextPageCursor,
+	paginationItems,
+	useRyotInfiniteQuery,
+	useRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
+import { Button, Dialog, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useState } from "react";
 
@@ -11,6 +16,8 @@ import {
 	pluginSourceFilesQuery,
 } from "#/modules/plugins/management/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
+
+const initialCursor: string | undefined = undefined;
 
 const sourceLines = (text: string) => {
 	const lines = text.split("\n");
@@ -50,27 +57,49 @@ export function PluginSourceFiles(props: {
 	readonly onOpen: (path: string) => void;
 }) {
 	const t = useT();
-	const files = useRyotQuery(pluginSourceFilesQuery, { pluginId: props.pluginId });
-	if (files.data === undefined) {
+	const files = useRyotInfiniteQuery(
+		pluginSourceFilesQuery,
+		{ pluginId: props.pluginId },
+		{
+			initialPageParam: initialCursor,
+			getNextPageParam: nextPageCursor,
+			getPageInput: (input, after: string | undefined) => ({ ...input, after }),
+		},
+	);
+	if (files.pages.length === 0) {
 		return <SourceStatus failed={files.isError} />;
 	}
+	const items = paginationItems(
+		files.pages,
+		(page) => page.items,
+		(file) => file.path,
+	);
 	return (
-		<ul className="flex flex-col" aria-label={t(kernelMessage("client.plugins.source.files"))}>
-			{files.data.map((file) => (
-				<li key={file.path} className="border-b border-border last:border-b-0">
-					<button
-						type="button"
-						onClick={() => props.onOpen(file.path)}
-						className="flex min-h-11 w-full items-center gap-3 py-2 text-left hover:bg-hover"
-					>
-						<span className="min-w-0 flex-1 break-all font-mono text-label text-text">
-							{file.path}
-						</span>
-						<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
-					</button>
-				</li>
-			))}
-		</ul>
+		<div className="flex flex-col gap-3">
+			<ul className="flex flex-col" aria-label={t(kernelMessage("client.plugins.source.files"))}>
+				{items.map((file) => (
+					<li key={file.path} className="border-b border-border last:border-b-0">
+						<button
+							type="button"
+							onClick={() => props.onOpen(file.path)}
+							className="flex min-h-11 w-full items-center gap-3 py-2 text-left hover:bg-hover"
+						>
+							<span className="min-w-0 flex-1 break-all font-mono text-label text-text">
+								{file.path}
+							</span>
+							<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+						</button>
+					</li>
+				))}
+			</ul>
+			{files.hasNextPage ? (
+				<LoadMoreButton
+					onClick={files.loadMore}
+					disabled={files.isFetchingNextPage}
+					isFetchingNextPage={files.isFetchingNextPage}
+				/>
+			) : null}
+		</div>
 	);
 }
 

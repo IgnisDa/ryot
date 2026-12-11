@@ -1,6 +1,7 @@
 import { pluginExportFileName } from "@ryot-io/contract/modules/plugins/contract";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { readPluginArchive, writePluginArchive } from "@ryot-io/plugin-archive";
+import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { Effect, Fiber, FileSystem, Option, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
@@ -185,7 +186,7 @@ it.live("approves a plugin an API key pushed, after reviewing the sites it conta
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("exports a private plugin's source archive from its card", () =>
+it.live("exports a private plugin's source archive and shows its source from its card", () =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem;
 		const owner = yield* createAuthenticatedClient();
@@ -210,6 +211,12 @@ it.live("exports a private plugin's source archive from its card", () =>
 		assert(path !== null);
 		const archive = yield* readPluginArchive(yield* fs.readFile(path), WORKSPACE_VERSION);
 		expect(archive.cache).toBeUndefined();
-		expect(archive.source["manifest/plugin.ts"]).toBeDefined();
+		expect(archive.source[PLUGIN_SOURCE_MANIFEST_ENTRY]).toBeDefined();
+
+		yield* page.getByRole("button", { name: "View source of" }).click();
+		yield* wizard(page)
+			.getByRole("button", { exact: true, name: PLUGIN_SOURCE_MANIFEST_ENTRY })
+			.click();
+		yield* wizard(page).locator("code").filter({ hasText: packageId }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
