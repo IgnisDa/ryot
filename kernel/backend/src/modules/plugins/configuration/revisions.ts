@@ -7,6 +7,8 @@ import {
 import { type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
+import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import {
 	parseAppSchemaProperties,
 	parseAppSchemaPropertiesSafe,
@@ -24,6 +26,7 @@ import * as tables from "#schema/tables/core";
 
 import { availablePluginConfigKeys } from "../catalog/readiness-metadata";
 import { pluginConfigLockKey } from "../packages/ingestion-fence";
+import { PluginValidationError } from "../packages/validation";
 import { PluginConfigEncryptionKey } from "./encryption-key";
 import { concretePluginConfigSecretPaths, redactPluginConfig } from "./redaction";
 
@@ -32,8 +35,9 @@ type CreateConfigRevisionInput = {
 	pluginRevisionId: string;
 	ownerUserId: null | string;
 	pluginInstallationId: null | string;
-	scope: "environment" | "installation";
 	properties: Readonly<Record<string, unknown>>;
+	/** A draft configuration runs its owner's workspace build in dry runs, outside any installation. */
+	scope: "draft" | "environment" | "installation";
 };
 const Properties = Schema.Record(Schema.String, JsonValue);
 const scopeForOwner = (ownerUserId: null | string) =>
@@ -56,6 +60,33 @@ export const pluginConfigTooLargeMessage = `Plugin config exceeds ${PLUGIN_CONFI
 
 export const isPluginConfigTooLarge = (properties: Readonly<Record<string, unknown>>) =>
 	exceedsJsonBytes(properties, PLUGIN_CONFIG_MAX_BYTES);
+
+/**
+ * The configuration a revision with `configSchema` runs with: the stored one, or `config` replacing it
+ * while keeping stored secrets it omits.
+ */
+export const resolvePluginConfig = Effect.fn("resolvePluginConfig")(function* (
+	configSchema: AppSchema<unknown>,
+	stored: Readonly<Record<string, unknown>>,
+	config: undefined | Readonly<Record<string, unknown>>,
+) {
+	const resolved = yield* parseAppSchemaProperties({
+		kind: "Plugin config",
+		propertiesSchema: configSchema,
+		properties: config === undefined ? stored : retainPropertySecrets(configSchema, stored, config),
+	}).pipe(
+		Effect.mapError(
+			(error) =>
+				new PluginValidationError({
+					issues: [`Plugin config is invalid: ${formatPropertyIssues(error.issues)}`],
+				}),
+		),
+	);
+	if (isPluginConfigTooLarge(resolved)) {
+		return yield* new PluginValidationError({ issues: [pluginConfigTooLargeMessage] });
+	}
+	return resolved;
+});
 
 const encodePointerSegment = (value: string) => value.replaceAll("~", "~0").replaceAll("/", "~1");
 
@@ -372,7 +403,7 @@ export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions
 							input.pluginInstallationId !== null
 						: plugin.ownerId === null ||
 							input.ownerUserId !== plugin.ownerId ||
-							input.pluginInstallationId === null)
+							(input.pluginInstallationId === null) !== (input.scope === "draft"))
 				) {
 					return yield* new DbError({ message: "Invalid configuration revision ownership" });
 				}
@@ -447,7 +478,6 @@ export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions
 				);
 				for (const row of rows) {
 					if (
-						scopeForOwner(row.ownerUserId) === input.scope &&
 						row.ownerUserId === input.ownerUserId &&
 						row.pluginInstallationId === input.pluginInstallationId &&
 						encryption.hasKey(row.encryptionKeyId) &&

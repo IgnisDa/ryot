@@ -10,14 +10,31 @@ import {
 	definitionSignalSchema,
 	plugin,
 	pluginRevision,
+	pluginWorkspace,
 } from "#schema/tables/combined";
 
+/**
+ * The plugin revision whose declarations a read sees in place of its plugin's: an effective
+ * revision of the user's, or with `draft`, the user's workspace build of the plugin.
+ */
 const DefinitionReadContext = Schema.Struct({
 	pluginId: PluginId,
 	pluginRevisionId: PluginRevisionId,
+	draft: Schema.optional(Schema.Literal(true)),
 });
 
 export type DefinitionReadContext = typeof DefinitionReadContext.Type;
+
+/**
+ * Whether `context`'s revision is `userId`'s workspace build of its plugin, and with
+ * `draftRevision`, the build of that draft revision.
+ */
+export const isOwnDraftRevision = (
+	context: DefinitionReadContext,
+	userId: SQL | string,
+	draftRevision?: number,
+) =>
+	sql`EXISTS (SELECT 1 FROM ${pluginWorkspace} WHERE ${pluginWorkspace.pluginId} = ${context.pluginId} AND ${pluginWorkspace.ownerUserId} = ${userId} AND ${pluginWorkspace.builtRevisionId} = ${context.pluginRevisionId}${draftRevision === undefined ? sql`` : sql` AND ${pluginWorkspace.builtDraftRevision} = ${draftRevision}`})`;
 
 const ownerFields = {
 	pluginId: sql<(typeof plugin.$inferSelect)["id"]>`${plugin.id}`.as("plugin_id"),

@@ -58,6 +58,7 @@ const foldingChanges = (results: Ref.Ref<ReadonlyArray<unknown>>) =>
 			const calls = yield* ScriptCalls;
 			const fold = yield* (yield* RealSandboxScripts).install(foldSource);
 			return ScriptChanges.of({
+				validate: () => Effect.die("Workflow steps are never validated"),
 				commit: () => Effect.die("Workflow steps commit by execution identity"),
 				commitKeyed: (input) =>
 					calls

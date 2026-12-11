@@ -21,8 +21,10 @@ import {
 import {
 	AutomationExecutionId,
 	type IntegrationId,
+	PluginConfigRevisionId,
 	PluginId,
 	type PluginPackageId,
+	PluginRevisionId,
 	type SandboxScriptId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -47,6 +49,7 @@ import { requireOpenSubmission } from "#modules/mutations/submission-window";
 import { PageWriteAuthorization } from "#modules/pages/write-authority";
 import { samePluginPin, ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { ScriptCalls } from "#modules/scripts/executions/calls";
+import type { StampedSandboxExecutionError } from "#modules/scripts/executions/result";
 import {
 	ScriptChanges,
 	scriptChangesFailure,
@@ -59,7 +62,9 @@ import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
+import { validationDiagnostics } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { userOperationAccessFailure } from "./access";
 
 type IntegrationOperationScope = {
@@ -97,10 +102,7 @@ const invalidOutput = (message: string) =>
 		},
 	});
 
-const commitFailure = (error: DbError | ScriptChangesRejected) => {
-	if (error instanceof DbError) {
-		return error;
-	}
+const changesFailure = (error: ScriptChangesRejected) => {
 	const failure = scriptChangesFailure(error);
 	if (failure.code === "changes-rejected" || failure.code === "policy-unavailable") {
 		return invalidOutput(failure.message);
@@ -108,6 +110,41 @@ const commitFailure = (error: DbError | ScriptChangesRejected) => {
 	return failure.kind === "script-failure"
 		? new PluginOperationRejected({ reason: failure.reason })
 		: new PluginConflictError({ reason: { conflict: failure.code, code: "changes-conflict" } });
+};
+
+const commitFailure = (error: DbError | ScriptChangesRejected) =>
+	error instanceof DbError ? error : changesFailure(error);
+
+const runFailure = (error: StampedSandboxExecutionError) => {
+	if (error.data?.code === "page-write-access-required") {
+		return pageWriteAccessRequired;
+	}
+	if (error.data?.code === "entitlement-required") {
+		return entitlementRequired(error.data.entitlement);
+	}
+	if (error.data?.code === "operation-rejected") {
+		return new PluginOperationRejected({ reason: error.data.reason });
+	}
+	if (error.data?.code === "changes-conflict") {
+		return new PluginConflictError({
+			reason: { code: "changes-conflict", conflict: error.data.conflict },
+		});
+	}
+	return new PluginInvocationError({
+		reason: {
+			code: "runtime-failed",
+			diagnostics: [
+				{
+					severity: "error",
+					phase: error.phase,
+					message: error.message,
+					code: "sandbox-runtime-error",
+					...(!("line" in error) || error.line === undefined ? {} : { line: error.line }),
+					...(!("column" in error) || error.column === undefined ? {} : { column: error.column }),
+				},
+			],
+		},
+	});
 };
 
 export class IntegrationOperationScopeResolver extends Context.Service<
@@ -137,6 +174,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			const entitlements = yield* EntitlementService;
 			const calls = yield* ScriptCalls;
 			const changes = yield* ScriptChanges;
+			const workspaces = yield* PluginWorkspaceRepository;
 
 			const dispatch = Effect.fn("OperationsService.dispatch")(function* (input: AdmittedDispatch) {
 				const result = yield* calls.run(
@@ -148,41 +186,11 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					},
 					OperationRunResult,
 				);
-				if (result.error?.data?.code === "page-write-access-required") {
-					return yield* pageWriteAccessRequired;
-				}
-				if (result.error?.data?.code === "entitlement-required") {
-					return yield* entitlementRequired(result.error.data.entitlement);
-				}
-				if (result.error?.data?.code === "operation-rejected") {
-					yield* Effect.annotateCurrentSpan("plugin.rejection", result.error.message);
-					return yield* new PluginOperationRejected({ reason: result.error.data.reason });
-				}
-				if (result.error?.data?.code === "changes-conflict") {
-					return yield* new PluginConflictError({
-						reason: { code: "changes-conflict", conflict: result.error.data.conflict },
-					});
-				}
 				if (result.error) {
-					return yield* new PluginInvocationError({
-						reason: {
-							code: "runtime-failed",
-							diagnostics: [
-								{
-									severity: "error",
-									phase: result.error.phase,
-									message: result.error.message,
-									code: "sandbox-runtime-error",
-									...(!("line" in result.error) || result.error.line === undefined
-										? {}
-										: { line: result.error.line }),
-									...(!("column" in result.error) || result.error.column === undefined
-										? {}
-										: { column: result.error.column }),
-								},
-							],
-						},
-					});
+					if (result.error.data?.code === "operation-rejected") {
+						yield* Effect.annotateCurrentSpan("plugin.rejection", result.error.message);
+					}
+					return yield* runFailure(result.error);
 				}
 				return result.output;
 			});
@@ -580,6 +588,126 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				return yield* commit(authorized, yield* dispatch(authorized));
 			});
 
+			/**
+			 * Dry-runs an operation of the owner's workspace build at `draftRevision`: the build's script
+			 * runs under the draft configuration as a dry run, and its changes are validated instead of
+			 * committed. A build that is no longer the workspace's is stale, including one rebuilt while the
+			 * run was in flight; a draft configuration that does not resolve fails the run.
+			 */
+			const tryDraft = Effect.fn("OperationsService.tryDraft")(function* (input: {
+				readonly userId: UserId;
+				readonly pluginId: string;
+				readonly payload: JsonValue;
+				readonly operationSlug: string;
+				readonly draftRevision: number;
+			}) {
+				const { userId } = input;
+				const pluginId = PluginId.make(input.pluginId);
+				const staleDraft = (draftRevision: number) =>
+					new PluginConflictError({
+						reason: { pluginId, draftRevision, code: "draft-revision-stale" },
+					});
+				const pinned = yield* mapDatabaseErrors(
+					database.transaction(
+						Effect.gen(function* () {
+							yield* runtime.lockCatalog([userId]);
+							yield* admission.admitAccount(userId);
+							const workspace = yield* workspaces.lock({ pluginId, ownerUserId: userId });
+							if (!workspace) {
+								return yield* new PluginNotFoundError({
+									reason: { pluginId, code: "plugin-not-found" },
+								});
+							}
+							const revisionId = workspace.builtRevisionId;
+							if (revisionId === null || workspace.builtDraftRevision !== input.draftRevision) {
+								return yield* staleDraft(workspace.draftRevision);
+							}
+							const operationNotFound = new PluginNotFoundError({
+								reason: {
+									code: "operation-not-found",
+									packageId: workspace.packageId,
+									operationSlug: input.operationSlug,
+								},
+							});
+							const resolved = yield* runtime.resolveDraftOperation({
+								userId,
+								pluginId,
+								revisionId,
+								operationSlug: input.operationSlug,
+							});
+							if (resolved?.operation.auth !== "user") {
+								return yield* operationNotFound;
+							}
+							const principal = yield* scripts
+								.pinnedPrincipal(
+									resolved.script.id,
+									{ userId, type: "user", dryRun: true },
+									{
+										expectedRevision: {
+											id: pluginId,
+											revisionId: PluginRevisionId.make(revisionId),
+											configRevisionId: PluginConfigRevisionId.make(resolved.configRevisionId),
+										},
+									},
+								)
+								.pipe(Effect.catchTag("SandboxRunError", () => Effect.fail(operationNotFound)));
+							return { revisionId, principal: principal ?? (yield* operationNotFound) };
+						}),
+					),
+				).pipe(
+					Effect.catchTag("PluginValidationError", (error) =>
+						Effect.succeed(
+							new PluginRequestError({
+								reason: { code: "validation-failed", diagnostics: validationDiagnostics(error) },
+							}),
+						),
+					),
+				);
+				if (pinned instanceof PluginRequestError) {
+					return { logs: [], error: pinned, status: "failed" } as const;
+				}
+				const { principal, revisionId } = pinned;
+				const requireCurrentDraft = workspaces.find({ pluginId, ownerUserId: userId }).pipe(
+					Effect.filterOrElse(
+						(workspace) =>
+							workspace?.builtRevisionId === revisionId &&
+							workspace.builtDraftRevision === input.draftRevision,
+						(workspace) => Effect.fail(staleDraft(workspace?.draftRevision ?? input.draftRevision)),
+					),
+				);
+				const executionId = AutomationExecutionId.make(`plugin-try-${generateId()}`);
+				const run = yield* calls.run(
+					{ principal, executionId, lane: "interactive", input: input.payload },
+					OperationRunResult,
+				);
+				if (run.error) {
+					yield* requireCurrentDraft;
+					return { logs: run.logs, status: "failed", error: runFailure(run.error) } as const;
+				}
+				const validated = yield* changes
+					.validate({
+						principal,
+						executionId,
+						lane: "interactive",
+						changes: run.output.changes,
+						occurredAt: yield* sandboxStartedAt,
+					})
+					.pipe(Effect.result);
+				if (Result.isFailure(validated)) {
+					yield* requireCurrentDraft;
+					const error = validated.failure;
+					return error instanceof DbError
+						? yield* error
+						: ({ logs: run.logs, status: "failed", error: changesFailure(error) } as const);
+				}
+				return {
+					logs: run.logs,
+					status: "completed",
+					output: run.output.output,
+					changes: validated.success,
+				} as const;
+			});
+
 			type Input = Parameters<typeof invokeInternal>[0];
 			const invoke = ({
 				headers,
@@ -590,7 +718,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				invokeInternal({ ...input, identity: { headers, credentialTarget } });
 			const invokeTrusted = (input: Omit<Input, "identity"> & { readonly userId: UserId }) =>
 				invokeInternal({ ...input, identity: { userId: input.userId } });
-			return { invoke, invokeTrusted };
+			return { invoke, tryDraft, invokeTrusted };
 		}),
 	},
 ) {

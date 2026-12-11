@@ -6,6 +6,7 @@ import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { FoldRequest } from "../events/folds";
 import { EventChange } from "../events/mutations";
+import { ManifestText } from "../plugins/manifest-text";
 import { ChangeSetEntityReference, ChangeSetGlobalEntityReference } from "./references";
 
 export const CHANGE_SET_LIMITS = {
@@ -212,6 +213,47 @@ export type ChangesOutput = typeof ChangesOutput.Type;
 /** The result of a script that returns an output and the changes the kernel commits for it. */
 export const OutputWithChanges = <Output extends Schema.Top>(output: Output) =>
 	strictStruct({ output, changes: Schema.optional(ChangeSet) });
+
+/** A part of a change set a summary counts, by the kind of change where the part makes several. */
+export const ChangeSetSummaryPart = Schema.Literals([
+	"entity",
+	"entities.updates",
+	"entities.deletes",
+	"entities.clears",
+	"entities.merges",
+	"entities.ensures",
+	"events.creates",
+	"events.updates",
+	"events.deletes",
+	"relationships.upserts",
+	"relationships.deletes",
+	"globalEntities",
+	"globalRelationships",
+	"signals",
+	"notifications",
+	"settings",
+	"folds",
+]);
+export type ChangeSetSummaryPart = typeof ChangeSetSummaryPart.Type;
+
+/**
+ * A change set validated without writing it: how many items each part writes, by the schema they
+ * name where the part names one, or the part its rejection names and why.
+ */
+export const ChangeSetSummary = Schema.Union([
+	strictStruct({
+		status: Schema.Literal("valid"),
+		counts: Schema.Array(
+			strictStruct({
+				part: ChangeSetSummaryPart,
+				name: Schema.optional(ManifestText),
+				count: Schema.Int.check(Schema.isGreaterThan(0)),
+			}),
+		),
+	}),
+	strictStruct({ part: Schema.String, message: Schema.String, status: Schema.Literal("rejected") }),
+]);
+export type ChangeSetSummary = typeof ChangeSetSummary.Type;
 
 export const CommittedChanges = strictStruct({
 	entityId: Schema.optional(EntityId),

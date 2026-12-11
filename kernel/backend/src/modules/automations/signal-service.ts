@@ -27,6 +27,7 @@ import { EntitiesRepository } from "#modules/entities/repository";
 import { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { RelationshipsRepository } from "#modules/relationships/repository";
+import { principalDefinitionReadContext } from "#modules/scripts/authorization/principal";
 import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
@@ -68,7 +69,8 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 					),
 				);
 				const actorUserId = input.principal.kind === "user" ? input.principal.userId : null;
-				const pinnedPlugin = command.writeContext?.pluginRevision;
+				const writeContext = command.writeContext;
+				const pinnedPlugin = writeContext?.pluginRevision;
 				if (
 					pinnedPlugin &&
 					(input.reference.owner.kind !== "plugin" ||
@@ -76,8 +78,8 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 				) {
 					return yield* badRequest(kernelMessage("error.automations.signal-owner-mismatch"));
 				}
-				const definitionContext = pinnedPlugin
-					? { pluginId: pinnedPlugin.id, pluginRevisionId: pinnedPlugin.revisionId }
+				const definitionContext = writeContext
+					? principalDefinitionReadContext(writeContext)
 					: undefined;
 				yield* fence.lockShared(actorUserId === null ? [] : [actorUserId], transaction);
 				const snapshot = definitionContext

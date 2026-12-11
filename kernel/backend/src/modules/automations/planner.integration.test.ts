@@ -2027,6 +2027,7 @@ const recordedScriptChanges = Layer.effectContext(
 			ScriptChanges,
 			ScriptChanges.of({
 				commit,
+				validate: () => Effect.die("After hooks are never validated"),
 				commitKeyed: () => Effect.die("After hooks commit against their attempt"),
 			}),
 		).pipe(Context.add(RecordedScriptChanges, { commits: Ref.get(commits) }));

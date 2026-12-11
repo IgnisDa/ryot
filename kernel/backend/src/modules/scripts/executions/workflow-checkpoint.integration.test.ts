@@ -195,6 +195,7 @@ const makeHarness = (harnessOptions: HarnessOptions = {}) => {
 		Layer.succeed(
 			ScriptChanges,
 			ScriptChanges.of({
+				validate: () => Effect.die("Workflows are never validated"),
 				commit: () => Effect.die("Workflows commit their changes keyed by execution"),
 				commitKeyed: (input) =>
 					Effect.sync(() => {

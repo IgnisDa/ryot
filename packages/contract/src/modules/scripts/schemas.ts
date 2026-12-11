@@ -166,6 +166,8 @@ export const SandboxExecutionSubject = Schema.Union([
 		type: Schema.Literal("user"),
 		importRunId: Schema.optional(ImportRunId),
 		integrationId: Schema.optional(IntegrationId),
+		// A dry run of the owner's built plugin draft: changes are validated, never written.
+		dryRun: Schema.optional(Schema.Literal(true)),
 		integrationRunId: Schema.optional(ImportRunId),
 		pageAuthority: Schema.optional(PageWriteAuthority),
 	}),

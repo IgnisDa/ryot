@@ -17,7 +17,11 @@ import {
 } from "@ryot-io/sandbox/host/run-input.test-support";
 import { Effect } from "effect";
 
-import { isSandboxCapabilityAllowed, requireSandboxCapabilityInput } from "./capabilities";
+import {
+	DRY_RUN_SANDBOX_CAPABILITIES,
+	isSandboxCapabilityAllowed,
+	requireSandboxCapabilityInput,
+} from "./capabilities";
 import { emptyScriptsDigest, makeSubjectRunInput } from "./principal.test-support";
 
 const pluginRevision = () => ({
@@ -45,6 +49,39 @@ describe("requireSandboxCapabilityInput", () => {
 				["log", "span", "invokeCapability"].includes(capability),
 			);
 		}
+	});
+
+	it("classifies every host capability as allowed or refused for dry runs", () => {
+		const refused = [
+			"setCachedValue",
+			"invokeCapability",
+			"verifyManagedAssets",
+			"claimPersistentValue",
+			"invalidateOAuthAccessToken",
+		];
+		const classified = [...DRY_RUN_SANDBOX_CAPABILITIES, ...refused];
+		expect(classified).toHaveLength(SANDBOX_HOST_CAPABILITIES.length);
+		expect(new Set(classified)).toEqual(new Set(SANDBOX_HOST_CAPABILITIES));
+	});
+
+	it("refuses dry runs every capability outside their allowlist, naming the dry run", () => {
+		const userId = UserId.make("user_1");
+		const user = makeSubjectRunInput({ userId, type: "user" });
+		const dryRun = makeSubjectRunInput({ userId, type: "user", dryRun: true });
+		for (const capability of SANDBOX_HOST_CAPABILITIES) {
+			expect(isSandboxCapabilityAllowed(dryRun, capability)).toBe(
+				isSandboxCapabilityAllowed(user, capability) &&
+					DRY_RUN_SANDBOX_CAPABILITIES.some((allowed) => allowed === capability),
+			);
+		}
+		expect(isSandboxCapabilityAllowed(dryRun, "httpCall")).toBe(true);
+		const rejected = Effect.runSync(
+			Effect.flip(requireSandboxCapabilityInput(dryRun, "setCachedValue")),
+		);
+		expect(rejected).toEqual({
+			message: "setCachedValue is not available to dry runs",
+			data: { operation: "setCachedValue", code: "unavailable-operation" },
+		});
 	});
 
 	it("gives plugin builds no capabilities", () => {

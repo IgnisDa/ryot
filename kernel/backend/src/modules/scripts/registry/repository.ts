@@ -19,6 +19,7 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Option, Schema } from "e
 
 import { PluginSandboxAuthority } from "#modules/scripts/authorization/plugin-authority";
 import {
+	isDryRunSubject,
 	ScriptExecutionPrincipal,
 	type ScriptInstallationInitialization,
 	type ScriptPluginRevision,
@@ -155,7 +156,9 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 							installationHealth: schema.pluginInstallation.health,
 							pluginRevisionId: schema.sandboxScript.pluginRevisionId,
 							installationIsHidden: schema.pluginInstallation.isHidden,
+							workspaceOwnerUserId: schema.pluginWorkspace.ownerUserId,
 							configOwnerUserId: schema.pluginConfigRevision.ownerUserId,
+							workspaceBuiltRevisionId: schema.pluginWorkspace.builtRevisionId,
 							installationIsInitialized: schema.pluginInstallation.isInitialized,
 							installationUninstalledAt: schema.pluginInstallation.uninstalledAt,
 							configPluginRevisionId: schema.pluginConfigRevision.pluginRevisionId,
@@ -192,6 +195,10 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 							),
 						)
 						.leftJoin(installationUser, eq(installationUser.id, schema.pluginInstallation.userId))
+						.leftJoin(
+							schema.pluginWorkspace,
+							eq(schema.pluginWorkspace.pluginId, schema.pluginRevision.pluginId),
+						)
 						.leftJoin(
 							schema.pluginConfigRevision,
 							eq(
@@ -264,12 +271,26 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 				const { pluginId } = row;
 				const pluginScope = row.pluginOwnerId === null ? "system" : "user";
 				let configRevisionId: string | undefined = expectedRevision?.configRevisionId;
+				// A dry run executes its owner's workspace build, which no installation runs yet.
+				const dryRun = subject !== undefined && isDryRunSubject(subject);
+				if (
+					dryRun &&
+					(!expectedRevision ||
+						initialization ||
+						accountDisabled ||
+						pluginScope !== "user" ||
+						executionUserId !== row.pluginOwnerId ||
+						row.workspaceOwnerUserId !== executionUserId ||
+						row.workspaceBuiltRevisionId !== row.pluginRevisionId)
+				) {
+					return null;
+				}
 				if (pluginScope === "system") {
 					if (!expectedRevision) {
 						configRevisionId = row.environmentConfigRevisionId ?? undefined;
 					}
 				}
-				if (pluginScope === "user" || executionUserId !== null) {
+				if (!dryRun && (pluginScope === "user" || executionUserId !== null)) {
 					if (
 						row.installationId === null ||
 						row.installationUserId === null ||

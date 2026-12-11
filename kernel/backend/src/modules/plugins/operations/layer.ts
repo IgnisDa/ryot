@@ -12,6 +12,7 @@ import { PluginRuntimeResolverLive } from "../catalog/runtime-resolver";
 import { PluginInstallationJobOperationsLive } from "../installations/job";
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { OperationsService } from "./service";
 
 export const OperationsServiceLive = OperationsService.layer.pipe(
@@ -23,6 +24,7 @@ export const OperationsServiceLive = OperationsService.layer.pipe(
 			SandboxRepository.layer,
 			IntegrationOperationScopeResolverProvidedLive,
 			ScriptChangesLive,
+			PluginWorkspaceRepository.layer,
 		),
 	),
 );

@@ -7,6 +7,7 @@ import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { stringContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -108,7 +109,7 @@ const startRun = Effect.fnUntraced(function* (principal: ScriptExecutionPrincipa
 	});
 	const execute = bound["executeRyotql"];
 	assert(execute);
-	return () => execute([query]);
+	return (request: unknown = query) => execute([request]);
 });
 
 layer(testLayer)("script run host resolution", (test) => {
@@ -131,6 +132,28 @@ layer(testLayer)("script run host resolution", (test) => {
 				spans.length = 0;
 				yield* (yield* startRun(principal))().pipe(tracer);
 				expect(catalogStatements(spans)).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"refuses a script's read through a plugin draft",
+		() =>
+			Effect.gen(function* () {
+				const { installed, principal } = yield* installQueryingScript;
+				const executeRyotql = yield* startRun(principal);
+				const draft = {
+					draftRevision: 1,
+					source: query.source,
+					kind: "plugin-draft",
+					pluginId: installed.pluginId,
+					revisionId: "draft-revision",
+				};
+				expect(yield* executeRyotql({ source: draft })).toMatchObject({
+					success: false,
+					error: stringContaining("0.source: Expected"),
+				});
+				expect(yield* executeRyotql()).toMatchObject({ success: true });
 			}),
 		testTimeout,
 	);

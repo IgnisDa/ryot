@@ -1,5 +1,9 @@
 import { BadRequest, DbError, NotFound, ValidationFailed } from "@ryot-io/contract/errors";
-import { ChangeSet, type CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import {
+	ChangeSet,
+	type ChangeSetSummary,
+	type CommittedChanges,
+} from "@ryot-io/contract/modules/changes/change-set";
 import { PolicyRejected, PolicyUnavailable } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EntityBadRequest,
@@ -51,10 +55,12 @@ import {
 	type LifecyclePolicies,
 	type MatchedPolicyChunk,
 	type PolicyDecisions,
+	policyFailureReason,
 	unchangedPolicies,
 	unmatchedPolicies,
 } from "#modules/automations/lifecycle/policies";
 import { SignalEmissionService } from "#modules/automations/signal-service";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionReadUnavailable } from "#modules/definitions/read-context";
 import { FoldMarks } from "#modules/derived-values/marks";
 import type { PreparedEntityCreate } from "#modules/entities/prepared-entity-create";
@@ -115,9 +121,10 @@ import {
 } from "#modules/relationships/prepared-mutations";
 import { relationshipMutationLockKey } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
-import type {
-	PluginSchemaScope,
-	ScriptExecutionPrincipal,
+import {
+	isDryRunSubject,
+	type PluginSchemaScope,
+	type ScriptExecutionPrincipal,
 } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import type { PropertyRetirement } from "#platform/db/property-retirement";
@@ -154,6 +161,7 @@ import {
 	ImportItemCommitted,
 	importItemCommitted,
 } from "./receipts";
+import { changeSetSummary, emptySummaryNames } from "./summary";
 
 export const ChangeSetFailure = Schema.Union([
 	DbError,
@@ -336,6 +344,57 @@ const globalReferences = (group: NonNullable<Changes["globalRelationships"]>[num
 	...group.relationships.flatMap(({ source, target }) => [source, target]),
 ];
 
+const upsertedReferenceKey = (
+	reference: Extract<GlobalEntityReference, { readonly kind: "upserted" }>,
+	writer: CommitWriter,
+) =>
+	upsertedKey(
+		reference.entitySchemaSlug,
+		reference.externalId,
+		reference.providerId ?? writer.providerId ?? undefined,
+	);
+
+/**
+ * The change set's global entity upserts, each under its own provider or the writer's. A global
+ * relationship naming an entity the change set does not upsert fails the change set.
+ */
+const globalEntityUpserts = Effect.fnUntraced(function* (input: Changes, writer: CommitWriter) {
+	const writerProvider = writer.providerId ?? undefined;
+	const globalEntities = yield* Effect.forEach(input.globalEntities ?? [], (item) => {
+		const provider =
+			item.provider ??
+			(writerProvider === undefined
+				? undefined
+				: { updateExisting: false, providerId: writerProvider });
+		return provider === undefined
+			? Effect.fail(
+					new ChangeSetRejected({
+						part: "globalEntities",
+						message: "Global entity upserts require a provider",
+					}),
+				)
+			: Effect.succeed({ ...item, provider, entitySchema: entitySchemaOf(writer, item) });
+	});
+	const upserted = new Set(
+		globalEntities.map((item) =>
+			upsertedKey(item.entitySchemaSlug, item.externalId, item.provider.providerId),
+		),
+	);
+	const unresolved = (input.globalRelationships ?? [])
+		.flatMap(globalReferences)
+		.find(
+			(reference) =>
+				reference.kind === "upserted" && !upserted.has(upsertedReferenceKey(reference, writer)),
+		);
+	if (unresolved) {
+		return yield* new ChangeSetRejected({
+			part: "globalRelationships",
+			message: "A global relationship names an entity the change set does not upsert",
+		});
+	}
+	return globalEntities;
+});
+
 type PreparedEventChange = PreparedEventChanges["items"][number];
 
 type EntitySave = { readonly itemIdentity: string; readonly prepared: Prepared<"prepareSave"> };
@@ -376,6 +435,7 @@ type ValidatedPolicies = {
 	/** The outcomes of independent creates that failed preparation. */
 	readonly kept: ReadonlyArray<EventCreateItemOutcome>;
 	readonly relationships: ReadonlyArray<{ readonly decisions: PolicyDecisions }>;
+	readonly entityPolicies: ReadonlyArray<{ readonly decisions: PolicyDecisions }>;
 	readonly events: ReadonlyArray<{
 		readonly group: EventGroup;
 		readonly prepared: PreparedEventChanges;
@@ -653,6 +713,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const notifications = yield* NotificationsService;
 			const folds = yield* FoldMarks;
 			const scripts = yield* SandboxRepository;
+			const catalog = yield* DefinitionCatalog;
 			const keys = yield* IdempotencyKeys.make;
 			const policyContext = yield* Effect.context<
 				DatabaseSession | LifecyclePolicies | EntitiesRepository
@@ -1209,9 +1270,10 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								reason: { code: "policy-execution-failed" },
 							})
 						: error;
-				const acceptEntity = acceptEntityPolicies(
-					yield* applyPolicies(planned.entities).pipe(Effect.provideContext(policyContext)),
+				const entityPolicies = yield* applyPolicies(planned.entities).pipe(
+					Effect.provideContext(policyContext),
 				);
+				const acceptEntity = acceptEntityPolicies(entityPolicies);
 				const accepted = yield* savedDrafts(prepared.saves, acceptEntity);
 				const withAcceptedEntities = <T>(chunk: MatchedPolicyChunk<T>): MatchedPolicyChunk<T> => {
 					const { references } = chunk.request;
@@ -1242,6 +1304,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					}),
 				);
 				return {
+					entityPolicies,
 					kept: planned.kept,
 					events: eventPolicies,
 					entities: acceptEntity,
@@ -1745,47 +1808,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				const pluginRevision = script?.authority.pluginRevision ?? null;
 				const pluginId = pluginRevision?.id ?? null;
 				const { precondition } = options;
-				const writerProvider = writer.providerId ?? undefined;
-				const globalEntities = yield* Effect.forEach(input.globalEntities ?? [], (item) => {
-					const provider =
-						item.provider ??
-						(writerProvider === undefined
-							? undefined
-							: { updateExisting: false, providerId: writerProvider });
-					return provider === undefined
-						? Effect.fail(
-								new ChangeSetRejected({
-									part: "globalEntities",
-									message: "Global entity upserts require a provider",
-								}),
-							)
-						: Effect.succeed({ ...item, provider, entitySchema: entitySchemaOf(writer, item) });
-				});
-				const upsertedReferenceKey = (
-					reference: Extract<GlobalEntityReference, { readonly kind: "upserted" }>,
-				) =>
-					upsertedKey(
-						reference.entitySchemaSlug,
-						reference.externalId,
-						reference.providerId ?? writerProvider,
-					);
-				const upserted = new Set(
-					globalEntities.map((item) =>
-						upsertedKey(item.entitySchemaSlug, item.externalId, item.provider.providerId),
-					),
-				);
-				const unresolved = (input.globalRelationships ?? [])
-					.flatMap(globalReferences)
-					.find(
-						(reference) =>
-							reference.kind === "upserted" && !upserted.has(upsertedReferenceKey(reference)),
-					);
-				if (unresolved) {
-					return yield* new ChangeSetRejected({
-						part: "globalRelationships",
-						message: "A global relationship names an entity the change set does not upsert",
-					});
-				}
+				const globalEntities = yield* globalEntityUpserts(input, writer);
 				const preparation = new WritePreparation();
 				const prepared = yield* prepareChanges(preparation, input, writer, command, options);
 				// Event group constraints are checked as the write transaction commits, after `writeAll`
@@ -1847,7 +1870,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						if (reference.kind === "existing") {
 							return Effect.succeed(reference.entityId);
 						}
-						const id = upsertedIds.get(upsertedReferenceKey(reference));
+						const id = upsertedIds.get(upsertedReferenceKey(reference, writer));
 						return id === undefined
 							? Effect.die("A resolved global relationship endpoint has no upserted entity")
 							: Effect.succeed(id);
@@ -2134,10 +2157,79 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				} satisfies CommitWriter;
 			});
 			/**
+			 * Validates a script's changes as its commit would before writing: the writer's authority, the
+			 * global upserts, preparation, and every matched policy, failing on an item a policy refused as
+			 * the write would. It writes nothing, records no receipt, and requests no folds; a
+			 * `ChangeSetRejected` becomes the summary's rejection.
+			 */
+			const validate = Effect.fn("ChangeSets.validate")(
+				function* (
+					input: ChangeSet,
+					command: DomainLifecycleCommand,
+					principal: ScriptExecutionPrincipal,
+				) {
+					if (isEmpty(input)) {
+						return { counts: [], status: "valid" } satisfies ChangeSetSummary;
+					}
+					const scriptWriter: ChangesWriter = { principal, kind: "script" };
+					const writer = yield* resolveWriter(input, scriptWriter);
+					yield* globalEntityUpserts(input, writer);
+					const preparation = new WritePreparation();
+					const prepared = yield* prepareChanges(
+						preparation,
+						input,
+						writer,
+						{ ...command, writeContext: principal },
+						{ writer: scriptWriter },
+					);
+					const planned = yield* session.transaction(
+						Effect.suspend(() => {
+							const writes = new WriteTransaction(preparation);
+							return Effect.andThen(
+								planner.lockCatalog([writer.scopeUserId], writes),
+								planPolicies(prepared, writes),
+							);
+						}),
+					);
+					const validated = yield* validatePolicies(prepared, planned);
+					const refusal = [
+						...validated.entityPolicies,
+						...validated.relationships,
+						...validated.events.flatMap(({ chunks }) => chunks),
+					]
+						.flatMap(({ decisions }) => decisions.items)
+						.map(policyFailureReason)
+						.find((reason) => reason !== null);
+					if (refusal) {
+						return yield* new PolicyRejected({ reason: refusal });
+					}
+					const own = new Set((input.events?.changes ?? []).map((change) => change.itemIdentity));
+					const pluginRevision = writer.script?.authority.pluginRevision ?? null;
+					return changeSetSummary(
+						input,
+						planned.events.flatMap(({ group, prepared: events }) =>
+							group.main
+								? events.items.flatMap(({ draft, change }) =>
+										own.has(change.itemIdentity) ? [{ draft, kind: change.kind }] : [],
+									)
+								: [],
+						),
+						pluginRevision === null
+							? emptySummaryNames
+							: yield* catalog.revision(pluginRevision.revisionId),
+					);
+				},
+				Effect.catchTags({ ...commitConflicts, EventCreateRejected: Effect.die }),
+				Effect.catchTag("ChangeSetRejected", ({ part, message }) =>
+					Effect.succeed({ part, message, status: "rejected" } satisfies ChangeSetSummary),
+				),
+			);
+			/**
 			 * Commits changes once against the receipt's durable state, as `options.writer`. A durable
 			 * receipt's recorded result or a failed precondition ends the commit before preparation, and
-			 * again inside the transaction, where no write precedes it. A script writer's changes carry no
-			 * kernel-only part, and a kernel writer's no part only a script principal resolves.
+			 * again inside the transaction, where no write precedes it. A dry run's script writer commits
+			 * nothing, a script writer's changes carry no kernel-only part, and a kernel writer's no part
+			 * only a script principal resolves.
 			 */
 			const commitWith = Effect.fn("ChangeSets.commit")(function* <A, E>(
 				input: Changes,
@@ -2148,6 +2240,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				lock: undefined | ((transaction: WriteTransaction) => Effect.Effect<void, DbError>),
 			): Effect.fn.Return<A, E | ChangeSetError> {
 				const { precondition } = options;
+				if (options.writer.kind === "script" && isDryRunSubject(options.writer.principal.subject)) {
+					return yield* new ChangeSetRejected({
+						part: "writer",
+						message: "A dry run never commits its changes",
+					});
+				}
 				if (options.writer.kind === "script" && !isScriptChangeSet(input)) {
 					return yield* new ChangeSetRejected({
 						part: "changes",
@@ -2312,9 +2410,11 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					precondition?.lock,
 				);
 			}
-			return { commit };
+			return { commit, validate };
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make);
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(DefinitionCatalog.layer),
+	);
 }

@@ -174,8 +174,16 @@ resources, not host calls.
 | Pinned system plugin | RyotQL within owned definitions                                                             |
 | Own integration run  | Access/invalidation of OAuth fields declared by its current settings schema                 |
 
+A user subject with `dryRun` runs its owner's plugin draft build. `DRY_RUN_SANDBOX_CAPABILITIES`
+is its allowlist: the policy-safe surface plus HTTP, entitlements, persistent-value reads, OAuth
+access tokens, `scratch` and `artifact-read`. Every other capability is bound to a refusal naming
+the dry run, so the host offers nothing that stores state or acts elsewhere; a test fails when a host
+capability is neither allowlisted nor refused.
+
 User-subject definition reads pin only the caller's own declarations; visible foreign definitions
-remain current. Entity, event, and schema reads use RyotQL. Before policies receive
+remain current. A dry run's reads carry `draft` in their `DefinitionReadContext`: the pinned
+declarations are readable only while the revision is the owner's workspace build, instead of the
+effective installation. Entity, event, and schema reads use RyotQL. Before policies receive
 only the [policy-safe surface](../../../../../apps/docs/src/content/docs/plugins/reference/lifecycle-hooks.md#before-hooks).
 
 Hidden unfinished installations may execute only their dispatched initializer under an exact current
@@ -204,6 +212,9 @@ kernel commits it through the `ScriptChanges` port (`executions/script-changes.t
 script's principal and the durable identity of its execution:
 
 - An operation returns `{ output, changes? }`; `OperationsService` runs it through `ScriptCalls`.
+  A [dry run](../plugins/README.md#dry-runs) runs one under a `dryRun` principal and calls
+  `ScriptChanges.validate` instead of committing. A draft plugin never activated has no
+  installation, so dry-run pinning and write checks require the workspace build instead.
 - An after hook returns `{ changes? }`; the transaction that settles its run commits them (see
   [automations](../automations/README.md)).
 - A plugin workflow step returns `{ output, changes? }` or saves `(checkpoint, changes?)`; the
@@ -235,7 +246,9 @@ An origin is allowed when the pinned revision declares it in `httpOrigins` (exac
 the pinned configuration, the admitted input or integration settings of the run's import or
 integration run (none when that state is unavailable), and the run user's enabled integrations with
 the plugin. Each source is read once per execution and kept for five minutes. Kernel and agent
-scripts have no declaration and may call nothing. The declared origins and the `server-url` field
+scripts have no declaration and may call nothing. A dry run's origin must also be allowed, the same
+way, by its plugin's active revision under the installation's configuration, so a plugin with no
+active revision reaches nothing. The declared origins and the `server-url` field
 keys are `PluginNetworkAccess`, stored in the revision's `sandboxAuthority` at ingestion from the
 decoded manifest and read through `SandboxRepository`'s revision cache. A refusal is a certain
 failure with `data: { code: "origin-not-declared", origin }`; a failure to read a source fails the

@@ -8,7 +8,7 @@ import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { sandboxHostFailure, type SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
 import { Effect } from "effect";
 
-import type { ScriptExecutionPrincipal } from "./principal";
+import { isDryRunSubject, type ScriptExecutionPrincipal } from "./principal";
 
 type SandboxCapabilitySystemKind = "operation" | "automation";
 type SandboxCapabilitySubject = "user" | "agent" | "system" | "projection" | "automation-run";
@@ -61,6 +61,32 @@ const SANDBOX_CAPABILITY_REQUIREMENTS = {
 		subjects: ["user", "automation-run", "system", "projection"],
 	},
 } satisfies Record<SandboxHostCapability, SandboxCapabilityRequirement>;
+
+/**
+ * What a dry run may call: reads, outbound HTTP to origins its draft and active revision both allow,
+ * and the run's own files.
+ * Every other capability, including any added later, is refused, so nothing a dry run calls stores a
+ * value.
+ */
+export const DRY_RUN_SANDBOX_CAPABILITIES = [
+	...POLICY_SAFE_SANDBOX_CAPABILITIES,
+	"httpCall",
+	"getEntitlements",
+	"getPersistentValue",
+	"getOAuthAccessToken",
+	"scratch",
+	"artifact-read",
+] as const satisfies readonly SandboxHostCapability[];
+
+/** Why a dry run may not call `capability`, or undefined when it may or the run is no dry run. */
+export const dryRunCapabilityRefusal = (
+	input: Pick<ScriptRunInput, "principal">,
+	capability: SandboxHostCapability,
+) =>
+	isDryRunSubject(input.principal.subject) &&
+	!DRY_RUN_SANDBOX_CAPABILITIES.some((allowed) => allowed === capability)
+		? `${capability} is not available to dry runs`
+		: undefined;
 
 const sandboxCapabilityRequirement = (
 	capability: SandboxHostCapability,
@@ -169,6 +195,10 @@ const sandboxCapabilityError = (
 	const subject = input.principal.subject;
 	if (subject.type === "plugin-build") {
 		return `${capability} is not available to plugin builds`;
+	}
+	const dryRunRefusal = dryRunCapabilityRefusal(input, capability);
+	if (dryRunRefusal !== undefined) {
+		return dryRunRefusal;
 	}
 	if (
 		subject.type === "projection" &&

@@ -33,6 +33,7 @@ import { workflowExecution, workflowStep } from "#schema/tables/workflow-executi
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginRepository } from "../packages/repository";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { OperationsService } from "./service";
 
 const epoch = new Date(0);
@@ -165,10 +166,12 @@ layer(
 	Layer.provideMerge(
 		OperationsService.layer.pipe(
 			Layer.provide(IntegrationOperationScopeResolverLive),
+			Layer.provide(PluginWorkspaceRepository.layer),
 			Layer.provide(
 				Layer.succeed(
 					ScriptChanges,
 					ScriptChanges.of({
+						validate: () => Effect.die("These operations are not dry runs"),
 						commitKeyed: () => Effect.die("Operations commit against their receipt"),
 						commit: (input) =>
 							input.changes === undefined

@@ -29,9 +29,13 @@ export const pluginRevisionSections = (manifest: SQL) => ({
 });
 
 // TODO: Drizzle cannot generate triggers (https://github.com/drizzle-team/drizzle-orm/issues/843), so startup installs these after migrations.
+// The only update allowed records a revision's first activation.
 export const immutableRevisionStatements = [
 	`create or replace function ryot_reject_revision_update() returns trigger language plpgsql set search_path from current as $$
 begin
+	if old.activated_at is null and new.activated_at is not null and to_jsonb(new) - 'activated_at' = to_jsonb(old) - 'activated_at' then
+		return new;
+	end if;
 	raise exception using errcode = 'P0001', message = 'plugin revisions are immutable';
 end $$`,
 	`create or replace trigger ryot_plugin_revision_immutable before update on plugin_revision for each row execute function ryot_reject_revision_update()`,

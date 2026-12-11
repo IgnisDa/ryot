@@ -40,7 +40,11 @@ import {
 	type CatalogSignalSchema,
 	DefinitionCatalog,
 } from "./catalog";
-import { type DefinitionReadContext, DefinitionReadUnavailable } from "./read-context";
+import {
+	type DefinitionReadContext,
+	DefinitionReadUnavailable,
+	isOwnDraftRevision,
+} from "./read-context";
 import { definitionText, storedManifestText } from "./text";
 
 type Placement = "isEffective" | "pluginScope";
@@ -889,17 +893,35 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 				},
 			);
 
+			const isOwnDraft = Effect.fn("DefinitionRepository.isOwnDraft")(function* (
+				context: DefinitionReadContext,
+				userId: UserId,
+			) {
+				const [row] = yield* session.run((db) =>
+					db
+						.select({ pluginId: schema.plugin.id })
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.id, context.pluginId), isOwnDraftRevision(context, userId)))
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+			const isCatalogListed = Effect.fnUntraced(function* (
+				context: DefinitionReadContext,
+				userId: null | UserId,
+			) {
+				return userId === null
+					? (yield* catalog.globalPlugins()).some(({ pluginId }) => pluginId === context.pluginId)
+					: (yield* catalog.userPlugins(userId)).some(
+							({ pluginId, isListed }) => pluginId === context.pluginId && isListed,
+						);
+			});
 			const getSnapshotForContext = Effect.fn("DefinitionRepository.getSnapshotForContext")(
 				function* (context: DefinitionReadContext, userId: null | UserId) {
-					const available =
-						userId === null
-							? (yield* catalog.globalPlugins()).filter(
-									({ pluginId }) => pluginId === context.pluginId,
-								)
-							: (yield* catalog.userPlugins(userId)).filter(
-									({ pluginId, isListed }) => pluginId === context.pluginId && isListed,
-								);
-					if (available.length === 0) {
+					const available = context.draft
+						? userId !== null && (yield* isOwnDraft(context, userId))
+						: yield* isCatalogListed(context, userId);
+					if (!available) {
 						return yield* new DefinitionReadUnavailable({ context });
 					}
 					const current =

@@ -34,7 +34,7 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { makeRecordingTracer, recordedStatements } from "@ryot-io/testing/recording-tracer";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
 	Context,
 	Deferred,
@@ -2062,6 +2062,136 @@ layer(testLayer(false))((test) => {
 	);
 
 	test.effect(
+		"validates a script's changes without writing them, recording a receipt or requesting folds",
+		() =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const input = yield* fixture();
+					const rows = input.session.run((db) =>
+						Effect.forEach(
+							[
+								tables.job,
+								tables.event,
+								tables.entity,
+								tables.relationship,
+								tables.derivedChange,
+								tables.idempotencyKey,
+								tables.automationTrigger,
+							],
+							(table) => db.select({ rows: sql<number>`count(*)` }).from(table),
+						),
+					);
+					const before = yield* rows;
+					const scripts = Context.get(
+						yield* Layer.build(Layer.fresh(ScriptChangesLayer)),
+						ScriptChanges,
+					);
+					expect(
+						yield* scripts.validate({
+							lane: "interactive",
+							executionId: "validated",
+							occurredAt: input.command.occurredAt,
+							principal: input.command.writeContext,
+							changes: { ...input.input, folds: { scope: "user", entityIds: [targetOf(input)] } },
+						}),
+					).toEqual({
+						status: "valid",
+						counts: [
+							{ count: 1, part: "entity", name: { key: "test.fixture" } },
+							{ count: 1, part: "events.creates", name: { key: "test.changed" } },
+							{ count: 1, name: { key: "test.link" }, part: "relationships.upserts" },
+							{ count: 1, part: "folds" },
+						],
+					});
+					expect(yield* rows).toEqual(before);
+				}),
+			),
+		testTimeout,
+	);
+
+	test.effect(
+		"answers the part a validated change set may not write as its rejection",
+		() =>
+			Effect.gen(function* () {
+				const input = yield* fixture();
+				const changes = yield* ChangeSets;
+				const validated = (changeSet: ChangeSet) =>
+					changes.validate(changeSet, input.command, input.command.writeContext);
+				expect(
+					yield* validated({
+						globalEntities: [
+							{
+								properties: {},
+								name: "Global",
+								populatedAt: null,
+								externalId: "global",
+								entitySchemaSlug: "record",
+							},
+						],
+					}),
+				).toMatchObject({ status: "rejected", part: "globalEntities" });
+				expect(
+					yield* validated({ entity: { ...input.input.entity, entitySchemaSlug: "undeclared" } }),
+				).toMatchObject({ part: "schemas", status: "rejected" });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails a validated change set a policy rejects with the policy's reason and writes nothing",
+		() =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const input = yield* fixture(guardedPackage());
+					const entities = input.session.run((db) =>
+						db.select({ id: tables.entity.id }).from(tables.entity),
+					);
+					const before = yield* entities;
+					const { match } = yield* LifecyclePolicies;
+					const changeSets = yield* ChangeSets.make.pipe(
+						Effect.provideService(
+							LifecyclePolicies,
+							LifecyclePolicies.of({
+								match,
+								run: ({ request: { items } }) =>
+									Effect.succeed({
+										items: items.map(({ itemIdentity }) => ({
+											itemIdentity,
+											decision: { action: "reject", reason: { key: "test.declined" } },
+										})),
+									}),
+							}),
+						),
+					);
+					const scripts = Context.get(
+						yield* Layer.build(Layer.fresh(ScriptChangesLayer)).pipe(
+							Effect.provideService(ChangeSets, changeSets),
+						),
+						ScriptChanges,
+					);
+					const error = yield* Effect.flip(
+						scripts.validate({
+							lane: "interactive",
+							executionId: "rejected",
+							occurredAt: input.command.occurredAt,
+							principal: input.command.writeContext,
+							changes: { ...input.input, relationships: {} },
+						}),
+					);
+					expect(error).toMatchObject({
+						_tag: "ScriptChangesRejected",
+						reason: {
+							code: "policy-rejected",
+							message: { key: "test.declined", namespace: input.pluginId },
+						},
+					});
+					expect(yield* entities).toEqual(before);
+				}),
+			),
+		testTimeout,
+	);
+
+	test.effect(
 		"requests folds under the commit transaction's reading of the user's plugins",
 		() =>
 			Effect.gen(function* () {
@@ -3348,6 +3478,28 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 					});
 				}),
 			),
+		testTimeout,
+	);
+
+	test.effect(
+		"refuses to commit as a dry run's principal",
+		() =>
+			Effect.gen(function* () {
+				const input = yield* fixture();
+				const principal = {
+					...input.command.writeContext,
+					subject: { userId, dryRun: true as const, type: "user" as const },
+				};
+				expect(
+					yield* Effect.flip(
+						(yield* ChangeSets).commit(input.input, nextCommand(input, principal), {
+							writer: { principal, kind: "script" },
+						}),
+					),
+				).toEqual(
+					new ChangeSetRejected({ part: "writer", message: "A dry run never commits its changes" }),
+				);
+			}),
 		testTimeout,
 	);
 

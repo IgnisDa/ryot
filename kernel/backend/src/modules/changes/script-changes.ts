@@ -72,6 +72,9 @@ const rejection = (error: typeof ChangeSetFailure.Type) => {
 	return invalid(`${error._tag}${hasReasonCode(error) ? `: ${error.reason.code}` : ""}`);
 };
 
+const commandOf = (input: ScriptChangesInput) =>
+	scriptChangesCommand({ ...input, executionId: AutomationExecutionId.make(input.executionId) });
+
 export const ScriptChangesLayer = Layer.effect(
 	ScriptChanges,
 	Effect.gen(function* () {
@@ -80,13 +83,9 @@ export const ScriptChangesLayer = Layer.effect(
 		const commit = Effect.fnUntraced(function* <A>(
 			input: ScriptChangesInput & { readonly receipt: CommitReceipt<CommittedChanges, A> },
 		) {
-			const command = scriptChangesCommand({
-				...input,
-				executionId: AutomationExecutionId.make(input.executionId),
-			});
 			const { receipt } = input;
 			return yield* changeSets
-				.commit(input.changes ?? {}, command, {
+				.commit(input.changes ?? {}, commandOf(input), {
 					writer: { kind: "script", principal: input.principal },
 					receipt: { ...receipt, record: (result) => receipt.record(result.committed) },
 				})
@@ -112,6 +111,10 @@ export const ScriptChangesLayer = Layer.effect(
 							),
 			});
 		};
-		return ScriptChanges.of({ commit, commitKeyed });
+		const validate = (input: ScriptChangesInput) =>
+			changeSets
+				.validate(input.changes ?? {}, commandOf(input), input.principal)
+				.pipe(Effect.mapError(rejection));
+		return ScriptChanges.of({ commit, validate, commitKeyed });
 	}),
 );

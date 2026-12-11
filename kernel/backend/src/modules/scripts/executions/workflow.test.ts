@@ -148,6 +148,7 @@ const recordedChangesLayer = Layer.effect(
 	ScriptChanges,
 	Effect.map(WorkflowTestCalls, (calls) =>
 		ScriptChanges.of({
+			validate: () => Effect.die("Workflows are never validated"),
 			commit: () => Effect.die("Workflows commit their changes keyed by execution"),
 			commitKeyed: (input) => calls.record("changes", input).pipe(Effect.as({ events: [] })),
 		}),

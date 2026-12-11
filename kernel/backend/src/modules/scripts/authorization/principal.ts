@@ -132,6 +132,22 @@ export const ScriptExecutionPrincipal = Schema.Struct({
 
 export type ScriptExecutionPrincipal = Schema.Schema.Type<typeof ScriptExecutionPrincipal>;
 
+/** Whether the run is a dry run of its owner's plugin draft, whose changes are never written. */
+export const isDryRunSubject = (subject: ScriptExecutionPrincipal["subject"]) =>
+	subject.type === "user" && subject.dryRun === true;
+
+/** The revision whose declarations a script reads: its pinned plugin revision, a draft in a dry run. */
+export const principalDefinitionReadContext = (
+	principal: Pick<ScriptExecutionPrincipal, "subject" | "pluginRevision">,
+) =>
+	principal.pluginRevision === null
+		? undefined
+		: {
+				pluginId: principal.pluginRevision.id,
+				pluginRevisionId: principal.pluginRevision.revisionId,
+				...(isDryRunSubject(principal.subject) ? { draft: true as const } : {}),
+			};
+
 export const isUserBootstrapPrincipal = (principal: ScriptExecutionPrincipal) =>
 	principal.metadata.kind === "operation" &&
 	principal.pluginRevision?.userBootstrapScriptSlugs.includes(principal.scriptSlug) === true;

@@ -5,6 +5,7 @@ import type {
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import {
 	type ChangeSet,
+	type ChangeSetSummary,
 	CommitConflictCode,
 	type CommittedChanges,
 } from "@ryot-io/contract/modules/changes/change-set";
@@ -100,6 +101,13 @@ export const scriptChangesFailure = ({ reason }: ScriptChangesRejected): ScriptC
 export class ScriptChanges extends Context.Service<
 	ScriptChanges,
 	{
+		/**
+		 * Validates the changes as `commit` would before writing, and writes nothing. A rejection of a
+		 * part is the summary's; any other failure is `commit`'s.
+		 */
+		readonly validate: (
+			input: ScriptChangesInput,
+		) => Effect.Effect<ChangeSetSummary, DbError | ScriptChangesRejected>;
 		/**
 		 * Commits once per execution identity: the account's idempotency key holds the result. A system
 		 * execution has no account, and may write only parts that repeat idempotently.

@@ -13,6 +13,7 @@ import type {
 } from "#modules/scripts/authorization/capabilities";
 import {
 	isUserBootstrapPrincipal,
+	principalDefinitionReadContext,
 	type ScriptExecutionPrincipal,
 } from "#modules/scripts/authorization/principal";
 
@@ -24,12 +25,7 @@ export const sandboxRunUserId = (input: ScriptRunInput) =>
 	sandboxSubjectUserId(input.principal.subject);
 
 export const sandboxDefinitionReadContext = (input: ScriptRunInput) =>
-	input.principal.pluginRevision === null
-		? undefined
-		: {
-				pluginId: input.principal.pluginRevision.id,
-				pluginRevisionId: input.principal.pluginRevision.revisionId,
-			};
+	principalDefinitionReadContext(input.principal);
 
 export const sandboxRunIntegrationId = (input: UserSandboxRunInput) => {
 	if (input.principal.subject.type === "user") {

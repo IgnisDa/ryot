@@ -2,8 +2,14 @@ import { expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
 import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest";
-import { ImportRunId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import {
+	ImportRunId,
+	PluginRevisionId,
+	SandboxScriptId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
@@ -64,7 +70,11 @@ const admittedState = (state: {
 	},
 });
 
+const activeRevisionId = PluginRevisionId.make("plugin-1-active-revision");
+
 const originsLayer = (options: {
+	readonly active?: boolean;
+	readonly activeNetwork?: PluginNetworkAccess;
 	readonly providers?: Array<ReadonlyArray<string>>;
 	readonly state?: ReturnType<typeof admittedState>;
 	readonly config?: Readonly<Record<string, JsonValue>>;
@@ -74,10 +84,38 @@ const originsLayer = (options: {
 		Layer.provide(
 			Layer.mergeAll(
 				Layer.mock(SandboxRepository)({
-					getNetworkAccess: () => options.networkAccess ?? Effect.succeed(network),
+					getNetworkAccess: (revisionId) =>
+						revisionId === activeRevisionId && options.activeNetwork !== undefined
+							? Effect.succeed(options.activeNetwork)
+							: (options.networkAccess ?? Effect.succeed(network)),
 				}),
 				Layer.mock(PluginRuntimeResolver)({
 					resolvePluginConfigContext: () => Effect.succeed(options.config ?? {}),
+					findPluginAvailableToUser: () => {
+						const manifest = fixtureManifest();
+						return Effect.succeed(
+							options.active === true
+								? {
+										isHidden: false,
+										id: revision.id,
+										compiledHashes: {},
+										ownerUserId: userId,
+										contentHash: "active",
+										scope: "user" as const,
+										health: "ready" as const,
+										packageId: revision.packageId,
+										installationId: "installation-1",
+										pluginRevisionId: activeRevisionId,
+										pluginConfigRevisionId: "plugin-1-active-config",
+										manifest: {
+											workflows: manifest.workflows,
+											operations: manifest.operations,
+											metadata: { name: manifest.metadata.name },
+										},
+									}
+								: null,
+						);
+					},
 				}),
 				Layer.mock(IntegrationsRepository)({
 					listPluginProviderSettings: ({ providers }) =>
@@ -280,6 +318,50 @@ layer(
 				expect(yield* permit("https://api.example.com")).toEqual({
 					data: { code: "external-uncertain" },
 					message: "httpCall could not check whether the plugin may call https://api.example.com",
+				});
+			}),
+		testTimeout,
+	);
+});
+
+const dryRun = makeUserRunInput({
+	principal: { pluginRevision: revision, subject: { userId, dryRun: true, type: "user" } },
+});
+
+layer(
+	originsLayer({
+		active: true,
+		config: { server: "https://config.lan" },
+		activeNetwork: {
+			origins: ["https://api.example.com"],
+			serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
+		},
+	}),
+)((test) => {
+	test.effect(
+		"limits a dry run to the origins its plugin's active revision also allows",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* permit("https://api.example.com/items", dryRun)).toBe("allowed");
+				expect(yield* permit("https://images.cdn.example.com/poster.jpg", dryRun)).toMatchObject({
+					data: { code: "origin-not-declared", origin: "https://images.cdn.example.com" },
+				});
+				expect(yield* permit("https://config.lan/status", dryRun)).toMatchObject({
+					data: { code: "origin-not-declared", origin: "https://config.lan" },
+				});
+				expect(yield* permit("https://config.lan/status")).toBe("allowed");
+			}),
+		testTimeout,
+	);
+});
+
+layer(originsLayer({}))((test) => {
+	test.effect(
+		"refuses every origin to a dry run of a plugin with no active revision",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* permit("https://api.example.com/items", dryRun)).toMatchObject({
+					data: { code: "origin-not-declared", origin: "https://api.example.com" },
 				});
 			}),
 		testTimeout,

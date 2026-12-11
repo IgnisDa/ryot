@@ -4,7 +4,11 @@ import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire"
 import { bindSandboxHostFunctions } from "@ryot-io/sandbox/host/bridge-adapter";
 import { SandboxHostCallScope, SandboxHostConfig } from "@ryot-io/sandbox/host/config";
 import { SandboxHostFunctions } from "@ryot-io/sandbox/host/host-functions";
-import type { BoundHostFunction, SandboxRunInput } from "@ryot-io/sandbox/host/invocation";
+import {
+	type BoundHostFunction,
+	sandboxHostFailure,
+	type SandboxRunInput,
+} from "@ryot-io/sandbox/host/invocation";
 import { SandboxStateStore, SandboxStateStoreUnavailable } from "@ryot-io/sandbox/host/state-store";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Clock, Effect, Layer, Pool } from "effect";
@@ -18,7 +22,7 @@ import { CurrentJobId } from "#platform/jobs/worker";
 import { ServerRun } from "#platform/server-run";
 import { transientValue } from "#schema/tables/transient-values";
 
-import { isSandboxCapabilityAllowed } from "../authorization/capabilities";
+import { dryRunCapabilityRefusal, isSandboxCapabilityAllowed } from "../authorization/capabilities";
 import { decodeScriptExecutionPrincipal } from "../authorization/principal";
 import { ScriptHostImplementations } from "./host-implementations";
 
@@ -147,21 +151,41 @@ export const SandboxHostFunctionsLive = Layer.effect(
 			const userId = sandboxSubjectUserId(principal.subject);
 			const plugins = userId === null ? null : runUserPlugins(userId);
 			return Object.fromEntries(
-				Object.entries(bindSandboxHostFunctions(implementations, scriptInput))
-					.filter(
-						([capability]) =>
-							isSandboxHostCapability(capability) &&
-							isSandboxCapabilityAllowed(scriptInput, capability),
-					)
-					.map(([capability, bound]): [string, BoundHostFunction] => [
-						capability,
-						// Host calls run on the resident sidecar's fibers, which keep the caller's job and run catalog.
-						(args) =>
-							bound(args).pipe(
-								Effect.provideService(CurrentJobId, jobId),
-								Effect.provideService(RunUserPlugins, plugins),
-							),
-					]),
+				Object.entries(bindSandboxHostFunctions(implementations, scriptInput)).flatMap(
+					([capability, bound]): Array<[string, BoundHostFunction]> => {
+						if (!isSandboxHostCapability(capability)) {
+							return [];
+						}
+						// A dry run's refusal names the dry run, so its script sees why the call failed.
+						const refusal = dryRunCapabilityRefusal(scriptInput, capability);
+						if (refusal !== undefined) {
+							return [
+								[
+									capability,
+									() =>
+										sandboxHostFailure(refusal, {
+											operation: capability,
+											code: "unavailable-operation",
+										}),
+								],
+							];
+						}
+						if (!isSandboxCapabilityAllowed(scriptInput, capability)) {
+							return [];
+						}
+						return [
+							[
+								capability,
+								// Host calls run on the resident sidecar's fibers, which keep the caller's job and run catalog.
+								(args) =>
+									bound(args).pipe(
+										Effect.provideService(CurrentJobId, jobId),
+										Effect.provideService(RunUserPlugins, plugins),
+									),
+							],
+						];
+					},
+				),
 			);
 		});
 		return { bind };

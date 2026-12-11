@@ -12,6 +12,7 @@ import { Effect, Layer } from "effect";
 
 import { automationTriggersLayer } from "#modules/automations/lifecycle.test-support";
 import { SignalEmissionService } from "#modules/automations/signal-service";
+import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { Folds } from "#modules/derived-values/service";
 import { unfoldedFolds } from "#modules/derived-values/test-support";
@@ -199,6 +200,7 @@ const partialChangeSets = (
 	).pipe(
 		Effect.flatMap((absent) =>
 			ChangeSets.make.pipe(
+				Effect.provideServiceEffect(DefinitionCatalog, DefinitionCatalog.make),
 				Effect.provideServiceEffect(
 					EventMutations,
 					EventMutations.make.pipe(Effect.provideService(Folds, folds)),

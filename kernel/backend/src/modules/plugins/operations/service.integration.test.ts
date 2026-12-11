@@ -70,6 +70,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import type { PluginInstallationHydratedState } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { OperationsService } from "./service";
 
 const SYSTEM_ID = PluginId.make("fixture-plugin-id");
@@ -442,6 +443,7 @@ const makeLayer = (input: {
 						Layer.effect(
 							ChangeSets,
 							Effect.map(DatabaseSession, (database) => ({
+								validate: () => Effect.die("These operations are not dry runs"),
 								commit: fakeCommit(
 									({ changes, command, options: { writer } }) =>
 										Effect.gen(function* () {
@@ -484,6 +486,7 @@ const makeLayer = (input: {
 	);
 	return OperationsService.layer.pipe(
 		Layer.provide(IntegrationOperationScopeResolverLive),
+		Layer.provide(PluginWorkspaceRepository.layer),
 		Layer.provide(entitlementsLayer(input.entitlements ?? ["pro"])),
 		Layer.provideMerge(fakesLayer),
 		Layer.provideMerge(stateLayer),

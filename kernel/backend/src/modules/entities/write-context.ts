@@ -6,7 +6,7 @@ import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/
 import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, exists, isNull } from "drizzle-orm";
 import { Context, Effect, Layer, Result, Schema, Struct } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -17,6 +17,7 @@ import {
 } from "#modules/plugins/packages/ingestion-fence";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
 import {
+	isDryRunSubject,
 	isUserBootstrapPrincipal,
 	ScriptExecutionPrincipal,
 } from "#modules/scripts/authorization/principal";
@@ -188,8 +189,10 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 			const catalogs = yield* DefinitionCatalog;
 			const definitions = yield* DefinitionRepository;
 			const authority = yield* SandboxExecutionAuthority;
-			const readRevision: AuthorityReads["revision"] = (principal, plugin) =>
-				session
+			// A dry run writes as its owner's workspace build, which stands in for the active revision.
+			const readRevision: AuthorityReads["revision"] = (principal, plugin) => {
+				const dryRun = isDryRunSubject(principal.subject);
+				return session
 					.run((db) =>
 						db
 							.select({
@@ -219,7 +222,20 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 									eq(tables.plugin.id, plugin.id),
 									eq(tables.plugin.packageId, plugin.packageId),
 									eq(tables.pluginRevision.packageId, plugin.packageId),
-									eq(tables.plugin.status, "active"),
+									dryRun
+										? exists(
+												db
+													.select({ pluginId: tables.pluginWorkspace.pluginId })
+													.from(tables.pluginWorkspace)
+													.where(
+														and(
+															eq(tables.pluginWorkspace.pluginId, tables.plugin.id),
+															eq(tables.pluginWorkspace.ownerUserId, tables.plugin.ownerId),
+															eq(tables.pluginWorkspace.builtRevisionId, tables.pluginRevision.id),
+														),
+													),
+											)
+										: eq(tables.plugin.status, "active"),
 									eq(tables.pluginRevision.id, plugin.revisionId),
 									isNull(tables.pluginConfigRevision.payloadPrunedAt),
 									...(plugin.ownerId === null
@@ -233,12 +249,16 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 							.limit(1),
 					)
 					.pipe(
-						Effect.map(([row]) =>
-							row?.activeRevisionId
+						Effect.map(([row]) => {
+							if (row && dryRun) {
+								return { id: row.id, activeRevisionId: row.id };
+							}
+							return row?.activeRevisionId
 								? { id: row.id, activeRevisionId: row.activeRevisionId }
-								: undefined,
-						),
+								: undefined;
+						}),
 					);
+			};
 			const readInstallation = (pluginId: string, userId: string, lock: boolean) =>
 				session
 					.run((db) => {
@@ -409,11 +429,14 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 					return revision;
 				}
 				if (actorUserId !== null) {
-					const installation = yield* current.installation(plugin.id, actorUserId);
+					const installation = isDryRunSubject(principal.subject)
+						? null
+						: yield* current.installation(plugin.id, actorUserId);
 					if (
-						installation?.uninstalledAt !== null ||
-						installation.ingestionRetiring ||
-						installation.incompatibilityReason !== null
+						installation !== null &&
+						(installation?.uninstalledAt !== null ||
+							installation.ingestionRetiring ||
+							installation.incompatibilityReason !== null)
 					) {
 						return yield* new DbError({
 							message: "Current domain write installation authority is unavailable",

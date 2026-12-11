@@ -146,6 +146,26 @@ normally includes its derived state; a background commit, or one passing `queueF
 their jobs (see [folds](../derived-values/README.md#when-a-fold-runs)). A failing fold never rolls back
 the commit.
 
+### Validation
+
+`ChangeSets.validate(changes, command, principal)` checks a script's changes as its commit would,
+without writing them: it resolves the script writer and its authority, checks the global upserts,
+prepares the changes, matches policies in a transaction after the catalog lock, and calls every
+matched policy, through the same steps `commit` uses. As in a commit, only the policies of the
+user's effective plugin revisions match, and an item a policy refused fails with `PolicyRejected`
+as its write would. It records no receipt, runs no precondition,
+writes no row, and records no trigger or fold request. The write checks preparation takes under lock
+run as in a commit; checks that only the commit transaction makes (settings patches and event group
+constraints) do not. A dry run's principal only validates: `commit` rejects it as its writer.
+
+It answers a `ChangeSetSummary` (`@ryot-io/contract/modules/changes/change-set`): how many items
+each part writes, grouped by the schema they name, as the writing revision's `ManifestText`, or the
+part and message of a `ChangeSetRejected`. Event changes are counted by the schemas preparation
+resolved, so updates and deletes named by ID still carry their schema; relationship deletes named by
+ID and parts without a schema carry no name. Every other failure fails as `commit` would.
+`ScriptChanges.validate` validates a script's returned changes under its command and maps those
+failures to `ScriptChangesRejected` as its commits do.
+
 ### Preconditions
 
 `CommitOptions.precondition` holds `check`, `written` and an optional `lock`, for writers whose
