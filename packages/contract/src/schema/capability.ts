@@ -62,11 +62,36 @@ const CapabilitySource = Schema.Union([
 	}),
 ]);
 
+export const CapabilityHints = strictStruct({
+	readOnly: Schema.Boolean,
+	...PluginOperationHints.fields,
+}).pipe(
+	Schema.check(
+		Schema.makeFilter(
+			(hints) =>
+				!hints.readOnly ||
+				(!hints.destructive && hints.idempotent) ||
+				"Read-only capabilities must be non-destructive and idempotent",
+		),
+	),
+);
+
+export type CapabilityHints = typeof CapabilityHints.Type;
+
+export const readHints = { readOnly: true, idempotent: true, destructive: false } as const;
+
+export const writeHints = { readOnly: false, idempotent: false, destructive: false } as const;
+
+export const operationCapabilityHints = (hints: PluginOperationHints): CapabilityHints => ({
+	readOnly: false,
+	...hints,
+});
+
 export const Capability = strictStruct({
 	id: CapabilityId,
+	hints: CapabilityHints,
 	source: CapabilitySource,
 	description: Schema.String,
-	hints: PluginOperationHints,
 	title: Schema.NonEmptyString,
 	input: PluginOperationJsonSchema,
 	output: PluginOperationJsonSchema,

@@ -153,6 +153,9 @@ const validateStoredQueries = (
 			if (name.includes("/")) {
 				throw new Error(`Query name '${name}' cannot contain '/'`);
 			}
+			if (declaration.kind !== "document") {
+				continue;
+			}
 			const document = stampRyotQLDocument(plugin.id, declaration.document);
 			if (isAffected(plugin.id, document)) {
 				Result.getOrThrow(storedValidationBranches(bindOwners(document, plugin.id), schemas));

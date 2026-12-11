@@ -37,6 +37,7 @@ const plugin = (
 			queries: {
 				items: {
 					title: "Items",
+					kind: "document",
 					description: "Owned entities",
 					document: document({
 						items: rows(entity, {
@@ -110,6 +111,7 @@ const systemPlugin = (id: string) => {
 
 const ownedQuery = (pluginId: string) => ({
 	title: "Fixture query",
+	kind: "document" as const,
 	description: "Owned entities",
 	document: document({
 		items: rows(entity, {

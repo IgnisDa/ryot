@@ -145,23 +145,17 @@ layer(declarationLayer, { excludeTestServices: true })((test) => {
 				);
 				expect(manifest.error).toBeNull();
 				expect(manifest.value).toEqual(yield* authoredFragment("manifest/plugin.ts"));
-				const entry = "backend/operations/greet.sandbox.ts";
+				const entry = "backend/queries/greet.sandbox.ts";
 				const greet = compiled.compiledScripts.find((script) => script.entry === entry);
 				const script = compiled.scripts.find((candidate) => candidate.entry === entry);
 				assert(greet !== undefined && script !== undefined);
-				const operation = yield* executor.run(
+				const query = yield* executor.run(
 					declarationInput(greet.javascript, script.runtimeImports),
 				);
-				expect(operation.error).toBeNull();
-				expect(operation.value).toEqual(
-					yield* authoredFragment("backend/operations/greet.sandbox.ts"),
-				);
-				expect(operation.value).toEqual<unknown>(
-					objectContaining({
-						slug: "greet",
-						kind: "operation",
-						public: objectContaining({ title: "Greet" }),
-					}),
+				expect(query.error).toBeNull();
+				expect(query.value).toEqual(yield* authoredFragment(entry));
+				expect(query.value).toEqual<unknown>(
+					objectContaining({ slug: "greet", kind: "query", title: "Greet" }),
 				);
 			}),
 		testTimeout,

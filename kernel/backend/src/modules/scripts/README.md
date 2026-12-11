@@ -326,8 +326,10 @@ translation request, a provider workflow), and opens its own transaction otherwi
 later, from the workflow, outside any transaction.
 
 `executeRyotql` accepts canonical `{ source, arguments?, filter?, sort?, pages? }` requests. User
-scripts execute in their user/plugin audience; system scripts retain exact plugin/revision authority,
-including declared queries from that pin. The backend host performs decoding and authority resolution;
+scripts execute in their user/plugin audience with the access class their subject carries (standard
+when no request started the run); system scripts retain exact plugin/revision authority, including
+declared queries from that pin. A `query` script's reads bind the clock to its run start, so each
+rerun for a continued page reads as its first page did. Computed queries are unavailable to scripts. The backend host performs decoding and authority resolution;
 the sandbox continues to own only isolation and its generic host boundary.
 
 ## Agent scripts

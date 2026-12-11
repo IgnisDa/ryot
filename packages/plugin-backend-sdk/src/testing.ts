@@ -32,7 +32,9 @@ type HostForManifest<Manifest extends SandboxManifest> = Manifest extends {
 	readonly kind: "workflow";
 }
 	? WorkflowReplayHost
-	: Manifest extends { readonly kind: "automation"; readonly automationType: "policy" }
+	: Manifest extends
+				| { readonly kind: "query" }
+				| { readonly kind: "automation"; readonly automationType: "policy" }
 		? PolicyHost
 		: ScriptHost;
 

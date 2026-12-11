@@ -8,6 +8,7 @@ export {
 	Option,
 	Result,
 	Schema,
+	Struct,
 	DateTime,
 	Duration,
 	Redacted,

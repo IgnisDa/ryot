@@ -27,11 +27,22 @@ export const sandboxRunUserId = (input: ScriptRunInput) =>
 export const sandboxDefinitionReadContext = (input: ScriptRunInput) =>
 	principalDefinitionReadContext(input.principal);
 
+export const sandboxRunAccessClass = (input: ScriptRunInput) => {
+	const { subject } = input.principal;
+	return (
+		(subject.type === "user" || subject.type === "agent" ? subject.accessClass : undefined) ??
+		"standard"
+	);
+};
+
 export const sandboxRunIntegrationId = (input: UserSandboxRunInput) => {
 	if (input.principal.subject.type === "user") {
 		return input.principal.subject.integrationId ?? null;
 	}
-	if (input.principal.subject.type === "projection") {
+	if (
+		input.principal.subject.type === "projection" ||
+		input.principal.subject.type === "publication-visitor"
+	) {
 		return null;
 	}
 	return input.principal.subject.causation.integrationId ?? null;

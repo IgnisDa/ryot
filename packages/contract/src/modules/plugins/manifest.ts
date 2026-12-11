@@ -30,6 +30,7 @@ import {
 	PluginRyotQLDocument,
 } from "../ryotql/authored";
 import { OutputFieldKey } from "../ryotql/language";
+import { PluginParameterSchema } from "../ryotql/parameters";
 import {
 	AuthoredRowText,
 	rowSourceAliases,
@@ -834,6 +835,11 @@ export const PluginScript = Schema.Union([
 	strictStruct({ ...PluginScriptFields, kind: Schema.Literal("fold") }),
 	strictStruct({
 		...PluginScriptFields,
+		kind: Schema.Literal("query"),
+		capabilities: Schema.Array(Schema.Literals([...POLICY_SAFE_SANDBOX_CAPABILITIES])),
+	}),
+	strictStruct({
+		...PluginScriptFields,
 		capabilities: Schema.Tuple([]),
 		kind: Schema.Literal("workflow"),
 	}),
@@ -927,19 +933,9 @@ export const PluginOperationJsonSchema = Schema.Record(Schema.String, JsonValue)
 export type PluginOperationJsonSchema = Schema.Schema.Type<typeof PluginOperationJsonSchema>;
 
 export const PluginOperationHints = strictStruct({
-	readOnly: Schema.Boolean,
 	idempotent: Schema.Boolean,
 	destructive: Schema.Boolean,
-}).pipe(
-	Schema.check(
-		Schema.makeFilter(
-			(hints) =>
-				!hints.readOnly ||
-				(!hints.destructive && hints.idempotent) ||
-				"Read-only operations must be non-destructive and idempotent",
-		),
-	),
-);
+});
 
 export type PluginOperationHints = Schema.Schema.Type<typeof PluginOperationHints>;
 
@@ -1228,6 +1224,35 @@ export const PluginHook = Schema.Union([
 export type PluginHook = typeof PluginHook.Type;
 export const DEFAULT_POLICY_HOOK_POSITION = 1_000;
 
+const PluginQueryFields = {
+	title: Schema.NonEmptyString,
+	description: Schema.NonEmptyString,
+	entitlement: Schema.optional(Entitlement),
+};
+
+/** A declared query whose RyotQL document the kernel executes. */
+const PluginDocumentQuery = strictStruct({
+	...PluginQueryFields,
+	document: PluginRyotQLDocument,
+	kind: Schema.Literal("document"),
+});
+
+/**
+ * A declared query a `query` script computes; `ryot plugin build` derives it from `defineQuery`,
+ * with the JSON schema of each named query's rows.
+ */
+export const PluginScriptQuery = strictStruct({
+	...PluginQueryFields,
+	kind: Schema.Literal("script"),
+	scriptSlug: sandboxManifestSlug,
+	parameters: PluginParameterSchema,
+	result: Schema.Record(Schema.NonEmptyString, PluginOperationJsonSchema),
+});
+
+export type PluginScriptQuery = Schema.Schema.Type<typeof PluginScriptQuery>;
+
+const PluginQuery = Schema.Union([PluginDocumentQuery, PluginScriptQuery]);
+
 const PluginManifestAuthoredFields = {
 	metadata: PluginMetadata,
 	crons: Schema.Array(PluginCron),
@@ -1246,17 +1271,7 @@ const PluginManifestAuthoredFields = {
 	oauthProviders: Schema.optional(Schema.Array(PluginOAuthProvider)),
 	calendarSources: Schema.optional(Schema.Array(PluginCalendarSource)),
 	signalSchedules: Schema.optional(Schema.Array(PluginSignalSchedule)),
-	queries: Schema.optional(
-		Schema.Record(
-			Schema.NonEmptyString,
-			strictStruct({
-				title: Schema.NonEmptyString,
-				document: PluginRyotQLDocument,
-				description: Schema.NonEmptyString,
-				entitlement: Schema.optional(Entitlement),
-			}),
-		),
-	),
+	queries: Schema.optional(Schema.Record(Schema.NonEmptyString, PluginDocumentQuery)),
 };
 
 const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);
@@ -1289,6 +1304,7 @@ const PluginManifestFields = strictStruct({
 	...PluginManifestAuthoredFields,
 	...PluginManifestDerivedFields,
 	entitySchemas: Schema.Array(PluginEntitySchema),
+	queries: Schema.optional(Schema.Record(Schema.NonEmptyString, PluginQuery)),
 });
 
 const hasValidHookTargets = (manifest: typeof PluginManifestFields.Type) => {
@@ -1348,10 +1364,11 @@ const hasValidHookTargets = (manifest: typeof PluginManifestFields.Type) => {
 };
 
 const authoredPackageReferences = (
-	manifest: Pick<
-		typeof AuthoredPluginManifestFields.Type,
-		"queries" | "savedViews" | "entitySchemas" | "calendarSources" | "signalSchedules"
-	>,
+	manifest: Pick<typeof PluginManifestFields.Type, "queries"> &
+		Pick<
+			typeof AuthoredPluginManifestFields.Type,
+			"savedViews" | "entitySchemas" | "calendarSources" | "signalSchedules"
+		>,
 ) => {
 	const references: PluginPackageReference[] = [];
 	const collect = (reference: PluginIdentityReference) => {
@@ -1361,7 +1378,9 @@ const authoredPackageReferences = (
 		return reference;
 	};
 	const documents = [
-		...Object.values(manifest.queries ?? {}).map(({ document }) => document),
+		...Object.values(manifest.queries ?? {}).flatMap((query) =>
+			query.kind === "document" ? [query.document] : [],
+		),
 		...manifest.savedViews.flatMap(({ dataSources }) =>
 			dataSources === null ? [] : [dataSources],
 		),
@@ -1561,7 +1580,9 @@ const hasValidSignalSchedule = (
 	);
 };
 
-const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields.Type) => {
+const hasValidLocalDeclarations = (
+	manifest: Omit<typeof AuthoredPluginManifestFields.Type, "queries">,
+) => {
 	const calendarSources = manifest.calendarSources ?? [];
 	const signalSchedules = manifest.signalSchedules ?? [];
 	if (
@@ -1608,7 +1629,7 @@ const hasValidLocalDeclarations = (manifest: typeof AuthoredPluginManifestFields
 };
 
 const hasValidAuthoredPluginManifestReferences = (
-	manifest: typeof AuthoredPluginManifestFields.Type,
+	manifest: Omit<typeof AuthoredPluginManifestFields.Type, "queries">,
 ) => {
 	const configEnvironmentKeys = Object.keys(manifest.configSchema.fields).map((key) =>
 		pluginConfigEnvironmentKey(manifest.metadata.packageId, key),
@@ -1703,6 +1724,15 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		manifest.workflows.some(
 			(workflow) =>
 				manifest.scripts.find(({ slug }) => slug === workflow.scriptSlug)?.kind !== "workflow",
+		)
+	) {
+		return false;
+	}
+	if (
+		Object.values(manifest.queries ?? {}).some(
+			(query) =>
+				query.kind === "script" &&
+				manifest.scripts.find(({ slug }) => slug === query.scriptSlug)?.kind !== "query",
 		)
 	) {
 		return false;
@@ -1978,8 +2008,10 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 		})),
 		...schemaTexts(`savedViews.${view.slug}.dataSources.parameters`, view.dataSources?.parameters),
 	]),
-	...Object.entries(manifest.queries ?? {}).flatMap(([name, { document }]) =>
-		schemaTexts(`queries.${name}.document.parameters`, document.parameters),
+	...Object.entries(manifest.queries ?? {}).flatMap(([name, query]) =>
+		query.kind === "document"
+			? schemaTexts(`queries.${name}.document.parameters`, query.document.parameters)
+			: schemaTexts(`queries.${name}.parameters`, query.parameters),
 	),
 	...(manifest.calendarSources ?? []).map(({ slug, name }) => ({
 		text: name,

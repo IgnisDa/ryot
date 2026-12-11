@@ -48,6 +48,16 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
 		};
 	}
+	if (script.kind === "query") {
+		return {
+			...execution,
+			slug: script.slug,
+			name: script.name,
+			kind: script.kind,
+			capabilities: script.capabilities,
+			requiredPluginConfigKeys: script.requiredPluginConfigKeys,
+		};
+	}
 	if (script.kind === "fold") {
 		return {
 			...execution,

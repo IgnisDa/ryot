@@ -282,6 +282,46 @@ export default defineOperation({ slug: "entry", name: "Entry", input: Schema.Str
 			}),
 		testTimeout,
 	);
+	test.effect(
+		"compiles a query with policy-safe capabilities and rejects any other or a workflow dependency",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* compileSandboxSource(`
+import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
+export default defineQuery({
+  slug: "totals",
+  name: "Totals",
+  title: "Count settings",
+  description: "Counts the user's settings",
+  contract: defineQueryContract({ result: { totals: Schema.Struct({ count: Schema.Finite }) } }),
+  run: (_input, host) =>
+    host.getUserSettings().pipe(Effect.map((settings) => ({ totals: [{ count: Object.keys(settings).length }] }))),
+});
+`);
+				expect(compiled.manifest).toMatchObject({
+					kind: "query",
+					capabilities: ["getUserSettings"],
+				});
+				expect(
+					validateSandboxCapabilities({
+						...compiled.manifest,
+						capabilities: ["getUserSettings", "httpCall"],
+					}),
+				).toMatchObject({
+					code: "RYOT_CAPABILITY",
+					message: 'Queries cannot use the host capability "httpCall"',
+				});
+				expect(
+					validateSandboxCapabilities({
+						...compiled.manifest,
+						executableDependencies: [{ kind: "workflow", slug: "workflow" }],
+					}),
+				).toMatchObject({ code: "RYOT_CAPABILITY", message: "Queries cannot depend on workflows" });
+			}),
+		testTimeout,
+	);
 	test.effect.each(["source", "package"] as const)(
 		"rejects workflow filesystem capabilities through the $0 entrypoint",
 		(entrypoint) =>

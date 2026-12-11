@@ -5,7 +5,9 @@ import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
 import { defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
+import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -54,7 +56,7 @@ const operation = defineOperation({
 		demoAccess: "allowed",
 		title: "Count records",
 		description: "Counts records",
-		hints: { readOnly: true, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 	},
 });
 
@@ -130,6 +132,23 @@ const workflow = defineWorkflow({
 	run: () => Effect.succeed({ output: "done" }),
 });
 
+const totalsParameters = {
+	fields: {
+		kind: { type: "string", description: "Record kind", label: { key: "parameter.kind" } },
+	},
+} as const;
+
+const totals = (row: Schema.Codec<unknown, unknown>) =>
+	defineQuery({
+		slug: "totals",
+		name: "Totals",
+		entitlement: "pro",
+		title: "Count records",
+		description: "Counts records by kind",
+		run: () => Effect.succeed({ totals: [] }),
+		contract: defineQueryContract({ result: { totals: row }, parameters: totalsParameters }),
+	});
+
 const definition = (entry: string, declared: unknown) => ({
 	entry,
 	fragment: declarationFragment(declared),
@@ -143,6 +162,7 @@ const fragments = [
 	definition("backend/providers/catalog/remote/provider.sandbox.ts", provider),
 	definition("backend/public.sandbox.ts", operation),
 	definition("backend/root.sandbox.ts", workflow),
+	definition("backend/totals.sandbox.ts", totals(Schema.Struct({ count: Schema.Int }))),
 ];
 
 const Json = Schema.fromJsonString(Schema.Unknown);
@@ -210,6 +230,17 @@ describe("assembleDeclaredManifest", () => {
 				entityProperties: [{ properties: ["title"], entitySchemaSlug: "record" }],
 			});
 			expect(declared.workflows).toEqual([{ slug: "root", scriptSlug: "root" }]);
+			expect(declared.queries).toMatchObject({
+				totals: {
+					kind: "script",
+					entitlement: "pro",
+					scriptSlug: "totals",
+					title: "Count records",
+					parameters: totalsParameters,
+					description: "Counts records by kind",
+					result: { totals: { type: "object", required: ["count"] } },
+				},
+			});
 			expect(declared.importSources).toEqual([]);
 			expect(declared.integrationProviders).toEqual([]);
 		}),
@@ -262,6 +293,40 @@ describe("assembleDeclaredManifest", () => {
 				},
 			]);
 		}),
+	);
+
+	it.effect(
+		"rejects a query named like an authored query or with rows that do not convert back",
+		() =>
+			Effect.gen(function* () {
+				const conflict = yield* Effect.flip(
+					assemble({
+						...authored,
+						queries: {
+							totals: {
+								title: "Totals",
+								kind: "document",
+								document: { queries: {} },
+								description: "Authored totals",
+							},
+						},
+					}),
+				);
+				expect(conflict.diagnostics).toMatchObject([
+					{ code: "query-name-conflict", file: "backend/totals.sandbox.ts" },
+				]);
+				const unconvertible = yield* Effect.flip(
+					assemble(authored, [
+						definition(
+							"backend/totals.sandbox.ts",
+							totals(Schema.Struct({ code: Schema.Trimmed })),
+						),
+					]),
+				);
+				expect(unconvertible.diagnostics).toMatchObject([
+					{ code: "invalid-query-result", file: "backend/totals.sandbox.ts" },
+				]);
+			}),
 	);
 
 	it.effect("rejects a fragment that is not a definition and a fold without its subject", () =>

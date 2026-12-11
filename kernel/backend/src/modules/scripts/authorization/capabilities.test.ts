@@ -110,6 +110,27 @@ describe("requireSandboxCapabilityInput", () => {
 		expect(rejected.data).toEqual({ operation: "httpCall", code: "unavailable-operation" });
 	});
 
+	it("gives shared-screen visitors their owner's reads but no integrations", () => {
+		const input = makeSubjectRunInput({
+			plugins: [],
+			language: null,
+			type: "publication-visitor",
+			userId: UserId.make("user_1"),
+		});
+		const allowed = SANDBOX_HOST_CAPABILITIES.filter((capability) =>
+			isSandboxCapabilityAllowed(input, capability),
+		);
+		expect(allowed).toEqual([
+			"log",
+			"span",
+			"getCachedValue",
+			"getPluginConfig",
+			"getUserPreferences",
+			"getUserSettings",
+			"executeRyotql",
+		]);
+	});
+
 	it("limits before runs to declared policy-safe capabilities", () => {
 		const input = makeSubjectRunInput(policyRunSubject(UserId.make("user_1")));
 		for (const capability of SANDBOX_HOST_CAPABILITIES) {

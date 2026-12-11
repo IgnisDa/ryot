@@ -38,6 +38,7 @@ describe("manifest text issues", () => {
 			queries: {
 				find: {
 					title: "Find",
+					kind: "document" as const,
 					description: "Find entities",
 					document: {
 						queries: {},

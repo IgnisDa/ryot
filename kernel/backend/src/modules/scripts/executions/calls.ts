@@ -35,19 +35,20 @@ const toRunError = (error: unknown) => {
 	return infrastructureRunError(error);
 };
 
-export type ScriptCall = {
-	readonly input: unknown;
-	readonly lane: ExecutionLane;
-	readonly executionId: string;
-	readonly contextBytes?: number;
-	readonly principal: ScriptExecutionPrincipal;
-};
-
 export type ScriptCallResult<A> = Omit<SandboxExecutionResult, "error"> &
 	(
 		| { readonly output: A; readonly error: null }
 		| { readonly output?: never; readonly error: StampedSandboxExecutionError }
 	);
+
+export type ScriptCall = {
+	readonly input: unknown;
+	readonly startedAt?: string;
+	readonly lane: ExecutionLane;
+	readonly executionId: string;
+	readonly contextBytes?: number;
+	readonly principal: ScriptExecutionPrincipal;
+};
 
 /** Decodes a run's value as `output`; a value that does not decode fails as `invalid-output`. */
 export const decodeScriptCall = <A>(
@@ -93,7 +94,7 @@ export class ScriptCalls extends Context.Service<ScriptCalls, { readonly run: Ru
 					call: ScriptCall,
 					output: Schema.Decoder<A>,
 				) {
-					const startedAt = yield* sandboxStartedAt;
+					const startedAt = call.startedAt ?? (yield* sandboxStartedAt);
 					const executed = yield* Effect.gen(function* () {
 						const artifact = yield* artifacts.get(call.principal);
 						const result = yield* sandbox.run({

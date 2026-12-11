@@ -72,6 +72,7 @@ const definitionHelpers = {
 	defineProvider: { kind: "provider", module: SANDBOX_SDK_PROVIDER_IMPORT },
 	defineWorkflow: { kind: "workflow", module: SANDBOX_SDK_WORKFLOW_IMPORT },
 	defineFold: { kind: "fold", module: "@ryot-io/plugin-backend-sdk/folds" },
+	defineQuery: { kind: "query", module: "@ryot-io/plugin-backend-sdk/query" },
 	defineAutomation: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
 	defineAutomationPolicy: { kind: "automation", module: SANDBOX_SDK_AUTOMATION_IMPORT },
 	defineOperation: { kind: "operation", module: "@ryot-io/plugin-backend-sdk/operation" },
@@ -421,6 +422,7 @@ const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArra
 	workflow: ["slug", "name", "input", "output", "run"],
 	operation: ["slug", "name", "input", "output", "run"],
 	"assistant-program": ["slug", "name", "input", "output", "run"],
+	query: ["slug", "name", "title", "description", "contract", "run"],
 	provider: ["slug", "name", "entitySchema", "information", "operations"],
 	fold: ["slug", "name", "subject", "events", "value", "load", "replay", "update"],
 };
@@ -495,7 +497,7 @@ const inspectScriptDefinition = (
 	) {
 		return failedInspection(
 			assignment,
-			"The default export must be a direct operation, workflow, automation, automation policy, provider, or fold definition call",
+			"The default export must be a direct operation, query, workflow, automation, automation policy, provider, or fold definition call",
 		);
 	}
 	const definition = call.arguments[0];

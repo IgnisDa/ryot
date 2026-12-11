@@ -91,6 +91,7 @@ const fixture = {
 		},
 		queries: {
 			entities: {
+				kind: "document",
 				title: "Fixture query",
 				description: "List entities",
 				document: {

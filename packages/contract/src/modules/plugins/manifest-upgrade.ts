@@ -2,6 +2,9 @@ import { Option, Result, Schema } from "effect";
 
 import { type VersionCompatibility, versionCompatibility } from "../system/version";
 import { PluginManifest } from "./manifest";
+import { convertibleQueryRows } from "./query-rows";
+
+const RecordedManifest = PluginManifest.pipe(Schema.check(convertibleQueryRows));
 
 const RecordedRelease = Schema.Struct({ ryotRelease: Schema.String });
 
@@ -33,7 +36,7 @@ export const upgradePluginManifest = (input: unknown) =>
 		onNone: () => Result.fail("The manifest does not record the Ryot release that built it"),
 		onSome: (release) =>
 			Result.mapError(
-				Schema.decodeUnknownResult(PluginManifest)(upgradeFrom(release, input)),
+				Schema.decodeUnknownResult(RecordedManifest)(upgradeFrom(release, input)),
 				String,
 			),
 	});

@@ -11,7 +11,8 @@ import { Effect } from "effect";
 import { isDryRunSubject, type ScriptExecutionPrincipal } from "./principal";
 
 type SandboxCapabilitySystemKind = "operation" | "automation";
-type SandboxCapabilitySubject = "user" | "agent" | "system" | "projection" | "automation-run";
+type SandboxCapabilitySubject =
+	"user" | "agent" | "system" | "projection" | "automation-run" | "publication-visitor";
 type SandboxCapabilityRequirement = {
 	readonly bridge: boolean;
 	readonly requiresSystemPlugin?: boolean;
@@ -30,35 +31,55 @@ const SANDBOX_CAPABILITY_REQUIREMENTS = {
 	verifyManagedAssets: { bridge: true, subjects: ["user", "automation-run"] as const },
 	setCachedValue: { bridge: true, subjects: ["user", "automation-run", "system"] as const },
 	getPersistentValue: { bridge: true, subjects: ["user", "automation-run", "system"] as const },
-	getUserSettings: { bridge: true, subjects: ["user", "automation-run", "projection"] as const },
 	claimPersistentValue: { bridge: true, subjects: ["user", "automation-run", "system"] as const },
 	listIntegrations: { bridge: true, subjects: ["user", "automation-run", "projection"] as const },
-	getUserPreferences: { bridge: true, subjects: ["user", "automation-run", "projection"] as const },
 	getCurrentIntegration: {
 		bridge: true,
 		subjects: ["user", "automation-run", "projection"] as const,
 	},
-	log: {
+	getUserSettings: {
 		bridge: true,
-		subjects: ["user", "automation-run", "system", "projection", "agent"] as const,
+		subjects: ["user", "automation-run", "projection", "publication-visitor"] as const,
 	},
-	span: {
+	getUserPreferences: {
 		bridge: true,
-		subjects: ["user", "automation-run", "system", "projection", "agent"] as const,
+		subjects: ["user", "automation-run", "projection", "publication-visitor"] as const,
 	},
 	getCachedValue: {
 		bridge: true,
-		subjects: ["user", "automation-run", "system", "projection"] as const,
+		subjects: ["user", "automation-run", "system", "projection", "publication-visitor"] as const,
 	},
 	getPluginConfig: {
 		bridge: true,
-		subjects: ["user", "automation-run", "system", "projection"] as const,
+		subjects: ["user", "automation-run", "system", "projection", "publication-visitor"] as const,
+	},
+	log: {
+		bridge: true,
+		subjects: [
+			"user",
+			"automation-run",
+			"system",
+			"projection",
+			"agent",
+			"publication-visitor",
+		] as const,
+	},
+	span: {
+		bridge: true,
+		subjects: [
+			"user",
+			"automation-run",
+			"system",
+			"projection",
+			"agent",
+			"publication-visitor",
+		] as const,
 	},
 	executeRyotql: {
 		bridge: true,
 		requiresSystemPlugin: true,
 		systemKinds: ["operation", "automation"] as const,
-		subjects: ["user", "automation-run", "system", "projection"],
+		subjects: ["user", "automation-run", "system", "projection", "publication-visitor"],
 	},
 } satisfies Record<SandboxHostCapability, SandboxCapabilityRequirement>;
 
@@ -114,6 +135,7 @@ export type UserSandboxRunInput<Input extends ScriptRunInput = ScriptRunInput> =
 		readonly subject:
 			| Extract<ScriptExecutionPrincipal["subject"], { readonly type: "user" }>
 			| Extract<ScriptExecutionPrincipal["subject"], { readonly type: "projection" }>
+			| Extract<ScriptExecutionPrincipal["subject"], { readonly type: "publication-visitor" }>
 			| ({ readonly executionUserId: UserId } & Extract<
 					ScriptExecutionPrincipal["subject"],
 					{ readonly type: "automation-run" }
@@ -172,12 +194,12 @@ type SandboxRunInputForSubject<Input extends ScriptRunInput, Subject> = Subject 
 					>;
 				};
 			}
-		: Subject extends "projection"
+		: Subject extends "projection" | "publication-visitor"
 			? Input & {
 					readonly principal: Input["principal"] & {
 						readonly subject: Extract<
 							ScriptExecutionPrincipal["subject"],
-							{ readonly type: "projection" }
+							{ readonly type: Subject }
 						>;
 					};
 				}

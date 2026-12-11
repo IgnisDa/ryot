@@ -3,7 +3,9 @@ import { describe, expect, it } from "bun:test";
 import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
 
 const publicOperation = {
 	slug: "count",
@@ -14,7 +16,7 @@ const publicOperation = {
 		title: "Count",
 		demoAccess: "allowed",
 		description: "Counts",
-		hints: { readOnly: true, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 	},
 } as const;
 
@@ -58,6 +60,39 @@ describe("declarationFragment", () => {
 			name: "Count",
 			kind: "operation",
 		});
+	});
+
+	it("declares a query's parameters and each named query's row as a JSON Schema document", () => {
+		const parameters = {
+			fields: { kind: { type: "string", label: { key: "kind" }, description: "Item kind" } },
+		} as const;
+		const query = (row: Schema.Codec<unknown, unknown>) =>
+			defineQuery({
+				slug: "totals",
+				name: "Totals",
+				title: "Count items",
+				description: "Counts items by kind",
+				run: () => Effect.succeed({ totals: [] }),
+				contract: defineQueryContract({ parameters, result: { totals: row } }),
+			});
+		expect(declarationFragment(query(Schema.Struct({ count: Schema.Int })))).toMatchObject({
+			parameters,
+			kind: "query",
+			slug: "totals",
+			name: "Totals",
+			title: "Count items",
+			description: "Counts items by kind",
+			result: {
+				totals: {
+					type: "object",
+					required: ["count"],
+					$schema: "https://json-schema.org/draft/2020-12/schema",
+				},
+			},
+		});
+		expect(() => declarationFragment(query(Schema.BigInt))).toThrow(
+			"Query totals has no JSON schema",
+		);
 	});
 
 	it("declares an automation's trigger without its input projection", () => {

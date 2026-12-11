@@ -27,22 +27,24 @@ export const validateSandboxCapabilities = (
 			"Workflows cannot use host capabilities",
 		);
 	}
-	if (manifest.kind !== "automation" || manifest.automationType !== "policy") {
+	const isPolicy = manifest.kind === "automation" && manifest.automationType === "policy";
+	if (manifest.kind !== "query" && !isPolicy) {
 		return undefined;
 	}
+	const scripts = isPolicy ? "Automation policies" : "Queries";
 	const unsafeCapability = manifest.capabilities.find(
 		(capability) => !POLICY_SAFE_SANDBOX_CAPABILITIES.some((safe) => safe === capability),
 	);
 	if (unsafeCapability) {
 		return pluginBackendCompilerDiagnostic(
 			"RYOT_CAPABILITY",
-			`Automation policies cannot use the host capability "${unsafeCapability}"`,
+			`${scripts} cannot use the host capability "${unsafeCapability}"`,
 		);
 	}
 	if (manifest.executableDependencies.some(({ kind }) => kind === "workflow")) {
 		return pluginBackendCompilerDiagnostic(
 			"RYOT_CAPABILITY",
-			"Automation policies cannot depend on workflows",
+			`${scripts} cannot depend on workflows`,
 		);
 	}
 	return undefined;

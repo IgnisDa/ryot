@@ -3,8 +3,8 @@
 This package exports only backend-only code; Effect, Schema, RyotQL, recipes and other
 environment-neutral code come from `@ryot-io/plugin-kit`. Each
 sandbox entrypoint's default export is one definition: `defineOperation` (`/operation`),
-`defineWorkflow` (`/workflow`), `defineAutomation` or `defineAutomationPolicy` (`/automation`),
-`defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
+`defineQuery` (`/query`), `defineWorkflow` (`/workflow`), `defineAutomation` or
+`defineAutomationPolicy` (`/automation`), `defineProvider` (`/provider`), or `defineFold` (`/folds`). Every definition declares its `slug` and
 `name` itself. `defineAutomation` and `defineAutomationPolicy` take a `trigger` holding their hook's
 targets, options and `inputProjection`, from which `ryot plugin build` derives the hook. A provider's
 `operations` map each supported operation to a `run` typed by that operation's contract in
@@ -46,6 +46,13 @@ references from `defineOperationReference({ operationSlug, input, output })` and
 `description`, `hints`, `auth`, `demoAccess`, optional `entitlement`) clients and the assistant can
 call it, and `ryot plugin build` lists it in the manifest's `operations` with JSON schemas derived
 from `input` and `output`; without `public` only workflows call it.
+
+`defineQuery` declares a computed query: `title`, `description`, optional `entitlement`, a
+`contract` from `defineQueryContract`, and a `run` that receives the contract's bound parameters and
+the policy-safe host and returns the rows of each named query the contract declares, with no
+`changes`. `ryot plugin build` lists it in the manifest's `queries` under its slug as a
+`kind: "script"` entry with the parameters and each row's JSON schema, and fails when a row's JSON
+schema does not convert back to a schema or the name is already an authored query.
 
 The runtime retains a private call journal only for the unfinished step, then atomically saves its
 checkpoint and discards completed step receipts. Calls within that step must remain deterministic.
@@ -166,8 +173,8 @@ Both helpers require no host capabilities.
 
 ## Host Surface
 
-Ordinary scripts use `ScriptHost`; before-stage policies use `PolicyHost`, which exposes only the
-policy-safe methods. A helper type such as `Pick<ScriptHost, "httpCall">` narrows its TypeScript
+Ordinary scripts use `ScriptHost`; before-stage policies and query scripts use `PolicyHost`, which
+exposes only the policy-safe methods. A helper type such as `Pick<ScriptHost, "httpCall">` narrows its TypeScript
 surface but does not grant host access. Definitions author only identity and kind-specific fields;
 capability metadata comes from the compiler.
 

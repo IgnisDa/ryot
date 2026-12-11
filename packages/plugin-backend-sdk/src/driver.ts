@@ -16,7 +16,9 @@ type ScriptExecution<
 	readonly output: Output;
 	readonly run: (
 		input: Input["Type"],
-		host: Manifest extends { readonly kind: "automation"; readonly automationType: "policy" }
+		host: Manifest extends
+			| { readonly kind: "query" }
+			| { readonly kind: "automation"; readonly automationType: "policy" }
 			? PolicyHost
 			: ScriptHost,
 		execution: ExecutionMetadata,

@@ -1,9 +1,12 @@
 import { defineAutomation, defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
 import { defineWorkflow } from "@ryot-io/plugin-backend-sdk/workflow";
 import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
 
+import type { PolicyHost } from "../src/core.js";
 import type { SandboxHostError } from "../src/wire.js";
 import type { Equal } from "./type-assertions.js";
 
@@ -81,6 +84,45 @@ const workflow = defineWorkflow({
 			.pipe(Effect.map((output) => ({ output }))),
 });
 
+const totalsContract = defineQueryContract({
+	result: { totals: Schema.Struct({ count: Schema.Finite }) },
+	parameters: {
+		fields: {
+			kind: {
+				type: "string",
+				defaultValue: "book",
+				label: { key: "kind" },
+				description: "Item kind",
+			},
+		},
+	},
+});
+const query = defineQuery({
+	slug: "typed-query",
+	name: "Typed query",
+	title: "Count items",
+	contract: totalsContract,
+	description: "Counts items by kind",
+	run: (input, host) => {
+		true satisfies Equal<typeof host, PolicyHost>;
+		return input.kind === ""
+			? Effect.fail({ _tag: "QueryFailure" as const })
+			: Effect.succeed({ totals: [{ count: 1 }] });
+	},
+});
+
+defineQuery({
+	slug: "typed-query",
+	name: "Typed query",
+	title: "Count items",
+	contract: totalsContract,
+	description: "Counts items by kind",
+	// @ts-expect-error a query returns the rows of every named query its contract declares.
+	run: () => Effect.succeed({ others: [] }),
+});
+
+true satisfies Equal<Parameters<typeof query.run>[0], { readonly kind: null | string }>;
+true satisfies Equal<Effect.Error<ReturnType<typeof query.run>>, { _tag: "QueryFailure" }>;
 true satisfies Equal<Parameters<typeof script.run>[0], { readonly key: string }>;
 true satisfies Equal<
 	Effect.Error<ReturnType<typeof script.run>>,

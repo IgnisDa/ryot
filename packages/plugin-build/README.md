@@ -24,8 +24,12 @@ same manifest, scripts and catalogs wherever it builds.
    budget (`PLUGIN_ARCHIVE_LIMITS.maxManifestBytes`), checked as each arrives. `assembleDeclaredManifest` (`src/declarations.ts`) decodes the strict
    authored manifest, rejecting entries the build derives and more than
    `PLUGIN_DEPENDENCY_LIMITS.count` dependencies, and derives operations (with their JSON
-   Schema documents), providers, hooks, workflows, import sources, integration providers and folds
-   from the definition fragments. A definition must declare the slug its script was compiled with.
+   Schema documents), `script` queries named by their slug, providers, hooks, workflows, import
+   sources, integration providers and folds from the definition fragments. A definition must
+   declare the slug its script was compiled with. A derived query whose name an authored query
+   already uses fails with `query-name-conflict`, and one whose row JSON schemas the contract's
+   `PluginScriptQueryResult` rejects, because they do not convert back to a schema, fails with
+   `invalid-query-result`.
 5. **Checks.** Manifest display text must name English keys with exactly the declared arguments,
    and client export entries must live under `client/entries/`.
 6. **Client.** When the manifest declares `client`, the `PluginDependencySources` port resolves

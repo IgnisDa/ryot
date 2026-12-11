@@ -1,3 +1,5 @@
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -40,6 +42,31 @@ const isReadyPackage =
 		plugin.health === "ready" &&
 		plugin.isDefinitionEffective &&
 		plugin.isExecutable;
+
+export const resolveDeclaredQuery = (
+	pluginId: PluginId,
+	declaration: NonNullable<PluginManifest["queries"]>[string],
+) => {
+	const { entitlement } = declaration;
+	if (declaration.kind === "script") {
+		return {
+			entitlement,
+			kind: "script" as const,
+			result: declaration.result,
+			scriptSlug: declaration.scriptSlug,
+			parameters: stampAppSchema(pluginId, declaration.parameters),
+		};
+	}
+	const document = resolvePluginDocument(pluginId, declaration.document);
+	return Result.isFailure(document)
+		? null
+		: { entitlement, kind: "document" as const, document: document.success };
+};
+
+export type ResolvedDeclaredQuery = NonNullable<ReturnType<typeof resolveDeclaredQuery>>;
+
+export const declaredQueryParameters = (query: ResolvedDeclaredQuery) =>
+	query.kind === "document" ? query.document.parameters : query.parameters;
 
 export type UserPlugin = typeof schema.userPlugin.$inferSelect & {
 	readonly isAccountDisabled: boolean;
@@ -574,16 +601,9 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 						? context.pluginRevisionId
 						: installed.activeRevisionId;
 				const declaration = (yield* revision(revisionId)).sections.queries?.[query];
-				if (!declaration) {
-					return null;
-				}
-				const document = resolvePluginDocument(
-					PluginId.make(installed.pluginId),
-					declaration.document,
-				);
-				return Result.isFailure(document)
-					? null
-					: { revisionId, document: document.success, entitlement: declaration.entitlement };
+				const pluginId = PluginId.make(installed.pluginId);
+				const resolved = declaration && resolveDeclaredQuery(pluginId, declaration);
+				return resolved ? { pluginId, revisionId, query: resolved } : null;
 			});
 
 			return {

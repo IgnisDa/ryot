@@ -10,6 +10,7 @@ import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
 import { uploadContentTypeExtensions } from "../assets/upload-policy";
 import {
+	AuthoredPluginManifest,
 	collectionPagePath,
 	definePlugin,
 	manifestTexts,
@@ -258,7 +259,7 @@ const operations = [
 		title: "Fixture operation",
 		scriptSlug: "operation.test",
 		description: "Resolve test references",
-		hints: { readOnly: true, idempotent: true, destructive: false },
+		hints: { idempotent: true, destructive: false },
 	},
 ] as const;
 
@@ -683,6 +684,7 @@ describe("definePlugin", () => {
 				const queries = {
 					items: {
 						title: "Fixture query",
+						kind: "document" as const,
 						description: "Dependency entities",
 						document: {
 							queries: {
@@ -2702,14 +2704,14 @@ describe("signal schedules", () => {
 describe("operation schemas and hints", () => {
 	const operation = {
 		auth: "user",
-		slug: "read.test",
+		slug: "write.test",
 		demoAccess: "allowed",
 		input: { type: "object" },
 		output: { type: "string" },
 		title: "Fixture operation",
 		scriptSlug: "operation.test",
-		description: "Read a fixture without changing stored data",
-		hints: { readOnly: true, idempotent: true, destructive: false },
+		description: "Write a fixture",
+		hints: { idempotent: true, destructive: false },
 	};
 
 	it("requires both schema documents and all boolean safety hints", () => {
@@ -2719,37 +2721,74 @@ describe("operation schemas and hints", () => {
 			{ ...operation, input: "string" },
 			{ ...operation, output: null },
 			{ ...operation, hints: undefined },
-			{ ...operation, hints: { readOnly: true, destructive: false } },
-			{ ...operation, hints: { readOnly: "true", idempotent: true, destructive: false } },
+			{ ...operation, hints: { destructive: false } },
+			{ ...operation, hints: { idempotent: "true", destructive: false } },
 		]) {
 			expect(Schema.decodeUnknownResult(PluginOperation)(invalid)._tag).toBe("Failure");
 		}
+		expect(Schema.decodeUnknownResult(PluginOperation)(operation)._tag).toBe("Success");
+	});
+});
+
+const decodeQueries = (queries: Record<string, unknown>, extraScripts: ReadonlyArray<unknown>) =>
+	Schema.decodeUnknownResult(PluginManifest)({
+		...manifest,
+		queries,
+		scripts: [...manifest.scripts, ...extraScripts],
 	});
 
-	it("rejects contradictory read-only hints while allowing idempotent destructive writes", () => {
-		for (const hints of [
-			{ readOnly: true, idempotent: true, destructive: true },
-			{ readOnly: true, idempotent: false, destructive: false },
-		]) {
-			expect(Schema.decodeUnknownResult(PluginOperation)({ ...operation, hints })._tag).toBe(
-				"Failure",
-			);
+describe("declared queries", () => {
+	const queryScript = {
+		...emptySandboxExecutionMetadata,
+		kind: "query",
+		name: "Test query",
+		slug: "query.test",
+		capabilities: ["executeRyotql"],
+		entry: "scripts/query.sandbox.ts",
+	};
+	const scriptQuery = {
+		kind: "script",
+		title: "Read totals",
+		scriptSlug: "query.test",
+		description: "Totals by kind",
+		result: { totals: { type: "object" } },
+		parameters: {
+			fields: { kind: { type: "string", description: "Kind", label: { key: "test.kind" } } },
+		},
+	} as const;
+
+	it("derives script entries that name a query script, which authored manifests cannot declare", () => {
+		expect(Result.isSuccess(decodeQueries({ totals: scriptQuery }, [queryScript]))).toBe(true);
+		for (const [queries, extraScripts] of [
+			[{ totals: scriptQuery }, []],
+			[{ totals: { ...scriptQuery, scriptSlug: "operation.test" } }, [queryScript]],
+		] as const) {
+			expect(Result.isFailure(decodeQueries(queries, extraScripts))).toBe(true);
 		}
 		expect(
-			Schema.decodeUnknownResult(PluginOperation)({
-				...operation,
-				hints: { readOnly: false, idempotent: true, destructive: true },
-			})._tag,
-		).toBe("Success");
+			Result.isFailure(
+				Schema.decodeUnknownResult(AuthoredPluginManifest)({
+					...authoredManifest,
+					queries: { totals: scriptQuery },
+				}),
+			),
+		).toBe(true);
 	});
 
-	it("keeps demo access independent of whether an operation writes", () => {
+	it("limits query scripts to policy-safe capabilities", () => {
 		expect(
-			Schema.decodeUnknownResult(PluginOperation)({
-				...operation,
-				hints: { readOnly: false, idempotent: false, destructive: false },
-			})._tag,
-		).toBe("Success");
+			Result.isFailure(
+				decodeQueries({}, [{ ...queryScript, capabilities: ["executeRyotql", "httpCall"] }]),
+			),
+		).toBe(true);
+	});
+
+	it("lists the parameter labels of script entries", () => {
+		expect(
+			manifestTexts({ ...manifest, queries: { totals: scriptQuery } }).find(
+				({ path }) => path === "queries.totals.parameters.fields.kind.label",
+			)?.text,
+		).toEqual({ key: "test.kind" });
 	});
 });
 

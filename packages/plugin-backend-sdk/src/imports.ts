@@ -59,6 +59,7 @@ export const SANDBOX_SDK_IMPORTS = [
 	"@ryot-io/plugin-backend-sdk/driver",
 	"@ryot-io/plugin-backend-sdk/markdown-text",
 	"@ryot-io/plugin-backend-sdk/operation",
+	"@ryot-io/plugin-backend-sdk/query",
 	"@ryot-io/plugin-backend-sdk/wire",
 	PLUGIN_KIT_SCHEMA_IMPORT,
 	PLUGIN_KIT_MESSAGES_IMPORT,

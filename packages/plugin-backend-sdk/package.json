@@ -107,6 +107,10 @@
 			"types": "./src/operation.ts",
 			"default": "./src/operation.ts"
 		},
+		"./query": {
+			"types": "./src/query.ts",
+			"default": "./src/query.ts"
+		},
 		"./papaparse": {
 			"types": "./src/papaparse.ts",
 			"default": "./src/papaparse.ts"

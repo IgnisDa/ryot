@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 import { SandboxFailureKind } from "../../errors";
+import { AccessClass } from "../../oauth";
 import {
 	ImportRunId,
 	IntegrationId,
@@ -39,6 +40,7 @@ export const SandboxScriptKind = Schema.Literals([
 	"provider",
 	"automation",
 	"fold",
+	"query",
 	"assistant-program",
 ]);
 
@@ -76,6 +78,11 @@ const SandboxScriptManifestFields = {
 export const SandboxScriptManifest = Schema.Union([
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("operation") }),
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("fold") }),
+	Schema.Struct({
+		...SandboxScriptManifestFields,
+		kind: Schema.Literal("query"),
+		capabilities: Schema.Array(Schema.Literals([...POLICY_SAFE_SANDBOX_CAPABILITIES])),
+	}),
 	Schema.Struct({ ...SandboxScriptManifestFields, kind: Schema.Literal("assistant-program") }),
 	Schema.Struct({
 		...SandboxScriptManifestFields,
@@ -150,20 +157,23 @@ const afterRunSubjectFields = {
 
 export const SandboxExecutionSubject = Schema.Union([
 	strictStruct({ type: Schema.Literal("system") }),
-	strictStruct({
-		userId: UserId,
-		type: Schema.Literal("agent"),
-		accessClass: Schema.Literals(["standard", "demo"]),
-	}),
+	strictStruct({ userId: UserId, accessClass: AccessClass, type: Schema.Literal("agent") }),
 	strictStruct({ userId: UserId, type: Schema.Literal("projection") }),
 	// A build declaring a plugin's manifest, on behalf of the plugin's owner.
 	strictStruct({ userId: UserId, type: Schema.Literal("plugin-build") }),
+	strictStruct({
+		userId: UserId,
+		plugins: Schema.Array(PluginId),
+		language: Schema.NullOr(Schema.String),
+		type: Schema.Literal("publication-visitor"),
+	}),
 	// Only trusted kernel dispatch sets integration and import run IDs, so scripts cannot widen
 	// credential or snapshot scope by supplying an ID.
 	strictStruct({
 		userId: UserId,
 		type: Schema.Literal("user"),
 		importRunId: Schema.optional(ImportRunId),
+		accessClass: Schema.optional(AccessClass),
 		integrationId: Schema.optional(IntegrationId),
 		// A dry run of the owner's built plugin draft: changes are validated, never written.
 		dryRun: Schema.optional(Schema.Literal(true)),
@@ -207,7 +217,8 @@ export const sandboxSubjectUserId = (subject: SandboxExecutionSubject) => {
 		subject.type === "user" ||
 		subject.type === "projection" ||
 		subject.type === "agent" ||
-		subject.type === "plugin-build"
+		subject.type === "plugin-build" ||
+		subject.type === "publication-visitor"
 	) {
 		return subject.userId;
 	}

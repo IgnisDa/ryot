@@ -70,8 +70,9 @@ add grants to their parent. Workflow replay has no local host capabilities; work
 its own analyzed configuration and executable-dependency facts.
 
 The default export is a direct call to one definition helper imported from its own module:
-`defineOperation`, `defineWorkflow`, `defineAutomation`, `defineAutomationPolicy`, `defineFold`, or
-`defineProvider`. The helper fixes the kind. Its `slug`, `name`, an automation's
+`defineOperation`, `defineQuery`, `defineWorkflow`, `defineAutomation`, `defineAutomationPolicy`,
+`defineFold`, or `defineProvider`. The helper fixes the kind. Queries and automation policies may use
+only the policy-safe host capabilities and never depend on workflows. Its `slug`, `name`, an automation's
 `trigger.inputProjection` and a provider's `operations` keys are read from the call as literals or
 module-level `const` literals. The `operations` keys become the provider's `providerOperations`; a
 provider declares `assetInputs` exactly when it has `assets` and `translationInputs` exactly when it

@@ -19,6 +19,7 @@ const boundaryReasonMembers = <Reason extends Schema.Top>(reason: Reason) =>
 		PluginInstallationUnavailableReason,
 		EntitlementRequiredReason,
 		Schema.Struct({ code: Schema.Literal("asset-forbidden") }),
+		Schema.Struct({ code: Schema.Literal("demo-operation-protected") }),
 		Schema.Struct({ reason, code: Schema.Literal("operation-rejected") }),
 		Schema.Struct({ conflict: CommitConflictCode, code: Schema.Literal("changes-conflict") }),
 		Schema.Struct({
@@ -90,6 +91,7 @@ const boundaryReasonKeys = {
 	"execution-limit": "error.sandbox.execution-limit",
 	"changes-conflict": "error.sandbox.changes-conflict",
 	"unavailable-operation": "error.sandbox.unavailable-operation",
+	"demo-operation-protected": "client.demo-protection.unavailable",
 	"missing-artifact-grant": "error.sandbox.missing-artifact-grant",
 	"installation-unavailable": "error.sandbox.installation-unavailable",
 	"invalid-executable-target": "error.sandbox.invalid-executable-target",

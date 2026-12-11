@@ -46,6 +46,24 @@ const operationSchemas = (definition: Readonly<Record<string, unknown>>) => {
 	};
 };
 
+const querySchemas = (contract: unknown) => {
+	const result = isRecord(contract) ? contract["result"] : undefined;
+	if (!isRecord(contract) || !isRecord(result)) {
+		throw new Error("The query's contract declares no result");
+	}
+	return {
+		parameters: jsonValue(contract["parameters"], "parameters"),
+		result: Object.fromEntries(
+			Object.entries(result).map(([name, row]) => {
+				if (!Schema.isSchema(row)) {
+					throw new Error(`The row of ${name} is not a schema`);
+				}
+				return [name, jsonValue(operationJsonSchemaDocument(row), name)];
+			}),
+		),
+	};
+};
+
 /**
  * The JSON a build declares from a module's default export: the authored manifest, or what a
  * definition contributes to the manifest. It binds no host API, so it runs wherever the module
@@ -95,6 +113,20 @@ export const declarationFragment = (defaultExport: unknown): JsonObject => {
 				);
 			}
 		}
+		case "query":
+			try {
+				return {
+					...identity,
+					...querySchemas(defaultExport["contract"]),
+					title: jsonValue(defaultExport["title"], "title"),
+					...optionalJson(defaultExport, "entitlement"),
+					description: jsonValue(defaultExport["description"], "description"),
+				};
+			} catch (error) {
+				throw new Error(`Query ${String(manifest["slug"])} has no JSON schema: ${String(error)}`, {
+					cause: error,
+				});
+			}
 		case "fold":
 			return {
 				...identity,

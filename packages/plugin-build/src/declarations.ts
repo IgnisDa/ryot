@@ -8,7 +8,9 @@ import {
 	PluginOperationJsonSchema,
 	PluginOperationPublic,
 	PluginProvider,
+	PluginScriptQuery,
 } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginScriptQueryResult } from "@ryot-io/contract/modules/plugins/query-rows";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { Effect, Schema } from "effect";
@@ -27,6 +29,15 @@ const DefinitionFragment = Schema.Union([
 		public: Schema.optional(PluginOperationPublic),
 		input: Schema.optional(PluginOperationJsonSchema),
 		output: Schema.optional(PluginOperationJsonSchema),
+	}),
+	Schema.Struct({
+		...Identity,
+		title: JsonValue,
+		parameters: JsonValue,
+		description: JsonValue,
+		kind: Schema.Literal("query"),
+		entitlement: Schema.optional(JsonValue),
+		result: Schema.Record(Schema.String, PluginOperationJsonSchema),
 	}),
 	Schema.Struct({
 		...Identity,
@@ -124,6 +135,26 @@ const operationOf = (entry: string, definition: Definition) => {
 			]);
 };
 
+const queryOf = (entry: string, definition: Definition) => {
+	if (definition.kind !== "query") {
+		return Effect.succeed([]);
+	}
+	const { slug, name: _name, kind: _kind, ...declared } = definition;
+	return Schema.decodeEffect(PluginScriptQueryResult)(declared.result).pipe(
+		Effect.mapError((error) =>
+			declareError(
+				"invalid-query-result",
+				`Query ${slug} in ${entry} declares rows whose JSON schema does not convert back to a schema: ${String(error)}`,
+				entry,
+			),
+		),
+		Effect.andThen(
+			declaration(PluginScriptQuery, entry, { ...declared, kind: "script", scriptSlug: slug }),
+		),
+		Effect.map((query) => [{ entry, query, name: slug }]),
+	);
+};
+
 const hookOf = (entry: string, definition: Definition) => {
 	if (definition.kind !== "automation") {
 		return Effect.succeed([]);
@@ -155,10 +186,11 @@ const integrationProvidersOf = (entry: string, definition: Definition) => {
 
 /**
  * The declared manifest: the authored manifest (the declaration of `manifest/plugin.ts`) with the
- * entries its definitions declare: operations that declare `public`, providers, the hooks of
- * automations and policies, workflows with the import sources and integration providers they run,
- * and each fold's declaration on its subjects' entity schemas. A definition whose entry is one of
- * `scripts` must declare that script's slug.
+ * entries its definitions declare: operations that declare `public`, queries by their slug,
+ * providers, the hooks of automations and policies, workflows with the import sources and
+ * integration providers they run, and each fold's declaration on its subjects' entity schemas. A
+ * definition whose entry is one of `scripts` must declare that script's slug, and a query's slug
+ * cannot name an authored query.
  */
 export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(function* (
 	manifest: { readonly entry: string; readonly fragment: unknown },
@@ -231,11 +263,25 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 				),
 			),
 	});
+	const derivedQueries = yield* derive(queryOf);
+	const conflict = derivedQueries.find(({ name }) => Object.hasOwn(authored.queries ?? {}, name));
+	if (conflict !== undefined) {
+		return yield* declareError(
+			"query-name-conflict",
+			`The query ${conflict.name} in ${conflict.entry} has the name of a query the manifest declares`,
+			conflict.entry,
+		);
+	}
+	const queries = {
+		...authored.queries,
+		...Object.fromEntries(derivedQueries.map(({ name, query }) => [name, query])),
+	};
 	return {
 		...authored,
 		providers,
 		importSources,
 		entitySchemas,
+		...(Object.keys(queries).length === 0 ? {} : { queries }),
 		hooks: yield* derive(hookOf),
 		operations: yield* derive(operationOf),
 		integrationProviders: yield* derive(integrationProvidersOf),

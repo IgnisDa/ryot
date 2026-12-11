@@ -21,18 +21,13 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin, NormalizedPluginScript } from "#modules/plugins/packages/types";
-import { makeRyotQLScriptHost } from "#modules/ryotql/script-host";
-import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
-import { SandboxExecutionAuthorityLive } from "../authorization/authority";
 import { ScriptExecutionPrincipal } from "../authorization/principal";
 import { SandboxRepository } from "../registry/repository";
-import { ScriptHostImplementations } from "./host-implementations";
-import { unusedSandboxHostImplementations } from "./host-implementations.test-support";
-import { SandboxHostFunctionsLive } from "./sandbox-host-live";
+import { ryotqlSandboxHostLayer } from "./ryotql-host.test-support";
 
 const owner = UserId.make("owner");
 const entity = table("entity", "entity");
@@ -57,20 +52,10 @@ const queryingPackage = (slug: string): NormalizedPlugin => {
 	};
 };
 
-const testLayer = Layer.mergeAll(
-	SandboxExecutionAuthorityLive,
-	SandboxHostFunctionsLive.pipe(
-		Layer.provide(
-			Layer.effect(
-				ScriptHostImplementations,
-				Effect.map(makeRyotQLScriptHost, (ryotql) => {
-					const unused = unusedSandboxHostImplementations();
-					return { ...unused, additional: { ...unused.additional, ...ryotql } };
-				}),
-			).pipe(Layer.provide(RyotQLService.layer)),
-		),
-	),
-).pipe(Layer.provideMerge(revisionDatabaseLayer), Layer.provide(makeAppConfigLayer()));
+const testLayer = ryotqlSandboxHostLayer.pipe(
+	Layer.provideMerge(revisionDatabaseLayer),
+	Layer.provide(makeAppConfigLayer()),
+);
 
 const catalogStatements = (spans: ReadonlyArray<Tracer.Span>) =>
 	recordedStatements(spans).filter((text) => text.includes('from "user_plugin" inner join "user"'));
