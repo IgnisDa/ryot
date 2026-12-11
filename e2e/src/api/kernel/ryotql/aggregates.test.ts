@@ -20,6 +20,7 @@ import {
 	measureDescending,
 	table,
 } from "@ryot-io/ryotql";
+import { MAX_PAGE_ROWS } from "@ryot-io/ryotql/paging";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
@@ -230,35 +231,24 @@ describe("RyotQL aggregate outputs", () => {
 							),
 						}),
 						difficultyGroups: aggregate(lesson, {
-							limit: 10,
-							where: schemaFilter,
-							orderBy: [measureDescending("count")],
-							groupBy: [field("difficulty", difficulty)],
-							measures: [measure("count", { function: "count" })],
-						}),
-						limitedDifficultyGroups: aggregate(lesson, {
-							limit: 1,
 							where: schemaFilter,
 							orderBy: [measureDescending("count")],
 							groupBy: [field("difficulty", difficulty)],
 							measures: [measure("count", { function: "count" })],
 						}),
 						nullMeasureAscending: aggregate(lesson, {
-							limit: 10,
 							where: schemaFilter,
 							groupBy: [field("difficulty", difficulty)],
 							orderBy: [measureAscending("totalDuration")],
 							measures: [measure("totalDuration", { expr: duration, function: "sum" })],
 						}),
 						nullMeasureDescending: aggregate(lesson, {
-							limit: 10,
 							where: schemaFilter,
 							groupBy: [field("difficulty", difficulty)],
 							orderBy: [measureDescending("totalDuration")],
 							measures: [measure("totalDuration", { expr: duration, function: "sum" })],
 						}),
 						kindGroup: aggregate(lesson, {
-							limit: 10,
 							orderBy: [measureDescending("count")],
 							measures: [measure("count", { function: "count" })],
 							where: eq(column(lesson, "id"), literal(lessons[0].id)),
@@ -300,7 +290,7 @@ describe("RyotQL aggregate outputs", () => {
 			}
 
 			const grouped = requireAggregate(result.data["difficultyGroups"], "difficultyGroups");
-			expect(grouped.pageInfo).toEqual({ limit: 10, hasMore: false, nextCursor: null });
+			expect(grouped.pageInfo).toEqual({ hasMore: false, nextCursor: null, limit: MAX_PAGE_ROWS });
 			expect(grouped.items).toHaveLength(3);
 			const advanced = grouped.items.find(
 				(item) => requireRyotQLValue(item, "difficulty") === "advanced",
@@ -312,15 +302,23 @@ describe("RyotQL aggregate outputs", () => {
 			assertPresent(nullGroup, "Expected null group");
 			expect(requireRyotQLValue(advanced, "count")).toBe(2);
 			expect(requireRyotQLValue(nullGroup, "count")).toBe(1);
-			const limited = requireAggregate(
-				result.data["limitedDifficultyGroups"],
-				"limitedDifficultyGroups",
+			const limited = yield* Effect.flip(
+				executeRyotQL(client, {
+					source: {
+						kind: "inline",
+						document: document({
+							limitedDifficultyGroups: aggregate(lesson, {
+								limit: 1,
+								where: schemaFilter,
+								orderBy: [measureDescending("count")],
+								groupBy: [field("difficulty", difficulty)],
+								measures: [measure("count", { function: "count" })],
+							}),
+						}),
+					},
+				}),
 			);
-			expect(limited.pageInfo).toEqual({ limit: 1, hasMore: true, nextCursor: null });
-			expect(limited.items).toHaveLength(1);
-			const limitedItem = limited.items[0];
-			assertPresent(limitedItem, "Expected limited difficulty group");
-			expect(requireRyotQLValue(limitedItem, "difficulty")).toBe("advanced");
+			expect(limited).toMatchObject({ reason: { code: "invalid-query" } });
 			for (const key of ["nullMeasureAscending", "nullMeasureDescending"]) {
 				const ordered = requireAggregate(result.data[key], key);
 				const last = ordered.items.at(-1);

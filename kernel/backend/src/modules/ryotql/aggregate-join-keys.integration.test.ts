@@ -175,10 +175,16 @@ const execute = Effect.fn(function* (
 	after?: string,
 ) {
 	const service = yield* RyotQLService;
-	const result = (yield* service.executeForUser(userId ?? "owner", language, "plugin", {
-		pages: { rows: { after } },
-		source: { kind: "inline", document: { queries: { rows: query } } },
-	})).data["rows"];
+	const result = (yield* service.executeForUser(
+		userId ?? "owner",
+		language,
+		"plugin",
+		{
+			pages: { rows: { after } },
+			source: { kind: "inline", document: { queries: { rows: query } } },
+		},
+		"internal",
+	)).data["rows"];
 	assert(result?.type === "rows");
 	return { result };
 });
@@ -326,14 +332,14 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const query = ranking({ defaults: true });
 				const actual = yield* execute({
 					...query,
-					output: { ...query.output, pagination: { limit: 100, maxLimit: 100 } },
+					output: { ...query.output, pagination: { limit: 100 } },
 				});
 				const baseline = ranking({ defaults: true, baseline: true });
 				expect(cursorPageContents(actual.result)).toEqual(
 					cursorPageContents(
 						(yield* execute({
 							...baseline,
-							output: { ...baseline.output, pagination: { limit: 100, maxLimit: 100 } },
+							output: { ...baseline.output, pagination: { limit: 100 } },
 						})).result,
 					),
 				);

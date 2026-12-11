@@ -114,10 +114,16 @@ const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)
 
 const execute = Effect.fn(function* (query: NamedQuery, after?: string) {
 	const service = yield* RyotQLService;
-	const response = yield* service.executeForUser("owner", null, "plugin", {
-		...(after === undefined ? {} : { pages: { query: { after } } }),
-		source: { kind: "inline", document: { queries: { query } } },
-	});
+	const response = yield* service.executeForUser(
+		"owner",
+		null,
+		"plugin",
+		{
+			...(after === undefined ? {} : { pages: { query: { after } } }),
+			source: { kind: "inline", document: { queries: { query } } },
+		},
+		"internal",
+	);
 	const result = response.data["query"];
 	assert(result?.type === "aggregate");
 	return result;

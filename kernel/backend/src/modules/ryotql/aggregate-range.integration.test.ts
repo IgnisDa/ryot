@@ -134,10 +134,16 @@ const execute = Effect.fn(function* (
 	after?: string,
 ) {
 	const service = yield* RyotQLService;
-	const result = (yield* service.executeForUser(userId ?? "owner", language, "plugin", {
-		pages: { rows: { after } },
-		source: { kind: "inline", document: { queries: { rows: query } } },
-	})).data["rows"];
+	const result = (yield* service.executeForUser(
+		userId ?? "owner",
+		language,
+		"plugin",
+		{
+			pages: { rows: { after } },
+			source: { kind: "inline", document: { queries: { rows: query } } },
+		},
+		"internal",
+	)).data["rows"];
 	assert(result?.type === "rows");
 	return result;
 });
