@@ -18,7 +18,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/core";
 import { reject, StaleBaselineError } from "@ryot-io/plugin-backend-sdk/operation";
 import { Array, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
-import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
+import { entityEventScopeRevisionRecipe, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { EntityId, EventId, isEntitled, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
@@ -342,12 +342,15 @@ const verifyBaselineEvents = Effect.fn("verifyBaselineEvents")(function* (
 	host: ScriptHost,
 ) {
 	for (const items of Array.chunksOf(baseline.sets, WORKOUT_EDITOR_PAGE_SIZE)) {
-		const identities = yield* executeRyotqlRecipe(
-			host.executeRyotql,
-			workoutEditorEventIdentitiesRecipe({ reference: { kind: "self" } }),
-			{ eventIds: items.map(({ id }) => id) },
+		const identities = yield* readAllPages((after) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				workoutEditorEventIdentitiesRecipe({ reference: { kind: "self" } }),
+				{ eventIds: items.map(({ id }) => id) },
+				{ pages: { identities: { after } } },
+			),
 		);
-		for (const event of identities) {
+		for (const event of identities.items) {
 			const originalExercise = baseline.sets.find(({ id }) => id === event.id)?.entityId;
 			const replacement = data.occurrences.find(({ sets }) =>
 				sets.some(({ eventId }) => eventId === event.id),
@@ -401,11 +404,13 @@ const loadExercises = Effect.fn("loadExercises")(function* (
 	const exercises = (yield* Effect.forEach(
 		Array.chunksOf(exerciseIds, WORKOUT_EDITOR_PAGE_SIZE),
 		(batch) =>
-			executeRyotqlRecipe(
-				host.executeRyotql,
-				workoutEditorExercisesRecipe({ reference: { kind: "self" } }),
-				{ exerciseIds: batch },
-				{ pages: { exercises: { after: undefined } } },
+			readAllPages((after) =>
+				executeRyotqlRecipe(
+					host.executeRyotql,
+					workoutEditorExercisesRecipe({ reference: { kind: "self" } }),
+					{ exerciseIds: batch },
+					{ pages: { exercises: { after } } },
+				),
 			),
 	)).flatMap(({ items }) => items);
 	if (exercises.length !== exerciseIds.length) {

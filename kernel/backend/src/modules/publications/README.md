@@ -41,8 +41,10 @@ visitor-readable.
 
 Snapshot publication captures every declared query's first result page with bound/default arguments,
 one database snapshot and one execution clock. A plugin route captures its runnable queries once and
-visitors read one manifest query's results from them. Missing required arguments fail capture. The combined
-response must fit 2 MB; failed capture leaves the previous publication intact. Snapshot reads never
+visitors read one manifest query's results from them. Missing required arguments fail capture. Capture
+cuts each page to the `publication` byte budget; size fails it with `source-unavailable` only when a
+single row or an unpaged result cannot fit (`row-too-large`) or an unpaged grouped aggregate returns
+too many groups (`too-many-groups`). Failed capture leaves the previous publication intact. Snapshot reads never
 execute a query or fall back to live data, and reject changed arguments, filters, sorts or pagination.
 Refresh is a republish. The captured composition freezes the published plugin's and every
 dependency's revision, exports and artifact identity, kernel renderer code, and runtime entries with
@@ -105,7 +107,7 @@ expiry and owner disablement. Requests never establish `CurrentUser`.
 
 Exchanges permit ten attempts per visitor address per minute, resolved through the authentication
 module's trusted address handling. Sessions allow six concurrent reads. Query statements time out
-after ten seconds; live responses and complete snapshot captures are bounded to 2 MB.
+after ten seconds; live and captured pages are cut to the `publication` byte budget.
 
 Presentation data and its execution context are included in the snapshot response. Projection
 revisions come from the captured client composition, so data and presentation code use the same

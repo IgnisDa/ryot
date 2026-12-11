@@ -1,9 +1,8 @@
 import { useValueChange } from "@ryot-io/plugin-ui-sdk";
 import type { EntityIdsResult } from "@ryot-io/ryotql-recipes/browse";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 import { useState } from "react";
-
-import { readCursorPages } from "../queries/cursor-pages";
 
 export type EntitySelection =
 	| { readonly kind: "ids"; readonly ids: ReadonlySet<string> }
@@ -32,7 +31,7 @@ export const resolveSelection = <E>(
 ) =>
 	selection.kind === "ids"
 		? Effect.succeed([...selection.ids])
-		: Effect.map(readCursorPages(readIds), ({ items }) =>
+		: Effect.map(readAllPages(readIds), ({ items }) =>
 				items.filter((id) => !selection.excluded.has(id)),
 			);
 

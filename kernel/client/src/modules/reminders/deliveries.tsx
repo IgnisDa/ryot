@@ -1,11 +1,8 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	nextPageCursor,
-	paginationItems,
-	useRyotInfiniteQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import clsx from "clsx";
 
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";

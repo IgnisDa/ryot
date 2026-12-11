@@ -436,7 +436,6 @@ export const rows = (
 	from: TableReference,
 	input: {
 		readonly limit?: number | undefined;
-		readonly maxLimit?: number | undefined;
 		readonly where?: Predicate | undefined;
 		readonly fields: readonly RowSelection[];
 		readonly joins?: undefined | readonly Join[];
@@ -452,7 +451,7 @@ export const rows = (
 		type: "rows",
 		fields: [...input.fields],
 		...(input.presentation === undefined ? {} : { presentation: input.presentation }),
-		pagination: { limit: input.limit ?? 20, maxLimit: input.maxLimit ?? input.limit ?? 20 },
+		pagination: { limit: input.limit ?? 20 },
 		...(isNonEmpty(input.include) ? { include: [...input.include] } : {}),
 		orderBy: input.orderBy ?? [ascending(column(from, "id"))],
 	},
@@ -965,7 +964,6 @@ export const aggregate = (
 	from: TableReference,
 	input: {
 		readonly limit?: number | undefined;
-		readonly maxLimit?: number | undefined;
 		readonly where?: Predicate | undefined;
 		readonly joins?: undefined | readonly Join[];
 		readonly groupBy?: undefined | readonly FieldSelection[];
@@ -980,8 +978,7 @@ export const aggregate = (
 	output: {
 		type: "aggregate",
 		measures: input.measures,
-		limit: input.limit ?? 20,
-		maxLimit: input.maxLimit ?? input.limit ?? 20,
+		...(input.limit === undefined ? {} : { limit: input.limit }),
 		...(input.groupBy && input.groupBy.length > 0 ? { groupBy: [...input.groupBy] } : {}),
 		...(input.orderBy ? { orderBy: input.orderBy } : {}),
 	},

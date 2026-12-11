@@ -213,7 +213,7 @@ const ryotqlDocument = {
 	queries: {
 		entities: {
 			from: { table: "entity", alias: "entity" },
-			output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 10, maxLimit: 10 } },
+			output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 10 } },
 		},
 	},
 } as const satisfies PluginRyotQLDocument;
@@ -460,12 +460,18 @@ const hostFunctionsLayer = (
 						}),
 				}),
 				Layer.mock(RyotQLService)({
-					executeForPlugin: (scope, doc) =>
-						append(ryotqlPluginCalls, { scope, document: doc }).pipe(Effect.as(ryotqlResponse)),
-					executeForUser: (userId, language, audience, doc) =>
-						append(ryotqlUserCalls, { userId, language, audience, document: doc }).pipe(
+					executeForPlugin: (scope, doc, pageAudience) =>
+						append(ryotqlPluginCalls, { scope, pageAudience, document: doc }).pipe(
 							Effect.as(ryotqlResponse),
 						),
+					executeForUser: (userId, language, audience, doc, pageAudience) =>
+						append(ryotqlUserCalls, {
+							userId,
+							language,
+							audience,
+							pageAudience,
+							document: doc,
+						}).pipe(Effect.as(ryotqlResponse)),
 				}),
 			);
 			return dependencies;
@@ -1283,6 +1289,7 @@ describe("executeRyotql", () => {
 					expect(Result.getOrThrow(result)).toEqual(ryotqlResponse);
 					expect(yield* calls.ryotqlPluginCalls).toEqual([
 						{
+							pageAudience: "sandbox",
 							document: { source: { kind: "inline", document: ryotqlDocument } },
 							scope: {
 								eventSchemas: [],
@@ -1367,6 +1374,7 @@ describe("executeRyotql", () => {
 							language: null,
 							userId: "user-1",
 							audience: "plugin",
+							pageAudience: "sandbox",
 							document: { source: { kind: "inline", document: ryotqlDocument } },
 						},
 					]);

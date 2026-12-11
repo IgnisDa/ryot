@@ -9,7 +9,6 @@ import { showRecipes, showSeasonEpisodesRecipe, showSeasonsRecipe } from "./show
 
 const ACTIVITY_INPUT = {
 	coverageLimit: 50,
-	watchDayLimit: 500,
 	entityId: "parent-1",
 	parentEventLimit: 60,
 	episodeEventLimit: 100,

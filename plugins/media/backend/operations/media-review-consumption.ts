@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	readAllPages,
-	type ScriptHost,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
@@ -14,6 +10,7 @@ import {
 	literal,
 	parameters,
 	propertyText,
+	readAllPages,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedOptionalRow,
@@ -117,4 +114,4 @@ export const reviewsNamingConsumption = (
 			{ eventId: eventId },
 			{ pages: { reviews: { after: after } } },
 		),
-	).pipe(Effect.map((reviews) => reviews.map(({ id }) => id)));
+	).pipe(Effect.map(({ items }) => items.map(({ id }) => id)));

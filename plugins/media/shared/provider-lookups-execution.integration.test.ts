@@ -1,4 +1,4 @@
-import { expect, it } from "bun:test";
+import { expect } from "bun:test";
 
 import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { RyotQLService } from "@ryot-io/kernel-backend/modules/ryotql/service";
@@ -7,16 +7,9 @@ import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
 import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
 import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import { seedPluginRevision } from "@ryot-io/kernel-backend/testing/plugin-revision";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { entityPickerMaterializedRecipe } from "@ryot-io/ryotql-recipes/entity-picker";
-import { loadCompleteRows } from "@ryot-io/ryotql-recipes/paging";
 import { providerEntityLinksRecipe } from "@ryot-io/ryotql-recipes/provider-entity-links";
-import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
-import {
-	MAX_ROOT_PAGE_SIZE,
-	savedViewDataSourceAccess,
-	validateRyotQLDocument,
-} from "@ryot-io/ryotql/validator";
-import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Result } from "effect";
 
@@ -142,22 +135,34 @@ layer(database)((test) => {
 					},
 				});
 				const args = { externalIds, providerId: "provider" };
-				const links = yield* loadCompleteRows((after) =>
+				const { items: links } = yield* readAllPages((after) =>
 					service
-						.executeForUser("owner", null, "plugin", {
-							arguments: args,
-							pages: { links: { after } },
-							source: { kind: "inline", document: linksRecipe.document },
-						})
+						.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{
+								arguments: args,
+								pages: { links: { after } },
+								source: { kind: "inline", document: linksRecipe.document },
+							},
+							"internal",
+						)
 						.pipe(Effect.map((response) => Result.getOrThrow(linksRecipe.decode(response)))),
 				);
-				const materialized = yield* loadCompleteRows((after) =>
+				const { items: materialized } = yield* readAllPages((after) =>
 					service
-						.executeForUser("owner", null, "plugin", {
-							arguments: args,
-							pages: { materialized: { after } },
-							source: { kind: "inline", document: materializedRecipe.document },
-						})
+						.executeForUser(
+							"owner",
+							null,
+							"plugin",
+							{
+								arguments: args,
+								pages: { materialized: { after } },
+								source: { kind: "inline", document: materializedRecipe.document },
+							},
+							"internal",
+						)
 						.pipe(Effect.map((response) => Result.getOrThrow(materializedRecipe.decode(response)))),
 				);
 				expect(links).toHaveLength(207);
@@ -170,32 +175,4 @@ layer(database)((test) => {
 				);
 			}),
 	);
-});
-
-it("validates provider lookup pages against the unchanged root cap", () => {
-	expect(MAX_ROOT_PAGE_SIZE).toBe(100);
-	const recipe = entityPickerMaterializedRecipe({
-		schema: { owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("item") },
-	});
-	const document = bindRecipe(recipe, {
-		providerId: "provider",
-		externalIds: ["external"],
-	}).document;
-	expect(validateRyotQLDocument(document, savedViewDataSourceAccess).error).toBeNull();
-	const materialized = document.queries.materialized;
-	assert(materialized?.output.type === "rows");
-	expect(
-		validateRyotQLDocument(
-			{
-				...document,
-				queries: {
-					materialized: {
-						...materialized,
-						output: { ...materialized.output, pagination: { limit: 1000 } },
-					},
-				},
-			},
-			savedViewDataSourceAccess,
-		).error,
-	).toBe("Query 'materialized': Rows limit must not exceed 100");
 });

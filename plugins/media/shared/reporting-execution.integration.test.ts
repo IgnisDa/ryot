@@ -203,10 +203,16 @@ const read = (
 		const service = yield* RyotQLService;
 		return Result.getOrThrow(
 			recipe.decode(
-				yield* service.executeForUser("report-owner", null, "plugin", {
-					source: { kind: "inline", document: recipe.document },
-					arguments: { entityId, ...reportingArguments(selection, comparisonSide), consistency },
-				}),
+				yield* service.executeForUser(
+					"report-owner",
+					null,
+					"plugin",
+					{
+						source: { kind: "inline", document: recipe.document },
+						arguments: { entityId, ...reportingArguments(selection, comparisonSide), consistency },
+					},
+					"internal",
+				),
 			),
 		);
 	});
@@ -265,8 +271,8 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(database))))((test) => 
 										document: stampRyotQLDocument("media", summary.document),
 									},
 								},
+								"internal",
 								"standard",
-								undefined,
 								definitionContext,
 							),
 						),
@@ -289,8 +295,8 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(database))))((test) => 
 										document: stampRyotQLDocument("media", trend.document),
 									},
 								},
+								"internal",
 								"standard",
-								undefined,
 								definitionContext,
 							),
 						),
@@ -323,8 +329,8 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(database))))((test) => 
 								entityId: "compared",
 							},
 						},
+						"internal",
 						"standard",
-						undefined,
 						{
 							pluginId: PluginId.make("report-plugin"),
 							pluginRevisionId: PluginRevisionId.make("report-revision"),

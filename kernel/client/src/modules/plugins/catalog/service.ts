@@ -6,10 +6,10 @@ import {
 	pluginClientCatalogRecipe,
 	type PluginClientCatalogRow,
 } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Fiber, Layer, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { loadAllPages } from "#/api/load-all-pages";
 import { PluginsApi } from "#/api/plugins";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
@@ -71,7 +71,7 @@ export class PluginCatalogService extends Context.Service<PluginCatalogService>(
 			const load = Effect.fn("PluginCatalogService.load")(
 				function* (ryot: KernelRyotClient, scope: ApiScope) {
 					let version: string | undefined;
-					const rows = yield* loadAllPages((after) =>
+					const { items: rows } = yield* readAllPages((after) =>
 						ryot.data
 							.query(pluginClientCatalogRecipe, {}, { pages: { installations: { after } } })
 							.pipe(

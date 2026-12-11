@@ -52,7 +52,7 @@ export const executableFieldsFixture = (fields: readonly FieldSelection[]) => {
 		queries: {
 			fixture: {
 				from: { table: "entity", alias: "fixture" },
-				output: { fields, orderBy: [], type: "rows", pagination: { limit: 1, maxLimit: 1 } },
+				output: { fields, orderBy: [], type: "rows", pagination: { limit: 1 } },
 			},
 		},
 	}).queries["fixture"];
@@ -69,7 +69,7 @@ export const executablePredicateFixture = (where: Predicate) =>
 			fixture: {
 				where,
 				from: { table: "entity", alias: "fixture" },
-				output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 1, maxLimit: 1 } },
+				output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 1 } },
 			},
 		},
 	}).queries["fixture"]?.where;

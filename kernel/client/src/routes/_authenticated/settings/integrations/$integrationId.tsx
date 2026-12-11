@@ -4,6 +4,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
@@ -16,6 +17,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-io/plugin-ui-sdk/schema-form";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
@@ -40,7 +42,6 @@ import type { IntegrationClientDetail } from "#/modules/integrations/service";
 import {
 	deleteIntegrationMutation,
 	getIntegration,
-	INTEGRATION_RUNS_PAGE_SIZE,
 	integrationDetailQuery,
 	integrationProvidersQuery,
 	integrationRunsQuery,
@@ -169,12 +170,15 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 	useIngestionCatalogRefresh(providers.refetch);
 	const integration = detail.data ?? props.integration;
 	const runs = useRyotInfiniteQuery(integrationRunsQuery, integration.id, {
-		mode: "replace",
-		initialPageParam: INTEGRATION_RUNS_PAGE_SIZE,
-		getPageInput: (integrationId, limit) => ({ limit, integrationId }),
-		getNextPageParam: (page, limit) =>
-			page.pageInfo.hasMore ? limit + INTEGRATION_RUNS_PAGE_SIZE : null,
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (integrationId, after: string | undefined) => ({ after, integrationId }),
 	});
+	const runItems = paginationItems(
+		runs.pages,
+		(page) => page.items,
+		(run) => run.id,
+	);
 	const trackEvent = useTrackEvent();
 	const update = useRyotMutation(updateIntegrationMutation);
 	const remove = useRyotMutation(deleteIntegrationMutation);
@@ -234,7 +238,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 	);
 	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
 
-	const isPolling = (runs.data?.items ?? []).some((run) => !isTerminalRunStatus(run.status));
+	const isPolling = runItems.some((run) => !isTerminalRunStatus(run.status));
 	useRunPolling({ enabled: isPolling, refresh: runs.refetch, intervalMs: RUN_LIST_POLL_MS });
 
 	const confirmDelete = () => {
@@ -299,18 +303,18 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 			<IntegrationDetailView
 				form={form}
 				nowMs={nowMs}
+				runs={runItems}
 				provider={provider}
 				uploadFile={uploadFile}
 				integration={integration}
 				saving={update.isPending}
 				connectOAuth={oauth.connect}
-				runs={runs.data?.items ?? []}
+				hasMoreRuns={runs.hasNextPage}
 				onShowOlderRuns={runs.loadMore}
 				isFetchingRuns={runs.isFetching}
 				onSave={() => void form.handleSubmit()}
 				oauthDisabledReason={oauth.disabledReason}
 				isFetchingNextRuns={runs.isFetchingNextPage}
-				hasMoreRuns={runs.data?.pageInfo.hasMore === true}
 				saveDetail={saveDetail === undefined ? undefined : t(saveDetail)}
 			/>
 			{isConfirming && (

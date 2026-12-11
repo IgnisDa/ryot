@@ -4,7 +4,6 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -26,6 +25,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 import { Effect, Schema } from "effect";

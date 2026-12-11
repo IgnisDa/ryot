@@ -5,7 +5,6 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -28,6 +27,7 @@ import {
 	isActiveAssistantTurn,
 	projectAssistantTurn,
 } from "@ryot-io/ryotql-recipes/assistant";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Link } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 import { type ReactNode, useMemo, useRef, useState } from "react";

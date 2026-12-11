@@ -8,7 +8,6 @@ import {
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import type { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import { ExecutionRequest, RequestValues } from "@ryot-io/contract/modules/ryotql/request";
@@ -32,7 +31,7 @@ import {
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
-import { type QueryPaging, queryPaging } from "@ryot-io/ryotql/paging";
+import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
 import { DefinitionCatalog } from "#modules/definitions/catalog";
@@ -40,7 +39,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { MessageRegistry } from "#platform/messages";
-import { defaultResultByteBudget } from "#platform/tool-result";
 
 import { dataItems, describeData, modelDisplayText } from "./data-catalog";
 
@@ -65,8 +63,6 @@ const memberParameters = {
 	),
 };
 
-const agentPageLimit = 100;
-
 const requestInput = (values: {
 	readonly pages: PluginOperationJsonSchema;
 	readonly arguments: PluginOperationJsonSchema;
@@ -76,26 +72,22 @@ const requestInput = (values: {
 	...values,
 });
 
-const pageInput = (name: string, paging: QueryPaging): PluginOperationJsonSchema => {
-	const maximum = Math.min(paging.maxLimit, agentPageLimit);
-	return {
-		type: "object",
-		additionalProperties: false,
-		description: `Page of '${name}': up to ${maximum} rows; pass the previous pageInfo.nextCursor as after`,
-		properties: {
-			after: { minLength: 1, type: "string" },
-			limit: { maximum, minimum: 1, type: "integer" },
-		},
-	};
-};
+const pageInput = (name: string): PluginOperationJsonSchema => ({
+	type: "object",
+	additionalProperties: false,
+	description: `Page of '${name}': up to ${MAX_PAGE_ROWS} rows; pass the previous pageInfo.nextCursor as after`,
+	properties: {
+		after: { minLength: 1, type: "string" },
+		limit: { minimum: 1, type: "integer", maximum: MAX_PAGE_ROWS },
+	},
+});
 
 const pagesInput = (document: RyotQLDocument): PluginOperationJsonSchema => ({
 	type: "object",
 	additionalProperties: false,
 	properties: Object.fromEntries(
 		Object.entries(document.queries).flatMap(([name, query]) => {
-			const paging = queryPaging(query);
-			return paging === null ? [] : [[name, pageInput(name, paging)]];
+			return queryPaging(query) === null ? [] : [[name, pageInput(name)]];
 		}),
 	),
 });
@@ -111,52 +103,6 @@ export const declaredQueryInput = (
 		arguments: appSchemaJsonSchema(document.parameters ?? { fields: {} }, title),
 	}),
 });
-
-export const cappedRequest = (
-	request: ExecutionRequest,
-	document: RyotQLDocument,
-): ExecutionRequest => ({
-	...request,
-	pages: {
-		...request.pages,
-		...Object.fromEntries(
-			Object.entries(document.queries).flatMap(([name, query]) => {
-				const paging = queryPaging(query);
-				if (
-					paging === null ||
-					(request.source.kind === "inline" &&
-						request.source.query !== undefined &&
-						request.source.query !== name)
-				) {
-					return [];
-				}
-				const requested = request.pages?.[name];
-				return [
-					[
-						name,
-						{
-							...requested,
-							limit: Math.min(requested?.limit ?? paging.limit, paging.maxLimit, agentPageLimit),
-						},
-					],
-				];
-			}),
-		),
-	},
-});
-
-export const boundedQuery = <A, R>(
-	query: Effect.Effect<A, RyotQLBadRequest | CapabilityFailure, R>,
-) =>
-	query.pipe(
-		Effect.catchTag("RyotQLBadRequest", (error) =>
-			Effect.fail(
-				error.reason.code === "result-too-large"
-					? badRequest(kernelMessage("error.agent-tools.query-result-too-large"))
-					: error,
-			),
-		),
-	);
 
 const decodeRequest = (raw: unknown) =>
 	Schema.decodeUnknownEffect(ExecutionRequest)(raw).pipe(
@@ -217,20 +163,17 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 				context: KernelCapabilityContext,
 				audience: "kernel" | "plugin",
 				request: ExecutionRequest,
-				document: RyotQLDocument,
 			) =>
-				boundedQuery(
-					ryotql
-						.executeForUser(
-							context.user.id,
-							context.user.preferences.contentLanguage,
-							audience,
-							cappedRequest(request, document),
-							context.accessClass,
-							defaultResultByteBudget,
-						)
-						.pipe(Effect.flatMap(encodeResponse)),
-				);
+				ryotql
+					.executeForUser(
+						context.user.id,
+						context.user.preferences.contentLanguage,
+						audience,
+						request,
+						"sandbox",
+						context.accessClass,
+					)
+					.pipe(Effect.flatMap(encodeResponse));
 			const recipeCapability = (definition: {
 				readonly slug: string;
 				readonly title: string;
@@ -250,11 +193,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						decodeRequest({
 							...input,
 							source: { kind: "inline", document: definition.document },
-						}).pipe(
-							Effect.flatMap((request) =>
-								execute(context, definition.audience, request, definition.document),
-							),
-						),
+						}).pipe(Effect.flatMap((request) => execute(context, definition.audience, request))),
 				});
 			const describe = Effect.fn("KernelCapabilities.describe")(function* (
 				userId: UserId,
@@ -288,14 +227,14 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					title: "Run a query",
 					output: ryotqlOutput,
 					input: Schema.Record(Schema.String, JsonValue),
-					description: `Execute an inline RyotQL request using plugin-readable tables and fields. Results are capped at ${agentPageLimit} rows per query and a bounded JSON byte budget.`,
+					description: `Execute an inline RyotQL request using plugin-readable tables and fields. Each query returns up to ${MAX_PAGE_ROWS} rows within a JSON byte budget; follow pageInfo.nextCursor while pageInfo.hasMore is true.`,
 					handle: (context, input) =>
 						Effect.gen(function* () {
 							const request = yield* decodeRequest(input);
 							if (request.source.kind !== "inline") {
 								return yield* badRequest(kernelMessage("error.agent-tools.inline-source-required"));
 							}
-							return yield* execute(context, "plugin", request, request.source.document);
+							return yield* execute(context, "plugin", request);
 						}),
 					inputJson: {
 						type: "object",
@@ -306,7 +245,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 								arguments: { type: "object" },
 								pages: {
 									type: "object",
-									description: `Pages by query name, each { after?: string, limit?: 1 to ${agentPageLimit} }`,
+									description: `Pages by query name, each { after?: string, limit?: 1 to ${MAX_PAGE_ROWS} }`,
 								},
 							}),
 							source: {
@@ -371,7 +310,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									document: membersRecipe.document,
 								},
 							});
-							return yield* execute(context, "plugin", request, membersRecipe.document);
+							return yield* execute(context, "plugin", request);
 						}),
 				}),
 				recipeCapability({

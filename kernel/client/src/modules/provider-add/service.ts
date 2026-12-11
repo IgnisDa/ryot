@@ -15,10 +15,10 @@ import {
 	entityPickerMaterializedRecipe,
 	entityPickerSchemaRecipe,
 } from "@ryot-io/ryotql-recipes/entity-picker";
-import { loadCompleteRows } from "@ryot-io/ryotql-recipes/paging";
 import { providerEntityLinksRecipe } from "@ryot-io/ryotql-recipes/provider-entity-links";
 import { providerSearchRecipe } from "@ryot-io/ryotql-recipes/provider-search";
 import type { ProviderSearchResult } from "@ryot-io/ryotql-recipes/provider-search";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { isDemoOperationProtectedError } from "#/api/authenticated";
@@ -87,9 +87,9 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 					Recipe.Arguments<ReturnType<typeof entityPickerMaterializedRecipe>>,
 			) {
 				const recipe = entityPickerMaterializedRecipe({ schema: input.schema });
-				const rows = yield* query(
+				const { items: rows } = yield* query(
 					"links",
-					loadCompleteRows((after) =>
+					readAllPages((after) =>
 						client.data.query(
 							recipe,
 							{ providerId: input.providerId, externalIds: input.externalIds },
@@ -137,9 +137,9 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 					Recipe.Arguments<ReturnType<typeof providerEntityLinksRecipe>>,
 			) {
 				const recipe = providerEntityLinksRecipe(input);
-				return yield* query(
+				const { items } = yield* query(
 					"links",
-					loadCompleteRows((after) =>
+					readAllPages((after) =>
 						client.data.query(
 							recipe,
 							{ providerId: input.providerId, externalIds: input.externalIds },
@@ -147,6 +147,7 @@ export class ProviderAddService extends Context.Service<ProviderAddService>()(
 						),
 					),
 				);
+				return items;
 			});
 			const loadSearchOptions = Effect.fn("ProviderAddService.loadSearchOptions")(function* (
 				scope: ApiScope,

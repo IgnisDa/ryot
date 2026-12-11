@@ -1,8 +1,8 @@
-import { executeRyotqlRecipe, readAllPages } from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { reject } from "@ryot-io/plugin-backend-sdk/operation";
 import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
+import { type PluginExecutionRequest, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { MEASUREMENT_EVENT_BATCH_SIZE } from "../../shared/measurement-reading-operations";
 import {
@@ -35,7 +35,7 @@ export const readMeasurementEntryReadings = (entryId: string, executeRyotql: Exe
 			{ entryId },
 			{ pages: { readings: { after: after } } },
 		),
-	);
+	).pipe(Effect.map(({ items }) => items));
 
 export const requireMeasurementMetrics = Effect.fn("requireMeasurementMetrics")(function* (
 	metricIds: readonly string[],
@@ -44,8 +44,16 @@ export const requireMeasurementMetrics = Effect.fn("requireMeasurementMetrics")(
 	const unique = [...new Set(metricIds)];
 	const found = (yield* Effect.forEach(
 		Array.chunksOf(unique, MEASUREMENT_EVENT_BATCH_SIZE),
-		(ids) => executeRyotqlRecipe(executeRyotql, measurementMetricIdsRecipe, { metricIds: ids }),
-	)).flat();
+		(ids) =>
+			readAllPages((after) =>
+				executeRyotqlRecipe(
+					executeRyotql,
+					measurementMetricIdsRecipe,
+					{ metricIds: ids },
+					{ pages: { metrics: { after } } },
+				),
+			),
+	)).flatMap(({ items }) => items.map(({ id }) => id));
 	if (found.length !== unique.length) {
 		return yield* reject(catalogMessage("rejection.measurement-metric.missing"));
 	}

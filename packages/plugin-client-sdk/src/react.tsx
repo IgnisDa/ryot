@@ -3,6 +3,7 @@ export { AssetArtWell } from "./assets/art";
 export type { Text } from "@ryot-io/i18n/text";
 export { joinMetadata } from "./i18n/metadata";
 export { ActiveScreenContext } from "./active-screen";
+export { paginationItems } from "./queries/pagination";
 export type { Formatters } from "@ryot-io/i18n/formatters";
 export { PreferencesGate } from "./queries/preferences-gate";
 export { useRyotSubmission } from "./queries/submission-hook";
@@ -19,7 +20,6 @@ export { usePageRefresh, usePageRefreshRequest } from "./refresh/page-registry";
 export { type RyotSubmission, submissionInvocation } from "./queries/submission";
 export { useT, useLocale, useRichText, useFormatters } from "@ryot-io/i18n/react";
 export { useDeviceStorage, type DeviceStorageState } from "./queries/device-storage";
-export { nextPageCursor, paginationItems, PaginationError } from "./queries/pagination";
 export { useAssetUrl, useManagedAssetUrl, ManagedAssetProvider } from "./assets/provider";
 export { usePagination, useReportedPages, useRyotInfiniteQuery } from "./queries/pagination-hook";
 export {

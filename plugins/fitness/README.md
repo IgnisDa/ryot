@@ -412,12 +412,12 @@ Domain recipes author static documents with typed flat parameters. Factories con
 identity and schemas; runtime IDs, lists, filters, searches, and reporting choices remain arguments.
 Requests carry root paging. Reporting date windows, comparison offsets, account timezone, and
 calendar-aligned grouping share the generic `reporting-parameters` helper with Media. Measurement
-series use static metric and grouped-average queries in batches of two metrics, with at most 1000
-grouped rows per request. Batch size is floor(1000 / REPORTING_BUCKET_LIMIT), so two complete
-366-bucket histories fit while three could require 1098 rows. The client drains every metric batch;
-selected metrics are never dropped. Truncated metric metadata or averages fail instead of returning
-partial history. Extraordinary all-time spans can exceed the grouped-row budget even with yearly
-grouping and fail explicitly.
+series use static metric and grouped-average queries in batches of two metrics. The averages are
+not paged: the kernel returns every group or fails above `MAX_PAGE_ROWS` (1000) groups. Batch size is
+floor(1000 / REPORTING_BUCKET_LIMIT), so two complete 366-bucket histories fit while three could
+require 1098 rows. The client drains every metric batch; selected metrics are never dropped.
+Truncated metric metadata fails instead of returning partial history. Extraordinary all-time spans
+can exceed the group cap even with yearly grouping and fail explicitly.
 
 `manifest/queries.ts` declares workouts, workout-detail, exercise-history, personal-bests,
 analytics-totals, analytics-trend, analytics-ranking, measurement-metrics, and measurement-series using

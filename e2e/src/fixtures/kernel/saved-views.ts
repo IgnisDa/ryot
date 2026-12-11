@@ -83,7 +83,6 @@ const savedViewDataSources = <const Label extends string | ManifestText>(
 		...document({
 			savedView: rows(entity, {
 				limit: 2,
-				maxLimit: 1000,
 				fields: rowsFields,
 				orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],
 				where: and(

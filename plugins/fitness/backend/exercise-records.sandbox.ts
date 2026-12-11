@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	readAllPages,
-	type ScriptHost,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineFold,
 	foldChangeImages,
@@ -11,7 +7,7 @@ import {
 	readFoldSubjects,
 } from "@ryot-io/plugin-backend-sdk/folds";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { foldSubjectRows } from "@ryot-io/plugin-kit/ryotql";
+import { foldSubjectRows, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../shared/exercise-kinds";
 import {
@@ -89,7 +85,7 @@ const replayed = (sets: ReadonlyArray<WorkoutRecordSet>) => {
 
 const replay = (exerciseId: string, host: ScriptHost) =>
 	readAllPages((after) => setsPage(host, [exerciseId], after)).pipe(
-		Effect.map((sets) => replayed(foldSubjectRows([exerciseId], sets).get(exerciseId) ?? [])),
+		Effect.map(({ items }) => replayed(foldSubjectRows([exerciseId], items).get(exerciseId) ?? [])),
 	);
 
 export default defineFold({
@@ -119,7 +115,7 @@ export default defineFold({
 								{ workoutIds },
 								{ pages: { workouts: { after } } },
 							),
-						)).map(({ id, startedAt }) => [id, startedAt] as const),
+						)).items.map(({ id, startedAt }) => [id, startedAt] as const),
 			);
 			if (workoutIds.some((workoutId) => !starts.has(workoutId))) {
 				return yield* replay(subjectEntityId, host);
@@ -142,7 +138,7 @@ export default defineFold({
 							{ ...workoutRecordRangeArguments(range), exerciseId: subjectEntityId },
 							{ pages: { records: { after } } },
 						),
-					),
+					).pipe(Effect.map(({ items }) => items)),
 			});
 			return { changes: [], relationships: [], value: updated.value, events: updated.events };
 		}),

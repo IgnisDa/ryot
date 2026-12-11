@@ -51,6 +51,23 @@ export const malformedQueryResult = <Data>() =>
 export const transportErrorQueryResult = <Data>() =>
 	errorQueryResult<Data>(new RyotClientError({ reason: "transport" }));
 
+/** Watch-day aggregates as an episodic activity recipe reads them, sources split from each day. */
+export const watchDayResults = (items: readonly Record<string, unknown>[], hasMore = false) => {
+	const pageInfo = { hasMore, limit: 1000, nextCursor: null };
+	return {
+		watchDays: { items, pageInfo, type: "aggregate" as const },
+		watchDaySources: {
+			pageInfo,
+			type: "aggregate" as const,
+			items: items.flatMap(({ day, episodeId, consumedOn }) =>
+				Array.isArray(consumedOn)
+					? consumedOn.map((source: unknown) => ({ day, source, episodeId, watches: 1 }))
+					: [],
+			),
+		},
+	};
+};
+
 /** The headline totals an episodic activity recipe aggregates over the given coverage rows. */
 export const headlineTotals = (coverage: readonly Record<string, unknown>[]) => {
 	const sum = (key: string) =>

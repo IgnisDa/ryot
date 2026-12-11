@@ -19,6 +19,7 @@ import {
 	integrationRecipe,
 	integrationsRecipe,
 } from "@ryot-io/ryotql-recipes/integrations";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -29,8 +30,8 @@ import type { ApiScope } from "#/api/scope";
 import { KernelHostServices } from "#/host-services";
 import { loadEntitlements } from "#/modules/entitlements/service";
 
-export const INTEGRATIONS_PAGE_SIZE = 20;
-export const INTEGRATION_RUNS_PAGE_SIZE = 10;
+const INTEGRATIONS_PAGE_SIZE = 20;
+const INTEGRATION_RUNS_PAGE_SIZE = 10;
 
 export type IntegrationProviderItem = { readonly isCreatable: boolean } & Omit<
 	IntegrationProvidersPage["items"][number],
@@ -56,21 +57,25 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 			const publicApi = yield* PublicApi;
 			const loadIntegrations = Effect.fn("IntegrationsService.loadIntegrations")(function* (
 				client: IntegrationsClient,
-				input: { readonly limit: number },
+				after: string | undefined,
 			) {
 				return yield* client.data
-					.query(integrationsRecipe, {}, { pages: { integrations: { limit: input.limit } } })
+					.query(
+						integrationsRecipe,
+						{},
+						{ pages: { integrations: { after, limit: INTEGRATIONS_PAGE_SIZE } } },
+					)
 					.pipe(Effect.mapError((cause) => new IntegrationsLoadError({ cause, stage: "list" })));
 			});
 			const loadRuns = Effect.fn("IntegrationsService.loadRuns")(function* (
 				client: IntegrationsClient,
-				input: { readonly limit: number; readonly integrationId: string },
+				input: { readonly integrationId: string; readonly after: string | undefined },
 			) {
 				return yield* client.data
 					.query(
 						integrationImportRunsRecipe,
 						{ integrationId: input.integrationId },
-						{ pages: { importRuns: { limit: input.limit } } },
+						{ pages: { importRuns: { after: input.after, limit: INTEGRATION_RUNS_PAGE_SIZE } } },
 					)
 					.pipe(Effect.mapError((cause) => new IntegrationsLoadError({ cause, stage: "runs" })));
 			});
@@ -82,25 +87,14 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				const entitlements = yield* loadEntitlements(serverUrl).pipe(
 					Effect.provideService(PublicApi, publicApi),
 				);
-				const providers: IntegrationProviderItem[] = [];
-				let after: null | string | undefined;
-				do {
-					const page = yield* client.data
-						.query(
-							integrationProvidersRecipe,
-							{},
-							{ pages: { providers: { limit: 100, after: after ?? undefined } } },
-						)
-						.pipe(Effect.mapError((cause) => new IntegrationsLoadError({ cause, stage: "list" })));
-					providers.push(
-						...page.items.map(({ id: _id, ...provider }) => ({
-							...provider,
-							isCreatable: provider.hasScript && isEntitled(entitlements, provider.entitlement),
-						})),
-					);
-					after = page.pageInfo.nextCursor;
-				} while (after !== null);
-				return providers;
+				const { items } = yield* readAllPages((after) =>
+					client.data.query(integrationProvidersRecipe, {}, { pages: { providers: { after } } }),
+				).pipe(Effect.mapError((cause) => new IntegrationsLoadError({ cause, stage: "list" })));
+				return items.map(({ id: _id, ...provider }): IntegrationProviderItem =>
+					Object.assign(provider, {
+						isCreatable: provider.hasScript && isEntitled(entitlements, provider.entitlement),
+					}),
+				);
 			});
 			const loadIntegration = Effect.fn("IntegrationsService.loadIntegration")(function* (
 				client: IntegrationsClient,
@@ -141,18 +135,18 @@ export const getIntegration = Effect.fnUntraced(function* (
 });
 
 export const integrationsQuery = createRyotHostQuery<
-	number,
+	string | undefined,
 	IntegrationList,
 	KernelHostServices,
 	IntegrationsLoadError
 >(
 	({ input, client, hostServices }) =>
-		hostServices.runtime.runSync(IntegrationsService).loadIntegrations(client, { limit: input }),
+		hostServices.runtime.runSync(IntegrationsService).loadIntegrations(client, input),
 	{ hostServices: KernelHostServices },
 );
 
 export const integrationRunsQuery = createRyotHostQuery<
-	{ readonly limit: number; readonly integrationId: string },
+	{ readonly integrationId: string; readonly after: string | undefined },
 	ImportRunList,
 	KernelHostServices,
 	IntegrationsLoadError

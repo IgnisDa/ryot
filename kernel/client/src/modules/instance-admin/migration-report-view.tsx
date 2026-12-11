@@ -1,9 +1,10 @@
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import { Button, EmptyState, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import clsx from "clsx";
 import { Effect } from "effect";
 import { useState } from "react";

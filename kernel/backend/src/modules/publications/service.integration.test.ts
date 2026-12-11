@@ -16,7 +16,6 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
-import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Duration, Effect, Layer, Ref } from "effect";
@@ -559,56 +558,25 @@ layer(publicationsLayer())("system publication projections", (test) => {
 });
 
 layer(publicationsLayer())("stored snapshot validation", (test) => {
-	test.effect(
-		"reports oversized stored snapshots and never falls back when capture is missing",
-		() =>
-			Effect.gen(function* () {
-				const publications = yield* PublicationsService;
-				const visits = yield* PublicationVisitsService;
-				const repository = yield* PublicationsRepository;
-				const session = yield* DatabaseSession;
-				const { publicationId } = yield* publications.create(owner, snapshotDetails);
-				const principal = yield* publications
-					.preview(owner, publicationId)
-					.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-				const stored = yield* repository.findOwned(owner.id, publicationId);
-				assert(stored?.snapshot);
-				const snapshot = stored.snapshot;
-				yield* session.run((db) =>
-					db
-						.update(tables.publication)
-						.set({
-							snapshot: {
-								...snapshot,
-								result: {
-									data: {
-										oversized: {
-											type: "aggregate",
-											items: [{ payload: "x".repeat(2 * 1024 * 1024) }],
-										},
-									},
-								},
-							},
-						})
-						.where(eq(tables.publication.id, publicationId)),
-				);
-				expect(yield* publications.status(owner, publicationId)).toMatchObject({
-					status: "needs-attention",
-					reason: { code: "snapshot-too-large" },
-				});
-				expect(yield* visits.query(principal, { query: "items" }).pipe(Effect.flip)).toMatchObject({
-					reason: { code: "snapshot-too-large" },
-				});
-				yield* session.run((db) =>
-					db
-						.update(tables.publication)
-						.set({ snapshot: null })
-						.where(eq(tables.publication.id, publicationId)),
-				);
-				expect(yield* visits.query(principal, { query: "items" }).pipe(Effect.flip)).toMatchObject({
-					reason: { code: "page-unavailable" },
-				});
-			}),
+	test.effect("never falls back when capture is missing", () =>
+		Effect.gen(function* () {
+			const publications = yield* PublicationsService;
+			const visits = yield* PublicationVisitsService;
+			const session = yield* DatabaseSession;
+			const { publicationId } = yield* publications.create(owner, snapshotDetails);
+			const principal = yield* publications
+				.preview(owner, publicationId)
+				.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
+			yield* session.run((db) =>
+				db
+					.update(tables.publication)
+					.set({ snapshot: null })
+					.where(eq(tables.publication.id, publicationId)),
+			);
+			expect(yield* visits.query(principal, { query: "items" }).pipe(Effect.flip)).toMatchObject({
+				reason: { code: "page-unavailable" },
+			});
+		}),
 	);
 });
 

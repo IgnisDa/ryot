@@ -232,7 +232,7 @@ the host converts that intent to the kernel publication page and an encoded sour
 
 `PublicationStatusResponse` is ready (with optional `itemCount`) or needs-attention with a
 `PublicationReadinessIssue`: page-unavailable, dependency-unavailable (package reference),
-source-unavailable, bindings-invalid (AppSchema issues), or snapshot-too-large (`limitBytes`). Owner
+source-unavailable, bindings-invalid (AppSchema issues), or snapshot-needs-refresh. Owner
 bad requests use the same readiness reasons. Visitor unavailability exposes reason codes without
 owner diagnostics. Visitor presentation includes `mode`, also available as `context.settings.mode`. Visitor presentation counts are optional; contexts carry no query documents and
 select either the kernel publication renderer or the published plugin's renderer.

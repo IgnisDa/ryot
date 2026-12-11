@@ -198,30 +198,22 @@ const makeDetail = (overrides: Partial<IntegrationDetailRow> = {}): IntegrationD
 	...overrides,
 });
 
-const listResponse = (
-	integrations: readonly Record<string, unknown>[],
-	hasMore = false,
-	limit = LIMIT,
-) => ({
+const listResponse = (integrations: readonly Record<string, unknown>[], hasMore = false) => ({
 	data: {
 		integrations: {
 			items: integrations,
 			type: "rows" as const,
-			pageInfo: { limit, hasMore, nextCursor: hasMore ? "next" : null },
+			pageInfo: { hasMore, limit: LIMIT, nextCursor: hasMore ? "next" : null },
 		},
 	},
 });
 
-const runsResponse = (
-	runs: readonly Record<string, unknown>[],
-	hasMore = false,
-	limit = RUNS_LIMIT,
-) => ({
+const runsResponse = (runs: readonly Record<string, unknown>[], hasMore = false) => ({
 	data: {
 		importRuns: {
 			items: runs,
 			type: "rows" as const,
-			pageInfo: { limit, hasMore, nextCursor: hasMore ? "next" : null },
+			pageInfo: { hasMore, limit: RUNS_LIMIT, nextCursor: hasMore ? "next" : null },
 		},
 	},
 });
@@ -230,10 +222,12 @@ const makeIntegrationQueries = (
 	options: {
 		readonly settings?: () => typeof userSettings;
 		readonly providerRequests?: (string | undefined)[];
-		readonly runs?: (limit: number) => ReturnType<typeof runsResponse>;
-		readonly list?: (limit: number) => ReturnType<typeof listResponse>;
-		readonly listEffect?: (limit: number) => Effect.Effect<ReturnType<typeof listResponse>>;
+		readonly runs?: (after: string | undefined) => ReturnType<typeof runsResponse>;
+		readonly list?: (after: string | undefined) => ReturnType<typeof listResponse>;
 		readonly detail?: () => Effect.Effect<undefined | IntegrationDetailRow, AuthenticatedApiError>;
+		readonly listEffect?: (
+			after: string | undefined,
+		) => Effect.Effect<ReturnType<typeof listResponse>>;
 		readonly providers?: () => Effect.Effect<
 			readonly IntegrationProviderItem[],
 			AuthenticatedApiError
@@ -259,8 +253,8 @@ const makeIntegrationQueries = (
 					return Effect.die("Expected integrations rows query");
 				}
 				return (
-					options.listEffect?.(integrations.output.pagination.limit) ??
-					Effect.succeed(options.list?.(integrations.output.pagination.limit) ?? listResponse([]))
+					options.listEffect?.(integrations.output.pagination.after) ??
+					Effect.succeed(options.list?.(integrations.output.pagination.after) ?? listResponse([]))
 				);
 			}
 			if ("providers" in bindTestRequest(request.payload).queries) {
@@ -308,7 +302,7 @@ const makeIntegrationQueries = (
 					return Effect.die("Expected import runs rows query");
 				}
 				return Effect.succeed(
-					options.runs?.(importRuns.output.pagination.limit) ?? runsResponse([]),
+					options.runs?.(importRuns.output.pagination.after) ?? runsResponse([]),
 				);
 			}
 			return Effect.succeed(runsResponse([]));
@@ -680,10 +674,10 @@ describe("integrations list", () => {
 	);
 
 	it.live(
-		"shows append loading only while loading the next limit",
+		"shows append loading only while loading the next page",
 		() =>
 			Effect.gen(function* () {
-				const limits: number[] = [];
+				const afters: (string | undefined)[] = [];
 				const pendingRefresh = Promise.withResolvers<ReturnType<typeof listResponse>>();
 				const pendingNextPage = Promise.withResolvers<ReturnType<typeof listResponse>>();
 				let reads = 0;
@@ -691,11 +685,11 @@ describe("integrations list", () => {
 					"/settings/integrations",
 					makeIntegrationsApi({ sync: () => Effect.succeed({ executionId: "exec_1" }) }),
 					makeIntegrationQueries({
-						listEffect: (limit) => {
-							limits.push(limit);
+						listEffect: (after) => {
+							afters.push(after);
 							reads += 1;
 							if (reads === 1) {
-								return Effect.succeed(listResponse([makeSummary()], true, limit));
+								return Effect.succeed(listResponse([makeSummary()], true));
 							}
 							if (reads === 2) {
 								return Effect.promise(() => pendingRefresh.promise);
@@ -703,7 +697,7 @@ describe("integrations list", () => {
 							if (reads === 3) {
 								return Effect.promise(() => pendingNextPage.promise);
 							}
-							return Effect.succeed(listResponse([makeSummary()], false, limit));
+							return Effect.succeed(listResponse([makeSummary()]));
 						},
 					}),
 				);
@@ -712,7 +706,7 @@ describe("integrations list", () => {
 					screen.findByRole("button", { name: "Show more integrations" }),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Sync all integrations" }));
-				yield* Effect.promise(() => waitFor(() => expect(limits).toEqual([LIMIT, LIMIT])));
+				yield* Effect.promise(() => waitFor(() => expect(afters).toEqual([undefined, undefined])));
 				expect(more.hasAttribute("disabled")).toBe(true);
 				expect(more.getAttribute("aria-busy")).toBe(null);
 
@@ -722,11 +716,13 @@ describe("integrations list", () => {
 				);
 				fireEvent.click(more);
 				yield* Effect.promise(() =>
-					waitFor(() => expect(limits).toEqual([LIMIT, LIMIT, LIMIT * 2])),
+					waitFor(() => expect(afters).toEqual([undefined, undefined, "next"])),
 				);
 				expect(more.hasAttribute("disabled")).toBe(true);
 				expect(more.getAttribute("aria-busy")).toBe("true");
-				pendingNextPage.resolve(listResponse([makeSummary()], false, LIMIT * 2));
+				pendingNextPage.resolve(
+					listResponse([makeSummary({ name: "Older", id: IntegrationId.make("int_3") })]),
+				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.queryByRole("button", { name: "Show more integrations" })).toBeNull(),
@@ -776,7 +772,7 @@ describe("integrations list", () => {
 		() =>
 			Effect.gen(function* () {
 				const created: CreateIntegrationBody[] = [];
-				const limits: number[] = [];
+				const afters: (string | undefined)[] = [];
 				const view = mountView(
 					"/settings/integrations",
 					makeIntegrationsApi({
@@ -786,17 +782,16 @@ describe("integrations list", () => {
 						},
 					}),
 					makeIntegrationQueries({
-						list: (limit) => {
-							limits.push(limit);
+						list: (after) => {
+							afters.push(after);
+							if (after === undefined) {
+								return listResponse([makeSummary()], true);
+							}
+							const older = makeSummary({ name: "Older", id: IntegrationId.make("int_3") });
 							return listResponse(
 								created.length === 0
-									? [makeSummary()]
-									: [
-											makeSummary(),
-											makeSummary({ name: "Created", id: IntegrationId.make("int_2") }),
-										],
-								limit === LIMIT,
-								limit,
+									? [older]
+									: [older, makeSummary({ name: "Created", id: IntegrationId.make("int_2") })],
 							);
 						},
 					}),
@@ -807,7 +802,7 @@ describe("integrations list", () => {
 						screen.findByRole("button", { name: "Show more integrations" }),
 					),
 				);
-				yield* Effect.promise(() => waitFor(() => expect(limits).toEqual([20, 40])));
+				yield* Effect.promise(() => waitFor(() => expect(afters).toEqual([undefined, "next"])));
 				fireEvent.click(
 					yield* Effect.promise(() => screen.findByRole("button", { name: "Connect a service" })),
 				);
@@ -837,7 +832,7 @@ describe("integrations list", () => {
 				yield* Effect.promise(() =>
 					screen.findByRole("link", { name: "Open the Created integration" }),
 				);
-				expect(limits).toEqual([20, 40, 40]);
+				expect(afters).toEqual([undefined, "next", undefined, "next"]);
 				expect(screen.queryByRole("dialog", { name: "Connect a service" })).toBeNull();
 			}),
 		testTimeout,
@@ -1018,20 +1013,16 @@ describe("integration detail", () => {
 		"shows older runs by expanding the run list",
 		() =>
 			Effect.gen(function* () {
-				const limits: number[] = [];
+				const afters: (string | undefined)[] = [];
 				mountView(
 					"/settings/integrations/int_1",
 					makeIntegrationsApi(),
 					makeIntegrationQueries({
-						runs: (limit) => {
-							limits.push(limit);
-							return limit === RUNS_LIMIT
-								? runsResponse([completedRun], true, limit)
-								: runsResponse(
-										[completedRun, { ...completedRun, id: ImportRunId.make("run_2") }],
-										false,
-										limit,
-									);
+						runs: (after) => {
+							afters.push(after);
+							return after === undefined
+								? runsResponse([completedRun], true)
+								: runsResponse([{ ...completedRun, id: ImportRunId.make("run_2") }]);
 						},
 					}),
 				);
@@ -1043,7 +1034,7 @@ describe("integration detail", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(screen.getAllByRole("img", { name: "Completed" })).toHaveLength(2)),
 				);
-				expect(limits).toEqual([RUNS_LIMIT, RUNS_LIMIT * 2]);
+				expect(afters).toEqual([undefined, "next"]);
 				expect(screen.queryByRole("button", { name: "Show older runs" })).toBeNull();
 			}),
 		testTimeout,

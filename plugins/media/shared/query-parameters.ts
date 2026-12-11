@@ -1,4 +1,4 @@
-import { parameters } from "@ryot-io/plugin-kit/ryotql";
+import { MAX_PAGE_ROWS, parameters } from "@ryot-io/plugin-kit/ryotql";
 
 import { catalogMessage } from "./messages.generated";
 
@@ -22,12 +22,12 @@ export const mediaDetailLimits = {
 	creditLimit: 12,
 	collectionLimit: 6,
 	coverageLimit: 100,
-	watchDayLimit: 1000,
 	parentEventLimit: 60,
 	episodeEventLimit: 100,
 	recommendationLimit: 12,
 	collectionEventLimit: 60,
 	episodeProgressLimit: 100,
+	watchDayLimit: MAX_PAGE_ROWS,
 } as const;
 
 export const mediaGroupParameters = parameters({

@@ -274,7 +274,9 @@ describe("media review edits", () => {
 			Effect.gen(function* () {
 				const { host, documents } = recordingHost({ allowed: true });
 				yield* update({ rating: 85 }, host);
-				const nodes = ryotqlDocumentNodes(documents[0]?.queries["allowed"]);
+				const nodes = ryotqlDocumentNodes(
+					documents.find(({ queries }) => queries["allowed"] !== undefined)?.queries["allowed"],
+				);
 				expect(nodes).toContainEqual({ type: "literal", value: "review" });
 				for (const slug of ["person", "movie-group", "show-season", "podcast-episode"]) {
 					expect(nodes).toContainEqual({ value: slug, type: "literal" });

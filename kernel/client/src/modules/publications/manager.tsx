@@ -6,7 +6,6 @@ import { PublicationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -27,6 +26,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 import { useRef, useState } from "react";

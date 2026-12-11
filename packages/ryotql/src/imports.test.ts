@@ -8,7 +8,7 @@ import { importQueryDocuments } from "./imports";
 
 const query: NamedQuery = {
 	from: { table: "entity", alias: "entity" },
-	output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 1, maxLimit: 1 } },
+	output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 1 } },
 };
 const text = (label: string): AppPropertyDefinition => ({
 	label,

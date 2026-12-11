@@ -55,7 +55,7 @@ const dataSources: RyotQLDocument = {
 			from: { alias: "item", table: "entity" },
 			output: {
 				type: "rows",
-				pagination: { limit: 10, maxLimit: 100 },
+				pagination: { limit: 10 },
 				orderBy: { type: "sort", otherwise: [] },
 				fields: [{ key: "name", expr: { field: "name", type: "column", tableAlias: "item" } }],
 			},
@@ -119,7 +119,7 @@ layer(
 							output: {
 								orderBy: [],
 								type: "rows",
-								pagination: { limit: 10, maxLimit: 100 },
+								pagination: { limit: 10 },
 								fields: [
 									{ key: "name", expr: { field: "name", type: "column", tableAlias: "item" } },
 								],

@@ -25,7 +25,6 @@ import { isOpaqueTicket } from "#platform/http/opaque-tickets";
 import { TransientValues } from "#platform/transient-values";
 
 import { PublicationVisitLimits } from "./limits";
-import { PUBLICATION_RESULT_BYTES } from "./model";
 import {
 	manifestQueryDocument,
 	manifestQueryRequest,
@@ -165,7 +164,6 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 								code === "dependency-unavailable" ||
 									code === "source-unavailable" ||
 									code === "bindings-invalid" ||
-									code === "snapshot-too-large" ||
 									code === "snapshot-needs-refresh"
 									? code
 									: "page-unavailable",
@@ -196,7 +194,7 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 								},
 								found.document,
 								{ query: "count", arguments: publication.definition.arguments },
-								PUBLICATION_RESULT_BYTES,
+								"publication",
 								clientPagePluginRevisions(found.prepared.capturedComposition.identity),
 							)
 							.pipe(
@@ -351,7 +349,7 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 								request.arguments,
 							),
 						},
-						PUBLICATION_RESULT_BYTES,
+						"publication",
 						clientPagePluginRevisions(found.prepared.capturedComposition.identity),
 					),
 				);

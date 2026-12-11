@@ -153,7 +153,6 @@ const periodReports = (side: "current" | "previous") => {
 			measures: { activeDays: activeDays(summary.event) },
 		}),
 		types: selectedAggregate(summary.event, {
-			limit: 100,
 			where: summary.where,
 			joins: [...summary.joins, type.join],
 			orderBy: [groupAscending("mediaType")],
@@ -204,7 +203,6 @@ const ranking = (by: "titleCompletions" | "activeObservations" | "episodeComplet
 	const source = consumptionDetail(input, `${by}Rank`, reportingWindow("current"));
 	const type = mediaTypeJoin(source.entity, `${by}RankType`, mediaReference);
 	return selectedAggregate(source.event, {
-		limit: 100,
 		where: filtered(source),
 		joins: [...source.joins, type.join],
 		measures: completions(source.event),

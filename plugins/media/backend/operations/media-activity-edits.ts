@@ -18,6 +18,7 @@ import {
 	join,
 	or,
 	parameters,
+	readAllPages,
 	selectedField,
 	selectedRows,
 	table,
@@ -48,43 +49,51 @@ export const activityCombinations: readonly EditableCombination[] =
 
 export const reviewCombinations: readonly EditableCombination[] =
 	mediaLibraryMemberEntitySchemaSlugs.map((entity) => [entity, "review"] as const);
-const editTargetsRecipe = (input: { readonly combinations: readonly EditableCombination[] }) => {
-	const inputParameters = parameters({
-		fields: {
-			ids: {
-				type: "array",
-				description: "ids to read",
-				validation: { required: true },
-				label: catalogMessage("query-parameter.ids"),
-				items: {
-					type: "string",
-					description: "Selected ID",
-					label: catalogMessage("query-parameter.id"),
-				},
+const editIdsParameters = parameters({
+	fields: {
+		ids: {
+			type: "array",
+			description: "ids to read",
+			validation: { required: true },
+			label: catalogMessage("query-parameter.ids"),
+			items: {
+				type: "string",
+				description: "Selected ID",
+				label: catalogMessage("query-parameter.id"),
 			},
 		},
-	});
+	},
+});
+
+const editVisibleRecipe = (() => {
 	const visible = table("event", "editVisibleEvent");
-	const event = table("event", "editTargetEvent");
-	const entity = table("entity", "editTargetEntity");
-	const byId = (from: typeof event) => inArray(column(from, "id"), inputParameters.list("ids"));
 	return defineRecipe({
-		parameters: inputParameters.schema,
-		map: ({ allowed, visible: seen }) =>
-			Result.succeed({ allowed: allowed.items, visibleIds: seen.items.map(({ id }) => id) }),
+		parameters: editIdsParameters.schema,
+		map: ({ visible: seen }) => Result.succeed(seen),
 		queries: {
 			visible: selectedRows(visible, {
-				where: byId(visible),
 				limit: MEDIA_EDIT_PAGE_SIZE,
 				orderBy: [ascending(column(visible, "id"))],
+				where: inArray(column(visible, "id"), editIdsParameters.list("ids")),
 				selection: { id: selectedField(column(visible, "id"), Schema.String) },
 			}),
+		},
+	});
+})();
+
+const editTargetsRecipe = (input: { readonly combinations: readonly EditableCombination[] }) => {
+	const event = table("event", "editTargetEvent");
+	const entity = table("entity", "editTargetEntity");
+	return defineRecipe({
+		parameters: editIdsParameters.schema,
+		map: ({ allowed }) => Result.succeed(allowed),
+		queries: {
 			allowed: selectedRows(event, {
 				limit: MEDIA_EDIT_PAGE_SIZE,
 				orderBy: [ascending(column(event, "id"))],
 				joins: [join("inner", entity, eq(column(event, "entityId"), column(entity, "id")))],
 				where: and(
-					byId(event),
+					inArray(column(event, "id"), editIdsParameters.list("ids")),
 					or(
 						...input.combinations.map(([entitySlug, eventSlug]) =>
 							eventSchemaPredicate(event, entity, entitySlug, eventSlug, { kind: "self" }),
@@ -123,17 +132,29 @@ export const loadEditTargets = (
 ) =>
 	Effect.gen(function* () {
 		const targets: EditTarget[] = [];
+		const recipe = editTargetsRecipe({ combinations: combinations });
 		for (const chunk of Array.chunksOf(ids, MEDIA_EDIT_PAGE_SIZE)) {
-			const { allowed, visibleIds } = yield* executeRyotqlRecipe(
-				host.executeRyotql,
-				editTargetsRecipe({ combinations: combinations }),
-				{ ids: chunk },
+			const allowed = yield* readAllPages((after) =>
+				executeRyotqlRecipe(
+					host.executeRyotql,
+					recipe,
+					{ ids: chunk },
+					{ pages: { allowed: { after } } },
+				),
 			);
-			const allowedIds = new Set(allowed.map(({ id }) => id));
-			if (visibleIds.some((id) => !allowedIds.has(id))) {
+			const visible = yield* readAllPages((after) =>
+				executeRyotqlRecipe(
+					host.executeRyotql,
+					editVisibleRecipe,
+					{ ids: chunk },
+					{ pages: { visible: { after } } },
+				),
+			);
+			const allowedIds = new Set(allowed.items.map(({ id }) => id));
+			if (visible.items.some(({ id }) => !allowedIds.has(id))) {
 				return yield* reject(disallowed);
 			}
-			targets.push(...allowed);
+			targets.push(...allowed.items);
 		}
 		return targets;
 	});

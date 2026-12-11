@@ -124,7 +124,6 @@ export const buildEntityBrowserSavedViewPayload = (
 			...document({
 				entities: rows(entity, {
 					limit: 2,
-					maxLimit: 1000,
 					orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],
 					fields: [
 						field("name", column(entity, "name")),
@@ -252,8 +251,8 @@ export const collectionWorkflowRendererSource = `
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { EntityResults, usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
 import { PluginPackageId } from "@ryot-io/plugin-kit/schema";
-import { createRyotMutation, createRyotQuery, nextPageCursor, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { createRyotMutation, createRyotQuery, paginationItems, useRyotInfiniteQuery, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { and, ascending, column, defineRecipe, eq, groupAscending, join, literal, nextPageCursor, parameters, selectedAggregate, selectedField, selectedMeasure, selectedRows, table, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import PokemonPicker from "@ryot-io/plugins/fixture/pokemon-picker";
@@ -291,7 +290,7 @@ const collectionPageRecipe = (() => {
       members: selectedRows(membership, {
         joins,
         where,
-        limit: 20, maxLimit: 1000,
+        limit: 20,
         orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],
         selection: {
           entityId: selectedField(column(entity, "id"), Schema.String),

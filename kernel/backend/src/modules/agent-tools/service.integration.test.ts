@@ -375,7 +375,6 @@ const searchDocument = defineRecipe({
 	queries: {
 		items: selectedRows(item, {
 			limit: 1,
-			maxLimit: 2,
 			selection: { id: selectedField(column(item, "id"), Schema.String) },
 			where: startsWith(column(item, "name"), queryParameters.value("prefix")),
 		}),
@@ -517,6 +516,18 @@ const execute = (
 		),
 	);
 
+const shelfMembers = (pages: JsonValue) =>
+	execute(
+		[{ id: "kernel:collections.members", input: { pages, arguments: { collectionId: "shelf" } } }],
+		{ _tag: "approve" },
+	).pipe(
+		Effect.flatMap(([outcome]) => {
+			assert(outcome && "value" in outcome);
+			return Schema.decodeUnknownEffect(RyotQLResponse)(outcome.value);
+		}),
+		Effect.map((response) => response.data["members"]),
+	);
+
 layer(registryLayer)("agent tools", (test) => {
 	test.effect(
 		"lists the fixed tools, hides plugin writes from demo credentials and validates requests",
@@ -648,7 +659,7 @@ layer(registryLayer)("agent tools", (test) => {
 					capabilities: [
 						{
 							types: stringContaining(
-								"readonly \"prefix\"?: string | null } & { readonly [x: string]: Schema.Json } }\n\ninput notes:\n  sort: A sort choice key from the query's sort control\n  filter: A filter over the query's filter control fields\n  pages.items: Page of 'items': up to 2 rows; pass the previous pageInfo.nextCursor as after\n  pages.items.after: non-empty\n  pages.items.limit: 1 to 2\n  arguments.prefix: Name prefix\nexport type RyotQLRowsPageInfo =",
+								"readonly \"prefix\"?: string | null } & { readonly [x: string]: Schema.Json } }\n\ninput notes:\n  sort: A sort choice key from the query's sort control\n  filter: A filter over the query's filter control fields\n  pages.items: Page of 'items': up to 1000 rows; pass the previous pageInfo.nextCursor as after\n  pages.items.after: non-empty\n  pages.items.limit: 1 to 1000\n  arguments.prefix: Name prefix\nexport type RyotQLRowsPageInfo =",
 							),
 						},
 					],
@@ -714,6 +725,44 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
+		"pages collection members beyond a hundred rows within the sandbox budget",
+		() =>
+			Effect.gen(function* () {
+				yield* bootstrapped;
+				yield* (yield* DatabaseSession).run((db) =>
+					Effect.gen(function* () {
+						yield* db
+							.insert(tables.entity)
+							.values({
+								id: "shelf",
+								name: "Shelf",
+								userId: owner,
+								entitySchemaSlug: "collection",
+							});
+						yield* db.execute(
+							sql`insert into entity (id, name, user_id, entity_schema_slug)
+							select 'shelf-' || g, 'Member ' || g, ${owner}, 'shelf-member' from generate_series(1, 150) g`,
+						);
+						yield* db.execute(
+							sql`insert into relationship (id, user_id, source_entity_id, target_entity_id, relationship_schema_slug, properties)
+							select 'shelf-membership-' || g, ${owner}, 'shelf-' || g, 'shelf', 'member-of', jsonb_build_object('rank', g)
+							from generate_series(1, 150) g`,
+						);
+					}),
+				);
+				const first = yield* shelfMembers({ members: { limit: 120 } });
+				expect(first?.items).toHaveLength(120);
+				expect(first?.pageInfo?.hasMore).toBe(true);
+				const cursor = first?.pageInfo?.nextCursor;
+				assert(typeof cursor === "string");
+				const rest = yield* shelfMembers({ members: { limit: 120, after: cursor } });
+				expect(rest?.items).toHaveLength(30);
+				expect(rest?.pageInfo).toMatchObject({ hasMore: false, nextCursor: null });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"executes reads directly, gates writes with pinned sources and returns refusals to the code",
 		() =>
 			Effect.gen(function* () {
@@ -761,7 +810,7 @@ layer(registryLayer)("agent tools", (test) => {
 					"items"
 				];
 				assert(pagedRows?.type === "rows");
-				expect(pagedRows.items).toHaveLength(2);
+				expect(pagedRows.items).toHaveLength(3);
 				const refused = approved[5];
 				assert(refused !== undefined && "error" in refused);
 				expect(refused.error).toContain("Invalid arguments: prefix: ");

@@ -26,10 +26,9 @@ and sends it a `PluginExecutionRequest`; the host stamps inline parameter text w
 plugin namespace.
 Options carry request filter, sort, and pages; selected recipes include their named query. Server
 binding supplies execution clock and authority. `executeRyotqlRecipe` keeps host failures in their original channel and returns
-`RyotqlRecipeDecodeError` for malformed recipe responses. `readAllPages(loadPage)` from `core` reads
-every page of a cursor-paged read whose pages are `{ items, pageInfo }`, such as a RyotQL rows query
-or `listIntegrations`; `continuationCursor(pageInfo, previous?)` answers the next cursor and fails
-with `PaginationError` when a continuing page does not advance. `executionStartedAt(execution)` from `core`
+`RyotqlRecipeDecodeError` for malformed recipe responses. Cursor-paged reads whose pages are
+`{ items, pageInfo }`, such as a RyotQL rows query or `listIntegrations`, read every page with
+`readAllPages` from `@ryot-io/plugin-kit/ryotql`. `executionStartedAt(execution)` from `core`
 answers the run's start instant and fails with `ExecutionMetadataError` when the metadata lacks one. `runSandboxTestScript` infers the
 script's failure channel rather than erasing it in tests.
 

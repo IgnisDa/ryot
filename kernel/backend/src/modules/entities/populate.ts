@@ -91,6 +91,7 @@ export class EntityPopulation extends Context.Service<EntityPopulation>()(
 							principal.preferredLanguage,
 							"kernel",
 							{ arguments: { entityIds }, source: { kind: "inline", document: recipe.document } },
+							"internal",
 						);
 						return yield* Effect.fromResult(recipe.decode(response)).pipe(Effect.orDie);
 					}),

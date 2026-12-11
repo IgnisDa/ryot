@@ -1,12 +1,13 @@
 import { expect } from "bun:test";
 
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber } from "effect";
 
 import { RyotClientError } from "../client/errors";
-import { createPagination, nextPageCursor, PaginationError, paginationItems } from "./pagination";
+import { createPagination, paginationItems } from "./pagination";
 
 type Item = { readonly id: string; readonly value: string };
 type Page = { readonly next: null | string; readonly items: readonly Item[] };
@@ -352,13 +353,6 @@ it.effect(
 			expect(pagination.snapshot().cause).not.toBeNull();
 			expect(pagination.snapshot().nextPageParam).toBe("repeat");
 			expect(pagination.hasNextPage()).toBe(true);
-
-			expect(() => nextPageCursor({ pageInfo: { hasMore: true, nextCursor: null } })).toThrow(
-				PaginationError,
-			);
-			expect(() => nextPageCursor({ pageInfo: { hasMore: true, nextCursor: "" } })).toThrow(
-				PaginationError,
-			);
 		}),
 	testTimeout,
 );

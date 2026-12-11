@@ -444,7 +444,7 @@ layer(testLayer)("plugin draft dry runs", (test) => {
 				} as const;
 				const ryotql = yield* RyotQLService;
 				const read = (userId: UserId) =>
-					Effect.exit(ryotql.executeForUser(userId, null, "kernel", { source }));
+					Effect.exit(ryotql.executeForUser(userId, null, "kernel", { source }, "internal"));
 				expect(Exit.isSuccess(yield* read(owner))).toBe(true);
 				expect(Exit.isFailure(yield* read(other))).toBe(true);
 			}),

@@ -1,10 +1,10 @@
 import {
-	nextPageCursor,
 	paginationItems,
 	useBackgroundSubmission,
 	useFormatters,
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,

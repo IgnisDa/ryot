@@ -1307,18 +1307,24 @@ describe("EntityEditorService", () => {
 			yield* insert("catalog-part", part, userId);
 			const ryotql = yield* RyotQLService;
 			const source = table("entitySchema", "source");
-			const response = yield* ryotql.executeForUser(userId, null, "plugin", {
-				source: {
-					kind: "inline",
-					document: {
-						queries: {
-							rows: rows(source, {
-								fields: ["slug", "editor"].map((name) => field(name, column(source, name))),
-							}),
+			const response = yield* ryotql.executeForUser(
+				userId,
+				null,
+				"plugin",
+				{
+					source: {
+						kind: "inline",
+						document: {
+							queries: {
+								rows: rows(source, {
+									fields: ["slug", "editor"].map((name) => field(name, column(source, name))),
+								}),
+							},
 						},
 					},
 				},
-			});
+				"internal",
+			);
 			const result = response.data["rows"];
 			assert(result?.type === "rows");
 			expect(

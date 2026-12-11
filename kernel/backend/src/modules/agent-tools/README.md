@@ -53,8 +53,7 @@ pins and return `{ result, committed }` like the HTTP route: the operation's out
 the root entity and events its returned changes committed. Operation capabilities declare that
 wrapper around the operation's output schema. Declared queries and the recipe-backed kernel reads share one input derived from their document:
 typed `arguments` from its parameters and a `pages` entry for each query `@ryot-io/ryotql/paging`
-reports as pageable, bounded by its declared maximum and at most 100 rows. Requests are clamped to
-the same bound, and fail with an instructive error when the result exceeds the execution byte cap.
+reports as pageable, bounded by `MAX_PAGE_ROWS`. Reads run with the `sandbox` page budget, so a large result returns a partial page with a cursor.
 RyotQL rejections reach the model with their `invalid-query` message. RyotQL-backed capabilities
 declare the `RyotQLResponse` output schema. Demo credentials see only read-only kernel capabilities, declared queries and
 system operations whose `demoAccess` is `allowed`; writes are refused before dispatch.

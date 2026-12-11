@@ -115,8 +115,8 @@ const run = Effect.fnUntraced(function* (
 					null,
 					"plugin",
 					{ ...request, source: stampExecutionSource("media", request.source) },
+					"internal",
 					"standard",
-					undefined,
 					{ pluginId: mediaPluginId, pluginRevisionId: PluginRevisionId.make("media-revision") },
 				)
 				.pipe(Effect.orDie);

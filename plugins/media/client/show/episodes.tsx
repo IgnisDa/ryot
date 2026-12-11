@@ -3,7 +3,6 @@ import {
 	createRyotQuery,
 	type DeviceStorageState,
 	ManagedAssetProvider,
-	nextPageCursor,
 	useDeviceStorage,
 	useDisplayText,
 	usePluginIdentity,
@@ -11,6 +10,7 @@ import {
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";

@@ -3,12 +3,11 @@ import {
 	executeRyotqlRecipe,
 	type IntegrationRecord,
 	type ListIntegrationsOptions,
-	readAllPages,
 	type ScriptHost,
 } from "@ryot-io/plugin-backend-sdk/core";
 import { asArray, asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import type { EntityReadResult } from "@ryot-io/plugin-kit/ryotql";
+import { type EntityReadResult, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { providerSlugRecipe } from "../../shared/provider-recipes";
 import { fetchEntity } from "./host-reads";
@@ -60,13 +59,14 @@ export const listActiveIntegrations = Effect.fnUntraced(function* (
 	host: IntegrationPushHost,
 	provider: NonNullable<ListIntegrationsOptions["provider"]>,
 ) {
-	return yield* readAllPages((cursor) =>
+	const { items } = yield* readAllPages((cursor) =>
 		host.listIntegrations({
 			provider,
 			isDisabled: false,
 			...(cursor === undefined ? {} : { cursor }),
 		}),
 	);
+	return items;
 });
 
 export const resolveEntityProviderSlug = (

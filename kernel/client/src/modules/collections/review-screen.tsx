@@ -7,7 +7,6 @@ import type {
 	ManageCollectionReviewsRequest,
 } from "@ryot-io/plugin-client-contract";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotQuery,
@@ -20,6 +19,7 @@ import {
 	RatingValue,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";

@@ -2,9 +2,10 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
 

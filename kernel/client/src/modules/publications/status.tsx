@@ -12,7 +12,6 @@ const attentionMessages = {
 	"page-unavailable": kernelMessage("client.publications.status.attention.page-unavailable"),
 	"bindings-invalid": kernelMessage("client.publications.status.attention.bindings-invalid"),
 	"source-unavailable": kernelMessage("client.publications.status.attention.source-unavailable"),
-	"snapshot-too-large": kernelMessage("client.publications.status.attention.snapshot-too-large"),
 	"dependency-unavailable": kernelMessage(
 		"client.publications.status.attention.dependency-unavailable",
 	),

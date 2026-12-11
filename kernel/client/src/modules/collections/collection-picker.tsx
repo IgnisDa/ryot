@@ -5,8 +5,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { RyotClient } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotQuery,
-	nextPageCursor,
-	PaginationError,
 	paginationItems,
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -26,6 +24,7 @@ import {
 	collectionPickerRecipe,
 	type CollectionPickerResult,
 } from "@ryot-io/ryotql-recipes/collections";
+import { nextPageCursor, PaginationError } from "@ryot-io/ryotql/paging";
 import { type ReactNode, useState } from "react";
 
 import { CollectionEditor } from "#/modules/collections/collection-editor";

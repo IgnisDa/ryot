@@ -20,7 +20,7 @@ import { PublicApi } from "#/api/public";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import { KernelHostServices } from "#/host-services";
 
-export const NOTIFICATION_CHANNELS_PAGE_SIZE = 20;
+const NOTIFICATION_CHANNELS_PAGE_SIZE = 20;
 
 type NotificationChannelsClient = Pick<KernelRyotClient, "data">;
 
@@ -52,13 +52,13 @@ export class NotificationChannelsService extends Context.Service<NotificationCha
 		make: Effect.sync(() => {
 			const loadChannels = Effect.fn("NotificationChannelsService.loadChannels")(function* (
 				client: NotificationChannelsClient,
-				input: { readonly limit: number },
+				after: string | undefined,
 			) {
 				return yield* client.data
 					.query(
 						notificationChannelsRecipe,
 						{},
-						{ pages: { notificationChannels: { limit: input.limit } } },
+						{ pages: { notificationChannels: { after, limit: NOTIFICATION_CHANNELS_PAGE_SIZE } } },
 					)
 					.pipe(Effect.mapError((cause) => new NotificationChannelsLoadError({ cause })));
 			});
@@ -71,15 +71,13 @@ export class NotificationChannelsService extends Context.Service<NotificationCha
 }
 
 export const notificationChannelsQuery = createRyotHostQuery<
-	number,
+	string | undefined,
 	NotificationChannelsResult,
 	KernelHostServices,
 	NotificationChannelsLoadError
 >(
 	({ input, client, hostServices }) =>
-		hostServices.runtime
-			.runSync(NotificationChannelsService)
-			.loadChannels(client, { limit: input }),
+		hostServices.runtime.runSync(NotificationChannelsService).loadChannels(client, input),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
 

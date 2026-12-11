@@ -87,10 +87,6 @@ const unavailableCopy: Record<PublicationUnavailableCode, { title: Message; deta
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
 		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
 	},
-	"snapshot-too-large": {
-		title: kernelMessage("client.publications.visit.title.page-unavailable"),
-		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),
-	},
 	"dependency-unavailable": {
 		title: kernelMessage("client.publications.visit.title.page-unavailable"),
 		detail: kernelMessage("client.publications.visit.unavailable.page-unavailable.detail"),

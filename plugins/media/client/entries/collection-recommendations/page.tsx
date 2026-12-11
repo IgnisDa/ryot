@@ -9,7 +9,6 @@ import {
 	collectManagedAssetLocators,
 	createRyotQuery,
 	ManagedAssetProvider,
-	nextPageCursor,
 	useEntitlement,
 	useEntitySchemaName,
 	usePluginIdentity,
@@ -19,6 +18,7 @@ import {
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
 	Button,
 	EmptyState,

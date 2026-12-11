@@ -88,7 +88,6 @@ const WATCH_DAY_ROW = {
 	seasonNumber: 1,
 	episodeNumber: 1,
 	episodeId: "episode-1",
-	consumedOn: ["Jellyfin"],
 	episodeName: "The Arrest",
 	day: "2024-02-01T00:00:00.000Z",
 	lastWatchedAt: "2024-02-01T20:00:00.000Z",
@@ -123,6 +122,7 @@ const decodeActivity = (
 		data: {
 			seasonEvents: activityRows([]),
 			watchDayReviews: activityRows([]),
+			watchDaySources: aggregateRows([]),
 			parentEvents: activityRows(input.parentEvents ?? []),
 			coverage: activityRows(input.coverage ?? [SEASON_ROW]),
 			episodeEvents: activityRows(input.episodeEvents ?? []),

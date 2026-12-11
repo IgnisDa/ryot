@@ -1,6 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { PluginId } from "@ryot-io/contract/schema/brands";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -24,7 +25,7 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "./hooks";
-import { nextPageCursor, paginationItems } from "./pagination";
+import { paginationItems } from "./pagination";
 import { useRyotInfiniteQuery } from "./pagination-hook";
 import { RyotProvider } from "./provider";
 import type { RyotSubmission } from "./submission";

@@ -1,7 +1,7 @@
 import type { RyotClient } from "@ryot-io/plugin-client-sdk";
-import { readCursorPages } from "@ryot-io/plugin-client-sdk";
 import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import type { Recipe as ImportedRecipe } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ import type { PickerExercise } from "./picker-model";
 
 type PickerInput = ImportedRecipe.Arguments<ReturnType<typeof workoutExercisePickerRecipe>>;
 const readLibraryExercises = (client: RyotClient, exerciseIds: PickerInput["exerciseIds"]) =>
-	readCursorPages((after) =>
+	readAllPages((after) =>
 		client.data.query(
 			workoutExercisePickerRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
 			{ exerciseIds },

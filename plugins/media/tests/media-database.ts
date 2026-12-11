@@ -279,11 +279,17 @@ export const executeRecipe = <Success, Parameters extends AuthoredAppSchema>(
 ) =>
 	Effect.gen(function* () {
 		const service = yield* RyotQLService;
-		const response = yield* service.executeForUser(user, null, "plugin", {
-			...(pages === undefined ? {} : { pages }),
-			arguments: argumentsValue,
-			source: { kind: "inline", document: stampRyotQLDocument("media", recipe.document) },
-		});
+		const response = yield* service.executeForUser(
+			user,
+			null,
+			"plugin",
+			{
+				...(pages === undefined ? {} : { pages }),
+				arguments: argumentsValue,
+				source: { kind: "inline", document: stampRyotQLDocument("media", recipe.document) },
+			},
+			"internal",
+		);
 		return Result.getOrThrow(recipe.decode(response));
 	});
 

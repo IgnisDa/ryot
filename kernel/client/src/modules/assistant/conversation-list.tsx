@@ -2,12 +2,9 @@ import type { AssistantConversationStatus } from "@ryot-io/contract/modules/assi
 import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	nextPageCursor,
-	paginationItems,
-	useRyotInfiniteQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 

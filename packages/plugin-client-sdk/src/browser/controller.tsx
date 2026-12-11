@@ -22,6 +22,7 @@ import {
 	decodeFilterParam,
 	encodeFilterParam,
 } from "@ryot-io/ryotql-recipes/filters";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import type { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
@@ -37,7 +38,7 @@ import {
 } from "../plugin-screen";
 import { createRyotQuery, type RyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
-import { nextPageCursor, paginationItems } from "../queries/pagination";
+import { paginationItems } from "../queries/pagination";
 import { useRyotInfiniteQuery } from "../queries/pagination-hook";
 import { useRyot, useRyotSchedule } from "../queries/provider";
 import { useEntityRefresh } from "../refresh/entity-hooks";

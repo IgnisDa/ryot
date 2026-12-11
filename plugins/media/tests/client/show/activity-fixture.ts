@@ -2,7 +2,7 @@ import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { showRecipes } from "../../../shared/show-recipes";
-import { headlineTotals, rowsResult } from "../query-result-fixture";
+import { headlineTotals, rowsResult, watchDayResults } from "../query-result-fixture";
 
 const showActivityFixtureRecipe = bindRecipe(
 	showRecipes.activityRecipe({ reference: { kind: "self" } }),
@@ -211,11 +211,7 @@ export const decodeShowActivity = (input: ActivityRows = {}) => {
 					input.parentEvents ?? [showBacklogEventRow, showCompletionEventRow, showReviewEventRow],
 					hasMore,
 				),
-				watchDays: {
-					type: "aggregate",
-					pageInfo: { limit: 1000, hasMore: hasMore, nextCursor: null },
-					items: input.watchDays ?? [firstWatchDayRow, secondWatchDayRow],
-				},
+				...watchDayResults(input.watchDays ?? [firstWatchDayRow, secondWatchDayRow], hasMore),
 				totals: activityRows(
 					[
 						{

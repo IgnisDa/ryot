@@ -2,12 +2,14 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { IntegrationList } from "@ryot-io/ryotql-recipes/integrations";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useState } from "react";
@@ -26,7 +28,6 @@ import {
 import { integrationProviderNames } from "#/modules/integrations/provider-selection";
 import {
 	integrationProvidersQuery,
-	INTEGRATIONS_PAGE_SIZE,
 	integrationsQuery,
 	syncIntegrationsMutation,
 } from "#/modules/integrations/service";
@@ -39,19 +40,22 @@ import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
-const listState = (page: IntegrationList): IntegrationListState =>
-	page.items.length === 0
-		? { status: "empty" }
-		: { status: "ready", integrations: page.items, hasMore: page.pageInfo.hasMore };
-
-const queryListState = (
-	page: undefined | IntegrationList,
-	pending: boolean,
-): undefined | IntegrationListState => {
-	if (page !== undefined) {
-		return listState(page);
+const queryListState = (result: {
+	readonly isPending: boolean;
+	readonly hasNextPage: boolean;
+	readonly pages: readonly IntegrationList[];
+}): undefined | IntegrationListState => {
+	if (result.pages.length === 0) {
+		return result.isPending ? undefined : { status: "failed" };
 	}
-	return pending ? undefined : { status: "failed" };
+	const integrations = paginationItems(
+		result.pages,
+		(page) => page.items,
+		(integration) => integration.id,
+	);
+	return integrations.length === 0
+		? { status: "empty" }
+		: { integrations, status: "ready", hasMore: result.hasNextPage };
 };
 
 export const Route = createFileRoute("/_authenticated/settings/integrations/")({
@@ -69,11 +73,9 @@ function IntegrationsRoute() {
 	const [syncSucceeded, setSyncSucceeded] = useState(false);
 	const [syncDetail, setSyncDetail] = useState<Message | undefined>();
 	const listed = useRyotInfiniteQuery(integrationsQuery, undefined, {
-		mode: "replace",
-		getPageInput: (_input, limit) => limit,
-		initialPageParam: INTEGRATIONS_PAGE_SIZE,
-		getNextPageParam: (page, limit) =>
-			page.pageInfo.hasMore ? limit + INTEGRATIONS_PAGE_SIZE : null,
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (_input, after: string | undefined) => after,
 	});
 	const t = useT();
 	const providerQuery = useRyotQuery(integrationProvidersQuery);
@@ -82,7 +84,7 @@ function IntegrationsRoute() {
 	const preferences = useRyotQuery(preferencesQuery);
 	const updatePreferences = useRyotMutation(updatePreferencesMutation);
 	const [requestedPause, setRequestedPause] = useState<boolean | undefined>();
-	const state = queryListState(listed.data, listed.isPending);
+	const state = queryListState(listed);
 	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
 
 	let providers: IntegrationProviderPickerState = { status: "loading" };

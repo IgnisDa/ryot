@@ -3,12 +3,11 @@ import type { ProjectionProcessing } from "@ryot-io/plugin-kit/ryotql";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { headlineTotals, rowsResult } from "../query-result-fixture";
+import { headlineTotals, rowsResult, watchDayResults } from "../query-result-fixture";
 import { episodicFixtureRecipes } from "./recipes";
 
 const EPISODIC_ACTIVITY_INPUT = {
 	coverageLimit: 100,
-	watchDayLimit: 1000,
 	entityId: "parent-1",
 	parentEventLimit: 60,
 	episodeEventLimit: 100,
@@ -218,11 +217,10 @@ export const decodeEpisodicActivity = (input: ActivityRows = {}) => {
 					input.collectionEvents ?? [episodicCollectionAddedEventRow],
 					false,
 				),
-				watchDays: {
-					type: "aggregate",
-					pageInfo: { hasMore, limit: 1000, nextCursor: null },
-					items: input.watchDays ?? [episodicFirstWatchDayRow, episodicSecondWatchDayRow],
-				},
+				...watchDayResults(
+					input.watchDays ?? [episodicFirstWatchDayRow, episodicSecondWatchDayRow],
+					hasMore,
+				),
 				parentEvents: activityRows(
 					input.parentEvents ?? [
 						episodicLibraryEventRow,

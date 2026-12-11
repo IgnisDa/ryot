@@ -1,15 +1,15 @@
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	type Formatters,
-	nextPageCursor,
-	PaginationError,
 	paginationItems,
 	useFormatters,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor, PaginationError } from "@ryot-io/plugin-kit/ryotql";
 import {
 	Button,
 	Card,
@@ -48,7 +48,8 @@ import { supersetNames } from "./superset-group";
 
 const historySetsQuery = createRyotQuery<
 	{ readonly workoutId: string; readonly exerciseId: string },
-	WorkoutHistorySetResult["items"]
+	WorkoutHistorySetResult["items"],
+	RyotClientError | PaginationError
 >(({ input, client }) => readHistorySets(client, input.workoutId, input.exerciseId));
 
 const historySetText = (

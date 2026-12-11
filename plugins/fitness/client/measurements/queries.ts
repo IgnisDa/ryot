@@ -1,7 +1,7 @@
-import { readCursorPages } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Array, DateTime, Effect } from "@ryot-io/plugin-kit/effect";
-import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import { type PaginationError, readAllPages, reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import {
@@ -37,7 +37,7 @@ type MeasurementSeriesResult = {
 
 export const summaryQuery = createRyotQuery(({ client }) =>
 	Effect.map(
-		readCursorPages((after) =>
+		readAllPages((after) =>
 			client.data.query(
 				measurementSummaryRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
 				{},
@@ -86,7 +86,8 @@ export const seriesQuery = createRyotQuery<
 
 export const readingsQuery = createRyotQuery<
 	{ readonly after: string | undefined },
-	MeasurementLogPage
+	MeasurementLogPage,
+	RyotClientError | PaginationError
 >(({ input, client }) =>
 	Effect.gen(function* () {
 		const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
@@ -95,7 +96,7 @@ export const readingsQuery = createRyotQuery<
 			{},
 			{ pages: { entries: { after: input.after, limit: READING_PAGE_SIZE } } },
 		);
-		const { items: readings } = yield* readCursorPages((after) =>
+		const { items: readings } = yield* readAllPages((after) =>
 			client.data.query(
 				measurementPageReadingsRecipe({ reference: reference }),
 				{ entryIds: page.items.map(({ id }) => id) },

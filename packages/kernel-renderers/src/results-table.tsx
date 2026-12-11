@@ -10,7 +10,6 @@ import { PluginLink, usePageContext, useRyotViewport } from "@ryot-io/plugin-cli
 import {
 	createRyotQuery,
 	ManagedAssetProvider,
-	nextPageCursor,
 	paginationItems,
 	useDisplayText,
 	useFormatters,
@@ -20,6 +19,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame, viewResultLabel } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import type { DescribeResponse } from "@ryot-io/plugin-kit/ryotql";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";

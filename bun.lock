@@ -352,6 +352,7 @@
         "@ryot-io/plugin-backend-compiler": "workspace:*",
         "@ryot-io/plugin-backend-sdk": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
+        "@ryot-io/ryotql": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@ryot-io/vite-compiler": "workspace:*",
         "effect": "4.2.1",

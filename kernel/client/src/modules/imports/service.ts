@@ -1,5 +1,6 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
@@ -18,6 +19,7 @@ import {
 	type ImportSourcesPage,
 	importSourcesRecipe,
 } from "@ryot-io/ryotql-recipes/import-sources";
+import { type PaginationError, readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -25,7 +27,7 @@ import { ImportsApi } from "#/api/imports";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import { KernelHostServices } from "#/host-services";
 
-export const IMPORT_RUNS_PAGE_SIZE = 20;
+const IMPORT_RUNS_PAGE_SIZE = 20;
 
 export const importIssuesQuery = createRyotQuery<
 	Recipe.Arguments<typeof importIssuesRecipe> & {
@@ -54,10 +56,14 @@ export class ImportsService extends Context.Service<ImportsService>()(
 		make: Effect.sync(() => {
 			const loadRuns = Effect.fn("ImportsService.loadRuns")(function* (
 				client: ImportsClient,
-				input: { readonly limit: number },
+				after: string | undefined,
 			) {
 				return yield* client.data
-					.query(manualImportRunsRecipe, {}, { pages: { importRuns: { limit: input.limit } } })
+					.query(
+						manualImportRunsRecipe,
+						{},
+						{ pages: { importRuns: { after, limit: IMPORT_RUNS_PAGE_SIZE } } },
+					)
 					.pipe(Effect.mapError((cause) => new ImportsLoadError({ cause, stage: "runs" })));
 			});
 			const loadRun = Effect.fn("ImportsService.loadRun")(function* (
@@ -80,7 +86,7 @@ export class ImportsService extends Context.Service<ImportsService>()(
 }
 
 export const importRunsQuery = createRyotHostQuery<
-	{ readonly limit: number },
+	string | undefined,
 	ImportRunList,
 	KernelHostServices,
 	ImportsLoadError
@@ -101,25 +107,18 @@ export const importRunQuery = createRyotHostQuery<
 	{ hostServices: KernelHostServices },
 );
 
-export const importSourcesQuery = createRyotQuery<void, readonly ImportSourceItem[]>(({ client }) =>
+export const importSourcesQuery = createRyotQuery<
+	void,
+	readonly ImportSourceItem[],
+	RyotClientError | PaginationError
+>(({ client }) =>
 	Effect.gen(function* () {
-		const sources: ImportSourceItem[] = [];
-		let after: null | string | undefined;
-		do {
-			const page = yield* client.data.query(
-				importSourcesRecipe,
-				{},
-				{ pages: { sources: { limit: 100, after: after ?? undefined } } },
-			);
-			sources.push(
-				...page.items.map(({ id: _id, exportHelp, ...source }) => ({
-					...source,
-					...(exportHelp === null ? {} : { exportHelp }),
-				})),
-			);
-			after = page.pageInfo.nextCursor;
-		} while (after !== null);
-		return sources;
+		const { items } = yield* readAllPages((after) =>
+			client.data.query(importSourcesRecipe, {}, { pages: { sources: { after } } }),
+		);
+		return items.map(({ id: _id, exportHelp, ...source }) =>
+			exportHelp === null ? source : Object.assign(source, { exportHelp }),
+		);
 	}),
 );
 

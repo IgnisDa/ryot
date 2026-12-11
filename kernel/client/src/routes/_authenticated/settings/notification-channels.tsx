@@ -2,12 +2,14 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { NotificationChannelsResult } from "@ryot-io/ryotql-recipes/notification-channels";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useState } from "react";
@@ -23,7 +25,6 @@ import { NotificationChannelCreateWizard } from "#/modules/notifications/create-
 import { enabledNotificationChannelCount } from "#/modules/notifications/presentation";
 import {
 	deleteNotificationChannelMutation,
-	NOTIFICATION_CHANNELS_PAGE_SIZE,
 	notificationChannelsQuery,
 	notificationSmtpEnabledQuery,
 	testNotificationChannelsMutation,
@@ -35,19 +36,22 @@ import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
-const listState = (page: NotificationChannelsResult): NotificationChannelListState =>
-	page.items.length === 0
-		? { status: "empty" }
-		: { status: "ready", channels: page.items, hasMore: page.pageInfo.hasMore };
-
-const queryListState = (
-	page: undefined | NotificationChannelsResult,
-	pending: boolean,
-): undefined | NotificationChannelListState => {
-	if (page !== undefined) {
-		return listState(page);
+const queryListState = (result: {
+	readonly isPending: boolean;
+	readonly hasNextPage: boolean;
+	readonly pages: readonly NotificationChannelsResult[];
+}): undefined | NotificationChannelListState => {
+	if (result.pages.length === 0) {
+		return result.isPending ? undefined : { status: "failed" };
 	}
-	return pending ? undefined : { status: "failed" };
+	const channels = paginationItems(
+		result.pages,
+		(page) => page.items,
+		(channel) => channel.id,
+	);
+	return channels.length === 0
+		? { status: "empty" }
+		: { channels, status: "ready", hasMore: result.hasNextPage };
 };
 
 export const Route = createFileRoute("/_authenticated/settings/notification-channels")({
@@ -104,14 +108,12 @@ function NotificationChannelsRoute() {
 	const [deleteFailedId, setDeleteFailedId] = useState<string | undefined>();
 	const [pendingChannelId, setPendingChannelId] = useState<string | undefined>();
 	const listed = useRyotInfiniteQuery(notificationChannelsQuery, undefined, {
-		mode: "replace",
-		getPageInput: (_input, limit) => limit,
-		initialPageParam: NOTIFICATION_CHANNELS_PAGE_SIZE,
-		getNextPageParam: (page, limit) =>
-			page.pageInfo.hasMore ? limit + NOTIFICATION_CHANNELS_PAGE_SIZE : null,
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (_input, after: string | undefined) => after,
 	});
 	const smtpEnabled = useRyotQuery(notificationSmtpEnabledQuery);
-	const state = queryListState(listed.data, listed.isPending);
+	const state = queryListState(listed);
 	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
 	const sendTestMutation = useRyotMutation(testNotificationChannelsMutation);
 	const updateMutation = useRyotMutation(updateNotificationChannelMutation);

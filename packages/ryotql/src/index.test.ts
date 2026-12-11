@@ -100,7 +100,7 @@ describe("RyotQL builders", () => {
 					from: { table: "entity", alias: "entity" },
 					output: {
 						type: "rows",
-						pagination: { limit: 20, maxLimit: 20 },
+						pagination: { limit: 20 },
 						fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "entity" } }],
 						orderBy: [
 							{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "entity" } },
@@ -126,7 +126,6 @@ describe("RyotQL builders", () => {
 
 		expect(query.output).toEqual({
 			limit: 30,
-			maxLimit: 30,
 			type: "aggregate",
 			orderBy: [{ key: "day", direction: "desc" }],
 			measures: [{ key: "count", aggregation: { function: "count" } }],
@@ -263,7 +262,7 @@ describe("RyotQL builders", () => {
 		});
 		const where = eq(column(entity, "id"), literal("entity-1"));
 		const orderBy = [ascending(column(entity, "score"))];
-		const query = source.query({ where, orderBy, limit: 7, maxLimit: 30 });
+		const query = source.query({ where, orderBy, limit: 7 });
 
 		expect(source.include).toBeUndefined();
 		expect(source.fields).toEqual([
@@ -273,12 +272,7 @@ describe("RyotQL builders", () => {
 		expect(query.document).toEqual({
 			where,
 			from: entity,
-			output: {
-				orderBy,
-				type: "rows",
-				fields: source.fields,
-				pagination: { limit: 7, maxLimit: 30 },
-			},
+			output: { orderBy, type: "rows", fields: source.fields, pagination: { limit: 7 } },
 		});
 		expect(source.query().document.output).toMatchObject({ pagination: { limit: 20 } });
 		expect(Result.getOrThrow(source.decode({ score: null, entityId: "entity-1" }))).toEqual({
@@ -633,14 +627,13 @@ describe("RyotQL builders", () => {
 		const entity = table("entity", "collection");
 		const query = rows(entity, {
 			limit: 7,
-			maxLimit: 30,
 			orderBy: [ascending(column(entity, "name"))],
 			fields: [field("name", column(entity, "name"))],
 			where: eq(column(entity, "entitySchemaSlug"), literal("collection")),
 		});
 
 		expect(query).toMatchObject({
-			output: { pagination: { limit: 7, maxLimit: 30 } },
+			output: { pagination: { limit: 7 } },
 			where: { right: { value: "collection" }, left: { tableAlias: "collection" } },
 		});
 	});
@@ -850,7 +843,7 @@ describe("RyotQL builders", () => {
 
 		expect(aggregate(lesson, { measures: [countIdentifier] })).toEqual({
 			from: { table: "entity", alias: "lesson" },
-			output: { limit: 20, maxLimit: 20, type: "aggregate", measures: [countIdentifier] },
+			output: { type: "aggregate", measures: [countIdentifier] },
 		});
 		expect(
 			aggregate(lesson, {

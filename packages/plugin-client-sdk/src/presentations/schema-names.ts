@@ -10,6 +10,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
+import { type PaginationError, readAllPages } from "@ryot-io/ryotql/paging";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -17,7 +18,7 @@ import { useCallback } from "react";
 
 import { useOptionalPageContext } from "../bootstrap/page-context";
 import type { RyotClient } from "../client/client";
-import { readCursorPages } from "../queries/cursor-pages";
+import type { RyotClientError } from "../client/errors";
 import { createRyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
 
@@ -30,7 +31,6 @@ const entitySchemaNamesRecipe = defineRecipe({
 	queries: {
 		schemas: selectedRows(schema, {
 			limit: ENTITY_SCHEMA_NAMES_PAGE_SIZE,
-			maxLimit: ENTITY_SCHEMA_NAMES_PAGE_SIZE,
 			orderBy: [ascending(column(schema, "id"))],
 			selection: {
 				name: selectedField(column(schema, "name"), Message),
@@ -42,7 +42,7 @@ const entitySchemaNamesRecipe = defineRecipe({
 });
 
 const loadEntitySchemaNames = (client: RyotClient) =>
-	readCursorPages((after) =>
+	readAllPages((after) =>
 		client.data.query(
 			entitySchemaNamesRecipe,
 			{},
@@ -56,9 +56,12 @@ const loadEntitySchemaNames = (client: RyotClient) =>
 	);
 
 /** Publication visitors may run only the page's own queries, so they get the fallback name. */
-const entitySchemaNamesQuery = createRyotQuery<boolean, ReadonlyMap<string, Message>>(
-	({ client, input: readable }) =>
-		readable ? loadEntitySchemaNames(client) : Effect.succeed(new Map()),
+const entitySchemaNamesQuery = createRyotQuery<
+	boolean,
+	ReadonlyMap<string, Message>,
+	RyotClientError | PaginationError
+>(({ client, input: readable }) =>
+	readable ? loadEntitySchemaNames(client) : Effect.succeed(new Map()),
 );
 
 /**

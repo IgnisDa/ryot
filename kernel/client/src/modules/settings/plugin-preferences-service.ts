@@ -5,10 +5,10 @@ import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-user-settings";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { loadAllPages } from "#/api/load-all-pages";
 import { PluginsApi } from "#/api/plugins";
 import type { KernelRyotClient } from "#/api/ryot-client";
 import { KernelHostServices } from "#/host-services";
@@ -22,13 +22,18 @@ type SavePluginUserSettingsInput = {
 };
 
 const loadPluginUserSettings = (client: Pick<KernelRyotClient, "data">) =>
-	loadAllPages((after) =>
+	readAllPages((after) =>
 		client.data.query(
 			pluginUserSettingsRecipe,
 			{},
 			{ pages: { installations: { after, limit: PLUGIN_USER_SETTINGS_PAGE_SIZE } } },
 		),
-	).pipe(Effect.mapError(() => new RyotClientError({ reason: "transport" })));
+	).pipe(
+		Effect.mapBoth({
+			onSuccess: ({ items }) => items,
+			onFailure: () => new RyotClientError({ reason: "transport" }),
+		}),
+	);
 
 export const pluginUserSettingsQuery = createRyotQuery<void, readonly PluginUserSetting[]>(
 	({ client }) => loadPluginUserSettings(client),

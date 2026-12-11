@@ -57,21 +57,21 @@ describe("RyotQL navigation", () => {
 			});
 
 			const data = yield* executeRyotQLRecipe(first.client, navigationRecipe, {});
-			const viewNames = data.savedViews.map((item) => item.name);
+			const viewNames = data.savedViews.items.map((item) => item.name);
 			expect(viewNames).toContain(firstViewName);
 			expect(viewNames).toContain(orderedViewName);
 			expect(viewNames).not.toContain(secondViewName);
-			const firstViewRow = data.savedViews.find((item) => item.name === firstViewName);
+			const firstViewRow = data.savedViews.items.find((item) => item.name === firstViewName);
 			if (!firstViewRow) {
 				throw new Error("Expected first user's saved view");
 			}
 			expect(firstViewRow.isHidden).toBe(true);
-			const workspaceRows = data.savedViews.filter(
+			const workspaceRows = data.savedViews.items.filter(
 				(item) => item.slug === orderedView.slug || item.slug === firstView.slug,
 			);
 			expect(workspaceRows.map((item) => item.slug)).toEqual([orderedView.slug, firstView.slug]);
 
-			const collectionIds = data.collections.map((item) => item.slug);
+			const collectionIds = data.collections.items.map((item) => item.id);
 			expect(collectionIds).toContain(firstCollection.id);
 			expect(collectionIds).not.toContain(secondCollection.id);
 		}),

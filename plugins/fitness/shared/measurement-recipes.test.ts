@@ -81,26 +81,6 @@ describe("measurementSeriesRecipe", () => {
 		}
 	});
 
-	it("rejects a truncated trend instead of showing a partial history", () => {
-		const recipe = bindRecipe(measurementSeriesRecipe({ reference: { kind: "self" } }), {
-			metricIds: ["weight"],
-		});
-		expect(
-			Result.isFailure(
-				recipe.decode({
-					data: {
-						metrics: rowsResult([{ id: "weight" }], { limit: 2, hasMore: false, nextCursor: null }),
-						averages: {
-							items: [],
-							type: "aggregate",
-							pageInfo: { limit: 900, hasMore: true, nextCursor: "next" },
-						},
-					},
-				}),
-			),
-		).toBe(true);
-	});
-
 	it("rejects a paged metric response instead of silently dropping a selected metric", () => {
 		const recipe = measurementSeriesRecipe({ reference: { kind: "self" } });
 		expect(

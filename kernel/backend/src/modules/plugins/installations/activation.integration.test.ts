@@ -466,7 +466,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 										output: {
 											orderBy: [],
 											type: "rows",
-											pagination: { limit: 1, maxLimit: 10 },
+											pagination: { limit: 1 },
 											fields: [
 												{ key: "id", expr: { field: "id", type: "column", tableAlias: "item" } },
 											],

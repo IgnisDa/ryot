@@ -1,12 +1,9 @@
-import { readCursorPages } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	createRyotQuery,
 	ManagedAssetProvider,
-	nextPageCursor,
-	PaginationError,
 	paginationItems,
 	type Text,
 	type useRyot,
@@ -15,6 +12,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { nextPageCursor, PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
@@ -58,21 +56,21 @@ const pickerOptionsQuery = createRyotQuery(({ client }) => {
 	const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
 	return Effect.gen(function* () {
 		const [targets, equipment, collections] = yield* Effect.all([
-			readCursorPages((after) =>
+			readAllPages((after) =>
 				client.data.query(
 					targetListRecipe({ reference: reference }),
 					{},
 					{ pages: { targets: { limit: 100, after: after } } },
 				),
 			),
-			readCursorPages((after) =>
+			readAllPages((after) =>
 				client.data.query(
 					equipmentListRecipe({ reference: reference }),
 					{},
 					{ pages: { equipment: { limit: 100, after: after } } },
 				),
 			),
-			readCursorPages((after) =>
+			readAllPages((after) =>
 				client.data.query(
 					workoutExerciseCollectionOptionsRecipe,
 					{},

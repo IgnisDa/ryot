@@ -205,32 +205,40 @@ export class SignalScheduleWorker extends Context.Service<SignalScheduleWorker>(
 				const recipe = yield* decode(signalScheduleRecipe({ schedule: target }));
 				const dueRecipe = selectRecipe(recipe, "signalScheduleDue");
 				const execute = (query: string | undefined, after: string | undefined) =>
-					ryotql.executeForUser(target.userId, target.preferences.contentLanguage, "kernel", {
-						source: {
-							kind: "inline",
-							document: recipe.document,
-							...(query === undefined ? {} : { query }),
-						},
-						pages: {
-							signalScheduleDue: {
-								limit: OCCURRENCE_PAGE_SIZE,
-								...(after === undefined ? {} : { after }),
+					ryotql.executeForUser(
+						target.userId,
+						target.preferences.contentLanguage,
+						"kernel",
+						{
+							source: {
+								kind: "inline",
+								document: recipe.document,
+								...(query === undefined ? {} : { query }),
+							},
+							pages: {
+								signalScheduleDue: {
+									limit: OCCURRENCE_PAGE_SIZE,
+									...(after === undefined ? {} : { after }),
+								},
+							},
+							arguments: {
+								end: bounds.end,
+								start: bounds.start,
+								horizon: bounds.horizon,
+								...(instantBounds === null
+									? {}
+									: {
+											instantEnd: instantBounds.end,
+											instantStart: instantBounds.start,
+											instantHorizon: instantBounds.horizon,
+										}),
+								...(bounds.confirmedAfter === null
+									? {}
+									: { confirmedAfter: bounds.confirmedAfter }),
 							},
 						},
-						arguments: {
-							end: bounds.end,
-							start: bounds.start,
-							horizon: bounds.horizon,
-							...(instantBounds === null
-								? {}
-								: {
-										instantEnd: instantBounds.end,
-										instantStart: instantBounds.start,
-										instantHorizon: instantBounds.horizon,
-									}),
-							...(bounds.confirmedAfter === null ? {} : { confirmedAfter: bounds.confirmedAfter }),
-						},
-					});
+						"internal",
+					);
 				const first = yield* decode(recipe.decode(yield* execute(undefined, undefined)));
 				let result = first.signalScheduleDue;
 				for (let page = 1; ; page++) {

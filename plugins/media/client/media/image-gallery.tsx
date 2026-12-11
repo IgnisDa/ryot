@@ -5,10 +5,10 @@ import {
 	collectManagedAssetLocators,
 	createRyotQuery,
 	ManagedAssetProvider,
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
 	ChipRadioGroup,
 	IconButton,

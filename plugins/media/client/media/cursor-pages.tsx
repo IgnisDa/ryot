@@ -1,10 +1,10 @@
 import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	ManagedAssetProvider,
-	nextPageCursor,
 	type RyotQuery,
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import { LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 

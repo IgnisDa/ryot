@@ -56,7 +56,7 @@ it.effect(
 											fields: [],
 											orderBy: [],
 											type: "rows" as const,
-											pagination: { limit: 1, maxLimit: 1 },
+											pagination: { limit: 1 },
 										},
 									},
 								},

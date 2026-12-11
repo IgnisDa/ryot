@@ -2,13 +2,13 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Dialog, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { type RefObject, useState } from "react";
 
 import {

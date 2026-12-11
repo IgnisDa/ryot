@@ -15,6 +15,7 @@ import {
 	useSchemaForm,
 	validateSchemaFormValues,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -22,7 +23,6 @@ import { ManagedAssetProvider } from "../assets/provider";
 import { AssetImage, useSchemaAssetUpload } from "../assets/schema-form";
 import type { RyotClient } from "../client/client";
 import { PluginScreenFrame } from "../plugin-screen";
-import { readCursorPages } from "../queries/cursor-pages";
 import { createRyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
 import { usePluginNavigation, useRyot, useRyotSchedule } from "../queries/provider";
@@ -164,7 +164,7 @@ const sourceQuery = createRyotQuery(
 					.map(({ slug }) => slug);
 				return slugs.length === 0
 					? Effect.succeed([])
-					: readCursorPages((after) =>
+					: readAllPages((after) =>
 							client.data.query(
 								entityEditorRelationshipsRecipe({ slugs, direction, reference }),
 								{ entityId },

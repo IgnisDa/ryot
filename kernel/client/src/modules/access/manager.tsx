@@ -4,7 +4,6 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -12,6 +11,7 @@ import {
 import { Badge, Button, EmptyState, EntitlementNotice } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ApiKeyItem } from "@ryot-io/ryotql-recipes/api-keys";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { type ReactNode, useRef, useState } from "react";
 
 import { DemoProtectionMessage } from "#/modules/demo-protection";

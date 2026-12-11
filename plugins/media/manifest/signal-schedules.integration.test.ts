@@ -164,15 +164,25 @@ const evaluate = (slug: string, user: MediaUser) =>
 			start: utcDay(-3).toISOString(),
 			horizon: utcDay(6).toISOString(),
 		};
-		const response = yield* service.executeForUser(user, null, "kernel", {
-			source: { kind: "inline", document: recipe.document },
-			arguments: {
-				...window,
-				...(definition.instantAt === undefined
-					? {}
-					: { instantEnd: window.end, instantStart: window.start, instantHorizon: window.horizon }),
+		const response = yield* service.executeForUser(
+			user,
+			null,
+			"kernel",
+			{
+				source: { kind: "inline", document: recipe.document },
+				arguments: {
+					...window,
+					...(definition.instantAt === undefined
+						? {}
+						: {
+								instantEnd: window.end,
+								instantStart: window.start,
+								instantHorizon: window.horizon,
+							}),
+				},
 			},
-		});
+			"internal",
+		);
 		const { signalScheduleDue, signalScheduleNext, signalScheduleNextInstant } = Result.getOrThrow(
 			recipe.decode(response),
 		);

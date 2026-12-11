@@ -1,7 +1,6 @@
 import { bindPublicationArguments } from "@ryot-io/contract/modules/publications/bindings";
 import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
 import { PublicationBadRequest } from "@ryot-io/contract/modules/publications/schemas";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
@@ -22,7 +21,7 @@ import { clientPagePluginRevisions } from "#modules/pages/preparation/compositio
 import { PagesService } from "#modules/pages/preparation/service";
 import { invalidQuery, RyotQLService } from "#modules/ryotql/service";
 
-import { PUBLICATION_RESULT_BYTES, type PublicationSnapshot } from "./model";
+import type { PublicationSnapshot } from "./model";
 import { publishedPluginDocument } from "./query-document";
 
 const KernelSettings = Schema.Struct({
@@ -64,16 +63,6 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 				}
 				if (snapshot && !isCurrentServerArtifact(snapshot.composition.identity)) {
 					return yield* new PublicationBadRequest({ reason: { code: "snapshot-needs-refresh" } });
-				}
-				if (snapshot) {
-					const encoded = yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(
-						snapshot.result,
-					).pipe(Effect.orDie);
-					if (Buffer.byteLength(encoded) > PUBLICATION_RESULT_BYTES) {
-						return yield* new PublicationBadRequest({
-							reason: { code: "snapshot-too-large", limitBytes: PUBLICATION_RESULT_BYTES },
-						});
-					}
 				}
 				const prepared = yield* pages
 					.preparePublication(userId, definition.page, snapshot ?? undefined)
@@ -172,7 +161,7 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 								visitor,
 								resolved.document,
 								{ query: "count", arguments: bound },
-								PUBLICATION_RESULT_BYTES,
+								"publication",
 								revisions,
 							)
 							.pipe(Effect.catchTags(sourceUnavailable));
@@ -201,32 +190,10 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 									visitor,
 									resolved.document,
 									{ arguments: capturedArguments },
-									PUBLICATION_RESULT_BYTES,
+									"publication",
 									revisions,
 								)
-								.pipe(
-									Effect.catchTags({
-										...sourceUnavailable,
-										RyotQLBadRequest: (error) =>
-											new PublicationBadRequest({
-												reason:
-													error.reason.code === "result-too-large"
-														? { code: "snapshot-too-large", limitBytes: PUBLICATION_RESULT_BYTES }
-														: { code: "source-unavailable" },
-											}),
-									}),
-								);
-				if (
-					Buffer.byteLength(
-						yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(result).pipe(
-							Effect.orDie,
-						),
-					) > PUBLICATION_RESULT_BYTES
-				) {
-					return yield* new PublicationBadRequest({
-						reason: { code: "snapshot-too-large", limitBytes: PUBLICATION_RESULT_BYTES },
-					});
-				}
+								.pipe(Effect.catchTags(sourceUnavailable));
 				const count = definition.page.kind === "kernel" ? decodeSavedViewCount(result) : undefined;
 				const settings =
 					count && Result.isSuccess(count)

@@ -6,7 +6,7 @@ import {
 	unavailableMessage,
 } from "@ryot-io/i18n/message";
 import { entityMessageNamesRecipe } from "@ryot-io/ryotql-recipes/entity-message";
-import { MAX_ROOT_PAGE_SIZE } from "@ryot-io/ryotql/validator";
+import { MAX_PAGE_ROWS } from "@ryot-io/ryotql/paging";
 import { Array as Arr, Effect } from "effect";
 
 import { RyotQLService } from "#modules/ryotql/service";
@@ -31,12 +31,16 @@ export const resolveEntityMessage = Effect.fn("resolveEntityMessage")(function* 
 		return message;
 	}
 	const ryotql = yield* RyotQLService;
-	const pages = yield* Effect.forEach(Arr.chunksOf([...ids], MAX_ROOT_PAGE_SIZE), (batch) =>
+	const pages = yield* Effect.forEach(Arr.chunksOf([...ids], MAX_PAGE_ROWS), (batch) =>
 		Effect.gen(function* () {
 			const recipe = entityMessageNamesRecipe(batch);
-			const response = yield* ryotql.executeForUser(userId, language, "kernel", {
-				source: { kind: "inline", document: recipe.document },
-			});
+			const response = yield* ryotql.executeForUser(
+				userId,
+				language,
+				"kernel",
+				{ source: { kind: "inline", document: recipe.document } },
+				"internal",
+			);
 			return yield* Effect.fromResult(recipe.decode(response)).pipe(Effect.orDie);
 		}),
 	);

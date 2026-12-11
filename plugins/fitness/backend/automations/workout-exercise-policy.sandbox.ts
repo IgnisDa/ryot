@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/automation";
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { Array, Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
+import { type PluginExecutionRequest, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../shared/exercise-kinds";
@@ -93,18 +93,23 @@ export default defineAutomationPolicy({
 			const read = yield* Effect.forEach(
 				Array.chunksOf(exerciseIds, WORKOUT_TAXONOMY_BATCH),
 				(batch) =>
-					executeRyotqlRecipe(
-						host.executeRyotql,
-						workoutExerciseTaxonomyRecipe({ reference: { kind: "self" } }),
-						{ exerciseIds: batch },
+					readAllPages((after) =>
+						executeRyotqlRecipe(
+							host.executeRyotql,
+							workoutExerciseTaxonomyRecipe({ reference: { kind: "self" } }),
+							{ exerciseIds: batch },
+							{ pages: { exercises: { after } } },
+						),
 					),
 			);
 			const taxonomy = new Map(
-				yield* Effect.forEach(read.flat(), (exercise) =>
-					Effect.all({
-						targets: allLinks(host.executeRyotql, "target", exercise.id, exercise.targets),
-						equipment: allLinks(host.executeRyotql, "equipment", exercise.id, exercise.equipment),
-					}).pipe(Effect.map((links) => [exercise.id, links] as const)),
+				yield* Effect.forEach(
+					read.flatMap((page) => page.items),
+					(exercise) =>
+						Effect.all({
+							targets: allLinks(host.executeRyotql, "target", exercise.id, exercise.targets),
+							equipment: allLinks(host.executeRyotql, "equipment", exercise.id, exercise.equipment),
+						}).pipe(Effect.map((links) => [exercise.id, links] as const)),
 				),
 			);
 			const decide = (draft: (typeof created)[number]["draft"]): AutomationPolicyResult => {

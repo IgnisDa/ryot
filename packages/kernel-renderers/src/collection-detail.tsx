@@ -1,4 +1,5 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	addToCollectionAction,
 	BrowserInlineError,
@@ -19,13 +20,10 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import type { PaginationError } from "@ryot-io/plugin-kit/ryotql";
 import { entitlementActionLabel, IconButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import {
-	type BrowseSchema,
-	type EntitySchemaBrowseResult,
-	loadEntitySchemaBrowse,
-} from "@ryot-io/ryotql-recipes/browse";
+import { type BrowseSchema, loadEntitySchemaBrowse } from "@ryot-io/ryotql-recipes/browse";
 import {
 	collectionArguments,
 	collectionHeaderRecipe,
@@ -55,8 +53,13 @@ const groupsQuery = createRyotQuery<string, CollectionMembersAggregateResult>(({
 );
 const browseQuery = createRyotQuery<
 	readonly Pick<BrowseSchema, "slug" | "pluginId">[],
-	EntitySchemaBrowseResult
->(({ input, client }) => loadEntitySchemaBrowse(input, (recipe) => client.data.query(recipe, {})));
+	readonly BrowseSchema[],
+	RyotClientError | PaginationError
+>(({ input, client }) =>
+	loadEntitySchemaBrowse(input, (recipe, after) =>
+		client.data.query(recipe, {}, { pages: { schemas: { after } } }),
+	),
+);
 const totalQuery = createRyotQuery<string, number>(({ input, client }) =>
 	client.data.query(collectionMembersCountRecipe(), collectionArguments(input)),
 );

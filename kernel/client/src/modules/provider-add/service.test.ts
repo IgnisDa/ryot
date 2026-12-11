@@ -168,10 +168,7 @@ describe("ProviderAddService", () => {
 								}
 								const name = "links" in request.source.document.queries ? "links" : "materialized";
 								const query = request.source.document.queries[name];
-								expect(query.output).toMatchObject({
-									type: "rows",
-									pagination: { limit: 100, maxLimit: 100 },
-								});
+								expect(query.output).toMatchObject({ type: "rows", pagination: { limit: 100 } });
 								const offset = Number(request.pages?.[name]?.after ?? 0);
 								const items = rows.slice(offset, offset + 100);
 								const hasMore = offset + 100 < rows.length;

@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	readAllPages,
-	type ScriptHost,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineFold,
 	type FoldEventChange,
@@ -11,7 +7,7 @@ import {
 	readFoldSubjects,
 } from "@ryot-io/plugin-backend-sdk/folds";
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
-import { foldSubjectRows, type Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { foldSubjectRows, readAllPages, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { consumptionEventSlugs } from "../shared/consumption-projection";
 import { consumptionRollup } from "../shared/consumption-rollup";
@@ -111,7 +107,7 @@ const subjectInventory = (
 			{ subjectEntityId },
 			{ pages: { episodes: { after } } },
 		),
-	).pipe(Effect.map((episodes) => episodes.map(({ id }) => id)));
+	).pipe(Effect.map(({ items }) => items.map(({ id }) => id)));
 
 /**
  * The run's subjects, every subject's library links and summary, and for those that replay their
@@ -129,17 +125,15 @@ const loadRun = ({ replaying, subjectEntityIds }: FoldRun<MediaFoldValue>, host:
 			loadPage: (ids, after) => eventsPage(host, ids, {}, after),
 			counts: rows.map(({ id, events }) => ({ id, count: events })),
 		});
-		const links = Array.groupBy(
-			yield* readAllPages((after) =>
-				executeRyotqlRecipe(
-					host.executeRyotql,
-					mediaFoldLibraryLinksRecipe,
-					{ subjectEntityIds },
-					{ pages: { links: { after } } },
-				),
+		const { items: libraryLinks } = yield* readAllPages((after) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				mediaFoldLibraryLinksRecipe,
+				{ subjectEntityIds },
+				{ pages: { links: { after } } },
 			),
-			({ subjectEntityId }) => subjectEntityId,
 		);
+		const links = Array.groupBy(libraryLinks, ({ subjectEntityId }) => subjectEntityId);
 		const kinds = new Map<ReturnType<typeof librarySummaryKind>, ReadonlyArray<string>>();
 		for (const { id, entitySchemaSlug } of rows) {
 			if (Object.hasOwn(links, id)) {
@@ -218,7 +212,7 @@ const foldSubject = (
 		) => foldSubjectRows([subjectEntityId], rows).get(subjectEntityId) ?? [];
 		const events = (filter: EventFilter) =>
 			readAllPages((after) => eventsPage(host, [subjectEntityId], filter, after)).pipe(
-				Effect.map(ownRows),
+				Effect.map(({ items }) => ownRows(items)),
 			);
 		const episodic = episodicOf(subject);
 		const { renameId, value: previous } = absorbFoldValues(

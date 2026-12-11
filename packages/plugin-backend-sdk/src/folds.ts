@@ -14,10 +14,11 @@ import type {
 	PluginFoldDeclaration,
 	PluginFoldRollup,
 } from "@ryot-io/contract/modules/plugins/manifest";
+import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { type FoldSubjectFields, foldSubjectRows } from "@ryot-io/ryotql-recipes/fold-events";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 
-import { type PageInfo, readAllPages } from "./core/pages";
 import type { ScriptHost } from "./core/script-host";
 import type { SandboxManifest } from "./core/script-manifest";
 import {
@@ -156,7 +157,14 @@ export const readFoldSubjects = <Row extends FoldSubjectFields, E, R>(input: {
 	readonly loadPage: (
 		subjectEntityIds: ReadonlyArray<string>,
 		after: string | undefined,
-	) => Effect.Effect<{ readonly pageInfo: PageInfo; readonly items: ReadonlyArray<Row> }, E, R>;
+	) => Effect.Effect<
+		{
+			readonly items: ReadonlyArray<Row>;
+			readonly pageInfo: Pick<typeof RowsPageInfo.Type, "hasMore" | "nextCursor">;
+		},
+		E,
+		R
+	>;
 }) =>
 	Effect.gen(function* () {
 		const groups: Array<{ rows: number; ids: Array<string> }> = [];
@@ -173,7 +181,7 @@ export const readFoldSubjects = <Row extends FoldSubjectFields, E, R>(input: {
 		const read = yield* Effect.forEach(groups, ({ ids }) =>
 			Effect.map(
 				readAllPages((after) => input.loadPage(ids, after)),
-				(rows) => [...foldSubjectRows(ids, rows)],
+				({ items }) => [...foldSubjectRows(ids, items)],
 			),
 		);
 		return new Map(read.flat());

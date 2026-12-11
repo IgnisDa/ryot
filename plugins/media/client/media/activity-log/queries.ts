@@ -1,4 +1,4 @@
-import { readCursorPages } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import {
 	createRyotBackgroundSubmission,
 	createRyotQuery,
@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
+import { type PaginationError, readAllPages, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import {
 	type EpisodicEarlierUnwatched,
@@ -81,13 +81,14 @@ export const earlierEpisodesQuery = createRyotQuery<
 		readonly episodeEntityId: string;
 		readonly kind: "show" | "podcast";
 	},
-	EpisodicEarlierUnwatched["items"]
+	EpisodicEarlierUnwatched["items"],
+	RyotClientError | PaginationError
 >(({ input, client }) => {
 	const recipe = episodicEarlierUnwatchedRecipe({
 		reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
 		config: input.kind === "show" ? showEpisodicKindConfig : podcastEpisodicKindConfig,
 	});
-	return readCursorPages((after) =>
+	return readAllPages((after) =>
 		client.data
 			.query(
 				recipe,

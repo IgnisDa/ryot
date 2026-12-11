@@ -112,11 +112,17 @@ layer(database)((test) => {
 				let after: string | undefined;
 				const kinds: string[] = [];
 				for (let page = 0; page < 3; page++) {
-					const response = yield* service.executeForUser("owner", null, "plugin", {
-						arguments: { entityId: "target" },
-						pages: { history: { after, limit: 2 } },
-						source: { kind: "inline", document: stampRyotQLDocument("media", history.document) },
-					});
+					const response = yield* service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							arguments: { entityId: "target" },
+							pages: { history: { after, limit: 2 } },
+							source: { kind: "inline", document: stampRyotQLDocument("media", history.document) },
+						},
+						"internal",
+					);
 					const result = Result.getOrThrow(history.decode(response));
 					items.push(...result.items.map((row) => row.id));
 					kinds.push(...result.items.map((row) => row.kind));
@@ -138,32 +144,42 @@ layer(database)((test) => {
 			} as const;
 			assertExitFails(
 				yield* Effect.exit(
-					service.executeForUser("owner", null, "plugin", {
-						source,
-						arguments: { entityId: "target" },
-						pages: { history: { limit: 2, after: "invalid" } },
-					}),
+					service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{
+							source,
+							arguments: { entityId: "target" },
+							pages: { history: { limit: 2, after: "invalid" } },
+						},
+						"internal",
+					),
 				),
 				new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 			);
 			const first = Result.getOrThrow(
 				history.decode(
-					yield* service.executeForUser("owner", null, "plugin", {
-						source,
-						pages: { history: { limit: 2 } },
-						arguments: { entityId: "target" },
-					}),
+					yield* service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{ source, pages: { history: { limit: 2 } }, arguments: { entityId: "target" } },
+						"internal",
+					),
 				),
 			);
 			const after = first.pageInfo.nextCursor;
 			assert(after);
 			assertExitFails(
 				yield* Effect.exit(
-					service.executeForUser("owner", null, "plugin", {
-						source,
-						arguments: { entityId: "changed" },
-						pages: { history: { after, limit: 2 } },
-					}),
+					service.executeForUser(
+						"owner",
+						null,
+						"plugin",
+						{ source, arguments: { entityId: "changed" }, pages: { history: { after, limit: 2 } } },
+						"internal",
+					),
 				),
 				new RyotQLBadRequest({ reason: { code: "invalid-cursor" } }),
 			);

@@ -606,17 +606,17 @@ describe("import data list", () => {
 	);
 
 	it.live(
-		"requests the configured next page size while keeping the current list visible",
+		"requests the next page by cursor while keeping the current list visible",
 		() =>
 			Effect.gen(function* () {
-				const limits: number[] = [];
+				const afters: (string | undefined)[] = [];
 				mountView(
 					"/settings/import-data",
 					makeImportsApi(),
 					makeImportsStub({
-						loadRuns: (_client, input) => {
-							limits.push(input.limit);
-							return Effect.succeed(decodeRuns([makeRun()], limits.length === 1));
+						loadRuns: (_client, after) => {
+							afters.push(after);
+							return Effect.succeed(decodeRuns([makeRun()], afters.length === 1));
 						},
 					}),
 				);
@@ -629,7 +629,7 @@ describe("import data list", () => {
 				expect(
 					screen.getByRole("link", { name: /Open the Alpha Service import from/ }),
 				).not.toBeNull();
-				yield* Effect.promise(() => waitFor(() => expect(limits).toEqual([LIMIT, LIMIT * 2])));
+				yield* Effect.promise(() => waitFor(() => expect(afters).toEqual([undefined, "next"])));
 			}),
 		testTimeout,
 	);
@@ -639,7 +639,7 @@ describe("import data list", () => {
 		() =>
 			Effect.gen(function* () {
 				const started: Record<string, unknown>[] = [];
-				const limits: number[] = [];
+				const afters: (string | undefined)[] = [];
 				const view = mountView(
 					"/settings/import-data",
 					makeImportsApi({
@@ -649,11 +649,11 @@ describe("import data list", () => {
 						},
 					}),
 					makeImportsStub({
-						loadRuns: (_client, input) => {
-							limits.push(input.limit);
+						loadRuns: (_client, after) => {
+							afters.push(after);
 							return Effect.succeed(
 								decodeRuns(
-									limits.length < 3
+									afters.length < 3
 										? [makeRun()]
 										: [
 												makeRun({
@@ -661,7 +661,7 @@ describe("import data list", () => {
 													pluginInstallationId: "fixture-installation",
 												}),
 											],
-									limits.length === 1,
+									afters.length === 1,
 								),
 							);
 						},
@@ -673,7 +673,7 @@ describe("import data list", () => {
 					screen.findByRole("link", { name: /Open the Alpha Service import from/ }),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Show older imports" }));
-				yield* Effect.promise(() => waitFor(() => expect(limits).toEqual([LIMIT, LIMIT * 2])));
+				yield* Effect.promise(() => waitFor(() => expect(afters).toEqual([undefined, "next"])));
 				fireEvent.click(screen.getByRole("button", { name: "Start an import" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.search.start).toBe(true)),
@@ -703,7 +703,7 @@ describe("import data list", () => {
 				yield* Effect.promise(() =>
 					screen.findByRole("link", { name: /Open the Beta Service import from/ }),
 				);
-				expect(limits).toEqual([LIMIT, LIMIT * 2, LIMIT * 2]);
+				expect(afters).toEqual([undefined, "next", undefined]);
 				expect(screen.queryByRole("dialog", { name: "Start an import" })).toBeNull();
 			}),
 		testTimeout,

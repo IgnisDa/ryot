@@ -4,7 +4,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	createRyotHostMutation,
 	createRyotQuery,
-	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -15,6 +14,7 @@ import {
 	type BackupRunsPage,
 	backupRunsRecipe,
 } from "@ryot-io/ryotql-recipes/backups";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useRef, useState } from "react";

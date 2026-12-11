@@ -130,9 +130,11 @@ Retryable writes may pass an `idempotencyKey`. Retain the same key and exact imm
 retries; the server replays the recorded result and rejects reuse of the key with different input.
 Each bridge attempt has its own transport `requestId`; it is not a write identity.
 
-`readCursorPages(read, { maxPages? })` pages a cursor-paginated read to exhaustion and returns
-`{ items, hasMore }`. It fails with `malformed-result` on a missing or repeated cursor. With
-`maxPages`, it stops after that many pages and reports `hasMore: true` when rows remain.
+`readAllPages(read, { maxItems? })` and `nextPageCursor` come from `@ryot-io/plugin-kit/ryotql`.
+`readAllPages` pages a cursor-paginated read to exhaustion by `hasMore`, never page length, and
+returns `{ items, hasMore }`. It fails with `PaginationError` on a stale page or a missing or
+repeated cursor. With `maxItems`, it stops once it holds that many items and reports `hasMore: true`
+when rows remain beyond them.
 `useAssetUrl(asset)` resolves a managed asset through the nearest `ManagedAssetProvider` and returns a
 remote asset's URL directly.
 
@@ -335,13 +337,12 @@ an active request coalesce into a follow-up refresh. Refresh traverses the loade
 returned cursors, publishes the replacement atomically, and never fetches another page beyond that
 depth. Increasing-limit refreshes retain their expanded limit. Failures preserve the previous pages
 and continuation; identity changes and unmount interrupt old work and reject late results.
-`nextPageCursor` and the shared core reject missing, empty, and repeated continuations instead of
-looping. Cursor pages also reject signed stale metadata or changed source revisions before publishing
+`nextPageCursor` and the pagination core reject missing, empty, and repeated continuations instead
+of looping. Cursor pages also reject signed stale metadata or changed source revisions before publishing
 rows. Visible pages remain available while `stale` blocks continuation and selection; retry reloads
 from the initial cursor and clears that state only after a successful replacement. Selection traversal
 uses the same validation and fails before returning any mixed-revision IDs. Browsers clear selection
 when a successful refresh accepts a new source revision.
-Backend batch traversal remains separate from user-driven pagination.
 
 ## Retryable Submissions
 

@@ -118,8 +118,8 @@ layer(database)((test) => {
 									),
 								},
 							},
+							"internal",
 							"standard",
-							undefined,
 							{
 								pluginId: PluginId.make("media"),
 								pluginRevisionId: PluginRevisionId.make("revision"),

@@ -54,7 +54,7 @@ const page = (items: readonly unknown[]) => ({
 const isLiteral = (node: unknown): node is { readonly value: string; readonly type: "literal" } =>
 	typeof node === "object" && node !== null && "type" in node && node.type === "literal";
 const requestedIds = (document: ImportedRyotQLDocument) =>
-	ryotqlDocumentNodes(document.queries["visible"])
+	ryotqlDocumentNodes(document.queries["visible"] ?? document.queries["allowed"])
 		.filter(isLiteral)
 		.map(({ value }) => value);
 
@@ -102,10 +102,10 @@ const recordingHost = (input: {
 				const ids = requestedIds(bindTestRequest(document));
 				const known = input.events.filter(({ id }) => ids.includes(id));
 				return {
-					data: {
-						visible: page(known.map(({ id }) => ({ id }))),
-						allowed: page(known.filter(({ id }) => !input.disallowed?.includes(id))),
-					},
+					data:
+						bindTestRequest(document).queries["visible"] === undefined
+							? { allowed: page(known.filter(({ id }) => !input.disallowed?.includes(id))) }
+							: { visible: page(known.map(({ id }) => ({ id }))) },
 				};
 			}),
 	});
@@ -485,7 +485,9 @@ describe("media activity update", () => {
 			Effect.gen(function* () {
 				const { host, documents } = recordingHost({ events: [movieCompletion] });
 				yield* update({ details: { consumedOn: ["Plex"] } }, host);
-				const nodes = ryotqlDocumentNodes(documents[0]?.queries["allowed"]);
+				const nodes = ryotqlDocumentNodes(
+					documents.find(({ queries }) => queries["allowed"] !== undefined)?.queries["allowed"],
+				);
 				for (const slug of ["complete", "progress", "dropped", "on_hold", "backlog"]) {
 					expect(nodes).toContainEqual({ value: slug, type: "literal" });
 				}
@@ -673,7 +675,7 @@ describe("media activity delete", () => {
 				expect(eventChanges(result).map((change) => change.itemIdentity)).toEqual(
 					ids.map((id) => `delete:${id}`),
 				);
-				expect(documents).toHaveLength(3);
+				expect(documents).toHaveLength(6);
 			}),
 		testTimeout,
 	);

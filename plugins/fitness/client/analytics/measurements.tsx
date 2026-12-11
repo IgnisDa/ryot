@@ -1,13 +1,13 @@
 import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
-	nextPageCursor,
 	paginationItems,
 	useFormatters,
 	useReportedPages,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,

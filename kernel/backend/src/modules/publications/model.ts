@@ -11,5 +11,3 @@ export type PublicationSnapshot = {
 	readonly settings: Readonly<Record<string, JsonValue>>;
 	readonly arguments: Readonly<Record<string, JsonValue>>;
 };
-
-export const PUBLICATION_RESULT_BYTES = 2 * 1024 * 1024;

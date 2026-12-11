@@ -76,8 +76,8 @@ layer(Layer.effectContext(TestClock.withLive(Layer.build(database))))((test) => 
 							firstAt: "2020-01-01T12:00:00Z",
 						},
 					},
+					"internal",
 					"standard",
-					undefined,
 					{
 						pluginId: PluginId.make("fitness"),
 						pluginRevisionId: PluginRevisionId.make("revision"),

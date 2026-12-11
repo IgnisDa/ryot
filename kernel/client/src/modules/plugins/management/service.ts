@@ -36,10 +36,10 @@ import {
 	type PluginWorkspacesPage,
 	pluginWorkspacesRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
-import { loadAllPages } from "#/api/load-all-pages";
 import { resolveApiUrl } from "#/api/origin";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import type { KernelRyotClient } from "#/api/ryot-client";
@@ -55,13 +55,13 @@ export type ManagedPluginInstallation = PluginInstallationsPage["items"][number]
 export type PendingPluginActivation = PluginPendingActivationsPage["items"][number];
 
 const loadInstallations = (client: Pick<KernelRyotClient, "data">) =>
-	loadAllPages((after) =>
+	readAllPages((after) =>
 		client.data.query(
 			pluginInstallationsRecipe,
 			{},
 			{ pages: { installations: { after, limit: 100 } } },
 		),
-	);
+	).pipe(Effect.map(({ items }) => items));
 
 export type PluginArchiveSubmission = {
 	readonly uploadToken: string;
@@ -246,20 +246,21 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 				function* (client: Pick<KernelRyotClient, "data">) {
 					const installations = yield* loadInstallations(client);
 					// A pending review this client can't read must not hide the installed plugins.
-					const pendingActivations = yield* loadAllPages((after) =>
+					const pendingActivations = yield* readAllPages((after) =>
 						client.data.query(
 							pluginPendingActivationsRecipe,
 							{},
 							{ pages: { activations: { after, limit: 100 } } },
 						),
 					).pipe(
+						Effect.map(({ items }) => items),
 						Effect.catch((error) =>
 							Effect.logWarning("Pending plugin activations are unavailable", error).pipe(
 								Effect.as([]),
 							),
 						),
 					);
-					const workspaces = yield* loadAllPages((after) =>
+					const { items: workspaces } = yield* readAllPages((after) =>
 						client.data.query(
 							pluginWorkspacesRecipe,
 							{},

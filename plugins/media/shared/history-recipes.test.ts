@@ -40,6 +40,11 @@ describe("complete activity history recipes", () => {
 				type: "aggregate",
 				pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
 			},
+			watchDaySources: {
+				items: [],
+				type: "aggregate",
+				pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
+			},
 			totals: rows([
 				{
 					episodeTotal: 0,
@@ -94,13 +99,7 @@ describe("complete activity history recipes", () => {
 				recipe.decode({
 					data: {
 						...data,
-						watchDays: {
-							...data.watchDays,
-							items: [
-								{ ...watchDay, consumedOn: ["Jellyfin"] },
-								{ ...watchDay, consumedOn: ["Plex"] },
-							],
-						},
+						watchDays: { ...data.watchDays, items: [watchDay] },
 						totals: rows([
 							{
 								episodeTotal: 0,
@@ -134,6 +133,11 @@ describe("complete activity history recipes", () => {
 						collectionEvents: rows([]),
 						seasonEvents: rows([], true),
 						watchDays: {
+							items: [],
+							type: "aggregate",
+							pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
+						},
+						watchDaySources: {
 							items: [],
 							type: "aggregate",
 							pageInfo: { limit: 1000, hasMore: false, nextCursor: null },

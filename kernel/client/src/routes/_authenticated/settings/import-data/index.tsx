@@ -1,21 +1,19 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	paginationItems,
 	type RyotQueryResult,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { ImportRunList } from "@ryot-io/ryotql-recipes/import-runs";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ImportDataView, type ImportRunListState } from "#/modules/imports/import-data-view";
 import { liveImportRun } from "#/modules/imports/run-presentation";
 import type { ImportSourceItem } from "#/modules/imports/service";
-import {
-	IMPORT_RUNS_PAGE_SIZE,
-	importRunsQuery,
-	importSourcesQuery,
-} from "#/modules/imports/service";
+import { importRunsQuery, importSourcesQuery } from "#/modules/imports/service";
 import { importSourceNames } from "#/modules/imports/source-selection";
 import { type ImportSourcePickerState, ImportStartWizard } from "#/modules/imports/start-wizard";
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
@@ -24,16 +22,22 @@ import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-pollin
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
 import { useNowMs } from "#/modules/ui/use-now-ms";
 
-const listState = (page: ImportRunList): ImportRunListState =>
-	page.items.length === 0
-		? { status: "empty" }
-		: { status: "ready", runs: page.items, hasMore: page.pageInfo.hasMore };
-
-const queryListState = (page: undefined | ImportRunList, pending: boolean): ImportRunListState => {
-	if (page !== undefined) {
-		return listState(page);
+const queryListState = (result: {
+	readonly isPending: boolean;
+	readonly hasNextPage: boolean;
+	readonly pages: readonly ImportRunList[];
+}): ImportRunListState => {
+	if (result.pages.length === 0) {
+		return result.isPending ? { status: "loading" } : { status: "failed" };
 	}
-	return pending ? { status: "loading" } : { status: "failed" };
+	const runs = paginationItems(
+		result.pages,
+		(page) => page.items,
+		(run) => run.id,
+	);
+	return runs.length === 0
+		? { status: "empty" }
+		: { runs, status: "ready", hasMore: result.hasNextPage };
 };
 
 const sourcePickerState = (
@@ -57,17 +61,14 @@ function ImportDataRoute() {
 	const navigate = Route.useNavigate();
 	const { start } = Route.useSearch();
 	const runs = useRyotInfiniteQuery(importRunsQuery, undefined, {
-		mode: "replace",
-		initialPageParam: IMPORT_RUNS_PAGE_SIZE,
-		getPageInput: (_input, limit) => ({ limit }),
-		getNextPageParam: (page, limit) =>
-			page.pageInfo.hasMore ? limit + IMPORT_RUNS_PAGE_SIZE : null,
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (_input, after: string | undefined) => after,
 	});
 	const sourceResult = useRyotQuery(importSourcesQuery);
 	useIngestionCatalogRefresh(sourceResult.refetch);
-	const page = runs.data;
 	const nowMs = useNowMs(RUN_LIST_POLL_MS);
-	const state = queryListState(page, runs.isPending);
+	const state = queryListState(runs);
 	const sources = sourcePickerState(sourceResult);
 
 	const wizard = useSearchParamModal({

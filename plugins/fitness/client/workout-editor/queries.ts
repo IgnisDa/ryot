@@ -1,13 +1,13 @@
-import { readCursorPages, type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { type RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { exerciseEquipmentRecipe, exerciseTargetsRecipe } from "../../shared/taxonomy-recipes";
 import { WorkoutExerciseOverridesSchema } from "../../shared/workout-editor-preferences";
 import {
-	WORKOUT_EDITOR_PAGE_SIZE,
 	workoutEditorEntityRecipe,
 	type WorkoutEditorExercise,
 	workoutEditorExercisesRecipe,
@@ -31,7 +31,7 @@ export const readEditorExercises = Effect.fnUntraced(function* (
 	const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
 	const exercises: WorkoutEditorExercise[] = [];
 	for (let offset = 0; offset < exerciseIds.length; offset += 100) {
-		const page = yield* readCursorPages((after) =>
+		const page = yield* readAllPages((after) =>
 			client.data.query(
 				workoutEditorExercisesRecipe({ reference: reference }),
 				{ exerciseIds: exerciseIds.slice(offset, offset + 100) },
@@ -51,14 +51,14 @@ export const readEditorExercises = Effect.fnUntraced(function* (
 				const overrides = yield* Schema.decodeEffect(WorkoutExerciseOverridesSchema)(
 					membership?.properties ?? {},
 				).pipe(Effect.mapError(() => new RyotClientError({ reason: "malformed-result" })));
-				const targets = yield* readCursorPages((after) =>
+				const targets = yield* readAllPages((after) =>
 					client.data.query(
 						exerciseTargetsRecipe({ reference: reference }),
 						{ exerciseId: exercise.id },
 						{ pages: { targets: { limit: 100, after: after } } },
 					),
 				);
-				const equipment = yield* readCursorPages((after) =>
+				const equipment = yield* readAllPages((after) =>
 					client.data.query(
 						exerciseEquipmentRecipe({ reference: reference }),
 						{ exerciseId: exercise.id },
@@ -101,7 +101,7 @@ export const loadEditorSource = Effect.fnUntraced(function* (
 	}
 	const sets =
 		input.kind === "workout"
-			? (yield* readCursorPages((after) =>
+			? (yield* readAllPages((after) =>
 					client.data.query(
 						workoutEditorSetsRecipe({ reference: reference }),
 						{ workoutId: input.entityId },
@@ -153,7 +153,7 @@ export const readHistorySets = Effect.fnUntraced(function* (
 	workoutId: string,
 	exerciseId: string,
 ) {
-	const { items } = yield* readCursorPages((after) =>
+	const { items } = yield* readAllPages((after) =>
 		client.data.query(
 			workoutHistorySetsRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
 			{ workoutId, exerciseId },
@@ -174,7 +174,7 @@ export const readPreviousSets = Effect.fnUntraced(function* (
 	>,
 	count: number,
 ) {
-	const { items } = yield* readCursorPages(
+	const { items } = yield* readAllPages(
 		(after) =>
 			client.data.query(
 				workoutExercisePreviousValuesRecipe({
@@ -188,7 +188,7 @@ export const readPreviousSets = Effect.fnUntraced(function* (
 				},
 				{ pages: { sets: { after: after, limit: input.limit } } },
 			),
-		{ maxPages: Math.ceil(count / WORKOUT_EDITOR_PAGE_SIZE) },
+		{ maxItems: count },
 	);
-	return items.slice(0, count);
+	return items;
 });

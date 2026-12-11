@@ -1,10 +1,9 @@
-import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
+import { PaginationError } from "@ryot-io/ryotql/paging";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
-import * as Schema from "effect/Schema";
 
 export type PaginationOptions<Page, Param> = {
 	readonly initialPageParam: Param;
@@ -15,11 +14,6 @@ export type PaginationOptions<Page, Param> = {
 
 type PaginationOperation = "append" | "initial" | "refresh";
 
-type CursorPage = {
-	readonly pageInfo: Partial<typeof RowsPageInfo.Type> &
-		Pick<typeof RowsPageInfo.Type, "nextCursor">;
-};
-
 type PaginationSnapshot<Page, Param> = {
 	readonly stale: boolean;
 	readonly pages: readonly Page[];
@@ -28,39 +22,6 @@ type PaginationSnapshot<Page, Param> = {
 	readonly cause: null | Cause.Cause<unknown>;
 	readonly operation: null | PaginationOperation;
 	readonly errorOperation: null | PaginationOperation;
-};
-
-export class PaginationError extends Schema.TaggedError<
-	PaginationError,
-	{ readonly brand: unique symbol }
->()("PaginationError", { reason: Schema.Literals(["cursor-did-not-advance", "stale-page"]) }) {}
-
-export const validateCursorPage = (page: CursorPage, first: CursorPage = page) => {
-	const revisions = page.pageInfo.sourceRevisions ?? {};
-	const initial = first.pageInfo.sourceRevisions ?? {};
-	if (
-		page.pageInfo.stale === true ||
-		Object.keys(revisions).length !== Object.keys(initial).length ||
-		Object.entries(revisions).some(([key, revision]) => initial[key] !== revision)
-	) {
-		throw new PaginationError({ reason: "stale-page" });
-	}
-};
-
-export const nextPageCursor = (
-	page: CursorPage,
-	_param?: unknown,
-	pages: readonly CursorPage[] = [page],
-) => {
-	validateCursorPage(page, pages[0]);
-	const { hasMore, nextCursor } = page.pageInfo;
-	if (hasMore === false) {
-		return null;
-	}
-	if (nextCursor === "" || (hasMore === true && nextCursor === null)) {
-		throw new PaginationError({ reason: "cursor-did-not-advance" });
-	}
-	return nextCursor;
 };
 
 export const paginationItems = <Page, Item>(

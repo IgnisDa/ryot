@@ -8,13 +8,13 @@ import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manife
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import type { Recipe } from "@ryot-io/ryotql";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import * as Effect from "effect/Effect";
 
 import { consistencySelection } from "../analytics/reporting";
 import type { RyotClient } from "../client/client";
 import type { RyotClientError } from "../client/errors";
 import { createRyotQuery, type RyotQuery, type RyotQueryOptions } from "./definitions";
-import { nextPageCursor } from "./pagination";
 
 export type ReportedPageInput<Input> = Input & { readonly page: ReportingPageParam };
 export type Compared<Data> = Reported<{ readonly current: Data; readonly previous: null | Data }>;

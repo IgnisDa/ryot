@@ -2,6 +2,7 @@ import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { importRecordReader, writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Array, Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaImportedCopyKey } from "../../shared/media-copy";
 import { mediaCopiesRecipe, mediaCopyBatchSize } from "../../shared/media-copy-recipes";
@@ -120,11 +121,13 @@ export default defineOperation({
 				(yield* Effect.forEach(
 					Array.chunksOf(copies.map(copyKey), mediaCopyBatchSize),
 					(copyKeys) =>
-						executeRyotqlRecipe(
-							host.executeRyotql,
-							mediaCopiesRecipe({ kind: "self" }),
-							{ copyKeys },
-							{ pages: { copies: { limit: mediaCopyBatchSize } } },
+						readAllPages((after) =>
+							executeRyotqlRecipe(
+								host.executeRyotql,
+								mediaCopiesRecipe({ kind: "self" }),
+								{ copyKeys },
+								{ pages: { copies: { after, limit: mediaCopyBatchSize } } },
+							),
 						),
 				)).flatMap(({ items }) => items.map((row) => [row.id, row] as const)),
 			);

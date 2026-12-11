@@ -3,10 +3,10 @@ import {
 	entityUpdateTarget,
 	executeRyotqlRecipe,
 	existingEntity,
-	readAllPages,
 } from "@ryot-io/plugin-backend-sdk/core";
 import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import {
 	ExerciseMergeInputSchema,
@@ -76,7 +76,7 @@ export default defineOperation({
 			if (source.kind !== target.kind) {
 				return yield* reject(catalogMessage("rejection.exercise-merge.kind-mismatch"));
 			}
-			const links = yield* readAllPages((after) =>
+			const { items: links } = yield* readAllPages((after) =>
 				executeRyotqlRecipe(
 					host.executeRyotql,
 					exerciseMergeLinksRecipe({ reference }),
@@ -84,7 +84,7 @@ export default defineOperation({
 					{ pages: { links: { after } } },
 				),
 			);
-			const templates = yield* readAllPages((after) =>
+			const { items: templates } = yield* readAllPages((after) =>
 				executeRyotqlRecipe(
 					host.executeRyotql,
 					exerciseMergeTemplatesRecipe({ reference }),

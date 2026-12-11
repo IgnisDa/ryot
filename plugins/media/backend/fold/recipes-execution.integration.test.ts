@@ -90,8 +90,8 @@ const read = (argumentsValue: Recipe.Arguments<typeof mediaFoldEventsRecipe>) =>
 					document: stampRyotQLDocument("media", mediaFoldEventsRecipe.document),
 				},
 			},
+			"internal",
 			"standard",
-			undefined,
 			{ pluginId: mediaPluginId, pluginRevisionId: PluginRevisionId.make("media-revision") },
 		);
 		return Result.getOrThrow(mediaFoldEventsRecipe.decode(response)).items;

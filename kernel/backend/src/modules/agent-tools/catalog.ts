@@ -34,12 +34,9 @@ import { OperationsService } from "#modules/plugins/operations/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { EntitlementService } from "#platform/entitlements";
 import { MessageRegistry } from "#platform/messages";
-import { defaultResultByteBudget } from "#platform/tool-result";
 
 import { modelDisplayText } from "./data-catalog";
 import {
-	boundedQuery,
-	cappedRequest,
 	declaredQueryInput,
 	KernelCapabilities,
 	readHints,
@@ -250,10 +247,6 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 				}
 				if (source.kind === "declared-query") {
 					yield* entitlements.require(entry.entitlement);
-					const document = entry.document;
-					if (document === undefined) {
-						return yield* Effect.die("Declared query capability has no document");
-					}
 					const value = yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
 						input,
 					).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
@@ -266,28 +259,24 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 							packageId: source.packageId,
 						},
 					}).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
-					return yield* boundedQuery(
-						ryotql
-							.executeForUser(
-								user.id,
-								user.preferences.contentLanguage,
-								"plugin",
-								cappedRequest(request, document),
-								authorization.accessClass,
-								defaultResultByteBudget,
-								{
-									pluginId: PluginId.make(source.pluginId),
-									pluginRevisionId: PluginRevisionId.make(source.revisionId),
-								},
-							)
-							.pipe(
-								Effect.flatMap((result) =>
-									Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse))(result).pipe(
-										Effect.orDie,
-									),
-								),
+					return yield* ryotql
+						.executeForUser(
+							user.id,
+							user.preferences.contentLanguage,
+							"plugin",
+							request,
+							"sandbox",
+							authorization.accessClass,
+							{
+								pluginId: PluginId.make(source.pluginId),
+								pluginRevisionId: PluginRevisionId.make(source.revisionId),
+							},
+						)
+						.pipe(
+							Effect.flatMap((result) =>
+								Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse))(result).pipe(Effect.orDie),
 							),
-					);
+						);
 				}
 				const operationInput = {
 					payload: input,

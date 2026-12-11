@@ -1,4 +1,4 @@
-import { readCursorPages, type RyotClient, type RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type {
 	BrowserCountSource,
 	BrowserQueryInput,
@@ -8,7 +8,7 @@ import { ENTITY_IDS_PAGE_SIZE } from "@ryot-io/plugin-client-sdk/browser";
 import type { ViewFilter } from "@ryot-io/plugin-client-sdk/filters";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
-import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import { MAX_PAGE_ROWS, readAllPages, reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -41,11 +41,18 @@ type WorkoutPages = {
 
 export const batched = <A>(
 	ids: ReadonlySet<string>,
-	read: (batch: readonly string[]) => Effect.Effect<readonly A[], RyotClientError>,
+	read: (
+		batch: readonly string[],
+		after: string | undefined,
+	) => ReturnType<Parameters<typeof readAllPages<A, RyotClientError, never>>[0]>,
 ) =>
 	Effect.map(
-		Effect.forEach(Array.chunksOf([...ids], LOOKUP_BATCH_SIZE), read, { concurrency: 4 }),
-		(batches) => batches.flat(),
+		Effect.forEach(
+			Array.chunksOf([...ids], LOOKUP_BATCH_SIZE),
+			(batch) => readAllPages((after) => read(batch, after)),
+			{ concurrency: 4 },
+		),
+		(batches) => batches.flatMap(({ items }) => items),
 	);
 
 const workoutItemDetails = (items: readonly WorkoutListItem[]) => ({
@@ -55,23 +62,25 @@ const workoutItemDetails = (items: readonly WorkoutListItem[]) => ({
 export const loadWorkoutPages = (
 	client: RyotClient,
 	input: {
-		readonly pages: number;
+		readonly count: number;
 		readonly search: string;
-		readonly limit?: number | undefined;
 		readonly filter?: null | ViewFilter;
 		readonly workoutIds?: undefined | readonly string[];
 	},
 ) =>
 	Effect.gen(function* () {
 		const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
-		const { items, hasMore } = yield* readCursorPages(
+		const { items, hasMore } = yield* readAllPages(
 			(after) =>
 				client.data.query(
 					workoutCardsRecipe({ reference }),
 					{ search: input.search, workoutIds: input.workoutIds },
-					{ filter: input.filter ?? undefined, pages: { workouts: { after, limit: input.limit } } },
+					{
+						filter: input.filter ?? undefined,
+						pages: { workouts: { after, limit: Math.min(input.count, MAX_PAGE_ROWS) } },
+					},
 				),
-			{ maxPages: input.pages },
+			{ maxItems: input.count },
 		);
 		return { items, hasMore, ...workoutItemDetails(items) } satisfies WorkoutPages;
 	});

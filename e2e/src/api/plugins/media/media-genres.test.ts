@@ -49,7 +49,7 @@ describe("Media genres", () => {
 				{},
 			);
 			const genreFilter = requirePresent(
-				browse[0]?.browse?.fields.find(({ key }) => key === "genres"),
+				browse.items[0]?.browse?.fields.find(({ key }) => key === "genres"),
 				"Movie schema has no genre relationship filter",
 			);
 			assertCondition(

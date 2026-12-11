@@ -544,7 +544,7 @@ layer(services)((test) => {
 
 layer(services)((test) => {
 	test.effect(
-		"rejects an oversized capture without replacing the prior snapshot",
+		"rejects a capture with a row beyond the page budget without replacing the prior snapshot",
 		() =>
 			Effect.gen(function* () {
 				yield* seed;
@@ -560,7 +560,7 @@ layer(services)((test) => {
 					yield* publications
 						.republish(owner, { ...input, publicationId: published.publicationId })
 						.pipe(Effect.flip),
-				).toMatchObject({ reason: { code: "snapshot-too-large" } });
+				).toMatchObject({ reason: { code: "source-unavailable" } });
 				expect(yield* visits.query(principal, { query: "properties" })).toEqual(before);
 			}),
 		testTimeout,

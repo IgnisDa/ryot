@@ -44,9 +44,6 @@ export const publicationFailureText = (t: (message: Message) => Text, error: unk
 		if (reason.code === "required-field") {
 			return t(kernelMessage("client.publications.error.required-field", { field: reason.field }));
 		}
-		if (reason.code === "snapshot-too-large") {
-			return t(kernelMessage("client.publications.error.snapshot-too-large"));
-		}
 		if (reason.code === "source-unavailable") {
 			return t(kernelMessage("client.publications.error.source-unavailable"));
 		}

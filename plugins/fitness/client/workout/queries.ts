@@ -1,6 +1,7 @@
-import { readCursorPages, type RyotClientError } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { type PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
@@ -11,12 +12,13 @@ import {
 } from "../../shared/workout-details-recipes";
 import { workoutTaxonomyRecipe } from "../../shared/workout-taxonomy-recipes";
 
-const readItems = <A>(read: Parameters<typeof readCursorPages<A, RyotClientError>>[0]) =>
-	Effect.map(readCursorPages(read), ({ items }) => items);
+const readItems = <A>(read: Parameters<typeof readAllPages<A, RyotClientError, never>>[0]) =>
+	Effect.map(readAllPages(read), ({ items }) => items);
 
 export const workoutDetailsQuery = createRyotQuery<
 	{ readonly entityId: string },
-	null | WorkoutDetails
+	null | WorkoutDetails,
+	RyotClientError | PaginationError
 >(
 	({ input, client }) =>
 		Effect.gen(function* () {

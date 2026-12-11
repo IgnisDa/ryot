@@ -4,7 +4,6 @@ import { usePluginScreenSurface } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotMutation,
 	createRyotQuery,
-	nextPageCursor,
 	paginationItems,
 	type RyotSubmission,
 	useEntitySchemaName,
@@ -16,6 +15,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import { Button, IconButton, ReorderableList, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {

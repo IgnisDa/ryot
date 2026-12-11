@@ -1,9 +1,6 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import {
-	nextPageCursor,
-	paginationItems,
-	useRyotInfiniteQuery,
-} from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import { Field, LoadMoreButton, RadioGroup, Select, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import type { ReactNode } from "react";

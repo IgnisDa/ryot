@@ -52,6 +52,7 @@ import {
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
+import { PAGE_BUDGET_BYTES } from "@ryot-io/ryotql/paging";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
@@ -99,7 +100,6 @@ import {
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
-import { PUBLICATION_RESULT_BYTES } from "#modules/publications/model";
 import { publishedPluginDocument } from "#modules/publications/query-document";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -2141,7 +2141,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 													yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(
 														value.snapshot.result,
 													),
-												) > PUBLICATION_RESULT_BYTES
+												) > PAGE_BUDGET_BYTES.publication
 											) {
 												return yield* archiveError(
 													"invalid_entry",

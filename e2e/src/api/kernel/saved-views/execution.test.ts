@@ -221,7 +221,6 @@ describe("saved views execution", () => {
 				...document({
 					savedView: rows(entity, {
 						limit: 2,
-						maxLimit: 1000,
 						where: query.where,
 						orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],
 						fields: [
@@ -416,7 +415,6 @@ describe("saved views execution", () => {
 				...document({
 					savedView: rows(entity, {
 						limit: 20,
-						maxLimit: 1000,
 						where: query.where,
 						fields: rowsFields,
 						orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],

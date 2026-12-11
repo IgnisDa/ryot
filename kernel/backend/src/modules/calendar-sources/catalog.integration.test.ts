@@ -32,28 +32,34 @@ const databaseLayer = Layer.mergeAll(RyotQLService.layer, CalendarSourcesService
 
 const listSources = Effect.fn(function* (userId: UserId) {
 	const service = yield* RyotQLService;
-	const response = yield* service.executeForUser(userId, null, "plugin", {
-		source: {
-			kind: "inline",
-			document: {
-				queries: {
-					sources: rows(source, {
-						orderBy: [ascending(column(source, "pluginId"))],
-						fields: [
-							field("name", column(source, "name")),
-							field("slug", column(source, "slug")),
-							field("query", column(source, "query")),
-							field("startAt", column(source, "startAt")),
-							field("subject", column(source, "subject")),
-							field("pluginId", column(source, "pluginId")),
-							field("isHidden", column(source, "isHidden")),
-							field("precision", column(source, "precision")),
-						],
-					}),
+	const response = yield* service.executeForUser(
+		userId,
+		null,
+		"plugin",
+		{
+			source: {
+				kind: "inline",
+				document: {
+					queries: {
+						sources: rows(source, {
+							orderBy: [ascending(column(source, "pluginId"))],
+							fields: [
+								field("name", column(source, "name")),
+								field("slug", column(source, "slug")),
+								field("query", column(source, "query")),
+								field("startAt", column(source, "startAt")),
+								field("subject", column(source, "subject")),
+								field("pluginId", column(source, "pluginId")),
+								field("isHidden", column(source, "isHidden")),
+								field("precision", column(source, "precision")),
+							],
+						}),
+					},
 				},
 			},
 		},
-	});
+		"internal",
+	);
 	const result = response.data["sources"];
 	assert(result?.type === "rows");
 	return result.items;

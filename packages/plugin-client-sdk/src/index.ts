@@ -1,5 +1,4 @@
 export type { RyotSchedule } from "./schedule";
-export { readCursorPages } from "./queries/cursor-pages";
 export { RyotNavigationTarget } from "./client/navigation-target";
 export { type RyotClient, createRyotClient } from "./client/client";
 export type { EntitySettle, EntitySettleReason } from "./refresh/settle";

@@ -1,6 +1,7 @@
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
+import { type PaginationError, reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import {
@@ -23,7 +24,7 @@ const TEMPLATE_LIMIT = 8;
 const PERSONAL_BEST_LIMIT = 5;
 
 export const latestWorkoutQuery = createRyotQuery(({ client }) =>
-	loadWorkoutPages(client, { pages: 1, limit: 1, search: "" }),
+	loadWorkoutPages(client, { count: 1, search: "" }),
 );
 
 export const muscleActivityQuery = createRyotQuery<
@@ -60,7 +61,8 @@ export const homeTemplatesQuery = createRyotQuery<
 	{
 		readonly templates: readonly HomeTemplate[];
 		readonly targets: readonly WorkoutExerciseTargets[];
-	}
+	},
+	RyotClientError | PaginationError
 >(({ client }) =>
 	Effect.gen(function* () {
 		const reference = client.pluginIdentity(PLUGIN_PACKAGE_ID);
@@ -70,8 +72,12 @@ export const homeTemplatesQuery = createRyotQuery<
 			{ pages: { templates: { limit: TEMPLATE_LIMIT } } },
 		);
 		const exerciseIds = new Set(templates.flatMap(({ exerciseIds: ids }) => ids));
-		const targets = yield* batched(exerciseIds, (ids) =>
-			client.data.query(workoutExerciseTargetsRecipe({ reference }), { exerciseIds: ids }),
+		const targets = yield* batched(exerciseIds, (ids, after) =>
+			client.data.query(
+				workoutExerciseTargetsRecipe({ reference }),
+				{ exerciseIds: ids },
+				{ pages: { exercises: { after } } },
+			),
 		);
 		return { targets, templates };
 	}),

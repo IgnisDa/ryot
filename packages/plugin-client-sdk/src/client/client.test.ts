@@ -377,7 +377,6 @@ describe("Effect-native client capabilities", () => {
 					queries: {
 						items: selectedRows(entity, {
 							limit: 2,
-							maxLimit: 10,
 							where: eq(column(entity, "name"), fields.value("name")),
 							selection: { id: selectedField(column(entity, "id"), Schema.String) },
 						}),

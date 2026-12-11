@@ -1,6 +1,7 @@
-import { readCursorPages } from "@ryot-io/plugin-client-sdk";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
+import { type PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 import { Select } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +35,8 @@ const reviewableOccurrencesQuery = createRyotQuery<
 
 export const reviewLinksQuery = createRyotQuery<
 	{ readonly eventIds: readonly string[] },
-	MediaReviewLinks
+	MediaReviewLinks,
+	RyotClientError | PaginationError
 >(({ input, client }) =>
 	Effect.forEach(
 		Array.chunksOf(input.eventIds, MEDIA_REVIEW_LINK_LIMIT),
@@ -44,7 +46,7 @@ export const reviewLinksQuery = createRyotQuery<
 					reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
 				});
 				let occurrences: MediaReviewLinks["occurrences"] = [];
-				const reviews = yield* readCursorPages((after) =>
+				const reviews = yield* readAllPages((after) =>
 					client.data
 						.query(
 							recipe,

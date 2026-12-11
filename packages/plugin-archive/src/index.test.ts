@@ -100,7 +100,7 @@ const fixture = {
 							output: {
 								orderBy: [],
 								type: "rows",
-								pagination: { limit: 20, maxLimit: 100 },
+								pagination: { limit: 20 },
 								fields: [
 									{ key: "id", expr: { field: "id", type: "column", tableAlias: "entity" } },
 								],

@@ -5,10 +5,11 @@ import type {
 import type { EntityId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { nextPageCursor, paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { EntityPickerEntitiesPage } from "@ryot-io/ryotql-recipes/entity-picker";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import type { Effect } from "effect";
 import { useEffect, useState } from "react";
 

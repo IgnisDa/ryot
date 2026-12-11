@@ -91,7 +91,6 @@ const progressRows = (items: readonly Record<string, unknown>[]) =>
 
 const ACTIVITY_INPUT = {
 	coverageLimit: 50,
-	watchDayLimit: 500,
 	entityId: "parent-1",
 	parentEventLimit: 60,
 	episodeEventLimit: 100,
@@ -171,7 +170,6 @@ const WATCH_DAY_ROW = {
 	runtime: 31,
 	episodeNumber: 1,
 	episodeId: "episode-1",
-	consumedOn: ["Jellyfin"],
 	episodeName: "The Arrest",
 	day: "2024-02-01T00:00:00.000Z",
 	lastWatchedAt: "2024-02-01T20:00:00.000Z",
@@ -186,6 +184,7 @@ const decodeActivity = (
 		readonly seasonEvents?: readonly Record<string, unknown>[];
 		readonly episodeEvents?: readonly Record<string, unknown>[];
 		readonly watchDayReviews?: readonly Record<string, unknown>[];
+		readonly watchDaySources?: readonly Record<string, unknown>[];
 		readonly episodeProgress?: readonly Record<string, unknown>[];
 		readonly collectionEvents?: readonly Record<string, unknown>[];
 	} = {},
@@ -199,6 +198,7 @@ const decodeActivity = (
 			watchDayReviews: rows(input.watchDayReviews ?? []),
 			collectionEvents: rows(input.collectionEvents ?? []),
 			episodeProgress: progressRows(input.episodeProgress ?? []),
+			watchDaySources: aggregateRows(input.watchDaySources ?? []),
 			watchDays: aggregateRows(input.watchDays ?? [WATCH_DAY_ROW]),
 			totals: rows([
 				{
@@ -583,17 +583,63 @@ describe("episodic media recipes", () => {
 		expect(query.output.pagination).toMatchObject({ limit: 100 });
 	});
 
-	it("attaches the completions reviews name to their watch day, episode and source", () => {
-		const event = { day: WATCH_DAY_ROW.day, episodeId: "episode-1", consumedOn: ["Jellyfin"] };
+	it("attaches the completions reviews name to their watch day and episode", () => {
+		const event = { day: WATCH_DAY_ROW.day, episodeId: "episode-1" };
 		expect(
 			decodeActivity({
 				watchDayReviews: [
 					{ ...event, id: "watch-1" },
 					{ ...event, id: "watch-2" },
-					{ ...event, id: "other", consumedOn: ["Plex"] },
+					{ ...event, id: "other", episodeId: "episode-2" },
 				],
 			}),
 		).toMatchObject({ success: { watchDays: [{ eventIds: ["watch-1", "watch-2"] }] } });
+	});
+
+	it("lists the sources each watch day's episode was watched on", () => {
+		const watched = { watches: 1, day: WATCH_DAY_ROW.day, episodeId: "episode-1" };
+		expect(
+			decodeActivity({
+				watchDaySources: [
+					{ ...watched, source: "Jellyfin" },
+					{ ...watched, source: "Plex" },
+					{ ...watched, source: "Netflix", episodeId: "episode-2" },
+				],
+			}),
+		).toMatchObject({ success: { watchDays: [{ consumedOn: ["Jellyfin", "Plex"] }] } });
+	});
+
+	it("reports truncation when watch-day sources hold more rows", () => {
+		expect(
+			activityRecipe().decode({
+				data: {
+					parentEvents: rows([]),
+					seasonEvents: rows([]),
+					episodeEvents: rows([]),
+					watchDayReviews: rows([]),
+					collectionEvents: rows([]),
+					coverage: rows([COVERAGE_ROW]),
+					episodeProgress: progressRows([]),
+					watchDays: aggregateRows([WATCH_DAY_ROW]),
+					watchDaySources: {
+						...aggregateRows([]),
+						pageInfo: { limit: 1000, hasMore: true, nextCursor: "source-cursor" },
+					},
+					totals: rows([
+						{
+							episodeTotal: 0,
+							watchedTotal: 0,
+							upcomingTotal: 0,
+							consumedAmount: 66,
+							completionCount: 1,
+							historyEventCount: 0,
+							unknownAmountCount: 0,
+							consumptionProcessing: "ready",
+						},
+					]),
+				},
+			}),
+		).toMatchObject({ success: { truncated: true, hasMoreActivities: true } });
 	});
 
 	it("reports truncation when any activity page holds more rows", () => {
@@ -606,6 +652,7 @@ describe("episodic media recipes", () => {
 					collectionEvents: rows([]),
 					coverage: rows([COVERAGE_ROW]),
 					episodeProgress: progressRows([]),
+					watchDaySources: aggregateRows([]),
 					watchDays: aggregateRows([WATCH_DAY_ROW]),
 					episodeEvents: rowsResult([EPISODE_EVENT_ROW], {
 						limit: 100,

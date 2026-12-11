@@ -3,33 +3,38 @@ import {
 	createRyotMutation,
 	createRyotQuery,
 	formatError,
+	paginationItems,
 	useMessages,
+	useRyotInfiniteQuery,
 	useRyotMutation,
-	useRyotQuery,
 	useStampedMessages,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
 	Button,
 	buttonClassName,
 	EmptyState,
+	LoadMoreButton,
 	QueryStatus,
 	Row,
 	RowGroup,
 } from "@ryot-io/plugin-ui-sdk";
 
-import { itemsRecipe } from "../../shared/items-recipe";
+import { type ItemsPage, itemsRecipe } from "../../shared/items-recipe";
 import { LogItemInput, LogItemOutput } from "../../shared/log-item";
 import { catalogMessage } from "../../shared/messages.generated";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
-const itemsQuery = createRyotQuery(({ client }) =>
-	client.data.queryDeclared(
-		itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
-		declaredQuerySource("items"),
-		{},
-	),
+const itemsQuery = createRyotQuery<{ readonly after: string | undefined }, ItemsPage>(
+	({ input, client }) =>
+		client.data.queryDeclared(
+			itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
+			declaredQuerySource("items"),
+			{},
+			{ pages: { items: { after: input.after } } },
+		),
 );
 
 const logItem = createRyotMutation<typeof LogItemInput.Type, typeof LogItemOutput.Type>(
@@ -44,7 +49,20 @@ const logItem = createRyotMutation<typeof LogItemInput.Type, typeof LogItemOutpu
 );
 
 export default function Home() {
-	const items = useRyotQuery(itemsQuery);
+	const items = useRyotInfiniteQuery(
+		itemsQuery,
+		{},
+		{
+			initialPageParam: undefined,
+			getNextPageParam: nextPageCursor,
+			getPageInput: (_input, after: string | undefined) => ({ after }),
+		},
+	);
+	const rows = paginationItems(
+		items.pages,
+		(page) => page.items,
+		({ id }) => id,
+	);
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const message = useStampedMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	return (
@@ -59,19 +77,29 @@ export default function Home() {
 				</PluginLink>
 			}
 		>
-			<QueryStatus query={items} onRetry={items.refetch}>
-				{(rows) =>
-					rows.length === 0 ? (
+			<QueryStatus
+				onRetry={items.retry}
+				query={{ isError: items.isError, data: items.pages.length === 0 ? undefined : rows }}
+			>
+				{(loaded) =>
+					loaded.length === 0 ? (
 						<EmptyState title={text("home.empty")} />
 					) : (
 						<RowGroup>
-							{rows.map((item) => (
+							{loaded.map((item) => (
 								<ItemRow item={item} key={item.id} />
 							))}
 						</RowGroup>
 					)
 				}
 			</QueryStatus>
+			{items.hasNextPage ? (
+				<LoadMoreButton
+					onClick={items.loadMore}
+					disabled={items.isFetching}
+					isFetchingNextPage={items.isFetchingNextPage}
+				/>
+			) : null}
 		</PluginScreenFrame>
 	);
 }
