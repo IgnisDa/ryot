@@ -38,11 +38,11 @@ import type { PluginOperationDispatchOutcome } from "#/modules/pages/bridge/oper
 import {
 	bridgeCatalogNamespaces,
 	bridgeLocaleState,
-	draftCatalogRegistry,
 	isDisplayTextAllowed,
 	openPluginBridge,
 	type PluginBridgeHostHandlers,
 	type PluginBridgeSession,
+	servedCatalogRegistry,
 } from "#/modules/pages/bridge/session";
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
@@ -84,8 +84,8 @@ export function PageIframeHost(
 		readonly mutationCompleted: RyotClient["mutationCompleted"];
 		readonly onCheckFreshness: () => Effect.Effect<boolean, Error>;
 		readonly subscribeResume?: (resumed: () => void) => () => void;
-		readonly draftCatalogs?: Parameters<typeof draftCatalogRegistry>[1];
 		readonly onScreenState: (state: null | PageScreenReadiness) => void;
+		readonly servedCatalogs?: Parameters<typeof servedCatalogRegistry>[1];
 		readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
 		readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
 		readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
@@ -261,13 +261,13 @@ export function PageIframeHost(
 
 	const t = useT();
 	const { locale, pluginCatalogs, registry: installedRegistry } = useI18nSnapshot();
-	const { draftCatalogs } = props;
+	const { servedCatalogs } = props;
 	const registry = useMemo(
 		() =>
-			draftCatalogs === undefined
+			servedCatalogs === undefined
 				? installedRegistry
-				: draftCatalogRegistry(installedRegistry, draftCatalogs),
-		[draftCatalogs, installedRegistry],
+				: servedCatalogRegistry(installedRegistry, servedCatalogs),
+		[servedCatalogs, installedRegistry],
 	);
 	const namespaces =
 		props.page === undefined

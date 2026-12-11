@@ -7,6 +7,7 @@ import { PropertyValidationIssue } from "../../schema/property-schema";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { ClientPageCodeContributor } from "../pages/schemas";
 import { PluginPackageReference } from "../plugins/references";
+import { PluginMessageCatalogs } from "../plugins/schemas";
 
 export const PUBLICATION_SESSION_HEADER = "x-ryot-publication-session";
 
@@ -142,6 +143,8 @@ const PublicationPageContext = strictStruct({
 export const PublicationVisitorPage = strictStruct({
 	context: PublicationPageContext,
 	publication: PublicationPresentation,
+	/** The catalogs of the composition's plugins at their composed revisions, by plugin, then locale. */
+	catalogs: Schema.Record(Schema.String, PluginMessageCatalogs),
 	composition: strictStruct({
 		format: Schema.Int,
 		hash: Schema.String,

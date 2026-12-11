@@ -294,6 +294,7 @@ function PublicationFrame(props: {
 			freshnessCheckRevision={0}
 			onHeader={() => undefined}
 			serverUrl={session.origin}
+			servedCatalogs={page.catalogs}
 			onOpenDrawer={() => undefined}
 			onFlushReady={() => undefined}
 			onScreenState={() => undefined}

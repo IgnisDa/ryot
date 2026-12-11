@@ -105,13 +105,13 @@ export function PageDocumentHost(props: {
 			? { identity: target, packageId: contributor.packageId }
 			: undefined;
 	}, [context, identity.contributors]);
-	const { draftCatalogs: catalogs } = props.document.prepared;
-	const draftCatalogs = useMemo(
+	const { draftCatalogs } = props.document.prepared;
+	const servedCatalogs = useMemo(
 		() =>
-			context.target.kind === "plugin-draft" && catalogs !== undefined
-				? { catalogs, pluginId: context.target.pluginId }
+			context.target.kind === "plugin-draft" && draftCatalogs !== undefined
+				? { [context.target.pluginId]: draftCatalogs }
 				: undefined,
-		[catalogs, context.target],
+		[draftCatalogs, context.target],
 	);
 	const frameScope = useRef<ApiScope | undefined>(scope);
 	const rendererPlugin =
@@ -171,7 +171,7 @@ export function PageDocumentHost(props: {
 	return (
 		<PageIframeHost
 			page={context}
-			{...(draftCatalogs === undefined ? {} : { draftCatalogs })}
+			{...(servedCatalogs === undefined ? {} : { servedCatalogs })}
 			theme={props.theme}
 			viewport={viewport}
 			active={props.active}

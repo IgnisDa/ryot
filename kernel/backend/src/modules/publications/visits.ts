@@ -225,6 +225,7 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 				}
 				return {
 					composition: prepared.composition,
+					catalogs: yield* pages.publicationCatalogs(prepared.capturedComposition),
 					publication: {
 						mode,
 						ownerName,

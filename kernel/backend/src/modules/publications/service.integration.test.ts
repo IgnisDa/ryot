@@ -151,6 +151,7 @@ const testPages = Layer.succeed(
 		prepare: () => Effect.die("unused"),
 		document: () => Effect.die("unused"),
 		isIdentityCurrent: () => Effect.die("unused"),
+		publicationCatalogs: () => Effect.succeed({}),
 		publicationDocument: () => Effect.die("unused"),
 		retainPublicationComposition: () => Effect.void,
 		preparePublication: Effect.fn(function* (_userId, _reference, frozen) {

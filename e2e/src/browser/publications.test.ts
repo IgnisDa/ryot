@@ -151,7 +151,7 @@ for (const mode of ["live", "snapshot"] as const) {
 	);
 }
 
-it.live("shares a private plugin's main screen with visitors who see its data", () =>
+it.live("shares a private plugin's main screen with visitors who see its data and text", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const plugin = yield* activateReadingLogPlugin(client);
@@ -183,10 +183,15 @@ it.live("shares a private plugin's main screen with visitors who see its data", 
 
 		const visitor = yield* browser.newPage({ extraHTTPHeaders: visitorAddressHeaders() });
 		yield* visitor.goto(link);
-		yield* visitor
-			.locator("iframe")
-			.contentFrame()
-			.getByText(`Dune ${suffix}`, { exact: true })
+		const shared = visitor.locator("iframe").contentFrame();
+		yield* shared.getByText(`Dune ${suffix}`, { exact: true }).waitFor({ state: "visible" });
+		yield* shared.getByText("Not logged yet", { exact: true }).waitFor({ state: "visible" });
+		yield* shared
+			.getByRole("button", { exact: true, name: `Log Dune ${suffix}` })
 			.waitFor({ state: "visible" });
+		yield* shared
+			.getByRole("link", { exact: true, name: "Add item" })
+			.waitFor({ state: "visible" });
+		expect(yield* shared.getByText("This message is no longer available.").count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

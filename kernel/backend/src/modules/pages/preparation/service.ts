@@ -34,6 +34,7 @@ import {
 	type CapturedClientPageComposition,
 	capturedPluginClosure,
 	clientPageArtifactHashes,
+	clientPagePluginRevisions,
 	pluginDependencyClosure,
 } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
@@ -719,12 +720,26 @@ export class PagesService extends Context.Service<PagesService>()(
 					access,
 				).pipe(Effect.provideService(ClientArtifactStore, artifactStore));
 			});
+			const publicationCatalogs = Effect.fn("Pages.publicationCatalogs")(function* (
+				composition: CapturedClientPageComposition,
+			) {
+				const entries = yield* Effect.forEach(
+					Object.entries(clientPagePluginRevisions(composition.identity)),
+					([pluginId, revisionId]) =>
+						Effect.map(
+							pluginRuntime.revisionCatalogs(revisionId),
+							(catalogs) => [pluginId, catalogs] as const,
+						),
+				);
+				return Object.fromEntries(entries);
+			});
 			return {
 				prepare,
 				document,
 				isIdentityCurrent,
 				preparePublication,
 				publicationDocument,
+				publicationCatalogs,
 				retainPublicationComposition: (composition: CapturedClientPageComposition) =>
 					artifactStore.retain(clientPageArtifactHashes(composition.identity)),
 			};

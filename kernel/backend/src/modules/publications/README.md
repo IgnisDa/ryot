@@ -80,6 +80,8 @@ Each captured plugin must still be a ready installation of the same package for 
 captured private plugin must be in the dependency closure the captured published plugin declares, so
 unavailable dependencies report `dependency-unavailable`, and an unavailable published plugin
 `page-unavailable`, until eligibility returns or the snapshot is refreshed.
+The visitor page carries the message catalogs of the composition's plugins at their composed
+revisions, the active ones live and the captured ones in a snapshot, and no other plugin's.
 Artifact grants are scoped to the visitor session and publication revision;
 file delivery rechecks session/link expiry, revocation, owner disablement and the instance switch.
 

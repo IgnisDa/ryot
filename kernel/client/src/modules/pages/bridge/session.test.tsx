@@ -68,11 +68,11 @@ import { Deferred, Effect, Fiber } from "effect";
 import {
 	bridgeCatalogNamespaces,
 	bridgeLocaleState,
-	draftCatalogRegistry,
 	isDisplayTextAllowed,
 	openPluginBridge,
 	type PluginBridgeLocaleState,
 	type PluginBridgeSession,
+	servedCatalogRegistry,
 } from "#/modules/pages/bridge/session";
 import { receiveBridgeInit } from "#/modules/pages/bridge/session.test-support";
 import type { PageScreenReadiness } from "#/modules/shell/page-presentation";
@@ -1840,10 +1840,7 @@ describe("plugin bridge", () => {
 			"pt",
 			portuguese.catalog,
 		);
-		const draft = draftCatalogRegistry(registry, {
-			pluginId: "plugin-1",
-			catalogs: { "pt-BR": brazilian.catalog },
-		});
+		const draft = servedCatalogRegistry(registry, { "plugin-1": { "pt-BR": brazilian.catalog } });
 		expect(bridgeLocaleState("pt-BR", draft, undefined, false).catalogs).toEqual([
 			{ locale: "pt-BR", namespace: "plugin-1", catalog: brazilian.catalog },
 			{ locale: "pt", namespace: "plugin-2", catalog: portuguese.catalog },

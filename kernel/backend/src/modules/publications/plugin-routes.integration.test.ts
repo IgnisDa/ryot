@@ -10,7 +10,7 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
-import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import {
 	ascending,
 	column,
@@ -24,6 +24,7 @@ import {
 } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
@@ -99,8 +100,8 @@ const browsed = {
 
 const boardPackageId = testPluginPackageId();
 const libPackageId = testPluginPackageId();
-const board = (version: string, label: string) =>
-	revisionClientPackage(
+const board = (version: string, label: string) => {
+	const value = revisionClientPackage(
 		revisionPackage("board", version, "board-entity", boardPackageId),
 		{ homeView: null, routes: { "/": "home" }, exports: { home: pageExport(true) } },
 		{
@@ -128,6 +129,13 @@ const board = (version: string, label: string) =>
 			},
 		},
 	);
+	return {
+		...value,
+		catalogs: manifestCatalogs(value.manifest, {
+			[value.manifest.metadata.name.key]: `${label}Board`,
+		}),
+	};
+};
 const lib = revisionClientPackage(revisionPackage("lib", "v1", "lib-entity", libPackageId), {
 	homeView: null,
 	exports: {
@@ -270,6 +278,16 @@ const pluginContributors = (
 		contributor.kind === "plugin" ? [[contributor.pluginId, contributor.revisionId]] : [],
 	);
 
+const pluginIds = (page: Effect.Success<ReturnType<PublicationVisitsService["Service"]["page"]>>) =>
+	page.context.contributors
+		.flatMap((contributor) => (contributor.kind === "plugin" ? [contributor.pluginId] : []))
+		.sort(compareCodeUnits);
+
+const boardName = (
+	page: Effect.Success<ReturnType<PublicationVisitsService["Service"]["page"]>>,
+	pluginId: string,
+) => page.catalogs[pluginId]?.["en"]?.["test.fixture"];
+
 layer(services)((test) => {
 	test.effect(
 		"shares a private plugin route live and as a snapshot",
@@ -294,6 +312,10 @@ layer(services)((test) => {
 				expect(pluginContributors(livePage).map(([pluginId]) => pluginId)).not.toContain(
 					notesPlugin.pluginId,
 				);
+				expect(Object.keys(livePage.catalogs).sort(compareCodeUnits)).toEqual(pluginIds(livePage));
+				expect(boardName(livePage, boardPlugin.pluginId)).toEqual([
+					{ type: 0, value: "First Board" },
+				]);
 				expect(pluginContributors(livePage)).toContainEqual([
 					boardPlugin.pluginId,
 					boardPlugin.revisionId,
@@ -312,17 +334,28 @@ layer(services)((test) => {
 
 				const next = yield* installRevisionPackage(board("v2", "Second "), owner.id);
 				expect(next.revisionId).not.toBe(boardPlugin.revisionId);
-				expect(pluginContributors(yield* visits.page(live))).toContainEqual([
+				const nextLivePage = yield* visits.page(live);
+				expect(pluginContributors(nextLivePage)).toContainEqual([
 					boardPlugin.pluginId,
 					next.revisionId,
+				]);
+				expect(boardName(nextLivePage, boardPlugin.pluginId)).toEqual([
+					{ type: 0, value: "Second Board" },
 				]);
 				expect(names(yield* visits.query(live, { query: "names" }))).toEqual([
 					"Second Alpha",
 					"Second Beta",
 				]);
-				expect(pluginContributors(yield* visits.page(snapshot))).toContainEqual([
+				const snapshotPage = yield* visits.page(snapshot);
+				expect(pluginContributors(snapshotPage)).toContainEqual([
 					boardPlugin.pluginId,
 					boardPlugin.revisionId,
+				]);
+				expect(Object.keys(snapshotPage.catalogs).sort(compareCodeUnits)).toEqual(
+					pluginIds(snapshotPage),
+				);
+				expect(boardName(snapshotPage, boardPlugin.pluginId)).toEqual([
+					{ type: 0, value: "First Board" },
 				]);
 				expect(names(yield* visits.query(snapshot, { query: "names" }))).toEqual([
 					"First Alpha",

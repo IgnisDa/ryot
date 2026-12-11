@@ -37,7 +37,9 @@ ignored. Presentation reads use only projected query fields, with no fallback lo
 pages cannot use server-dependent interactions such as search, filters, sorting, pagination or detail
 navigation. Live entity navigation becomes the `item` search parameter on the same route, so the
 browser back button returns to the list. Owner previews open in the app with a banner to exit; they
-never use the link secret. Visitor user preferences use the defaults (UTC, ratings out of 100).
+never use the link secret. Visitor user preferences use the defaults (UTC, ratings out of 100). The
+visitor page carries the catalogs of the composition's plugins at their composed revisions, which
+replace any installed ones in the frame, so plugin text renders in the visitor's locale.
 
 `modules/plugins` owns installation management and the executable catalog. The catalog joins the
 [client catalog](../backend/src/modules/plugins/README.md#client-catalog) rows with each revision's

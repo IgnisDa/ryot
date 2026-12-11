@@ -137,12 +137,20 @@ export const isDisplayTextAllowed = (
 	namespaces === undefined ||
 	[...messageNamespaces(text)].every((namespace) => namespaces.has(namespace));
 
-/** A plugin draft preview's catalogs: the draft's own replace its plugin's installed ones. */
-export const draftCatalogRegistry = (
+/**
+ * Catalogs a page serves with its document, such as a draft preview's or a publication's composed
+ * revisions', replace those plugins' installed ones.
+ */
+export const servedCatalogRegistry = (
 	registry: CatalogRegistry,
-	draft: { readonly pluginId: string; readonly catalogs: PluginMessageCatalogs },
-): CatalogRegistry =>
-	new Map(registry).set(draft.pluginId, new Map(Object.entries(draft.catalogs)));
+	served: Readonly<Record<string, PluginMessageCatalogs>>,
+): CatalogRegistry => {
+	const next = new Map(registry);
+	for (const [pluginId, catalogs] of Object.entries(served)) {
+		next.set(pluginId, new Map(Object.entries(catalogs)));
+	}
+	return next;
+};
 
 /**
  * While plugin catalogs load, every plugin namespace the document may render is pending: its listed

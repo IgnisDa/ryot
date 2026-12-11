@@ -79,7 +79,8 @@ catalog. A plugin-route publication resolves the owner's plugin by package and i
 and composes it as a `plugin-route` application from system plugins plus the owner's private plugins
 in its dependency closure. Preparation returns that plugin set for visitor queries. It accepts a
 captured composition identity and runtime entries for snapshots; live publications resolve the
-active plugin revision. Runtime and private artifacts can
+active plugin revision. `publicationCatalogs` returns the catalogs of a captured composition's plugin
+contributors at their composed revisions, by plugin. Runtime and private artifacts can
 use scoped visitor capability grants. Publication documents use the shared artifact-access callback rather than
 a separate public-only composition pipeline.
 
