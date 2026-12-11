@@ -19,6 +19,7 @@ export const AgentToolName = Schema.Literals([
 	"plugin_edit",
 	"plugin_try",
 	"plugin_activate",
+	"plugin_export",
 ]);
 export type AgentToolName = typeof AgentToolName.Type;
 
@@ -99,6 +100,11 @@ export const PluginTryInput = strictStruct({
 	draftRevision: PluginDraftRevision,
 });
 export type PluginTryInput = typeof PluginTryInput.Type;
+export const PluginExportInput = strictStruct({
+	pluginId: Schema.NonEmptyString,
+	draftRevision: optionalInput(PluginDraftRevision),
+});
+export type PluginExportInput = typeof PluginExportInput.Type;
 
 const ModelPluginTryInput = strictStruct({ ...PluginTryInput.fields, input: Schema.Unknown });
 
@@ -204,15 +210,6 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		description:
 			"Create or replace whole files of a plugin draft at expectedDraftRevision, then build it. Give each file as { path, text } with its UTF-8 source. Prefer plugin_edit for changes to existing files. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair. The plugins/with-agents docs topic explains drafts and builds.",
 	},
-	plugin_read: {
-		hints: readHints,
-		approval: "none",
-		name: "plugin_read",
-		title: "Read a plugin draft",
-		input: toAgentJsonSchema(PluginReadInput),
-		description:
-			"Read the user's private plugin drafts. Read the plugins/with-agents docs topic before changing one. Without a pluginId it lists them. With a pluginId and no path it returns the package ID, name, draft revision, last build with its diagnostics, built, active and pending revisions, and the source files with their line counts. With a path it returns that file's numbered lines from offset (1-based, default 1), up to limit lines (default and maximum 2000).",
-	},
 	plugin_try: {
 		approval: "none",
 		hints: writeHints,
@@ -248,5 +245,23 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		input: toAgentJsonSchema(PluginCreateInput),
 		description:
 			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair. Read the plugins/with-agents docs topic first.',
+	},
+	plugin_export: {
+		hints: readHints,
+		approval: "none",
+		name: "plugin_export",
+		title: "Export a plugin",
+		input: toAgentJsonSchema(PluginExportInput),
+		description:
+			"Get a link that downloads one of the user's private plugins as an archive of its source, which another Ryot server can install. Without draftRevision it exports the active plugin; with it, the build of the draft at that draftRevision, which must be the draft's current, successful build. Returns the package ID, content hash, file name, link and when the link expires, or why the draft can't be exported. Give the user the link and tell them that Settings > Plugins in Ryot exports a fresh one once it expires. The plugins/with-agents docs topic explains sharing plugins.",
+	},
+	plugin_read: {
+		hints: readHints,
+		approval: "none",
+		name: "plugin_read",
+		title: "Read a plugin",
+		input: toAgentJsonSchema(PluginReadInput),
+		description:
+			"Read the user's private plugin drafts and the source of the system plugins installed for them. Read the plugins/with-agents docs topic before changing or extending one. Without a pluginId it lists the drafts as plugins and the system plugins as installed. With a pluginId and no path it returns the package ID, name and source files with their line counts, with a draft's draft revision, last build with its diagnostics, and built, active and pending revisions. Its api describes the active plugin, which plugins that depend on it build against: client exports, operations, queries, entity types and dependencies with the plugin ID each resolves to; draftDiffers is true when the draft has changes the active plugin lacks. With a path it returns that file's numbered lines from offset (1-based, default 1), up to limit lines (default and maximum 2000).",
 	},
 };

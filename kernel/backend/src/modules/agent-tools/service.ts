@@ -1,10 +1,12 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest, notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
 import type { AssistantMessagePart } from "@ryot-io/contract/modules/assistant/schemas";
+import { pluginExportFileName } from "@ryot-io/contract/modules/plugins/contract";
 import {
 	type PluginActivationReview,
 	PluginConflictError,
 } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginWorkspaceDraft } from "@ryot-io/contract/modules/plugins/workspaces";
 import type { AuthorizationContext, WriteAccess } from "@ryot-io/contract/oauth";
 import {
 	type AgentToolDescriptor,
@@ -15,12 +17,13 @@ import {
 	PluginActivateInput,
 	PluginCreateInput,
 	PluginEditInput,
+	PluginExportInput,
 	PluginReadInput,
 	PluginTryInput,
 	PluginWriteInput,
 	ReadDocsInput,
 } from "@ryot-io/contract/schema/agent-tool";
-import type { UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, pluginPackageSegments, type UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
@@ -29,7 +32,7 @@ import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { generateId } from "better-auth";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -39,9 +42,11 @@ import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsService } from "#modules/plugins/operations/service";
+import { PluginSources } from "#modules/plugins/sources/service";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
+import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { DeferredCompletions } from "#platform/jobs/completion";
 import { MessageRegistry } from "#platform/messages";
@@ -140,6 +145,11 @@ const decodeToolInput = (name: AgentToolName, value: JsonValue) => {
 			Effect.map((input) => ({ input, name: "plugin_try" as const })),
 		);
 	}
+	if (name === "plugin_export") {
+		return decode(PluginExportInput, value).pipe(
+			Effect.map((input) => ({ input, name: "plugin_export" as const })),
+		);
+	}
 	return decode(PluginActivateInput, value).pipe(
 		Effect.map((input) => ({ input, name: "plugin_activate" as const })),
 	);
@@ -176,6 +186,19 @@ const pluginDraftSummary = (workspace: PluginWorkspaceSummary) => ({
 					stampNamespace(workspace.pluginId, workspace.name),
 				),
 });
+
+/** The content hash of the active revision, or of the draft's current build at `draftRevision`. */
+const exportedContentHash = (
+	workspace: PluginWorkspaceSummary,
+	draftRevision: null | number | undefined,
+) => {
+	if (draftRevision == null) {
+		return workspace.status === "active" ? workspace.activeContentHash : null;
+	}
+	return draftRevision === workspace.draftRevision && workspace.builtDraftRevision === draftRevision
+		? workspace.builtContentHash
+		: null;
+};
 
 type ToolAuthority = Pick<AuthorizationContext, "accessClass" | "writeAccess">;
 
@@ -214,6 +237,8 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const auth = yield* AuthService;
 			const catalog = yield* CapabilityCatalog;
 			const workspaces = yield* PluginWorkspaceService;
+			const sources = yield* PluginSources;
+			const config = yield* AppConfig;
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const operations = yield* OperationsService;
 			const docs = yield* AgentDocs;
@@ -355,21 +380,40 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					if (input.path != null) {
 						return yield* badRequest(kernelMessage("error.agent-tools.plugin-file-needs-plugin"));
 					}
-					return { plugins: (yield* workspaces.list(account.user.id)).map(pluginDraftSummary) };
+					const installed = yield* sources.installedSystem(account.user.id);
+					const render = yield* messages.modelRenderer(installed.map(({ pluginId }) => pluginId));
+					return {
+						plugins: (yield* workspaces.list(account.user.id)).map(pluginDraftSummary),
+						installed: installed.map(({ name, pluginId, packageId }) => ({
+							pluginId,
+							packageId,
+							name: render(stampNamespace(pluginId, name)),
+						})),
+					};
 				}
-				const workspace = yield* workspaces.read(account.user.id, input.pluginId);
+				const plugin = yield* sources.readable(account.user.id, input.pluginId);
 				if (input.path == null) {
 					return {
-						...pluginDraftSummary(workspace),
-						files: pluginDraftLineCounts(workspace.files),
+						...(plugin.scope === "user"
+							? pluginDraftSummary(plugin.workspace)
+							: {
+									scope: plugin.scope,
+									pluginId: plugin.pluginId,
+									packageId: plugin.packageId,
+									name: yield* messages.renderForModel(
+										stampNamespace(plugin.pluginId, plugin.name),
+									),
+								}),
+						api: plugin.api,
+						files: pluginDraftLineCounts(plugin.files),
 					};
 				}
 				return yield* Effect.fromResult(
-					readPluginDraftFile(workspace.files, {
+					readPluginDraftFile(plugin.files, {
 						path: input.path,
 						limit: input.limit,
 						offset: input.offset,
-						draftRevision: workspace.draftRevision,
+						...(plugin.scope === "user" ? { draftRevision: plugin.workspace.draftRevision } : {}),
 					}),
 				).pipe(Effect.mapError(badRequest));
 			});
@@ -385,37 +429,63 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				);
 				return yield* buildPluginDraft(account, draft, idempotencyKey);
 			});
-			const writePlugin = Effect.fn("AgentToolsService.writePlugin")(function* (
+			// Another publisher's plugin is read-only, which is the call's result, so the model can offer the ways past it.
+			const changePluginDraft = <E, R>(
 				account: AgentAccount,
-				input: PluginWriteInput,
+				pluginId: string,
+				change: Effect.Effect<PluginWorkspaceDraft, E, R>,
 				idempotencyKey: string | undefined,
-			) {
-				const draft = yield* workspaces.writeFiles(
-					{ kind: "assistant", userId: account.user.id },
-					{
-						pluginId: input.pluginId,
-						expectedDraftRevision: input.expectedDraftRevision,
-						files: Object.fromEntries(
-							input.files.map(({ path, text }) => [path, encoder.encode(text)]),
+			) =>
+				change.pipe(
+					Effect.flatMap((draft) => buildPluginDraft(account, draft, idempotencyKey)),
+					Effect.catchIf(
+						(error) =>
+							error instanceof PluginConflictError && error.reason.code === "publisher-mismatch",
+						() =>
+							workspaces
+								.summary(account.user.id, pluginId)
+								.pipe(
+									Effect.map(({ packageId }) => ({
+										pluginId,
+										status: "publisher-mismatch" as const,
+										instruction: `This plugin comes from another publisher, so its draft is read-only. If the user is its author, they can set their publisher to ${pluginPackageSegments(packageId).publisher} in Settings → Plugins. Otherwise, extend it: create a plugin with plugin_create that declares it as a dependency, using the api plugin_read shows for it.`,
+									})),
+								),
+					),
+				);
+			const writePlugin = Effect.fn("AgentToolsService.writePlugin")(
+				(account: AgentAccount, input: PluginWriteInput, idempotencyKey: string | undefined) =>
+					changePluginDraft(
+						account,
+						input.pluginId,
+						workspaces.writeFiles(
+							{ kind: "assistant", userId: account.user.id },
+							{
+								pluginId: input.pluginId,
+								expectedDraftRevision: input.expectedDraftRevision,
+								files: Object.fromEntries(
+									input.files.map(({ path, text }) => [path, encoder.encode(text)]),
+								),
+							},
+							keyed(idempotencyKey, "draft"),
 						),
-					},
-					keyed(idempotencyKey, "draft"),
-				);
-				return yield* buildPluginDraft(account, draft, idempotencyKey);
-			});
-			const editPlugin = Effect.fn("AgentToolsService.editPlugin")(function* (
-				account: AgentAccount,
-				input: PluginEditInput,
-				idempotencyKey: string | undefined,
-			) {
-				const draft = yield* workspaces.editFiles(
-					{ kind: "assistant", userId: account.user.id },
-					{ pluginId: input.pluginId, expectedDraftRevision: input.expectedDraftRevision },
-					{ request: input.edits, apply: (tree) => applyPluginEdits(tree, input.edits) },
-					keyed(idempotencyKey, "draft"),
-				);
-				return yield* buildPluginDraft(account, draft, idempotencyKey);
-			});
+						idempotencyKey,
+					),
+			);
+			const editPlugin = Effect.fn("AgentToolsService.editPlugin")(
+				(account: AgentAccount, input: PluginEditInput, idempotencyKey: string | undefined) =>
+					changePluginDraft(
+						account,
+						input.pluginId,
+						workspaces.editFiles(
+							{ kind: "assistant", userId: account.user.id },
+							{ pluginId: input.pluginId, expectedDraftRevision: input.expectedDraftRevision },
+							{ request: input.edits, apply: (tree) => applyPluginEdits(tree, input.edits) },
+							keyed(idempotencyKey, "draft"),
+						),
+						idempotencyKey,
+					),
+			);
 			// A dry run that failed or was refused is the call's result, so the model can repair the draft.
 			const tryPlugin = Effect.fn("AgentToolsService.tryPlugin")(function* (
 				account: AgentAccount,
@@ -436,6 +506,48 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					logs: tried.logs,
 					status: tried.status,
 					reason: yield* messages.errorForModel(tried.error),
+				};
+			});
+			// A revision that can't be exported is the call's result, so the model can build the draft or export the active plugin.
+			const exportPlugin = Effect.fn("AgentToolsService.exportPlugin")(function* (
+				account: AgentAccount,
+				input: PluginExportInput,
+			) {
+				const workspace = yield* workspaces.summary(account.user.id, input.pluginId);
+				const pluginId = PluginId.make(workspace.pluginId);
+				const contentHash = exportedContentHash(workspace, input.draftRevision);
+				if (contentHash === null && input.draftRevision == null) {
+					return {
+						pluginId,
+						status: "inactive" as const,
+						instruction:
+							"The plugin isn't active. Export the build of its draft with the draftRevision plugin_read reports.",
+					};
+				}
+				if (contentHash === null) {
+					const { lastBuild, draftRevision } = workspace;
+					const failed =
+						lastBuild?.draftRevision === draftRevision && lastBuild.status === "failed";
+					return {
+						pluginId,
+						draftRevision,
+						status: failed ? ("build-failed" as const) : ("stale" as const),
+						instruction: failed
+							? "The draft's build failed. Repair it with plugin_edit, or omit draftRevision to export the active plugin."
+							: "This isn't the draft's current build. Export the draftRevision plugin_read reports once it builds, or omit draftRevision to export the active plugin.",
+					};
+				}
+				const exported = yield* sources.exportUrl({
+					pluginId,
+					contentHash,
+					userId: account.user.id,
+				});
+				return {
+					contentHash,
+					packageId: workspace.packageId,
+					expiresAt: DateTime.formatIso(exported.expiresAt),
+					fileName: pluginExportFileName(workspace.packageId),
+					url: new URL(`/api${exported.url}`, config.frontendUrl).href,
 				};
 			});
 			// An approver's activation that grew beyond the review the user approved is the call's result.
@@ -511,9 +623,11 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 						})),
 					);
 				const builtDraft = Effect.fnUntraced(function* (
-					draft: Effect.Success<ReturnType<typeof buildPluginDraft>>,
+					draft:
+						| Effect.Success<ReturnType<typeof writePlugin>>
+						| Effect.Success<ReturnType<typeof buildPluginDraft>>,
 				) {
-					if (draft.build.status !== "built") {
+					if (!("build" in draft) || draft.build.status !== "built") {
 						return yield* completed(draft);
 					}
 					const preview = {
@@ -570,6 +684,9 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				}
 				if (decoded.name === "plugin_try") {
 					return yield* completed(yield* tryPlugin(account, decoded.input));
+				}
+				if (decoded.name === "plugin_export") {
+					return yield* completed(yield* exportPlugin(account, decoded.input));
 				}
 				if (approver || !("review" in validated)) {
 					return yield* completed(

@@ -13,6 +13,7 @@ import {
 	collectionPagePath,
 	definePlugin,
 	manifestTexts,
+	PLUGIN_DEPENDENCY_LIMITS,
 	PluginEntityFold,
 	PluginManifest,
 	pluginNetworkAccess,
@@ -718,6 +719,20 @@ describe("definePlugin", () => {
 						Schema.decodeUnknownEffect(PluginManifest)({ ...manifest, dependencies }),
 					);
 				}
+				const tooMany = yield* Effect.flip(
+					Schema.decodeEffect(PluginManifest)({
+						...manifest,
+						dependencies: Object.fromEntries(
+							Array.from({ length: PLUGIN_DEPENDENCY_LIMITS.count + 1 }, (_, index) => [
+								`library-${index}`,
+								dependency,
+							]),
+						),
+					}),
+				);
+				expect(String(tooMany)).toContain(
+					`Expected at most ${PLUGIN_DEPENDENCY_LIMITS.count} dependencies`,
+				);
 			}),
 		testTimeout,
 	);

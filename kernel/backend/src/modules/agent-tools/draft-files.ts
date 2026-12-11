@@ -10,7 +10,7 @@ import { Result } from "effect";
 
 type DraftFileRead = Pick<PluginReadInput, "limit" | "offset"> & {
 	readonly path: string;
-	readonly draftRevision: number;
+	readonly draftRevision?: number;
 };
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -20,7 +20,7 @@ const encoder = new TextEncoder();
 const fileText = (bytes: Uint8Array) =>
 	Result.getOrNull(Result.try({ catch: () => null, try: () => utf8.decode(bytes) }));
 
-/** A plugin draft's files with their line counts, null for files that are not UTF-8 text. */
+/** A plugin's files with their line counts, null for files that are not UTF-8 text. */
 export const pluginDraftLineCounts = (tree: PluginSourceTree) =>
 	Object.entries(tree).map(([path, bytes]) => ({
 		path,
@@ -50,7 +50,7 @@ export const readPluginDraftFile = (
 		path: input.path,
 		startLine: start,
 		totalLines: lines.length,
-		draftRevision: input.draftRevision,
+		...(input.draftRevision === undefined ? {} : { draftRevision: input.draftRevision }),
 		endLine: start + selected.length - 1,
 		text: selected.map((line, index) => `${start + index}: ${line}`).join("\n"),
 	});

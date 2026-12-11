@@ -18,7 +18,7 @@ const decode = (files: Readonly<Record<string, Uint8Array>>) =>
 	);
 const edit = (edits: Parameters<typeof applyPluginEdits>[1]) => applyPluginEdits(tree, edits);
 
-it("lists draft files and reads numbered line ranges", () => {
+it("lists plugin files and reads numbered line ranges, with the draft revision of a draft", () => {
 	expect(pluginDraftLineCounts(tree)).toEqual([
 		{ lines: null, path: "client/logo.png" },
 		{ lines: 3, path: "shared/notes.ts" },
@@ -32,6 +32,15 @@ it("lists draft files and reads numbered line ranges", () => {
 			totalLines: 3,
 			draftRevision: 3,
 			text: "2: const b = 1;",
+			path: "shared/notes.ts",
+		}),
+	);
+	expect(readPluginDraftFile(tree, { limit: 1, path: "shared/notes.ts" })).toEqual(
+		Result.succeed({
+			endLine: 1,
+			startLine: 1,
+			totalLines: 3,
+			text: "1: const a = 1;",
 			path: "shared/notes.ts",
 		}),
 	);

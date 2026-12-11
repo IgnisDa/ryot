@@ -11,12 +11,13 @@ rules.
 | `search`          | none       | Lists namespaces, or ranks capabilities at `names`, `summary` or `full` detail |
 | `execute`         | per write  | Runs model-written TypeScript against the user's capabilities                  |
 | `read_docs`       | none       | Lists documentation topics or reads one page of a topic                        |
-| `plugin_read`     | none       | Lists plugin drafts, summarizes one, or reads one draft file as numbered lines |
+| `plugin_read`     | none       | Lists drafts and installed system plugins, summarizes one, or reads a file     |
 | `plugin_create`   | none       | Creates a private plugin from a template and builds it                         |
 | `plugin_write`    | none       | Creates or replaces plugin draft files and builds the draft                    |
 | `plugin_edit`     | none       | Applies text edits to a plugin draft and builds it                             |
 | `plugin_try`      | none       | Dry-runs one operation of a plugin draft's build without writing               |
 | `plugin_activate` | activation | Activates a plugin draft's build, or leaves it waiting for approval in Ryot    |
+| `plugin_export`   | none       | Returns a short-lived link that downloads a private plugin's source archive    |
 
 Drafts stay private until activated, so they need no approval; activating needs approval only for
 `confirm` write access, when the build grows the plugin's authority or changes stored data. Demo
@@ -124,6 +125,10 @@ a package ID segment as the slug, and creates `<publisher>/<slug>`. `plugin_writ
 tree: exact-text replacement (unique unless `replaceAll`), whole-file writes and deletes. Both work
 at `expectedDraftRevision`; the edit receipt fingerprints the edits, not the resulting files, and an
 edit that cannot apply fails with the first failing edit named.
+A plugin of another publisher than the account's is read-only, and both answer
+`{ pluginId, status: "publisher-mismatch", instruction }` as an ordinary result. The instruction
+names the plugin's publisher, which the user can set as theirs in Settings if they are its author,
+and otherwise points the model at a new plugin that depends on it.
 Each then builds the new draft revision and returns `{ pluginId, draftRevision, build, instruction }`:
 a built draft's staged `revisionId`, its warnings and its `changes`, the authority projection's
 growth over the active revision (all of it for a plugin never activated); or a failed build's
@@ -131,10 +136,16 @@ diagnostics as an ordinary result. A successful build whose client has a screen 
 (a `/` route or a not-found page) also returns its `PluginDraftIdentity` as the outcome's
 `preview`. The create, draft and build steps derive the idempotency keys
 `<key>:create`, `<key>:draft` and `<key>:build` from the caller's key, so a retried call replays its
-draft revision and build. `plugin_read` without a `pluginId` lists the user's workspaces; with one it
-returns the package ID, English name (from the built revision, else the active one), draft and built
-revisions, last build, active and pending revisions and the file list with line counts, or one UTF-8
-file's numbered lines.
+draft revision and build. `plugin_read` reads through `PluginSources` (see
+[Readable sources](../plugins/README.md#readable-sources)). Without a `pluginId` it lists the user's workspaces as
+`plugins` and the system plugins installed for the user as `installed`, with their English names.
+With one it reads the user's own workspace or an installed system plugin; anything else, including
+another user's plugin, answers `plugin-not-found`. It returns the package ID, English name (for a
+workspace from the built revision, else the active one), the file list with line counts and the
+active revision's `api`; a workspace adds its draft and built revisions, last build, and active and
+pending revisions, and its `api` flags a draft that differs from the active revision as
+`draftDiffers`. With a `path` it returns one UTF-8 file's numbered lines, with the draft revision of
+a workspace.
 
 `plugin_try` runs one user operation of the build at `{ pluginId, draftRevision }` with `input`
 through `OperationsService.tryDraft` (see [Dry runs](../plugins/README.md#dry-runs)). A
@@ -157,6 +168,15 @@ that has no gate is refused like any confirmed write, a declined review is refus
 an accepted one activates with that review approved (MCP elicitation, see the
 [MCP README](../mcp/README.md)). `unattended` credentials are not an approval channel, so growth
 leaves the build pending with a notification.
+
+`plugin_export` exports a revision of the user's private plugin through `PluginSources.exportUrl`
+(see [Export](../plugins/README.md#export)): the active revision, or with `draftRevision` the
+workspace's build when it is the build of the current draft revision. It answers
+`{ packageId, contentHash, fileName, url, expiresAt }`, where `url` is the absolute download URL
+under `FRONTEND_URL` and `/api`, valid for `PLUGIN_EXPORT_TICKET_TTL`. An inactive plugin without
+`draftRevision`, or a draft revision that is stale or whose build failed, answers
+`{ pluginId, status, instruction }` (with the current `draftRevision` for drafts) as an ordinary
+result. It reveals nothing `plugin_read` does not, so every credential sees it.
 
 `AgentDocs` serves an `execute` guide, the client SDK topics generated by
 `@ryot-io/plugin-client-compiler/sdk-reference` (a `client-sdk` topic with the supported imports and

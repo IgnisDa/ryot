@@ -6,11 +6,19 @@ import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/
 import {
 	type PluginActivationReview,
 	PluginInvocationError,
+	PluginNotFoundError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { WriteAccess } from "@ryot-io/contract/oauth";
 import { agentTools } from "@ryot-io/contract/schema/agent-tool";
-import { EventId, PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import {
+	EventId,
+	PluginId,
+	PluginPackageId,
+	SandboxScriptId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
@@ -21,6 +29,7 @@ import {
 } from "@ryot-io/contract/testing";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { readPluginArchive } from "@ryot-io/plugin-archive";
 import { buildError, pluginBuildFailure } from "@ryot-io/plugin-build/diagnostics";
 import {
 	column,
@@ -33,12 +42,17 @@ import {
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { arrayContaining, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
+import {
+	anyOf,
+	arrayContaining,
+	objectContaining,
+	stringContaining,
+} from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
-import { Context, Effect, Exit, Layer, Ref, Schema } from "effect";
+import { Clock, Context, DateTime, Duration, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -50,15 +64,24 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
+import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
 import { OperationsService } from "#modules/plugins/operations/service";
-import { installRevisionPackage } from "#modules/plugins/packages/revision.test-support";
+import {
+	installRevisionPackage,
+	revisionClientPackage,
+} from "#modules/plugins/packages/revision.test-support";
 import type { NormalizedPlugin } from "#modules/plugins/packages/types";
 import {
 	fixtureClientArtifact,
 	fixturePluginSource,
 	recordedAsBuilt,
 } from "#modules/plugins/source.test-support";
+import {
+	PLUGIN_EXPORT_TICKET_TTL,
+	pluginExportPath,
+	PluginSources,
+} from "#modules/plugins/sources/service";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
@@ -68,6 +91,8 @@ import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { DeferredCompletions } from "#platform/jobs/completion";
+import { HmacSigner } from "#platform/storage/hmac-signer";
+import { SignedTickets } from "#platform/storage/signed-tickets";
 import { TransientValues } from "#platform/transient-values";
 import { CompletionExpired } from "#platform/workflow/await-job";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
@@ -308,6 +333,12 @@ const registryLayer = AgentToolsService.layer.pipe(
 		),
 	),
 	Layer.provideMerge(PluginWorkspaceService.layer),
+	Layer.provideMerge(
+		PluginSources.layer.pipe(
+			Layer.provideMerge(SignedTickets.layer),
+			Layer.provide(HmacSigner.layer),
+		),
+	),
 	Layer.provideMerge(privatePluginServiceLayer(draftBuilderLayer)),
 	Layer.provide(makeAppConfigLayer()),
 );
@@ -400,6 +431,35 @@ const registryPackage = (name: string): NormalizedPlugin => {
 	};
 };
 
+/**
+ * Installs a package that declares no data, built from the fixture source, for the owner, as
+ * installing its archive would.
+ */
+const installBuilt = Effect.fnUntraced(function* (packageId: PluginPackageId, name: string) {
+	const installations = yield* PluginInstallationService;
+	const manifest: PluginManifest = {
+		...fixtureManifest(packageId),
+		hooks: [],
+		scripts: [],
+		entitySchemas: [],
+		signalSchemas: [],
+		relationshipSchemas: [],
+	};
+	const installed = yield* installations.installPrivatePlugin({
+		...recordedAsBuilt({
+			manifest,
+			compiledScripts: [],
+			source: fixturePluginSource,
+			catalogs: manifestCatalogs(manifest, { "test.fixture": name }),
+		}),
+		config: {},
+		userId: owner,
+		approver: true,
+	});
+	assert(installed.status === "active");
+	return installed;
+});
+
 const approvingGate: WriteGate = {
 	authorize: () => Effect.succeed(true),
 	authorizeActivation: () => Effect.succeed(true),
@@ -474,12 +534,14 @@ layer(registryLayer)("agent tools", (test) => {
 					"plugin_edit",
 					"plugin_try",
 					"plugin_activate",
+					"plugin_export",
 				]);
 				expect((yield* registry.list(headers(owner, true))).map(({ name }) => name)).toEqual([
 					"search",
 					"execute",
 					"read_docs",
 					"plugin_read",
+					"plugin_export",
 				]);
 				assertExitFails(
 					yield* Effect.exit(registry.list(PlatformHeaders.empty)),
@@ -760,7 +822,7 @@ layer(registryLayer)("agent tools", (test) => {
 				const registry = yield* AgentToolsService;
 				expect(
 					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
-				).toEqual(["search", "execute", "read_docs", "plugin_read"]);
+				).toEqual(["search", "execute", "read_docs", "plugin_read", "plugin_export"]);
 				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
@@ -912,10 +974,13 @@ layer(registryLayer)("agent tools", (test) => {
 					packageId: "owner/notes",
 					lastBuild: { diagnostics: [], status: "built", draftRevision: 3 },
 				};
-				expect(yield* invoke("plugin_read", {})).toEqual({ plugins: [objectContaining(summary)] });
+				expect(yield* invoke("plugin_read", {})).toEqual(
+					objectContaining({ plugins: [objectContaining(summary)] }),
+				);
 				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
 					objectContaining({
 						...summary,
+						api: null,
 						files: arrayContaining([{ lines: 3, path: "shared/notes.ts" }]),
 					}),
 				);
@@ -1086,6 +1151,282 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(asked[0]?.changes.map(({ kind }) => kind)).toContain("entity-type");
 				expect(yield* invoke("plugin_activate", draft)).toEqual(
 					objectContaining({ ...draft, status: "active" }),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"exports the active plugin or the draft's current build for every credential and answers other drafts as results",
+		() =>
+			Effect.gen(function* () {
+				yield* bootstrapped;
+				const registry = yield* AgentToolsService;
+				const session = yield* DatabaseSession;
+				const invoke = (
+					name: string,
+					args: JsonValue,
+					userId = owner,
+					writeAccess: WriteAccess = "unattended",
+				) =>
+					registry
+						.call({
+							name,
+							confirm: null,
+							arguments: args,
+							headers: headers(userId, false, writeAccess),
+						})
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const created = yield* invoke("plugin_create", {
+					name: "Notes",
+					slug: "shared",
+					template: "blank",
+				});
+				assert(isObjectRecord(created) && typeof created["pluginId"] === "string");
+				const { pluginId } = created;
+				const sourceHashOf = (contentHash: string) =>
+					session
+						.run((db) =>
+							db
+								.select({ sourceHash: tables.pluginRevision.sourceHash })
+								.from(tables.pluginRevision)
+								.where(eq(tables.pluginRevision.contentHash, contentHash)),
+						)
+						.pipe(Effect.map((rows) => rows.map(({ sourceHash }) => sourceHash)));
+				const exported = Effect.fnUntraced(function* (result: unknown) {
+					assert(isObjectRecord(result) && typeof result["contentHash"] === "string");
+					assert(typeof result["url"] === "string");
+					const { url, contentHash } = result;
+					const link = new URL(url);
+					expect(`${link.origin}${link.pathname}`).toBe(
+						`http://localhost:3000/api${pluginExportPath({ contentHash, pluginId: PluginId.make(pluginId) })}`,
+					);
+					const ticket = link.searchParams.get("ticket");
+					assert(ticket !== null);
+					const download = yield* (yield* PluginSources).exportWithTicket({
+						ticket,
+						contentHash,
+						pluginId: PluginId.make(pluginId),
+					});
+					const archive = yield* readPluginArchive(download.archive, WORKSPACE_VERSION);
+					expect(yield* sourceHashOf(contentHash)).toEqual([archive.sourceHash]);
+					return result;
+				});
+
+				expect(yield* invoke("plugin_export", { pluginId })).toEqual({
+					pluginId,
+					status: "inactive",
+					instruction:
+						"The plugin isn't active. Export the build of its draft with the draftRevision plugin_read reports.",
+				});
+				const issuedAt = yield* Clock.currentTimeMillis;
+				const draft = yield* exported(
+					yield* invoke("plugin_export", { pluginId, draftRevision: 1 }),
+				);
+				expect(draft).toEqual({
+					packageId: "owner/shared",
+					contentHash: anyOf(String),
+					fileName: "owner-shared.zip",
+					url: stringContaining("?ticket="),
+					expiresAt: DateTime.formatIso(
+						DateTime.makeUnsafe(
+							Math.floor(issuedAt / 1000) * 1000 + Duration.toMillis(PLUGIN_EXPORT_TICKET_TTL),
+						),
+					),
+				});
+
+				const activated = yield* registry.call({
+					headers: headers(),
+					confirm: approvingGate,
+					name: "plugin_activate",
+					arguments: { pluginId, draftRevision: 1 },
+				});
+				const active = { contentHash: draft["contentHash"] };
+				expect(value(activated.result)).toEqual<unknown>(
+					objectContaining({ ...active, status: "active" }),
+				);
+				for (const writeAccess of WriteAccess.literals) {
+					expect(
+						yield* exported(yield* invoke("plugin_export", { pluginId }, owner, writeAccess)),
+					).toEqual<unknown>(objectContaining(active));
+				}
+				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
+					objectContaining({ api: objectContaining({ draftDiffers: false }) }),
+				);
+				expect(
+					value(
+						(yield* registry.call({
+							confirm: null,
+							name: "plugin_export",
+							arguments: { pluginId },
+							headers: headers(owner, true, "none"),
+						})).result,
+					),
+				).toEqual<unknown>(objectContaining(active));
+
+				yield* invoke("plugin_write", {
+					pluginId,
+					expectedDraftRevision: 1,
+					files: [{ text: "export {", path: brokenDraftFile }],
+				});
+				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
+					objectContaining({ api: objectContaining({ draftDiffers: true }) }),
+				);
+				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 2 })).toEqual({
+					pluginId,
+					draftRevision: 2,
+					status: "build-failed",
+					instruction:
+						"The draft's build failed. Repair it with plugin_edit, or omit draftRevision to export the active plugin.",
+				});
+				yield* invoke("plugin_edit", {
+					pluginId,
+					expectedDraftRevision: 2,
+					edits: [{ delete: true, path: brokenDraftFile }],
+				});
+				expect(yield* invoke("plugin_export", { pluginId, draftRevision: 1 })).toEqual({
+					pluginId,
+					status: "stale",
+					draftRevision: 3,
+					instruction:
+						"This isn't the draft's current build. Export the draftRevision plugin_read reports once it builds, or omit draftRevision to export the active plugin.",
+				});
+				yield* exported(yield* invoke("plugin_export", { pluginId, draftRevision: 3 }));
+				assertExitFails(
+					yield* Effect.exit(invoke("plugin_export", { pluginId }, recipient)),
+					new PluginNotFoundError({
+						reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
+					}),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reads installed system plugins and the user's own with their api, and answers any other plugin as unknown",
+		() =>
+			Effect.gen(function* () {
+				const registry = yield* AgentToolsService;
+				const invoke = (name: string, args: JsonValue, userId = owner) =>
+					registry
+						.call({ name, confirm: null, arguments: args, headers: headers(userId) })
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const card = {
+					entry: "client/card.tsx",
+					kind: "component" as const,
+					automaticEntityPresentations: false,
+				};
+				const library = yield* installRevisionPackage(
+					revisionClientPackage(registryPackage("library"), { homeView: null, exports: { card } }),
+				);
+				const libraryPackageId = PluginPackageId.make("testing/library");
+				const extension = yield* installBuilt(PluginPackageId.make("owner/extension"), "Extension");
+
+				expect(yield* invoke("plugin_read", {})).toEqual(
+					objectContaining({
+						plugins: arrayContaining([
+							objectContaining({ name: "Extension", pluginId: extension.pluginId }),
+						]),
+						installed: arrayContaining([
+							{ name: "Fixture", pluginId: library.pluginId, packageId: libraryPackageId },
+						]),
+					}),
+				);
+				expect(yield* invoke("plugin_read", {}, recipient)).toEqual({ plugins: [], installed: [] });
+				expect(yield* invoke("plugin_read", { pluginId: library.pluginId })).toEqual({
+					name: "Fixture",
+					scope: "system",
+					pluginId: library.pluginId,
+					packageId: libraryPackageId,
+					files: [{ lines: 2, path: "manifest/plugin.ts" }],
+					api: {
+						dependencies: [],
+						entityTypes: ["fixture-entity"],
+						queries: [{ name: "search", title: "Fixture query" }],
+						clientExports: [{ name: "card", kind: "component", entry: "client/card.tsx" }],
+						operations: ["read", "write", "protected"].map((slug) => ({
+							slug,
+							auth: "user",
+							title: "Fixture operation",
+						})),
+					},
+				});
+				expect(
+					yield* invoke("plugin_read", { pluginId: library.pluginId, path: "manifest/plugin.ts" }),
+				).toEqual({
+					endLine: 2,
+					startLine: 1,
+					totalLines: 2,
+					path: "manifest/plugin.ts",
+					text: "1: export default { fixture: true };\n2: ",
+				});
+				expect(yield* invoke("plugin_read", { pluginId: extension.pluginId })).toEqual(
+					objectContaining({
+						draftRevision: 1,
+						packageId: "owner/extension",
+						api: {
+							queries: [],
+							operations: [],
+							entityTypes: [],
+							dependencies: [],
+							clientExports: [],
+							draftDiffers: false,
+						},
+					}),
+				);
+
+				for (const pluginId of [extension.pluginId, library.pluginId, "unknown-plugin"]) {
+					for (const path of [undefined, "manifest/plugin.ts"]) {
+						assertExitFails(
+							yield* Effect.exit(
+								invoke(
+									"plugin_read",
+									path === undefined ? { pluginId } : { path, pluginId },
+									recipient,
+								),
+							),
+							new PluginNotFoundError({
+								reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
+							}),
+						);
+					}
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reads another publisher's installed plugin and answers changes to its draft as read-only",
+		() =>
+			Effect.gen(function* () {
+				const registry = yield* AgentToolsService;
+				const invoke = (name: string, args: JsonValue) =>
+					registry
+						.call({ name, arguments: args, headers: headers(), confirm: approvingGate })
+						.pipe(Effect.map(({ result }): unknown => value(result)));
+				const { pluginId } = yield* installBuilt(PluginPackageId.make("alice/tracker"), "Tracker");
+				const readOnly = {
+					pluginId,
+					status: "publisher-mismatch",
+					instruction:
+						"This plugin comes from another publisher, so its draft is read-only. If the user is its author, they can set their publisher to alice in Settings → Plugins. Otherwise, extend it: create a plugin with plugin_create that declares it as a dependency, using the api plugin_read shows for it.",
+				};
+				const file = { text: "export {};\n", path: "shared/notes.ts" };
+
+				expect(
+					yield* invoke("plugin_edit", { pluginId, edits: [file], expectedDraftRevision: 1 }),
+				).toEqual(readOnly);
+				expect(
+					yield* invoke("plugin_write", { pluginId, files: [file], expectedDraftRevision: 1 }),
+				).toEqual(readOnly);
+				expect(yield* invoke("plugin_read", { pluginId })).toEqual(
+					objectContaining({
+						name: "Tracker",
+						draftRevision: 1,
+						packageId: "alice/tracker",
+						files: [{ lines: 2, path: "manifest/plugin.ts" }],
+						api: objectContaining({ dependencies: [], draftDiffers: false }),
+					}),
 				);
 			}),
 		testTimeout,

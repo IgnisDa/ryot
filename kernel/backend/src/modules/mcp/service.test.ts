@@ -218,6 +218,7 @@ it.live(
 				"plugin_edit",
 				"plugin_try",
 				"plugin_activate",
+				"plugin_export",
 			]);
 			expect(tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: false,
@@ -278,6 +279,7 @@ it.live(
 				"execute",
 				"read_docs",
 				"plugin_read",
+				"plugin_export",
 			]);
 			expect(listed.result.tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: true,
@@ -291,6 +293,7 @@ it.live(
 				"execute",
 				"read_docs",
 				"plugin_read",
+				"plugin_export",
 			]);
 		}).pipe(Effect.scoped),
 );

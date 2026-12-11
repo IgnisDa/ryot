@@ -99,10 +99,11 @@ export const callMcpToolSessionless = (
 	headers: Record<string, string>,
 	tool: { readonly name: string; readonly arguments: unknown },
 	resume: { readonly requestState?: string; readonly inputResponses?: unknown } = {},
+	apiUrl = getApiUrl(),
 ) =>
 	Effect.gen(function* () {
 		const response = yield* postJson(
-			`${getApiUrl()}/mcp`,
+			`${apiUrl}/mcp`,
 			{
 				id: 1,
 				jsonrpc: "2.0",

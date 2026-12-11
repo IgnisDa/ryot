@@ -116,6 +116,7 @@ it.live(
 				"plugin_edit",
 				"plugin_try",
 				"plugin_activate",
+				"plugin_export",
 				"todo",
 				"question",
 				"read_result",

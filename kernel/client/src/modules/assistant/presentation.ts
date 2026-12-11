@@ -24,6 +24,7 @@ const toolDetailKeys = {
 	read_docs: "topic",
 	plugin_write: null,
 	plugin_read: "path",
+	plugin_export: null,
 	plugin_create: "name",
 	plugin_activate: null,
 	read_result: "pattern",

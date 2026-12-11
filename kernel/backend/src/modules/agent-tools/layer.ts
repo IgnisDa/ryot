@@ -5,7 +5,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginWorkspaceServiceLive } from "#modules/plugins/layer";
+import { PluginSourcesLive, PluginWorkspaceServiceLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsServiceLive } from "#modules/saved-views/layer";
@@ -44,6 +44,7 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 			AuthServiceLive,
 			AgentDocs.layer,
 			PluginWorkspaceServiceLive,
+			PluginSourcesLive,
 			PluginRuntimeResolverLive,
 			OperationsServiceLive,
 			CapabilityCatalogLive,

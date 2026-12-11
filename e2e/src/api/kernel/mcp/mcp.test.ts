@@ -64,6 +64,7 @@ const describeData = (
 			...(writeAccess === "none"
 				? []
 				: ["plugin_create", "plugin_write", "plugin_edit", "plugin_try", "plugin_activate"]),
+			"plugin_export",
 		]);
 		expect(tools.result.tools.find(({ name }) => name === "search")?.annotations.readOnlyHint).toBe(
 			true,
