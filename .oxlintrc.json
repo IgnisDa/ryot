@@ -295,7 +295,8 @@
 				"packages/email-templates/emails/generic.tsx",
 				"plugins/fitness/client/**/*.tsx",
 				"plugins/fixture/client/**/*.tsx",
-				"plugins/media/client/**/*.tsx"
+				"plugins/media/client/**/*.tsx",
+				"packages/plugin-templates/templates/*/client/**/*.tsx"
 			],
 			"rules": {
 				"react/jsx-no-literals": [
@@ -324,7 +325,8 @@
 				"packages/kernel-renderers/src/**",
 				"packages/plugin-ui-sdk/src/**",
 				"packages/plugin-client-sdk/src/**",
-				"plugins/*/client/**"
+				"plugins/*/client/**",
+				"packages/plugin-templates/templates/*/client/**"
 			],
 			"rules": {
 				"ryot/no-dot-separator": "error",

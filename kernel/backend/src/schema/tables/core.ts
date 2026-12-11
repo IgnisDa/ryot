@@ -7,6 +7,7 @@ import type {
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginActivationReview,
+	PluginDiagnostic,
 	PluginInstallationIncompatibilityReason,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import type {
@@ -129,6 +130,7 @@ export const pluginRevision = snakeCase.table(
 	{
 		icon: text(),
 		version: text().notNull(),
+		activatedAt: timestamptz(),
 		clientArtifactHash: text(),
 		pluginId: text().notNull(),
 		contentHash: text().notNull(),
@@ -223,7 +225,7 @@ export const pluginPendingActivation = snakeCase.table(
 	(table) => [
 		check(
 			"plugin_pending_activation_source_check",
-			sql`${table.source} in ('push', 'install', 'update', 'rebuild')`,
+			sql`${table.source} in ('push', 'install', 'update', 'rebuild', 'draft')`,
 		),
 		index("plugin_pending_activation_owner_user_id_idx").on(table.ownerUserId),
 		foreignKey({
@@ -237,6 +239,62 @@ export const pluginPendingActivation = snakeCase.table(
 			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
 		}).onDelete("cascade"),
 	],
+);
+
+export type PluginWorkspaceOrigin = "user" | "assistant";
+
+type PluginWorkspaceBuild = {
+	readonly draftRevision: number;
+	readonly status: "built" | "failed";
+	readonly diagnostics: ReadonlyArray<PluginDiagnostic>;
+};
+
+export const pluginWorkspace = snakeCase.table(
+	"plugin_workspace",
+	{
+		builtRevisionId: text(),
+		updatedAt: updatedAtColumn(),
+		builtDraftRevision: integer(),
+		draftSourceHash: text().notNull(),
+		draftRevision: integer().notNull().default(1),
+		createdAt: timestamptz().defaultNow().notNull(),
+		lastBuild: jsonb().$type<PluginWorkspaceBuild>(),
+		builtPreviewable: boolean().notNull().default(false),
+		origin: text().$type<PluginWorkspaceOrigin>().notNull(),
+		ownerUserId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		pluginId: text()
+			.primaryKey()
+			.references(() => plugin.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check("plugin_workspace_origin_check", sql`${table.origin} in ('user', 'assistant')`),
+		check(
+			"plugin_workspace_built_check",
+			sql`(${table.builtRevisionId} is null) = (${table.builtDraftRevision} is null) and ${table.builtDraftRevision} <= ${table.draftRevision}`,
+		),
+		index("plugin_workspace_owner_user_id_idx").on(table.ownerUserId),
+		index("plugin_workspace_built_revision_id_idx").on(table.builtRevisionId),
+		foreignKey({
+			name: "plugin_workspace_built_revision_fk",
+			columns: [table.builtRevisionId, table.pluginId],
+			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
+		}),
+	],
+);
+
+export const pluginWorkspaceFile = snakeCase.table(
+	"plugin_workspace_file",
+	{
+		path: text().notNull(),
+		isText: boolean().notNull(),
+		contents: bytea().notNull(),
+		pluginId: text()
+			.notNull()
+			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+	},
+	(table) => [primaryKey({ columns: [table.pluginId, table.path] })],
 );
 
 export const pluginInstallation = snakeCase.table(

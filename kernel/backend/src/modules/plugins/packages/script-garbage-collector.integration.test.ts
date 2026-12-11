@@ -1,10 +1,12 @@
 import { expect } from "bun:test";
 
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { Context, Deferred, Effect, Fiber, Layer, Redacted } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -20,6 +22,7 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { recordedAsBuilt } from "#modules/plugins/source.test-support";
+import { PluginWorkspaceRepository } from "#modules/plugins/workspaces/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -38,6 +41,7 @@ const collectorRepositories = Layer.mergeAll(
 	PluginConfigRevisions.layer,
 	PluginInstallationRepository.layer,
 	SandboxWorkflowReferenceRepository.layer,
+	PluginWorkspaceRepository.layer,
 );
 const collectorDatabaseLayer = Layer.effectDiscard(
 	Effect.gen(function* () {
@@ -73,6 +77,60 @@ const installCollectorPackage = Effect.fn("test.installCollectorPackage")(functi
 	assert(script !== undefined);
 	return { script, installed };
 });
+
+/** Stores the plugin's next candidate revision without activating it. */
+const stageCandidate = Effect.fn("test.stageCandidate")(function* (
+	pluginId: string,
+	candidate: ReturnType<typeof revisionPackage>,
+) {
+	const session = yield* DatabaseSession;
+	const repository = yield* PluginRepository;
+	return yield* session.transaction(
+		repository
+			.lockIngestion()
+			.pipe(
+				Effect.andThen(
+					repository.persistRevision(recordedAsBuilt(candidate), {
+						pluginId,
+						scope: "user",
+						ownerId: "owner",
+					}),
+				),
+			),
+	);
+});
+
+/** Each stored revision among `revisionIds` with how many scripts, entity schemas and catalogs it keeps. */
+const storedRevisions = (revisionIds: ReadonlyArray<string>) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db.execute<{
+				readonly id: string;
+				readonly scripts: number;
+				readonly catalogs: number;
+				readonly entitySchemas: number;
+			}>(
+				sql`select r.id,
+					(select count(*)::int from sandbox_script s where s.plugin_revision_id = r.id) as scripts,
+					(select count(*)::int from plugin_revision_catalog c where c.plugin_revision_id = r.id) as catalogs,
+					(select count(*)::int from definition_entity_schema d where d.plugin_revision_id = r.id) as "entitySchemas"
+					from plugin_revision r
+					where r.id in (${sql.join(
+						revisionIds.map((id) => sql`${id}`),
+						sql`, `,
+					)})
+					order by r.id`,
+				"objects",
+			),
+		),
+	);
+
+const storedRevisionIds = (revisionIds: ReadonlyArray<string>) =>
+	Effect.map(storedRevisions(revisionIds), (rows) => rows.map(({ id }) => id));
+
+const sorted = (ids: ReadonlyArray<string>) => sortBy(ids, (id) => id);
+
+const workspaceTree = { "manifest/plugin.ts": new TextEncoder().encode("export default {};\n") };
 
 const orphanSource = { hash: "f".repeat(64), path: "manifest/plugin.ts" };
 
@@ -244,6 +302,191 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 				yield* pending.deleteForPlugin(installed.pluginId);
 				yield* collector.collect(scheduledCollection);
 				expect(yield* scriptRevisions).toEqual([]);
+				expect(yield* storedPlugins).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"collects never-activated revisions with their rows, keeping ones that were active",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* PluginRepository;
+				const session = yield* DatabaseSession;
+				const collector = yield* ScriptGarbageCollector;
+				const packageId = testPluginPackageId();
+				const installed = yield* installRevisionPackage(
+					revisionPackage("gc-unretained", "v1", undefined, packageId),
+					UserId.make("owner"),
+				);
+				const unretained = yield* stageCandidate(
+					installed.pluginId,
+					revisionPackage("gc-unretained", "v2", undefined, packageId),
+				);
+				const replacement = yield* stageCandidate(
+					installed.pluginId,
+					revisionPackage("gc-unretained", "v3", undefined, packageId),
+				);
+				yield* session.transaction(repository.activateRevision(replacement));
+				const [staged] = yield* storedRevisions([unretained.pluginRevisionId]);
+				assert(staged);
+				expect(staged.scripts).toBeGreaterThan(0);
+				expect(staged.catalogs).toBeGreaterThan(0);
+				expect(staged.entitySchemas).toBeGreaterThan(0);
+
+				yield* collector.collect(scheduledCollection);
+				expect(
+					yield* storedRevisionIds([
+						installed.revisionId,
+						unretained.pluginRevisionId,
+						replacement.pluginRevisionId,
+					]),
+				).toEqual(sorted([installed.revisionId, replacement.pluginRevisionId]));
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({ id: tables.sandboxScript.id })
+							.from(tables.sandboxScript)
+							.where(eq(tables.sandboxScript.pluginRevisionId, unretained.pluginRevisionId)),
+					),
+				).toEqual([]);
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({ id: tables.definitionEntitySchema.id })
+							.from(tables.definitionEntitySchema)
+							.where(
+								eq(tables.definitionEntitySchema.pluginRevisionId, unretained.pluginRevisionId),
+							),
+					),
+				).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps pending and workspace-built revisions until they are declined or superseded",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const pending = yield* PluginPendingActivationRepository;
+				const workspaces = yield* PluginWorkspaceRepository;
+				const collector = yield* ScriptGarbageCollector;
+				const packageId = testPluginPackageId();
+				const installed = yield* installRevisionPackage(
+					revisionPackage("gc-draft", "v1", undefined, packageId),
+					UserId.make("owner"),
+				);
+				const candidatePackage = revisionPackage("gc-draft", "v2", undefined, packageId);
+				const candidate = yield* stageCandidate(installed.pluginId, candidatePackage);
+				yield* pending.upsert({
+					source: "push",
+					ownerUserId: "owner",
+					pluginId: installed.pluginId,
+					baseRevisionId: installed.revisionId,
+					revisionId: candidate.pluginRevisionId,
+					review: {
+						impact: [],
+						changes: [],
+						catalogs: {},
+						baseCatalogs: {},
+						metadata: candidatePackage.manifest.metadata,
+					},
+				});
+				const draft = yield* stageCandidate(
+					installed.pluginId,
+					revisionPackage("gc-draft", "v3", undefined, packageId),
+				);
+				yield* session.transaction(
+					Effect.gen(function* () {
+						yield* workspaces.create({
+							origin: "assistant",
+							tree: workspaceTree,
+							ownerUserId: "owner",
+							pluginId: installed.pluginId,
+						});
+						yield* workspaces.recordBuild({
+							draftRevision: 1,
+							pluginId: installed.pluginId,
+							build: { status: "built", diagnostics: [], revisionId: draft.pluginRevisionId },
+						});
+					}),
+				);
+				const kept = [installed.revisionId, candidate.pluginRevisionId, draft.pluginRevisionId];
+
+				yield* collector.collect(scheduledCollection);
+				const retained = yield* storedRevisions(kept);
+				expect(retained.map(({ id }) => id)).toEqual(sorted(kept));
+				expect(
+					retained
+						.filter(({ id }) => id !== installed.revisionId)
+						.every(({ scripts }) => scripts > 0),
+				).toBe(true);
+
+				yield* pending.deleteForPlugin(installed.pluginId);
+				const next = yield* stageCandidate(
+					installed.pluginId,
+					revisionPackage("gc-draft", "v4", undefined, packageId),
+				);
+				yield* session.transaction(
+					Effect.gen(function* () {
+						yield* workspaces.writeTree({
+							origin: "assistant",
+							tree: workspaceTree,
+							expectedDraftRevision: 1,
+							pluginId: installed.pluginId,
+						});
+						yield* workspaces.recordBuild({
+							draftRevision: 2,
+							pluginId: installed.pluginId,
+							build: { status: "built", diagnostics: [], revisionId: next.pluginRevisionId },
+						});
+					}),
+				);
+				yield* collector.collect(scheduledCollection);
+				expect(yield* storedRevisionIds([...kept, next.pluginRevisionId])).toEqual(
+					sorted([installed.revisionId, next.pluginRevisionId]),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"keeps an inactive plugin while it has a workspace",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const repository = yield* PluginRepository;
+				const workspaces = yield* PluginWorkspaceRepository;
+				const collector = yield* ScriptGarbageCollector;
+				const pluginId = yield* session.transaction(
+					Effect.gen(function* () {
+						const reserved = yield* repository.reservePrivatePlugin({
+							ownerId: "owner",
+							packageId: testPluginPackageId(),
+						});
+						assert(reserved !== null);
+						yield* workspaces.create({
+							origin: "user",
+							pluginId: reserved,
+							tree: workspaceTree,
+							ownerUserId: "owner",
+						});
+						return reserved;
+					}),
+				);
+				yield* repository.deactivate(pluginId);
+				const storedPlugins = session.run((db) =>
+					db
+						.select({ id: tables.plugin.id })
+						.from(tables.plugin)
+						.where(eq(tables.plugin.id, pluginId)),
+				);
+				yield* collector.collect(scheduledCollection);
+				expect(yield* storedPlugins).toEqual([{ id: pluginId }]);
+
+				yield* workspaces.remove(pluginId);
+				yield* collector.collect(scheduledCollection);
 				expect(yield* storedPlugins).toEqual([]);
 			}),
 		testTimeout,

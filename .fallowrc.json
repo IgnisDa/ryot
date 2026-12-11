@@ -6,7 +6,10 @@
 		"ci/release/prepare.ts",
 		"packages/plugin-backend-sdk/tests/*-types.ts",
 		"plugins/*/backend/**/*.sandbox.ts",
-		"plugins/*/client/entries/**"
+		"plugins/*/client/entries/**",
+		"packages/plugin-templates/templates/*/manifest/plugin.ts",
+		"packages/plugin-templates/templates/*/backend/**/*.sandbox.ts",
+		"packages/plugin-templates/templates/*/client/entries/**"
 	],
 	"dynamicallyLoaded": [
 		"apps/server/dev.ts",
@@ -282,7 +285,7 @@
 					"kernel/backend/src/modules/pages/{query-document,write-authority}.ts",
 					"kernel/backend/src/modules/pages/authoring/{rebuild-queue,repository}.ts",
 					"kernel/backend/src/modules/pages/bundles/{grant-authority,grant-service,repository,reusable-capability-grants,store}.ts",
-					"kernel/backend/src/modules/pages/preparation/{composition,published-page}.ts",
+					"kernel/backend/src/modules/pages/preparation/{composition,prepare,published-page}.ts",
 					"kernel/backend/src/modules/pages/**/*test-support.ts"
 				]
 			},
@@ -405,11 +408,23 @@
 			{ "name": "client-integrations", "patterns": ["kernel/client/src/modules/integrations/**"] },
 			{ "name": "client-shell", "patterns": ["kernel/client/src/modules/shell/**"] },
 			{ "name": "client-pages", "patterns": ["kernel/client/src/modules/pages/**"] },
-			{ "name": "plugin-manifest", "patterns": ["plugins/*/manifest/**"] },
+			{
+				"name": "plugin-manifest",
+				"patterns": ["plugins/*/manifest/**", "packages/plugin-templates/templates/*/manifest/**"]
+			},
 			{ "name": "plugin-backend-contracts", "patterns": ["plugins/*/backend/contracts/**"] },
-			{ "name": "plugin-backend", "patterns": ["plugins/*/backend/**"] },
-			{ "name": "plugin-client", "patterns": ["plugins/*/client/**"] },
-			{ "name": "plugin-shared", "patterns": ["plugins/*/shared/**"] }
+			{
+				"name": "plugin-backend",
+				"patterns": ["plugins/*/backend/**", "packages/plugin-templates/templates/*/backend/**"]
+			},
+			{
+				"name": "plugin-client",
+				"patterns": ["plugins/*/client/**", "packages/plugin-templates/templates/*/client/**"]
+			},
+			{
+				"name": "plugin-shared",
+				"patterns": ["plugins/*/shared/**", "packages/plugin-templates/templates/*/shared/**"]
+			}
 		],
 		"rules": [
 			{ "from": "sandbox", "allow": [] },

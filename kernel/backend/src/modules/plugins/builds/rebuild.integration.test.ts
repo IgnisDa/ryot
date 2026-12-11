@@ -28,6 +28,7 @@ import type { PluginRepository } from "../packages/repository";
 import { installRevisionPackage } from "../packages/revision.test-support";
 import type { BuiltPluginPackage } from "../packages/types";
 import { recordedAsBuilt, withCatalogs } from "../source.test-support";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { PluginSourceBuilder } from "./builder";
 import {
 	pluginNeedsUpdate,
@@ -45,6 +46,7 @@ const concurrent = PluginPackageId.make("test/concurrent");
 const evolving = PluginPackageId.make("test/evolving");
 const growing = PluginPackageId.make("test/growing");
 const unavailable = PluginPackageId.make("test/unavailable");
+const drafted = PluginPackageId.make("test/drafted");
 
 const manifestFor = (
 	packageId: PluginPackageId,
@@ -235,6 +237,8 @@ layer(serviceLayer)("plugin revision rebuild", (it) => {
 				});
 				expect(updated).toMatchObject({ needsUpdate: false, builtRelease: serverRelease });
 				expect(updated?.contentHash).not.toBe(replaced.contentHash);
+				const session = yield* DatabaseSession;
+				expect(yield* session.run((db) => db.select().from(tables.pluginWorkspace))).toEqual([]);
 
 				yield* Ref.set(builds, {});
 				yield* rebuild;
@@ -251,6 +255,56 @@ const rebuildUnder = (release: string) =>
 	Effect.flatMap(PluginInstallationService, (service) =>
 		service.rebuildStalePrivatePlugins().pipe(Effect.provideService(ServerRelease, release)),
 	);
+
+layer(serviceLayer)("plugin revision rebuild of a drafted plugin", (it) => {
+	it.effect(
+		"makes the rebuilt revision the build of a workspace whose draft is its source",
+		() =>
+			Effect.gen(function* () {
+				const installed = yield* installBuilt(builtPackage(drafted, builtRelease));
+				const session = yield* DatabaseSession;
+				const workspaces = yield* PluginWorkspaceRepository;
+				yield* session.transaction(
+					workspaces.replaceBuilt({
+						origin: "user",
+						ownerUserId: owner,
+						tree: sourceFiles(drafted),
+						pluginId: installed.pluginId,
+						revisionId: installed.revisionId,
+					}),
+				);
+				yield* rebuildUnder(serverRelease);
+				const [plugin] = yield* session.run((db) =>
+					db.select().from(tables.plugin).where(eq(tables.plugin.id, installed.pluginId)),
+				);
+				assert(plugin?.activeRevisionId);
+				expect(plugin.activeRevisionId).not.toBe(installed.revisionId);
+				expect(
+					yield* workspaces.find({ ownerUserId: owner, pluginId: installed.pluginId }),
+				).toMatchObject({
+					draftRevision: 1,
+					builtDraftRevision: 1,
+					builtRevisionId: plugin.activeRevisionId,
+				});
+
+				const service = yield* PluginInstallationService;
+				yield* service.activateDraft({
+					userId: owner,
+					approver: false,
+					draftRevision: 1,
+					pluginId: installed.pluginId,
+				});
+				const [after] = yield* session.run((db) =>
+					db
+						.select({ activeRevisionId: tables.plugin.activeRevisionId })
+						.from(tables.plugin)
+						.where(eq(tables.plugin.id, installed.pluginId)),
+				);
+				expect(after).toEqual({ activeRevisionId: plugin.activeRevisionId });
+			}),
+		testTimeout,
+	);
+});
 
 layer(serviceLayer)("plugin revision rebuild refusals", (it) => {
 	it.effect(

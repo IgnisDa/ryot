@@ -1137,12 +1137,13 @@ CREATE TABLE "plugin_pending_activation" (
 	"owner_user_id" text NOT NULL,
 	"id" text PRIMARY KEY,
 	"plugin_id" text NOT NULL UNIQUE,
-	CONSTRAINT "plugin_pending_activation_source_check" CHECK ("source" in ('push', 'install', 'update', 'rebuild'))
+	CONSTRAINT "plugin_pending_activation_source_check" CHECK ("source" in ('push', 'install', 'update', 'rebuild', 'draft'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision" (
 	"icon" text,
 	"version" text NOT NULL,
+	"activated_at" timestamp(3) with time zone,
 	"client_artifact_hash" text,
 	"plugin_id" text NOT NULL,
 	"content_hash" text NOT NULL,
@@ -1195,6 +1196,30 @@ CREATE TABLE "plugin_source_file" (
 	"contents" bytea NOT NULL,
 	"source_hash" text,
 	CONSTRAINT "plugin_source_file_pkey" PRIMARY KEY("source_hash","path")
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_workspace" (
+	"built_revision_id" text,
+	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"built_draft_revision" integer,
+	"draft_source_hash" text NOT NULL,
+	"built_previewable" boolean DEFAULT false NOT NULL,
+	"draft_revision" integer DEFAULT 1 NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"last_build" jsonb,
+	"origin" text NOT NULL,
+	"owner_user_id" text NOT NULL,
+	"plugin_id" text PRIMARY KEY,
+	CONSTRAINT "plugin_workspace_origin_check" CHECK ("origin" in ('user', 'assistant')),
+	CONSTRAINT "plugin_workspace_built_check" CHECK (("built_revision_id" is null) = ("built_draft_revision" is null) and "built_draft_revision" <= "draft_revision")
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_workspace_file" (
+	"path" text,
+	"is_text" boolean NOT NULL,
+	"contents" bytea NOT NULL,
+	"plugin_id" text,
+	CONSTRAINT "plugin_workspace_file_pkey" PRIMARY KEY("plugin_id","path")
 );
 --> statement-breakpoint
 CREATE TABLE "provider_rate_limit" (
@@ -1445,6 +1470,7 @@ CREATE TABLE "user" (
 	"image" text,
 	"name" text NOT NULL,
 	"id" text PRIMARY KEY,
+	"plugin_publisher" text,
 	"disabled_at" timestamp(3) with time zone,
 	"retiring_at" timestamp(3) with time zone,
 	"two_factor_enabled" boolean,
@@ -1455,6 +1481,7 @@ CREATE TABLE "user" (
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"preferences" jsonb DEFAULT '{"weekStart":null,"interfaceLocale":null,"contentLanguage":null,"ratingScale":"hundred","reportingTimeZone":"UTC","disableIntegrations":false}' NOT NULL,
+	CONSTRAINT "user_plugin_publisher_format_check" CHECK ("plugin_publisher" ~ '^(?=[a-z0-9-]{1,64}(/|$))[a-z0-9]+(-[a-z0-9]+)*$'),
 	CONSTRAINT "user_preferences_check" CHECK (
 		jsonb_typeof("preferences") = 'object'
 		and "preferences" ?& array['contentLanguage', 'disableIntegrations', 'interfaceLocale', 'ratingScale', 'reportingTimeZone', 'weekStart']
@@ -1680,6 +1707,8 @@ CREATE INDEX "plugin_config_revision_package_idx" ON "plugin_config_revision" ("
 CREATE INDEX "plugin_installation_user_id_idx" ON "plugin_installation" ("user_id");--> statement-breakpoint
 CREATE INDEX "plugin_installation_plugin_id_idx" ON "plugin_installation" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "plugin_pending_activation_owner_user_id_idx" ON "plugin_pending_activation" ("owner_user_id");--> statement-breakpoint
+CREATE INDEX "plugin_workspace_owner_user_id_idx" ON "plugin_workspace" ("owner_user_id");--> statement-breakpoint
+CREATE INDEX "plugin_workspace_built_revision_id_idx" ON "plugin_workspace" ("built_revision_id");--> statement-breakpoint
 CREATE INDEX "publication_user_id_idx" ON "publication" ("user_id");--> statement-breakpoint
 CREATE INDEX "publication_link_publication_id_idx" ON "publication_link" ("publication_id");--> statement-breakpoint
 CREATE INDEX "relationship_schema_slug_idx" ON "relationship" ("relationship_schema_slug");--> statement-breakpoint
@@ -1849,6 +1878,10 @@ ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_owner_package_fk" 
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_client_artifact_package_fk" FOREIGN KEY ("client_artifact_hash","package_id") REFERENCES "client_artifact"("hash","package_id");--> statement-breakpoint
 ALTER TABLE "plugin_revision_catalog" ADD CONSTRAINT "plugin_revision_catalog_oVaviW9p9zpb_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_source_file" ADD CONSTRAINT "plugin_source_file_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
+ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_owner_user_id_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_built_revision_fk" FOREIGN KEY ("built_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
+ALTER TABLE "plugin_workspace_file" ADD CONSTRAINT "plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_snapshot_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("snapshot_artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_page_owner_fk" FOREIGN KEY ("page_id","user_id") REFERENCES "page"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint

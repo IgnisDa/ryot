@@ -34,7 +34,7 @@ import {
 	ResultsTableSavedViewSettings,
 	SavedViewTableColumn,
 } from "@ryot-io/contract/modules/saved-views/schemas";
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, PluginPackageSegment } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
@@ -226,6 +226,7 @@ export const ArchiveProfile = strictStruct({
 	name: Schema.String,
 	preferences: UserPreferences,
 	image: Schema.NullOr(Schema.String),
+	pluginPublisher: Schema.NullOr(PluginPackageSegment),
 });
 export type ArchiveProfile = typeof ArchiveProfile.Type;
 

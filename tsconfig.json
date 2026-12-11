@@ -35,6 +35,7 @@
 		{ "path": "packages/ryotql-recipes" },
 		{ "path": "packages/email-templates" },
 		{ "path": "packages/kernel-renderers" },
+		{ "path": "packages/plugin-templates" },
 		{ "path": "packages/plugin-client-sdk" },
 		{ "path": "packages/plugin-backend-sdk" },
 		{ "path": "packages/typescript-compiler" },

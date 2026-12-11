@@ -1,6 +1,7 @@
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import { assert } from "@ryot-io/testing/assert";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -13,7 +14,8 @@ import {
 	testPluginManifest,
 } from "~/fixtures/kernel";
 import { pluginSourceTree } from "~/fixtures/kernel/compiled-package";
-import { privatePluginPackage } from "~/fixtures/kernel/private-plugin";
+import { callMcpTool, connectMcp, mcpToolValue } from "~/fixtures/kernel/mcp";
+import { privatePluginPackage, pushedPluginPackageId } from "~/fixtures/kernel/private-plugin";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { operationSandboxSource } from "~/fixtures/kernel/sandbox-source";
 import { describe, expect, it } from "~/support/effect-test";
@@ -23,6 +25,7 @@ const encoder = new TextEncoder();
 
 const echoManifest = () =>
 	testPluginManifest({
+		packageId: pushedPluginPackageId(),
 		pluginSlug: `e2e-push-${crypto.randomUUID()}`,
 		scripts: [
 			{
@@ -233,6 +236,58 @@ describe("ryot plugin push", () => {
 		}),
 	);
 
+	it.live("edits the pushed source with plugin_edit", () =>
+		Effect.gen(function* () {
+			const fs = yield* FileSystem.FileSystem;
+			const { client } = yield* createAuthenticatedClient();
+			const { key } = yield* client.call((c) =>
+				c.account.createApiKey({
+					payload: { name: "Push", expiresInDays: null, writeAccess: "unattended" },
+				}),
+			);
+			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-e2e-push-" });
+			const manifest = echoManifest();
+			const packageId = manifest.metadata.packageId;
+			yield* Effect.addFinalizer(() =>
+				userInstallation(client, packageId).pipe(
+					Effect.flatMap((installation) =>
+						installation ? releasePrivatePlugin(client, installation.installationId) : Effect.void,
+					),
+					Effect.ignore,
+				),
+			);
+			yield* writeSource(directory, echoSource(manifest, "Uppercases every requested title"));
+			const pushed = yield* push(client, key, directory);
+			expect(pushed.exitCode, pushed.output).toBe<unknown>(0);
+			const installed = yield* userInstallation(client, packageId);
+			assert(installed);
+
+			const headers = { "x-api-key": key };
+			const session = yield* connectMcp(headers);
+			const tool = (name: string, args: unknown) =>
+				callMcpTool(headers, session, name, args).pipe(
+					Effect.tap(({ text, isError }) => Effect.sync(() => expect(isError, text).toBe(false))),
+					Effect.flatMap(({ text }) => mcpToolValue(text)),
+				);
+			const draft = yield* tool("plugin_read", { pluginId: installed.pluginId });
+			expect(draft).toMatchObject({ packageId, draftRevision: 1 });
+			const edited = yield* tool("plugin_edit", {
+				expectedDraftRevision: 1,
+				pluginId: installed.pluginId,
+				edits: [
+					{
+						path: entry,
+						oldText: "Uppercases every requested title",
+						newText: "Uppercases every title an agent edited",
+					},
+				],
+			});
+			expect(edited).toMatchObject({ draftRevision: 2, build: { status: "built" } });
+			const file = yield* tool("plugin_read", { path: entry, pluginId: installed.pluginId });
+			expect(stableStringify(file)).toContain("Uppercases every title an agent edited");
+		}),
+	);
+
 	it.live("refuses a new pushed plugin whose configuration requires values", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
@@ -243,7 +298,7 @@ describe("ryot plugin push", () => {
 				}),
 			);
 			const directory = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-e2e-push-" });
-			const configured = privatePluginPackage();
+			const configured = privatePluginPackage({ packageId: pushedPluginPackageId() });
 			const tree = pluginSourceTree(configured);
 			yield* writeSource(directory, tree);
 			const result = yield* push(client, key, directory);

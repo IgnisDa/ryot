@@ -22,6 +22,10 @@ export const pluginSourceBuilderTestLayer = PluginSourceBuilder.layer.pipe(
 	Layer.provideMerge(BunServices.layer),
 );
 
+/** A builder that answers every build with `build`. */
+export const pluginSourceBuilderLayer = (build: PluginSourceBuilder["Service"]["build"]) =>
+	Layer.succeed(PluginSourceBuilder, PluginSourceBuilder.of({ build }));
+
 /** Reads the package at `root` into its source tree, as `ryot plugin build` does. */
 export const readPluginSourceTree = Effect.fn("readPluginSourceTree")(function* (root: string) {
 	const fs = yield* FileSystem.FileSystem;

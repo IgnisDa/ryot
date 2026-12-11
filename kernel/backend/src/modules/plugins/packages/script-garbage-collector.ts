@@ -44,6 +44,7 @@ export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollect
 							limit,
 							retryWindowDays: config.automations.retryWindowDays,
 						});
+						const removedRevisions = yield* repository.deleteUnretainedRevisions(limit);
 						const liveHashes = new Set(yield* repository.listPersistedLivenessContentHashes(now));
 						const removedScripts = yield* repository.deleteUnreferencedScripts(liveHashes, {
 							now,
@@ -52,7 +53,11 @@ export class ScriptGarbageCollector extends Context.Service<ScriptGarbageCollect
 						const removedPlugins = yield* repository.deleteInactiveUnreferencedPlugins(limit);
 						const removedSources = yield* repository.deleteUnreferencedSources(limit);
 						return {
-							removedCount: removedScripts.length + removedPlugins.length + removedSources.length,
+							removedCount:
+								removedRevisions.length +
+								removedScripts.length +
+								removedPlugins.length +
+								removedSources.length,
 						};
 					}),
 				);

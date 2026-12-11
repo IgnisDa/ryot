@@ -73,6 +73,7 @@ const records: ArchiveRecords = {
 	profile: {
 		image: null,
 		name: "Test User",
+		pluginPublisher: null,
 		preferences: {
 			weekStart: null,
 			ratingScale: "five",

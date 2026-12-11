@@ -52,7 +52,7 @@ make a failing restore pass: until `v11.0.0` ships, when the archive format deli
 afterwards it is frozen, a change that breaks it adds an upgrade step, and a release that changes the
 format adds its own fixture beside it.
 
-`profile.json` contains complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
+`profile.json` contains the name, image, plugin publisher and complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
 
 Shared dependencies use explicit `provider-reference`, `bootstrap-reference`, and `snapshot` records.
 References contain archive-local IDs, exact package/schema ownership, stable provider or bootstrap
@@ -302,7 +302,8 @@ an inert `{ interrupted: true }` result, including approved and undecided calls;
 and completed results remain intact. No assistant workflows, wakes or execution authority are
 created. Draft preview page IDs are remapped, but compiled draft markers/artifacts remain omitted;
 the preview host reports these historical previews as unavailable and the user must prepare them
-again. Previews of deleted pages become explicit unavailable text.
+again. Previews of deleted pages, and plugin previews, whose workspaces are not backed up, become
+explicit unavailable text.
 
 Only user provider URL, model, context window and output limit configuration is exported. Key presence is recorded and
 `/assistant/provider/apiKey` appears in manifest redactions when applicable; plaintext, ciphertext,

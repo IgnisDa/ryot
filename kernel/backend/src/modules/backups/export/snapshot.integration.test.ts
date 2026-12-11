@@ -699,6 +699,7 @@ const privateRecordsExportLayer = (
 							Effect.succeed({
 								image: null,
 								name: "Owner",
+								pluginPublisher: null,
 								preferences: {
 									weekStart: null,
 									interfaceLocale: null,
@@ -1177,6 +1178,7 @@ const eventPagesExportLayer = withExportReads((reads) =>
 						Effect.succeed({
 							image: null,
 							name: "Owner",
+							pluginPublisher: null,
 							preferences: {
 								weekStart: null,
 								interfaceLocale: null,

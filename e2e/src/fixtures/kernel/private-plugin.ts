@@ -1,5 +1,5 @@
 import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
-import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -43,6 +43,9 @@ type PrivatePluginPackageInput = {
 	readonly configSchema?: PrivatePluginManifest["configSchema"];
 	readonly packageId?: PrivatePluginManifest["metadata"]["packageId"];
 };
+
+/** A package ID for a push: system test plugins reserve the `test` publisher. */
+export const pushedPluginPackageId = () => PluginPackageId.make(`pushed/${crypto.randomUUID()}`);
 
 export const PRIVATE_PLUGIN_CONFIG_KEY = "greeting";
 

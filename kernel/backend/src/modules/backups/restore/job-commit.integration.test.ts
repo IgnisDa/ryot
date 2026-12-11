@@ -60,6 +60,7 @@ class RestoreDatabaseHarness extends Context.Service<
 const profile = {
 	image: null,
 	name: "Restored profile",
+	pluginPublisher: "restored",
 	preferences: {
 		weekStart: null,
 		interfaceLocale: null,

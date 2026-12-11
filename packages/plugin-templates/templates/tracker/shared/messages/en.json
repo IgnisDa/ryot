@@ -1,0 +1,19 @@
+{
+	"plugin.name": "Tracker",
+	"plugin.description": "Keep a log of your items.",
+	"entity-schema.item.name": "Item",
+	"event-schema.logged.name": "Logged",
+	"property.notes": "Notes",
+	"home.add": "Add item",
+	"home.empty": "No items yet",
+	"home.log": "Log",
+	"home.log-label": {
+		"message": "Log {name}",
+		"description": "Accessible name of the button that logs one item now. {name} is the item's name."
+	},
+	"home.last-logged": {
+		"message": "Last logged {at, date, medium}",
+		"description": "Shown under an item in the list. {at} is when the item was last logged."
+	},
+	"home.never-logged": "Not logged yet"
+}

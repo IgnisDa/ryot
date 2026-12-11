@@ -35,7 +35,7 @@ export class PluginValidationError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PluginValidationError", { issues: Schema.Array(Schema.String) }) {}
 
-const reservedPluginPublishers: ReadonlySet<string> = new Set([
+export const reservedPluginPublishers: ReadonlySet<string> = new Set([
 	"ryot",
 	"core",
 	"admin",

@@ -218,7 +218,12 @@ const archiveFailureLayer = ExportBackupOperationsLive.pipe(
 							records: {
 								installations: [],
 								privatePlugins: [],
-								profile: { image: null, name: "Owner", preferences: { ...defaultUserPreferences } },
+								profile: {
+									image: null,
+									name: "Owner",
+									pluginPublisher: null,
+									preferences: { ...defaultUserPreferences },
+								},
 							},
 							sections: STREAMED_SECTION_PATHS.map((section) => ({
 								count: 0,

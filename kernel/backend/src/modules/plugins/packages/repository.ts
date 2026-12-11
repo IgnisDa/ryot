@@ -289,6 +289,11 @@ const pendingRevisionScript = sql<boolean>`exists (
 	where p.revision_id = ${schema.sandboxScript.pluginRevisionId}
 )`;
 
+const workspaceBuiltScript = sql<boolean>`exists (
+	select 1 from ${schema.pluginWorkspace} w
+	where w.built_revision_id = ${schema.sandboxScript.pluginRevisionId}
+)`;
+
 const providerRows = (pluginId: string, providers: PluginManifest["providers"]) =>
 	providers.map((provider) => ({
 		pluginId,
@@ -1238,6 +1243,30 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 			});
 
+			const listSystemPublishers = Effect.fn("PluginRepository.listSystemPublishers")(function* () {
+				const rows = yield* database.run((db) =>
+					db
+						.selectDistinct({
+							publisher: sql<string>`split_part(${schema.plugin.packageId}, '/', 1)`,
+						})
+						.from(schema.plugin)
+						.where(isNull(schema.plugin.ownerId)),
+				);
+				return rows.map(({ publisher }) => publisher);
+			});
+			const hasPrivatePlugins = Effect.fn("PluginRepository.hasPrivatePlugins")(function* (
+				userId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.ownerId, userId), ne(schema.plugin.status, "inactive")))
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+
 			/** Deletes up to `limit` sources no revision references, skipping any a persist holds. */
 			const deleteUnreferencedSources = Effect.fn("PluginRepository.deleteUnreferencedSources")(
 				function* (limit: number) {
@@ -1575,7 +1604,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 				return row?.activeRevisionId ?? null;
 			});
-			/** A stored revision, active or not, with its client artifact's imports. */
+			/** A stored revision, active or not, with its scripts and its client artifact's imports. */
 			const findRevision = Effect.fn("PluginRepository.findRevision")(function* (
 				pluginRevisionId: string,
 			) {
@@ -1592,6 +1621,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						.limit(1),
 				);
 				return {
+					scripts: revision.scripts,
 					manifest: revision.manifest,
 					imports: client?.imports ?? [],
 					contentHash: revision.contentHash,
@@ -1873,6 +1903,43 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 				return undefined;
 			});
+
+			/**
+			 * Reserves a package ID for its owner with a `pending` plugin, or returns `null` when it is taken.
+			 * The owner's inactive plugin of that ID is reused: one never activated becomes `pending`, and an
+			 * uninstalled one stays inactive with its last revision, as reinstalling its archive leaves it.
+			 */
+			const reservePrivatePlugin = Effect.fn("PluginRepository.reservePrivatePlugin")(
+				function* (input: { readonly ownerId: string; readonly packageId: PluginPackageId }) {
+					yield* database.requireTransaction;
+					const [reused] = yield* database.run((db) =>
+						db
+							.update(schema.plugin)
+							.set({
+								status: sql`case when ${schema.plugin.activeRevisionId} is null then 'pending' else ${schema.plugin.status} end`,
+							})
+							.where(
+								and(
+									eq(schema.plugin.ownerId, input.ownerId),
+									eq(schema.plugin.status, "inactive"),
+									eq(schema.plugin.packageId, input.packageId),
+								),
+							)
+							.returning({ id: schema.plugin.id }),
+					);
+					if (reused) {
+						return reused.id;
+					}
+					const [row] = yield* database.run((db) =>
+						db
+							.insert(schema.plugin)
+							.values({ status: "pending", ownerId: input.ownerId, packageId: input.packageId })
+							.onConflictDoNothing()
+							.returning({ id: schema.plugin.id }),
+					);
+					return row?.id ?? null;
+				},
+			);
 
 			/** Stores a revision without activating it, creating its plugin as `pending` when missing. */
 			const persistRevision = Effect.fn("PluginRepository.persistRevision")(function* (
@@ -2178,6 +2245,17 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						})
 						.where(eq(schema.plugin.id, pluginId)),
 				);
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginRevision)
+						.set({ activatedAt: sql`now()` })
+						.where(
+							and(
+								eq(schema.pluginRevision.id, pluginRevisionId),
+								isNull(schema.pluginRevision.activatedAt),
+							),
+						),
+				);
 				return undefined;
 			});
 
@@ -2294,6 +2372,12 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 								),
 								notExists(
 									db
+										.select({ pluginId: schema.pluginWorkspace.pluginId })
+										.from(schema.pluginWorkspace)
+										.where(eq(schema.pluginWorkspace.pluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
 										.select({ id: schema.entity.id })
 										.from(schema.entity)
 										.where(eq(schema.entity.entitySchemaPluginId, schema.plugin.id)),
@@ -2384,6 +2468,33 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				});
 			});
 
+			/**
+			 * Deletes up to `limit` revisions that were never activated and that no plugin, pending
+			 * activation, workspace build, installation configuration, script run or workflow still uses.
+			 */
+			const deleteUnretainedRevisions = Effect.fn("PluginRepository.deleteUnretainedRevisions")(
+				function* (limit: number) {
+					const rows = yield* database.run((db) =>
+						db.execute<{ readonly id: string }>(
+							sql`with candidates as (
+					select r.id from plugin_revision r
+					where r.activated_at is null
+					and not exists (select 1 from plugin p where p.active_revision_id = r.id)
+					and not exists (select 1 from plugin_pending_activation a where r.id in (a.revision_id, a.base_revision_id))
+					and not exists (select 1 from plugin_workspace w where w.built_revision_id = r.id)
+					and not exists (select 1 from plugin_installation i join plugin_config_revision c on c.id = i.active_config_revision_id where c.plugin_revision_id = r.id)
+					and not exists (select 1 from script_run s where s.plugin_revision_id = r.id)
+					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id where s.plugin_revision_id = r.id)
+					order by r.id
+					limit ${limit}
+				) delete from plugin_revision where id in (select id from candidates) returning id`,
+							"objects",
+						),
+					);
+					return rows.map(({ id }) => id);
+				},
+			);
+
 			const deleteUnreferencedScripts = Effect.fn("PluginRepository.deleteUnreferencedScripts")(
 				function* (liveContentHashes: ReadonlySet<string>, input: { now: Date; limit: number }) {
 					return yield* database.run((db) => {
@@ -2415,6 +2526,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 											),
 									),
 									not(pendingRevisionScript),
+									not(workspaceBuiltScript),
 								),
 							)
 							.orderBy(asc(schema.sandboxScript.id))
@@ -2458,6 +2570,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 										),
 								),
 								pendingRevisionScript,
+								workspaceBuiltScript,
 							),
 						),
 				);
@@ -2478,11 +2591,15 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				findActiveSource,
 				findBuiltRelease,
 				findByContentHash,
+				hasPrivatePlugins,
 				listPrivateForUser,
 				findRevisionClient,
 				findActiveCatalogs,
 				persistKernelScript,
 				hasEntityReferences,
+				listRevisionCatalogs,
+				reservePrivatePlugin,
+				listSystemPublishers,
 				findActiveRevisionId,
 				recordRebuildFailure,
 				lockIngestionForUser,
@@ -2500,6 +2617,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				deleteUnreferencedSources,
 				findUninstalledActivation,
 				deleteUnreferencedScripts,
+				deleteUnretainedRevisions,
 				hasLiveWorkflowReferences,
 				findActiveSystemPluginById,
 				listPortablePluginMetadata,

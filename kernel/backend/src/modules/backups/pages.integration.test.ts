@@ -9,6 +9,7 @@ import {
 	AssistantToolCallId,
 	BackupRunId,
 	PluginId,
+	PluginRevisionId,
 	SavedViewId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -950,6 +951,12 @@ layer(services)((test) => {
 											artifactHash: "a".repeat(64),
 											definitionHash: prepared.definitionHash,
 										},
+										{
+											draftRevision: 1,
+											kind: "plugin-preview",
+											pluginId: PluginId.make("assistant-plugin"),
+											revisionId: PluginRevisionId.make("assistant-plugin-revision"),
+										},
 									],
 								},
 								{
@@ -1235,6 +1242,17 @@ layer(services)((test) => {
 				assert(preview?.kind === "page-preview");
 				expect(preview.pageId).toBe(restoredPage.id);
 				expect(preview.pageId).not.toBe("assistant-page");
+				expect(
+					messages
+						.flatMap((row) => row.parts)
+						.filter(
+							(part) =>
+								part.kind === "plugin-preview" ||
+								(part.kind === "text" && part.text.includes("plugin preview")),
+						),
+				).toEqual([
+					{ kind: "text", text: "This historical plugin preview is no longer available." },
+				]);
 				const [provider] = yield* session.run((db) =>
 					db
 						.select()

@@ -517,7 +517,7 @@ export const contributorBottlesRecipe = (reference: PluginIdentityReference) => 
 
 const clientSource = (label: string, packageId: PluginPackageId, contributor: boolean) => `
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { createRyotMutation, createRyotQuery, usePluginIdentity, usePluginStorage, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotMutation, createRyotQuery, usePluginIdentity, useDeviceStorage, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { PluginPackageId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 import { contributorBottlesRecipe } from "../../shared/query-recipes";
@@ -526,7 +526,7 @@ const invoke = createRyotMutation<{ packageId: typeof PluginPackageId.Type }, { 
 const bottlesQuery = createRyotQuery<PluginIdentityReference, readonly string[]>(({ input, client }) => client.data.query(contributorBottlesRecipe(input), {}));
 export const Catalog = () => {
   const identity = usePluginIdentity(PluginPackageId.make(${JSON.stringify(packageId)}));
-  const storage = usePluginStorage({ pluginId: identity.pluginId, key: "selected", schema: Schema.String });
+  const storage = useDeviceStorage({ pluginId: identity.pluginId, key: "selected", schema: Schema.String });
   const operation = useRyotMutation(invoke);
   const bottles = useRyotQuery(bottlesQuery, identity);
   return <section data-testid=${JSON.stringify(`catalog-${label}`)}>

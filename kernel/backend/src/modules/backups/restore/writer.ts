@@ -101,6 +101,7 @@ import {
 	isPluginUserSettingsTooLarge,
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
+import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
 import { PUBLICATION_RESULT_BYTES } from "#modules/publications/model";
 import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -2789,6 +2790,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								return { ...part, pageId };
 							}
+							if (part.kind === "plugin-preview") {
+								return {
+									kind: "text" as const,
+									text: "This historical plugin preview is no longer available.",
+								};
+							}
 							return part;
 						}),
 					);
@@ -3852,7 +3859,16 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					"installation",
 					[...installationIdByKey].map(([id, destinationId]) => ({ id, destinationId })),
 				);
-				if (!(yield* auth.setPortableProfile(userId, metadata.profile))) {
+				const { pluginPublisher } = metadata.profile;
+				const reserved =
+					pluginPublisher !== null &&
+					(yield* reservedPluginPublisherSet(plugins)).has(pluginPublisher);
+				if (
+					!(yield* auth.setPortableProfile(userId, {
+						...metadata.profile,
+						pluginPublisher: reserved ? null : pluginPublisher,
+					}))
+				) {
 					return yield* archiveError("invalid_entry", "Backup user does not exist");
 				}
 				return { activations, privateKeys, installationIdByKey };

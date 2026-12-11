@@ -175,6 +175,7 @@ const emptyRecords = {
 	profile: {
 		image: null,
 		name: "User",
+		pluginPublisher: null,
 		preferences: {
 			weekStart: null,
 			interfaceLocale: null,

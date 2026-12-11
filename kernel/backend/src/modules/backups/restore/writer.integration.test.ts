@@ -538,6 +538,7 @@ const provenanceRecords = (
 	profile: {
 		image: null,
 		name: "User",
+		pluginPublisher: null,
 		preferences: {
 			weekStart: null,
 			interfaceLocale: null,
@@ -1016,6 +1017,7 @@ class FakeRestorePersistence extends Context.Service<
 	FakeRestorePersistence,
 	{
 		readonly eventBatchSizes: Effect.Effect<ReadonlyArray<number>>;
+		readonly restoredPublishers: Effect.Effect<ReadonlyArray<null | string>>;
 		readonly restoredEvents: Effect.Effect<ReadonlyArray<RestoreEventInput>>;
 		readonly restoredEntities: Effect.Effect<ReadonlyArray<RestoreEntityInput>>;
 	}
@@ -1056,6 +1058,7 @@ const archivedEvent = (id: string): ArchiveEvent => ({
 const restoreArchivedEvents = (
 	events: ReadonlyArray<ArchiveEvent>,
 	propertiesSchema: AppSchema = eventSchema.propertiesSchema,
+	pluginPublisher: null | string = null,
 ) =>
 	Effect.gen(function* () {
 		const records: ArchiveRecords = {
@@ -1073,6 +1076,7 @@ const restoreArchivedEvents = (
 			profile: {
 				image: null,
 				name: "User",
+				pluginPublisher,
 				preferences: {
 					weekStart: null,
 					interfaceLocale: null,
@@ -1142,9 +1146,11 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 						listPrivateForUser: () => Effect.succeed([]),
 						listActiveSystemPlugins: () => Effect.succeed([]),
 						listPortablePluginMetadata: () => Effect.succeed([]),
+						listSystemPublishers: () => Effect.succeed(["shipped"]),
 					}),
 					Layer.unwrap(
 						Effect.gen(function* () {
+							const restoredPublishers = yield* Ref.make<ReadonlyArray<null | string>>([]);
 							const eventBatchSizes = yield* Ref.make<ReadonlyArray<number>>([]);
 							const restoredEvents = yield* Ref.make<ReadonlyArray<RestoreEventInput>>([]);
 							const restoredEntities = yield* Ref.make<ReadonlyArray<RestoreEntityInput>>([]);
@@ -1153,6 +1159,7 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 									restoredEvents: Ref.get(restoredEvents),
 									eventBatchSizes: Ref.get(eventBatchSizes),
 									restoredEntities: Ref.get(restoredEntities),
+									restoredPublishers: Ref.get(restoredPublishers),
 								}),
 								Layer.mock(EntitiesRepository, {
 									findUserEntitiesWithoutProvenance: () => Effect.succeed(new Map()),
@@ -1171,10 +1178,15 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 											Effect.as(options.duplicateEvents ? [] : [...batch]),
 										),
 								}),
+								Layer.mock(AuthRepository, {
+									setPortableProfile: (_userId, profile) =>
+										Ref.update(restoredPublishers, (all) => [...all, profile.pluginPublisher]).pipe(
+											Effect.as(true),
+										),
+								}),
 							);
 						}),
 					),
-					Layer.mock(AuthRepository, { setPortableProfile: () => Effect.succeed(true) }),
 					Layer.mock(TranslationsRepository, { insertMany: () => Effect.void }),
 					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
 					Layer.mock(FoldMarks, {}),
@@ -1295,6 +1307,24 @@ it.effect(
 		),
 	testTimeout,
 );
+
+layer(restoreWriterLayer())((test) => {
+	test.effect(
+		"restores no publisher that is reserved or belongs to system plugins",
+		() =>
+			Effect.gen(function* () {
+				for (const publisher of ["ryot", "shipped", "restored"]) {
+					yield* restoreArchivedEvents([], undefined, publisher);
+				}
+				expect(yield* (yield* FakeRestorePersistence).restoredPublishers).toEqual([
+					null,
+					null,
+					"restored",
+				]);
+			}),
+		testTimeout,
+	);
+});
 
 layer(restoreWriterLayer())((test) => {
 	test.effect(
@@ -1532,6 +1562,7 @@ describe("account backup restore in PostgreSQL", () => {
 									yield* auth.setPortableProfile(userId, {
 										image: null,
 										name: "Archived",
+										pluginPublisher: null,
 										preferences: {
 											weekStart: null,
 											interfaceLocale: null,
@@ -1726,6 +1757,7 @@ describe("account backup restore in PostgreSQL", () => {
 						profile: {
 							image: null,
 							name: "Restored",
+							pluginPublisher: null,
 							preferences: {
 								weekStart: null,
 								interfaceLocale: null,
@@ -2974,6 +3006,7 @@ const assetRecords = (overrides: Partial<ArchiveRecords>): ArchiveRecords => ({
 	profile: {
 		image: null,
 		name: "User",
+		pluginPublisher: null,
 		preferences: {
 			weekStart: null,
 			interfaceLocale: null,

@@ -175,6 +175,7 @@ const seedGoldenAccount = Effect.gen(function* () {
 			.update(tables.user)
 			.set({
 				name: "Golden Reader",
+				pluginPublisher: "golden",
 				preferences: {
 					weekStart: null,
 					ratingScale: "five",
@@ -450,12 +451,17 @@ layer(goldenLayer)((test) => {
 					).toEqual([installation]);
 					const [profile] = yield* session.run((db) =>
 						db
-							.select({ name: tables.user.name, preferences: tables.user.preferences })
+							.select({
+								name: tables.user.name,
+								preferences: tables.user.preferences,
+								pluginPublisher: tables.user.pluginPublisher,
+							})
 							.from(tables.user)
 							.where(eq(tables.user.id, userId)),
 					);
 					expect(profile).toMatchObject({
 						name: "Golden Reader",
+						pluginPublisher: "golden",
 						preferences: { ratingScale: "five", reportingTimeZone: "Asia/Tokyo" },
 					});
 					const [plugin] = yield* session.run((db) =>

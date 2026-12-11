@@ -126,6 +126,53 @@ describe("immutable plugin revisions", () => {
 		);
 
 		test.effect(
+			"allows only recording a revision's first activation",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const installed = yield* installRevisionPackage(revisionPackage("activated"), owner);
+					const [revision] = yield* session.run((db) =>
+						db
+							.select()
+							.from(tables.pluginRevision)
+							.where(eq(tables.pluginRevision.id, installed.revisionId)),
+					);
+					assert(revision);
+					expect(revision.activatedAt).toBeInstanceOf(Date);
+					yield* session.run((db) =>
+						db
+							.insert(tables.pluginRevision)
+							.values({
+								...revision,
+								activatedAt: null,
+								id: "staged-revision",
+								contentHash: "staged-source",
+							}),
+					);
+					const activate = (id: string, changes: { readonly contentHash?: string } = {}) =>
+						Effect.result(
+							session.run((db) =>
+								db
+									.update(tables.pluginRevision)
+									.set({ ...changes, activatedAt: sql`now()` })
+									.where(eq(tables.pluginRevision.id, id)),
+							),
+						);
+					const refused = [
+						yield* activate("staged-revision", { contentHash: "changed-source" }),
+						yield* activate(installed.revisionId),
+					];
+					for (const result of refused) {
+						assert(Result.isFailure(result));
+						assert(result.failure instanceof DbError);
+						expect(result.failure.code).toBe("P0001");
+					}
+					expect(Result.isSuccess(yield* activate("staged-revision"))).toBe(true);
+				}),
+			testTimeout,
+		);
+
+		test.effect(
 			"reinstalls the statement list idempotently",
 			() =>
 				Effect.gen(function* () {

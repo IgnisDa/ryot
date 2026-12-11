@@ -268,6 +268,7 @@
       },
       "devDependencies": {
         "@ryot-io/fixture-plugin": "workspace:*",
+        "@ryot-io/plugin-templates": "workspace:*",
         "@ryot-io/testing": "workspace:*",
         "@testcontainers/postgresql": "12.2.2",
         "@types/pg": "8.23.1",
@@ -735,6 +736,19 @@
       "devDependencies": {
         "@ryot-io/testing": "workspace:*",
         "bun-types": "1.4.5",
+      },
+    },
+    "packages/plugin-templates": {
+      "name": "@ryot-io/plugin-templates",
+      "devDependencies": {
+        "@ryot-io/cli": "workspace:*",
+        "@ryot-io/plugin-backend-sdk": "workspace:*",
+        "@ryot-io/plugin-client-sdk": "workspace:*",
+        "@ryot-io/plugin-kit": "workspace:*",
+        "@ryot-io/plugin-ui-sdk": "workspace:*",
+        "@types/react": "19.3.3",
+        "bun-types": "1.4.5",
+        "react": "19.3.1",
       },
     },
     "packages/plugin-ui-sdk": {
@@ -1821,6 +1835,8 @@
     "@ryot-io/plugin-client-sdk": ["@ryot-io/plugin-client-sdk@workspace:packages/plugin-client-sdk"],
 
     "@ryot-io/plugin-kit": ["@ryot-io/plugin-kit@workspace:packages/plugin-kit"],
+
+    "@ryot-io/plugin-templates": ["@ryot-io/plugin-templates@workspace:packages/plugin-templates"],
 
     "@ryot-io/plugin-ui-sdk": ["@ryot-io/plugin-ui-sdk@workspace:packages/plugin-ui-sdk"],
 

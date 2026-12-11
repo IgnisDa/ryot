@@ -6,11 +6,19 @@
 		"check": { "dependsOn": ["$TURBO_EXTENDS$", "build"] },
 		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["build"] },
 		"build": {
-			"inputs": ["$TURBO_DEFAULT$", "!src/**/*.generated.ts"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"!src/**/*.generated.ts",
+				"$TURBO_ROOT$/packages/plugin-templates/templates/**",
+				"!$TURBO_ROOT$/packages/plugin-templates/templates/*/shared/messages.generated.ts",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/authoring/**",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/reference/**"
+			],
 			"outputs": [
 				"src/modules/definitions/*.generated.ts",
 				"src/modules/definitions/kernel-scripts/shared/messages.generated.ts",
-				"src/modules/agent-tools/*.generated.ts"
+				"src/modules/agent-tools/*.generated.ts",
+				"src/modules/plugins/workspaces/*.generated.ts"
 			]
 		}
 	}

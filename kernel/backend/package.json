@@ -74,7 +74,7 @@
 		"db:generate": "bun --bun drizzle-kit generate",
 		"check": "bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix",
-		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts",
+		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts && bun run tooling/plugin-templates.ts && bun run tooling/plugin-docs.ts",
 		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42"
 	},
 	"dependencies": {
@@ -123,6 +123,7 @@
 	},
 	"devDependencies": {
 		"@ryot-io/fixture-plugin": "workspace:*",
+		"@ryot-io/plugin-templates": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
 		"@testcontainers/postgresql": "12.2.2",
 		"@types/pg": "8.23.1",

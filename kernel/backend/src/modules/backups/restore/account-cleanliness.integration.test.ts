@@ -92,7 +92,12 @@ const cleanState = (overrides: Partial<AccountCleanlinessState> = {}): AccountCl
 	hasCalendarSourceOverrides: false,
 	expectedNotificationSubscriptions: [],
 	defaultPreferences: { ...defaultUserPreferences },
-	profile: { image: null, name: "User", preferences: { ...defaultUserPreferences } },
+	profile: {
+		image: null,
+		name: "User",
+		pluginPublisher: null,
+		preferences: { ...defaultUserPreferences },
+	},
 	...overrides,
 });
 
@@ -309,6 +314,7 @@ describe("classifyAccountCleanliness", () => {
 					profile: {
 						image: null,
 						name: "User",
+						pluginPublisher: null,
 						preferences: {
 							...defaultUserPreferences,
 							reportingTimeZone: TimeZone.make("America/New_York"),
@@ -418,6 +424,7 @@ describe("classifyAccountCleanliness", () => {
 				profile: {
 					image: null,
 					name: "User",
+					pluginPublisher: null,
 					preferences: { ...defaultUserPreferences, disableIntegrations: true },
 				},
 			},
