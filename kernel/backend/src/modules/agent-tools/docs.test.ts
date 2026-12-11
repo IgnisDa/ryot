@@ -9,13 +9,15 @@ import { truncateJsonResult } from "#platform/tool-result";
 import { agentDocsTopics, readAgentDocs } from "./docs";
 
 it.effect(
-	"serves the execute guide and generated SDK topics in pages that fit the result budget",
+	"serves the execute guide, generated SDK topics and plugin docs topics in pages that fit the result budget",
 	() =>
 		Effect.gen(function* () {
 			const names = agentDocsTopics.map(({ topic }) => topic);
 			expect(names.slice(0, 2)).toEqual(["execute", "pages"]);
 			expect(names).toContain("@ryot-io/plugin-client-sdk/react");
 			expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
+			expect(names).toContain("plugins/with-agents");
+			expect(names).toContain("plugins/manifest");
 			let paginated = false;
 			for (const { topic } of agentDocsTopics) {
 				const first = yield* readAgentDocs(agentDocsTopics, topic);

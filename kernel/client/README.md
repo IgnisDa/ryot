@@ -62,9 +62,11 @@ internally, and suppresses interrupted or stale replies. SDK operations and canc
 are documented in the [client SDK](../../packages/plugin-client-sdk/README.md#capabilities).
 
 The kernel backs plugin device storage through `ClientStorage` because opaque-origin frames have no
-`localStorage`. Values survive logout and are isolated by server/user/plugin/key. Contributor checks
-bound the frame, not mutually trusting modules within its realm; see the
-[SDK storage contract](../../packages/plugin-client-sdk/README.md#capabilities).
+`localStorage`. Values are isolated by server/user/plugin/key, and `AuthService` clears the
+server/user's values on sign-out and server change. Each write recounts the plugin's stored keys and
+values against `DEVICE_STORAGE_PLUGIN_MAX_BYTES`, so there is no separate usage record to drift.
+Contributor checks bound the frame, not mutually trusting modules within its realm; see the
+[SDK device storage contract](../../packages/plugin-client-sdk/README.md#capabilities).
 
 Client artifacts are immutable, content-addressed outputs of a compile-only contributor graph.
 Shipped client-page builds are materialized during server boot, including when the database has no
@@ -563,12 +565,18 @@ bun run android          # sync and run the Android Debug variant
 ### Authored Page Authority
 
 The bridge session applies the prepared page renderer's authority to every contributor in the iframe.
+A plugin draft preview frame accepts only inline and plugin queries, which its host's query service
+wraps in a `plugin-draft` source carrying the prepared `PluginDraftIdentity`, so they read with the
+draft's schemas. A frame cannot send a `plugin-draft` source itself: the bridge protocol has none,
+so the session fails the frame. The frame's catalogs replace the draft plugin's installed ones with
+the prepared `draftCatalogs`.
 It rejects query and describe sources except the current page's named queries. Draft previews must
 match the exact compiled revision, definition hash and artifact hash; the bridge binds execution to
 that prepared source. Page query values remain authored client inputs.
 
-The document host derives a `PageFrameConstraint` from the renderer (`runtime/page-frame.ts`):
-read-only for draft previews, the published `PageWriteAuthority` otherwise. Every request the frame's
+The document host derives a `PageFrameConstraint` from the target and renderer
+(`runtime/page-frame.ts`): read-only for page and plugin draft previews, the published
+`PageWriteAuthority` for published pages. Every request the frame's
 capabilities make carries it in the `ryot-page-frame` header through the frame's `ApiScope`, so the
 server enforces the grant on all writes, including operations, collection and entity writes, uploads
 and enrichment. The host makes no write decision of its own; a refusal arrives as
@@ -578,8 +586,12 @@ offering a retry.
 
 Kernel screens such as the entity picker and collection editors open only for published pages, where
 the person confirms each change; drafts close them without opening. These rules apply to imported
-plugins too. Ordinary plugin frames retain their capabilities. The preview route
-`/_authenticated/page-preview/$pageId` uses the same document host and bridge lifecycle.
+plugins too. Ordinary plugin frames retain their capabilities. The preview routes
+`/_authenticated/page-preview/$pageId` and `/_authenticated/plugin-preview/$pluginId` use the same
+document host and bridge lifecycle. A plugin draft preview keeps its identity and route path in the
+`revisionId`, `draftRevision` and `path` search keys; the draft's navigation to its own routes stays
+in the preview. Ryo shows each `plugin-preview` part as a card that opens the draft's root route
+embedded (`EmbeddedPluginDraftPreview`) or full screen.
 
 ## Ryo
 
@@ -612,7 +624,9 @@ The transcript pages turns newest first and renders `projectAssistantTurn` outpu
 groups, Markdown replies, approvals, page drafts, messages sent mid-turn, a marker where earlier
 context was summarized, the latest plan as a checklist and question cards, then the turn's queued
 messages. Kernel tools are labeled here; capability
-approvals use the owner's `title` and render input through `JsonSchemaValues`. Approval decisions
+approvals use the owner's `title` and render input through `JsonSchemaValues`. A plugin activation
+approval renders its recorded review through the plugin manager's `ActivationReview` instead, naming
+referenced plugins from the client plugin catalog. Approval decisions
 use the canonical call revision. Turn submission and page save retain identical request IDs and
 inputs for retries. While a turn works the composer offers Stop and still sends messages, which the
 turn receives at its next step; while it awaits approval or an answer the dock points to the

@@ -28,6 +28,8 @@
 
 UI keys are prefixed by owner: `common.*` for generic words, `ui.*` for the UI SDK, `sdk.*` for the
 client SDK, `renderer.*` for kernel renderers and `recipe.*` for kernel recipe display text.
+`plugin-review.*` describes a plugin activation review wherever it is shown: the client and MCP
+confirmations render it through the contract's `modules/plugins/activation-review`.
 
 Type names and field labels are sentence case, so visible text shows them on their own, as a
 title, heading or label beside a plain verb button, never inside a sentence ("New Show season").

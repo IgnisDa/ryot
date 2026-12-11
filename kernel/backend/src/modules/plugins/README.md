@@ -13,6 +13,7 @@ executes their code.
 | `preferences/`   | Non-secret per-user settings                                                  |
 | `catalog/`       | Resolved availability, readiness, rate-limit policy, and catalog invalidation |
 | `operations/`    | Product-facing plugin operation entrypoints                                   |
+| `workspaces/`    | Each private plugin's draft source tree and its last build                    |
 
 Operation callers may supply their transport-owned expected OAuth resource. Authentication still resolves
 the authoritative credential and user through `AuthService`; HTTP callers default to the API audience,
@@ -207,7 +208,8 @@ Storing a revision and activating it are separate steps. `persistRevision` store
 scripts, definitions, catalogs and source, and rows for provider slugs the plugin has not declared
 before; a plugin it creates is `pending`, with no active revision, so it lists, resolves and runs
 nothing. `activateRevision` points the plugin at the revision, marks it `active`, records its
-`built_release`, clears `rebuild_failed_release`, rotates the activation token of an inactive
+`built_release` and, the first time, the revision's `activated_at` (the one update the immutability
+trigger allows), clears `rebuild_failed_release`, rotates the activation token of an inactive
 plugin, keeps the environment configuration only when the revision is unchanged, and applies the
 revision's provider names and information. Definitions, scripts and providers take effect only
 through the active revision. `PluginIngestionLock` pairs them as `stageUserPlugin` and
@@ -232,8 +234,11 @@ configuration, declarations, and dependencies before clearing quarantine. Packag
 and its compatibility with the retained revision. Normal compatible upgrades do not drain admitted work.
 
 `ScriptGarbageCollector` removes unreferenced scripts, inactive plugins, revision artifacts of
-uninstalled installations, and sources no revision references. A pending activation keeps its
-plugin and its revision's scripts. Persisting a revision locks the
+uninstalled installations, and sources no revision references. It deletes a revision, with its
+scripts, definitions and catalogs, only when it was never activated and no plugin's active revision,
+pending activation, workspace build, installation configuration, script run or workflow uses it, so
+declined candidates and superseded draft builds go away. A pending activation keeps its plugin and
+its revision's scripts; a workspace keeps its plugin and its built revision's scripts. Persisting a revision locks the
 source it reuses, and the collector skips locked sources. Uninstalled installations use the automation retry window in elapsed
 24-hour days, independent of the database session timezone. Live workflow references and retained
 automation artifacts still prevent removal.
@@ -290,6 +295,27 @@ origins and entered-server fields as authority changes (see [Authority](#authori
 
 Private plugins may not use the publishers `ryot`, `ryot-io`, `official`, `system`, `kernel`, `core`
 or `admin`, nor the package ID of an active system plugin (`reserved-system-identity`).
+
+### Account publisher
+
+`user.plugin_publisher` is the publisher of the package IDs a user authors, a package ID segment, and
+`PluginPublishers` (`publishers/service.ts`) owns it under the user's ingestion lock. Reserved
+publishers are the ones above plus the publishers of every system plugin row, queried, never listed.
+
+- `claim` returns it, first storing the slug of the account name, or `user-` and eight hex digits of
+  the user ID's SHA-256 when that slug is empty or reserved. A stored publisher that has become
+  reserved answers `publisher-reserved`.
+- A push checks the pushed package ID inside its activation transaction: another publisher answers
+  `publisher-mismatch` (409) naming the account's, and a user without one adopts it unless it is
+  reserved (`publisher-reserved`). Archive installs and updates are not checked.
+- RyotQL's kernel-only `user.pluginPublisher` and `user.canChangePluginPublisher` fields, read
+  through `pluginPublisherRecipe`, show the publisher and whether `PUT /plugins/publisher` would
+  still accept another one.
+- `PUT /plugins/publisher` sets it from a first-party app only (`PluginFirstPartyAppRequired`
+  otherwise), refuses reserved publishers, and answers `publisher-locked` while the user has a
+  plugin that is not `inactive`, unless the publisher is unchanged.
+- Backups carry it in `profile.json`, and restore writes it back with the profile, except a reserved
+  one, which it leaves unset.
 
 ## Authority
 
@@ -381,15 +407,120 @@ the entities with kernel authority, under an execution ID keyed by the installat
 at the installation's creation so a retry derives the same entities. The after-hook runs its writes
 plan are queued as jobs in the same transaction.
 
+## Workspaces
+
+`plugin_workspace` holds a private plugin's draft: its fenced `draftRevision`, the `origin` of the
+last write, the hash of its tree, and its last build with the revision that build staged.
+`plugin_workspace_file` holds the tree's files, each marked `isText` when it decodes as UTF-8.
+`PluginWorkspaceRepository` rewrites only the files a write changes and records a build only while
+its draft revision is current. Installing, updating or pushing a private plugin from an archive
+replaces its draft with the archive's source at the next draft revision, with origin `user`, and
+records the revision it staged as the build, in the same transaction; a plugin without a workspace
+gets one at draft revision 1. A rebuild for a new release leaves the draft alone; when a revision is
+activated whose source is the workspace build's, such as a rebuild of it, that revision becomes the
+build. Uninstalling deletes the workspace.
+
+`PluginWorkspaceService` (`workspaces/service.ts`) changes workspaces as page authoring changes
+pages. Its trusted callers supply `{ userId, kind: "user" | "assistant" }`, which each write records
+as its origin. Every command takes the user's write lock and account admission after the ingestion
+lock: shared for draft writes, exclusive for create, build and discard, which change the user's
+plugins. An optional idempotency key commits the command's result with its change; reusing a key
+with other input answers `validation-failed`. A missing or foreign workspace answers
+`plugin-not-found`.
+
+- `create` claims the account publisher, reserves `<publisher>/<slug>` as a `pending` plugin
+  (`reserved-system-identity` for a system package ID, `already-installed` when the ID is taken), and
+  stores the given tree at draft revision 1, in one transaction. The user's discarded plugin with
+  that ID becomes `pending` again; an uninstalled one stays `inactive` with its last revision, which
+  activating a build is reviewed against, as reinstalling its archive is.
+- `createFromTemplate` creates the plugin as `create` does from a `@ryot-io/plugin-templates`
+  template (`templates.ts`) rendered under `<publisher>/<slug>` in the same transaction, with the
+  given name as its English `plugin.name` message quoted so it renders as written. The backend build
+  embeds the templates in `workspaces/templates.generated.ts`.
+- `writeFiles` creates or replaces files and `editFiles` applies a change to the tree, both at
+  `expectedDraftRevision`; any other revision answers `draft-revision-stale` with the current one.
+  A tree that `pluginSourceTreeIssues` refuses answers `validation-failed` with `source` diagnostics.
+  A replayed key returns its original draft revision.
+- `list` returns the user's workspaces by package ID, each with its plugin's status, active and
+  pending revisions, and the name of its built revision, else its active one, with that revision's
+  source-locale catalog. `read` returns one of them with its files, read in one repeatable-read
+  snapshot without locking the workspace.
+- `build` builds a draft revision with `PluginSourceBuilder` outside any transaction and checks the
+  package as installing or updating its plugin would (`PluginInstallationService.validateDraft`),
+  which also returns the build's `changes`: the authority growth over the active revision, or over
+  nothing for a plugin never activated, without counting stored rows.
+  Then, while the draft is still at that revision, it stages the revision with `stageUserPlugin`
+  and records it as the workspace's built revision; a draft that moved meanwhile records nothing and
+  answers `draft-revision-stale`. A build or validation failure with diagnostics is the build's
+  result and is recorded as the last build; a builder that cannot run answers `build-unavailable` and
+  records nothing.
+- `DELETE /plugins/workspaces/:pluginId/:draftRevision` discards a plugin that is not active,
+  from a first-party app only (`PluginFirstPartyAppRequired` otherwise), fenced on the draft
+  revision: it deletes the workspace and any pending activation and makes the plugin `inactive`, for
+  the collector to remove; an uninstalled plugin keeps its last revision. An active plugin answers
+  `plugin-activated`. A retry with
+  the same `idempotency-key` header succeeds after the draft is gone.
+- `review` and `activate` take the build of a draft revision, which must still be the workspace's
+  build (`draft-revision-stale` otherwise), to [activation approval](#activation-approval). `review`
+  answers what activating it needs approved, or null when nothing does; `activate` activates it or
+  leaves it pending, and a replayed key returns its first outcome. Neither changes the draft.
+
+The owner-scoped RyotQL tables `pluginWorkspace` and `pluginWorkspaceFile` back the management
+screen through the `plugin-workspaces` recipes. A workspace's `name`, `icon` and `nameCatalogs` (the
+name's message in each locale) come from its built revision. `previewable` is `built_previewable`,
+which recording a build sets from whether the built client's root route resolves to a screen, the
+rule the preview's route resolution and the agent tools' preview outcome share. A file's `text` is
+set only when the file `isText`; its contents are never a field.
+
+### Draft revisions
+
+A workspace's build is a draft revision: a revision staged as installs and updates stage theirs (see
+[Plugin artifacts and revision identity](#plugin-artifacts-and-revision-identity)), so it is stored
+whole but never active and its definitions take no effect. The workspace records it with the draft
+revision it was built from; a failed build replaces only the last build's diagnostics, so dry runs,
+previews and activation keep using the last successful build until a newer one succeeds. Building the
+same tree again reuses the stored revision by its content hash.
+
+Activating a draft revision activates that stored revision, without building it again, and a pending
+activation of it has source `draft`. Draft revisions are never deleted by a build: the collector
+removes each one that was never activated once nothing references it, so a superseded build stays
+usable by a dry run or preview already running. Readers that must see a draft's declarations
+(preview frames, `plugin-draft` RyotQL sources and dry runs) set `draft` in their
+`DefinitionReadContext`, which accepts a revision only while it is still the owner's workspace build
+(`isOwnDraftRevision`), instead of the effective installation; previews are described in the
+[page preparation README](../pages/preparation/README.md).
+
+### Dry runs
+
+`OperationsService.tryDraft` runs one `user`-auth operation of a workspace's build with commit
+disabled. It refuses a draft revision that is not the workspace's build as `draft-revision-stale`
+and an operation the build does not declare as `operation-not-found`. The run uses a `dryRun` user
+principal pinned to the build, its operation script and a `draft` configuration revision owned by
+the user with no installation, resolved from the installation's stored configuration (or `{}`)
+against the build's schema when the dry run starts; a configuration that does not resolve is the
+run's failure. The sandbox offers that principal only the
+dry-run capability allowlist (see [script capabilities](../scripts/README.md#capabilities)). Its
+`httpCall` reaches only an origin both the build and the plugin's active revision allow, each with
+its own configuration, so a plugin with no active revision reaches none. The operation's
+changes then go to `ScriptChanges.validate` instead of a commit (see
+[validation](../changes/README.md#validation)), so the result is the operation's output, its logs and
+a `ChangeSetSummary`, or the run's or the changes' failure, and no row, receipt, trigger or fold is
+written. Only the policies of the user's effective plugins run; the draft's own policies do not. A
+build rebuilt while the run was in flight answers `draft-revision-stale` too. `ChangeSets.commit`
+refuses a dry-run principal as its writer.
+
 ## Activation approval
 
 Each install, package update, push and rebuild stages its candidate as an inactive revision, reviews
 it against the active revision as inspection does, and activates it when the review lists no changes
-and no impact. Otherwise only a first-party caller (approval in Ryot) whose `approved` changes and
-impacts cover the review activates it; a first-party caller without that answers
-`activation-review-stale`, so the person reviews again. Any other caller, and every push and
-rebuild, leaves the revision in `plugin_pending_activation` with its review and source (`install`,
-`update`, `push` or `rebuild`), replacing an earlier pending candidate with a new `reviewRevision`.
+and no impact. Activating a workspace build (`activateDraft`) reviews the build its workspace already
+staged the same way, also refusing removed declarations that are still referenced. Otherwise only an
+approver whose `approved` changes and impacts cover the review activates it; an approver without
+that answers `activation-review-stale`, so the person reviews again. The approvers are a
+first-party caller (approval in Ryot), Ryo once the person approved the review on its call, and an
+MCP client whose confirmation the person accepted (see [agent tools](../agent-tools/README.md)). Any other caller, and every push and rebuild, leaves the
+revision in `plugin_pending_activation` with its review and source (`install`, `update`, `push`,
+`rebuild` or `draft`), replacing an earlier pending candidate with a new `reviewRevision`.
 Creating the row admits one notification keyed `plugin-activation:<pendingId>`; a candidate that
 replaces it updates the row silently. A first install then has a `pending` plugin and no
 installation. The pending revision runs nothing until it is approved, and backups don't carry it;
@@ -407,7 +538,8 @@ impact; and `written` activates the revision. A recount beyond the approved coun
 `activation-review-stale`, after a pending activation records it in its review with a new
 `reviewRevision`. A recount that finds no affected rows activates without the commit. A first-party
 update whose approval covers an impact stages its revision, then commits once its staging
-transaction has.
+transaction has; an approved workspace build, already staged, commits directly, fenced on the
+workspace still holding the build and on the active revision it was reviewed against.
 
 `POST /plugins/pending-activations/:id/approve` and `DELETE /plugins/pending-activations/:id/:reviewRevision`
 take a person's decision on a pending activation. Only a first-party credential may decide; any other
@@ -418,7 +550,8 @@ for approval a moved active revision, answers `activation-review-stale`, and a d
 with the owner's other plugins and the system's, dependencies, references to removed declarations,
 and the installation's configuration, then activates the revision as a covered install or update does; a
 plugin that was only pending gets its installation with an empty configuration. Declining deletes the
-row: the plugin keeps its active revision, and one without an active revision becomes `inactive`. A
+row: the plugin keeps its active revision, and one without an active revision becomes `inactive`
+unless it has a workspace, which keeps it `pending`. A
 declined `rebuild` whose base is still active is recorded as the release's failed rebuild (see
 [Rebuilds after an upgrade](#rebuilds-after-an-upgrade)). Every
 pending write invalidates the owner's plugin catalog. The owner-scoped RyotQL table
@@ -452,6 +585,7 @@ without decrypting values. It checks availability, not ciphertext authentication
 retained encryption-key references; execution configuration reads still authenticate ciphertext.
 Configuration is capped at `PLUGIN_CONFIG_MAX_BYTES` (64 KiB of JSON) when saved or resolved for an
 installation, and sandbox reads fail when the resolved configuration exceeds it.
+Dry runs use `draft` configuration revisions (see [Dry runs](#dry-runs)).
 
 ## User preferences
 

@@ -121,7 +121,7 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
   scroll or move focus on navigation. Routes whose pages render the same component are one screen, so
   replacing one with another updates it in place.
 - Client code runs in an opaque-origin iframe without `localStorage`. Keep per-device preferences
-  with the client SDK's `usePluginStorage`.
+  with the client SDK's `useDeviceStorage`.
 - Plugins can request a kernel-rendered fixed card through `client.iosLiveActivities`; the client SDK
   documents its Effect API and lifecycle.
 

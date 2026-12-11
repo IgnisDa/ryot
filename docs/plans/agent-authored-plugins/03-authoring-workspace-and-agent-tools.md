@@ -9,8 +9,8 @@ dry-run and activate. The machinery generalizes page authoring.
 
 ## Workspace
 
-Each authored private plugin has one owner-scoped workspace row holding the draft source tree.
-It carries over page authoring's proven rules
+Every private plugin has one owner-scoped workspace row holding the draft source tree, whether an
+agent created it or it was installed from an archive or pushed. Uninstalling deletes it. It carries over page authoring's proven rules
 ([page authoring README](../../../kernel/backend/src/modules/pages/authoring/README.md)):
 
 - `draftRevision` fencing: every edit supplies `expectedDraftRevision` and increments it.
@@ -20,8 +20,8 @@ It carries over page authoring's proven rules
 - The draft source is the plugin's editable source of truth. Activating stores an immutable revision
   (phase 1) whose source equals the built draft.
 
-`ryot plugin push` (phase 1) writes the pushed tree into the same workspace, so terminal and agent
-authoring share one draft and history.
+`ryot plugin push` (phase 1) and archive installs and updates write the uploaded tree into the same
+workspace, so terminal and agent authoring share one draft.
 
 ## Package identity (D12)
 
@@ -32,12 +32,12 @@ publisher.
 
 ## Agent tools
 
-These replace `page_read`, `page_edit`, `page_write` and `page_publish` in the fixed agent tool
-surface shared by Ryo and MCP.
+These ship alongside `page_read`, `page_edit`, `page_write` and `page_publish` in the fixed agent
+tool surface shared by Ryo and MCP. Phase 4 removes the page tools together with pages.
 
 | Tool              | Approval     | Behavior                                                                                 |
 | ----------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `plugin_create`   | none         | Creates a workspace from a template (blank, tracker, page)                               |
+| `plugin_create`   | none         | Creates a workspace from a template (blank, tracker, screen, provider)                   |
 | `plugin_read`     | none         | Summarizes a workspace or reads one file as numbered lines                               |
 | `plugin_edit`     | none         | Applies text edits to draft files and builds                                             |
 | `plugin_write`    | none         | Creates or replaces draft files and builds                                               |
@@ -45,12 +45,21 @@ surface shared by Ryo and MCP.
 | `plugin_activate` | per phase 2  | Activates the built draft, routing authority growth to approval                          |
 
 Every build returns phase 1's structured diagnostics, so the agent can iterate without the user.
-Write tools stay hidden for `none` credentials and demo accounts, matching today's page tools.
+Write tools and `plugin_try` stay hidden for `none` credentials and demo accounts, matching today's
+page tools.
+
+Approval of authority growth comes through the credential's channel. A first-party credential
+approves in Ryot, Ryo approves once the user decides the review on its call, and an MCP `confirm`
+credential approves through an accepted form elicitation. `unattended` credentials are not an
+approval channel, so growth waits for approval in Ryot.
 
 ## Draft builds and previews
 
-- A successful build stores a draft revision: built, validated and executable for previews and dry
-  runs, but not active. Draft revisions are collected when superseded or discarded.
+- A successful build stores a draft revision: a phase 2 staged revision, built, validated and
+  executable for previews and dry runs, but not active. `plugin_activate` activates that same stored
+  revision. The garbage collector removes revisions that were never activated and that nothing
+  (active revision, pending activation, workspace build) references, so superseded and discarded
+  draft builds and declined candidates go away.
 - Draft screens render in the existing read-only preview frame: queries run read-only and write
   calls are refused, as page previews do today.
 
@@ -60,20 +69,23 @@ Plugin screens run in iframes sandboxed without `allow-same-origin`, so browser 
 unavailable to them; a beta tester's agent tried to cache results and remember filters on the
 device and silently lost both on mobile.
 
-- The client SDK gains `useDeviceStorage({ key, schema })`, bridged to the kernel client, which
-  stores values in its own origin namespaced by user and plugin.
+- The existing client SDK plugin storage, already device-local, is renamed
+  `useDeviceStorage({ pluginId, key, schema })`, bridged to the kernel client, which stores values
+  in its own origin namespaced by server, user and plugin.
 - It is for per-device conveniences and caches only: never synced, bounded per plugin, cleared on
-  sign-out, and allowed in previews without counting as a write. Synced state stays in plugin
-  storage and item types.
+  sign-out, and allowed in previews without counting as a write. There is no synced plugin storage;
+  synced state lives in item types.
 
 ## Dry runs (D7)
 
 `plugin_try` runs an operation script of the draft revision through the normal operation path with
 commit disabled: the change set is validated as `ChangeSets.commit` would validate it and returned
-as a summary instead of being applied. Host calls with durable side effects (storage writes,
-notifications, scheduling) are refused during a dry run. Outbound HTTP calls still happen, within
-the draft's declared origins. Dry runs never grow authority, so they need no approval beyond the
-credential's read access to the draft.
+as a summary instead of being applied. Notifications and scheduling are change set parts, so they
+are summarized and never applied. Host calls are an allowlist during a dry run: reads, outbound
+HTTP, entitlements, persistent-value reads, OAuth access tokens and scratch space are allowed, and
+every other call, including any added later, is refused. Outbound HTTP calls still happen, within
+the draft's declared origins. Dry runs never grow authority, so they need no approval, but because
+outbound HTTP runs they are hidden for `none` credentials and demo accounts.
 
 ## Agent documentation
 

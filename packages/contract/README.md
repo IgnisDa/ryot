@@ -110,6 +110,20 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
 - `GET /plugins/messages/:locale` returns one locale's catalogs of the caller's listed plugins;
   a plugin inspection's review returns the archive's catalogs for its manifest text, and the active
   revision's catalogs for the removed types and properties its data impact names.
+- `modules/plugins/activation-review` turns a `PluginActivationReview` into rows of text wherever a
+  review is shown: `registerReviewCatalogs` registers the review's candidate and active-revision
+  catalogs, and `activationReviewRows` describes each change and data impact with `plugin-review.*`
+  kernel messages, naming other plugins through the caller's lookup. The client approval screens
+  and MCP confirmations share it. A review carries `activeVersion`, the version it updates, only
+  when it updates a revision.
+
+### Plugin workspaces
+
+`modules/plugins/workspaces` holds the schemas of a private plugin's authoring workspace that agent
+tools and first-party routes share: the `PluginDraftRevision` fence each draft write increments,
+`PluginWorkspaceDraft` and `PluginWorkspaceBuild` results, `PluginWorkspaceActivation` outcomes,
+the `PluginDraftIdentity` a draft preview names, and the `PluginTemplateName`s a workspace starts
+from.
 
 ## Failure Contract
 
@@ -238,7 +252,7 @@ only the conversation and turn IDs and uses a caller request ID, unique per user
 revision. Provider key omission retains the stored key; deletion removes the entire user override.
 
 `modules/assistant/schemas` owns conversation/turn/message schemas, tool calls (agent tools from
-`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals, and revision-bound page-preview parts using `PageDraftBuildIdentity`. Save-page
+`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals, revision-bound page-preview parts using `PageDraftBuildIdentity`, and plugin-preview parts using `PluginDraftIdentity`. Save-page
 commands include that build identity and a request ID; implementation must atomically record replay
 and publish/create the saved view. Shared bounded results live in `schema/tool-result.AgentToolResult`.
 Provider metadata reports key presence only. No key is part of a persisted-history read model.

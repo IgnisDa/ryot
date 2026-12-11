@@ -2,6 +2,7 @@ import { notFound } from "@ryot-io/contract/errors";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer } from "effect";
 
+import { pluginDocsTopics } from "./plugin-docs.generated";
 import { sdkReferenceTopics } from "./sdk-reference.generated";
 
 type AgentDocsTopics = typeof sdkReferenceTopics;
@@ -28,7 +29,11 @@ return pages;
 `,
 };
 
-export const agentDocsTopics: AgentDocsTopics = [executeTopic, ...sdkReferenceTopics];
+export const agentDocsTopics: AgentDocsTopics = [
+	executeTopic,
+	...sdkReferenceTopics,
+	...pluginDocsTopics,
+];
 
 export class AgentDocs extends Context.Service<AgentDocs, AgentDocsTopics>()(
 	"@ryot-io/kernel-backend/modules/agent-tools/docs/AgentDocs",

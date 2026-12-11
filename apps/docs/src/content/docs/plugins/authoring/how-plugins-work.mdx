@@ -91,8 +91,8 @@ the client SDK wraps for you:
 - `client.data.query` reads data with a query.
 - `client.operations.invoke` runs one of your plugin's actions.
 - `ryot.navigation` and `PluginLink` move between screens and items.
-- `client.uploads`, `usePluginStorage` and `usePluginUserSettings` handle files, per-device storage
-  and the user's plugin preferences.
+- `client.uploads`, `useDeviceStorage` and `usePluginUserSettings` handle files, values kept on
+  this device and the user's plugin preferences.
 
 You write ordinary React components and default-export them. You never mount or bootstrap an app:
 the compiler generates that. Ryot tells your screens about the layout (such as whether the screen is

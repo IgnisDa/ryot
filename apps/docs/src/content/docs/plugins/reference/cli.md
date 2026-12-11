@@ -135,6 +135,10 @@ installing a plugin.
 - The server builds the source with the [build steps](#build-steps) and validates it as it does
   for an install or update. A failing build prints each problem as
   `file:line:column severity code: message`, and the push exits with a non-zero status.
+- Every plugin you push uses your account's publisher, the first part of its package ID. If your
+  account has none yet, the push sets it to the one in the package ID. A push with another
+  publisher fails with `publisher-mismatch`, and one reserved for Ryot's own or the server's system
+  plugins with `publisher-reserved`.
 - A new plugin starts with empty settings, so a plugin whose `configSchema` requires values fails
   validation; install it from **Settings → Plugins** once, then push updates. An update keeps the
   stored settings.

@@ -68,6 +68,15 @@ Select a plugin in **Settings → Plugins** to see what you can do with it:
 Configuration, **Update** and **Uninstall** are only available for private plugins. The
 server administrator manages system plugins.
 
+A private plugin that you or an [assistant](/plugins/authoring/with-agents) changed since it last
+switched on has a draft. Its card
+shows **Build failed** or **Draft not active yet**, and its **Draft** section lists the build's
+problems, offers **Preview** to try the draft, and **View source** to read its files. Plugins that
+have never switched on are listed under **Drafts**, where **Discard** deletes one.
+
+**Publisher** is the name your private plugins are published under. You can change it until you
+have plugins of your own.
+
 ## Update a plugin
 
 <Steps>
@@ -92,10 +101,12 @@ again.
 
 Plugins can also arrive or change without the install wizard: when the author
 [pushes one to your server](/plugins/authoring/building-and-distributing#push-it-to-your-server)
-with an API key, or when Ryot rebuilds your private plugins after you upgrade it. A version that
-can do nothing new and doesn't change your data takes effect straight away. Any other version waits
-under **Waiting for approval** in **Settings → Plugins**, and Ryot sends you a notification. A newer
-version replaces the waiting one without another notification. Until you decide, the plugin keeps
+with an API key, when an assistant activates a plugin it built for you, or when Ryot rebuilds your
+private plugins after you upgrade it. A version that can do nothing new and doesn't change your data
+takes effect straight away. Ryo asks you to review any other version in the chat, and an AI app
+connected with **Ask before each change** shows you the same changes in its confirmation prompt;
+from anywhere else, it waits under **Waiting for approval** in **Settings → Plugins**, and Ryot sends you a
+notification. A newer version replaces the waiting one without another notification. Until you decide, the plugin keeps
 running its current version, and a new plugin isn't installed.
 
 Each waiting version shows the same review as the wizard; one marked

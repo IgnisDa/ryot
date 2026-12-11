@@ -49,6 +49,9 @@ plugin for you, or updates it if you already have a plugin with the same package
 fails, the command lists each problem with its file, line and column. Add `--check` to run the
 same checks on your computer first.
 
+Your account keeps one publisher for the plugins you push. Your first push sets it from the package
+ID, and later pushes must use the same publisher.
+
 A plugin pushed for the first time starts with empty settings, so if its `configSchema` requires a
 value, install it once from **Settings → Plugins** and push updates after that.
 

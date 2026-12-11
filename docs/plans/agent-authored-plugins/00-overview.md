@@ -23,8 +23,8 @@ Building a plugin today means installing Bun, cloning a package layout, writing 
 code over read-only queries. A beta tester's agent-built "Game Sack episode progress" page shows the
 ceiling:
 
-- It could not persist its own state: plugin storage (`usePluginStorage`) is keyed by plugin ID, and
-  pages have none.
+- It could not persist its own state: its iframe has no browser storage, and device storage
+  (`useDeviceStorage`) is keyed by plugin ID, which a page does not have.
 - It tried to use collections as a key-value store because it could not declare an `episode` item
   type.
 - Its 436 episodes and 4,011 games had no item type, provider or fold to live in.

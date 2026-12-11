@@ -47,7 +47,8 @@ committed catalog from `user_plugin` and the `user_*` views over it and the `def
 `DefinitionRepository` is the common reader; event and relationship readers add ownership-scoped
 projections. Definitions contain stable plugin identity and local slugs, not user/domain records.
 Signal definitions select formatters while kernel formatters remain kernel-owned. Revision rows are
-immutable, enforced by a startup-installed database trigger.
+immutable apart from recording their first activation, enforced by a startup-installed database
+trigger.
 
 ## Durable Execution
 
