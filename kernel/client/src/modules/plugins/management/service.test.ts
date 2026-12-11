@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import {
 	PluginConflictError,
+	PluginFirstPartyAppRequired,
 	PluginNotFoundError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -20,6 +21,7 @@ import { PluginManagementService } from "#/modules/plugins/management/service";
 import {
 	managedInstallation,
 	pendingActivation,
+	pluginWorkspace,
 } from "#/modules/plugins/management/service.test-fixtures";
 
 class Commands extends Context.Service<
@@ -61,6 +63,7 @@ const dependencies = Layer.effectContext(
 		return Context.make(Commands, { calls: Ref.get(calls) }).pipe(
 			Context.add(PluginInstallationsApi, {
 				update: (_scope, request) => record("state", request),
+				discardWorkspace: (_scope, request) => record("discard", request).pipe(Effect.asVoid),
 				declineActivation: (_scope, request) => record("decline", request).pipe(Effect.asVoid),
 				updatePackage: (_scope, request) =>
 					record("package", request).pipe(
@@ -69,6 +72,14 @@ const dependencies = Layer.effectContext(
 				install: (_scope, request) =>
 					record("install", request).pipe(
 						Effect.map((result) => ({ ...result, activationId: "a", status: "active" as const })),
+					),
+				setPublisher: () =>
+					Effect.fail(
+						new AuthenticatedApiError({
+							cause: new PluginFirstPartyAppRequired({
+								reason: { code: "first-party-app-required" },
+							}),
+						}),
 					),
 				uninstall: () =>
 					Effect.fail(
@@ -133,6 +144,42 @@ const dependencies = Layer.effectContext(
 
 const scope = { userId: "user", serverUrl: ServerOrigin.make("https://ryot.example") };
 
+const publisher = { canChange: true, publisher: null };
+
+const managedResponse = (
+	request: Parameters<typeof bindTestRequest>[0],
+	installations: readonly unknown[],
+	pageInfo: { readonly limit: number; readonly hasMore: boolean; readonly nextCursor: null },
+) => {
+	const queries = bindTestRequest(request).queries;
+	if ("user" in queries) {
+		return rowsResponse("user", [publisher], { ...pageInfo, limit: 1 });
+	}
+	if ("workspaces" in queries) {
+		const { name, icon, pluginId, nameCatalogs, draftRevision } = pluginWorkspace();
+		return rowsResponse(
+			"workspaces",
+			[
+				{
+					icon,
+					name,
+					pluginId,
+					nameCatalogs,
+					draftRevision,
+					lastBuild: null,
+					status: "pending",
+					previewable: true,
+					activeRevisionId: null,
+					builtDraftRevision: draftRevision,
+					builtRevisionId: "draft-revision",
+				},
+			],
+			pageInfo,
+		);
+	}
+	return rowsResponse("installations", installations, pageInfo);
+};
+
 layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((test) => {
 	test.effect(
 		"keeps quarantined installations in the management read model",
@@ -147,13 +194,15 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 							Effect.succeed(
 								"activations" in bindTestRequest(request).queries
 									? rowsResponse("activations", [activation], pageInfo)
-									: rowsResponse("installations", [installation], pageInfo),
+									: managedResponse(request, [installation], pageInfo),
 							),
 					}),
 				);
 				expect(yield* (yield* PluginManagementService).load(client)).toEqual({
+					publisher,
 					installations: [installation],
 					pendingActivations: [activation],
+					workspaces: [pluginWorkspace({ isActivated: false })],
 				});
 			}),
 		testTimeout,
@@ -175,13 +224,15 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 											[{ ...pendingActivation(), review: { changes: "unreadable" } }],
 											pageInfo,
 										)
-									: rowsResponse("installations", [installation], pageInfo),
+									: managedResponse(request, [installation], pageInfo),
 							),
 					}),
 				);
 				expect(yield* (yield* PluginManagementService).load(client)).toEqual({
+					publisher,
 					pendingActivations: [],
 					installations: [installation],
+					workspaces: [pluginWorkspace({ isActivated: false })],
 				});
 			}),
 		testTimeout,
@@ -259,6 +310,37 @@ layer(PluginManagementService.layer.pipe(Layer.provideMerge(dependencies)))((tes
 					false,
 					kernelMessage("client.plugins.error.pending-activation-not-found"),
 				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"discards a draft at the draft revision that was shown",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginManagementService;
+				yield* service.execute(scope, { kind: "discard", workspace: pluginWorkspace() });
+				expect((yield* (yield* Commands).calls).slice(-1)).toEqual([
+					{
+						method: "discard",
+						request: { headers: {}, params: { draftRevision: 3, pluginId: "private-owner" } },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"explains a change only Ryot's own apps can make",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginManagementService;
+				const error = yield* Effect.flip(
+					service.execute(scope, { kind: "publisher", publisher: "reader" }),
+				);
+				expect(error.detail).toEqual(
+					kernelMessage("client.plugins.error.first-party-app-required"),
+				);
 			}),
 		testTimeout,
 	);

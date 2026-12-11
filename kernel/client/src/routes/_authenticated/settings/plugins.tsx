@@ -31,10 +31,12 @@ const completedStatus: Record<PluginManagementAction["kind"], Message> = {
 	state: kernelMessage("client.route.settings.plugins.completed-state"),
 	approve: kernelMessage("client.route.settings.plugins.completed-approve"),
 	decline: kernelMessage("client.route.settings.plugins.completed-decline"),
+	discard: kernelMessage("client.route.settings.plugins.completed-discard"),
 	package: kernelMessage("client.route.settings.plugins.completed-package"),
 	install: kernelMessage("client.route.settings.plugins.completed-install"),
 	uninstall: kernelMessage("client.route.settings.plugins.completed-uninstall"),
 	configure: kernelMessage("client.route.settings.plugins.completed-configure"),
+	publisher: kernelMessage("client.route.settings.plugins.completed-publisher"),
 };
 
 const feedbackTarget = (action: PluginManagementAction) =>
@@ -68,7 +70,7 @@ function PluginManagement() {
 			),
 			Effect.tapError((error) =>
 				Effect.sync(() => {
-					if (action.kind === "approve" || action.kind === "decline") {
+					if (action.kind === "approve" || action.kind === "decline" || action.kind === "discard") {
 						query.refetch();
 					}
 					if (!isArchiveOpen) {
@@ -77,6 +79,7 @@ function PluginManagement() {
 							installationId,
 							message: t(error.detail),
 							diagnostics: error.diagnostics,
+							...(action.kind === "publisher" ? { field: "publisher" as const } : {}),
 						});
 					}
 				}),
@@ -94,18 +97,18 @@ function PluginManagement() {
 	};
 
 	const content = (() => {
-		if (query.status === "pending") {
-			return (
-				<StatusMessage tone="pending" className="text-body">
-					{t(kernelMessage("client.route.settings.plugins.loading"))}
-				</StatusMessage>
-			);
-		}
 		if (query.status === "error") {
 			return (
 				<p role="alert" className="text-body text-danger">
 					{errorDetail(t, query.error)}
 				</p>
+			);
+		}
+		if (query.data === undefined) {
+			return (
+				<StatusMessage tone="pending" className="text-body">
+					{t(kernelMessage("client.route.settings.plugins.loading"))}
+				</StatusMessage>
 			);
 		}
 		return (
@@ -114,8 +117,10 @@ function PluginManagement() {
 				feedback={feedback}
 				onOpenArchive={openArchive}
 				pending={mutation.isPending}
-				installations={query.data?.installations ?? []}
-				pendingActivations={query.data?.pendingActivations ?? []}
+				publisher={query.data.publisher}
+				workspaces={query.data.workspaces}
+				installations={query.data.installations}
+				pendingActivations={query.data.pendingActivations}
 			/>
 		);
 	})();

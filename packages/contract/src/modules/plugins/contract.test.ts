@@ -73,6 +73,7 @@ describe("PluginsGroup", () => {
 			PluginsGroup.endpoints.setHomeView,
 			PluginsGroup.endpoints.approveActivation,
 			PluginsGroup.endpoints.declineActivation,
+			PluginsGroup.endpoints.discardWorkspace,
 		]) {
 			expect(mutationPolicy(endpoint)).toBe("write");
 		}

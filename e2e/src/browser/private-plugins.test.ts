@@ -10,6 +10,7 @@ import {
 	pollUntil,
 	PRIVATE_PLUGIN_CONFIG_KEY,
 	privatePluginPackage,
+	pushedPluginPackageId,
 	uploadPrivatePluginPackage,
 } from "~/fixtures/kernel";
 import { type PluginPackageInput, pluginSourceTree } from "~/fixtures/kernel/compiled-package";
@@ -142,6 +143,7 @@ it.live("approves a plugin an API key pushed, after reviewing the sites it conta
 			}),
 		);
 		const plugin = privatePluginPackage({
+			packageId: pushedPluginPackageId(),
 			httpOrigins: ["https://api.example.com"],
 			configSchema: {
 				unknownKeys: "strict",
@@ -165,7 +167,7 @@ it.live("approves a plugin an API key pushed, after reviewing the sites it conta
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
 		yield* signInThroughHostedOAuth(page, owner.email, owner.password);
 		yield* page.goto(`${getFrontendUrl()}/settings/plugins`);
-		const pending = page.locator("section").filter({ hasText: "Waiting for approval" });
+		const pending = page.locator('section:has(> h2:text-is("Waiting for approval"))');
 		yield* pending.getByText("api.example.com").waitFor();
 		yield* pending.getByText("Reads its configuration").waitFor();
 		yield* pending.getByRole("button", { name: "Approve" }).click();

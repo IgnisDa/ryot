@@ -3,6 +3,7 @@ import { PluginId } from "@ryot-io/contract/schema/brands";
 import { PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import { Effect, Layer } from "effect";
 
+import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
 import { PluginActivationRetirementsRuntimeLive } from "#modules/changes/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -40,6 +41,9 @@ import { ScriptGarbageCollectorLive } from "./packages/script-garbage-collector"
 import { SystemPlugins } from "./packages/system";
 import { SystemPluginBootstrap } from "./packages/system-bootstrap";
 import { PluginValidationWorker } from "./packages/validation-worker";
+import { PluginPublishers } from "./publishers/service";
+import { PluginWorkspaceRepository } from "./workspaces/repository";
+import { PluginWorkspaceService } from "./workspaces/service";
 
 export const PluginRevisionActivationLive = Layer.effect(
 	PluginRevisionActivation,
@@ -64,6 +68,10 @@ const PluginIngestionLockLive = PluginIngestionLock.layer.pipe(
 			SystemPlugins.layer,
 		),
 	),
+);
+
+export const PluginPublishersLive = PluginPublishers.layer.pipe(
+	Layer.provide(Layer.merge(AuthRepository.layer, PluginRepository.layer)),
 );
 
 export const PluginCatalogHubLive = PluginCatalogHub.layer.pipe(
@@ -102,7 +110,9 @@ export const PluginIngestionServiceLive = PluginIngestionService.layer.pipe(
 const installationRepositories = Layer.mergeAll(
 	DefinitionRepository.layer,
 	PluginPendingActivationRepository.layer,
+	PluginWorkspaceRepository.layer,
 	PluginIngestionLockLive,
+	PluginPublishersLive,
 	PluginRepository.layer,
 	PluginInstallationRepository.layer,
 	SandboxWorkflowReferenceRepository.layer,
@@ -156,6 +166,17 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 			UploadServicesLive,
 			ObjectStorageServiceLive,
 			SavedViewPluginReferencesProvidedLive,
+			PluginCatalogInvalidatorLive,
+		),
+	),
+);
+
+export const PluginWorkspaceServiceLive = PluginWorkspaceService.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			installationRepositories,
+			PluginSourceBuilder.layer,
+			PluginInstallationRuntimeLive,
 			PluginCatalogInvalidatorLive,
 		),
 	),

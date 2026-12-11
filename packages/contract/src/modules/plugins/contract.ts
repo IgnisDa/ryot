@@ -21,6 +21,7 @@ import {
 	InstallPluginBody,
 	PluginApprovalRequired,
 	PluginConflictError,
+	PluginFirstPartyAppRequired,
 	PluginHomeViewSelection,
 	PluginInspection,
 	PluginInstallationWriteResult,
@@ -37,9 +38,11 @@ import {
 	PluginRequestError,
 	PluginRevisionClient,
 	PushPluginBody,
+	SetPluginPublisherBody,
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
 } from "./schemas";
+import { PluginDraftRevision } from "./workspaces";
 
 export const PLUGIN_CATALOG_CONNECTED_EVENT = "connected";
 export const PLUGIN_CATALOG_INVALIDATED_EVENT = "catalog-invalidated";
@@ -157,7 +160,21 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			],
 		}).annotate(
 			OpenApi.Description,
-			"Builds an uploaded plugin source archive and installs it privately, or updates the caller's private plugin with the same package ID. A new installation starts with an empty config; an update keeps the stored one. A revision that can do more than the active one waits for approval in Ryot, and the plugin keeps running its active revision.",
+			"Builds an uploaded plugin source archive and installs it privately, or updates the caller's private plugin with the same package ID. The package ID's publisher must be the caller's publisher (`publisher-mismatch` otherwise); a caller without one adopts it, unless it is reserved (`publisher-reserved`). A new installation starts with an empty config; an update keeps the stored one. A revision that can do more than the active one waits for approval in Ryot, and the plugin keeps running its active revision.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.put("setPublisher", "/plugins/publisher", {
+			payload: SetPluginPublisherBody,
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginFirstPartyAppRequired.pipe(HttpApiSchema.status(403)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
+			OpenApi.Description,
+			"Sets the publisher of the caller's plugin package IDs from a first-party app, while the caller has no private plugins (`publisher-locked` otherwise). Publishers of the server's system plugins and Ryot's reserved publishers answer `publisher-reserved`.",
 		),
 	)
 	.add(
@@ -201,6 +218,25 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		).annotate(
 			OpenApi.Description,
 			"Discards the caller's pending plugin revision from a first-party app; the plugin keeps running its active revision, and a plugin that was only pending is removed. Answers `activation-review-stale` when the pending activation was replaced since the given review revision.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.delete("discardWorkspace", "/plugins/workspaces/:pluginId/:draftRevision", {
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+			headers: { "idempotency-key": Schema.optional(Schema.NonEmptyString) },
+			params: {
+				pluginId: PluginId,
+				draftRevision: Schema.FiniteFromString.pipe(Schema.decodeTo(PluginDraftRevision)),
+			},
+			error: [
+				PluginRequestError.pipe(HttpApiSchema.status(400)),
+				PluginFirstPartyAppRequired.pipe(HttpApiSchema.status(403)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
+			OpenApi.Description,
+			"Discards the caller's draft of a private plugin that was never activated, from a first-party app, with the plugin and any activation pending for it. Answers `draft-revision-stale` when the draft changed since the given draft revision, and `plugin-activated` once the plugin has been activated. A retry with the same idempotency key succeeds after the draft is gone.",
 		),
 	)
 	.add(

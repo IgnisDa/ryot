@@ -4,6 +4,7 @@ import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import type {
 	ManagedPluginInstallation,
 	PendingPluginActivation,
+	PluginWorkspace,
 } from "#/modules/plugins/management/service";
 
 export const managedInstallation = (
@@ -45,6 +46,7 @@ export const pendingActivation = (
 	review: {
 		impact: [],
 		baseCatalogs: {},
+		activeVersion: "1.0.0",
 		changes: [{ kind: "site", origin: "https://api.example.com" }],
 		catalogs: {
 			en: testCatalog("unused", {
@@ -58,6 +60,27 @@ export const pendingActivation = (
 			name: { key: "plugin.name" },
 			description: { key: "plugin.description" },
 			packageId: PluginPackageId.make("test/whiskey"),
+		},
+	},
+	...overrides,
+});
+
+export const lockedPublisher = { canChange: false, publisher: "test" };
+
+export const pluginWorkspace = (overrides: Partial<PluginWorkspace> = {}): PluginWorkspace => ({
+	icon: "puzzle",
+	draftRevision: 3,
+	isActivated: true,
+	nameCatalogs: null,
+	pluginId: PluginId.make("private-owner"),
+	name: { key: "plugin.name", namespace: "private-owner" },
+	build: {
+		isActive: false,
+		status: "built",
+		preview: {
+			draftRevision: 3,
+			pluginId: PluginId.make("private-owner"),
+			revisionId: PluginRevisionId.make("draft-revision"),
 		},
 	},
 	...overrides,

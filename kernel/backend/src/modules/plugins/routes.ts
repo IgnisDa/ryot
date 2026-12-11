@@ -12,6 +12,8 @@ import { PluginMessageCatalogs } from "./catalog/messages";
 import { PluginRevisionClients } from "./catalog/revision-client";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
+import { PluginPublishers } from "./publishers/service";
+import { PluginWorkspaceService } from "./workspaces/service";
 
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
 	input: Parameters<PluginRevisionClients["Service"]["forUser"]>[0],
@@ -74,7 +76,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 						config: payload.config,
 						approved: payload.approved,
 						uploadToken: payload.uploadToken,
-						firstParty: isFirstPartyCredential(authorization.credential),
+						approver: isFirstPartyCredential(authorization.credential),
 					})
 					.pipe(dieOnDbError);
 			}),
@@ -92,7 +94,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 						contentHash: payload.contentHash,
 						uploadToken: payload.uploadToken,
 						installationId: params.installationId,
-						firstParty: isFirstPartyCredential(authorization.credential),
+						approver: isFirstPartyCredential(authorization.credential),
 					})
 					.pipe(dieOnDbError);
 			}),
@@ -103,6 +105,20 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 				const service = yield* PluginInstallationService;
 				return yield* service
 					.pushPrivatePlugin({ userId: user.id, uploadToken: payload.uploadToken })
+					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("setPublisher", ({ payload }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const publishers = yield* PluginPublishers;
+				yield* publishers
+					.set({
+						userId: user.id,
+						publisher: payload.publisher,
+						firstParty: isFirstPartyCredential(authorization.credential),
+					})
 					.pipe(dieOnDbError);
 			}),
 		)
@@ -133,6 +149,24 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 						pendingActivationId: params.pendingActivationId,
 						firstParty: isFirstPartyCredential(authorization.credential),
 					})
+					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("discardWorkspace", ({ params, headers }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const service = yield* PluginWorkspaceService;
+				yield* service
+					.discard(
+						{
+							userId: user.id,
+							pluginId: params.pluginId,
+							draftRevision: params.draftRevision,
+							firstParty: isFirstPartyCredential(authorization.credential),
+						},
+						headers["idempotency-key"],
+					)
 					.pipe(dieOnDbError);
 			}),
 		)

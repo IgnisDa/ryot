@@ -3,6 +3,7 @@ import {
 	PluginApprovalRequired,
 	PluginConflictError,
 	PluginDiagnostic,
+	PluginFirstPartyAppRequired,
 	type PluginInspection,
 	PluginNotFoundError,
 	PluginRequestError,
@@ -11,7 +12,11 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
+import {
+	createRyotHostMutation,
+	createRyotHostQuery,
+	createRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	type PluginInstallationsPage,
 	pluginInstallationsRecipe,
@@ -20,6 +25,14 @@ import {
 	type PluginPendingActivationsPage,
 	pluginPendingActivationsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
+import {
+	type PluginPublisher,
+	pluginPublisherRecipe,
+	pluginWorkspaceFileRecipe,
+	pluginWorkspaceFilesRecipe,
+	type PluginWorkspacesPage,
+	pluginWorkspacesRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthenticatedApiError, isEntitlementRequiredError } from "#/api/authenticated";
@@ -29,9 +42,20 @@ import type { KernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { KernelHostServices } from "#/host-services";
 
+export type PluginWorkspace = PluginWorkspacesPage["items"][number];
+
 export type ManagedPluginInstallation = PluginInstallationsPage["items"][number];
 
 export type PendingPluginActivation = PluginPendingActivationsPage["items"][number];
+
+const loadInstallations = (client: Pick<KernelRyotClient, "data">) =>
+	loadAllPages((after) =>
+		client.data.query(
+			pluginInstallationsRecipe,
+			{},
+			{ pages: { installations: { after, limit: 100 } } },
+		),
+	);
 
 export type PluginArchiveSubmission = {
 	readonly uploadToken: string;
@@ -41,6 +65,8 @@ export type PluginArchiveSubmission = {
 
 export type PluginManagementAction =
 	| (PluginArchiveSubmission & { readonly kind: "install" })
+	| { readonly kind: "publisher"; readonly publisher: string }
+	| { readonly kind: "discard"; readonly workspace: PluginWorkspace }
 	| { readonly kind: "approve"; readonly activation: PendingPluginActivation }
 	| { readonly kind: "decline"; readonly activation: PendingPluginActivation }
 	| { readonly kind: "uninstall"; readonly installation: ManagedPluginInstallation }
@@ -67,6 +93,8 @@ type PluginArchiveInspectionRequest = {
 };
 
 type ManagedPlugins = {
+	readonly publisher: PluginPublisher;
+	readonly workspaces: readonly PluginWorkspace[];
 	readonly installations: readonly ManagedPluginInstallation[];
 	readonly pendingActivations: readonly PendingPluginActivation[];
 };
@@ -85,6 +113,7 @@ const DeclaredPluginFailure = Schema.Union([
 	PluginConflictError,
 	PluginNotFoundError,
 	PluginRequestError,
+	PluginFirstPartyAppRequired,
 ]);
 
 const failureDetails: Record<
@@ -95,18 +124,23 @@ const failureDetails: Record<
 	"system-plugin": kernelMessage("client.plugins.error.system-plugin"),
 	"asset-forbidden": kernelMessage("client.plugins.error.asset-forbidden"),
 	"plugin-not-found": kernelMessage("client.plugins.error.plugin-not-found"),
+	"plugin-activated": kernelMessage("client.plugins.error.plugin-activated"),
 	"home-view-hidden": kernelMessage("client.plugins.error.home-view-hidden"),
 	"changes-conflict": kernelMessage("client.plugins.error.changes-conflict"),
 	"rebuild-required": kernelMessage("client.plugins.error.rebuild-required"),
+	"publisher-locked": kernelMessage("client.plugins.error.publisher-locked"),
 	"build-unavailable": kernelMessage("client.plugins.error.build-unavailable"),
 	"validation-failed": kernelMessage("client.plugins.error.validation-failed"),
 	"already-installed": kernelMessage("client.plugins.error.already-installed"),
 	"entity-referenced": kernelMessage("client.plugins.error.entity-referenced"),
 	"upload-unavailable": kernelMessage("client.plugins.error.upload-unavailable"),
+	"publisher-mismatch": kernelMessage("client.plugins.error.publisher-mismatch"),
+	"publisher-reserved": kernelMessage("client.plugins.error.publisher-reserved"),
 	"operation-not-found": kernelMessage("client.plugins.error.operation-not-found"),
 	"workflow-referenced": kernelMessage("client.plugins.error.workflow-referenced"),
 	"home-view-not-found": kernelMessage("client.plugins.error.home-view-not-found"),
 	"package-id-mismatch": kernelMessage("client.plugins.error.package-id-mismatch"),
+	"draft-revision-stale": kernelMessage("client.plugins.error.draft-revision-stale"),
 	"data-impact-too-large": kernelMessage("client.plugins.error.data-impact-too-large"),
 	"saved-view-referenced": kernelMessage("client.plugins.error.saved-view-referenced"),
 	"definition-referenced": kernelMessage("client.plugins.error.definition-referenced"),
@@ -119,6 +153,7 @@ const failureDetails: Record<
 	"invalid-operation-scope": kernelMessage("client.plugins.error.invalid-operation-scope"),
 	"schema-evolution-failed": kernelMessage("client.plugins.error.schema-evolution-failed"),
 	"reserved-system-identity": kernelMessage("client.plugins.error.reserved-system-identity"),
+	"first-party-app-required": kernelMessage("client.plugins.error.first-party-app-required"),
 	"approval-in-ryot-required": kernelMessage("client.plugins.error.approval-in-ryot-required"),
 	"operation-scope-not-found": kernelMessage("client.plugins.error.operation-scope-not-found"),
 	"package-identity-conflict": kernelMessage("client.plugins.error.package-identity-conflict"),
@@ -190,13 +225,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 			const api = yield* PluginInstallationsApi;
 			const load = Effect.fn("PluginManagement.load")(
 				function* (client: Pick<KernelRyotClient, "data">) {
-					const installations = yield* loadAllPages((after) =>
-						client.data.query(
-							pluginInstallationsRecipe,
-							{},
-							{ pages: { installations: { after, limit: 100 } } },
-						),
-					);
+					const installations = yield* loadInstallations(client);
 					// A pending review this client can't read must not hide the installed plugins.
 					const pendingActivations = yield* loadAllPages((after) =>
 						client.data.query(
@@ -211,7 +240,20 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 							),
 						),
 					);
-					return { installations, pendingActivations } satisfies ManagedPlugins;
+					const workspaces = yield* loadAllPages((after) =>
+						client.data.query(
+							pluginWorkspacesRecipe,
+							{},
+							{ pages: { workspaces: { after, limit: 100 } } },
+						),
+					);
+					const publisher = yield* client.data.query(pluginPublisherRecipe, {});
+					return {
+						publisher,
+						workspaces,
+						installations,
+						pendingActivations,
+					} satisfies ManagedPlugins;
 				},
 				Effect.mapError(
 					() =>
@@ -249,6 +291,18 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 							reviewRevision: action.activation.reviewRevision,
 						},
 					});
+				}
+				if (action.kind === "discard") {
+					return api.discardWorkspace(scope, {
+						headers: {},
+						params: {
+							pluginId: action.workspace.pluginId,
+							draftRevision: action.workspace.draftRevision,
+						},
+					});
+				}
+				if (action.kind === "publisher") {
+					return api.setPublisher(scope, { payload: { publisher: action.publisher } });
 				}
 				if (action.kind === "install") {
 					return api.install(scope, {
@@ -328,3 +382,45 @@ export const pluginArchiveInspectionMutation = createRyotHostMutation<
 		hostServices.runtime.runSync(PluginManagementService).inspect(hostServices.scope, input),
 	{ hostServices: KernelHostServices },
 );
+
+/** The caller's installed plugins, as the management screen lists them. */
+export const managedInstallationsQuery = createRyotQuery<
+	void,
+	readonly ManagedPluginInstallation[],
+	PluginManagementError
+>(({ client }) =>
+	loadInstallations(client).pipe(
+		Effect.mapError(
+			() =>
+				new PluginManagementError({
+					diagnostics: [],
+					reviewStale: false,
+					detail: kernelMessage("client.plugins.error.load-failed"),
+				}),
+		),
+	),
+);
+export const pluginSourceFilesQuery = createRyotQuery<
+	{ readonly pluginId: string },
+	readonly { readonly path: string; readonly isText: boolean }[],
+	PluginManagementError
+>(({ input, client }) =>
+	loadAllPages((after) =>
+		client.data.query(pluginWorkspaceFilesRecipe, input, {
+			pages: { files: { after, limit: 1000 } },
+		}),
+	).pipe(
+		Effect.mapError(
+			() =>
+				new PluginManagementError({
+					diagnostics: [],
+					reviewStale: false,
+					detail: kernelMessage("client.plugins.source.load-failed"),
+				}),
+		),
+	),
+);
+export const pluginSourceFileQuery = createRyotQuery<
+	{ readonly path: string; readonly pluginId: string },
+	undefined | { readonly path: string; readonly text: null | string }
+>(({ input, client }) => client.data.query(pluginWorkspaceFileRecipe, input));

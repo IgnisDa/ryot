@@ -1,25 +1,36 @@
+import { REVIEW_NAMESPACE } from "@ryot-io/contract/modules/plugins/activation-review";
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
+import { PluginPackageSegment } from "@ryot-io/contract/schema/brands";
+import { registerCatalog } from "@ryot-io/i18n/catalog";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
-import { useT } from "@ryot-io/i18n/react";
+import { I18nProvider, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Badge,
 	Button,
+	buttonClassName,
 	DestructiveConfirmation,
 	entitlementActionLabel,
+	Field,
 	Notice,
+	Row,
 	RowGroup,
 	StatusMessage,
+	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { PluginPublisher } from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import clsx from "clsx";
-import { type ReactNode, useRef, useState } from "react";
+import { Schema } from "effect";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import { useEntitlement } from "#/modules/entitlements/context";
+import { useI18nSnapshot } from "#/modules/i18n/provider";
+import { pluginDraftPreviewHref } from "#/modules/plugins/catalog/location";
 import {
 	ActivationReview,
-	REVIEW_NAMESPACE,
+	ReviewedPlugin,
 	ReviewI18n,
 } from "#/modules/plugins/management/activation-review";
 import { PluginConfigForm } from "#/modules/plugins/management/config-form";
@@ -28,7 +39,11 @@ import type {
 	ManagedPluginInstallation,
 	PendingPluginActivation,
 	PluginManagementAction,
+	PluginWorkspace,
 } from "#/modules/plugins/management/service";
+import { PluginSourceDialog } from "#/modules/plugins/management/source-view";
+
+const isPublisher = Schema.is(PluginPackageSegment);
 
 const healthPresentation: Record<
 	Exclude<ManagedPluginInstallation["health"], "ready">,
@@ -54,8 +69,40 @@ const incompatibilityDetails: Record<
 
 const compactButtonClassName = "min-h-9 px-3 py-1.5 text-body";
 
+const draftStates = {
+	waiting: { variant: "warning", label: kernelMessage("client.plugins.pending.title") },
+	failed: { variant: "danger", label: kernelMessage("client.plugins.draft.build-failed") },
+	inactive: { variant: "neutral", label: kernelMessage("client.plugins.draft.not-active") },
+} as const;
+
+/** The state of a workspace's draft that differs from what the plugin runs, if any. */
+const draftState = (
+	workspace: undefined | PluginWorkspace,
+	pendingActivations: readonly PendingPluginActivation[],
+) => {
+	if (workspace === undefined) {
+		return undefined;
+	}
+	if (workspace.build.status === "failed") {
+		return draftStates.failed;
+	}
+	if (pendingActivations.some(({ pluginId }) => pluginId === workspace.pluginId)) {
+		return draftStates.waiting;
+	}
+	return workspace.build.status === "built" && !workspace.build.isActive
+		? draftStates.inactive
+		: undefined;
+};
+
+/** Where a built draft that differs from the active revision opens its preview, if it has one. */
+const draftPreview = ({ build }: PluginWorkspace) =>
+	build.status === "built" && !build.isActive && build.preview !== null
+		? pluginDraftPreviewHref(build.preview, { path: "/", search: "" })
+		: undefined;
+
 export type PluginManagementFeedback = {
 	readonly message: Text;
+	readonly field?: "publisher";
 	readonly tone: "error" | "success";
 	readonly installationId: string | undefined;
 	readonly diagnostics?: readonly PluginDiagnostic[];
@@ -63,14 +110,18 @@ export type PluginManagementFeedback = {
 
 type InstallationProps = {
 	readonly pending: boolean;
+	readonly workspace: undefined | PluginWorkspace;
 	readonly installation: ManagedPluginInstallation;
 	readonly feedback: undefined | PluginManagementFeedback;
 	readonly onAction: (action: PluginManagementAction) => void;
+	readonly pendingActivations: readonly PendingPluginActivation[];
 	readonly onOpenArchive: (installation: ManagedPluginInstallation) => void;
 };
 
 export function PluginManagementPanel(props: {
 	readonly pending: boolean;
+	readonly publisher: PluginPublisher;
+	readonly workspaces: readonly PluginWorkspace[];
 	readonly feedback: undefined | PluginManagementFeedback;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
@@ -79,6 +130,7 @@ export function PluginManagementPanel(props: {
 }) {
 	const t = useT();
 	const pro = useEntitlement("pro");
+	const drafts = props.workspaces.filter(({ isActivated }) => !isActivated);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -101,7 +153,11 @@ export function PluginManagementPanel(props: {
 				</Button>
 			</div>
 			<Feedback
-				feedback={props.feedback?.installationId === undefined ? props.feedback : undefined}
+				feedback={
+					props.feedback?.installationId === undefined && props.feedback?.field === undefined
+						? props.feedback
+						: undefined
+				}
 			/>
 			{props.pendingActivations.length === 0 ? null : (
 				<section className="flex flex-col gap-2">
@@ -121,6 +177,25 @@ export function PluginManagementPanel(props: {
 					</div>
 				</section>
 			)}
+			{drafts.length === 0 ? null : (
+				<section className="flex flex-col gap-2">
+					<h2 className="text-label font-semibold text-text-muted">
+						{t(kernelMessage("client.plugins.drafts.title"))}
+					</h2>
+					<RowGroup>
+						{drafts.map((workspace) => (
+							<DraftI18n workspace={workspace} key={workspace.pluginId}>
+								<DraftRow
+									workspace={workspace}
+									pending={props.pending}
+									onAction={props.onAction}
+									pendingActivations={props.pendingActivations}
+								/>
+							</DraftI18n>
+						))}
+					</RowGroup>
+				</section>
+			)}
 			{props.installations.length === 0 ? (
 				<p className="text-body text-text-muted">{t(kernelMessage("client.plugins.panel.none"))}</p>
 			) : (
@@ -132,6 +207,10 @@ export function PluginManagementPanel(props: {
 							installation={installation}
 							key={installation.installationId}
 							onOpenArchive={props.onOpenArchive}
+							pendingActivations={props.pendingActivations}
+							workspace={props.workspaces.find(
+								({ pluginId }) => pluginId === installation.pluginId,
+							)}
 							feedback={
 								props.feedback?.installationId === installation.installationId
 									? props.feedback
@@ -141,6 +220,13 @@ export function PluginManagementPanel(props: {
 					))}
 				</RowGroup>
 			)}
+			<PublisherSection
+				pending={props.pending}
+				onAction={props.onAction}
+				publisher={props.publisher}
+				key={props.publisher.publisher}
+				error={props.feedback?.field === "publisher" ? props.feedback.message : undefined}
+			/>
 		</div>
 	);
 }
@@ -171,49 +257,93 @@ function PendingActivationReview(props: {
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
 }) {
-	const { activation } = props;
-	const installation = props.installations.find(({ pluginId }) => pluginId === activation.pluginId);
+	const { review } = props.activation;
 	return (
 		<div className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0">
-			<ReviewI18n review={activation.review}>
-				<ReviewedPlugin installation={installation} metadata={activation.review.metadata} />
-				<PendingActivationDetails {...props} isUpdate={installation !== undefined} />
+			<ReviewI18n review={review}>
+				<ReviewedPlugin metadata={review.metadata} installedVersion={review.activeVersion} />
+				<PendingActivationDetails {...props} />
 			</ReviewI18n>
 		</div>
 	);
 }
 
-function ReviewedPlugin(props: {
-	readonly installation: undefined | ManagedPluginInstallation;
-	readonly metadata: PendingPluginActivation["review"]["metadata"];
+/** Registers a never-activated draft's name catalogs under its plugin's namespace. */
+function DraftI18n(props: { readonly children: ReactNode; readonly workspace: PluginWorkspace }) {
+	const { locale, registry } = useI18nSnapshot();
+	const { pluginId, nameCatalogs } = props.workspace;
+	const draftRegistry = useMemo(
+		() =>
+			Object.entries(nameCatalogs ?? {}).reduce(
+				(current, [catalogLocale, catalog]) =>
+					registerCatalog(current, pluginId, catalogLocale, catalog),
+				registry,
+			),
+		[nameCatalogs, pluginId, registry],
+	);
+	return (
+		<I18nProvider locale={locale} registry={draftRegistry}>
+			{props.children}
+		</I18nProvider>
+	);
+}
+
+/** A draft's build diagnostics, with links to preview it and to read its source. */
+function DraftActions(props: {
+	readonly name: Text;
+	readonly children?: ReactNode;
+	readonly workspace: PluginWorkspace;
 }) {
 	const t = useT();
-	const { metadata } = props;
+	const [sourceOpen, setSourceOpen] = useState(false);
+	const sourceTrigger = useRef<HTMLButtonElement>(null);
+	const { workspace } = props;
+	const preview = draftPreview(workspace);
 	return (
-		<div className="flex items-center gap-3">
-			<AppIcon size="lg" name={metadata.icon} className="shrink-0 text-text-muted" />
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-body font-medium text-text">
-					{t(stampNamespace(REVIEW_NAMESPACE, metadata.name))}
-				</span>
-				<span className="truncate text-label text-text-muted">
-					{t(
-						props.installation === undefined
-							? kernelMessage("client.plugins.version", { version: metadata.version })
-							: kernelMessage("client.plugins.version-change", {
-									to: metadata.version,
-									from: props.installation.version,
-								}),
+		<div className="flex flex-col gap-3">
+			{workspace.build.status === "failed" ? (
+				<PluginDiagnosticList diagnostics={workspace.build.diagnostics} />
+			) : null}
+			<div className="flex flex-wrap gap-2">
+				{preview === undefined ? null : (
+					<a
+						href={preview}
+						className={clsx(buttonClassName("secondary"), compactButtonClassName)}
+						aria-label={t(
+							kernelMessage("client.plugins.draft.preview-named", { name: props.name }),
+						)}
+					>
+						{t(kernelMessage("client.plugins.draft.preview"))}
+					</a>
+				)}
+				<Button
+					type="button"
+					variant="secondary"
+					ref={sourceTrigger}
+					className={compactButtonClassName}
+					onClick={() => setSourceOpen(true)}
+					aria-label={t(
+						kernelMessage("client.plugins.draft.view-source-named", { name: props.name }),
 					)}
-				</span>
-			</span>
+				>
+					{t(kernelMessage("client.plugins.draft.view-source"))}
+				</Button>
+				{props.children}
+			</div>
+			{sourceOpen ? (
+				<PluginSourceDialog
+					name={props.name}
+					triggerRef={sourceTrigger}
+					pluginId={workspace.pluginId}
+					onClose={() => setSourceOpen(false)}
+				/>
+			) : null}
 		</div>
 	);
 }
 
 function PendingActivationDetails(props: {
 	readonly pending: boolean;
-	readonly isUpdate: boolean;
 	readonly activation: PendingPluginActivation;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
@@ -229,11 +359,7 @@ function PendingActivationDetails(props: {
 					{t(kernelMessage("client.plugins.pending.rebuild"))}
 				</p>
 			) : null}
-			<ActivationReview
-				isUpdate={props.isUpdate}
-				review={activation.review}
-				installations={props.installations}
-			/>
+			<ActivationReview review={activation.review} installations={props.installations} />
 			<div className="flex flex-wrap gap-2">
 				<Button
 					variant="primary"
@@ -268,11 +394,79 @@ function PendingActivationDetails(props: {
 	);
 }
 
+function PublisherSection(props: {
+	readonly pending: boolean;
+	readonly error: Text | undefined;
+	readonly publisher: PluginPublisher;
+	readonly onAction: (action: PluginManagementAction) => void;
+}) {
+	const t = useT();
+	const { publisher, canChange } = props.publisher;
+	const [value, setValue] = useState(publisher ?? "");
+	const [touched, setTouched] = useState(false);
+	const invalid = !isPublisher(value);
+	const title = t(kernelMessage("client.plugins.publisher.title"));
+	if (!canChange) {
+		return (
+			<RowGroup>
+				<Row
+					title={title}
+					description={t(kernelMessage("client.plugins.publisher.locked"))}
+					trailing={
+						<span className="shrink-0 text-body text-text-muted">
+							{publisher ?? t(kernelMessage("client.plugins.publisher.unset"))}
+						</span>
+					}
+				/>
+			</RowGroup>
+		);
+	}
+	return (
+		<form
+			className="flex flex-col gap-3 sm:flex-row sm:items-start"
+			onSubmit={(event) => {
+				event.preventDefault();
+				setTouched(true);
+				if (!invalid) {
+					props.onAction({ publisher: value, kind: "publisher" });
+				}
+			}}
+		>
+			<Field
+				label={title}
+				className="flex-1"
+				hint={t(kernelMessage("client.plugins.publisher.hint"))}
+				error={
+					touched && invalid ? t(kernelMessage("client.plugins.publisher.invalid")) : props.error
+				}
+			>
+				{(control) => (
+					<TextField
+						{...control}
+						value={value}
+						spellCheck={false}
+						autoCapitalize="none"
+						onChange={(event) => setValue(event.target.value)}
+					/>
+				)}
+			</Field>
+			<Button
+				type="submit"
+				disabled={props.pending || value === publisher}
+				className={clsx(compactButtonClassName, "self-start sm:mt-6")}
+			>
+				{t(kernelMessage("client.plugins.publisher.save"))}
+			</Button>
+		</form>
+	);
+}
+
 function InstallationCard(props: InstallationProps) {
 	const t = useT();
 	const installation = props.installation;
 	const health =
 		installation.health === "ready" ? undefined : healthPresentation[installation.health];
+	const draft = draftState(props.workspace, props.pendingActivations);
 	return (
 		<details className="group">
 			<summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
@@ -308,19 +502,74 @@ function InstallationCard(props: InstallationProps) {
 						{t(kernelMessage("client.plugins.needs-update"))}
 					</Badge>
 				) : null}
+				{draft === undefined ? null : (
+					<Badge size="sm" className="shrink-0" variant={draft.variant}>
+						{t(draft.label)}
+					</Badge>
+				)}
 				<AppIcon
 					name="chevron-down"
 					className="shrink-0 text-text-subtle transition-transform group-open:rotate-180"
 				/>
 			</summary>
-			<InstallationDetails
-				pending={props.pending}
-				feedback={props.feedback}
-				onAction={props.onAction}
-				installation={installation}
-				onOpenArchive={props.onOpenArchive}
-			/>
+			<InstallationDetails {...props} />
 		</details>
+	);
+}
+
+function DraftRow(props: {
+	readonly pending: boolean;
+	readonly workspace: PluginWorkspace;
+	readonly onAction: (action: PluginManagementAction) => void;
+	readonly pendingActivations: readonly PendingPluginActivation[];
+}) {
+	const t = useT();
+	const { workspace } = props;
+	const [confirmDiscard, setConfirmDiscard] = useState(false);
+	const discardTrigger = useRef<HTMLButtonElement>(null);
+	const state = draftState(workspace, props.pendingActivations);
+	const name = t(workspace.name ?? kernelMessage("client.plugins.drafts.untitled"));
+	return (
+		<div className="flex flex-col gap-3 px-4 py-3">
+			<div className="flex items-center gap-3">
+				<AppIcon size="lg" name={workspace.icon ?? "puzzle"} className="shrink-0 text-text-muted" />
+				<span className="min-w-0 flex-1 truncate text-body font-medium text-text">{name}</span>
+				{state === undefined || state === draftStates.inactive ? null : (
+					<Badge size="sm" className="shrink-0" variant={state.variant}>
+						{t(state.label)}
+					</Badge>
+				)}
+			</div>
+			<DraftActions name={name} workspace={workspace}>
+				<Button
+					type="button"
+					variant="secondary"
+					ref={discardTrigger}
+					disabled={props.pending}
+					onClick={() => setConfirmDiscard(true)}
+					className={clsx(compactButtonClassName, "text-danger")}
+					aria-label={t(kernelMessage("client.plugins.drafts.discard-named", { name }))}
+				>
+					{t(kernelMessage("client.plugins.drafts.discard"))}
+				</Button>
+			</DraftActions>
+			{confirmDiscard ? (
+				<DestructiveConfirmation
+					pending={props.pending}
+					errorMessage={undefined}
+					triggerRef={discardTrigger}
+					onClose={() => setConfirmDiscard(false)}
+					detail={t(kernelMessage("client.plugins.drafts.discard-detail"))}
+					pendingLabel={t(kernelMessage("client.plugins.drafts.discarding"))}
+					actionLabel={t(kernelMessage("client.plugins.drafts.discard-action"))}
+					title={t(kernelMessage("client.plugins.drafts.discard-title", { name }))}
+					onConfirm={() => {
+						props.onAction({ workspace, kind: "discard" });
+						setConfirmDiscard(false);
+					}}
+				/>
+			) : null}
+		</div>
 	);
 }
 
@@ -426,6 +675,11 @@ function InstallationDetails(props: InstallationProps) {
 			</div>
 			{installation.scope === "user" ? (
 				<>
+					{props.workspace === undefined ? null : (
+						<DetailsSection title={t(kernelMessage("client.plugins.draft.title"))}>
+							<DraftActions name={t(installation.name)} workspace={props.workspace} />
+						</DetailsSection>
+					)}
 					{Object.keys(installation.configSchema.fields).length === 0 ? null : (
 						<DetailsSection title={t(kernelMessage("client.plugins.panel.configuration"))}>
 							<PluginConfigForm

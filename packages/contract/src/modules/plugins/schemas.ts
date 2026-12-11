@@ -3,7 +3,7 @@ import { exceedsJsonBytes, jsonByteLength } from "@ryot-io/ts-utils/json";
 import { Schema } from "effect";
 
 import { contractErrorFields } from "../../errors";
-import { PluginId, PluginPackageId } from "../../schema/brands";
+import { PluginId, PluginPackageId, PluginPackageSegment } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
@@ -120,6 +120,7 @@ const PluginRequestFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("asset-forbidden") }),
 	Schema.Struct({ code: Schema.Literal("upload-unavailable") }),
 	Schema.Struct({ packageId: PluginPackageId, code: Schema.Literal("reserved-system-identity") }),
+	Schema.Struct({ code: Schema.Literal("publisher-reserved") }),
 	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("home-view-hidden") }),
 	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("home-view-not-found") }),
 	Schema.Struct({
@@ -165,7 +166,15 @@ const PluginConflictReason = Schema.Union([
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("entity-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("workflow-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("source-revision-stale") }),
+	Schema.Struct({
+		pluginId: PluginId,
+		draftRevision: Schema.Int,
+		code: Schema.Literal("draft-revision-stale"),
+	}),
+	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("plugin-activated") }),
 	Schema.Struct({ code: Schema.Literal("activation-review-stale") }),
+	Schema.Struct({ code: Schema.Literal("publisher-locked") }),
+	Schema.Struct({ publisher: PluginPackageSegment, code: Schema.Literal("publisher-mismatch") }),
 	Schema.Struct({ conflict: CommitConflictCode, code: Schema.Literal("changes-conflict") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("saved-view-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("integration-referenced") }),
@@ -247,6 +256,14 @@ export class PluginApprovalRequired extends Schema.TaggedError<
 	reason: Schema.Struct({ code: Schema.Literal("approval-in-ryot-required") }),
 }) {}
 
+/** Only Ryot's own apps can make this change. */
+export class PluginFirstPartyAppRequired extends Schema.TaggedError<
+	PluginFirstPartyAppRequired,
+	{ readonly brand: unique symbol }
+>()("PluginFirstPartyAppRequired", {
+	reason: Schema.Struct({ code: Schema.Literal("first-party-app-required") }),
+}) {}
+
 export const InspectPluginBody = strictStruct({
 	uploadToken: Schema.String,
 	installationId: Schema.optional(Schema.String),
@@ -274,12 +291,14 @@ export type PluginRevisionClient = typeof PluginRevisionClient.Type;
 /**
  * What activating a candidate revision would change, and the catalogs that render its text. Impact
  * text naming a removed type or property resolves in `baseCatalogs`, the active revision's catalogs;
- * all other text resolves in `catalogs`, the candidate's.
+ * all other text resolves in `catalogs`, the candidate's. `activeVersion`, the version of the revision
+ * it is reviewed against, is present only when the candidate updates one.
  */
 export const PluginActivationReview = Schema.Struct({
 	metadata: PluginMetadata,
 	catalogs: PluginMessageCatalogs,
 	baseCatalogs: PluginMessageCatalogs,
+	activeVersion: Schema.optionalKey(Schema.String),
 	impact: Schema.Array(PluginDataImpact).check(
 		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.impact),
 	),
@@ -389,6 +408,8 @@ export const ApprovePluginActivationBody = strictStruct({
 });
 
 export const PushPluginBody = strictStruct({ uploadToken: Schema.String });
+
+export const SetPluginPublisherBody = strictStruct({ publisher: PluginPackageSegment });
 
 export type PushPluginBody = typeof PushPluginBody.Type;
 

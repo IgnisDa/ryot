@@ -18,8 +18,14 @@ export class PluginInstallationsApi extends Context.Service<PluginInstallationsA
 					api.run(scope, (client) => client.plugins.update(request)),
 				uninstall: (scope: ApiScope, request: ContractRequest<"plugins", "uninstall">) =>
 					api.run(scope, (client) => client.plugins.uninstall(request)),
+				setPublisher: (scope: ApiScope, request: ContractRequest<"plugins", "setPublisher">) =>
+					api.run(scope, (client) => client.plugins.setPublisher(request)),
 				update: (scope: ApiScope, request: ContractRequest<"plugins", "updatePluginState">) =>
 					api.run(scope, (client) => client.plugins.updatePluginState(request)),
+				discardWorkspace: (
+					scope: ApiScope,
+					request: ContractRequest<"plugins", "discardWorkspace">,
+				) => api.run(scope, (client) => client.plugins.discardWorkspace(request)),
 				approveActivation: (
 					scope: ApiScope,
 					request: ContractRequest<"plugins", "approveActivation">,

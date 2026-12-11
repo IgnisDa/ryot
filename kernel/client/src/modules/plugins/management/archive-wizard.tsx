@@ -1,3 +1,4 @@
+import { REVIEW_NAMESPACE } from "@ryot-io/contract/modules/plugins/activation-review";
 import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginInspection } from "@ryot-io/contract/modules/plugins/schemas";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
@@ -14,11 +15,7 @@ import {
 import { Effect, Match } from "effect";
 import { useState } from "react";
 
-import {
-	ActivationReview,
-	REVIEW_NAMESPACE,
-	ReviewI18n,
-} from "#/modules/plugins/management/activation-review";
+import { ActivationReview, ReviewI18n } from "#/modules/plugins/management/activation-review";
 import { PluginConfigForm } from "#/modules/plugins/management/config-form";
 import { PluginDiagnosticList } from "#/modules/plugins/management/diagnostic-list";
 import {
@@ -215,11 +212,7 @@ export function PluginArchiveWizard(props: {
 				<div className="flex flex-col gap-5">
 					<ReviewI18n review={inspection.review}>
 						<InspectionDetails inspection={inspection} installation={props.installation} />
-						<ActivationReview
-							isUpdate={isUpdate}
-							review={inspection.review}
-							installations={props.installations}
-						/>
+						<ActivationReview review={inspection.review} installations={props.installations} />
 					</ReviewI18n>
 					<Notice
 						tone="warning"

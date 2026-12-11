@@ -124,13 +124,19 @@ const managedPlugins = (pendingActivations: () => readonly PendingPluginActivati
 	makeRyotQLApi({
 		execute: (_scope, request) =>
 			Effect.sync(() => {
-				const pending = "activations" in bindTestRequest(request.payload).queries;
+				const queries = bindTestRequest(request.payload).queries;
+				const items = {
+					activations: pendingActivations(),
+					user: [{ canChange: false, publisher: "test" }],
+				};
+				const name =
+					["activations", "user", "workspaces"].find((key) => key in queries) ?? "installations";
 				return {
 					data: {
-						[pending ? "activations" : "installations"]: {
+						[name]: {
 							pageInfo,
 							type: "rows" as const,
-							items: pending ? pendingActivations() : [],
+							items: name === "activations" || name === "user" ? items[name] : [],
 						},
 					},
 				};
@@ -507,7 +513,7 @@ it.live(
 				)).parentElement ?? document.body,
 			);
 			expect(section.getByText("Whiskey Shelf")).toBeTruthy();
-			expect(section.getByText("v1.1.0")).toBeTruthy();
+			expect(section.getByText("v1.0.0 → v1.1.0")).toBeTruthy();
 			expect(section.getByText("api.example.com")).toBeTruthy();
 			fireEvent.click(section.getByRole("button", { name: "Approve Whiskey Shelf" }));
 
