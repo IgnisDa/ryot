@@ -108,11 +108,17 @@ build also generates an `en-XA` pseudo-locale from your English catalog. See
 
 ## Share it
 
-Send people the `.zip` file, for example as a release download. Before they install it, Ryot shows
-them the plugin's name, version, package ID and description, and what it can do: the sites it can
-send data to, the operations that change data, its crons and hooks, the data types it adds, and the
-plugins it depends on. It warns them that the plugin can read and change all of their data and send
-it to those sites. Help them decide to trust you:
+Send people the `.zip` file, for example as a release download. For a plugin you pushed or built
+with an [agent](/plugins/authoring/with-agents#share-a-plugin), choose **Export** on it in
+**Settings → Plugins** to download the same kind of archive from your server: the source of the
+version you run, under its package ID. **Download draft** does the same for a draft that built but
+isn't switched on yet. Archives don't include the plugins yours depends on, so the people you share
+it with need those too.
+
+Before they install it, Ryot shows them the plugin's name, version, package ID and description, and
+what it can do: the sites it can send data to, the operations that change data, its crons and hooks,
+the data types it adds, and the plugins it depends on. It warns them that the plugin can read and
+change all of their data and send it to those sites. Help them decide to trust you:
 
 - Publish the source code, so people can read it and build the archive themselves.
 - Write clear operation titles and cron descriptions, which the review shows, and keep the `hints`
@@ -121,6 +127,14 @@ it to those sites. Help them decide to trust you:
 - List any settings the plugin asks for at install time, such as API keys.
 
 Ryot does not sign archives or verify publishers. Your package ID is a label, not proof of identity.
+
+People who install your plugin update it with your later archives. While it is under a publisher
+other than theirs, their agents can read its source but not change it. To add to it, they build a
+plugin that [depends on it](/plugins/reference/package-layout#dependencies). Your updates never
+change that plugin's data. While it depends on yours, an update that removes a client export, an
+operation, or an item type its queries browse is refused, so keep those once you have shared them.
+Other changes, such as removing a declared query or changing a property's type, can make their
+plugin show errors or nothing until they update it.
 
 ## Settings people fill in
 

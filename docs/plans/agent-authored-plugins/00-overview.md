@@ -59,7 +59,7 @@ Each of these is a plugin capability the agent could not reach.
 | #   | Decision                                                                                                                                                                                         |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | D1  | Plugins are the only extension unit. User pages are removed; a page is a plugin with a client route. Publications and saved-view renderers reference plugin exports.                             |
-| D2  | Archives carry the authoring source tree. Compiled artifacts become an optional cache the server reuses when current and verifiable, and rebuilds otherwise.                                    |
+| D2  | Archives carry the authoring source tree. System plugins ship a verified build cache; the server never reuses an uploaded cache for private plugins, which always build from source.             |
 | D3  | The server owns the only build pipeline. `ryot plugin push` uploads source; a local build is at most a convenience check.                                                                        |
 | D4  | Author code never executes in the server process. Manifest evaluation and declaration extraction run inside the plugin sandbox.                                                                  |
 | D5  | Outbound access stays per-plugin `httpOrigins`. Agents may declare any public origin; private networks still need `SERVER_EGRESS_ALLOWED_NETWORKS`.                                                |
@@ -100,8 +100,6 @@ Each of these is a plugin capability the agent could not reach.
   [agent tools README](../../../kernel/backend/src/modules/agent-tools/README.md)).
 - Operations return change sets that `ChangeSets.commit` applies, which makes dry runs a matter of
   not committing.
-- Plugin dependency imports are typed `any` today
-  ([`generated-source.ts`](../../../packages/plugin-client-compiler/src/generated-source.ts)).
 
 ## Target model
 
@@ -119,14 +117,14 @@ Each of these is a plugin capability the agent could not reach.
                     active revision ── installation ── runs in per-user sandbox
                                        │
                                        ▼
-                    export ── source archive (+ compiled cache) ── install elsewhere
+                    export ── source archive ── install elsewhere (rebuilt from source)
 ```
 
 ## Risks
 
 - **Server load.** Full plugin builds are heavier than page compiles. Builds use the existing
-  supervised worker pool with per-user concurrency limits and are skipped when a valid compiled
-  cache exists.
+  supervised worker pool with per-user concurrency limits; only system plugins skip them, using
+  their shipped build cache.
 - **Sandboxed declaration extraction** is new machinery and the riskiest piece of phase 1.
 - **Agent ergonomics.** The manifest schema is large
   ([`manifest.ts`](../../../packages/contract/src/modules/plugins/manifest.ts)). Templates, precise

@@ -60,17 +60,37 @@ dependencies: {
   saved views, [browse fields](/plugins/reference/manifest#browse-fields),
   [calendar sources](/plugins/reference/manifest#calendar-sources) and
   [signal schedules](/plugins/reference/manifest#signal-schedules) must name a declared dependency.
-- Client imports use `@ryot-io/plugins/<alias>/<export-name>`. Compilation replaces the alias with
-  the exact scoped package target; it does not install dependencies or select revisions.
-- Installation requires each dependency to be available, and page composition includes dependencies
-  that ship a client.
-- `ryot plugin build` loads each dependency from an installed npm package whose
-  `manifest/plugin.ts` is its manifest (see [CLI](/plugins/reference/cli#dependency-resolution)).
+- Client imports use `@ryot-io/plugins/<alias>/<export-name>`; backend and shared code can't import
+  other plugins. Compilation replaces the alias with the exact scoped package target; it does not
+  install dependencies or select revisions.
+- Imports type-check against the dependency's source: on a server, the active version of the system
+  plugin, or of the account's own private plugin, with that package ID. Another account's private
+  plugins are never available, and the build fails with `dependency-unavailable`. An import of an
+  export the dependency doesn't declare fails with `RYOT_CLIENT_PLUGIN_EXPORT` at the import, naming
+  the export and listing the dependency's exports.
+- A plugin can declare at most 8 dependencies. The build reads up to 2 MiB of each dependency's
+  client and shared TypeScript and messages, and 4 MiB across all of them; a dependency over either
+  limit fails the build with `dependency-too-large`, and one whose messages don't compile fails it
+  with `dependency-catalog-invalid`.
+- Installation and activation require each dependency to be available with every export the plugin
+  imports, and page composition includes dependencies that ship a client. Adding a dependency or
+  importing another of its exports needs approval, like any growth in what a plugin can do.
+- `ryot plugin build` loads each dependency, and the source its imports type-check against, from an
+  installed npm package whose `manifest/plugin.ts` is its manifest (see
+  [CLI](/plugins/reference/cli#dependency-resolution)).
   Ryot's own plugins are published as `@ryot-io/media-plugin` (`ryot/media`) and
   `@ryot-io/fitness-plugin` (`ryot/fitness`); install them at the same version as your other
   `@ryot-io/*` packages.
-- Dependencies do not grant read or write authority. Contributors share one JavaScript realm, so
-  identity bindings do not isolate modules.
+- Dependencies grant no write authority. Your backend code can't write a dependency's item types or
+  point changes at its items; screens change its data by invoking its operations with
+  `client.operations.invoke` and its package ID. Contributors share one JavaScript realm, so identity
+  bindings do not isolate modules.
+- An update of the dependency never changes your plugin's data. While your plugin depends on it, an
+  update that removes a client export, an operation, or an item type your plugin's browse fields use
+  is refused. Other changes, such as a removed declared query or a changed property type, can make
+  your plugin show errors or nothing until you update it, so declare your own manifest queries over
+  the dependency's item types. Your plugin keeps its build and loads the dependency's current
+  version.
 
 ### Scope conflicts and backups
 

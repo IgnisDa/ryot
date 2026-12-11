@@ -14,6 +14,7 @@ executes their code.
 | `catalog/`       | Resolved availability, readiness, rate-limit policy, and catalog invalidation |
 | `operations/`    | Product-facing plugin operation entrypoints                                   |
 | `workspaces/`    | Each private plugin's draft source tree and its last build                    |
+| `sources/`       | Exported source archives and the sources of plugins others depend on          |
 
 Operation callers may supply their transport-owned expected OAuth resource. Authentication still resolves
 the authoritative credential and user through `AuthService`; HTTP callers default to the API audience,
@@ -154,6 +155,12 @@ with the build's warnings. It provides the pipeline's ports so no authored code 
   sequential sandbox run in declaration mode, as a `plugin-build` subject for the `owner` user on
   `lane`. A failed script run becomes a `declare` diagnostic at the author's file, line and column;
   the manifest module has no source map, so its diagnostic names only `manifest/plugin.ts`.
+- `builds/builder.ts` resolves each dependency reference with `PluginSources.dependency` for the
+  `owner`, so every build path (workspace, install, push, rebuild and restore) types client imports
+  against the active source of the system plugin or the owner's own private plugin each alias names
+  (see [Dependency typing](#dependency-typing)). An alias that resolves to neither, such as another
+  user's private plugin, fails the build with a `dependency-unavailable` diagnostic that names only
+  the alias and its reference.
 
 A failing source fails with `PluginBuildFailure`, whose bounded diagnostics are the `build-failed`
 reason's. A compiler worker or sandbox that cannot run a step, including a platform failure, a
@@ -314,7 +321,8 @@ publishers are the ones above plus the publishers of every system plugin row, qu
   still accept another one.
 - `PUT /plugins/publisher` sets it from a first-party app only (`PluginFirstPartyAppRequired`
   otherwise), refuses reserved publishers, and answers `publisher-locked` while the user has a
-  plugin that is not `inactive`, unless the publisher is unchanged.
+  private plugin under the current publisher that is not `inactive`, unless the publisher is
+  unchanged. Installed plugins of other publishers never lock it.
 - Backups carry it in `profile.json`, and restore writes it back with the profile, except a reserved
   one, which it leaves unset.
 
@@ -408,6 +416,92 @@ the entities with kernel authority, under an execution ID keyed by the installat
 at the installation's creation so a retry derives the same entities. The after-hook runs its writes
 plan are queued as jobs in the same transaction.
 
+## Sharing and sources
+
+Plugins move between accounts and servers as source archives, and extend each other through
+dependencies. `PluginSources` (`sources/service.ts`) reads the stored sources behind both.
+
+### Export
+
+Export writes any stored revision of the owner's own private plugin, addressed by plugin ID and
+content hash, as an archive of its source and the release its manifest records, with no build
+cache: a recipient's server always rebuilds it. `exportUrl` issues a ticket, valid for
+`PLUGIN_EXPORT_TICKET_TTL`, and answers a URL with the ticket's expiry; the URL is the one
+`POST /plugins/revisions/:pluginId/:contentHash/export-url` answers, and
+`GET /plugins/revisions/:pluginId/:contentHash/export` (`pluginDownloads`, unauthenticated) serves the
+archive through `exportWithTicket` while the ticket lasts; the download checks ownership again. Another user's plugin, a system plugin, a collected revision and an invalid
+ticket all answer `plugin-not-found`. Export needs no entitlement, so an account whose Pro access
+lapsed can still take its plugins out. The management screen exports an installation's active
+revision and a draft's unactivated build, and `plugin_export` an active revision or a current draft
+build (see the [agent tools README](../agent-tools/README.md)).
+
+### Readable sources
+
+`readable` reads, in one repeatable-read snapshot without locking, either the user's own workspace
+with its draft's files, or a system plugin installed for the user with its active source. Another user's plugin
+answers the same `plugin-not-found` as an unknown ID. Each comes with the `api` of its active
+revision, which dependents build against: client exports, operations, declared queries, entity
+types, and dependencies with the plugin ID each resolves to for the user; a workspace's `api` says
+whether its draft's source differs from the active revision's, and a workspace without a readable
+active revision has none. `installedSystem` lists the active system plugins installed for the user.
+
+### Foreign publishers
+
+Archive installs and updates don't check the publisher, and publishers are not unique across
+accounts, so a user can install an archive exported under another publisher; its package ID is a
+name, not proof of who wrote it. The installed plugin is the installer's own private plugin: they
+export it, back it up, read it and depend on it as any of theirs. Authoring tools can't change it
+(see [Workspaces](#workspaces)), its author's archives still update it, a push of it answers
+`publisher-mismatch`, and it never locks the installer's publisher (see
+[Account publisher](#account-publisher)). Setting the account publisher to the plugin's, an explicit
+first-party action, declares the user its author, so they can then edit and push it; they should
+only do that if they are its author. A first push adopting a publisher declares the same. Reserved identities and quarantine apply to it as to any
+private plugin (see [Network access and reserved publishers](#network-access-and-reserved-publishers)
+and [Plugin artifacts and revision identity](#plugin-artifacts-and-revision-identity)).
+
+### Dependency typing
+
+`dependency` resolves one dependency reference by package ID: a `system` reference to the active
+system plugin, and a `user` one to the user's own active private plugin, including one installed
+from another publisher's archive. It returns the active revision's client exports and its `client/`
+and `shared/` sources, loading only those source rows (`PluginRepository.loadClientSource`);
+another user's plugin never resolves. Every server build passes them to the client compiler (see
+[Server builds](#server-builds)), so client imports type-check against the dependency's active
+revision, never its draft. `@ryot-io/plugin-build` resolves each package once however many aliases
+name it, in declaration order. A manifest declares at most 8 dependencies, and a build stages at
+most 2 MiB of a dependency's TypeScript sources and generated catalog module, and 4 MiB across all
+of them. A dependency over its own limit fails with `dependency-too-large` for each alias, and
+resolution stops at the one that takes the total over its limit, which fails with
+`dependency-too-large` too. A dependency whose message catalog doesn't compile fails with
+`dependency-catalog-invalid`. Backend sources can't import
+other plugins, so only client imports are typed. A build doesn't check that a dependency is ready
+or visible; activation does, along with every imported client export, since the dependency can
+change in between. A dependency's update neither rebuilds nor re-checks its dependents: their
+imports load its current revision at runtime.
+
+### Extension data
+
+A dependency grants no authority over the dependency's data. An extension reads it through
+`package` references to the declared dependency in its declared queries, saved views and other
+manifest queries, and its scripts' RyotQL runs in the user's plugin audience. Its backend can't write
+it: a change set naming a schema the extension doesn't declare fails `undeclaredSchema` (see the
+[change sets README](../changes/README.md#authority)), and one pointing at another plugin's rows
+fails reference validation. Its screens change the dependency's data by invoking the dependency's
+public operations, which run as the dependency. Adding a dependency or importing another export is
+`plugin-dependency` or `plugin-export` growth that activation asks the user to approve (see
+[Authority](#authority)); which operations a screen invokes isn't projected, because operation
+targets span every ready plugin.
+
+Updating the dependency never changes the extension's data: an additive update keeps every row of
+both plugins and leaves the extension's active revision as it was. While an active plugin depends on
+it, an update that removes a client export or an operation answers
+`referenced-definition-incompatible`, and removing an entity type that the dependent's browse fields
+use fails the dependent's stored-query validation. A removal whose rows another plugin's rows depend
+on answers `data-used-by-other-plugins`. Nothing else is checked: a type named only in a query's
+filter makes the query return no rows, and a removed declared query or a changed property type can
+make the extension show errors or nothing until it is updated, so extensions declare their own
+manifest queries over the dependency's entity types.
+
 ## Workspaces
 
 `plugin_workspace` holds a private plugin's draft: its fenced `draftRevision`, the `origin` of the
@@ -449,10 +543,17 @@ with other input answers `validation-failed`. A missing or foreign workspace ans
   `expectedDraftRevision`; any other revision answers `draft-revision-stale` with the current one.
   A tree that `pluginSourceTreeIssues` refuses answers `validation-failed` with `source` diagnostics.
   A replayed key returns its original draft revision.
+- Foreign publishers are read-only: `writeFiles` and `editFiles` first `claim` the account
+  publisher in their own transaction, since a draft write holds the ingestion lock only shared, and
+  a plugin whose package ID has another publisher answers `publisher-mismatch` naming the account's.
+  That refusal fails the claim's transaction, so it never sets the account publisher.
+  Such a plugin, installed from someone else's archive, is extended by a plugin that depends on it.
+  Its archive installs and updates still replace its draft, and rebuilds and restores still build
+  it; a push of it is refused as any push of another publisher is.
 - `list` returns the user's workspaces by package ID, each with its plugin's status, active and
   pending revisions, and the name of its built revision, else its active one, with that revision's
-  source-locale catalog. `read` returns one of them with its files, read in one repeatable-read
-  snapshot without locking the workspace.
+  source-locale catalog. `PluginSources.readable` (see [Readable sources](#readable-sources)) reads one
+  with its files.
 - `build` builds a draft revision with `PluginSourceBuilder` outside any transaction and checks the
   package as installing or updating its plugin would (`PluginInstallationService.validateDraft`),
   which also returns the build's `changes`: the authority growth over the active revision, or over

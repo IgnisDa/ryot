@@ -44,7 +44,8 @@ A build stops at the first failing step and leaves any existing archive untouche
    [row text](/plugins/reference/manifest#captions) bindings.
 5. **Client.** When the manifest declares `client`, requires every client export entry to live under
    `client/entries/`, then compiles `client/` and the `shared/` sources it reaches into a client
-   artifact.
+   artifact, type-checking imports of other plugins against each dependency's source (see
+   [Dependency resolution](#dependency-resolution)).
 6. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.
 7. **Definitions.** Validates the plugin's definitions, declared queries, saved views and controls
    with the ingestion validator against the kernel baseline and the declared dependency closure.
@@ -73,8 +74,15 @@ target. It does not install dependencies or select revisions.
 - Each dependency resolves to an installed npm dependency of the importing package (from its
   `dependencies`, `devDependencies` or `peerDependencies`, found in `node_modules`) whose
   `manifest/plugin.ts` is a plugin manifest with the matching package ID.
-- Dependencies of dependencies are resolved the same way, from each dependency's own package.
-- The build fails when a declared dependency is not installed.
+- Client imports type-check against the `client/` and `shared/` sources of that installed package,
+  and must name one of its declared client exports.
+- Dependencies of dependencies are resolved the same way, from each dependency's own package, to
+  validate definitions.
+- The CLI never downloads a dependency. The build fails when a declared dependency is not installed,
+  so a private plugin you depend on must be installed in `node_modules` for `ryot plugin build` and
+  `ryot plugin push --check`. A plain `ryot plugin push` compiles nothing locally: your server builds
+  the plugin against the dependency's active version there (see
+  [Dependencies](/plugins/reference/package-layout#dependencies)).
 - A plugin that depends on a `user`-scope package is validated as a private plugin itself.
 
 See [Dependencies](/plugins/reference/package-layout#dependencies) for the manifest side.

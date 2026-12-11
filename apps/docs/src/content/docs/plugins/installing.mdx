@@ -10,8 +10,9 @@ sidebar:
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 A private plugin adds new kinds of items, screens or views to Ryot, and only your account can see
-and use it. Plugins come as a `.zip` archive that their author builds with the Ryot CLI. Installing
-and updating private plugins needs [Ryot Pro](/self-hosting/pro-key).
+and use it. Plugins come as a `.zip` archive that their author builds with the Ryot CLI or exports
+from **Settings → Plugins**. Installing and updating private plugins needs
+[Ryot Pro](/self-hosting/pro-key).
 
 New to plugins? Read [What are plugins?](/plugins/overview) first.
 
@@ -62,20 +63,23 @@ Select a plugin in **Settings → Plugins** to see what you can do with it:
   **Save configuration** when you are done. Leave a secret field blank to keep its current value.
 - **Back up data** takes you to [backups](/self-hosting/backups#account-backups). Account
   backups include your private plugins and their data.
+- **Export** downloads the plugin as a `.zip` archive that you can share with other people, who
+  install it as described above.
 - **Technical details** shows IDs and hashes that help when you report a problem to the plugin's
   author.
 
-Configuration, **Update** and **Uninstall** are only available for private plugins. The
+Configuration, **Update**, **Export** and **Uninstall** are only available for private plugins. The
 server administrator manages system plugins.
 
 A private plugin that you or an [assistant](/plugins/authoring/with-agents) changed since it last
 switched on has a draft. Its card
 shows **Build failed** or **Draft not active yet**, and its **Draft** section lists the build's
-problems, offers **Preview** to try the draft, and **View source** to read its files. Plugins that
-have never switched on are listed under **Drafts**, where **Discard** deletes one.
+problems, offers **Preview** to try the draft, **Download draft** to download a draft that built, and
+**View source** to read its files. Plugins that have never switched on are listed under **Drafts**,
+where **Discard** deletes one.
 
 **Publisher** is the name your private plugins are published under. You can change it until you
-have plugins of your own.
+have plugins of your own; plugins you installed from other people don't count.
 
 ## Update a plugin
 
@@ -96,6 +100,16 @@ have plugins of your own.
 Updating keeps your settings, and your data except what **Changes to your data** lists. If the
 plugin changed while you were reviewing it, Ryot shows the new changes and asks you to review them
 again.
+
+## Install someone else's plugin
+
+A plugin someone shared with you installs like any other and keeps its author's package ID. Update
+it with the newer archives they send you. While its publisher isn't yours, an
+[assistant](/plugins/authoring/with-agents) can read its source but can't change it. You can edit it
+if you set your **Publisher** to match, which you should only do if you are its author. To add to it
+otherwise, ask the assistant to build a new plugin that uses it. Updates of the original never
+change the new plugin's data, though some can make it show errors until it is updated; see
+[Extend another plugin](/plugins/authoring/with-agents#extend-another-plugin).
 
 ## Approve a plugin's changes
 

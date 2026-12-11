@@ -15,7 +15,8 @@ The `client-sdk` topic lists the imports a screen can use, with guidance on pres
 each import has a topic with its signatures.
 
 Building plugins needs [Ryot Pro](/self-hosting/pro-key). Read-only and demo access can only read
-drafts with `plugin_read`; every other plugin tool is hidden from them.
+plugins with `plugin_read` and export them with `plugin_export`; every other plugin tool is hidden
+from them.
 
 ## Workspaces and drafts
 
@@ -23,7 +24,13 @@ Every private plugin has a **workspace**: its source files on the server, called
 and the last build of that draft. Creating a plugin with `plugin_create` makes one, and installing,
 updating or [pushing](/plugins/authoring/building-and-distributing#push-it-to-your-server) a plugin
 replaces its draft with the archive's source. Uninstalling a plugin deletes its workspace. System
-plugins have no workspace and can't be changed.
+plugins have no workspace and can't be changed, but agents can read their source.
+
+A plugin installed from someone else's archive, under another publisher than the account's, has a
+read-only draft: `plugin_write` and `plugin_edit` answer `publisher-mismatch`, with an instruction
+naming the plugin's publisher. Its author's archives still update it. The person can edit it if they
+set their publisher to match in **Settings → Plugins**, which they should only do if they are its
+author. Otherwise, to change what it does, [extend it](#extend-another-plugin).
 
 The draft holds the package's source files under `manifest/`, `backend/`, `shared/` and `client/`,
 with `manifest/plugin.ts` as the manifest and the message catalogs in `shared/messages/`. It has no
@@ -41,24 +48,31 @@ and nothing it declares takes effect.
 
 ## The tools
 
-| Tool              | What it does                                                                  |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `plugin_read`     | Lists the account's plugin drafts, summarizes one, or reads one of its files. |
-| `plugin_create`   | Creates a plugin from a template and builds it.                               |
-| `plugin_write`    | Creates or replaces whole files, then builds the draft.                       |
-| `plugin_edit`     | Changes files with text edits, then builds the draft.                         |
-| `plugin_try`      | Dry-runs one of the draft's actions against real data, writing nothing.       |
-| `plugin_activate` | Switches the plugin to the draft's build, or asks the person to approve it.   |
+| Tool              | What it does                                                                |
+| ----------------- | --------------------------------------------------------------------------- |
+| `plugin_read`     | Lists drafts and installed system plugins, summarizes one, or reads a file. |
+| `plugin_create`   | Creates a plugin from a template and builds it.                             |
+| `plugin_write`    | Creates or replaces whole files, then builds the draft.                     |
+| `plugin_edit`     | Changes files with text edits, then builds the draft.                       |
+| `plugin_try`      | Dry-runs one of the draft's actions against real data, writing nothing.     |
+| `plugin_activate` | Switches the plugin to the draft's build, or asks the person to approve it. |
+| `plugin_export`   | Returns a short-lived link that downloads the plugin's source to share.     |
 
 Drafts need no approval to create or change. Activation needs it only when the build can do more
 than the active plugin or changes stored data.
 
-### Read a draft
+### Read a plugin
 
-`plugin_read` without a `pluginId` lists the account's drafts. With a `pluginId`, it returns the
-package ID, the plugin's English name, the `draftRevision`, the last build with its diagnostics, the
-built, active and pending revisions, and every file with its line count. Add a `path` to read that
-file's numbered lines, from `offset` (1-based) for up to `limit` lines (at most 2,000).
+`plugin_read` without a `pluginId` lists the account's drafts as `plugins` and the system plugins
+installed for it as `installed`. With a `pluginId`, it returns the package ID, the plugin's English
+name and every file with its line count; for a draft, also the `draftRevision`, the last build with
+its diagnostics, and the built, active and pending revisions. Add a `path` to read that file's
+numbered lines, from `offset` (1-based) for up to `limit` lines (at most 2,000). Another account's
+plugins can't be read.
+
+The summary's `api` describes the active plugin, which plugins that depend on it build against: its
+client exports, operations, declared queries, item types, and dependencies with the plugin ID each
+resolves to. `draftDiffers` is true when the draft has changes the active plugin doesn't.
 
 ### Create a plugin
 
@@ -168,6 +182,56 @@ a waiting build themselves, as for any
 
 Agents never enter a plugin's settings. The person fills them in under **Configuration** in
 **Settings → Plugins**.
+
+## Extend another plugin
+
+To add to a plugin the person already has, build a new plugin that depends on it rather than
+changing it. The plugin you extend keeps its data, and its own updates still arrive.
+
+1. Find it with `plugin_read`: a system plugin under `installed`, or one of the account's private
+   plugins under `plugins`. The summary's `api` lists what you can build on: its client exports,
+   operations, declared queries and item types. Read an export's source to learn its props.
+2. Create your plugin with `plugin_create` and declare the plugin you extend under `dependencies` in
+   `manifest/plugin.ts`, by its package ID: scope `system` for a system plugin, and `user` for a
+   private plugin, including one installed from someone else's archive. See
+   [Dependencies](/plugins/reference/package-layout#dependencies).
+3. Build on it:
+   - Screens import its client exports as `@ryot-io/plugins/<alias>/<export>`.
+   - Declared queries read its item types through a `package` reference to the dependency.
+   - Screens change its data by calling its operations with `client.operations.invoke` and its
+     package ID. Your own backend code can't write its item types.
+
+The build type-checks imports against the source of the dependency's active version, not its draft;
+`draftDiffers` in its `api` says whether they differ. Importing an export it doesn't have fails with
+`RYOT_CLIENT_PLUGIN_EXPORT` at the import, naming the export and listing the ones it has. A
+dependency that isn't active, or a private plugin of another account, fails the build with
+`dependency-unavailable`.
+
+Activating a build that adds a dependency or imports another of its exports needs the person's
+approval. Updates of the dependency never change your plugin's data. While your plugin depends on
+it, Ryot refuses an update of it that removes a client export, an operation, or an item type your
+plugin's queries browse. Other changes, such as a removed declared query or a changed property
+type, can make your plugin show errors or nothing until you update it. Declare your own manifest
+queries over the dependency's item types rather than relying on its declared queries.
+
+## Share a plugin
+
+`plugin_export` gives the person a link that downloads one of their private plugins as a `.zip`
+archive, which anyone with Ryot Pro can
+[install on their own server](/plugins/installing#install-a-plugin). Without `draftRevision` it
+exports the active plugin. With `draftRevision` it exports the draft's build at that revision, which
+must be the draft's latest build and must have succeeded.
+
+The result has the `packageId`, the `contentHash` of the exported version, the archive's
+`fileName`, the download `url`, and `expiresAt`, 30 minutes after the call. Give the person the
+link, and tell them that **Export** on the plugin in **Settings → Plugins**, or **Download draft**
+for a draft, downloads it again once the link expires. A plugin that isn't active returns `status: "inactive"` when called without
+`draftRevision`; a draft revision whose build failed or isn't the latest returns `build-failed` or
+`stale`. Each comes with an `instruction`.
+
+The archive holds the plugin's source files under its own package ID, without compiled code: the
+recipient's server builds it. It doesn't include the plugins it depends on, which the recipient
+needs to have too.
 
 ## Discard a draft
 
