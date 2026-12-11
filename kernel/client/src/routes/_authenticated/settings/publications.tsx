@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { PublicationsManager } from "#/modules/publications/manager";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 
@@ -15,12 +16,13 @@ function PublicationsRoute() {
 	const t = useT();
 	const { server, runtime } = Route.useRouteContext();
 	const disabled = useIsDemoSession(runtime.runSync(AuthService).session(server));
+	const { catalog } = usePluginCatalog();
 	return (
 		<SettingsFrame
 			backFallbackHref="/settings"
 			title={t(kernelMessage("client.settings.section.publications"))}
 		>
-			<PublicationsManager serverUrl={server} disabled={disabled} />
+			<PublicationsManager catalog={catalog} serverUrl={server} disabled={disabled} />
 		</SettingsFrame>
 	);
 }

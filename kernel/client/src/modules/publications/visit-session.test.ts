@@ -2,6 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { PublicationUnavailable } from "@ryot-io/contract/modules/publications/schemas";
 import { PluginExecutionSource } from "@ryot-io/contract/modules/ryotql/request";
+import { EntityId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Duration, Effect, Result, Schema } from "effect";
@@ -17,6 +18,7 @@ import {
 import {
 	makeVisitSession,
 	previewHash,
+	publishedRouteSearch,
 	queryPublication,
 	takeVisitCredentials,
 } from "./visit-session";
@@ -73,7 +75,6 @@ describe("publication visit session", () => {
 				for (const source of [
 					{ kind: "inline", document: { queries: {} } },
 					{ query: "items", kind: "savedView", reference: { slug: "items", kind: "kernel" } },
-					{ kind: "page", query: "items", pageId: "page-1" },
 					{ kind: "plugin", query: "items", scope: "system", packageId: "example/plugin" },
 				]) {
 					const validated = Result.getOrThrow(
@@ -89,7 +90,7 @@ describe("publication visit session", () => {
 				expect(exchanged).toEqual([]);
 				expect(
 					yield* queryPublication(session, api, {
-						action: "page-execute",
+						action: "publication-execute",
 						request: {
 							query: "items",
 							pages: { items: { limit: 5 } },
@@ -113,7 +114,7 @@ describe("publication visit session", () => {
 
 				expect(
 					yield* queryPublication(session, api, {
-						action: "page-describe",
+						action: "publication-describe",
 						request: { query: "items", arguments: { name: "selected" } },
 					}),
 				).toMatchObject({ outcome: "success" });
@@ -197,4 +198,26 @@ describe("publication visit session", () => {
 			}),
 		testTimeout,
 	);
+
+	it("keeps visitors on the published route and replaces its search when the plugin asks", () => {
+		const packageId = PluginPackageId.make("test/tracker");
+		const route = { packageId, path: "/log", scope: "user" } as const;
+		const to = (path: string, search = "", target = packageId) =>
+			({ path, search, packageId: target, kind: "plugin-route" }) as const;
+		expect(
+			publishedRouteSearch(route, to("/log/", "range=week&tag=a"), "item=1&range=day"),
+		).toEqual({ tag: "a", item: null, range: "week" });
+		expect(publishedRouteSearch(route, to("/log"), "range=day")).toEqual({ range: null });
+		for (const target of [
+			to("/"),
+			to("/log/1"),
+			to("/log/../settings"),
+			to("/log", "", PluginPackageId.make("test/other")),
+			{ kind: "entity", entityId: EntityId.make("entity-1") } as const,
+			{ kind: "kernel-page", page: "import-data" } as const,
+		]) {
+			expect(publishedRouteSearch(route, target, "")).toBeNull();
+		}
+		expect(publishedRouteSearch(null, to("/log"), "")).toBeNull();
+	});
 });

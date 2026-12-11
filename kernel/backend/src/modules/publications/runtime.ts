@@ -20,15 +20,20 @@ import { Context, Effect, Layer, Result, Schema } from "effect";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { clientPagePluginRevisions } from "#modules/pages/preparation/composition";
 import { PagesService } from "#modules/pages/preparation/service";
-import { pageQueryDocument } from "#modules/pages/query-document";
 import { invalidQuery, RyotQLService } from "#modules/ryotql/service";
 
 import { PUBLICATION_RESULT_BYTES, type PublicationSnapshot } from "./model";
+import { publishedPluginDocument } from "./query-document";
 
 const KernelSettings = Schema.Struct({
 	browser: EntityBrowserSavedViewSettings,
 	itemDetails: Schema.Array(PublicationItemDetailField),
 });
+const sourceUnavailable = {
+	RyotQLBadRequest: () => new PublicationBadRequest({ reason: { code: "source-unavailable" } }),
+	RyotQLInternalError: () => new PublicationBadRequest({ reason: { code: "source-unavailable" } }),
+};
+
 export const visitorArguments = (
 	owner: Readonly<Record<string, JsonValue>>,
 	adjustable: readonly string[],
@@ -87,16 +92,19 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 				if (snapshot) {
 					return { prepared, document: snapshot.document, settings: snapshot.settings };
 				}
-				if (prepared.page) {
-					const document = yield* pageQueryDocument(
-						catalogs,
-						userId,
-						prepared.page.definition,
-					).pipe(
-						Effect.mapError(
-							() => new PublicationBadRequest({ reason: { code: "source-unavailable" } }),
-						),
+				if (prepared.route) {
+					const { sections } = yield* catalogs.revision(prepared.route.revisionId);
+					const document = publishedPluginDocument(
+						prepared.route.pluginId,
+						sections.queries,
+						definition,
 					);
+					if (
+						Object.keys(sections.queries ?? {}).length > 0 &&
+						Object.keys(document.queries).length === 0
+					) {
+						return yield* new PublicationBadRequest({ reason: { code: "source-unavailable" } });
+					}
 					return { prepared, document, settings: {} };
 				}
 				const catalog = yield* catalogs.forUser(userId);
@@ -155,30 +163,24 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 			) {
 				const resolved = yield* resolve(owner.userId, definition);
 				const bound = yield* validateBindings(resolved.document, definition);
+				const visitor = { ...owner, plugins: resolved.prepared.plugins };
+				const revisions = clientPagePluginRevisions(resolved.prepared.capturedComposition.identity);
 				if (definition.mode === "live") {
 					if (definition.page.kind === "kernel") {
 						yield* ryotql
 							.executeDeclared(
-								owner,
+								visitor,
 								resolved.document,
 								{ query: "count", arguments: bound },
 								PUBLICATION_RESULT_BYTES,
-								clientPagePluginRevisions(resolved.prepared.capturedComposition.identity),
+								revisions,
 							)
-							.pipe(
-								Effect.mapError(
-									() => new PublicationBadRequest({ reason: { code: "source-unavailable" } }),
-								),
-							);
+							.pipe(Effect.catchTags(sourceUnavailable));
 					}
 					for (const query of Object.keys(resolved.document.queries)) {
 						yield* ryotql
-							.describeDeclared(owner, resolved.document, query, bound)
-							.pipe(
-								Effect.mapError(
-									() => new PublicationBadRequest({ reason: { code: "source-unavailable" } }),
-								),
-							);
+							.describeDeclared(visitor, resolved.document, query, bound)
+							.pipe(Effect.catchTags(sourceUnavailable));
 					}
 					return null;
 				}
@@ -196,23 +198,23 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 						? { data: {} }
 						: yield* ryotql
 								.executeDeclared(
-									owner,
+									visitor,
 									resolved.document,
 									{ arguments: capturedArguments },
 									PUBLICATION_RESULT_BYTES,
-									clientPagePluginRevisions(resolved.prepared.capturedComposition.identity),
+									revisions,
 								)
 								.pipe(
-									Effect.mapError(
-										(error) =>
+									Effect.catchTags({
+										...sourceUnavailable,
+										RyotQLBadRequest: (error) =>
 											new PublicationBadRequest({
 												reason:
-													error._tag === "RyotQLBadRequest" &&
 													error.reason.code === "result-too-large"
 														? { code: "snapshot-too-large", limitBytes: PUBLICATION_RESULT_BYTES }
 														: { code: "source-unavailable" },
 											}),
-									),
+									}),
 								);
 				if (
 					Buffer.byteLength(
@@ -230,18 +232,11 @@ export class PublicationRuntime extends Context.Service<PublicationRuntime>()(
 					count && Result.isSuccess(count)
 						? { ...resolved.settings, itemCount: count.success }
 						: resolved.settings;
-				yield* pages
-					.retainPublicationComposition(resolved.prepared.capturedComposition)
-					.pipe(
-						Effect.catchTag("ClientArtifactOutdated", () =>
-							Effect.fail(new PublicationBadRequest({ reason: { code: "page-needs-update" } })),
-						),
-					);
+				yield* pages.retainPublicationComposition(resolved.prepared.capturedComposition);
 				return {
 					result,
 					settings,
 					document: resolved.document,
-					page: resolved.prepared.page,
 					arguments: capturedArguments,
 					composition: resolved.prepared.capturedComposition,
 				} satisfies PublicationSnapshot;

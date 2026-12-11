@@ -8,7 +8,6 @@ import {
 	createRyotHostQuery,
 	createRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
-import { pageRecipe, pagesRecipe } from "@ryot-io/ryotql-recipes/pages";
 import {
 	publicationSourceArguments,
 	publicationsRecipe,
@@ -91,9 +90,6 @@ export const publicationStatusQuery = createRyotHostQuery<
 			.status(hostServices.scope, { payload: { publicationId: PublicationId.make(input) } }),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
-
-export const publicationPagesQuery = createRyotQuery(pagesRecipe);
-export const publicationPageQuery = createRyotQuery(pageRecipe);
 
 type PublicationCommand =
 	| { readonly action: "delete"; readonly request: ContractRequest<"publications", "delete"> }

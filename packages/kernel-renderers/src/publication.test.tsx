@@ -68,7 +68,11 @@ const openPublication = (
 			route: { params: {} },
 			view: { icon: "book", name: "Shared list" },
 			renderer: { kind: "kernel", name: "Publication" },
-			target: { kind: "publication", publicationId: PublicationId.make("publication-1") },
+			target: {
+				route: null,
+				kind: "publication",
+				publicationId: PublicationId.make("publication-1"),
+			},
 			settings: {
 				itemCount: 2,
 				ownerName: "Ada",
@@ -82,7 +86,7 @@ const openPublication = (
 			if (message.type !== "ryotql-request") {
 				return;
 			}
-			if (message.action === "page-describe") {
+			if (message.action === "publication-describe") {
 				if (options.manualControls) {
 					return;
 				}
@@ -92,7 +96,7 @@ const openPublication = (
 				});
 				return;
 			}
-			if (message.action !== "page-execute") {
+			if (message.action !== "publication-execute") {
 				throw new Error("Publication sent a non-page execution");
 			}
 			const selected = message.request.query;
@@ -134,7 +138,7 @@ const openPublication = (
 				.filter(
 					(message) =>
 						message.type === "ryotql-request" &&
-						message.action === "page-execute" &&
+						message.action === "publication-execute" &&
 						message.request.query === name,
 				),
 	};
@@ -154,7 +158,8 @@ describe("publication renderer", () => {
 					page
 						.clientMessages()
 						.filter(
-							(message) => message.type === "ryotql-request" && message.action === "page-describe",
+							(message) =>
+								message.type === "ryotql-request" && message.action === "publication-describe",
 						);
 				yield* Effect.promise(() => waitFor(() => expect(descriptions()).toHaveLength(1)));
 				expect(screen.getByText("Loading shared page…")).toBeTruthy();
@@ -200,7 +205,7 @@ describe("publication renderer", () => {
 					waitFor(() => expect(page.queryRequests("count")).toHaveLength(1)),
 				);
 				const count = page.queryRequests("count")[0];
-				if (count?.type !== "ryotql-request" || count.action !== "page-execute") {
+				if (count?.type !== "ryotql-request" || count.action !== "publication-execute") {
 					throw new Error("Missing count request");
 				}
 				expect(count.request).toMatchObject({ filter, query: "count" });
@@ -223,7 +228,7 @@ describe("publication renderer", () => {
 					waitFor(() => expect(page.queryRequests("items")).toHaveLength(2)),
 				);
 				expect(page.queryRequests("items")[1]).toMatchObject({
-					action: "page-execute",
+					action: "publication-execute",
 					request: {
 						query: "items",
 						arguments: { search: "Alpha" },
@@ -305,9 +310,9 @@ describe("publication renderer", () => {
 				expect(screen.queryByRole("link")).toBeNull();
 				expect(
 					page.clientMessages().filter((message) => message.type === "ryotql-request"),
-				).toMatchObject([{ action: "page-execute", request: { query: "items" } }]);
+				).toMatchObject([{ request: { query: "items" }, action: "publication-execute" }]);
 				const request = page.queryRequests("items")[0];
-				if (request?.type !== "ryotql-request" || request.action !== "page-execute") {
+				if (request?.type !== "ryotql-request" || request.action !== "publication-execute") {
 					throw new Error("Missing snapshot request");
 				}
 				expect(request.request).toEqual({ query: "items" });
@@ -324,7 +329,10 @@ describe("publication renderer", () => {
 				expect(
 					page.clientMessages().filter((message) => message.type === "ryotql-request"),
 				).toMatchObject([
-					{ action: "page-execute", request: { query: "item", arguments: { entityId: "other" } } },
+					{
+						action: "publication-execute",
+						request: { query: "item", arguments: { entityId: "other" } },
+					},
 				]);
 			}),
 		testTimeout,

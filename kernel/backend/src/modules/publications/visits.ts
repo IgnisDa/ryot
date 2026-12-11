@@ -1,11 +1,13 @@
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { PublicationPrincipalValue } from "@ryot-io/contract/modules/publications/contract";
 import {
+	type PublicationDefinition,
 	PublicationDocumentStale,
 	PublicationUnavailable,
 	type PublicationUnavailableCode,
 	type PublicationVisitorPage,
 } from "@ryot-io/contract/modules/publications/schemas";
+import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { type PublicationId, UserId } from "@ryot-io/contract/schema/brands";
 import { decodeSavedViewCount } from "@ryot-io/ryotql-recipes/saved-views";
@@ -24,6 +26,11 @@ import { TransientValues } from "#platform/transient-values";
 
 import { PublicationVisitLimits } from "./limits";
 import { PUBLICATION_RESULT_BYTES } from "./model";
+import {
+	manifestQueryDocument,
+	manifestQueryRequest,
+	manifestQueryResponse,
+} from "./query-document";
 import { PublicationsRepository } from "./repository";
 import { PublicationRuntime, visitorArguments } from "./runtime";
 import { PublicationSessions } from "./sessions";
@@ -31,6 +38,25 @@ import { PublicationSessions } from "./sessions";
 const snapshotRequestMessage = "Snapshot pages accept only their published arguments";
 const unavailable = (code: PublicationUnavailableCode) =>
 	new PublicationUnavailable({ reason: { code } });
+
+/**
+ * The document and query a visitor request names. Plugin-route visitors name one manifest query of
+ * the published plugin, which reads every query that manifest query declares.
+ */
+const visitorQuery = (
+	definition: PublicationDefinition,
+	document: RyotQLDocument,
+	query: string,
+) => {
+	if (definition.page.kind !== "plugin-route") {
+		return Object.hasOwn(document.queries, query) ? { query, document, manifestQuery: null } : null;
+	}
+	const selected = manifestQueryDocument(document, query);
+	const [first] = Object.keys(selected?.queries ?? {});
+	return selected && first !== undefined
+		? { query: first, document: selected, manifestQuery: query }
+		: null;
+};
 
 type Link = NonNullable<Effect.Success<ReturnType<PublicationsRepository["Service"]["findLink"]>>>;
 
@@ -153,16 +179,21 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 			) {
 				const found = yield* resolve(principal);
 				const { prepared, publication } = found;
+				const published = publication.definition.page;
 				const ownerName = publication.showOwnerName ? found.owner.name : null;
 				const mode = publication.definition.mode;
 				let itemCount =
 					typeof found.settings["itemCount"] === "number" ? found.settings["itemCount"] : undefined;
-				if (mode === "live" && publication.definition.page.kind === "kernel") {
+				if (mode === "live" && published.kind === "kernel") {
 					const result = yield* limits.withSessionPermit(
 						principal.sessionKey,
 						ryotql
 							.executeDeclared(
-								{ userId: publication.userId, language: found.owner.preferences.contentLanguage },
+								{
+									userId: publication.userId,
+									plugins: found.prepared.plugins,
+									language: found.owner.preferences.contentLanguage,
+								},
 								found.document,
 								{ query: "count", arguments: publication.definition.arguments },
 								PUBLICATION_RESULT_BYTES,
@@ -181,17 +212,17 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 					}
 					itemCount = count.success;
 				}
-				const renderer = prepared.page
-					? {
-							kind: "page" as const,
-							stage: "published" as const,
-							writeAccess: false as const,
-							pageId: prepared.page.pageId,
-							revision: prepared.page.revision,
-							definitionHash: prepared.page.definitionHash,
-							authorityRevision: prepared.page.authorityRevision,
-						}
-					: { kind: "kernel" as const, name: "publication" as const };
+				let renderer: PublicationVisitorPage["context"]["renderer"] = {
+					kind: "kernel",
+					name: "publication",
+				};
+				if (prepared.route) {
+					renderer = {
+						kind: "plugin",
+						pluginId: prepared.route.pluginId,
+						exportName: prepared.route.exportName,
+					};
+				}
 				return {
 					composition: prepared.composition,
 					publication: {
@@ -207,16 +238,23 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 					context: {
 						renderer,
 						dataSources: null,
-						route: { params: {} },
 						contributors: prepared.contributors,
+						route: { params: { ...prepared.route?.params } },
 						view: { icon: publication.icon, name: publication.title },
-						target: { kind: "publication", publicationId: publication.id },
 						settings: {
 							...found.settings,
 							...(itemCount === undefined ? {} : { itemCount }),
 							mode,
 							ownerName,
 							description: publication.description,
+						},
+						target: {
+							kind: "publication",
+							publicationId: publication.id,
+							route:
+								published.kind === "plugin-route"
+									? { path: published.path, scope: published.scope, packageId: published.packageId }
+									: null,
 						},
 					},
 				} satisfies PublicationVisitorPage;
@@ -257,9 +295,11 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 			) {
 				const found = yield* resolve(principal);
 				const { publication } = found;
-				if (!Object.hasOwn(found.document.queries, request.query)) {
+				const selected = visitorQuery(publication.definition, found.document, request.query);
+				if (!selected) {
 					return yield* invalidQuery(`Query '${request.query}' is not declared`);
 				}
+				const { query: _query, ...requestValues } = request;
 				if (publication.definition.mode === "snapshot") {
 					const snapshot = publication.snapshot;
 					if (!snapshot) {
@@ -272,6 +312,13 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 						(request.pages && Object.keys(request.pages).length > 0)
 					) {
 						return yield* invalidQuery(snapshotRequestMessage);
+					}
+					if (selected.manifestQuery !== null) {
+						const response = manifestQueryResponse(snapshot.result, selected.manifestQuery);
+						if (Object.keys(response.data).length === 0) {
+							return yield* invalidQuery(`Query '${request.query}' has no snapshot result`);
+						}
+						return response;
 					}
 					const result = snapshot.result.data[request.query];
 					if (!result) {
@@ -287,10 +334,16 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 				const result = yield* limits.withSessionPermit(
 					principal.sessionKey,
 					ryotql.executeDeclared(
-						{ userId: publication.userId, language: found.owner.preferences.contentLanguage },
-						found.document,
 						{
-							...request,
+							userId: publication.userId,
+							plugins: found.prepared.plugins,
+							language: found.owner.preferences.contentLanguage,
+						},
+						selected.document,
+						{
+							...(selected.manifestQuery === null
+								? { ...requestValues, query: selected.query }
+								: manifestQueryRequest(requestValues, selected.manifestQuery)),
 							arguments: yield* visitorArguments(
 								publication.definition.arguments,
 								publication.definition.visitorParameters,
@@ -308,7 +361,9 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 						Duration.hours(1),
 					);
 				}
-				return result;
+				return selected.manifestQuery === null
+					? result
+					: manifestQueryResponse(result, selected.manifestQuery);
 			});
 			const describe = Effect.fn("PublicationVisits.describe")(function* (
 				principal: PublicationPrincipalValue,
@@ -316,7 +371,8 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 				argumentsValue?: VisitorRequest["arguments"],
 			) {
 				const found = yield* resolve(principal);
-				if (!Object.hasOwn(found.document.queries, queryName)) {
+				const selected = visitorQuery(found.publication.definition, found.document, queryName);
+				if (!selected) {
 					return yield* invalidQuery(`Query '${queryName}' is not declared`);
 				}
 				if (found.publication.definition.mode === "snapshot") {
@@ -330,9 +386,13 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 				return yield* limits.withSessionPermit(
 					principal.sessionKey,
 					ryotql.describeDeclared(
-						{ userId: found.publication.userId, language: found.owner.preferences.contentLanguage },
-						found.document,
-						queryName,
+						{
+							plugins: found.prepared.plugins,
+							userId: found.publication.userId,
+							language: found.owner.preferences.contentLanguage,
+						},
+						selected.document,
+						selected.query,
 						yield* visitorArguments(
 							found.publication.definition.arguments,
 							found.publication.definition.visitorParameters,

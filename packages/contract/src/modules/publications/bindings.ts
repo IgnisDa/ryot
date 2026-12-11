@@ -13,7 +13,7 @@ const optionalProperty = (property: AppPropertyDefinition): AppPropertyDefinitio
 		? property
 		: { ...property, validation: { ...property.validation, required: undefined } };
 
-export const publicationOwnerSchema = (
+const publicationOwnerSchema = (
 	schema: AppSchema | undefined,
 	visitorParameters: readonly string[],
 ): AppSchema => {

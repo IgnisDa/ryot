@@ -17,7 +17,6 @@ import { sql } from "drizzle-orm";
 import { API_KEY_SCOPES_PERMISSION } from "#modules/accounts/auth/api-key-scopes";
 import type { DefinitionReadContext } from "#modules/definitions/read-context";
 import { applicableEnrichmentRequest } from "#modules/entities/enrichment/applicable-request";
-import { pageNeedsUpdate } from "#modules/pages/authoring/rebuild-queue";
 import { pluginNeedsUpdate } from "#modules/plugins/builds/rebuild-queue";
 import { ingestionReadinessMetadataSql } from "#modules/plugins/catalog/readiness-projection";
 import { pluginCatalogVersion } from "#modules/plugins/catalog/version";
@@ -108,20 +107,16 @@ type PolicyByAudience = {
 	readonly admin: { readonly type: "all" };
 };
 
+type PluginOwnedRows = {
+	/** SQL over the relation's columns naming the plugin that owns a row; null for kernel rows. */
+	readonly plugin?: string;
+};
+
 type PluginExecutionScope = PluginSchemaScope & {
 	readonly type: "plugin";
 	readonly pluginId: ScriptPluginRevision["id"];
 	readonly packageId: ScriptPluginRevision["packageId"];
 	readonly pluginRevisionId: ScriptPluginRevision["revisionId"];
-};
-
-type UserExecutionScope = {
-	readonly type: "user";
-	readonly userId: string;
-	readonly language: null | string;
-	readonly audience: RyotQLAudience;
-	readonly accessClass: AccessClass;
-	readonly definitionContext?: undefined | DefinitionReadContext;
 };
 
 type TableBinding<Name extends CatalogTableName> = {
@@ -133,6 +128,17 @@ type TableBinding<Name extends CatalogTableName> = {
 			Audience in keyof PolicyByAudience & keyof LogicalTable<Name>["visibility"]
 		]: PolicyByAudience[Audience];
 	};
+};
+
+type UserExecutionScope = {
+	readonly type: "user";
+	readonly userId: string;
+	readonly language: null | string;
+	readonly audience: RyotQLAudience;
+	readonly accessClass: AccessClass;
+	/** When set, rows other plugins own are unreadable. */
+	readonly plugins?: undefined | ReadonlyArray<string>;
+	readonly definitionContext?: undefined | DefinitionReadContext;
 };
 
 type CatalogPluginPolicy =
@@ -153,13 +159,13 @@ type CatalogPluginPolicy =
 type CatalogUserPolicy =
 	| { readonly type: "public" }
 	| { readonly type: "self"; readonly column: string }
-	| {
+	| (PluginOwnedRows & {
 			readonly type: "owned";
 			readonly column: string;
 			readonly where?: string;
 			readonly includeGlobal: boolean;
-	  }
-	| {
+	  })
+	| (PluginOwnedRows & {
 			readonly column: string;
 			readonly where?: string;
 			readonly type: "parentOwned";
@@ -167,7 +173,7 @@ type CatalogUserPolicy =
 			readonly parentColumn: string;
 			readonly includeGlobal?: boolean;
 			readonly parentOwnerColumn: string;
-	  };
+	  });
 
 const bindTable = (
 	logical: CatalogTable,
@@ -208,6 +214,9 @@ const installationPackageId: FieldBinding = {
 			`(SELECT plugin.package_id FROM plugin_installation installation INNER JOIN plugin ON plugin.id = installation.plugin_id WHERE installation.id = ${sqlAlias}.plugin_installation_id)`,
 		),
 };
+
+const installationPlugin = (relation: string) =>
+	`(SELECT installation.plugin_id FROM plugin_installation installation WHERE installation.id = ${relation}.plugin_installation_id)`;
 
 const pluginRevisionField = (revisionColumn: string, expression: string): FieldBinding => ({
 	resolve: ({ sqlAlias }) =>
@@ -371,7 +380,12 @@ const entityRelatedPopulationStatus: FieldBinding = {
 const entity: TableBinding<"entity"> = {
 	relation: "entity",
 	policies: {
-		user: { type: "owned", column: "user_id", includeGlobal: true },
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: true,
+			plugin: "entity_schema_plugin_id",
+		},
 		plugin: {
 			globalOnly: true,
 			type: "discriminator",
@@ -463,7 +477,12 @@ const event: TableBinding<"event"> = {
 	source: eventSource,
 	policies: {
 		plugin: { type: "eventDefinition" },
-		user: { type: "owned", column: "user_id", includeGlobal: false },
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			plugin: "event_schema_plugin_id",
+		},
 	},
 	fields: {
 		id: column("id"),
@@ -494,7 +513,14 @@ const event: TableBinding<"event"> = {
 
 const eventScope: TableBinding<"eventScope"> = {
 	relation: "event_scope",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			plugin: "event_schema_plugin_id",
+		},
+	},
 	fields: {
 		id: column("id"),
 		revision: column("revision"),
@@ -509,6 +535,7 @@ const relationshipProjection: TableBinding<"relationshipProjection"> = {
 		user: {
 			type: "owned",
 			column: "user_id",
+			plugin: "plugin_id",
 			includeGlobal: false,
 			where: "kind = 'relationship'",
 		},
@@ -526,7 +553,9 @@ const relationshipProjection: TableBinding<"relationshipProjection"> = {
 
 const rollup: TableBinding<"rollup"> = {
 	relation: "derived_rollup",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: { type: "owned", column: "user_id", plugin: "plugin_id", includeGlobal: false },
+	},
 	fields: {
 		at: column("at"),
 		day: column("day"),
@@ -592,6 +621,7 @@ const foldBacklog: TableBinding<"foldBacklog"> = {
 		user: {
 			type: "owned",
 			column: "user_id",
+			plugin: "plugin_id",
 			includeGlobal: false,
 			where: "kind = 'subject' and status <> 'ready'",
 		},
@@ -619,7 +649,12 @@ const relationship: TableBinding<"relationship"> = {
 	source: relationshipSource,
 	policies: {
 		admin: { type: "all" },
-		user: { type: "owned", column: "user_id", includeGlobal: true },
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: true,
+			plugin: "relationship_schema_plugin_id",
+		},
 		plugin: {
 			globalOnly: false,
 			type: "discriminator",
@@ -664,7 +699,7 @@ const plugin: TableBinding<"plugin"> = {
 	relation: "plugin",
 	policies: {
 		admin: { type: "all" },
-		user: { type: "owned", includeGlobal: true, column: "owner_user_id" },
+		user: { plugin: "id", type: "owned", includeGlobal: true, column: "owner_user_id" },
 	},
 	fields: {
 		id: column("id"),
@@ -746,6 +781,7 @@ const pluginInstallation: TableBinding<"pluginInstallation"> = {
 		user: {
 			type: "owned",
 			column: "user_id",
+			plugin: "plugin_id",
 			includeGlobal: false,
 			where: "uninstalled_at IS NULL",
 		},
@@ -850,7 +886,13 @@ const definitionFields = {
 };
 
 const effectiveDefinitionPolicies: { readonly user: CatalogUserPolicy } = {
-	user: { type: "owned", column: "user_id", includeGlobal: false, where: "is_effective" },
+	user: {
+		type: "owned",
+		column: "user_id",
+		plugin: "plugin_id",
+		includeGlobal: false,
+		where: "is_effective",
+	},
 };
 
 const entitySchema: TableBinding<"entitySchema"> = {
@@ -1007,7 +1049,9 @@ const integrationProvider: TableBinding<"integrationProvider"> = {
 
 const sandboxProvider: TableBinding<"sandboxProvider"> = {
 	relation: "user_sandbox_provider",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: { type: "owned", column: "user_id", plugin: "plugin_id", includeGlobal: false },
+	},
 	fields: {
 		id: column("id"),
 		slug: column("slug"),
@@ -1023,7 +1067,9 @@ const sandboxProvider: TableBinding<"sandboxProvider"> = {
 
 const sandboxProviderOperation: TableBinding<"sandboxProviderOperation"> = {
 	relation: "user_sandbox_provider_operation",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: { type: "owned", column: "user_id", plugin: "plugin_id", includeGlobal: false },
+	},
 	fields: {
 		pluginId: column("plugin_id"),
 		operation: column("operation"),
@@ -1115,40 +1161,11 @@ const assistantToolCall: TableBinding<"assistantToolCall"> = {
 		conversationId: column("conversation_id"),
 	},
 };
-const page: TableBinding<"page"> = {
-	relation: "page",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
-	fields: {
-		id: column("id"),
-		slug: column("slug"),
-		name: column("name"),
-		origin: column("origin"),
-		createdAt: column("created_at"),
-		updatedAt: column("updated_at"),
-		writeAccess: column("write_access"),
-		draftRevision: column("draft_revision"),
-		draftDefinition: column("draft_definition"),
-		publishedRevision: column("published_revision"),
-		authorityRevision: column("authority_revision"),
-		draftArtifactHash: column("draft_artifact_hash"),
-		publishedDefinition: column("published_definition"),
-		draftDefinitionHash: column("draft_definition_hash"),
-		publishedArtifactHash: column("published_artifact_hash"),
-		draftCompiledRevision: column("draft_compiled_revision"),
-		publishedDefinitionHash: column("published_definition_hash"),
-		needsUpdate: {
-			resolve: ({ sqlAlias }) =>
-				pageNeedsUpdate({
-					draft: sql.raw(`${sqlAlias}.draft_artifact_hash`),
-					published: sql.raw(`${sqlAlias}.published_artifact_hash`),
-				}),
-		},
-	},
-};
-
 const savedView: TableBinding<"savedView"> = {
 	relation: "user_saved_view_effective",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: { type: "owned", column: "user_id", plugin: "plugin_id", includeGlobal: false },
+	},
 	fields: {
 		id: column("id"),
 		sort: column("sort"),
@@ -1263,7 +1280,12 @@ const notificationSubscription: TableBinding<"notificationSubscription"> = {
 	relation: "notification_subscription",
 	policies: {
 		admin: { type: "all" },
-		user: { type: "owned", column: "user_id", includeGlobal: false },
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			plugin: "signal_schema_plugin_id",
+		},
 	},
 	fields: {
 		id: column("id"),
@@ -1278,7 +1300,14 @@ const notificationSubscription: TableBinding<"notificationSubscription"> = {
 
 const integration: TableBinding<"integration"> = {
 	relation: "integration",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			plugin: installationPlugin("integration"),
+		},
+	},
 	fields: {
 		id: column("id"),
 		lot: column("lot"),
@@ -1305,7 +1334,14 @@ const integration: TableBinding<"integration"> = {
 
 const importRun: TableBinding<"importRun"> = {
 	relation: "import_run",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	policies: {
+		user: {
+			type: "owned",
+			column: "user_id",
+			includeGlobal: false,
+			plugin: installationPlugin("import_run"),
+		},
+	},
 	fields: {
 		id: column("id"),
 		source: column("source"),
@@ -1336,6 +1372,7 @@ const importIssue: TableBinding<"importIssue"> = {
 			type: "parentOwned",
 			parentTable: "import_run",
 			parentOwnerColumn: "user_id",
+			plugin: `(SELECT ${installationPlugin("run")} FROM import_run run WHERE run.id = import_issue.run_id)`,
 		},
 	},
 };
@@ -1482,6 +1519,8 @@ const entityProviderAsset: TableBinding<"entityProviderAsset"> = {
 			includeGlobal: true,
 			parentTable: "entity",
 			parentOwnerColumn: "user_id",
+			plugin:
+				"(SELECT owner.entity_schema_plugin_id FROM entity owner WHERE owner.id = entity_provider_asset.entity_id)",
 		},
 	},
 };
@@ -1604,7 +1643,6 @@ const publicationLink: TableBinding<"publicationLink"> = {
 };
 
 const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
-	page,
 	user,
 	event,
 	apiKey,

@@ -3,7 +3,6 @@ import { describe, expect, it } from "bun:test";
 import { Result } from "effect";
 
 import type { AppSchema } from "../../schema/property-schema";
-import { parameterExposureRisk } from "../ryotql/parameters";
 import { bindPublicationArguments } from "./bindings";
 
 const schema: AppSchema = {
@@ -61,13 +60,5 @@ describe("publication bindings", () => {
 				{ path: ["entity"], message: "Visitors cannot change snapshot parameters" },
 			],
 		});
-	});
-
-	it("classifies identifier and free-text parameters", () => {
-		expect(
-			Object.fromEntries(
-				Object.entries(schema.fields).map(([key, field]) => [key, parameterExposureRisk(field)]),
-			),
-		).toEqual({ year: "bounded", yearly: "bounded", heading: "free-text", entity: "identifier" });
 	});
 });

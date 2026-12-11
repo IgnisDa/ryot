@@ -1,12 +1,14 @@
 # Publications
 
-A publication binds a kernel publication page or an owned published user page to owner arguments
-and a `live` or `snapshot` mode. Republishing atomically replaces its definition, presentation and
-snapshot and increments the revision. User-page references use an owner-preserving composite foreign
-key; deleting an in-use page fails with `page-in-use`, including revoked publications.
+A publication binds the kernel publication page or a route of one of the owner's ready system or
+private plugins (`{kind: "plugin-route", scope, packageId, path}`) to owner arguments and a `live` or
+`snapshot` mode. Republishing atomically replaces its definition, presentation and snapshot and
+increments the revision. Plugin-route references have no foreign key: a plugin that is missing or not
+ready for the owner, or a path none of its client routes registers, reports `page-unavailable` (the
+shared web page); the plugin's not-found page is never published.
 
-Live visits follow the latest published page, including the artifact page authoring rebuilds after a
-release changes the client versions. Visitors send only a declared query name and values;
+Live visits follow a plugin route's active revision. Visitors send only a declared query name and
+values;
 the server chooses the document and runs under the owner's standard, plugin-audience authority in a
 read-only transaction. `PublicationDefinition.visitorParameters` lists the parameters visitors may
 change; owner `arguments` supply every other value and act as defaults for visitor parameters.
@@ -15,26 +17,39 @@ Visitor values for any other parameter must equal the owner's value or the reque
 `@ryot-io/contract` validates definitions for publishing, backups and the owner form: visitor
 parameters must be declared, snapshots have none, and every other required parameter needs an owner
 value or default. The kernel page's visitor parameters (`search` and `entityId` in live mode) come
-from its recipe. User pages may deliberately
-select owner data. The kernel page instead builds `items`, `count`, `item` and `linked` from the
+from its recipe. The kernel page builds `items`, `count`, `item` and `linked` from the
 canonical encoded `sourceEntity` reference and plugin-declared `entity` presentation sources.
 The shared RyotQL executor resolves complete sources; declarations that read private columns or
 related rows in entity scope fail plugin validation. Public cards omit the owner's events and
 other user data. Both relationship endpoints remain inside the bound selection. Unset item
 IDs produce empty item and linked results. No anonymous endpoint accepts query documents.
 
+A plugin route's document holds the published revision's visitor-runnable manifest queries, each
+query keyed by the `[manifestQuery, query]` tuple so dotted names stay unambiguous. A manifest query
+is visitor-runnable when its document resolves, declares no controls, binds the owner arguments and
+visitor parameters it declares against its own parameters and rules, and declares no parameter that
+an earlier runnable query (in name order) declares differently, because owner arguments share one
+namespace. A query that fails these checks, such as one a new revision adds, leaves the others
+runnable. Bindings validate against the runnable queries' parameters. A plugin that declares
+queries of which none is runnable is `source-unavailable`. Visitors name one manifest query; live
+visits run all of its queries and return them under their own names, so authors keep using
+`client.data.queryDeclared`. Queries that are not runnable are refused like undeclared names, and
+inline documents and every other plugin's queries, including dependencies', are not
+visitor-readable.
+
 ## Snapshots
 
 Snapshot publication captures every declared query's first result page with bound/default arguments,
-one database snapshot and one execution clock. Missing required arguments fail capture. The combined
+one database snapshot and one execution clock. A plugin route captures its runnable queries once and
+visitors read one manifest query's results from them. Missing required arguments fail capture. The combined
 response must fit 2 MB; failed capture leaves the previous publication intact. Snapshot reads never
 execute a query or fall back to live data, and reject changed arguments, filters, sorts or pagination.
-Refresh is a republish. Display metadata and the published page definition, revision, declaration
-hash and compiled artifact hash are frozen with the results. The captured composition also freezes
-all dependency exports and artifact identities, kernel renderer code, and runtime entries until refresh.
-Capture persists image-owned artifacts alongside the already durable page and plugin artifacts.
-Capture of a page whose artifact was built for other client versions (awaiting its rebuild, or
-source that no longer compiles) fails as `page-needs-update`. Captured code is never rebuilt. Within a
+Refresh is a republish. The captured composition freezes the published plugin's and every
+dependency's revision, exports and artifact identity, kernel renderer code, and runtime entries with
+the results until refresh. Capture persists image-owned artifacts alongside the already durable plugin
+artifacts. Owner writes run in one repeatable-read transaction under the owner's write lock and are
+retried on a serialization failure, which concurrent first persistence of a shared artifact or
+composition raises. Captured code is never rebuilt. Within a
 major the captured SDK runtime keeps working with the current host, because it ignores host fields
 and message types it does not know. Across a major the bridge handshake would fail, so
 `PublicationRuntime.resolve` refuses a snapshot whose captured composition records other client
@@ -42,23 +57,30 @@ versions than the running ones with `snapshot-needs-refresh`: visitors get that 
 instead of a frame, and the owner's status shows it next to the refresh action. Refresh captures it
 again with current code.
 
-`publication.definition` stores `PublicationDefinition`. The nullable `pageId` is its owned user-page
-reference. `publication.snapshot` stores `PublicationSnapshot` from `model.ts`: `{page, document,
-arguments, settings, result, composition}`. `page` is a nullable `PublishedPage` descriptor; user pages
-include their source definition and artifact hash. `result` is the complete `RyotQLResponse` with capture clock and
-all query results. `snapshotArtifactHash` mirrors `snapshot.page.artifactHash` for retention. Backups
-must export every captured composition artifact and its metadata as well as these fields, remap
-page/source and result asset references, and restore them without compilation. Links and sessions are never portable.
+`publication.definition` stores `PublicationDefinition`. `publication.snapshot` stores
+`PublicationSnapshot` from `model.ts`: `{document, arguments, settings, result, composition}`.
+`result` is the complete `RyotQLResponse` with capture clock and all query results. Backups must
+export every captured composition artifact and its metadata as well as these fields, remap plugin,
+source and result asset references, and restore them without compilation. Restore recomputes plugin
+and kernel renderer artifact hashes from their contents, and refuses a plugin-route composition that
+omits the published package or composes a private plugin outside its dependencies as the archived
+revisions declare them. Links and sessions are
+never portable.
 
 ## Code And Assets
 
 Visitor composition uses the ordinary page graph, import checks, dependency closure and capability
-pipeline. Only system plugins enter its catalog, including system artifacts that require private
-capability URLs. Owner-private plugin dependencies fail preparation. Snapshot visits assemble the
+pipeline. Kernel publications admit only system plugins, including system artifacts that require
+private capability URLs. A plugin route is composed with the `plugin-route` application from system plugins plus the owner's
+private plugins in the published plugin's dependency closure. Visitor queries and captures run with
+the composed plugin set, so they read only kernel rows and rows those plugins own. The owner's other
+private plugins contribute no code, presentations or data. Snapshot visits assemble the
 captured graph with the ordinary composition machinery; dependency updates or removed exports never replace captured code.
-Each captured plugin must still be a ready system installation of the same package, so unavailable
-dependencies report `dependency-unavailable` until eligibility returns or the snapshot is refreshed.
-User-page frames always receive `writeAccess: false`. Artifact grants are scoped to the visitor session and publication revision;
+Each captured plugin must still be a ready installation of the same package for the owner, and a
+captured private plugin must be in the dependency closure the captured published plugin declares, so
+unavailable dependencies report `dependency-unavailable`, and an unavailable published plugin
+`page-unavailable`, until eligibility returns or the snapshot is refreshed.
+Artifact grants are scoped to the visitor session and publication revision;
 file delivery rechecks session/link expiry, revocation, owner disablement and the instance switch.
 
 Managed assets are authorized only after they occur in a successful live result, with grants scoped
@@ -68,7 +90,8 @@ source reference does not collect an asset still present in frozen results.
 
 Kernel visitor settings carry `{mode, itemCount?, ownerName, description, browser, itemDetails}`.
 `browser` and safe item-detail descriptors come from the canonical kernel publication recipe.
-The publication presentation carries `mode`, as do context settings; user pages receive their published read-only frame authority.
+The publication presentation carries `mode`, as do context settings.
+Plugin routes receive the `plugin` renderer with the export and route parameters of the published path.
 
 ## Links, Sessions And Limits
 

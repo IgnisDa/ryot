@@ -36,13 +36,13 @@ const itemQuery = createRyotQuery<
 	ItemInput,
 	undefined | (EntityBrowserResultItem & { readonly details: readonly PublicationItemDetail[] })
 >(({ input, client }) =>
-	client.page.query("item", {
+	client.publication.query("item", {
 		arguments: { entityId: input.entityId },
 		decode: (response) => decodePublicationItem(response, input.browser, input.itemDetails),
 	}),
 );
 const linkedQuery = createRyotQuery<ItemInput, EntityBrowserResult>(({ input, client }) =>
-	client.page.query("linked", {
+	client.publication.query("linked", {
 		arguments: { entityId: input.entityId },
 		decode: (response) => decodeEntityBrowserResult(response, "linked", input.browser),
 	}),

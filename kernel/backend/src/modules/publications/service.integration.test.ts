@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { ClientPagePreparationError } from "@ryot-io/contract/modules/pages/schemas";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import { EntityId, type PublicationId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
@@ -19,16 +18,13 @@ import {
 import { kernelPublicationPage } from "@ryot-io/ryotql-recipes/publication-browse";
 import { assert } from "@ryot-io/testing/assert";
 import { layer } from "@voila.dev/effect-bun-test";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Duration, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { referencedAssetLocators } from "#modules/assets/storage/references.test-support";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
-import { PageAuthoringRepository } from "#modules/pages/authoring/repository";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
-import { ClientArtifactOutdated } from "#modules/pages/bundles/store";
 import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PagesService } from "#modules/pages/preparation/service";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -48,7 +44,6 @@ import { PublicationSessions } from "./sessions";
 import { PublicationVisitsService } from "./visits";
 
 const owner = { id: UserId.make("owner"), preferences: defaultUserPreferences };
-const outdatedArtifact = "outdated-page-artifact";
 const subject = table("entity", "subject");
 const browser = kernelPublicationPage({
 	schemas: [{ slug: "root", browse: null, pluginId: null }],
@@ -110,36 +105,7 @@ const seed = Effect.gen(function* () {
 					apiVersion: 1,
 					bridgeVersion: 1,
 					compilerVersion: 1,
-					hash: "page-artifact",
-				});
-			const definition = {
-				files: [],
-				pluginDependencies: {},
-				entry: "client/page.tsx",
-				queries: {
-					queries: {
-						names: rows(subject, {
-							orderBy: [ascending(column(subject, "name"))],
-							fields: [field("name", column(subject, "name"))],
-						}),
-					},
-				},
-			};
-			yield* db
-				.insert(tables.page)
-				.values({
-					id: "page",
-					slug: "page",
-					name: "Page",
-					origin: "user",
-					userId: owner.id,
-					writeAccess: true,
-					publishedRevision: 1,
-					draftDefinition: definition,
-					publishedDefinition: definition,
-					draftDefinitionHash: "definition",
-					publishedDefinitionHash: "definition",
-					publishedArtifactHash: "page-artifact",
+					hash: "client-artifact",
 				});
 			yield* db.insert(tables.entity).values([
 				{ id: "a", name: "Alpha", userId: owner.id, entitySchemaSlug: "root" },
@@ -179,66 +145,29 @@ const seed = Effect.gen(function* () {
 	);
 });
 
-const testPages = Layer.effect(
+const testPages = Layer.succeed(
 	PagesService,
-	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
-		return {
-			prepare: () => Effect.die("unused"),
-			document: () => Effect.die("unused"),
-			isIdentityCurrent: () => Effect.die("unused"),
-			publicationDocument: () => Effect.die("unused"),
-			retainPublicationComposition: (composition) =>
-				composition.identity.contributors.some(
-					(contributor) =>
-						contributor.kind === "page" && contributor.artifactHash === outdatedArtifact,
-				)
-					? Effect.fail(new ClientArtifactOutdated({ hash: outdatedArtifact }))
-					: Effect.void,
-			preparePublication: Effect.fn(function* (userId, reference, frozen) {
-				let page = frozen?.page ?? null;
-				if (!page && reference.kind === "page") {
-					const [row] = yield* session.run((db) =>
-						db
-							.select()
-							.from(tables.page)
-							.where(and(eq(tables.page.id, reference.pageId), eq(tables.page.userId, userId))),
-					);
-					if (
-						!row?.publishedDefinition ||
-						row.publishedRevision === null ||
-						!row.publishedDefinitionHash ||
-						!row.publishedArtifactHash
-					) {
-						return yield* new ClientPagePreparationError({
-							reason: { code: "page-unavailable", pageId: reference.pageId },
-						});
-					}
-					page = {
-						pageId: row.id,
-						name: row.name,
-						revision: row.publishedRevision,
-						definition: row.publishedDefinition,
-						artifactHash: row.publishedArtifactHash,
-						authorityRevision: row.authorityRevision,
-						definitionHash: row.publishedDefinitionHash,
-					};
-				}
-				return {
-					page,
-					contributors: [],
-					rendererName: "publication",
-					capturedComposition: frozen?.composition ?? (yield* publicationComposition(page)),
-					composition: {
-						format: 1,
-						hash: "test",
-						apiVersion: 1,
-						bridgeVersion: 1,
-						compilerVersion: 1,
-					},
-				};
-			}),
-		} satisfies PagesService["Service"];
+	PagesService.of({
+		prepare: () => Effect.die("unused"),
+		document: () => Effect.die("unused"),
+		isIdentityCurrent: () => Effect.die("unused"),
+		publicationDocument: () => Effect.die("unused"),
+		retainPublicationComposition: () => Effect.void,
+		preparePublication: Effect.fn(function* (_userId, _reference, frozen) {
+			return {
+				route: null,
+				plugins: [],
+				contributors: [],
+				capturedComposition: frozen?.composition ?? (yield* publicationComposition()),
+				composition: {
+					format: 1,
+					hash: "test",
+					apiVersion: 1,
+					bridgeVersion: 1,
+					compilerVersion: 1,
+				},
+			};
+		}),
 	}),
 );
 
@@ -256,7 +185,6 @@ const publicationsLayer = (
 			Layer.mergeAll(
 				entitlementsLayer(entitlements),
 				PublicationsRepository.layer,
-				PageAuthoringRepository.layer,
 				PublicationVisitLimits.layer,
 				RyotQLService.layer,
 				PublicationSessions.layer.pipe(Layer.provide(TransientValues.layer)),
@@ -551,6 +479,9 @@ layer(publicationsLayer())("publication page execution", (test) => {
 			});
 		}),
 	);
+});
+
+layer(publicationsLayer())("snapshot client versions", (test) => {
 	test.effect(
 		"asks the owner to refresh a snapshot whose captured runtime this server no longer runs",
 		() =>
@@ -558,13 +489,7 @@ layer(publicationsLayer())("publication page execution", (test) => {
 				const publications = yield* PublicationsService;
 				const visits = yield* PublicationVisitsService;
 				const session = yield* DatabaseSession;
-				const input = {
-					...details,
-					arguments: {},
-					visitorParameters: [],
-					mode: "snapshot" as const,
-					page: { pageId: "page", kind: "page" as const },
-				};
+				const input = snapshotDetails;
 				const { publicationId } = yield* publications.create(owner, input);
 				const principal = yield* publications
 					.preview(owner, publicationId)
@@ -589,280 +514,29 @@ layer(publicationsLayer())("publication page execution", (test) => {
 				expect(yield* publications.status(owner, publicationId)).toMatchObject({ status: "ready" });
 			}),
 	);
-	test.effect("refuses to capture a page that needs updating", () =>
-		Effect.gen(function* () {
-			const publications = yield* PublicationsService;
-			const session = yield* DatabaseSession;
-			yield* session.run((db) =>
-				db
-					.insert(tables.clientArtifact)
-					.values({
-						format: 1,
-						apiVersion: 1,
-						bridgeVersion: 0,
-						compilerVersion: 0,
-						hash: outdatedArtifact,
-					}),
-			);
-			yield* session.run((db) =>
-				db
-					.update(tables.page)
-					.set({ publishedArtifactHash: outdatedArtifact })
-					.where(eq(tables.page.id, "page")),
-			);
-			const failure = yield* publications
-				.create(owner, {
-					...details,
-					arguments: {},
-					mode: "snapshot",
-					visitorParameters: [],
-					page: { kind: "page", pageId: "page" },
-				})
-				.pipe(
-					Effect.flip,
-					Effect.ensuring(
-						session
-							.run((db) =>
-								db
-									.update(tables.page)
-									.set({ publishedArtifactHash: "page-artifact" })
-									.where(eq(tables.page.id, "page")),
-							)
-							.pipe(Effect.orDie),
-					),
-				);
-			expect(failure).toMatchObject({ reason: { code: "page-needs-update" } });
-		}),
-	);
-	test.effect(
-		"follows published user pages live and freezes their snapshot definition and authority",
-		() =>
-			Effect.gen(function* () {
-				const publications = yield* PublicationsService;
-				const visits = yield* PublicationVisitsService;
-				const session = yield* DatabaseSession;
-				const input = {
-					...details,
-					arguments: {},
-					visitorParameters: [],
-					page: { pageId: "page", kind: "page" as const },
-				};
-				const live = yield* publications.create(owner, input);
-				const snapshot = yield* publications.create(owner, { ...input, mode: "snapshot" });
-				const livePrincipal = yield* publications
-					.preview(owner, live.publicationId)
-					.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-				const frozenPrincipal = yield* publications
-					.preview(owner, snapshot.publicationId)
-					.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-				const before = yield* visits.query(frozenPrincipal, { query: "names" });
-				const definition = {
-					files: [],
-					pluginDependencies: {},
-					entry: "client/page.tsx",
-					queries: {
-						queries: {
-							renamed: rows(subject, { fields: [field("name", column(subject, "name"))] }),
-						},
-					},
-				};
-				yield* session.run((db) =>
-					db
-						.update(tables.page)
-						.set({
-							publishedRevision: 2,
-							publishedDefinition: definition,
-							publishedDefinitionHash: "changed",
-						})
-						.where(eq(tables.page.id, "page")),
-				);
-				expect(
-					yield* visits.query(livePrincipal, { query: "names" }).pipe(Effect.flip),
-				).toMatchObject({ reason: { code: "invalid-query" } });
-				expect(yield* visits.query(livePrincipal, { query: "renamed" })).toMatchObject({
-					data: { renamed: { type: "rows" } },
-				});
-				expect(yield* visits.query(frozenPrincipal, { query: "names" })).toEqual(before);
-				expect(yield* visits.page(frozenPrincipal)).toMatchObject({
-					publication: { mode: "snapshot" },
-					context: { renderer: { revision: 1, kind: "page", writeAccess: false } },
-				});
-				expect(yield* publications.create(stranger, input).pipe(Effect.flip)).toMatchObject({
-					reason: { code: "page-unavailable" },
-				});
-			}),
-	);
 });
 
-layer(publicationsLayer())("publication result assets", (test) => {
-	test.effect("authorizes only successful result locators and retains snapshot assets", () =>
-		Effect.gen(function* () {
-			const publications = yield* PublicationsService;
-			const visits = yield* PublicationVisitsService;
-			const session = yield* DatabaseSession;
-			const locator = { type: "local" as const, key: "permanent/cover.png" };
-			const guessed = { type: "local" as const, key: "permanent/secret.png" };
-			yield* session.run((db) =>
-				db
-					.update(tables.entity)
-					.set({ properties: { cover: locator, hidden: guessed } })
-					.where(eq(tables.entity.id, "a")),
-			);
-			const input = {
-				...details,
-				arguments: {},
-				visitorParameters: [],
-				page: { kind: "page", pageId: "page" } as const,
-			};
-			yield* session.run((db) =>
-				db
-					.update(tables.page)
-					.set({
-						publishedDefinition: {
-							files: [],
-							pluginDependencies: {},
-							entry: "client/page.tsx",
-							queries: {
-								queries: {
-									items: rows(subject, {
-										fields: [field("cover", jsonPath(column(subject, "properties"), "cover"))],
-									}),
-								},
-							},
-						},
-					})
-					.where(eq(tables.page.id, "page")),
-			);
-			const live = yield* publications.create(owner, input);
-			const principal = yield* publications
-				.preview(owner, live.publicationId)
-				.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-			expect(yield* visits.resolveAssets(principal, [locator, guessed])).toEqual([]);
-			yield* visits.query(principal, { query: "items" });
-			expect(yield* visits.resolveAssets(principal, [locator, guessed])).toMatchObject([
-				{ asset: locator },
-			]);
-			const other = yield* publications
-				.preview(owner, live.publicationId)
-				.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-			expect(yield* visits.resolveAssets(other, [locator])).toEqual([]);
-			yield* publications.republish(owner, { ...input, publicationId: live.publicationId });
-			expect(yield* visits.resolveAssets(principal, [locator])).toEqual([]);
-			const snapshot = yield* publications.create(owner, { ...input, mode: "snapshot" });
-			const frozen = yield* publications
-				.preview(owner, snapshot.publicationId)
-				.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-			yield* session.run((db) =>
-				db.update(tables.entity).set({ properties: {} }).where(eq(tables.entity.id, "a")),
-			);
-			expect(yield* visits.resolveAssets(frozen, [locator, guessed])).toMatchObject([
-				{ asset: locator },
-			]);
-			expect(yield* referencedAssetLocators(owner.id, [locator, guessed])).toEqual([locator]);
-		}),
-	);
+layer(publicationsLayer())("publication code grants", (test) => {
 	test.effect("scopes code grants to sessions, revisions and link revocation", () =>
 		Effect.gen(function* () {
 			const publications = yield* PublicationsService;
 			const grants = yield* ClientArtifactGrantService;
 			const { link, publicationId } = yield* publishWithLink();
 			const principal = yield* visit(publicationId, link.secret);
-			const granted = yield* grants.issue(owner.id, "page-artifact", { ...principal, revision: 1 });
-			expect(yield* grants.resolve(granted.token)).toMatchObject({ artifactHash: "page-artifact" });
+			const granted = yield* grants.issue(owner.id, "client-artifact", {
+				...principal,
+				revision: 1,
+			});
+			expect(yield* grants.resolve(granted.token)).toMatchObject({
+				artifactHash: "client-artifact",
+			});
 			yield* publications.republish(owner, { ...details, publicationId });
 			expect(yield* grants.resolve(granted.token)).toBeNull();
-			const next = yield* grants.issue(owner.id, "page-artifact", { ...principal, revision: 2 });
-			expect(yield* grants.resolve(next.token)).toMatchObject({ artifactHash: "page-artifact" });
+			const next = yield* grants.issue(owner.id, "client-artifact", { ...principal, revision: 2 });
+			expect(yield* grants.resolve(next.token)).toMatchObject({ artifactHash: "client-artifact" });
 			yield* publications.revokeLink(owner, link.linkId);
 			expect(yield* grants.resolve(next.token)).toBeNull();
 		}),
-	);
-	test.effect(
-		"rejects incomplete and oversized captures without replacing the prior snapshot",
-		() =>
-			Effect.gen(function* () {
-				const publications = yield* PublicationsService;
-				const visits = yield* PublicationVisitsService;
-				const session = yield* DatabaseSession;
-				const pageRepository = yield* PageAuthoringRepository;
-				const input = {
-					...details,
-					arguments: {},
-					visitorParameters: [],
-					mode: "snapshot" as const,
-					page: { pageId: "page", kind: "page" as const },
-				};
-				const published = yield* publications.create(owner, input);
-				const principal = yield* publications
-					.preview(owner, published.publicationId)
-					.pipe(Effect.flatMap((preview) => visits.authenticate(preview.sessionToken)));
-				const before = yield* visits.query(principal, { query: "items" });
-				const query = rows(subject, {
-					fields: [field("properties", column(subject, "properties"))],
-				});
-				const requiredDefinition = {
-					files: [],
-					pluginDependencies: {},
-					entry: "client/page.tsx",
-					queries: {
-						queries: { names: query },
-						parameters: {
-							fields: {
-								required: {
-									label: "Required",
-									type: "string" as const,
-									description: "Capture value",
-									validation: { required: true as const },
-								},
-							},
-						},
-					},
-				};
-				yield* session.run((db) =>
-					db
-						.update(tables.page)
-						.set({ publishedDefinition: requiredDefinition })
-						.where(eq(tables.page.id, "page")),
-				);
-				expect(
-					yield* publications
-						.republish(owner, { ...input, publicationId: published.publicationId })
-						.pipe(Effect.flip),
-				).toMatchObject({ reason: { code: "bindings-invalid" } });
-				yield* session.run((db) =>
-					db
-						.update(tables.page)
-						.set({
-							publishedDefinition: {
-								...requiredDefinition,
-								queries: {
-									...requiredDefinition.queries,
-									queries: { names: query, second: query },
-								},
-							},
-						})
-						.where(eq(tables.page.id, "page")),
-				);
-				yield* session.run((db) =>
-					db
-						.update(tables.entity)
-						.set({ properties: { payload: "x".repeat(1100 * 1024) } })
-						.where(eq(tables.entity.id, "a")),
-				);
-				expect(
-					yield* publications
-						.republish(owner, {
-							...input,
-							arguments: { required: "bound" },
-							publicationId: published.publicationId,
-						})
-						.pipe(Effect.flip),
-				).toMatchObject({ reason: { code: "snapshot-too-large" } });
-				expect(yield* visits.query(principal, { query: "items" })).toEqual(before);
-				expect(yield* pageRepository.remove(owner.id, "page").pipe(Effect.flip)).toMatchObject({
-					reason: { code: "page-in-use" },
-				});
-			}),
 	);
 });
 

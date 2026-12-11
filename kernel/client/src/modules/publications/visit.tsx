@@ -36,6 +36,7 @@ import type { ClientRuntime } from "#/runtime";
 
 import {
 	makeVisitSession,
+	publishedRouteSearch,
 	queryPublication,
 	takeVisitCredentials,
 	unavailableCode,
@@ -266,15 +267,17 @@ function PublicationFrame(props: {
 	const api = props.runtime.runSync(PublicationVisitsApi);
 	const { page, session } = props;
 	const context: ClientPageContext = page.context;
+	const route = page.context.target.route;
+	const path = route?.path ?? "/";
 	const navigation = useMemo(
 		() => ({
 			...entry,
 			compact: !desktop,
 			edgeBack: item !== null,
-			location: { search, path: "/", kind: "route" as const },
+			location: { path, search, kind: "route" as const },
 			leading: item === null ? ("none" as const) : ("back" as const),
 		}),
-		[desktop, entry, item, search],
+		[desktop, entry, item, path, search],
 	);
 	const mutationCompleted = useMemo(
 		() => ({ refresh: Effect.void, hint: () => undefined, subscribe: () => () => undefined }),
@@ -336,11 +339,6 @@ function PublicationFrame(props: {
 					api.document(scope, { payload: { compositionHash: page.composition.hash } }),
 				)
 			}
-			onNavigate={({ mode, target }) => {
-				if (target.kind === "entity") {
-					navigateSearch({ [ITEM_SEARCH_KEY]: target.entityId }, mode === "replace");
-				}
-			}}
 			onAccount={() =>
 				Effect.succeed({
 					outcome: "success",
@@ -353,6 +351,16 @@ function PublicationFrame(props: {
 					return;
 				}
 				navigateSearch({ [ITEM_SEARCH_KEY]: null }, true);
+			}}
+			onNavigate={({ mode, target }) => {
+				if (target.kind === "entity") {
+					navigateSearch({ [ITEM_SEARCH_KEY]: target.entityId }, mode === "replace");
+					return;
+				}
+				const update = publishedRouteSearch(route, target, search);
+				if (update !== null) {
+					navigateSearch(update, mode === "replace");
+				}
 			}}
 			onAssets={(request) =>
 				session

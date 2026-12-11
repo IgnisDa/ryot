@@ -77,14 +77,7 @@ export class PublicationsRepository extends Context.Service<PublicationsReposito
 				userId: UserId,
 				details: PublicationDetails,
 			) {
-				const [row] = yield* insertMany([
-					{
-						...details,
-						userId,
-						snapshotArtifactHash: details.snapshot?.page?.artifactHash ?? null,
-						pageId: details.definition.page.kind === "page" ? details.definition.page.pageId : null,
-					},
-				]);
+				const [row] = yield* insertMany([{ ...details, userId }]);
 				if (!row) {
 					return yield* Effect.die(new Error("Publication insert returned no row"));
 				}
@@ -99,13 +92,7 @@ export class PublicationsRepository extends Context.Service<PublicationsReposito
 				const [row] = yield* session.run((db) =>
 					db
 						.update(publication)
-						.set({
-							...details,
-							revision: sql`${publication.revision} + 1`,
-							snapshotArtifactHash: details.snapshot?.page?.artifactHash ?? null,
-							pageId:
-								details.definition.page.kind === "page" ? details.definition.page.pageId : null,
-						})
+						.set({ ...details, revision: sql`${publication.revision} + 1` })
 						.where(
 							and(
 								eq(publication.id, publicationId),

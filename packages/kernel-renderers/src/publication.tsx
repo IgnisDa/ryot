@@ -45,7 +45,7 @@ const PublicationPageInput = Schema.Struct({
 type PublicationInput = typeof PublicationPageInput.Type;
 
 const controlsQuery = createRyotQuery<null, typeof DescribeResponse.Type>(({ client }) =>
-	client.page.describe("items"),
+	client.publication.describe("items"),
 );
 
 const PublicationSummary = ({ settings }: { readonly settings: PublicationInput["settings"] }) => {
@@ -83,7 +83,7 @@ const LiveBrowser = ({ input }: { readonly input: PublicationInput }) => {
 	const [query] = useState(() =>
 		createRyotQuery<BrowserQueryInput, EntityBrowserResult, Error>(
 			({ client, input: { filter, cursor, searchText, sortChoice } }) =>
-				client.page.query("items", {
+				client.publication.query("items", {
 					arguments: { search: searchText },
 					...(filter === null ? {} : { filter }),
 					...(sortChoice === "" ? {} : { sort: sortChoice }),
@@ -130,7 +130,7 @@ const LiveBrowser = ({ input }: { readonly input: PublicationInput }) => {
 			errorMessage={t(kernelMessage("renderer.publication.items-failed"))}
 			renderSummary={() => <PublicationSummary settings={input.settings} />}
 			count={(client, { filter, searchText }) =>
-				client.page.query("count", {
+				client.publication.query("count", {
 					arguments: { search: searchText },
 					...(filter === null ? {} : { filter }),
 					decode: decodeSavedViewCount,
@@ -154,7 +154,7 @@ const SnapshotBrowser = ({ input }: { readonly input: PublicationInput }) => {
 	const t = useT();
 	const [query] = useState(() =>
 		createRyotQuery<null, EntityBrowserResult>(({ client }) =>
-			client.page.query("items", {
+			client.publication.query("items", {
 				decode: (response) => decodeEntityBrowserResult(response, "items", input.settings.browser),
 			}),
 		),

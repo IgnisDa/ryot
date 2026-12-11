@@ -1,9 +1,15 @@
 import {
+	type PublicationPluginRoute,
 	PublicationUnavailable,
 	type PublicationUnavailableCode,
 } from "@ryot-io/contract/modules/publications/schemas";
 import { PublicationId } from "@ryot-io/contract/schema/brands";
-import type { PluginRyotQLOutcome, PluginRyotQLRequest } from "@ryot-io/plugin-client-contract";
+import type {
+	PluginNavigationTarget,
+	PluginPageSearchUpdate,
+	PluginRyotQLOutcome,
+	PluginRyotQLRequest,
+} from "@ryot-io/plugin-client-contract";
 import { Clock, Effect, Option, Schema } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
@@ -14,6 +20,7 @@ import {
 	type PublicationVisitScope,
 } from "#/api/publications";
 import { classifyRyotQLCause } from "#/api/ryotql";
+import { validatePluginLocation } from "#/modules/plugins/catalog/location";
 import { publicationVisitKey } from "#/persistence/storage";
 
 const SESSION_RENEWAL_MARGIN_MS = 30_000;
@@ -88,6 +95,32 @@ export const previewHash = (session: {
 		[PREVIEW_SESSION_KEY]: session.sessionToken,
 	}).toString();
 
+/**
+ * The page-search update that replaces the visit's search with a navigation's, when it targets the
+ * published route. Visitors stay on that route, so navigation anywhere else is null.
+ */
+export const publishedRouteSearch = (
+	route: null | PublicationPluginRoute,
+	target: PluginNavigationTarget,
+	currentSearch: string,
+): null | PluginPageSearchUpdate => {
+	if (route === null || target.kind !== "plugin-route" || target.packageId !== route.packageId) {
+		return null;
+	}
+	const location = validatePluginLocation({ ...target, kind: "route" });
+	if (location?.path !== route.path) {
+		return null;
+	}
+	const update: Record<string, null | string> = {};
+	for (const key of new URLSearchParams(currentSearch).keys()) {
+		update[key] = null;
+	}
+	for (const [key, value] of new URLSearchParams(location.search)) {
+		update[key] = value;
+	}
+	return update;
+};
+
 export const unavailableCode = (error: unknown): null | PublicationUnavailableCode =>
 	error instanceof PublicationVisitApiError && Schema.is(PublicationUnavailable)(error.cause)
 		? error.cause.reason.code
@@ -153,7 +186,7 @@ export const queryPublication = Effect.fn("queryPublication")(function* (
 	api: PublicationVisitsApi["Service"],
 	request: PluginRyotQLRequest,
 ) {
-	if (request.action !== "page-execute" && request.action !== "page-describe") {
+	if (request.action !== "publication-execute" && request.action !== "publication-describe") {
 		return { outcome: "failure", reason: "query-failed" } as const;
 	}
 	const program = (
@@ -162,7 +195,7 @@ export const queryPublication = Effect.fn("queryPublication")(function* (
 		Extract<PluginRyotQLOutcome, { readonly outcome: "success" }>["response"],
 		PublicationVisitApiError
 	> =>
-		request.action === "page-describe"
+		request.action === "publication-describe"
 			? api.describe(scope, { payload: request.request })
 			: api.ryotql(scope, { payload: request.request });
 	return yield* session

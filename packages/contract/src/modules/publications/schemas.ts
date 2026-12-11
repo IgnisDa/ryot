@@ -5,7 +5,7 @@ import { PublicationId, PublicationLinkId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { PropertyValidationIssue } from "../../schema/property-schema";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
-import { ClientPageCodeContributor, PageFrameAuthority } from "../pages/schemas";
+import { ClientPageCodeContributor } from "../pages/schemas";
 import { PluginPackageReference } from "../plugins/references";
 
 export const PUBLICATION_SESSION_HEADER = "x-ryot-publication-session";
@@ -14,9 +14,15 @@ const KernelPublicationPageReference = strictStruct({
 	kind: Schema.Literal("kernel"),
 	name: Schema.Literal("publication"),
 });
+export const PublicationPluginRoute = strictStruct({
+	path: Schema.String,
+	...PluginPackageReference.fields,
+});
+export type PublicationPluginRoute = typeof PublicationPluginRoute.Type;
+
 export const PublicationPageReference = Schema.Union([
 	KernelPublicationPageReference,
-	strictStruct({ kind: Schema.Literal("page"), pageId: Schema.NonEmptyString }),
+	strictStruct({ kind: Schema.Literal("plugin-route"), ...PublicationPluginRoute.fields }),
 ]);
 export type PublicationPageReference = typeof PublicationPageReference.Type;
 
@@ -67,7 +73,6 @@ const PublicationReadinessIssue = Schema.Union([
 		issues: Schema.Array(PropertyValidationIssue),
 	}),
 	strictStruct({ limitBytes: Schema.Int, code: Schema.Literal("snapshot-too-large") }),
-	strictStruct({ code: Schema.Literal("page-needs-update") }),
 	strictStruct({ code: Schema.Literal("snapshot-needs-refresh") }),
 ]);
 type PublicationReadinessIssue = typeof PublicationReadinessIssue.Type;
@@ -119,13 +124,17 @@ const PublicationPageContext = strictStruct({
 	contributors: Schema.Array(ClientPageCodeContributor),
 	route: strictStruct({ params: Schema.Record(Schema.String, Schema.String) }),
 	view: Schema.NullOr(strictStruct({ name: DisplayText, icon: Schema.String })),
-	target: strictStruct({ publicationId: PublicationId, kind: Schema.Literal("publication") }),
+	target: strictStruct({
+		publicationId: PublicationId,
+		kind: Schema.Literal("publication"),
+		route: Schema.NullOr(PublicationPluginRoute),
+	}),
 	renderer: Schema.Union([
 		KernelPublicationPageReference,
 		strictStruct({
-			...PageFrameAuthority.fields,
-			stage: Schema.Literal("published"),
-			writeAccess: Schema.Literal(false),
+			pluginId: Schema.String,
+			exportName: Schema.String,
+			kind: Schema.Literal("plugin"),
 		}),
 	]),
 });

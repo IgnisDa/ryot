@@ -94,6 +94,13 @@ const sourceScope = (
 		? scope
 		: { ...scope, definitionContext };
 
+/** The owner a declared document runs as, reading only rows of the given plugins and the kernel. */
+type DeclaredOwner = {
+	readonly userId: string;
+	readonly language: null | string;
+	readonly plugins: ReadonlyArray<string>;
+};
+
 class DiscardedSavepoint extends Schema.TaggedError<
 	DiscardedSavepoint,
 	{ readonly brand: unique symbol }
@@ -213,7 +220,10 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				scope: RyotQLAuthorityScope,
 			) {
 				if (scope.type === "user") {
-					const plugins = yield* readyUserPlugins(scope.userId);
+					const visible = scope.plugins;
+					const plugins = (yield* readyUserPlugins(scope.userId)).filter(
+						({ pluginId }) => visible === undefined || visible.includes(pluginId),
+					);
 					const context = scope.definitionContext;
 					if (!context?.draft || plugins.some(({ pluginId }) => pluginId === context.pluginId)) {
 						return plugins;
@@ -901,7 +911,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				runRead(RYOTQL_STATEMENT_TIMEOUT_MS, () => describeSource(scope, source, argumentsValue));
 
 			const executeDeclared = Effect.fn("RyotQLService.executeDeclared")(function* (
-				owner: { readonly userId: string; readonly language: null | string },
+				owner: DeclaredOwner,
 				document: RyotQLDocument,
 				request: { readonly query?: string } & Omit<ExecutionRequest, "source">,
 				resultBytes: number,
@@ -943,7 +953,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				).pipe(Effect.catchTag("DemoOperationProtected", demoScopeFailure));
 			});
 			const describeDeclared = Effect.fn("RyotQLService.describeDeclared")(function* (
-				owner: { readonly userId: string; readonly language: null | string },
+				owner: DeclaredOwner,
 				document: RyotQLDocument,
 				query: string,
 				argumentsValue?: ExecutionRequest["arguments"],

@@ -1,28 +1,17 @@
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient, createCollection } from "~/fixtures/kernel";
+import { createEntity } from "~/fixtures/kernel/entities";
+import { activateReadingLogPlugin, visitorAddressHeaders } from "~/fixtures/kernel/publications";
 import { seedMediaEntity } from "~/fixtures/plugins/media/media";
 import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
-
-const definition = (text: string) => ({
-	pluginDependencies: {},
-	entry: "client/page.tsx",
-	queries: { queries: {} },
-	files: [
-		{
-			path: "client/page.tsx",
-			content: Buffer.from(`export default function Page() { return <h2>${text}</h2>; }`).toString(
-				"base64",
-			),
-		},
-	],
-});
 
 for (const mode of ["live", "snapshot"] as const) {
 	it.live(`shares a ${mode} collection and stops at revocation`, () =>
@@ -54,7 +43,7 @@ for (const mode of ["live", "snapshot"] as const) {
 			const link = yield* linkField.inputValue();
 			expect(link).toContain(`/share/`);
 
-			const visitor = yield* browser.newPage();
+			const visitor = yield* browser.newPage({ extraHTTPHeaders: visitorAddressHeaders() });
 			yield* visitor.goto(link);
 			const shared = visitor.locator("iframe").contentFrame();
 			if (mode === "live") {
@@ -103,99 +92,6 @@ for (const mode of ["live", "snapshot"] as const) {
 	);
 }
 
-it.live("renders an authored page anonymously and freezes snapshot code until refresh", () =>
-	Effect.gen(function* () {
-		const { client } = yield* createAuthenticatedClient();
-		const suffix = yield* randomUuid;
-		const authored = yield* client.call((api) =>
-			api.pageAuthoring.create({
-				payload: {
-					name: `Shared ${suffix}`,
-					slug: `shared-${suffix}`,
-					definition: definition("Original code"),
-				},
-			}),
-		);
-		yield* client.call((api) =>
-			api.pageAuthoring.publish({ payload: { pageId: authored.pageId, expectedDraftRevision: 1 } }),
-		);
-		const browser = yield* Playwright.Browser;
-		const visits = [];
-		for (const mode of ["live", "snapshot"] as const) {
-			const publication = yield* client.call((api) =>
-				api.publications.create({
-					payload: {
-						mode,
-						title: mode,
-						icon: "book",
-						arguments: {},
-						description: null,
-						showOwnerName: false,
-						visitorParameters: [],
-						page: { kind: "page", pageId: authored.pageId },
-					},
-				}),
-			);
-			const link = yield* client.call((api) =>
-				api.publications.createLink({
-					payload: { expiresAt: null, label: "Visitors", publicationId: publication.publicationId },
-				}),
-			);
-			const visitor = yield* browser.newPage();
-			yield* visitor.goto(`${getFrontendUrl()}/share/${publication.publicationId}#${link.secret}`);
-			yield* visitor
-				.locator("iframe")
-				.contentFrame()
-				.getByRole("heading", { name: "Original code" })
-				.waitFor({ state: "visible" });
-			visits.push({ mode, visitor, publicationId: publication.publicationId });
-		}
-		yield* client.call((api) =>
-			api.pageAuthoring.replaceDraft({
-				payload: {
-					pageId: authored.pageId,
-					expectedDraftRevision: 1,
-					definition: definition("Current code"),
-				},
-			}),
-		);
-		yield* client.call((api) =>
-			api.pageAuthoring.publish({ payload: { pageId: authored.pageId, expectedDraftRevision: 2 } }),
-		);
-		for (const visit of visits) {
-			yield* visit.visitor.reload();
-			yield* visit.visitor
-				.locator("iframe")
-				.contentFrame()
-				.getByRole("heading", { name: visit.mode === "live" ? "Current code" : "Original code" })
-				.waitFor({ state: "visible" });
-			if (visit.mode === "snapshot") {
-				yield* client.call((api) =>
-					api.publications.republish({
-						payload: {
-							icon: "book",
-							arguments: {},
-							mode: "snapshot",
-							title: "snapshot",
-							description: null,
-							showOwnerName: false,
-							visitorParameters: [],
-							publicationId: visit.publicationId,
-							page: { kind: "page", pageId: authored.pageId },
-						},
-					}),
-				);
-				yield* visit.visitor.reload();
-				yield* visit.visitor
-					.locator("iframe")
-					.contentFrame()
-					.getByRole("heading", { name: "Current code" })
-					.waitFor({ state: "visible" });
-			}
-		}
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
 for (const mode of ["live", "snapshot"] as const) {
 	it.live(`renders plugin cards in a ${mode} mixed collection publication`, () =>
 		Effect.gen(function* () {
@@ -241,7 +137,7 @@ for (const mode of ["live", "snapshot"] as const) {
 				}),
 			);
 			const browser = yield* Playwright.Browser;
-			const visitor = yield* browser.newPage();
+			const visitor = yield* browser.newPage({ extraHTTPHeaders: visitorAddressHeaders() });
 			yield* visitor.goto(`${getFrontendUrl()}/share/${publicationId}#${link.secret}`);
 			const shared = visitor.locator("iframe").contentFrame();
 			for (const name of names) {
@@ -254,3 +150,43 @@ for (const mode of ["live", "snapshot"] as const) {
 		}).pipe(PlaywrightSpawner.withBrowser),
 	);
 }
+
+it.live("shares a private plugin's main screen with visitors who see its data", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const plugin = yield* activateReadingLogPlugin(client);
+		const suffix = yield* randomUuid;
+		yield* createEntity(client, {
+			properties: {},
+			name: `Dune ${suffix}`,
+			entitySchema: {
+				slug: EntitySchemaSlug.make("item"),
+				owner: { kind: "plugin", pluginId: plugin.pluginId },
+			},
+		});
+
+		const browser = yield* Playwright.Browser;
+		const owner = yield* browser.newPage();
+		yield* signInThroughHostedOAuth(owner, email, password);
+		yield* owner.goto(`${getFrontendUrl()}/settings/publications`);
+		yield* owner.getByRole("button", { name: "New shared page" }).click();
+		yield* owner.getByRole("combobox", { name: /^Screen:/ }).click();
+		yield* owner.getByRole("option", { exact: true, name: "Reading log" }).click();
+		yield* owner.getByRole("textbox", { name: "Title" }).fill("My reading");
+		yield* owner.getByRole("button", { name: "Publish" }).click();
+		yield* owner.getByRole("button", { exact: true, name: "New link" }).click();
+		yield* owner.getByRole("textbox", { name: "Who is it for?" }).fill("Friends");
+		yield* owner.getByRole("button", { name: "Create link" }).click();
+		const linkField = owner.getByRole("textbox", { name: "New link" });
+		yield* linkField.waitFor({ state: "visible" });
+		const link = yield* linkField.inputValue();
+
+		const visitor = yield* browser.newPage({ extraHTTPHeaders: visitorAddressHeaders() });
+		yield* visitor.goto(link);
+		yield* visitor
+			.locator("iframe")
+			.contentFrame()
+			.getByText(`Dune ${suffix}`, { exact: true })
+			.waitFor({ state: "visible" });
+	}).pipe(PlaywrightSpawner.withBrowser),
+);

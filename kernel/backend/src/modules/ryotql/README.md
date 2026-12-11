@@ -26,17 +26,8 @@ Requests are `{ source, arguments?, filter?, sort?, pages? }`. The `executeRyotq
 decodes a `PluginExecutionRequest` for plugin and kernel scripts and stamps inline parameter text
 with the run's catalog namespace (`principalMessageNamespace`); other scripts send an
 `ExecutionRequest`. Sources are inline authored documents (with an optional named `query`), an owned saved-view reference and query name, or a declared plugin
-query identified by scoped package ID and declaration name, or an owned page ID and named published
-query. A plugin declaration executes its whole named document. Page sources load the published
-definition through `PageAuthoringRepository`, never the authoring service, and run its effective
-document (`pages/query-document.ts`): the page's `queries` merged with each `pluginQueries` entry,
-the dependency's declared document resolved (and stamped) through `DefinitionCatalog.declaredQuery` and added as
-`<local>.<query>` by `@ryot-io/ryotql/imports`. Cursor identity includes that document, the
-published revision and definition hash. Publications and page compilation use the same document. Draft-only pages and undeclared query names fail
-with `source-unavailable`. A `page-preview` source additionally carries `draftRevision`,
-`definitionHash` and `artifactHash` from the compile result. It resolves the current compiled draft
-only when every fence and `draftCompiledRevision` matches, and uses the existing read-only execution
-path. The frame host binds the preview identity and prevents operations. Page code supplies per-call values; page sources have no stored selection.
+query identified by scoped package ID and declaration name. A plugin declaration executes its whole
+named document.
 
 A `plugin-draft` source wraps an inline or declared plugin source with a `PluginDraftIdentity`
 (`pluginId`, `revisionId`, `draftRevision`). It resolves only while that revision is the owner's
@@ -118,8 +109,10 @@ default: data another user shares with the reader will only ever arrive through 
 sources, which mark its rows with a new `ownership` value, so existing documents and sources never
 start returning it.
 
-Publication visitors execute only server-selected declared page queries as their owner in the
-plugin audience, so the owner's rows read `ownership: "own"`. The publications module owns bindings,
+Publication visitors execute only the publication's declared queries (the kernel publication
+page's or the published plugin's manifest queries) as their owner in the plugin audience, so the owner's rows read `ownership: "own"`. The user scope's `plugins` restricts
+them to kernel rows and rows the publication's composed plugins own; it also limits the plugins
+their identity references bind. The publications module owns bindings,
 snapshot capture and visitor limits; there is no publication execution scope or subject relation.
 
 System-plugin ownership checks use the exact local plugin ID and pinned declarations, including the containing entity schema for events. Definition queries use the caller's pinned own revision. Trusted user-subject definition contexts also replace only the caller's own definitions with that pin; foreign definitions use their current effective revision.

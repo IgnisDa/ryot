@@ -1,5 +1,10 @@
-import { PUBLICATION_SESSION_HEADER } from "@ryot-io/contract/modules/publications/schemas";
+import {
+	PUBLICATION_SESSION_HEADER,
+	type PublicationMode,
+	type PublicationPageReference,
+} from "@ryot-io/contract/modules/publications/schemas";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
+import { EntitySchemaSlug, type PublicationId } from "@ryot-io/contract/schema/brands";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
@@ -9,10 +14,11 @@ import {
 	type Client,
 	createAuthenticatedClient,
 	createCollection,
+	createEntity,
 	getApiClient,
-	installPrivatePlugin,
 	requireRows,
 } from "~/fixtures/kernel";
+import { activateReadingLogPlugin, visitorAddressHeaders } from "~/fixtures/kernel/publications";
 import { assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -46,6 +52,18 @@ const publishCollection = (client: Client, mode: "live" | "snapshot" = "live") =
 		return { link, shelf, member, outsider, publicationId };
 	});
 
+const visitorHeaders = (client: Client, publicationId: PublicationId) =>
+	Effect.gen(function* () {
+		const link = yield* client.call((c) =>
+			c.publications.createLink({ payload: { publicationId, expiresAt: null, label: "Friends" } }),
+		);
+		const session = yield* getApiClient().call(
+			(c) => c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+			visitorAddressHeaders(),
+		);
+		return { [PUBLICATION_SESSION_HEADER]: session.sessionToken };
+	});
+
 describe("publications", () => {
 	it.live("lets an anonymous visitor read only the published entities until revoked", () =>
 		Effect.gen(function* () {
@@ -53,8 +71,9 @@ describe("publications", () => {
 			const { link, member, outsider, publicationId } = yield* publishCollection(client);
 			const visitor = getApiClient();
 
-			const session = yield* visitor.call((c) =>
-				c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+			const session = yield* visitor.call(
+				(c) => c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+				visitorAddressHeaders(),
 			);
 			const headers = { [PUBLICATION_SESSION_HEADER]: session.sessionToken };
 
@@ -65,7 +84,7 @@ describe("publications", () => {
 			const page = yield* visitor.call((c) => c.publicationVisits.page(), headers);
 			expect(page.publication).toMatchObject({ itemCount: 1, publicationId, title: "Shelf" });
 			expect(page.publication.ownerName).not.toBeNull();
-			expect(page.context.target).toEqual({ publicationId, kind: "publication" });
+			expect(page.context.target).toEqual({ route: null, publicationId, kind: "publication" });
 
 			const result = yield* visitor.call(
 				(c) => c.publicationVisits.ryotql({ payload: { query: "items" } }),
@@ -129,8 +148,9 @@ describe("publications", () => {
 				"snapshot",
 			);
 			const visitor = getApiClient();
-			const session = yield* visitor.call((c) =>
-				c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+			const session = yield* visitor.call(
+				(c) => c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+				visitorAddressHeaders(),
 			);
 			const headers = { [PUBLICATION_SESSION_HEADER]: session.sessionToken };
 			yield* client.call((c) =>
@@ -180,8 +200,9 @@ describe("publications", () => {
 			const { client } = yield* createAuthenticatedClient();
 			const { link, publicationId } = yield* publishCollection(client);
 			const visitor = getApiClient();
-			const session = yield* visitor.call((c) =>
-				c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+			const session = yield* visitor.call(
+				(c) => c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
+				visitorAddressHeaders(),
 			);
 			const error = yield* Effect.flip(
 				visitor.call((c) => c.collections.create({ payload: { name: "Intruder" } }), {
@@ -192,68 +213,109 @@ describe("publications", () => {
 		}),
 	);
 
-	it.live("refuses to publish a page depending on a private plugin", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const plugin = yield* installPrivatePlugin({ client, config: { greeting: "private" } });
-			const page = yield* client.call((api) =>
-				api.pageAuthoring.create({
-					payload: {
-						name: "Private dependency",
-						slug: `private-${crypto.randomUUID()}`,
-						definition: {
-							entry: "client/page.tsx",
-							queries: { queries: {} },
-							pluginDependencies: {
-								dependency: { scope: "user", packageId: plugin.manifest.metadata.packageId },
-							},
-							files: [
-								{
-									path: "client/page.tsx",
-									content: Buffer.from(
-										"export default function Page() { return <h2>Private</h2>; }",
-									).toString("base64"),
-								},
-							],
-						},
-					},
-				}),
-			);
-			yield* client.call((api) =>
-				api.pageAuthoring.publish({ payload: { pageId: page.pageId, expectedDraftRevision: 1 } }),
-			);
-			const error = yield* Effect.flip(
-				client.call((api) =>
-					api.publications.create({
-						payload: {
-							icon: "book",
-							mode: "live",
-							arguments: {},
-							title: "Private",
-							description: null,
-							showOwnerName: false,
-							visitorParameters: [],
-							page: { kind: "page", pageId: page.pageId },
-						},
-					}),
-				),
-			);
-			assertTaggedError(error, "PublicationBadRequest");
-			expect(error.reason).toMatchObject({ code: "dependency-unavailable" });
-		}),
-	);
-
 	it.live("refuses an unknown secret", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
 			const { publicationId } = yield* publishCollection(client);
 			const error = yield* Effect.flip(
-				getApiClient().call((c) =>
-					c.publicationVisits.exchange({ payload: { publicationId, secret: "x".repeat(43) } }),
+				getApiClient().call(
+					(c) =>
+						c.publicationVisits.exchange({ payload: { publicationId, secret: "x".repeat(43) } }),
+					visitorAddressHeaders(),
 				),
 			);
 			assertTaggedError(error, "PublicationUnavailable");
 			expect(error.reason).toEqual({ code: "not-found" });
+		}),
+	);
+
+	it.live("shares a private plugin's main screen live and as a snapshot", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const plugin = yield* activateReadingLogPlugin(client);
+			const addItem = (name: string) =>
+				createEntity(client, {
+					name,
+					properties: {},
+					entitySchema: {
+						slug: EntitySchemaSlug.make("item"),
+						owner: { kind: "plugin", pluginId: plugin.pluginId },
+					},
+				});
+			yield* addItem("Dune");
+			const page: PublicationPageReference = {
+				path: "/",
+				scope: "user",
+				kind: "plugin-route",
+				packageId: plugin.packageId,
+			};
+			const publish = (mode: PublicationMode) =>
+				client.call((c) =>
+					c.publications.create({
+						payload: {
+							mode,
+							page,
+							icon: "book",
+							arguments: {},
+							description: null,
+							title: "My reading",
+							showOwnerName: false,
+							visitorParameters: [],
+						},
+					}),
+				);
+			const visitor = getApiClient();
+			const names = (headers: Record<string, string>) =>
+				visitor
+					.call((c) => c.publicationVisits.ryotql({ payload: { query: "items" } }), headers)
+					.pipe(
+						Effect.map((result) =>
+							requireRows(result.data["items"], "items").items.map((item) => item["name"]),
+						),
+					);
+
+			const live = yield* publish("live");
+			const snapshot = yield* publish("snapshot");
+			const liveHeaders = yield* visitorHeaders(client, live.publicationId);
+			const snapshotHeaders = yield* visitorHeaders(client, snapshot.publicationId);
+			for (const { publicationId } of [live, snapshot]) {
+				expect(
+					yield* client.call((c) => c.publications.status({ payload: { publicationId } })),
+				).toEqual({ status: "ready" });
+			}
+
+			const visit = yield* visitor.call((c) => c.publicationVisits.page(), liveHeaders);
+			expect(visit.context.target).toEqual({
+				kind: "publication",
+				publicationId: live.publicationId,
+				route: { path: "/", scope: "user", packageId: plugin.packageId },
+			});
+			expect(visit.context.renderer).toMatchObject({ kind: "plugin", pluginId: plugin.pluginId });
+			expect(yield* names(liveHeaders)).toEqual(["Dune"]);
+			expect(yield* names(snapshotHeaders)).toEqual(["Dune"]);
+
+			yield* addItem("Emma");
+			expect(yield* names(liveHeaders)).toEqual(["Dune", "Emma"]);
+			expect(yield* names(snapshotHeaders)).toEqual(["Dune"]);
+
+			for (const headers of [liveHeaders, snapshotHeaders]) {
+				const inline = yield* webRequest(`${client.target.apiUrl}/publications/visit/ryotql`, {
+					method: "POST",
+					headers: { ...headers, "content-type": "application/json" },
+					body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))({
+						source: { kind: "inline", document: { queries: {} } },
+					}),
+				});
+				expect(inline.status).toBe(400);
+				const undeclared = yield* Effect.flip(
+					visitor.call(
+						(c) => c.publicationVisits.ryotql({ payload: { query: "undeclared" } }),
+						headers,
+					),
+				);
+				assertTaggedError(undeclared, "RyotQLBadRequest");
+				expect(undeclared.reason).toMatchObject({ code: "invalid-query" });
+			}
 		}),
 	);
 });

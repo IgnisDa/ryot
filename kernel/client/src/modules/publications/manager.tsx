@@ -1,26 +1,15 @@
-import {
-	bindPublicationArguments,
-	publicationOwnerSchema,
-} from "@ryot-io/contract/modules/publications/bindings";
-import type { PublicationMode } from "@ryot-io/contract/modules/publications/schemas";
-import {
-	type ParameterExposureRisk,
-	parameterExposureRisk,
-} from "@ryot-io/contract/modules/ryotql/parameters";
+import type {
+	PublicationMode,
+	PublicationPageReference,
+} from "@ryot-io/contract/modules/publications/schemas";
 import { PublicationId } from "@ryot-io/contract/schema/brands";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { formatDisplayText } from "@ryot-io/i18n/format";
-import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	joinMetadata,
 	nextPageCursor,
 	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
-	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
@@ -32,25 +21,18 @@ import {
 	Notice,
 	Select,
 	StatusMessage,
-	Switch,
 	TextArea,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import {
-	initialSchemaFormValues,
-	SchemaForm,
-	toSchemaFormPayload,
-	useSchemaForm,
-} from "@ryot-io/plugin-ui-sdk/schema-form";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import type { PublicationSummary } from "@ryot-io/ryotql-recipes/publications";
-import { Effect, Result } from "effect";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { Effect } from "effect";
 import { useRef, useState } from "react";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import type { ServerOrigin } from "#/api/origin";
-import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
-import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 import { PublicationDetailsFields } from "./details-fields";
 import { publicationFailureText, PublicationLinks } from "./links";
@@ -59,8 +41,6 @@ import { usePublicationPreview } from "./preview";
 import {
 	createPublicationMutation,
 	publicationCommandMutation,
-	publicationPageQuery,
-	publicationPagesQuery,
 	PUBLICATIONS_PAGE_SIZE,
 	publicationsQuery,
 } from "./service";
@@ -68,43 +48,10 @@ import { PublicationHeader } from "./status";
 
 const initialCursor: string | undefined = undefined;
 
-export function PublicationPageEditor(props: {
-	readonly pageId: string;
-	readonly disabled: boolean;
-	readonly onDone: () => void;
-	readonly publication: null | PublicationSummary;
-	readonly onCreated?: (publicationId: string) => void;
-}) {
-	const t = useT();
-	const page = useRyotQuery(publicationPageQuery, { arguments: { pageId: props.pageId } });
-	if (page.data?.publishedDefinition == null) {
-		return (
-			<>
-				<Notice tone={page.isError ? "danger" : "info"}>
-					{t(
-						page.isPending
-							? kernelMessage("client.page-authoring.page.loading")
-							: kernelMessage("client.publications.error.page-unavailable"),
-					)}
-				</Notice>
-				<Button variant="ghost" onClick={props.onDone}>
-					{t(kernelMessage("common.action.cancel"))}
-				</Button>
-			</>
-		);
-	}
-	return (
-		<PublicationEditorForm
-			{...props}
-			page={{ kind: "page", pageId: props.pageId }}
-			schema={page.data.publishedDefinition.queries.parameters ?? { fields: {} }}
-		/>
-	);
-}
-
 export function PublicationsManager(props: {
 	readonly disabled: boolean;
 	readonly serverUrl: ServerOrigin;
+	readonly catalog: PluginClientCatalog;
 }) {
 	const t = useT();
 	const [editing, setEditing] = useState<null | "new" | PublicationSummary>(null);
@@ -126,6 +73,7 @@ export function PublicationsManager(props: {
 	if (editing !== null) {
 		return (
 			<PublicationEditor
+				catalog={props.catalog}
 				disabled={props.disabled}
 				onDone={() => setEditing(null)}
 				publication={editing === "new" ? null : editing}
@@ -180,49 +128,44 @@ export function PublicationsManager(props: {
 function PublicationEditor(props: {
 	readonly disabled: boolean;
 	readonly onDone: () => void;
+	readonly catalog: PluginClientCatalog;
 	readonly publication: null | PublicationSummary;
 }) {
 	const t = useT();
-	const pages = useRyotInfiniteQuery(
-		publicationPagesQuery,
-		{ arguments: {} },
-		{
-			initialPageParam: initialCursor,
-			getNextPageParam: nextPageCursor,
-			getPageInput: (input, after: string | undefined) => ({
-				...input,
-				pages: { pages: { after, limit: 100 } },
-			}),
-		},
-	);
-	const available = paginationItems(
-		pages.pages,
-		(page) => page.items,
-		(page) => page.id,
-	).filter((page) => page.publishedRevision !== null);
+	const plugins = props.catalog
+		.filter((entry) => entry.hasRootRoute)
+		.map((entry) => ({
+			label: t(entry.name),
+			value: `plugin:${entry.pluginId}`,
+			page: {
+				path: "/",
+				scope: entry.scope,
+				kind: "plugin-route",
+				packageId: entry.packageId,
+			} satisfies PublicationPageReference,
+		}));
 	const initial = props.publication?.definition.page;
 	const [selected, setSelected] = useState(() => {
-		if (initial?.kind === "page") {
-			return initial.pageId;
+		if (initial?.kind === "plugin-route") {
+			return plugins.find(({ page }) => jsonValueEquals(page, initial))?.value ?? "current";
 		}
 		return initial?.kind === "kernel" ? "kernel" : "";
 	});
+	const plugin = plugins.find(({ value }) => value === selected);
+	const unlistedRoute =
+		initial?.kind === "plugin-route" && !plugins.some(({ page }) => jsonValueEquals(page, initial));
 	let content = (
 		<Button variant="ghost" onClick={props.onDone}>
 			{t(kernelMessage("common.action.cancel"))}
 		</Button>
 	);
-	if (selected === "kernel" && props.publication?.definition.page.kind === "kernel") {
-		content = (
-			<PublicationEditorForm
-				key={selected}
-				{...props}
-				schema={{ fields: {} }}
-				page={props.publication.definition.page}
-			/>
-		);
-	} else if (selected !== "") {
-		content = <PublicationPageEditor key={selected} {...props} pageId={selected} />;
+	if (
+		(selected === "kernel" && initial?.kind === "kernel") ||
+		(selected === "current" && initial?.kind === "plugin-route")
+	) {
+		content = <PublicationEditorForm key={selected} {...props} page={initial} />;
+	} else if (plugin !== undefined) {
+		content = <PublicationEditorForm key={selected} {...props} page={plugin.page} />;
 	}
 
 	return (
@@ -231,8 +174,8 @@ function PublicationEditor(props: {
 				value={selected}
 				onChange={setSelected}
 				disabled={props.disabled}
-				label={t(kernelMessage("client.publications.manager.page"))}
-				placeholder={t(kernelMessage("client.publications.manager.choose-page"))}
+				label={t(kernelMessage("client.publications.manager.screen"))}
+				placeholder={t(kernelMessage("client.publications.manager.choose-screen"))}
 				choices={[
 					...(initial?.kind === "kernel"
 						? [
@@ -242,37 +185,113 @@ function PublicationEditor(props: {
 								},
 							]
 						: []),
-					...(initial?.kind === "page" && !available.some((page) => page.id === initial.pageId)
+					...(unlistedRoute
 						? [
 								{
-									value: initial.pageId,
-									label: t(kernelMessage("client.publications.manager.current-page")),
+									value: "current",
+									label: t(kernelMessage("client.publications.manager.current-screen")),
 								},
 							]
 						: []),
-					...available.map((page) => ({ value: page.id, label: formatDisplayText(t, page.name) })),
+					...plugins.map(({ label, value }) => ({ label, value })),
 				]}
 			/>
-			{pages.isError ? (
-				<StatusMessage
-					tone="error"
-					action={{ onClick: pages.refetch, label: t(kernelMessage("common.action.try-again")) }}
-				>
-					{t(kernelMessage("client.page-authoring.list.load-failed"))}
-				</StatusMessage>
-			) : null}
-			{pages.data?.pageInfo.hasMore === true ? (
-				<LoadMoreButton
-					onClick={pages.fetchNextPage}
-					isFetchingNextPage={pages.isFetchingNextPage}
-					label={t(kernelMessage("client.publications.manager.load-more-pages"))}
-				/>
-			) : null}
 			<p className="text-body text-text-muted">
-				{t(kernelMessage("client.publications.manager.page-help"))}
+				{t(kernelMessage("client.publications.manager.screen-help"))}
 			</p>
 			{content}
 		</Card>
+	);
+}
+
+function PublicationEditorForm(props: {
+	readonly disabled: boolean;
+	readonly onDone: () => void;
+	readonly publication: null | PublicationSummary;
+	readonly page: PublicationSummary["definition"]["page"];
+}) {
+	const t = useT();
+	const create = useRyotMutation(createPublicationMutation);
+	const command = useRyotMutation(publicationCommandMutation);
+	const [title, setTitle] = useState(props.publication?.title ?? "");
+	const [description, setDescription] = useState(props.publication?.description ?? "");
+	const [showOwnerName, setShowOwnerName] = useState(props.publication?.showOwnerName ?? false);
+	const [mode, setMode] = useState<PublicationMode>(props.publication?.definition.mode ?? "live");
+	const [error, setError] = useState<null | string>(null);
+	const current = props.publication?.definition;
+	const samePage = current && jsonValueEquals(props.page, current.page) ? current : undefined;
+	let visitorParameters = mode === "live" ? (samePage?.visitorParameters ?? []) : [];
+	if (props.page.kind === "kernel") {
+		visitorParameters = kernelPublicationVisitorParameters(mode);
+	}
+	const save = () => {
+		const details = {
+			mode,
+			title,
+			showOwnerName,
+			page: props.page,
+			visitorParameters,
+			arguments: samePage?.arguments ?? {},
+			icon: props.publication?.icon ?? "file-text",
+			description: description.trim() === "" ? null : description,
+		};
+		const effect: Effect.Effect<unknown, AuthenticatedApiError> =
+			props.publication === null
+				? create.mutateEffect(details)
+				: command.mutateEffect({
+						action: "republish",
+						request: { payload: { ...details, publicationId: props.publication.id } },
+					});
+		setError(null);
+		void Effect.runPromise(
+			effect.pipe(
+				Effect.match({
+					onSuccess: () => props.onDone(),
+					onFailure: (failure) => setError(publicationFailureText(t, failure)),
+				}),
+			),
+		);
+	};
+	return (
+		<form
+			className="grid gap-4"
+			onSubmit={(event) => {
+				event.preventDefault();
+				save();
+			}}
+		>
+			<PublicationDetailsFields
+				title={title}
+				onTitleChange={setTitle}
+				showOwnerName={showOwnerName}
+				onShowOwnerNameChange={setShowOwnerName}
+			>
+				<Field optional label={t(kernelMessage("client.publications.details.description"))}>
+					{(control) => (
+						<TextArea
+							{...control}
+							rows={2}
+							value={description}
+							onChange={(event) => setDescription(event.target.value)}
+						/>
+					)}
+				</Field>
+			</PublicationDetailsFields>
+			<PublicationModeField value={mode} onChange={setMode} />
+			{error === null ? null : <Notice tone="danger">{error}</Notice>}
+			<div className="flex gap-2">
+				<Button type="submit" disabled={props.disabled || create.isPending || command.isPending}>
+					{t(
+						props.publication === null
+							? kernelMessage("client.publications.manager.publish")
+							: kernelMessage("client.publications.manager.save-republish"),
+					)}
+				</Button>
+				<Button type="button" variant="ghost" onClick={props.onDone}>
+					{t(kernelMessage("common.action.cancel"))}
+				</Button>
+			</div>
+		</form>
 	);
 }
 
@@ -417,190 +436,5 @@ function PublicationCard(props: {
 				/>
 			)}
 		</Card>
-	);
-}
-
-const exposureRiskText: Record<ParameterExposureRisk, null | Message> = {
-	bounded: null,
-	"free-text": kernelMessage("client.publications.manager.risk.free-text"),
-	identifier: kernelMessage("client.publications.manager.risk.identifier"),
-};
-
-function PublicationEditorForm(props: {
-	readonly disabled: boolean;
-	readonly schema: AppSchema;
-	readonly onDone: () => void;
-	readonly publication: null | PublicationSummary;
-	readonly onCreated?: (publicationId: string) => void;
-	readonly page: PublicationSummary["definition"]["page"];
-}) {
-	const t = useT();
-	const create = useRyotMutation(createPublicationMutation);
-	const command = useRyotMutation(publicationCommandMutation);
-	const [title, setTitle] = useState(props.publication?.title ?? "");
-	const [description, setDescription] = useState(props.publication?.description ?? "");
-	const [showOwnerName, setShowOwnerName] = useState(props.publication?.showOwnerName ?? false);
-	const [mode, setMode] = useState<PublicationMode>(props.publication?.definition.mode ?? "live");
-	const [error, setError] = useState<null | string>(null);
-	const uploadFile = useSchemaFileUpload();
-	const current = props.publication?.definition;
-	const samePage =
-		props.page.kind === "kernel"
-			? current?.page.kind === "kernel"
-			: current?.page.kind === "page" && props.page.pageId === current.page.pageId;
-	const bound = samePage ? (current?.arguments ?? {}) : {};
-	const [visitorChoices, setVisitorChoices] = useState<readonly string[]>(() =>
-		samePage ? (current?.visitorParameters ?? []) : [],
-	);
-	let visitorParameters = mode === "live" ? visitorChoices : [];
-	if (props.page.kind === "kernel") {
-		visitorParameters = kernelPublicationVisitorParameters(mode);
-	}
-	const ownerSchema = publicationOwnerSchema(props.schema, visitorParameters);
-	const save = (argumentsValue: Record<string, JsonValue>) => {
-		const details = {
-			mode,
-			title,
-			showOwnerName,
-			page: props.page,
-			visitorParameters,
-			arguments: argumentsValue,
-			icon: props.publication?.icon ?? "file-text",
-			description: description.trim() === "" ? null : description,
-		};
-		const effect: Effect.Effect<null | string, AuthenticatedApiError> =
-			props.publication === null
-				? create.mutateEffect(details).pipe(Effect.map(({ publicationId }) => publicationId))
-				: command
-						.mutateEffect({
-							action: "republish",
-							request: { payload: { ...details, publicationId: props.publication.id } },
-						})
-						.pipe(Effect.as(null));
-		setError(null);
-		void Effect.runPromise(
-			effect.pipe(
-				Effect.match({
-					onFailure: (failure) => setError(publicationFailureText(t, failure)),
-					onSuccess: (result) => {
-						if (result !== null && props.onCreated !== undefined) {
-							props.onCreated(result);
-						} else {
-							props.onDone();
-						}
-					},
-				}),
-			),
-		);
-	};
-	const form = useSchemaForm({
-		schemas: [ownerSchema],
-		onSubmit: (values) => {
-			if (props.page.kind === "kernel") {
-				save(bound);
-				return;
-			}
-			const payload = toSchemaFormPayload(ownerSchema, values);
-			const parsed = bindPublicationArguments(props.schema, {
-				mode,
-				visitorParameters,
-				arguments: payload,
-			});
-			if (Result.isFailure(parsed)) {
-				setError(
-					joinMetadata(
-						t,
-						parsed.failure.map((issue) => issue.message),
-					),
-				);
-				return;
-			}
-			save(payload);
-		},
-	});
-	useFormSeed(form, "bindings", () => initialSchemaFormValues(props.schema, undefined, bound));
-	return (
-		<form
-			className="grid gap-4"
-			onSubmit={(event) => {
-				event.preventDefault();
-				void form.handleSubmit();
-			}}
-		>
-			<PublicationDetailsFields
-				title={title}
-				onTitleChange={setTitle}
-				showOwnerName={showOwnerName}
-				onShowOwnerNameChange={setShowOwnerName}
-			>
-				<Field optional label={t(kernelMessage("client.publications.details.description"))}>
-					{(control) => (
-						<TextArea
-							{...control}
-							rows={2}
-							value={description}
-							onChange={(event) => setDescription(event.target.value)}
-						/>
-					)}
-				</Field>
-			</PublicationDetailsFields>
-			{props.page.kind === "page" && Object.keys(props.schema.fields).length > 0 ? (
-				<div className="grid gap-2">
-					<p className="text-body text-text-muted">
-						{t(kernelMessage("client.publications.manager.arguments-help"))}
-					</p>
-					<fieldset className="grid gap-3" disabled={props.disabled}>
-						{Object.entries(props.schema.fields).map(([key, field]) => {
-							const risk = exposureRiskText[parameterExposureRisk(field)];
-							const changeLabel = t(
-								kernelMessage("client.publications.manager.visitors-can-change", {
-									label: field.label,
-								}),
-							);
-							return (
-								<div key={key} className="grid gap-1">
-									<div className="flex items-center justify-between gap-3">
-										<span className="text-body text-text">{formatDisplayText(t, field.label)}</span>
-										<Switch
-											label={changeLabel}
-											disabled={mode === "snapshot"}
-											checked={visitorParameters.includes(key)}
-											onChange={(checked) =>
-												setVisitorChoices((choices) =>
-													checked ? [...choices, key] : choices.filter((choice) => choice !== key),
-												)
-											}
-										/>
-									</div>
-									{risk === null ? null : (
-										<span className="text-label text-warning">{t(risk)}</span>
-									)}
-								</div>
-							);
-						})}
-						<SchemaForm
-							form={form}
-							schema={ownerSchema}
-							uploadFile={uploadFile}
-							onChange={() => undefined}
-						/>
-					</fieldset>
-				</div>
-			) : null}
-			<PublicationModeField value={mode} onChange={setMode} />
-			{error === null ? null : <Notice tone="danger">{error}</Notice>}
-			<div className="flex gap-2">
-				<Button type="submit" disabled={props.disabled || create.isPending || command.isPending}>
-					{t(
-						props.publication === null
-							? kernelMessage("client.page-authoring.publish")
-							: kernelMessage("client.publications.manager.save-republish"),
-					)}
-				</Button>
-				<Button type="button" variant="ghost" onClick={props.onDone}>
-					{t(kernelMessage("common.action.cancel"))}
-				</Button>
-			</div>
-		</form>
 	);
 }

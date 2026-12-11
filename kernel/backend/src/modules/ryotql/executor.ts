@@ -782,22 +782,30 @@ const userVisibilityCondition = (
 	if (policy.type === "self") {
 		return sql`${identifier(policy.column)} = ${scope.userId}`;
 	}
+	let owner: SqlFragment;
 	if (policy.type === "parentOwned") {
 		const column = qualifiedIdentifier(table.relation, policy.column);
 		const parentTable = identifier(policy.parentTable);
 		const parentColumn = qualifiedIdentifier(policy.parentTable, policy.parentColumn);
 		const parentOwnerColumn = qualifiedIdentifier(policy.parentTable, policy.parentOwnerColumn);
-		const owner = policy.includeGlobal
+		const parentOwner = policy.includeGlobal
 			? sql`(${parentOwnerColumn} = ${scope.userId} OR ${parentOwnerColumn} IS NULL)`
 			: sql`${parentOwnerColumn} = ${scope.userId}`;
-		const parent = sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${owner})`;
-		return policy.where ? sql`${parent} AND (${sql.raw(policy.where)})` : parent;
+		owner = sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${parentOwner})`;
+	} else {
+		const column = identifier(policy.column);
+		owner = policy.includeGlobal
+			? sql`(${column} = ${scope.userId} OR ${column} IS NULL)`
+			: sql`${column} = ${scope.userId}`;
 	}
-	const column = identifier(policy.column);
-	const owner = policy.includeGlobal
-		? sql`(${column} = ${scope.userId} OR ${column} IS NULL)`
-		: sql`${column} = ${scope.userId}`;
-	return policy.where ? sql`${owner} AND (${sql.raw(policy.where)})` : owner;
+	if (policy.where) {
+		owner = sql`${owner} AND (${sql.raw(policy.where)})`;
+	}
+	if (policy.plugin === undefined || scope.plugins === undefined) {
+		return owner;
+	}
+	const plugin = sql.raw(policy.plugin);
+	return sql`${owner} AND (${plugin} IS NULL OR ${plugin} = ANY(${sql.param(scope.plugins)}::text[]))`;
 };
 
 const ownedSlugsCondition = (
