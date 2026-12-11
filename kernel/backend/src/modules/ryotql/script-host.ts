@@ -4,7 +4,7 @@ import {
 	stampExecutionSource,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { sandboxHostEffect, sandboxHostFailure } from "@ryot-io/sandbox/host/invocation";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import {
 	type AdditionalScriptHostImplementationMap,
@@ -16,11 +16,12 @@ import {
 } from "#modules/scripts/authorization/principal";
 import {
 	sandboxDefinitionReadContext,
+	sandboxRunAccessClass,
 	sandboxRunUserId,
 } from "#modules/scripts/host/execution-context";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 
-import { RyotQLService } from "./service";
+import { RyotQLEngine } from "./engine";
 
 const decodeUserRequest = Schema.decodeUnknownEffect(Schema.toType(ExecutionRequest));
 const decodePluginRequest = Schema.decodeUnknownEffect(Schema.toType(PluginExecutionRequest));
@@ -45,7 +46,7 @@ const decodeExecutionRequest = (
 };
 
 export const makeRyotQLScriptHost = Effect.gen(function* () {
-	const ryotqlService = yield* RyotQLService;
+	const engine = yield* RyotQLEngine;
 	const scripts = yield* SandboxRepository;
 
 	return {
@@ -67,7 +68,7 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 									);
 								}
 								const document = yield* decodeExecutionRequest(input.principal, query);
-								return yield* ryotqlService.executeForPlugin(
+								return yield* engine.executeForPlugin(
 									{
 										pluginId: revision.id,
 										packageId: revision.packageId,
@@ -75,9 +76,19 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 										...(yield* scripts.getSchemaScope(revision.revisionId)),
 									},
 									document,
-									"sandbox",
 								);
 							}),
+						);
+					}
+					if (subject.type === "publication-visitor") {
+						return sandboxHostEffect(
+							Effect.flatMap(decodeExecutionRequest(input.principal, query), (document) =>
+								engine.readForVisitor(
+									{ userId: subject.userId, plugins: subject.plugins, language: subject.language },
+									document,
+									DateTime.toDateUtc(DateTime.makeUnsafe(input.startedAt)),
+								),
+							),
 						);
 					}
 					return sandboxHostEffect(
@@ -90,14 +101,16 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 									code: "unavailable-operation",
 								});
 							}
-							return yield* ryotqlService.executeForUser(
-								userId,
-								null,
-								"plugin",
+							return yield* engine.readForUser(
+								{
+									userId,
+									accessClass: sandboxRunAccessClass(input),
+									definitionContext: sandboxDefinitionReadContext(input),
+								},
 								document,
-								"sandbox",
-								"standard",
-								sandboxDefinitionReadContext(input),
+								input.principal.metadata.kind === "query"
+									? DateTime.toDateUtc(DateTime.makeUnsafe(input.startedAt))
+									: undefined,
 							);
 						}),
 					);

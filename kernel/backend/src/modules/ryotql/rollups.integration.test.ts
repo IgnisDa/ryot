@@ -33,6 +33,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const ROWS = 20000;
@@ -107,7 +108,10 @@ const seed = Effect.gen(function* () {
 	yield* run(sql`analyze entity, derived_rollup`);
 });
 
-const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+const databaseLayer = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(
 	Layer.provideMerge(explainingDatabaseLayer),
 	Layer.provideMerge(isolatedDatabaseLayer("ryotql_rollups")),
 );

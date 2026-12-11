@@ -48,7 +48,7 @@ export class RyotQLInternalError extends Schema.TaggedError<
 	RyotQLInternalError,
 	{ readonly brand: unique symbol }
 >()("RyotQLInternalError", {
-	reason: Schema.Struct({ code: Schema.Literal("execution-failed") }),
+	reason: Schema.Struct({ code: Schema.Literals(["execution-failed", "computed-output-invalid"]) }),
 }) {}
 
 const execution = {

@@ -33,7 +33,7 @@ import { Array as Arr, DateTime, Effect, Option, Schema } from "effect";
 
 import { isOwnDraftRevision, pinnedDefinitionSource } from "#modules/definitions/read-context";
 import { mapDatabaseErrors } from "#platform/db/errors";
-import { HmacSigner } from "#platform/storage/hmac-signer";
+import type { HmacSigner } from "#platform/storage/hmac-signer";
 
 import { definitionReadContext, pluginIdentityReferences } from "./binding";
 import {
@@ -42,6 +42,7 @@ import {
 	type RyotQLExecutionScope,
 	sourceJoinAlias,
 } from "./catalog";
+import { cursorError, openCursor, sealCursor } from "./cursor";
 import { foldQuery, foldRowsQuery, type RowsQuery } from "./folding";
 import type { UncutPage } from "./page-cut";
 import {
@@ -81,6 +82,7 @@ type CursorValue =
 	| { readonly value: boolean; readonly kind: "boolean" };
 
 const CURSOR_VERSION = 1;
+const CURSOR_PURPOSE = "ryotql-cursor";
 
 const identifier = (value: string): SqlFragment => sql`${sql.identifier(value)}`;
 
@@ -1237,8 +1239,6 @@ const appendPrimaryKeyOrders = (
 	];
 };
 
-const cursorError = () => new RyotQLBadRequest({ reason: { code: "invalid-cursor" } });
-
 const makeCursorValue = (kind: ScalarKind, value: unknown): undefined | CursorValue => {
 	if (kind === "null") {
 		return value === null ? { kind, value } : undefined;
@@ -1267,23 +1267,7 @@ const decodeCursor = Effect.fn("decodeRyotQLCursor")(function* (
 	ownerIdentity: string,
 	sourceRevisions: Readonly<Record<string, number>>,
 ) {
-	const [payload, signature, extra] = cursor.split(".");
-	if (
-		payload === undefined ||
-		signature === undefined ||
-		extra !== undefined ||
-		!(yield* (yield* HmacSigner).verify(`ryotql-cursor:${payload}`, signature)) ||
-		!/^[A-Za-z0-9_-]+$/.test(payload)
-	) {
-		return yield* cursorError();
-	}
-	const bytes = Buffer.from(payload, "base64url");
-	if (bytes.toString("base64url") !== payload) {
-		return yield* cursorError();
-	}
-	const decoded = yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-		bytes.toString("utf8"),
-	).pipe(Effect.mapError(cursorError));
+	const decoded = yield* openCursor(CURSOR_PURPOSE, cursor);
 	if (
 		!isObjectRecord(decoded) ||
 		decoded["version"] !== CURSOR_VERSION ||
@@ -1350,21 +1334,13 @@ const encodeCursor = (
 	ownerIdentity: string,
 	sourceRevisions: Readonly<Record<string, number>>,
 ) =>
-	encodeJsonOrDie({
+	sealCursor(CURSOR_PURPOSE, {
 		values,
 		directions,
 		ownerIdentity,
 		sourceRevisions,
 		version: CURSOR_VERSION,
-	}).pipe(
-		Effect.flatMap((json) =>
-			Effect.gen(function* () {
-				const payload = Buffer.from(json).toString("base64url");
-				const signature = yield* (yield* HmacSigner).sign(`ryotql-cursor:${payload}`);
-				return `${payload}.${signature}`;
-			}),
-		),
-	);
+	});
 
 const cursorSqlValue = (value: Exclude<CursorValue, { kind: "null" }>) => {
 	if (value.kind === "date") {

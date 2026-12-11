@@ -86,6 +86,8 @@ import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
+import { RyotQLEngine } from "./engine";
 import { RyotQLService } from "./service";
 import { RyotQLSources } from "./sources";
 
@@ -120,6 +122,8 @@ const makeServiceLayer = (
 	queryResult: Effect.Effect<readonly Record<string, unknown>[], DbError> = Effect.succeed([]),
 ) =>
 	Layer.effect(RyotQLService, RyotQLService.make).pipe(
+		Layer.provideMerge(Layer.effect(RyotQLEngine, RyotQLEngine.make)),
+		Layer.provide(unavailableComputedQueriesLayer),
 		Layer.provide(entitlementsLayer([])),
 		Layer.provide(HmacSigner.layer.pipe(Layer.provide(makeAppConfigLayer()))),
 		Layer.provide(
@@ -129,6 +133,7 @@ const makeServiceLayer = (
 					source.kind === "inline"
 						? Effect.succeed({
 								values: {},
+								kind: "document",
 								document: source.document,
 								selectedQuery: source.query,
 								identity: JSON.stringify(source),
@@ -2096,8 +2101,8 @@ layer(makeServiceLayer())((test) => {
 			};
 
 			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
-				yield* service.executeForPlugin(
+				const engine = yield* RyotQLEngine;
+				yield* engine.executeForPlugin(
 					{
 						signalSchemaSlugs: [],
 						entitySchemaSlugs: ["item"],
@@ -2108,7 +2113,6 @@ layer(makeServiceLayer())((test) => {
 						eventSchemas: [{ entitySchemaSlug: "item", eventSchemaSlug: "review" }],
 					},
 					{ source: { kind: "inline", document: document } },
-					"sandbox",
 				);
 
 				const statements = yield* (yield* RecordedStatements).statements;
@@ -2137,9 +2141,9 @@ layer(makeServiceLayer())((test) => {
 		() => {
 			const plugin = table("plugin", "plugin");
 			return Effect.gen(function* () {
-				const service = yield* RyotQLService;
+				const engine = yield* RyotQLEngine;
 				const error = yield* Effect.flip(
-					service.executeForPlugin(
+					engine.executeForPlugin(
 						{
 							eventSchemas: [],
 							signalSchemaSlugs: [],
@@ -2155,7 +2159,6 @@ layer(makeServiceLayer())((test) => {
 								document: { queries: { plugins: rows(plugin, { fields: [] }) } },
 							},
 						},
-						"sandbox",
 					),
 				);
 

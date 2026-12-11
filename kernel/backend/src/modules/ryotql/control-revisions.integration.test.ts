@@ -24,6 +24,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const owner = UserId.make("owner");
@@ -65,7 +66,14 @@ const makePackage = (
 		...value,
 		manifest: {
 			...value.manifest,
-			queries: { items: { document, title: "Browse items", description: "Browse items" } },
+			queries: {
+				items: {
+					document,
+					title: "Browse items",
+					kind: "document" as const,
+					description: "Browse items",
+				},
+			},
 			entitySchemas: value.manifest.entitySchemas.map((schema) =>
 				Object.assign(
 					{},
@@ -107,6 +115,7 @@ const seedEntities = Effect.fn(function* (pluginId: string, prefix = "") {
 
 layer(
 	RyotQLService.layer.pipe(
+		Layer.provide(unavailableComputedQueriesLayer),
 		Layer.provideMerge(revisionDatabaseLayer),
 		Layer.provide(makeAppConfigLayer()),
 	),
@@ -263,6 +272,7 @@ layer(
 						queries: {
 							...ownPackage.manifest.queries,
 							foreign: {
+								kind: "document",
 								title: "Foreign items",
 								document: foreignDocument,
 								description: "Foreign items",

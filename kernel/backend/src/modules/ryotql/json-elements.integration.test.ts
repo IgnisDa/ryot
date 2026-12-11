@@ -48,6 +48,7 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const owner = UserId.make("owner");
@@ -134,9 +135,10 @@ const seedEntities = Effect.gen(function* () {
 	);
 });
 
-const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seedEntities)).pipe(
-	Layer.provideMerge(revisionDatabaseLayer),
-);
+const databaseLayer = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seedEntities),
+).pipe(Layer.provideMerge(revisionDatabaseLayer));
 
 const ownedElements = (reference: PluginIdentityReference) => {
 	const elements = jsonElementsJoin(

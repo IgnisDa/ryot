@@ -17,8 +17,8 @@ import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-reso
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { makePluginScriptHost } from "#modules/plugins/script-host";
+import { RyotQLEngine } from "#modules/ryotql/engine";
 import { makeRyotQLScriptHost } from "#modules/ryotql/script-host";
-import { RyotQLService } from "#modules/ryotql/service";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
 import type { AdditionalScriptHostImplementationMap } from "#modules/scripts/authorization/capabilities";
 import { makeEntitlementScriptHost } from "#modules/scripts/entitlement-script-host";
@@ -71,7 +71,7 @@ const ScriptHostImplementationsLive = Layer.effect(
 	}),
 ).pipe(
 	Layer.provide(
-		Layer.mergeAll(ManagedAssetsServiceLive, RyotQLService.layer, OAuthConnectionsServiceLive),
+		Layer.mergeAll(ManagedAssetsServiceLive, RyotQLEngine.layer, OAuthConnectionsServiceLive),
 	),
 	Layer.provide(ScriptHttpOriginsLive),
 	Layer.provide(DefinitionCatalog.layer),

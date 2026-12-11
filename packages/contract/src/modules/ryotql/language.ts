@@ -879,7 +879,7 @@ export const RowsPageInfo = strictStruct({
 	sourceRevisions: Schema.optional(Schema.Record(Schema.String, Schema.Int)),
 }).annotate({ identifier: "RyotQLRowsPageInfo" });
 
-export const rowsResultSchema = <A, I>(item: Schema.Codec<A, I>) =>
+export const rowsResultSchema = <Item extends Schema.Top>(item: Item) =>
 	strictStruct({ pageInfo: RowsPageInfo, items: Schema.Array(item), type: Schema.Literal("rows") });
 
 export const RowsResult = rowsResultSchema(Schema.Record(Schema.String, ResultValue)).annotate({

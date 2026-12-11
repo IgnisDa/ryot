@@ -23,6 +23,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const selection: RyotQLDocument = {
@@ -211,7 +212,10 @@ const seed = Effect.gen(function* () {
 		}),
 	);
 });
-const database = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
+const database = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("ryotql_execution_reference")),
 	Layer.provide(makeAppConfigLayer()),
 );

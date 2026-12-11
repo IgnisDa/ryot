@@ -34,6 +34,7 @@ import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { seedPluginRevision } from "#testing/plugin-revision";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const reference = { kind: "local", pluginId: PluginId.make("folding") } as const;
@@ -82,9 +83,10 @@ const seed = Effect.gen(function* () {
 			('owner', 'subject', 'd', 'd', 'elsewhere', 'revision', '{}', 'pending')`);
 });
 
-const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
-	Layer.provideMerge(isolatedDatabaseLayer("ryotql_fold_processing")),
-);
+const databaseLayer = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(Layer.provideMerge(isolatedDatabaseLayer("ryotql_fold_processing")));
 
 const execute = Effect.fn(function* (query: NamedQuery) {
 	const service = yield* RyotQLService;

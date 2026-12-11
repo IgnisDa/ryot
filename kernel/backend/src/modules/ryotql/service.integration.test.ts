@@ -121,6 +121,8 @@ import { savedView, savedViewOverride } from "#schema/tables/views";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
+import { RyotQLEngine } from "./engine";
 import { RyotQLService } from "./service";
 
 const occurredAt = new Date(0);
@@ -637,8 +639,9 @@ const seedCatalog = Effect.gen(function* () {
 	);
 });
 
-const catalogDatabaseLayer = Layer.merge(
-	RyotQLService.layer,
+const catalogDatabaseLayer = Layer.mergeAll(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	RyotQLEngine.layer,
 	Layer.effectDiscard(seedCatalog),
 ).pipe(
 	Layer.provideMerge(isolatedDatabaseLayer("ryotql_test")),
@@ -1532,7 +1535,7 @@ const ownershipLinkIds = (reader: Reader | "system", where: Predicate) =>
 				yield* service.executeForUser(reader.userId, null, reader.audience, request, "internal"),
 			).items;
 		}
-		const response = yield* service.executeForPlugin(ownershipSystemScope, request, "sandbox");
+		const response = yield* (yield* RyotQLEngine).executeForPlugin(ownershipSystemScope, request);
 		return rowsOf(response).items;
 	});
 
@@ -2063,33 +2066,29 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const subject = table("entity", "subject");
 					const link = table("relationship", "sweepLink");
 					const service = yield* RyotQLService;
-					const sweep = yield* service.executeForPlugin(
-						ownershipSystemScope,
-						{
-							source: {
-								kind: "inline",
-								document: {
-									queries: {
-										rows: rows(subject, {
-											orderBy: [ascending(column(subject, "id"))],
-											fields: [field("id", column(subject, "id"))],
-											where: and(
-												queryEq(column(subject, "ownership"), literal("global")),
-												startsWith(column(subject, "id"), literal("ownership-plugin-")),
-												exists(link, {
-													where: and(
-														queryEq(column(link, "sourceEntityId"), column(subject, "id")),
-														neq(column(link, "ownership"), literal("global")),
-													),
-												}),
-											),
-										}),
-									},
+					const sweep = yield* (yield* RyotQLEngine).executeForPlugin(ownershipSystemScope, {
+						source: {
+							kind: "inline",
+							document: {
+								queries: {
+									rows: rows(subject, {
+										orderBy: [ascending(column(subject, "id"))],
+										fields: [field("id", column(subject, "id"))],
+										where: and(
+											queryEq(column(subject, "ownership"), literal("global")),
+											startsWith(column(subject, "id"), literal("ownership-plugin-")),
+											exists(link, {
+												where: and(
+													queryEq(column(link, "sourceEntityId"), column(subject, "id")),
+													neq(column(link, "ownership"), literal("global")),
+												),
+											}),
+										),
+									}),
 								},
 							},
 						},
-						"sandbox",
-					);
+					});
 					expect(rowsOf(sweep).items).toEqual([{ id: "ownership-plugin-monitored" }]);
 
 					const root = table("entity", "root");

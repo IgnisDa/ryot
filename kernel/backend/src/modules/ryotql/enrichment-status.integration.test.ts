@@ -26,6 +26,7 @@ import { entity } from "#schema/tables/entities";
 import { entityTranslation } from "#schema/tables/translations";
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const owner = UserId.make("owner");
@@ -138,6 +139,7 @@ const catalogLayer = Layer.unwrap(
 		);
 		assert(provider);
 		return RyotQLService.layer.pipe(
+			Layer.provide(unavailableComputedQueriesLayer),
 			Layer.merge(
 				Layer.succeed(EnrichmentCatalogFixture, {
 					providerId: provider.id,

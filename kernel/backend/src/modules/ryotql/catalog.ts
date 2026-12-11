@@ -133,6 +133,7 @@ type TableBinding<Name extends CatalogTableName> = {
 type UserExecutionScope = {
 	readonly type: "user";
 	readonly userId: string;
+	readonly entitySources?: false;
 	readonly language: null | string;
 	readonly audience: RyotQLAudience;
 	readonly accessClass: AccessClass;

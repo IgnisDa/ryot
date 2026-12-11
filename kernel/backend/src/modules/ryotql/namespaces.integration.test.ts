@@ -49,9 +49,14 @@ import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
+import { RyotQLEngine } from "./engine";
 import { RyotQLService } from "./service";
 
-const databaseLayer = RyotQLService.layer.pipe(Layer.provideMerge(revisionDatabaseLayer));
+const databaseLayer = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	RyotQLEngine.layer,
+).pipe(Layer.provideMerge(revisionDatabaseLayer));
 const owner = UserId.make("owner");
 
 const namespacePackage = (version = "v1", packageId = testPluginPackageId()) => {
@@ -542,7 +547,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
-				const service = yield* RyotQLService;
 				const a = yield* installRevisionPackage(namespacePackage());
 				const b = yield* installRevisionPackage(namespacePackage());
 				yield* session.run((db) =>
@@ -615,7 +619,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 				const relationship = table("relationship", "relationship");
 				const definitions = table("entitySchema", "definition");
 				const eventDefinitions = table("eventSchema", "eventDefinition");
-				const response = yield* service.executeForPlugin(
+				const response = yield* (yield* RyotQLEngine).executeForPlugin(
 					{
 						entitySchemaSlugs: ["bottle"],
 						pluginId: PluginId.make(a.pluginId),
@@ -661,7 +665,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							},
 						},
 					},
-					"sandbox",
 				);
 				expect(response.data["entities"]).toMatchObject({
 					items: [{ id: "a", events: 1, links: { items: [{ id: "a-link" }] } }],
@@ -780,7 +783,7 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							]),
 						}),
 					);
-					const plugin = yield* service.executeForPlugin(
+					const plugin = yield* (yield* RyotQLEngine).executeForPlugin(
 						{
 							...context,
 							packageId: ownPackage,
@@ -790,7 +793,6 @@ layer(databaseLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 							eventSchemas: [{ entitySchemaSlug: "bottle", eventSchemaSlug: "changed" }],
 						},
 						{ source: { kind: "inline", document: query } },
-						"sandbox",
 					);
 					expect(plugin.data["nameOnly"]).toEqual<unknown>(
 						objectContaining({

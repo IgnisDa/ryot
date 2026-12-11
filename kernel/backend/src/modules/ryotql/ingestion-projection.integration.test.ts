@@ -13,9 +13,11 @@ import { importActivity, importIssue, importItem, importRun } from "#schema/tabl
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const testLayer = RyotQLService.layer.pipe(
+	Layer.provide(unavailableComputedQueriesLayer),
 	Layer.provideMerge(isolatedDatabaseLayer("ingestion_projection")),
 	Layer.provide(makeConfigProviderLayer()),
 );

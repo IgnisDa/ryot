@@ -4,7 +4,7 @@ import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-m
 import { AppContract } from "@ryot-io/contract/contract";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import type { AccessClass } from "@ryot-io/contract/oauth";
-import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
@@ -25,6 +25,8 @@ import { HmacSigner } from "#platform/storage/hmac-signer";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
+import { RyotQLEngine } from "./engine";
 import { RyotQLRoutesLive } from "./routes";
 import { RyotQLService } from "./service";
 import { RyotQLSources } from "./sources";
@@ -116,6 +118,8 @@ const routesLayer = (entitlements: Entitlements) =>
 				RyotQLService,
 				RyotQLService.make,
 			).pipe(
+				Layer.provide(unavailableComputedQueriesLayer),
+				Layer.provide(Layer.effect(RyotQLEngine, RyotQLEngine.make)),
 				Layer.provide(entitlementsLayer(entitlements)),
 				Layer.provide(HmacSigner.layer),
 				Layer.provide(
@@ -123,9 +127,9 @@ const routesLayer = (entitlements: Entitlements) =>
 						userPlugins: () => Effect.succeed([]),
 						declaredQuery: () =>
 							Effect.succeed({
-								entitlement: "pro",
 								revisionId: "revision",
-								document: { queries: {} },
+								pluginId: PluginId.make("plugin"),
+								query: { kind: "document", entitlement: "pro", document: { queries: {} } },
 							}),
 						forUser: (userId) =>
 							Effect.succeed({
@@ -148,6 +152,7 @@ const routesLayer = (entitlements: Entitlements) =>
 							source.kind === "inline"
 								? Effect.succeed({
 										values: {},
+										kind: "document",
 										document: source.document,
 										selectedQuery: source.query,
 										identity: JSON.stringify(source),

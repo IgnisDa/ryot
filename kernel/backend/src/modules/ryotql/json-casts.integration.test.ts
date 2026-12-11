@@ -34,6 +34,7 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
+import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const source = table("event", "source");
@@ -192,9 +193,10 @@ const seed = Effect.gen(function* () {
 	);
 });
 
-const databaseLayer = Layer.merge(RyotQLService.layer, Layer.effectDiscard(seed)).pipe(
-	Layer.provideMerge(isolatedDatabaseLayer("ryotql_json_casts")),
-);
+const databaseLayer = Layer.merge(
+	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+	Layer.effectDiscard(seed),
+).pipe(Layer.provideMerge(isolatedDatabaseLayer("ryotql_json_casts")));
 
 const execute = Effect.fn(function* (query: NamedQuery, language: null | string = null) {
 	const service = yield* RyotQLService;
