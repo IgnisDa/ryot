@@ -16,7 +16,7 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
-import { catalogMessage } from "../shared/messages.generated";
+import { catalogMessage } from "./messages.generated";
 
 export const itemsRecipe = (plugin: PluginIdentityReference) => {
 	const item = table("entity", "item");

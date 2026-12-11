@@ -1,5 +1,6 @@
 import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
+import { itemsRecipe } from "../shared/items-recipe";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 
@@ -18,6 +19,13 @@ export default definePlugin({
 	httpRateLimits: [],
 	relationshipSchemas: [],
 	configSchema: { fields: {}, unknownKeys: "strict" },
+	queries: {
+		items: {
+			title: "List items",
+			document: itemsRecipe({ kind: "self" }).document,
+			description: "Every item with when it was last logged.",
+		},
+	},
 	metadata: {
 		version: "0.1.0",
 		icon: "clipboard-list",

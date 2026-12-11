@@ -2,6 +2,7 @@ import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
+import { recentRecipe } from "../shared/recent-recipe";
 
 export default definePlugin({
 	crons: [],
@@ -18,6 +19,13 @@ export default definePlugin({
 		packageId: PLUGIN_PACKAGE_ID,
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
+	},
+	queries: {
+		recent: {
+			document: recentRecipe().document,
+			title: "List recently added items",
+			description: "The items the person added most recently, of every type.",
+		},
 	},
 	client: {
 		entities: {},

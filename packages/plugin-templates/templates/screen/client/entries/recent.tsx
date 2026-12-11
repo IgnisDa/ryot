@@ -9,10 +9,12 @@ import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { EmptyState, QueryStatus, Row, RowGroup } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { recentRecipe } from "../recent-recipe";
+import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { recentRecipe } from "../../shared/recent-recipe";
 
-const recentQuery = createRyotQuery(({ client }) => client.data.query(recentRecipe(), {}));
+const recentQuery = createRyotQuery(({ client }) =>
+	client.data.queryDeclared(recentRecipe(), declaredQuerySource("recent"), {}),
+);
 
 export default function Recent() {
 	const recent = useRyotQuery(recentQuery);

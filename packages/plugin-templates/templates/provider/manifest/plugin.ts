@@ -1,5 +1,6 @@
 import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
+import { itemRecipe, itemsRecipe } from "../shared/item-recipes";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 
@@ -18,6 +19,18 @@ export default definePlugin({
 		packageId: PLUGIN_PACKAGE_ID,
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
+	},
+	queries: {
+		item: {
+			title: "Read an item",
+			document: itemRecipe({ kind: "self" }).document,
+			description: "One item's name and description.",
+		},
+		items: {
+			title: "List items",
+			document: itemsRecipe({ kind: "self" }).document,
+			description: "Every item added from the online source.",
+		},
 	},
 	entitySchemas: [
 		{

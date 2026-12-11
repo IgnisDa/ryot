@@ -13,12 +13,16 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 import { Button, EmptyState, QueryStatus, Row, RowGroup } from "@ryot-io/plugin-ui-sdk";
 
+import { itemsRecipe } from "../../shared/item-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { itemsRecipe } from "../item-recipes";
+import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 const itemsQuery = createRyotQuery(({ client }) =>
-	client.data.query(itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+	client.data.queryDeclared(
+		itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
+		declaredQuerySource("items"),
+		{},
+	),
 );
 
 export default function Home() {

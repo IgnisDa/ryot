@@ -19,13 +19,17 @@ import {
 	RowGroup,
 } from "@ryot-io/plugin-ui-sdk";
 
+import { itemsRecipe } from "../../shared/items-recipe";
 import { LogItemInput, LogItemOutput } from "../../shared/log-item";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { itemsRecipe } from "../items-recipe";
+import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 const itemsQuery = createRyotQuery(({ client }) =>
-	client.data.query(itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+	client.data.queryDeclared(
+		itemsRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
+		declaredQuerySource("items"),
+		{},
+	),
 );
 
 const logItem = createRyotMutation<typeof LogItemInput.Type, typeof LogItemOutput.Type>(

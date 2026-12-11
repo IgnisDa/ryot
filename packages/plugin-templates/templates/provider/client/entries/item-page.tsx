@@ -3,13 +3,17 @@ import { createRyotQuery, useMessages, useRyotQuery } from "@ryot-io/plugin-clie
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { EmptyState, QueryStatus } from "@ryot-io/plugin-ui-sdk";
 
+import { type ItemDetails, itemRecipe } from "../../shared/item-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { type ItemDetails, itemRecipe } from "../item-recipes";
+import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 
 const itemQuery = createRyotQuery<{ readonly itemId: string }, ItemDetails>(
 	({ input, client }) =>
-		client.data.query(itemRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), input),
+		client.data.queryDeclared(
+			itemRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
+			declaredQuerySource("item"),
+			input,
+		),
 	{ entityWatch: ({ input }) => ({ visible: [], foreground: [input.itemId] }) },
 );
 
