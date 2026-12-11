@@ -16,13 +16,19 @@ registry/service responsibilities.
 Write access comes from the credential (see the auth README); the endpoint has no connection-level
 modes. Clients that declare form elicitation get a confirmation gate, so `confirm` credentials can
 write: sessionful protocols send an `elicitation/create` request inline, and 2026-07-28 returns
-`InputRequired` keyed `write-<host call index>` (or `call` for `page_publish`) with an opaque
-`requestState`. `execute` runs its code as a script-execution workflow under the idempotency key
+`InputRequired` keyed `write-<host call index>` (or `call` for `page_publish`, or
+`activation-<SHA-256 of the review>` for `plugin_activate`) with an opaque `requestState`. `execute` runs its code as a script-execution workflow under the idempotency key
 `mcp:<requestState>`, which waits on a durable deferred for each write; the client's retry carries the
 state, finds the same execution waiting at the write and completes its deferred with the client's
 answer. Only `accept` approves, and only while the answering request's credential still resolves:
 otherwise the write is refused with the credential's error. An unanswered write waits with its
 execution. Clients without elicitation cannot write with `confirm` access.
+
+An accepted elicitation approves a plugin activation. When `plugin_activate`'s review needs
+approval, the confirmation lists the plugin's name and every data impact and change in English,
+with the `plugin-review.*` wording the client's review uses, and an accepted answer activates the
+build with that review approved. Keying the answer by the review means a retry whose review changed
+asks again. `unattended` calls leave such a build pending in Ryot.
 
 Each authorization identity (user, access class, write access, credential and originating OAuth
 session) owns a separate Effect MCP server and session store. Request headers reach handlers through MCP middleware;
@@ -38,8 +44,8 @@ accepted. Server reachability, HTTPS and tunnels are operator responsibilities. 
 resource provisioning, public registration, discovery aliases and hosted consent.
 
 Transport tests exercise authentication challenges, write-access tool lists and annotations,
-registry delegation, sessionful and 2026-07-28 confirmation, disabled credentials and cross-user
-session isolation. Focused API e2e covers API keys, OAuth registration and consent, access-scope
+registry delegation, sessionful and 2026-07-28 confirmation of writes and activation reviews,
+disabled credentials and cross-user session isolation. Focused API e2e covers API keys, OAuth registration and consent, access-scope
 narrowing, resource audience separation, discovery, real registry list/call and connected-app
 revocation. These tests do not establish compatibility with any installed client.
 

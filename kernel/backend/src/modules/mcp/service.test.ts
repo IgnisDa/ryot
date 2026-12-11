@@ -1,13 +1,16 @@
 import { expect } from "bun:test";
 
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import { getMcpOAuthResource, type WriteAccess } from "@ryot-io/contract/oauth";
-import { UserId } from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
 import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Fiber, Layer, Schema } from "effect";
 import { HttpRouter } from "effect/http";
@@ -213,6 +216,12 @@ it.live(
 				"page_edit",
 				"page_write",
 				"page_publish",
+				"plugin_read",
+				"plugin_create",
+				"plugin_write",
+				"plugin_edit",
+				"plugin_try",
+				"plugin_activate",
 			]);
 			expect(tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: false,
@@ -273,6 +282,7 @@ it.live(
 				"execute",
 				"read_docs",
 				"page_read",
+				"plugin_read",
 			]);
 			expect(listed.result.tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: true,
@@ -286,6 +296,7 @@ it.live(
 				"execute",
 				"read_docs",
 				"page_read",
+				"plugin_read",
 			]);
 		}).pipe(Effect.scoped),
 );
@@ -312,36 +323,43 @@ const ElicitationRequest = Schema.Struct({
 	params: Schema.Struct({ message: Schema.String }),
 });
 
+/** Calls a tool in a sessionful connection and answers the elicitation it sends. */
+const confirmSessionful = Effect.fn(function* (
+	request: Effect.Success<ReturnType<typeof makeHarness>>["request"],
+	session: string,
+	params: unknown,
+	action: "accept" | "decline",
+) {
+	const response = yield* request("tools/call", "confirm-alice", session, params, 7);
+	const body = response.body;
+	assert(body !== null);
+	const reader = body.getReader();
+	const asked = yield* readEvents(reader, "elicitation/create");
+	const line = asked.split("\n").find((candidate) => candidate.includes("elicitation/create"));
+	const elicitation = yield* Schema.decodeEffect(Schema.fromJsonString(ElicitationRequest))(
+		line?.slice("data: ".length) ?? "",
+	);
+	const answered = yield* request(
+		"",
+		"confirm-alice",
+		session,
+		undefined,
+		null,
+		{},
+		{ jsonrpc: "2.0", id: elicitation.id, result: { action, content: {} } },
+	);
+	expect(answered.status).toBe(202);
+	return { message: elicitation.params.message, result: yield* readEvents(reader, '"id":7') };
+});
+
 it.live(
 	"asks sessionful clients to confirm each write and call-approved tool through elicitation",
 	() =>
 		Effect.gen(function* () {
 			const { calls, request } = yield* makeHarness();
 			const session = yield* initialize(request, "confirm-alice", { elicitation: {} });
-			const confirmCall = Effect.fn(function* (params: unknown, action: "accept" | "decline") {
-				const response = yield* request("tools/call", "confirm-alice", session, params, 7);
-				const body = response.body;
-				assert(body !== null);
-				const reader = body.getReader();
-				const asked = yield* readEvents(reader, "elicitation/create");
-				const line = asked
-					.split("\n")
-					.find((candidate) => candidate.includes("elicitation/create"));
-				const elicitation = yield* Schema.decodeEffect(Schema.fromJsonString(ElicitationRequest))(
-					line?.slice("data: ".length) ?? "",
-				);
-				const answered = yield* request(
-					"",
-					"confirm-alice",
-					session,
-					undefined,
-					null,
-					{},
-					{ jsonrpc: "2.0", id: elicitation.id, result: { action, content: {} } },
-				);
-				expect(answered.status).toBe(202);
-				return { message: elicitation.params.message, result: yield* readEvents(reader, '"id":7') };
-			});
+			const confirmCall = (params: unknown, action: "accept" | "decline") =>
+				confirmSessionful(request, session, params, action);
 			const approved = yield* confirmCall(
 				{ name: "execute", arguments: { code: "return 1;" } },
 				"accept",
@@ -470,6 +488,94 @@ it.live("waits for sessionless approval before publishing a page", () =>
 		expect(resumed).toContain("published");
 		expect(published).toEqual(["mcp:" + result.requestState]);
 	}).pipe(Effect.scoped),
+);
+
+const review = (site = "https://api.example.com"): PluginActivationReview => ({
+	baseCatalogs: { en: { "type.cask": [{ type: 0, value: "Cask" }] } },
+	impact: [{ count: 3, type: "entity", kind: "type-removed", name: { key: "type.cask" } }],
+	changes: [
+		{ kind: "entity-type", name: { key: "type.bottle" } },
+		{ kind: "site", origin: site },
+	],
+	metadata: {
+		icon: "puzzle",
+		version: "1.1.0",
+		name: { key: "plugin.name" },
+		description: { key: "plugin.description" },
+		packageId: PluginPackageId.make("test/whiskey"),
+	},
+	catalogs: {
+		en: {
+			"type.bottle": [{ type: 0, value: "Bottle" }],
+			"plugin.name": [{ type: 0, value: "Whiskey Shelf" }],
+			"plugin.description": [{ type: 0, value: "Tracks tastings." }],
+		},
+	},
+});
+const activation = { name: "plugin_activate", arguments: { draftRevision: 1, pluginId: "plugin" } };
+/** A registry whose call asks the gate to approve the review `reviewed` answers. */
+const activationHarness = (reviewed: () => PluginActivationReview) =>
+	makeHarness((input) =>
+		Effect.gen(function* () {
+			assert(input.confirm !== null);
+			const approved = yield* input.confirm.authorizeActivation(reviewed());
+			return { result: { truncated: false, value: { approved } } } as const;
+		}),
+	);
+
+it.live("asks sessionful clients to approve a plugin activation's review in plain English", () =>
+	Effect.gen(function* () {
+		const { request } = yield* activationHarness(() => review());
+		const session = yield* initialize(request, "confirm-alice", { elicitation: {} });
+		const accepted = yield* confirmSessionful(request, session, activation, "accept");
+		expect(accepted.message).toBe(
+			[
+				"Allow Activate a plugin (Ryot)?",
+				"Whiskey Shelf",
+				"Changes to your data:\n- Cask\n  Deletes 3 items",
+				"What it can do:\n- Bottle\n  New item type\n- api.example.com\n  Can send your data to this site",
+			].join("\n\n"),
+		);
+		expect(accepted.result).toContain('\\"approved\\":true');
+		const declined = yield* confirmSessionful(request, session, activation, "decline");
+		expect(declined.result).toContain('\\"approved\\":false');
+	}).pipe(Effect.scoped),
+);
+
+it.live(
+	"keys sessionless activation approvals by their review and asks again once it changes",
+	() =>
+		Effect.gen(function* () {
+			let current = review();
+			const { request } = yield* activationHarness(() => current);
+			const capabilities = { elicitation: { form: {} } };
+			const key = `activation-${sha256Hex(stableStringify(current))}`;
+			const { result } = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
+				yield* callSessionless(request, activation, capabilities),
+			);
+			expect(result.inputRequests).toEqual({ [key]: { method: "elicitation/create" } });
+			const answer = {
+				requestState: result.requestState,
+				inputResponses: { [key]: { content: {}, action: "accept" } },
+			};
+			expect(yield* callSessionless(request, activation, capabilities, answer)).toContain(
+				'\\"approved\\":true',
+			);
+			current = review("https://other.example.com");
+			const changed = yield* Schema.decodeEffect(Schema.fromJsonString(InputRequired))(
+				yield* callSessionless(request, activation, capabilities, answer),
+			);
+			expect(changed.result.inputRequests).toEqual({
+				[`activation-${sha256Hex(stableStringify(current))}`]: { method: "elicitation/create" },
+			});
+			const declined = yield* callSessionless(request, activation, capabilities, {
+				requestState: changed.result.requestState,
+				inputResponses: {
+					[`activation-${sha256Hex(stableStringify(current))}`]: { content: {}, action: "decline" },
+				},
+			});
+			expect(declined).toContain('\\"approved\\":false');
+		}).pipe(Effect.scoped),
 );
 
 for (const action of ["cancel", "terminate"] as const) {

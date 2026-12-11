@@ -276,6 +276,7 @@ const workflowLayer = (input: {
 					Layer.succeed(
 						ScriptChanges,
 						ScriptChanges.of({
+							validate: () => Effect.die("Bootstrap scripts are never validated"),
 							commit: () => Effect.die("Bootstrap scripts commit keyed by their execution"),
 							commitKeyed: ({ executionId }) =>
 								pushOrder(`commit:${executionId}`).pipe(Effect.as({ events: [] })),

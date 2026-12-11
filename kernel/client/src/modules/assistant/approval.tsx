@@ -1,10 +1,11 @@
 import type { AssistantApprovalDecision } from "@ryot-io/contract/modules/assistant/schemas";
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -23,6 +24,13 @@ import type {
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect, Schema } from "effect";
 import { useState } from "react";
+
+import {
+	ActivationReview,
+	ReviewedPlugin,
+	ReviewI18n,
+} from "#/modules/plugins/management/activation-review";
+import { managedInstallationsQuery } from "#/modules/plugins/management/service";
 
 import { ASSISTANT_NAME, catalogSourceName } from "./presentation";
 import { assistantFailureMessage, decideMutation } from "./service";
@@ -58,9 +66,12 @@ export function AssistantApproval(props: {
 	const [raw, setRaw] = useState(false);
 	const { call } = props;
 	const target = call.call;
+	const review = target.kind === "tool" ? target.review : undefined;
 	let approvalTarget: null | ApprovalTarget = null;
 	if (target.kind === "capability") {
 		approvalTarget = target;
+	} else if (review !== undefined) {
+		approvalTarget = { review, kind: "plugin-activation" };
 	} else if (Schema.is(AgentToolName)(target.tool)) {
 		approvalTarget = { kind: "tool", tool: target.tool };
 	}
@@ -115,35 +126,45 @@ export function AssistantApproval(props: {
 							</Badge>
 						) : null}
 					</div>
-					<p className="text-label text-text-subtle">
-						{t(
-							kernelMessage("client.assistant.approval.subject-detail", {
-								source: subject.source,
-								description: subject.description,
-							}),
-						)}
-					</p>
-				</div>
-				<div className="rounded-md bg-bg p-3">
-					<JsonSchemaValues schema={subject.schema} value={call.call.arguments} />
-				</div>
-				<Disclosure open={raw} className="contents" onOpenChange={setRaw}>
-					<DisclosurePanel>
-						<pre
-							aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
-							className="max-h-72 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-micro text-text-muted"
-						>
-							{JSON.stringify(call.call.arguments, null, 2)}
-						</pre>
-					</DisclosurePanel>
-					<div className="flex flex-wrap items-center gap-2">
-						<DisclosureTrigger className={buttonClassName("ghost", "sm")}>
+					{review === undefined ? (
+						<p className="text-label text-text-subtle">
 							{t(
-								raw
-									? kernelMessage("client.assistant.approval.hide-raw")
-									: kernelMessage("client.assistant.approval.show-raw"),
+								kernelMessage("client.assistant.approval.subject-detail", {
+									source: subject.source,
+									description: subject.description,
+								}),
 							)}
-						</DisclosureTrigger>
+						</p>
+					) : null}
+				</div>
+				{review === undefined ? (
+					<div className="rounded-md bg-bg p-3">
+						<JsonSchemaValues schema={subject.schema} value={call.call.arguments} />
+					</div>
+				) : (
+					<ReviewedActivation review={review} />
+				)}
+				<Disclosure open={raw} className="contents" onOpenChange={setRaw}>
+					{review === undefined ? (
+						<DisclosurePanel>
+							<pre
+								aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
+								className="max-h-72 overflow-auto rounded-md bg-surface-2 p-3 font-mono text-micro text-text-muted"
+							>
+								{JSON.stringify(call.call.arguments, null, 2)}
+							</pre>
+						</DisclosurePanel>
+					) : null}
+					<div className="flex flex-wrap items-center gap-2">
+						{review === undefined ? (
+							<DisclosureTrigger className={buttonClassName("ghost", "sm")}>
+								{t(
+									raw
+										? kernelMessage("client.assistant.approval.hide-raw")
+										: kernelMessage("client.assistant.approval.show-raw"),
+								)}
+							</DisclosureTrigger>
+						) : null}
 						<span className="flex-1" />
 						<Button
 							size="sm"
@@ -167,5 +188,16 @@ export function AssistantApproval(props: {
 				)}
 			</div>
 		</section>
+	);
+}
+
+function ReviewedActivation(props: { readonly review: PluginActivationReview }) {
+	const { review } = props;
+	const installations = useRyotQuery(managedInstallationsQuery, undefined);
+	return (
+		<ReviewI18n review={review}>
+			<ReviewedPlugin metadata={review.metadata} installedVersion={review.activeVersion} />
+			<ActivationReview inset review={review} installations={installations.data ?? []} />
+		</ReviewI18n>
 	);
 }

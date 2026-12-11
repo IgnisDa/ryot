@@ -73,6 +73,8 @@ import { PluginRevisionActivation } from "../packages/revision-activation";
 import { SystemPlugins } from "../packages/system";
 import type { StoredPlugin } from "../packages/types";
 import { decodeRetainedManifest } from "../packages/validation";
+import { PluginPublishers } from "../publishers/service";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import {
 	type PluginInstallationHydratedState,
@@ -492,6 +494,13 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 							}),
 						),
 				}),
+				Layer.mock(PluginPublishers)({ adopt: () => Effect.void }),
+				Layer.mock(PluginWorkspaceRepository)({
+					remove: () => Effect.void,
+					replaceBuilt: () => Effect.void,
+					exists: () => Effect.succeed(false),
+					adoptActivatedBuild: () => Effect.void,
+				}),
 				Layer.mock(NotificationAdmissions)({
 					admitWithin: () => Effect.succeed({ id: "pending-activation-notification" }),
 				}),
@@ -876,7 +885,7 @@ layer(makeLayer({ deleteUploadFails: true, ...privateUpload(privateManifest()) }
 					const installed = yield* service.installPrivatePlugin({
 						userId,
 						config: {},
-						firstParty: false,
+						approver: false,
 						uploadToken: token,
 					});
 					expect(installed).toEqual<unknown>({
@@ -919,7 +928,7 @@ layer(
 				yield* service.installPrivatePlugin({
 					userId,
 					config: {},
-					firstParty: false,
+					approver: false,
 					uploadToken: "upload",
 				});
 				expect(yield* fake.builds).toEqual([
@@ -961,7 +970,7 @@ layer(
 				);
 				assert(cli.cache);
 				yield* service
-					.installPrivatePlugin({ userId, config: {}, firstParty: false, uploadToken: "upload" })
+					.installPrivatePlugin({ userId, config: {}, approver: false, uploadToken: "upload" })
 					.pipe(Effect.provideService(ServerRelease, cli.ryotRelease));
 				expect((yield* fake.persisted).map(({ plugin }) => plugin)).toEqual([cli.cache.manifest]);
 			}),
@@ -994,7 +1003,7 @@ for (const { built, reason } of [
 								service.installPrivatePlugin({
 									userId,
 									config: {},
-									firstParty: false,
+									approver: false,
 									uploadToken: "upload",
 								}),
 							),
@@ -1243,7 +1252,7 @@ layer(makeLayer({ entitlements: [] }))("plugin installation without Pro", (test)
 						service.installPrivatePlugin({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							uploadToken: "upload",
 						}),
 					),
@@ -1251,7 +1260,7 @@ layer(makeLayer({ entitlements: [] }))("plugin installation without Pro", (test)
 						service.updatePrivatePlugin({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							contentHash: "hash",
 							uploadToken: "upload",
 							installationId: "installation",
@@ -1277,7 +1286,7 @@ layer(makeLayer({ claimUploadFails: true }))("plugin installation harness", (tes
 					service.installPrivatePlugin({
 						userId,
 						config: {},
-						firstParty: false,
+						approver: false,
 						uploadToken: "missing",
 					}),
 				);
@@ -1303,7 +1312,7 @@ layer(makeLayer({ archiveBytes: new Uint8Array([1, 2, 3]) }))(
 						service.installPrivatePlugin({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							uploadToken: "corrupt",
 						}),
 					);
@@ -1333,7 +1342,7 @@ layer(makeLayer({ archiveBytes: new Uint8Array(PLUGIN_ARCHIVE_LIMITS.maxCompress
 						service.installPrivatePlugin({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							uploadToken: "oversized",
 						}),
 					);
@@ -1362,7 +1371,7 @@ layer(makeLayer({ openUploadFails: true }))("plugin installation harness", (test
 					service.installPrivatePlugin({
 						userId,
 						config: {},
-						firstParty: false,
+						approver: false,
 						uploadToken: "missing-object",
 					}),
 				);
@@ -1386,7 +1395,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 					service.updatePrivatePlugin({
 						userId,
 						config: {},
-						firstParty: false,
+						approver: false,
 						uploadToken: "unused",
 						contentHash: "unknown",
 						installationId: "not-installed",
@@ -1422,7 +1431,7 @@ layer(
 				yield* service.installPrivatePlugin({
 					userId,
 					config: {},
-					firstParty: false,
+					approver: false,
 					uploadToken: "many-scripts",
 				});
 				expect(yield* fake.persisted).toHaveLength(1);
@@ -1470,7 +1479,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 								userId,
 								manifest,
 								config: {},
-								firstParty: false,
+								approver: false,
 								source: fixturePluginSource,
 								compiledScripts: compiledScriptsFor(manifest, files),
 							}),
@@ -1502,7 +1511,7 @@ layer(
 							withCatalogs({
 								userId,
 								config: {},
-								firstParty: false,
+								approver: false,
 								compiledScripts: [],
 								source: fixturePluginSource,
 								manifest: privateManifest({ metadata: { ...privateManifest().metadata } }),
@@ -1539,7 +1548,7 @@ layer(makeLayer({ systemPackageIdAddedOnLock: privateManifest().metadata.package
 										userId,
 										manifest,
 										config: {},
-										firstParty: false,
+										approver: false,
 										compiledScripts: [],
 										source: fixturePluginSource,
 									}),
@@ -1592,7 +1601,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 					recordedAsBuilt(
 						withCatalogs({
 							userId,
-							firstParty: false,
+							approver: false,
 							compiledScripts: [],
 							source: fixturePluginSource,
 							manifest: configuredManifest,
@@ -1630,7 +1639,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 							withCatalogs({
 								userId,
 								config: {},
-								firstParty: false,
+								approver: false,
 								compiledScripts: [],
 								source: fixturePluginSource,
 								manifest: configuredManifest,
@@ -1767,7 +1776,7 @@ layer(makeLayer({ privatePlugins: [privatePlugin] }))("plugin installation harne
 							withCatalogs({
 								userId,
 								config: {},
-								firstParty: false,
+								approver: false,
 								compiledScripts: [],
 								source: fixturePluginSource,
 								manifest: privateManifest(),
@@ -2002,7 +2011,7 @@ layer(
 							recordedAsBuilt(
 								withCatalogs({
 									userId,
-									firstParty: false,
+									approver: false,
 									compiledScripts: [],
 									source: fixturePluginSource,
 									manifest: privateManifest(),
@@ -2463,7 +2472,7 @@ layer(
 					recordedAsBuilt(
 						withCatalogs({
 							userId,
-							firstParty: false,
+							approver: false,
 							manifest: nextManifest,
 							config: { region: "ca" },
 							source: fixturePluginSource,
@@ -2533,7 +2542,7 @@ layer(makeLayer({ privatePlugins: [configuredPlugin], installations: [configured
 								recordedAsBuilt(
 									withCatalogs({
 										userId,
-										firstParty: false,
+										approver: false,
 										compiledScripts: [],
 										source: fixturePluginSource,
 										contentHash: configuredPlugin.contentHash,
@@ -2560,7 +2569,7 @@ layer(makeLayer({ privatePlugins: [configuredPlugin], installations: [configured
 						recordedAsBuilt(
 							withCatalogs({
 								userId,
-								firstParty: false,
+								approver: false,
 								compiledScripts: [],
 								manifest: nextManifest,
 								source: fixturePluginSource,
@@ -2687,7 +2696,7 @@ layer(makeLayer({ installations: [exampleSystemInstallation] }))(
 									recordedAsBuilt(
 										withCatalogs({
 											userId,
-											firstParty: false,
+											approver: false,
 											compiledScripts: [],
 											source: fixturePluginSource,
 											manifest: exampleSystemPlugin.manifest,
@@ -2709,7 +2718,7 @@ layer(makeLayer({ installations: [exampleSystemInstallation] }))(
 									recordedAsBuilt(
 										withCatalogs({
 											userId,
-											firstParty: false,
+											approver: false,
 											compiledScripts: [],
 											contentHash: "unknown",
 											installationId: "foreign",
@@ -2761,7 +2770,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 								userId,
 								manifest,
 								config: {},
-								firstParty: false,
+								approver: false,
 								source: fixturePluginSource,
 								compiledScripts: compiledScriptsFor(manifest, files),
 							}),
@@ -2808,7 +2817,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 								userId,
 								manifest,
 								config: {},
-								firstParty: false,
+								approver: false,
 								source: fixturePluginSource,
 								compiledScripts: compiledScriptsFor(manifest, files),
 							}),
@@ -2856,7 +2865,7 @@ layer(makeLayer())("plugin installation harness", (test) => {
 						withCatalogs({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							source: fixturePluginSource,
 							manifest: operationManifest,
 							compiledScripts: operationCompiledScripts,
@@ -2895,7 +2904,7 @@ layer(
 						withCatalogs({
 							userId,
 							config: {},
-							firstParty: false,
+							approver: false,
 							source: fixturePluginSource,
 							manifest: operationManifest,
 							compiledScripts: operationCompiledScripts,
@@ -2936,7 +2945,7 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [privateInstal
 						recordedAsBuilt(
 							withCatalogs({
 								userId,
-								firstParty: false,
+								approver: false,
 								manifest: nextManifest,
 								source: fixturePluginSource,
 								contentHash: privatePlugin.contentHash,
@@ -3087,7 +3096,7 @@ layer(unreadableLayer())("plugin installation harness", (test) => {
 					recordedAsBuilt(
 						withCatalogs({
 							userId,
-							firstParty: false,
+							approver: false,
 							compiledScripts: [],
 							source: fixturePluginSource,
 							manifest: unreadablePlugin.manifest,
@@ -3143,7 +3152,7 @@ layer(unreadableLayer(privateUpload(privateManifest())))("plugin installation ha
 					yield* service.installPrivatePlugin({
 						userId,
 						config: {},
-						firstParty: false,
+						approver: false,
 						uploadToken: "upload",
 					}),
 				).toMatchObject({ pluginId: "test/private-fixture-plugin-id" });
@@ -3372,7 +3381,7 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [incompatibleI
 						recordedAsBuilt(
 							withCatalogs({
 								userId,
-								firstParty: false,
+								approver: false,
 								compiledScripts: [],
 								source: fixturePluginSource,
 								manifest: privatePlugin.manifest,
@@ -3417,7 +3426,7 @@ layer(
 							recordedAsBuilt(
 								withCatalogs({
 									userId,
-									firstParty: false,
+									approver: false,
 									compiledScripts: [],
 									source: fixturePluginSource,
 									contentHash: privatePlugin.contentHash,
@@ -3460,7 +3469,7 @@ layer(
 					recordedAsBuilt(
 						withCatalogs({
 							userId,
-							firstParty: false,
+							approver: false,
 							compiledScripts: [],
 							source: fixturePluginSource,
 							manifest: privatePlugin.manifest,
@@ -3873,7 +3882,7 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [hiddenQuarant
 								withCatalogs({
 									userId,
 									manifest,
-									firstParty: false,
+									approver: false,
 									compiledScripts: [],
 									source: fixturePluginSource,
 									installationId: hiddenQuarantine.id,

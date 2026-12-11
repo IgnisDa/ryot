@@ -1,13 +1,26 @@
 import { badRequest } from "@ryot-io/contract/errors";
 import {
+	type ActivationReviewRow,
+	activationReviewRows,
+	registerReviewCatalogs,
+	REVIEW_NAMESPACE,
+} from "@ryot-io/contract/modules/plugins/activation-review";
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
+import {
 	AuthorizationContext,
 	getMcpOAuthResource,
 	getMcpResourceMetadataUrl,
 	getOAuthIssuer,
 } from "@ryot-io/contract/oauth";
+import type { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import { JsonValue } from "@ryot-io/contract/schema/json";
+import { formattersFor } from "@ryot-io/i18n/formatters";
+import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeJsonOrDie, stableStringify } from "@ryot-io/ts-utils/json";
 import { generateId } from "better-auth";
 import { Context, Deferred, Effect, Layer, Option, Schedule, Schema, ScopedCache } from "effect";
@@ -21,6 +34,7 @@ import {
 	AgentRunSuspended,
 	changeDeclined,
 	confirmationUnavailable,
+	type WriteGate,
 } from "#modules/agent-tools/execute";
 import {
 	agentToolHints,
@@ -53,23 +67,60 @@ const supportsFormElicitation = (capabilities: McpSchema.ClientCapabilities) =>
 	capabilities.elicitation !== undefined &&
 	(capabilities.elicitation.form !== undefined || capabilities.elicitation.url === undefined);
 
-const confirmationMessage = (target: ApprovalTarget, input: JsonValue) => {
+const confirmationMessage = (target: ApprovalTarget, detail: string) => {
 	const subject = approvalSubject(target, (packageId) => packageId);
-	return `Allow ${subject.title} (${subject.source})?\n\n${subject.description}\n\nInput:\n${stableStringify(input)}`;
+	return `Allow ${subject.title} (${subject.source})?\n\n${detail}`;
 };
 
-const mcpConfirmation = Effect.gen(function* () {
+const callConfirmationMessage = (
+	target: Exclude<ApprovalTarget, { readonly kind: "plugin-activation" }>,
+	input: JsonValue,
+) => {
+	const { description } = approvalSubject(target, (packageId) => packageId);
+	return confirmationMessage(target, `${description}\n\nInput:\n${stableStringify(input)}`);
+};
+
+/** Every change and data impact of the review in English, under the plugin's name. */
+const activationConfirmationMessage = (
+	review: PluginActivationReview,
+	render: (message: Message) => string,
+) => {
+	const rows = activationReviewRows({
+		render,
+		pluginName: () => undefined,
+		list: (values) => formattersFor(SOURCE_LOCALE).list().format(values),
+	});
+	const section = (heading: Message, entries: readonly ActivationReviewRow[]) =>
+		entries.length === 0
+			? []
+			: [
+					[
+						`${render(heading)}:`,
+						...entries.map(({ title, details }) =>
+							[`- ${title}`, ...details.map((detail) => `  ${detail}`)].join("\n"),
+						),
+					].join("\n"),
+				];
+	return confirmationMessage(
+		{ review, kind: "plugin-activation" },
+		[
+			render(stampNamespace(REVIEW_NAMESPACE, review.metadata.name)),
+			...section(kernelMessage("plugin-review.impact"), review.impact.map(rows.impact)),
+			...section(kernelMessage("plugin-review.changes"), review.changes.map(rows.change)),
+		].join("\n\n"),
+	);
+};
+
+const mcpConfirmation = Effect.fn("mcpConfirmation")(function* (
+	messages: Pick<MessageRegistry["Service"], "modelRenderer">,
+) {
 	const context = yield* McpSchema.McpRequestContext;
 	const reverse = yield* Effect.serviceOption(McpSchema.McpServerClient);
 	const pending: Record<string, McpSchema.McpInputRequest> = {};
-	const confirm = (
-		key: string,
-		target: ApprovalTarget,
-		input: JsonValue,
-	): Effect.Effect<boolean, AgentRunSuspended> => {
+	const ask = (key: string, message: string): Effect.Effect<boolean, AgentRunSuspended> => {
 		const params = {
+			message,
 			mode: "form" as const,
-			message: confirmationMessage(target, input),
 			requestedSchema: { properties: {}, type: "object" as const },
 		};
 		if (Option.isSome(reverse)) {
@@ -92,6 +143,25 @@ const mcpConfirmation = Effect.gen(function* () {
 		pending[key] = { params, method: "elicitation/create" };
 		return Effect.fail(new AgentRunSuspended());
 	};
+	const confirm = {
+		call: (tool: AgentToolName, input: JsonValue) =>
+			ask("call", callConfirmationMessage({ tool, kind: "tool" }, input)),
+		write: ({ index, input, capability }: Parameters<WriteGate["authorize"]>[0]) =>
+			ask(`write-${index}`, callConfirmationMessage({ capability, kind: "capability" }, input)),
+		// A retry answers only the review it was asked about; a changed review asks again.
+		activation: (review: PluginActivationReview) =>
+			messages
+				.modelRenderer([], (registry) => registerReviewCatalogs(registry, review))
+				.pipe(
+					Effect.orDie,
+					Effect.flatMap((render) =>
+						ask(
+							`activation-${sha256Hex(stableStringify(review))}`,
+							activationConfirmationMessage(review, render),
+						),
+					),
+				),
+	};
 	return {
 		pending,
 		requestState: context.requestState ?? generateId(),
@@ -105,7 +175,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 	origin: string,
 	lifecycle: Pick<LifecycleWriteGuard["Service"], "isActive">,
 	entitlements: Pick<EntitlementService["Service"], "require">,
-	messages: Pick<MessageRegistry["Service"], "errorForModel">,
+	messages: Pick<MessageRegistry["Service"], "errorForModel" | "modelRenderer">,
 ) {
 	const resource = getMcpOAuthResource(origin);
 	const middleware = McpServer.middleware(
@@ -175,16 +245,27 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 										() => new McpSchema.InvalidParams({ message: "Tool arguments must be JSON." }),
 									),
 								);
-								const { confirm, pending, requestState } = yield* mcpConfirmation;
+								const { confirm, pending, requestState } = yield* mcpConfirmation(messages);
 								const outcome = yield* Effect.gen(function* () {
 									if (requiresCallConfirmation(tool, authorization.writeAccess)) {
 										if (confirm === null) {
 											return yield* badRequest(confirmationUnavailable);
 										}
-										if (!(yield* confirm("call", { kind: "tool", tool: tool.name }, args))) {
+										if (!(yield* confirm.call(tool.name, args))) {
 											return yield* badRequest(changeDeclined);
 										}
 									}
+									// An approved change runs only while the confirming request's credential is still valid.
+									const approved = <E>(decision: Effect.Effect<boolean, E>) =>
+										decision.pipe(
+											Effect.tap((approval) =>
+												approval
+													? auth.resolveRequestCredential(new globalThis.Headers(headers), {
+															resource,
+														})
+													: Effect.void,
+											),
+										);
 									return yield* tools.call({
 										headers,
 										resource,
@@ -195,22 +276,8 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 											confirm === null
 												? null
 												: {
-														// An approved write runs only while the confirming request's credential is still valid.
-														authorize: (write) =>
-															confirm(
-																`write-${write.index}`,
-																{ kind: "capability", capability: write.capability },
-																write.input,
-															).pipe(
-																Effect.tap((approved) =>
-																	approved
-																		? auth.resolveRequestCredential(
-																				new globalThis.Headers(headers),
-																				{ resource },
-																			)
-																		: Effect.void,
-																),
-															),
+														authorize: (write) => approved(confirm.write(write)),
+														authorizeActivation: (review) => approved(confirm.activation(review)),
 													},
 									});
 								}).pipe(

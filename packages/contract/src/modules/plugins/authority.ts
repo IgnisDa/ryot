@@ -127,6 +127,12 @@ export const PluginDataImpact = Schema.Union([
 export type PluginDataImpact = typeof PluginDataImpact.Type;
 
 /** What submitted the candidate revision an activation waits on. */
-export const PluginActivationSource = Schema.Literals(["push", "install", "update", "rebuild"]);
+export const PluginActivationSource = Schema.Literals([
+	"push",
+	"install",
+	"update",
+	"rebuild",
+	"draft",
+]);
 
 export type PluginActivationSource = typeof PluginActivationSource.Type;

@@ -8,10 +8,11 @@ import {
 	PluginNotFoundError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { assert } from "@ryot-io/testing/assert";
+import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, like } from "drizzle-orm";
@@ -96,7 +97,7 @@ const installApproved = (token: string) =>
 		return yield* service.installPrivatePlugin({
 			config: {},
 			userId: owner,
-			firstParty: true,
+			approver: true,
 			uploadToken: token,
 			approved: { impact: review.impact, changes: review.changes },
 		});
@@ -246,7 +247,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				assert(activeHash);
 				const grown = manifest(packageId, { httpOrigins: [reached, added] });
 				const update = (input: {
-					readonly firstParty: boolean;
+					readonly approver: boolean;
 					readonly config?: Record<string, string>;
 				}) =>
 					Effect.flip(
@@ -259,10 +260,10 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 							approved: { impact: [], changes: [] },
 						}),
 					);
-				expect(yield* update({ firstParty: true })).toEqual(
+				expect(yield* update({ approver: true })).toEqual(
 					new PluginConflictError({ reason: { code: "activation-review-stale" } }),
 				);
-				expect(yield* update({ config: {}, firstParty: false })).toEqual(
+				expect(yield* update({ config: {}, approver: false })).toEqual(
 					new PluginApprovalRequired({ reason: { code: "approval-in-ryot-required" } }),
 				);
 				const after = yield* pluginState(packageId);
@@ -294,7 +295,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				const installed = yield* service.installPrivatePlugin({
 					config: {},
 					userId: owner,
-					firstParty: false,
+					approver: false,
 					uploadToken: upload(manifest(packageId, { httpOrigins: [reached, added] })),
 				});
 				const superseded = yield* pluginState(packageId);
@@ -517,7 +518,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 	);
 
 	it.effect(
-		"turns off a plugin that was only pending when its activation is declined",
+		"keeps a plugin that was only pending with its pushed draft when its activation is declined",
 		() =>
 			Effect.gen(function* () {
 				const packageId = testPluginPackageId();
@@ -530,7 +531,51 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				const declined = yield* pluginState(packageId);
 				expect(declined.pending).toBeUndefined();
 				expect(declined.installations).toEqual([]);
+				expect(declined.plugin).toMatchObject({ status: "pending", activeRevisionId: null });
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"turns off a plugin without a workspace that was only pending when its activation is declined",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const packageId = testPluginPackageId();
+				const pending = yield* pushPending(
+					packageId,
+					upload(manifest(packageId, { httpOrigins: [reached] })),
+				);
+				yield* session.run((db) =>
+					db
+						.delete(tables.pluginWorkspace)
+						.where(eq(tables.pluginWorkspace.pluginId, pending.pluginId)),
+				);
+
+				yield* decline(pending);
+				const declined = yield* pluginState(packageId);
+				expect(declined.pending).toBeUndefined();
 				expect(declined.plugin).toMatchObject({ status: "inactive", activeRevisionId: null });
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"refuses a push of another publisher than the one the first push adopted",
+		() =>
+			Effect.gen(function* () {
+				const adopted = yield* push(upload(manifest(testPluginPackageId())));
+				expect(adopted.status).toBe("active");
+				const other = PluginPackageId.make(`other/${yield* randomUuid}`);
+				expect(yield* Effect.flip(push(upload(manifest(other))))).toEqual(
+					new PluginConflictError({ reason: { publisher: "test", code: "publisher-mismatch" } }),
+				);
+				const session = yield* DatabaseSession;
+				expect(
+					yield* session.run((db) =>
+						db.select().from(tables.plugin).where(eq(tables.plugin.packageId, other)),
+					),
+				).toEqual([]);
 			}),
 		testTimeout,
 	);

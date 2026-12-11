@@ -6,6 +6,7 @@ import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { assert } from "@ryot-io/testing/assert";
 import { Effect, Layer, Stream } from "effect";
 
+import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { NotificationAdmissionsLive } from "#modules/notifications/layer";
@@ -26,7 +27,9 @@ import { PluginRevisionActivation } from "../packages/revision-activation";
 import { revisionDatabaseLayer } from "../packages/revision.test-support";
 import { SystemPlugins } from "../packages/system";
 import type { BuiltPluginPackage } from "../packages/types";
+import { PluginPublishers } from "../publishers/service";
 import { recordedAsBuilt } from "../source.test-support";
+import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { PluginHomeSavedViewReferences } from "./home-saved-view-references";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationService } from "./service";
@@ -102,20 +105,22 @@ export const unavailableActivationRetirements = Layer.succeed(PluginActivationRe
 });
 
 /**
- * The installation service with the caller's builder, upload storage and activation retirements.
- * Revision activation replays nothing, and lifecycle dispatch is recorded nowhere.
+ * The installation service, with the services it uses, over the caller's builder, upload storage and
+ * activation retirements. Revision activation replays nothing, and lifecycle dispatch is recorded
+ * nowhere.
  */
 const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 	uploads: Layer.Layer<PluginSourceBuilder | UploadIntentsService | ObjectStorageService, E, R>,
 	retirements: Layer.Layer<PluginActivationRetirements, RetirementsError, RetirementsRequirement>,
 ) =>
 	PluginInstallationService.layer.pipe(
-		Layer.provide(
+		Layer.provideMerge(PluginPublishers.layer.pipe(Layer.provide(AuthRepository.layer))),
+		Layer.provideMerge(
 			PluginIngestionLock.layer.pipe(
 				Layer.provide(Layer.succeed(PluginRevisionActivation, { activated: () => Effect.void })),
 			),
 		),
-		Layer.provide(
+		Layer.provideMerge(
 			Layer.mergeAll(
 				uploads,
 				retirements,
@@ -123,6 +128,7 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 				entitlementsLayer(["pro"]),
 				PluginCatalogInvalidator.layer,
 				PluginPendingActivationRepository.layer,
+				PluginWorkspaceRepository.layer,
 				PluginInstallationLifecycleDispatcher.layer,
 				Layer.effect(PluginSavedViewReferences, PluginSavedViewReferences.make),
 				Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),

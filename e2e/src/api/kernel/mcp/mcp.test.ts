@@ -20,6 +20,7 @@ import {
 	createTestUser,
 	prepareOAuth,
 } from "~/fixtures/kernel/auth";
+import { connectMcp, mcpResultBody, mcpRpc, postJson } from "~/fixtures/kernel/mcp";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -46,66 +47,30 @@ const CallResult = Schema.Struct({
 	}),
 });
 
-const postJson = (url: string, body: unknown, headers?: Record<string, string>) =>
-	Effect.gen(function* () {
-		return yield* webRequest(url, {
-			method: "POST",
-			headers: { "content-type": "application/json", ...headers },
-			body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(body),
-		});
-	});
-const rpc = (headers: Record<string, string>, method: string, params: unknown, session?: string) =>
-	postJson(
-		`${getApiUrl()}/mcp`,
-		{ id: 1, method, params, jsonrpc: "2.0" },
-		{
-			...headers,
-			accept: "application/json, text/event-stream",
-			...(session ? { "mcp-session-id": session, "mcp-protocol-version": "2025-06-18" } : {}),
-		},
-	);
-const resultBody = (response: Response) =>
-	Effect.gen(function* () {
-		const text = yield* Effect.promise(() => response.text());
-		const frame = text.split("\n").find((line) => line.startsWith("data: "));
-		return yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
-			frame ? frame.slice(6) : text,
-		);
-	});
-const connect = (headers: Record<string, string>) =>
-	Effect.gen(function* () {
-		const response = yield* rpc(headers, "initialize", {
-			capabilities: {},
-			protocolVersion: "2025-06-18",
-			clientInfo: { version: "1", name: "Ryot E2E" },
-		});
-		expect(response.status).toBe(200);
-		yield* resultBody(response);
-		return requirePresent(
-			response.headers.get("mcp-session-id"),
-			"MCP initialization omitted session",
-		);
-	});
 const describeData = (
 	headers: Record<string, string>,
 	session: string,
 	writeAccess: "none" | "unattended",
 ) =>
 	Effect.gen(function* () {
-		const listed = yield* rpc(headers, "tools/list", {}, session);
+		const listed = yield* mcpRpc(headers, "tools/list", {}, session);
 		expect(listed.status).toBe(200);
-		const tools = yield* Schema.decodeUnknownEffect(Tools)(yield* resultBody(listed));
+		const tools = yield* Schema.decodeUnknownEffect(Tools)(yield* mcpResultBody(listed));
 		expect(tools.result.tools.map(({ name }) => name)).toEqual([
 			"search",
 			"execute",
 			"read_docs",
 			"page_read",
 			...(writeAccess === "none" ? [] : ["page_edit", "page_write", "page_publish"]),
+			"plugin_read",
+			...(writeAccess === "none"
+				? []
+				: ["plugin_create", "plugin_write", "plugin_edit", "plugin_try", "plugin_activate"]),
 		]);
 		expect(tools.result.tools.find(({ name }) => name === "search")?.annotations.readOnlyHint).toBe(
 			true,
 		);
-		const called = yield* rpc(
+		const called = yield* mcpRpc(
 			headers,
 			"tools/call",
 			{
@@ -117,7 +82,7 @@ const describeData = (
 			session,
 		);
 		expect(called.status).toBe(200);
-		const result = yield* Schema.decodeUnknownEffect(CallResult)(yield* resultBody(called));
+		const result = yield* Schema.decodeUnknownEffect(CallResult)(yield* mcpResultBody(called));
 		expect(result.result.isError).not.toBe(true);
 		expect(result.result.content[0]?.text).toContain("kernel:tables/entity");
 	});
@@ -128,7 +93,7 @@ describe("MCP Streamable HTTP", () => {
 		() =>
 			Effect.gen(function* () {
 				const origin = new URL(getApiUrl()).origin;
-				const challenge = yield* rpc({}, "tools/list", {});
+				const challenge = yield* mcpRpc({}, "tools/list", {});
 				expect(challenge.status).toBe(401);
 				expect(challenge.headers.get("www-authenticate")).toContain(
 					getMcpResourceMetadataUrl(getFrontendUrl()),
@@ -152,17 +117,17 @@ describe("MCP Streamable HTTP", () => {
 					}),
 				);
 				const headers = { "x-api-key": key };
-				const session = yield* connect(headers);
+				const session = yield* connectMcp(headers);
 				yield* describeData(headers, session, "unattended");
 				const readOnlyKey = yield* createApiKey(owner.sessionCookie);
 				const readOnlyHeaders = { "x-api-key": readOnlyKey };
-				yield* describeData(readOnlyHeaders, yield* connect(readOnlyHeaders), "none");
+				yield* describeData(readOnlyHeaders, yield* connectMcp(readOnlyHeaders), "none");
 				const other = yield* createTestUser();
 				const otherKey = yield* createApiKey(other.sessionCookie);
-				const foreign = yield* rpc({ "x-api-key": otherKey }, "tools/list", {}, session);
+				const foreign = yield* mcpRpc({ "x-api-key": otherKey }, "tools/list", {}, session);
 				expect(foreign.status).toBe(404);
 				yield* Effect.promise(() => foreign.text());
-				const wrongAudience = yield* rpc(
+				const wrongAudience = yield* mcpRpc(
 					{ Authorization: `Bearer ${owner.token}` },
 					"tools/list",
 					{},
@@ -293,7 +258,7 @@ describe("MCP Streamable HTTP", () => {
 				});
 
 				const headers = { Authorization: `Bearer ${tokens.access_token}` };
-				yield* describeData(headers, yield* connect(headers), "none");
+				yield* describeData(headers, yield* connectMcp(headers), "none");
 				const refreshedResponse = yield* webRequest(
 					getOAuthEndpoint(pending.serverOrigin, OAUTH_TOKEN_PATH),
 					{
@@ -315,7 +280,7 @@ describe("MCP Streamable HTTP", () => {
 					yield* Effect.promise(() => refreshedResponse.json()),
 				);
 				const refreshedHeaders = { Authorization: `Bearer ${refreshed.access_token}` };
-				yield* describeData(refreshedHeaders, yield* connect(refreshedHeaders), "none");
+				yield* describeData(refreshedHeaders, yield* connectMcp(refreshedHeaders), "none");
 
 				const genericApi = yield* webRequest(`${getApiUrl()}/ryotql/execute`, {
 					headers,

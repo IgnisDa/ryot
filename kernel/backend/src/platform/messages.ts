@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/contract/modules/scripts/boundary-reason";
 import {
 	catalogLocale,
+	type CatalogRegistry,
 	emptyCatalogRegistry,
 	type NamespaceCatalog,
 	registerCatalog,
@@ -100,14 +101,18 @@ export class MessageRegistry extends Context.Service<MessageRegistry>()(
 					catalogLocale: catalogLocale(loaded, locale),
 					render: (message: Message): Text => format(loaded, locale, message, options),
 				}));
-			/** Model-facing boundaries render in the source locale, whatever the user's interface locale. */
-			const modelRenderer = (namespaces: Iterable<string>) =>
-				Effect.map(
-					loadRegistry(SOURCE_LOCALE, namespaces),
-					(loaded) =>
-						(message: Message): Text =>
-							formatForModel(loaded, message),
-				);
+			/**
+			 * Model-facing boundaries render in the source locale, whatever the user's interface locale.
+			 * `extend` adds catalogs the database doesn't hold, such as a plugin activation review's.
+			 */
+			const modelRenderer = (
+				namespaces: Iterable<string>,
+				extend: (registry: CatalogRegistry) => CatalogRegistry = (registry) => registry,
+			) =>
+				Effect.map(loadRegistry(SOURCE_LOCALE, namespaces), (loaded) => {
+					const registry = extend(loaded);
+					return (message: Message): Text => formatForModel(registry, message);
+				});
 			const renderForModel = (message: Message) =>
 				Effect.map(modelRenderer(messageNamespaces(message)), (render): string => render(message));
 			const valueForModel = (value: unknown) => {

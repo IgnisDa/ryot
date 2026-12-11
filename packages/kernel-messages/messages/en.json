@@ -1555,127 +1555,142 @@
 	},
 	"client.plugins.pending.rebuild": "Rebuilt for this version of Ryot.",
 	"client.plugins.pending.title": "Waiting for approval",
-	"client.plugins.review.bootstrap": "Runs once to set up your account",
-	"client.plugins.review.capability.artifact-read": "Reads files you share with it",
-	"client.plugins.review.capability.claim-persistent-value": "Saves data for later",
-	"client.plugins.review.capability.execute-ryotql": "Reads your data in Ryot",
-	"client.plugins.review.capability.get-cached-value": "Reads data it cached",
-	"client.plugins.review.capability.get-current-integration": "Reads the integration it runs for",
-	"client.plugins.review.capability.get-entitlements": "Checks whether you have Ryot Pro",
-	"client.plugins.review.capability.get-oauth-access-token": "Uses your connected accounts",
-	"client.plugins.review.capability.get-persistent-value": "Reads data it saved",
-	"client.plugins.review.capability.get-plugin-config": "Reads its configuration",
-	"client.plugins.review.capability.get-user-preferences": "Reads your preferences",
-	"client.plugins.review.capability.get-user-settings": "Reads your preferences for it",
-	"client.plugins.review.capability.http-call": "Sends requests to sites",
-	"client.plugins.review.capability.invalidate-oauth-access-token": "Refreshes access to your connected accounts",
-	"client.plugins.review.capability.invoke-capability": "Uses features of other plugins",
-	"client.plugins.review.capability.list-integrations": "Sees your integrations",
-	"client.plugins.review.capability.log": "Writes diagnostic logs",
-	"client.plugins.review.capability.scratch": "Uses temporary files",
-	"client.plugins.review.capability.set-cached-value": "Caches data",
-	"client.plugins.review.capability.span": "Records performance timings",
-	"client.plugins.review.capability.verify-managed-assets": "Checks the files it stores",
-	"client.plugins.review.changes": "What it can do",
-	"client.plugins.review.changes-update": "What's new in this version",
-	"client.plugins.review.collection-event.add": "Adding to collections",
-	"client.plugins.review.collection-event.remove": "Removing from collections",
-	"client.plugins.review.collection-event.review": "Reviews",
-	"client.plugins.review.empty": "Nothing here needs your approval.",
-	"client.plugins.review.entered-servers": "Servers you enter in its settings",
-	"client.plugins.review.entered-servers-detail": "Can send your data to them",
-	"client.plugins.review.entered-servers-for": "Can send your data to servers you enter here",
-	"client.plugins.review.fold-input": "Updates item values from it",
-	"client.plugins.review.impact": "Changes to your data",
-	"client.plugins.review.impact.collection-memberships-removed": {
+	"client.plugins.publisher.hint": "Plugins you create or push are published under this name. You can change it until you have plugins of your own.",
+	"client.plugins.publisher.invalid": "Use lowercase letters and numbers, separated by single hyphens.",
+	"client.plugins.publisher.locked": "You can change it only while you have no plugins of your own.",
+	"client.plugins.publisher.save": "Save publisher",
+	"client.plugins.publisher.title": "Publisher",
+	"client.plugins.publisher.unset": "Not chosen yet",
+	"client.plugins.source.all-files": "All files",
+	"client.plugins.source.binary": "Can't show this file.",
+	"client.plugins.source.files": "Files",
+	"client.plugins.source.load-failed": "Couldn't load source. Try again.",
+	"client.plugins.source.loading": "Loading source…",
+	"client.plugins.source.title": {
+		"message": "{name} source",
+		"description": "Title of a plugin's read-only draft source. {name} is the plugin's name."
+	},
+	"plugin-review.bootstrap": "Runs once to set up your account",
+	"plugin-review.capability.artifact-read": "Reads files you share with it",
+	"plugin-review.capability.claim-persistent-value": "Saves data for later",
+	"plugin-review.capability.execute-ryotql": "Reads your data in Ryot",
+	"plugin-review.capability.get-cached-value": "Reads data it cached",
+	"plugin-review.capability.get-current-integration": "Reads the integration it runs for",
+	"plugin-review.capability.get-entitlements": "Checks whether you have Ryot Pro",
+	"plugin-review.capability.get-oauth-access-token": "Uses your connected accounts",
+	"plugin-review.capability.get-persistent-value": "Reads data it saved",
+	"plugin-review.capability.get-plugin-config": "Reads its configuration",
+	"plugin-review.capability.get-user-preferences": "Reads your preferences",
+	"plugin-review.capability.get-user-settings": "Reads your preferences for it",
+	"plugin-review.capability.http-call": "Sends requests to sites",
+	"plugin-review.capability.invalidate-oauth-access-token": "Refreshes access to your connected accounts",
+	"plugin-review.capability.invoke-capability": "Uses features of other plugins",
+	"plugin-review.capability.list-integrations": "Sees your integrations",
+	"plugin-review.capability.log": "Writes diagnostic logs",
+	"plugin-review.capability.scratch": "Uses temporary files",
+	"plugin-review.capability.set-cached-value": "Caches data",
+	"plugin-review.capability.span": "Records performance timings",
+	"plugin-review.capability.verify-managed-assets": "Checks the files it stores",
+	"plugin-review.changes": "What it can do",
+	"plugin-review.changes-update": "What's new in this version",
+	"plugin-review.collection-event.add": "Adding to collections",
+	"plugin-review.collection-event.remove": "Removing from collections",
+	"plugin-review.collection-event.review": "Reviews",
+	"plugin-review.empty": "Nothing here needs your approval.",
+	"plugin-review.entered-servers": "Servers you enter in its settings",
+	"plugin-review.entered-servers-detail": "Can send your data to them",
+	"plugin-review.entered-servers-for": "Can send your data to servers you enter here",
+	"plugin-review.fold-input": "Updates item values from it",
+	"plugin-review.impact": "Changes to your data",
+	"plugin-review.impact.collection-memberships-removed": {
 		"message": "{count, plural, one {Removes # entry from your collections} other {Removes # entries from your collections}}",
 		"description": "Collection entries of the items of the removed type shown as the row's title, which a plugin update removes with them. {count} is how many."
 	},
-	"client.plugins.review.impact.default-backfilled": {
+	"plugin-review.impact.default-backfilled": {
 		"message": "{type, select, entity {Fills in the default for {count, plural, one {# item} other {# items}}} event {Fills in the default for {count, plural, one {# event} other {# events}}} relationship {Fills in the default for {count, plural, one {# relationship} other {# relationships}}} other {Fills in the default for {count, plural, one {# relationship} other {# relationships}}}}",
 		"description": "Records a plugin update fills the field shown as the row's title in for, with its default value. {type} is entity, event or relationship; {count} is how many."
 	},
-	"client.plugins.review.impact.linked-events-removed": {
+	"plugin-review.impact.linked-events-removed": {
 		"message": "{count, plural, one {Deletes # event linked to them} other {Deletes # events linked to them}}",
 		"description": "Events linked to the items of the removed type shown as the row's title, which a plugin update deletes with them. {count} is how many."
 	},
-	"client.plugins.review.impact.links-removed": {
+	"plugin-review.impact.links-removed": {
 		"message": "{count, plural, one {Deletes # link to other items} other {Deletes # links to other items}}",
 		"description": "Links from the items of the removed type shown as the row's title to other items, which a plugin update deletes with them. {count} is how many."
 	},
-	"client.plugins.review.impact.property-removed": {
+	"plugin-review.impact.property-removed": {
 		"message": "{type, select, entity {Clears it from {count, plural, one {# item} other {# items}}} event {Clears it from {count, plural, one {# event} other {# events}}} relationship {Clears it from {count, plural, one {# relationship} other {# relationships}}} other {Clears it from {count, plural, one {# relationship} other {# relationships}}}}",
 		"description": "Records a plugin update clears the field shown as the row's title from. {type} is entity, event or relationship; {count} is how many."
 	},
-	"client.plugins.review.impact.references-cleared": {
+	"plugin-review.impact.references-cleared": {
 		"message": "{count, plural, one {Clears references to them from # event} other {Clears references to them from # events}}",
 		"description": "Events whose references to the deleted records of the removed type shown as the row's title a plugin update clears. {count} is how many events."
 	},
-	"client.plugins.review.impact.settings": "Preferences",
-	"client.plugins.review.impact.settings-dropped": {
+	"plugin-review.impact.settings": "Preferences",
+	"plugin-review.impact.settings-dropped": {
 		"message": "{count, plural, one {Resets # choice that no longer applies} other {Resets # choices that no longer apply}}",
 		"description": "Stored preference choices that a plugin update resets because they are no longer valid. {count} is how many."
 	},
-	"client.plugins.review.impact.type-removed": {
+	"plugin-review.impact.type-removed": {
 		"message": "{type, select, entity {Deletes {count, plural, one {# item} other {# items}}} event {Deletes {count, plural, one {# event} other {# events}}} relationship {Deletes {count, plural, one {# relationship} other {# relationships}}} signal {Deletes {count, plural, one {# subscription} other {# subscriptions}}} other {Deletes {count, plural, one {# subscription} other {# subscriptions}}}}",
 		"description": "Records a plugin update deletes along with the type shown as the row's title. {type} is entity, event, relationship or signal; {count} is how many."
 	},
-	"client.plugins.review.impact.values-removed": {
+	"plugin-review.impact.values-removed": {
 		"message": "{type, select, entity {Clears values that no longer fit from {count, plural, one {# item} other {# items}}} event {Clears values that no longer fit from {count, plural, one {# event} other {# events}}} relationship {Clears values that no longer fit from {count, plural, one {# relationship} other {# relationships}}} other {Clears values that no longer fit from {count, plural, one {# relationship} other {# relationships}}}}",
 		"description": "Records whose values for the field shown as the row's title a plugin update clears because they no longer fit. {type} is entity, event or relationship; {count} is how many."
 	},
-	"client.plugins.review.import-source": "New import",
-	"client.plugins.review.infrequent-schedule": "Runs on a schedule your server sets",
-	"client.plugins.review.integration": {
+	"plugin-review.import-source": "New import",
+	"plugin-review.infrequent-schedule": "Runs on a schedule your server sets",
+	"plugin-review.integration": {
 		"message": "{lot, select, push {New push integration} sink {New webhook integration} yank {New scheduled integration} other {New scheduled integration}}",
 		"description": "An integration a plugin adds, shown under its name. {lot} is push, sink or yank."
 	},
-	"client.plugins.review.membership-create": "Adds each new one to it",
-	"client.plugins.review.membership-join.collection-add": "Adds items when you add them to a collection",
-	"client.plugins.review.membership-join.events": "Adds items when you log events for them",
-	"client.plugins.review.membership-join.provider-import": "Adds items when you import them",
-	"client.plugins.review.named-in": {
+	"plugin-review.membership-create": "Adds each new one to it",
+	"plugin-review.membership-join.collection-add": "Adds items when you add them to a collection",
+	"plugin-review.membership-join.events": "Adds items when you log events for them",
+	"plugin-review.membership-join.provider-import": "Adds items when you import them",
+	"plugin-review.named-in": {
 		"message": "{name} · {parent}",
 		"description": "A type or field shown with the type it belongs to, such as an event type and its item type. {name} is the type or field, {parent} the type it belongs to."
 	},
-	"client.plugins.review.oauth-access": "Asks for more access to your account",
-	"client.plugins.review.oauth-provider": "Connects to your account",
-	"client.plugins.review.oauth-scopes": {
+	"plugin-review.oauth-access": "Asks for more access to your account",
+	"plugin-review.oauth-provider": "Connects to your account",
+	"plugin-review.oauth-scopes": {
 		"message": "Permissions: {scopes}",
 		"description": "The permissions a plugin asks for on a connected account. {scopes} is a formatted list of permission names the service defines."
 	},
-	"client.plugins.review.oauth-sites": {
+	"plugin-review.oauth-sites": {
 		"message": "Sites: {sites}",
 		"description": "The sites a plugin connects to for an account. {sites} is a formatted list of host names."
 	},
-	"client.plugins.review.operation": {
+	"plugin-review.operation": {
 		"message": "{reason, select, added {New action that can change your data} writes {Can now change your data} access {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}} other {{auth, select, integration {Apps you connect can now run it} user {You can now run it from Ryot} other {You can now run it from Ryot}}}}",
 		"description": "Explains what changed about a plugin action shown as the row's title. {reason} is added, writes or access; {auth} is user or integration."
 	},
-	"client.plugins.review.other-plugin": "Another plugin",
-	"client.plugins.review.plugin-dependency": "Uses its data",
-	"client.plugins.review.plugin-export": "Uses parts of its screens",
-	"client.plugins.review.provider": "New place to search for items",
-	"client.plugins.review.reaction": {
+	"plugin-review.other-plugin": "Another plugin",
+	"plugin-review.plugin-dependency": "Uses its data",
+	"plugin-review.plugin-export": "Uses parts of its screens",
+	"plugin-review.provider": "New place to search for items",
+	"plugin-review.reaction": {
 		"message": "{stage, select, before {Runs before one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} after {Runs after one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} other {Runs after one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}}}",
 		"description": "Explains when a plugin's code runs. {stage} is before or after; {operation} is create, update or delete of the record shown as the row's title."
 	},
-	"client.plugins.review.reaction-import": {
+	"plugin-review.reaction-import": {
 		"message": "{stage, select, before {Runs before one is imported} after {Runs after one is imported} other {Runs after one is imported}}",
 		"description": "Explains when a plugin's code runs. {stage} is before or after an item shown as the row's title is imported."
 	},
-	"client.plugins.review.reaction-signal": {
+	"plugin-review.reaction-signal": {
 		"message": "{stage, select, before {Runs before it's sent} after {Runs after it's sent} other {Runs after it's sent}}",
 		"description": "Explains when a plugin's code runs. {stage} is before or after the signal shown as the row's title is sent."
 	},
-	"client.plugins.review.schedule": "Runs on a schedule",
-	"client.plugins.review.signal-schedule": "Sent when something you track falls due",
-	"client.plugins.review.site": "Can send your data to this site",
-	"client.plugins.review.site-subdomains": {
+	"plugin-review.schedule": "Runs on a schedule",
+	"plugin-review.signal-schedule": "Sent when something you track falls due",
+	"plugin-review.site": "Can send your data to this site",
+	"plugin-review.site-subdomains": {
 		"message": "Subdomains of {site}",
 		"description": "A site a plugin can contact, covering all of its subdomains. {site} is a host name such as example.com."
 	},
-	"client.plugins.review.type": {
+	"plugin-review.type": {
 		"message": "{type, select, entity {New item type} event {New event type} relationship {New relationship type} other {New relationship type}}",
 		"description": "A data type a plugin adds, shown under its name. {type} is entity, event or relationship."
 	},

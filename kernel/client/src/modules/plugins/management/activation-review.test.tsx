@@ -35,17 +35,18 @@ const review = (overrides: Partial<PluginActivationReview>): PluginActivationRev
 const renderReview = (props: {
 	readonly isUpdate: boolean;
 	readonly review: PluginActivationReview;
-}) =>
-	render(
-		<ReviewI18n review={props.review}>
-			<ActivationReview
-				review={props.review}
-				isUpdate={props.isUpdate}
-				installations={[managedInstallation()]}
-			/>
+}) => {
+	const { activeVersion, ...candidate } = props.review;
+	const reviewed: PluginActivationReview = props.isUpdate
+		? { ...candidate, activeVersion: activeVersion ?? "1.0.0" }
+		: candidate;
+	return render(
+		<ReviewI18n review={reviewed}>
+			<ActivationReview review={reviewed} installations={[managedInstallation()]} />
 		</ReviewI18n>,
 		{ wrapper },
 	);
+};
 
 const section = (name: string) =>
 	within(screen.getByRole("heading", { name }).parentElement ?? document.body);

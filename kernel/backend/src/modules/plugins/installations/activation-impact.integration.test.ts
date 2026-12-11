@@ -223,7 +223,7 @@ const installApproved = (token: string) =>
 		const installed = yield* service.installPrivatePlugin({
 			config: {},
 			userId: owner,
-			firstParty: true,
+			approver: true,
 			uploadToken: token,
 			approved: { impact: review.impact, changes: review.changes },
 		});
@@ -325,6 +325,52 @@ layer(retiringPluginServiceLayer(uploadsLayer, PluginActivationRetirementsLive))
 		);
 
 		it.effect(
+			"activates a workspace build once an approval covers its recounted data impact, keeping the draft",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* PluginInstallationService;
+					const session = yield* DatabaseSession;
+					const { before, pending, packageId, installed } = yield* pendingNameRemoval;
+					const workspaceOf = session.run((db) =>
+						db
+							.select()
+							.from(tables.pluginWorkspace)
+							.where(eq(tables.pluginWorkspace.pluginId, installed.pluginId)),
+					);
+					const [workspace] = yield* workspaceOf;
+					assert(workspace?.builtDraftRevision != null);
+					expect(workspace.builtRevisionId).toBe(pending.revisionId);
+					const draft = {
+						userId: owner,
+						pluginId: installed.pluginId,
+						draftRevision: workspace.builtDraftRevision,
+					};
+					const reviewed = yield* service.reviewDraft(draft);
+					expect(counted(reviewed.impact)).toEqual([{ count: 2, kind: "property-removed" }]);
+					const activate = (approved: Pick<typeof reviewed, "impact" | "changes">) =>
+						service.activateDraft({ ...draft, approved, approver: true });
+
+					yield* addItems(installed.pluginId, [["Fourth", { name: "fourth" }]]);
+					expect(yield* Effect.flip(activate(reviewed))).toEqual(stale);
+					const refused = yield* pluginState(packageId);
+					expect(refused.plugin.activeRevisionId).toBe(before.plugin.activeRevisionId);
+					expect(refused.items.filter(({ properties }) => "name" in properties)).toHaveLength(3);
+
+					const recounted = yield* service.reviewDraft(draft);
+					expect(counted(recounted.impact)).toEqual([{ count: 3, kind: "property-removed" }]);
+					const activated = yield* activate(recounted);
+					const approved = yield* pluginState(packageId);
+					expect(activated).toEqual({ status: "active", contentHash: approved.activeHash });
+					expect(approved.pending).toBeUndefined();
+					expect(approved.plugin.activeRevisionId).toBe(pending.revisionId);
+					expect(approved.items.filter(({ properties }) => "name" in properties)).toEqual([]);
+					expect(yield* workspaceOf).toEqual([workspace]);
+					expect(yield* activate(recounted)).toEqual(activated);
+				}),
+			testTimeout,
+		);
+
+		it.effect(
 			"applies a first-party update whose approval covers its data impact",
 			() =>
 				Effect.gen(function* () {
@@ -344,7 +390,7 @@ layer(retiringPluginServiceLayer(uploadsLayer, PluginActivationRetirementsLive))
 						service.updatePrivatePlugin({
 							approved,
 							userId: owner,
-							firstParty: true,
+							approver: true,
 							uploadToken: token,
 							installationId: installed.id,
 							contentHash: before.activeHash,
