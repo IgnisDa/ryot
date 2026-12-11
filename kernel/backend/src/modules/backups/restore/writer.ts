@@ -2115,7 +2115,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 															PluginId.make(pluginId),
 															manifest.queries ?? null,
 															value.definition,
-														)
+														).document
 													: null;
 											const archived = yield* importQueryPluginReferences(
 												value.document,
@@ -3204,7 +3204,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								PluginId.make(routePluginId),
 								installedPlugins.get(routePluginId)?.queries ?? null,
 								publication.definition,
-							)
+							).document
 						: yield* importQueryPluginReferences(publication.document, pluginIdByKey);
 					if (!document) {
 						return yield* archiveError("invalid_entry", "Backup publication document is missing");

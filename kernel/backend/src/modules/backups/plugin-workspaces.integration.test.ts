@@ -107,6 +107,7 @@ const draftManifest = (slug: string): PluginManifest => ({
 	queries: {
 		names: {
 			title: "Names",
+			kind: "document",
 			description: "Names",
 			document: {
 				...namesQueries,

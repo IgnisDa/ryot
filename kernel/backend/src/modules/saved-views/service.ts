@@ -30,7 +30,7 @@ import { PluginSavedViewReferences } from "#modules/plugins/catalog/saved-view-r
 import { PluginHomeSavedViewReferences } from "#modules/plugins/installations/home-saved-view-references";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
 import { bindRyotQLDocument } from "#modules/ryotql/binding";
-import { RyotQLService } from "#modules/ryotql/service";
+import { RyotQLEngine } from "#modules/ryotql/engine";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { trimToNull } from "#platform/validation";
@@ -67,7 +67,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 		make: Effect.gen(function* () {
 			const repository = yield* SavedViewsRepository;
 			const catalogs = yield* DefinitionCatalog;
-			const ryotql = yield* RyotQLService;
+			const ryotql = yield* RyotQLEngine;
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const invalidator = yield* PluginCatalogInvalidator;
 			const homeReferences = yield* PluginHomeSavedViewReferences;
@@ -471,7 +471,7 @@ export class SavedViewsService extends Context.Service<SavedViewsService>()(
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(RyotQLService.layer),
+		Layer.provide(RyotQLEngine.layer),
 		Layer.provide(DefinitionCatalog.layer),
 	);
 }

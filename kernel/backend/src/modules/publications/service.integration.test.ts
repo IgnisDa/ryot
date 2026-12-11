@@ -26,6 +26,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
 import { publicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PagesService } from "#modules/pages/preparation/service";
+import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
@@ -178,7 +179,13 @@ const publicationsLayer = (
 	Layer.mergeAll(PublicationsService.layer, PublicationVisitsService.layer).pipe(
 		Layer.provideMerge(
 			PublicationRuntime.layer.pipe(
-				Layer.provideMerge(Layer.mergeAll(DefinitionCatalog.layer, RyotQLService.layer, testPages)),
+				Layer.provideMerge(
+					Layer.mergeAll(
+						DefinitionCatalog.layer,
+						RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
+						testPages,
+					),
+				),
 			),
 		),
 		Layer.provideMerge(
@@ -186,7 +193,7 @@ const publicationsLayer = (
 				entitlementsLayer(entitlements),
 				PublicationsRepository.layer,
 				PublicationVisitLimits.layer,
-				RyotQLService.layer,
+				RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 				PublicationSessions.layer.pipe(Layer.provide(TransientValues.layer)),
 				testPages,
 				PublicationArtifactGrantsLive,

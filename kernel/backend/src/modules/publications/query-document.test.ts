@@ -19,6 +19,7 @@ const declared = (document: PluginRyotQLDocument) => ({
 	document,
 	title: "Query",
 	description: "Query",
+	kind: "document" as const,
 });
 const year = {
 	type: "integer",
@@ -51,11 +52,28 @@ const declarations = {
 	}),
 };
 const publish = (definition: Parameters<typeof publishedPluginDocument>[2]) =>
-	publishedPluginDocument(PluginId.make("board"), declarations, definition);
+	publishedPluginDocument(PluginId.make("board"), declarations, definition).document;
 const manifestQueries = (document: ReturnType<typeof publish>) => Object.keys(document.queries);
 const keys = (...manifestQueryNames: ReadonlyArray<keyof typeof declarations>) =>
 	manifestQueryNames.flatMap((name) =>
 		Object.keys(declarations[name].document.queries).map((query) => JSON.stringify([name, query])),
+	);
+
+const publishScripts = (fields: NonNullable<PluginRyotQLDocument["parameters"]>["fields"]) =>
+	publishedPluginDocument(
+		PluginId.make("board"),
+		{
+			...declarations,
+			yields: {
+				kind: "script",
+				title: "Yields",
+				scriptSlug: "yields",
+				description: "Yields",
+				parameters: { fields },
+				result: { totals: { type: "object" } },
+			},
+		},
+		{ mode: "live", arguments: { year: 2024 }, visitorParameters: ["heading"] },
 	);
 
 describe("published plugin documents", () => {
@@ -114,13 +132,25 @@ describe("published plugin documents", () => {
 					mode: "live",
 					arguments: values,
 					visitorParameters: [],
-				}).queries,
+				}).document.queries,
 			);
 		const flagged = JSON.stringify(["flagged", "items"]);
 		const ruled = JSON.stringify(["ruled", "items"]);
 		expect(runnable({ strict: false })).toEqual([flagged, ruled]);
 		expect(runnable({ strict: true })).toEqual([flagged]);
 		expect(runnable({ strict: true, heading: "Totals" })).toEqual([flagged, ruled]);
+	});
+
+	it("applies the same parameter rule to the queries scripts compute", () => {
+		const runnable = publishScripts({ year, heading });
+		expect(Object.keys(runnable.scripts)).toEqual(["yields"]);
+		expect(runnable.scripts["yields"]?.scriptSlug).toBe("yields");
+		expect(Object.keys(runnable.document.queries)).toEqual(
+			keys("summary", "summary.items", "yearly"),
+		);
+		expect(Object.keys(runnable.document.parameters.fields)).toEqual(["year", "heading"]);
+		expect(publishScripts({ heading: { ...heading, description: "Other" } }).scripts).toEqual({});
+		expect(publishScripts({ year: { ...year, type: "string" } }).scripts).toEqual({});
 	});
 
 	it("addresses one manifest query's queries by their own names, even with dotted names", () => {

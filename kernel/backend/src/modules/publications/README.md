@@ -24,34 +24,46 @@ related rows in entity scope fail plugin validation. Public cards omit the owner
 other user data. Both relationship endpoints remain inside the bound selection. Unset item
 IDs produce empty item and linked results. No anonymous endpoint accepts query documents.
 
-A plugin route's document holds the published revision's visitor-runnable manifest queries, each
-query keyed by the `[manifestQuery, query]` tuple so dotted names stay unambiguous. A manifest query
-is visitor-runnable when its document resolves, declares no controls, binds the owner arguments and
-visitor parameters it declares against its own parameters and rules, and declares no parameter that
-an earlier runnable query (in name order) declares differently, because owner arguments share one
-namespace. A query that fails these checks, such as one a new revision adds, leaves the others
-runnable. Bindings validate against the runnable queries' parameters. A plugin that declares
-queries of which none is runnable is `source-unavailable`. Visitors name one manifest query; live
-visits run all of its queries and return them under their own names, so authors keep using
-`client.data.queryDeclared`. Queries that are not runnable are refused like undeclared names, and
-inline documents and every other plugin's queries, including dependencies', are not
-visitor-readable.
+A plugin route's document holds the published revision's visitor-runnable document queries, each
+query keyed by the `[manifestQuery, query]` tuple so dotted names stay unambiguous; its runnable
+script queries resolve to script sources pinned to that revision. A manifest query is
+visitor-runnable when it resolves, a document query declares no controls, it binds the owner
+arguments and visitor parameters it declares against its own parameters and rules, and it declares
+no parameter that an earlier runnable query (in name order) declares differently, because owner
+arguments share one namespace. Both kinds follow the same rule. A query that fails these checks,
+such as one a new revision adds, leaves the others runnable. Bindings validate against the runnable
+queries' parameters. A plugin that declares queries of which none is runnable is
+`source-unavailable`. Visitors name one manifest query; live visits run all of its queries, or its
+script, and return them under their own names, so authors keep using `client.data.queryDeclared`.
+A script query runs through `RyotQLService.executeForVisitor` inside the session's read permit as a
+`publication-visitor` execution: on the background lane, limited to the composed plugin set, with
+the owner's settings, preferences and language, plugin config without its secret values, no
+integrations and no writes. The ten-second publication limit covers the whole run. Its reads go
+through the same engine under that plugin set and may name only inline documents and the declared
+document queries of the composed plugins; saved views, drafts and other plugins' queries are
+`source-unavailable`, and documents binding an entity-source parameter are `invalid-query`. Queries that are not runnable are refused like undeclared names, and visitor
+requests never name inline documents or any other plugin's queries, including dependencies'.
 
 ## Snapshots
 
-Snapshot publication captures every declared query's first result page with bound/default arguments,
-one database snapshot and one execution clock. A plugin route captures its runnable queries once and
-visitors read one manifest query's results from them. Missing required arguments fail capture. Capture
-cuts each page to the `publication` byte budget; size fails it with `source-unavailable` only when a
-single row or an unpaged result cannot fit (`row-too-large`) or an unpaged grouped aggregate returns
-too many groups (`too-many-groups`). Failed capture leaves the previous publication intact. Snapshot reads never
+Snapshot publication captures every declared query's first result page with bound/default arguments
+and one execution clock: the document queries read one database snapshot, and each script query's
+script then runs once, at that clock, reading in its own transactions. A plugin route captures its
+runnable queries once, and visitors read one manifest query's results from them. Missing required
+arguments fail capture. The whole snapshot result fits the `publication` byte budget: the document's
+unpaged results fit first, then every pageable result, document and script alike, is cut to an even
+share of the rest (`RyotQLService.captureDeclared`). Size fails capture with `source-unavailable`
+only when a single row or an unpaged result cannot fit (`row-too-large`) or an unpaged grouped
+aggregate returns too many groups (`too-many-groups`). Failed capture leaves the previous
+publication intact. Snapshot reads never
 execute a query or fall back to live data, and reject changed arguments, filters, sorts or pagination.
 Refresh is a republish. The captured composition freezes the published plugin's and every
 dependency's revision, exports and artifact identity, kernel renderer code, and runtime entries with
 the results until refresh. Capture persists image-owned artifacts alongside the already durable plugin
-artifacts. Owner writes run in one repeatable-read transaction under the owner's write lock and are
-retried on a serialization failure, which concurrent first persistence of a shared artifact or
-composition raises. Captured code is never rebuilt. Within a
+artifacts. Capture runs before the owner's write; owner writes, retaining a snapshot's composition
+artifacts with storing the publication, run in one repeatable-read transaction under the owner's
+write lock and are retried on a serialization failure, which concurrent first persistence of a
+shared artifact or composition raises. Captured code is never rebuilt. Within a
 major the captured SDK runtime keeps working with the current host, because it ignores host fields
 and message types it does not know. Across a major the bridge handshake would fail, so
 `PublicationRuntime.resolve` refuses a snapshot whose captured composition records other client

@@ -10,7 +10,11 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
-import { manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
+import {
+	emptySandboxExecutionMetadata,
+	manifestCatalogs,
+	testPluginPackageId,
+} from "@ryot-io/contract/testing";
 import {
 	ascending,
 	column,
@@ -22,12 +26,14 @@ import {
 	rows,
 	table,
 } from "@ryot-io/ryotql";
+import { PAGE_BUDGET_BYTES } from "@ryot-io/ryotql/paging";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Context, DateTime, Effect, Layer, Ref } from "effect";
 
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { referencedAssetLocators } from "#modules/assets/storage/references.test-support";
@@ -38,7 +44,9 @@ import {
 	revisionClientPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
+	revisionScripts,
 } from "#modules/plugins/packages/revision.test-support";
+import { ComputedQueries, type ComputedQueryRun } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -68,6 +76,7 @@ const pageExport = (automaticEntityPresentations = false) => ({
 
 const dated = {
 	title: "Dated",
+	kind: "document",
 	description: "Dated",
 	document: {
 		...document({ items: rows(subject, { fields: [field("name", column(subject, "name"))] }) }),
@@ -84,6 +93,7 @@ const dated = {
 	},
 } as const;
 const browsed = {
+	kind: "document",
 	title: "Browsed",
 	description: "Browsed",
 	document: {
@@ -111,6 +121,7 @@ const board = (version: string, label: string) => {
 				browsed,
 				"names.items": {
 					title: "Dotted",
+					kind: "document",
 					description: "Dotted",
 					document: document({
 						items: rows(subject, { fields: [field("dotted", column(subject, "name"))] }),
@@ -118,6 +129,7 @@ const board = (version: string, label: string) => {
 				},
 				names: {
 					title: "Names",
+					kind: "document",
 					description: "Names",
 					document: document({
 						items: rows(subject, {
@@ -162,6 +174,7 @@ const notes = (packageId: PluginPackageId) =>
 			queries: {
 				secret: {
 					title: "Secret",
+					kind: "document",
 					description: "Secret",
 					document: document({
 						items: rows(subject, { fields: [field("secret", column(subject, "name"))] }),
@@ -188,12 +201,35 @@ const details = (page: PublicationPageReference, mode: "live" | "snapshot") => (
 	visitorParameters: [],
 });
 
+class ComputedRuns extends Context.Service<
+	ComputedRuns,
+	Ref.Ref<ReadonlyArray<ComputedQueryRun>>
+>()("@ryot-io/kernel-backend/modules/publications/plugin-routes.integration.test/ComputedRuns") {}
+
+const wideTallies = Array.from({ length: 400 }, (_, index) => ({
+	name: `${index}`.padEnd(4096, "x"),
+}));
+
+const computedQueriesLayer = Layer.effect(
+	ComputedQueries,
+	Effect.map(ComputedRuns, (runs) =>
+		ComputedQueries.of({
+			run: (run) =>
+				Ref.update(runs, (all) => [...all, run]).pipe(
+					Effect.as({
+						tallies: run.scriptSlug.startsWith("wide-") ? wideTallies : [{ name: "Alpha" }],
+					}),
+				),
+		}),
+	),
+);
+
 const services = Layer.mergeAll(PublicationsService.layer, PublicationVisitsService.layer).pipe(
 	Layer.provideMerge(PublicationRuntime.layer),
 	Layer.provideMerge(runtimeImagePagesLayer),
 	Layer.provideMerge(
 		Layer.mergeAll(
-			RyotQLService.layer,
+			RyotQLService.layer.pipe(Layer.provide(computedQueriesLayer)),
 			SavedViewsRepository.layer,
 			EntitiesRepository.layer,
 			PublicationsRepository.layer,
@@ -219,6 +255,7 @@ const services = Layer.mergeAll(PublicationsService.layer, PublicationVisitsServ
 		),
 	),
 	Layer.provideMerge(TransientValues.layer),
+	Layer.provideMerge(Layer.effect(ComputedRuns, Ref.make<ReadonlyArray<ComputedQueryRun>>([]))),
 	Layer.provideMerge(makeAppConfigLayer()),
 	Layer.provideMerge(revisionDatabaseLayer),
 );
@@ -469,6 +506,207 @@ layer(services)((test) => {
 	);
 });
 
+const counterPackageId = testPluginPackageId();
+const counter = () => {
+	const value = revisionClientPackage(
+		revisionPackage("counter", "v1", "counter-entity", counterPackageId),
+		{ homeView: null, routes: { "/": "home" }, exports: { home: pageExport() } },
+		{
+			queries: {
+				tally: {
+					kind: "script",
+					title: "Tally",
+					scriptSlug: "tally",
+					description: "Tally",
+					parameters: dated.document.parameters,
+					result: {
+						tallies: {
+							type: "object",
+							required: ["name"],
+							additionalProperties: false,
+							properties: { name: { type: "string" } },
+						},
+					},
+				},
+			},
+		},
+	);
+	const manifest = {
+		...value.manifest,
+		scripts: [
+			...value.manifest.scripts,
+			{
+				...emptySandboxExecutionMetadata,
+				kind: "query",
+				slug: "tally",
+				name: "Tally",
+				capabilities: ["executeRyotql"],
+				entry: "backend/tally.sandbox.ts",
+			} as const,
+		],
+	};
+	return {
+		...value,
+		manifest,
+		recordedManifest: manifest,
+		scripts: revisionScripts(manifest, "v1"),
+	};
+};
+
+const widePackageId = testPluginPackageId();
+const tallyResult = {
+	tallies: {
+		type: "object",
+		required: ["name"],
+		additionalProperties: false,
+		properties: { name: { type: "string" } },
+	},
+} as const;
+const wide = () => {
+	const queries = ["first", "second"];
+	const value = revisionClientPackage(
+		revisionPackage("wide", "v1", "wide-entity", widePackageId),
+		{ homeView: null, routes: { "/": "home" }, exports: { home: pageExport() } },
+		{
+			queries: Object.fromEntries(
+				queries.map((name) => [
+					name,
+					{
+						title: name,
+						kind: "script",
+						description: name,
+						result: tallyResult,
+						scriptSlug: `wide-${name}`,
+						parameters: { fields: {} },
+					} as const,
+				]),
+			),
+		},
+	);
+	const manifest = {
+		...value.manifest,
+		scripts: [
+			...value.manifest.scripts,
+			...queries.map((name) =>
+				Object.assign({}, emptySandboxExecutionMetadata, {
+					name,
+					kind: "query",
+					slug: `wide-${name}`,
+					capabilities: ["executeRyotql"],
+					entry: `backend/${name}.sandbox.ts`,
+				} as const),
+			),
+		],
+	};
+	return {
+		...value,
+		manifest,
+		recordedManifest: manifest,
+		scripts: revisionScripts(manifest, "v1"),
+	};
+};
+
+layer(services)((test) => {
+	test.effect(
+		"fits a snapshot's script results in the publication budget, read at one clock",
+		() =>
+			Effect.gen(function* () {
+				yield* installRevisionPackage(wide(), owner.id);
+				const { publicationId } = yield* (yield* PublicationsService).create(
+					owner,
+					details({ ...boardPage, packageId: widePackageId }, "snapshot"),
+				);
+				const stored = yield* (yield* PublicationsRepository).findOwned(owner.id, publicationId);
+				const snapshot = stored?.snapshot;
+				assert(snapshot);
+				expect(jsonByteLength(snapshot.result)).toBeLessThanOrEqual(PAGE_BUDGET_BYTES.publication);
+				const results = Object.values(snapshot.result.data);
+				expect(results).toHaveLength(2);
+				for (const result of results) {
+					assert(result.type === "rows");
+					expect(result.items.length).toBeGreaterThan(0);
+					expect(result.pageInfo.hasMore).toBe(true);
+				}
+				const now = snapshot.result.execution?.now;
+				assert(now !== undefined);
+				const runs = yield* Ref.get(yield* ComputedRuns);
+				expect(runs.map((run) => DateTime.toEpochMillis(run.startedAt))).toEqual([now, now]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(services)((test) => {
+	test.effect(
+		"computes a published plugin's script queries once at capture and for each live read",
+		() =>
+			Effect.gen(function* () {
+				const { notesPlugin } = yield* seed;
+				const counterPlugin = yield* installRevisionPackage(counter(), owner.id);
+				const publications = yield* PublicationsService;
+				const visits = yield* PublicationVisitsService;
+				const runs = yield* ComputedRuns;
+				const published = (mode: "live" | "snapshot") =>
+					Effect.flatMap(
+						publications.create(owner, {
+							...details({ ...boardPage, packageId: counterPackageId }, mode),
+							arguments: { year: 2024 },
+						}),
+						({ publicationId }) => visitorOf(publicationId),
+					);
+				const snapshot = yield* published("snapshot");
+				const [captured, ...others] = yield* Ref.get(runs);
+				expect(others).toEqual([]);
+				expect(captured).toMatchObject({
+					scriptSlug: "tally",
+					arguments: { year: 2024 },
+					subject: { userId: owner.id, type: "publication-visitor" },
+					pin: {
+						draft: false,
+						pluginId: counterPlugin.pluginId,
+						revisionId: counterPlugin.revisionId,
+					},
+				});
+				for (const _ of [1, 2]) {
+					expect((yield* visits.query(snapshot, { query: "tally" })).data["tallies"]).toMatchObject(
+						{ items: [{ name: "Alpha" }] },
+					);
+				}
+				expect(yield* Ref.get(runs)).toHaveLength(1);
+				expect(
+					yield* visits
+						.query(snapshot, { query: "tally", pages: { tallies: { limit: 1 } } })
+						.pipe(Effect.flip),
+				).toMatchObject({ _tag: "RyotQLBadRequest" });
+
+				const live = yield* published("live");
+				expect(yield* Ref.get(runs)).toHaveLength(1);
+				expect(
+					(yield* visits.query(live, { query: "tally", pages: { tallies: { limit: 1 } } })).data[
+						"tallies"
+					],
+				).toMatchObject({ items: [{ name: "Alpha" }], pageInfo: { limit: 1, hasMore: false } });
+				const liveRun = (yield* Ref.get(runs))[1];
+				assert(liveRun?.subject.type === "publication-visitor");
+				expect(liveRun.arguments).toEqual({ year: 2024 });
+				expect(liveRun.subject.plugins).toContain(counterPlugin.pluginId);
+				expect(liveRun.subject.plugins).not.toContain(notesPlugin.pluginId);
+				expect(Object.keys((yield* visits.describe(live, "tally")).parameters.fields)).toEqual([
+					"year",
+				]);
+				expect(
+					yield* visits.query(live, { sort: "name", query: "tally" }).pipe(Effect.flip),
+				).toMatchObject({ _tag: "RyotQLBadRequest" });
+				expect(
+					yield* visits
+						.query(live, { query: "tally", arguments: { year: 2025 } })
+						.pipe(Effect.flip),
+				).toMatchObject({ _tag: "RyotQLBadRequest" });
+			}),
+		testTimeout,
+	);
+});
+
 const galleryPackageId = testPluginPackageId();
 const galleryPage = { ...boardPage, packageId: galleryPackageId };
 const installGallery = (name: string, value: ReturnType<typeof field>) =>
@@ -480,6 +718,7 @@ const installGallery = (name: string, value: ReturnType<typeof field>) =>
 				queries: {
 					[name]: {
 						title: name,
+						kind: "document",
 						description: name,
 						document: document({ items: rows(subject, { fields: [value] }) }),
 					},
@@ -688,6 +927,7 @@ const nameRows = document({
 const tallyQuery = (parameters?: PluginRyotQLDocument["parameters"]) => ({
 	title: "Tally",
 	description: "Tally",
+	kind: "document" as const,
 	document: parameters === undefined ? nameRows : { ...nameRows, parameters },
 });
 const tally = (version: string, ruled: boolean) =>

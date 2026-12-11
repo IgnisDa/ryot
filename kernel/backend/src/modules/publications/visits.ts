@@ -8,6 +8,7 @@ import {
 	type PublicationVisitorPage,
 } from "@ryot-io/contract/modules/publications/schemas";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { type PublicationId, UserId } from "@ryot-io/contract/schema/brands";
 import { decodeSavedViewCount } from "@ryot-io/ryotql-recipes/saved-views";
@@ -19,12 +20,15 @@ import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
 import { clientPagePluginRevisions } from "#modules/pages/preparation/composition";
 import { PagesService } from "#modules/pages/preparation/service";
-import { invalidQuery, RyotQLService } from "#modules/ryotql/service";
+import { invalidQuery } from "#modules/ryotql/errors";
+import { RyotQLService } from "#modules/ryotql/service";
+import type { ScriptSource } from "#modules/ryotql/sources";
 import { AppConfig } from "#platform/config/service";
 import { isOpaqueTicket } from "#platform/http/opaque-tickets";
 import { TransientValues } from "#platform/transient-values";
 
 import { PublicationVisitLimits } from "./limits";
+import type { PublicationSnapshot } from "./model";
 import {
 	manifestQueryDocument,
 	manifestQueryRequest,
@@ -39,22 +43,51 @@ const unavailable = (code: PublicationUnavailableCode) =>
 	new PublicationUnavailable({ reason: { code } });
 
 /**
- * The document and query a visitor request names. Plugin-route visitors name one manifest query of
- * the published plugin, which reads every query that manifest query declares.
+ * The query a live visitor request names. Plugin-route visitors name one manifest query of the
+ * published plugin: a script that computes it, or the document part of every query it declares.
  */
 const visitorQuery = (
 	definition: PublicationDefinition,
 	document: RyotQLDocument,
+	scripts: Readonly<Record<string, ScriptSource>>,
 	query: string,
 ) => {
 	if (definition.page.kind !== "plugin-route") {
-		return Object.hasOwn(document.queries, query) ? { query, document, manifestQuery: null } : null;
+		return Object.hasOwn(document.queries, query)
+			? { query, document, script: null, manifestQuery: null }
+			: null;
+	}
+	const script = Object.hasOwn(scripts, query) ? scripts[query] : undefined;
+	if (script !== undefined) {
+		return { query, script, document, manifestQuery: query };
 	}
 	const selected = manifestQueryDocument(document, query);
 	const [first] = Object.keys(selected?.queries ?? {});
 	return selected && first !== undefined
-		? { query: first, document: selected, manifestQuery: query }
+		? { query: first, script: null, document: selected, manifestQuery: query }
 		: null;
+};
+
+const snapshotResponse = (
+	definition: PublicationDefinition,
+	snapshot: PublicationSnapshot,
+	query: string,
+): null | RyotQLResponse => {
+	if (definition.page.kind === "plugin-route") {
+		const response = manifestQueryResponse(snapshot.result, query);
+		return Object.keys(response.data).length === 0 ? null : response;
+	}
+	const result = Object.hasOwn(snapshot.result.data, query)
+		? snapshot.result.data[query]
+		: undefined;
+	return result === undefined
+		? null
+		: {
+				data: { [query]: result },
+				...(snapshot.result.execution === undefined
+					? {}
+					: { execution: snapshot.result.execution }),
+			};
 };
 
 type Link = NonNullable<Effect.Success<ReturnType<PublicationsRepository["Service"]["findLink"]>>>;
@@ -294,10 +327,6 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 			) {
 				const found = yield* resolve(principal);
 				const { publication } = found;
-				const selected = visitorQuery(publication.definition, found.document, request.query);
-				if (!selected) {
-					return yield* invalidQuery(`Query '${request.query}' is not declared`);
-				}
 				const { query: _query, ...requestValues } = request;
 				if (publication.definition.mode === "snapshot") {
 					const snapshot = publication.snapshot;
@@ -312,46 +341,51 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 					) {
 						return yield* invalidQuery(snapshotRequestMessage);
 					}
-					if (selected.manifestQuery !== null) {
-						const response = manifestQueryResponse(snapshot.result, selected.manifestQuery);
-						if (Object.keys(response.data).length === 0) {
-							return yield* invalidQuery(`Query '${request.query}' has no snapshot result`);
-						}
-						return response;
-					}
-					const result = snapshot.result.data[request.query];
-					if (!result) {
+					const response = snapshotResponse(publication.definition, snapshot, request.query);
+					if (!response) {
 						return yield* invalidQuery(`Query '${request.query}' has no snapshot result`);
 					}
-					return {
-						data: { [request.query]: result },
-						...(snapshot.result.execution === undefined
-							? {}
-							: { execution: snapshot.result.execution }),
-					};
+					return response;
 				}
+				const selected = visitorQuery(
+					publication.definition,
+					found.document,
+					found.scripts,
+					request.query,
+				);
+				if (!selected) {
+					return yield* invalidQuery(`Query '${request.query}' is not declared`);
+				}
+				const owner = {
+					userId: publication.userId,
+					plugins: found.prepared.plugins,
+					language: found.owner.preferences.contentLanguage,
+				};
+				const argumentValues = yield* visitorArguments(
+					publication.definition.arguments,
+					publication.definition.visitorParameters,
+					request.arguments,
+				);
 				const result = yield* limits.withSessionPermit(
 					principal.sessionKey,
-					ryotql.executeDeclared(
-						{
-							userId: publication.userId,
-							plugins: found.prepared.plugins,
-							language: found.owner.preferences.contentLanguage,
-						},
-						selected.document,
-						{
-							...(selected.manifestQuery === null
-								? { ...requestValues, query: selected.query }
-								: manifestQueryRequest(requestValues, selected.manifestQuery)),
-							arguments: yield* visitorArguments(
-								publication.definition.arguments,
-								publication.definition.visitorParameters,
-								request.arguments,
+					selected.script === null
+						? ryotql.executeDeclared(
+								owner,
+								selected.document,
+								{
+									...(selected.manifestQuery === null
+										? { ...requestValues, query: selected.query }
+										: manifestQueryRequest(requestValues, selected.manifestQuery)),
+									arguments: argumentValues,
+								},
+								"publication",
+								clientPagePluginRevisions(found.prepared.capturedComposition.identity),
+							)
+						: ryotql.executeForVisitor(
+								owner,
+								{ ...requestValues, arguments: argumentValues },
+								selected.script,
 							),
-						},
-						"publication",
-						clientPagePluginRevisions(found.prepared.capturedComposition.identity),
-					),
 				);
 				for (const locator of managedAssetLocators(result)) {
 					yield* values.set(
@@ -360,7 +394,7 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 						Duration.hours(1),
 					);
 				}
-				return selected.manifestQuery === null
+				return selected.manifestQuery === null || selected.script !== null
 					? result
 					: manifestQueryResponse(result, selected.manifestQuery);
 			});
@@ -370,17 +404,27 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 				argumentsValue?: VisitorRequest["arguments"],
 			) {
 				const found = yield* resolve(principal);
-				const selected = visitorQuery(found.publication.definition, found.document, queryName);
+				const { definition } = found.publication;
+				const parameters = found.document.parameters ?? { fields: {} };
+				if (definition.mode === "snapshot") {
+					const snapshot = found.publication.snapshot;
+					if (!snapshot || !snapshotResponse(definition, snapshot, queryName)) {
+						return yield* invalidQuery(`Query '${queryName}' is not declared`);
+					}
+					yield* visitorArguments(snapshot.arguments, [], argumentsValue);
+					return { sort: [], parameters, filter: [] };
+				}
+				const selected = visitorQuery(definition, found.document, found.scripts, queryName);
 				if (!selected) {
 					return yield* invalidQuery(`Query '${queryName}' is not declared`);
 				}
-				if (found.publication.definition.mode === "snapshot") {
-					const snapshot = found.publication.snapshot;
-					if (!snapshot) {
-						return yield* invalidQuery(snapshotRequestMessage);
-					}
-					yield* visitorArguments(snapshot.arguments, [], argumentsValue);
-					return { sort: [], filter: [], parameters: found.document.parameters ?? { fields: {} } };
+				const argumentValues = yield* visitorArguments(
+					definition.arguments,
+					definition.visitorParameters,
+					argumentsValue,
+				);
+				if (selected.script !== null) {
+					return { sort: [], parameters, filter: [] };
 				}
 				return yield* limits.withSessionPermit(
 					principal.sessionKey,
@@ -392,11 +436,7 @@ export class PublicationVisitsService extends Context.Service<PublicationVisitsS
 						},
 						selected.document,
 						selected.query,
-						yield* visitorArguments(
-							found.publication.definition.arguments,
-							found.publication.definition.visitorParameters,
-							argumentsValue,
-						),
+						argumentValues,
 					),
 				);
 			});

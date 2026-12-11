@@ -119,10 +119,13 @@ export class PublicationsService extends Context.Service<PublicationsService>()(
 				body: CreatePublicationBody,
 			) {
 				yield* requireWritable;
+				const details = yield* prepareDetails(user, body);
 				const created = yield* write(
 					user,
 					Effect.gen(function* () {
-						const details = yield* prepareDetails(user, body);
+						if (details.snapshot) {
+							yield* runtime.retain(details.snapshot);
+						}
 						return yield* repository.insert(user.id, details);
 					}),
 				);
@@ -135,10 +138,13 @@ export class PublicationsService extends Context.Service<PublicationsService>()(
 			) {
 				yield* requireWritable;
 				yield* requireActive(user, body.publicationId);
+				const details = yield* prepareDetails(user, body);
 				const updated = yield* write(
 					user,
 					Effect.gen(function* () {
-						const details = yield* prepareDetails(user, body);
+						if (details.snapshot) {
+							yield* runtime.retain(details.snapshot);
+						}
 						return yield* repository.republish(user.id, body.publicationId, details);
 					}),
 				);

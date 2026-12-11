@@ -507,7 +507,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							PluginId.make(plugin.id),
 							plugin.manifest.queries ?? null,
 							definition,
-						)
+						).document
 					: null;
 			};
 
