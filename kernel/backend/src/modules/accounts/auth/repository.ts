@@ -12,7 +12,7 @@ import * as schema from "#schema/tables/combined";
 
 export type PortableUserProfile = Pick<
 	typeof schema.user.$inferSelect,
-	"name" | "image" | "preferences"
+	"name" | "image" | "preferences" | "pluginPublisher"
 >;
 
 export type InternalOAuthClientResource = Pick<
@@ -166,6 +166,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 							name: schema.user.name,
 							image: schema.user.image,
 							preferences: schema.user.preferences,
+							pluginPublisher: schema.user.pluginPublisher,
 						})
 						.from(schema.user)
 						.where(eq(schema.user.id, userId))
@@ -236,6 +237,32 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 						db
 							.update(schema.user)
 							.set({ releaseNotesSeenVersion: version })
+							.where(eq(schema.user.id, userId)),
+					)
+					.pipe(Effect.asVoid);
+			const findPluginPublisher = Effect.fn("AuthRepository.findPluginPublisher")(function* (
+				userId: UserId,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ name: schema.user.name, publisher: schema.user.pluginPublisher })
+						.from(schema.user)
+						.where(eq(schema.user.id, userId))
+						.limit(1),
+				);
+				if (!row) {
+					return yield* new DbError({
+						message: "User not found while reading the plugin publisher",
+					});
+				}
+				return row;
+			});
+			const setPluginPublisher = (userId: UserId, publisher: string) =>
+				database
+					.run((db) =>
+						db
+							.update(schema.user)
+							.set({ pluginPublisher: publisher })
 							.where(eq(schema.user.id, userId)),
 					)
 					.pipe(Effect.asVoid);
@@ -506,7 +533,9 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				getUserPreferences,
 				getPortableProfile,
 				setPortableProfile,
+				setPluginPublisher,
 				lockBootstrapState,
+				findPluginPublisher,
 				patchUserPreferences,
 				markBootstrapComplete,
 				revokeUserOAuthTokens,

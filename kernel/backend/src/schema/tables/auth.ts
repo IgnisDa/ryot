@@ -1,3 +1,4 @@
+import { PLUGIN_PACKAGE_SEGMENT_PATTERN } from "@ryot-io/contract/schema/brands";
 import {
 	defaultUserPreferences,
 	type UserPreferences,
@@ -22,6 +23,7 @@ export const user = snakeCase.table(
 		image: text(),
 		name: text().notNull(),
 		id: text().primaryKey(),
+		pluginPublisher: text(),
 		disabledAt: timestamptz(),
 		retiringAt: timestamptz(),
 		twoFactorEnabled: boolean(),
@@ -34,6 +36,10 @@ export const user = snakeCase.table(
 		preferences: jsonb().$type<UserPreferences>().default(defaultUserPreferences).notNull(),
 	},
 	(table) => [
+		check(
+			"user_plugin_publisher_format_check",
+			sql`${table.pluginPublisher} ~ ${sql.raw(`'${PLUGIN_PACKAGE_SEGMENT_PATTERN}'`)}`,
+		),
 		check(
 			"user_preferences_check",
 			sql`

@@ -613,6 +613,7 @@ const bootstrapScriptLayer = (value: unknown) =>
 				Layer.succeed(
 					ScriptChanges,
 					ScriptChanges.of({
+						validate: () => Effect.die("Bootstrap scripts are never validated"),
 						commit: () => Effect.die("Bootstrap scripts commit keyed by their execution"),
 						commitKeyed: (input) =>
 							Ref.update(committed, (all) => [...all, input]).pipe(Effect.as({ events: [] })),
