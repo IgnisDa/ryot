@@ -732,6 +732,10 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 				fail(node, "Asynchronous module initialization is unsupported");
 				return;
 			}
+			if (ts.isCallExpression(node) && isInsideFunction(node)) {
+				yield* visit(node);
+				return;
+			}
 			if (ts.isCallExpression(node)) {
 				let symbol = yield* symbolAt(node.expression, query);
 				if (symbol && symbol.flags & SymbolFlags.Alias) {

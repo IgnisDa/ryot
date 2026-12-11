@@ -25,6 +25,9 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 export default defineWorkflow({ slug: "workflow", name: "Workflow", input: Schema.Struct({}), output: Schema.Null, run: () => readArtifact.pipe(Effect.as({ output: null })) });
 `;
 
+const listAll =
+	"readAllPages((cursor) => host.listIntegrations(cursor === undefined ? {} : { cursor }))";
+
 it.layer(compilerPlatformLayer)("execution dependency analysis", (test) => {
 	test.effect.each([
 		{ unrestricted: false, message: "Date.now", statement: "void Date.now();" },
@@ -211,6 +214,38 @@ export const helpers = {
 				};
 				expect(sourceCompiled.manifest).toMatchObject(emptyFacts);
 				expect(packageCompiled?.compiled.manifest).toMatchObject(emptyFacts);
+			}),
+		testTimeout,
+	);
+
+	test.effect.each([
+		{
+			form: "a destructured initializer",
+			run: `const { items } = yield* ${listAll}; return { output: items.length };`,
+		},
+		{
+			form: "an unread initializer",
+			run: `const read = yield* ${listAll}; return { output: null };`,
+		},
+		{ form: "an expression statement", run: `yield* ${listAll}; return { output: null };` },
+		{ form: "a return", run: `return yield* ${listAll}.pipe(Effect.as({ output: null }));` },
+		{
+			form: "an Effect.gen initializer",
+			run: `const { items } = yield* Effect.gen(function* () { return yield* ${listAll}; }); return { output: items.length };`,
+		},
+	])(
+		"infers host calls in a callback passed to an external helper from $form",
+		({ run }) =>
+			Effect.gen(function* () {
+				const compiled = yield* compileSandboxSource(`
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
+export default defineOperation({ slug: "entry", name: "Entry", input: Schema.Struct({}), output: Schema.Unknown, run: (_input, host) => Effect.gen(function* () {
+  ${run}
+}) });
+`);
+				expect(compiled.manifest.capabilities).toEqual(["listIntegrations"]);
 			}),
 		testTimeout,
 	);
