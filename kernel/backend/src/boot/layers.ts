@@ -130,6 +130,7 @@ import {
 	PluginInstallationJobOperationsProvidedLive,
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
 import { PluginWorkspaceBuildJobLive } from "#modules/plugins/workspaces/build-job";
 import {
 	PublicationArtifactGrantsLive,
@@ -336,6 +337,11 @@ const ServicesWithTestSupportLive = Layer.merge(
 	Layer.provide(PluginBootstrapEntitiesRuntimeLive),
 	Layer.provideMerge(Layer.mergeAll(IngestionRetirementLive, PluginRuntimeResolverLive)),
 	Layer.provide(AdmittedWorkflowCatalogueLive),
+	Layer.provideMerge(
+		ComputedQueriesLive.pipe(
+			Layer.provide(Layer.merge(SandboxRepository.layer, PluginRuntimeResolverLive)),
+		),
+	),
 	Layer.provideMerge(
 		ScriptCalls.layer.pipe(
 			Layer.provide(Layer.merge(ExecutableArtifacts.layer, StagedRuntimeSandboxExecutorLive)),

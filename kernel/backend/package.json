@@ -43,6 +43,7 @@
 		"./modules/plugins/packages/repository": "./src/modules/plugins/packages/repository.ts",
 		"./modules/plugins/preferences/user-settings-reader": "./src/modules/plugins/preferences/user-settings-reader.ts",
 		"./modules/plugins/source.test-support": "./src/modules/plugins/source.test-support.ts",
+		"./modules/ryotql/computed.test-support": "./src/modules/ryotql/computed.test-support.ts",
 		"./modules/ryotql/service": "./src/modules/ryotql/service.ts",
 		"./modules/scripts/authorization/principal": "./src/modules/scripts/authorization/principal.ts",
 		"./modules/scripts/executions/service": "./src/modules/scripts/executions/service.ts",

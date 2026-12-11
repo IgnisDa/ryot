@@ -442,10 +442,43 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					: null;
 			});
 			/**
-			 * The operation of the owner's workspace build `revisionId` a dry run executes, with the draft
-			 * configuration it runs under: the owner's installed configuration resolved for the build, or
-			 * an empty one before the plugin is installed.
+			 * The draft configuration a dry run of the owner's workspace build `revisionId` runs under: the
+			 * owner's installed configuration resolved for the build, or an empty one before the plugin is
+			 * installed.
 			 */
+			const draftConfigRevision = Effect.fn("PluginRuntimeResolver.draftConfigRevision")(
+				function* (input: {
+					readonly userId: UserId;
+					readonly pluginId: string;
+					readonly revisionId: string;
+				}) {
+					const [revision] = yield* database.run((db) =>
+						db
+							.select({ configSchema: schema.pluginRevision.configSchema })
+							.from(schema.pluginRevision)
+							.where(eq(schema.pluginRevision.id, input.revisionId))
+							.limit(1),
+					);
+					if (!revision) {
+						return yield* missingRevision(input.revisionId);
+					}
+					const installation = yield* installations.findByUserAndPlugin(
+						input.userId,
+						input.pluginId,
+					);
+					return yield* configs.create({
+						scope: "draft",
+						ownerUserId: input.userId,
+						pluginInstallationId: null,
+						pluginRevisionId: input.revisionId,
+						properties: yield* resolvePluginConfig(
+							revision.configSchema,
+							installation?.config ?? {},
+							undefined,
+						),
+					});
+				},
+			);
 			const resolveDraftOperation = Effect.fn("PluginRuntimeResolver.resolveDraftOperation")(
 				function* (input: {
 					readonly userId: UserId;
@@ -461,32 +494,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 					if (!operation || script?.metadata.kind !== "operation") {
 						return null;
 					}
-					const [revision] = yield* database.run((db) =>
-						db
-							.select({ configSchema: schema.pluginRevision.configSchema })
-							.from(schema.pluginRevision)
-							.where(eq(schema.pluginRevision.id, input.revisionId))
-							.limit(1),
-					);
-					if (!revision) {
-						return yield* missingRevision(input.revisionId);
-					}
-					const installation = yield* installations.findByUserAndPlugin(
-						input.userId,
-						input.pluginId,
-					);
-					const configRevisionId = yield* configs.create({
-						scope: "draft",
-						ownerUserId: input.userId,
-						pluginInstallationId: null,
-						pluginRevisionId: input.revisionId,
-						properties: yield* resolvePluginConfig(
-							revision.configSchema,
-							installation?.config ?? {},
-							undefined,
-						),
-					});
-					return { script, operation, configRevisionId };
+					return { script, operation, configRevisionId: yield* draftConfigRevision(input) };
 				},
 			);
 			/**
@@ -1022,7 +1030,9 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			return {
 				lockCatalog,
 				findDraftPlugin,
+				findRevisionScript,
 				resolveUserPackage,
+				draftConfigRevision,
 				findActiveScriptById,
 				populatesEntitySchema,
 				resolveDraftOperation,

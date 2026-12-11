@@ -56,6 +56,11 @@ more than `MAX_PAGE_ROWS` groups. Includes have fixed limits. Authored documents
 cursors. Requests carry `pages[query] = { after?, limit? }`; the binder rejects unknown query names,
 limits outside 1 to `MAX_PAGE_ROWS`, and paging queries without a limit.
 
+`defineQueryContract({ parameters?, result })` describes a computed query, whose script returns
+rows for each name in `result`: it returns `{ parameters, result, decode }`, and `decode` reads
+`{ [name]: { items, pageInfo } }` with each row decoded by its schema. `DeclaredQueryContract` is
+the `{ parameters, decode }` that recipes and query contracts share.
+
 `selectRecipe(recipe, name)` constrains `name` to the recipe's query keys and returns a recipe sharing
 its full document and parameter schema. Its `query` identifies the selected inline source query;
 its decoder validates only that named result with the original query decoder. Document-level `map`

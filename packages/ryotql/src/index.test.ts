@@ -23,6 +23,7 @@ import {
 	count,
 	countDistinct,
 	dateBucket,
+	defineQueryContract,
 	defineRecipe,
 	divide,
 	document,
@@ -87,6 +88,12 @@ const schemaRecipe = (input: { readonly entitySchemaSlug: string }) => {
 		},
 	});
 };
+
+const contractResponse = (items: ReadonlyArray<unknown>) => ({
+	data: {
+		totals: { items, type: "rows", pageInfo: { limit: 20, hasMore: true, nextCursor: "next" } },
+	},
+});
 
 describe("RyotQL builders", () => {
 	it("builds serializable named rows with defaults and omitted optional fields", () => {
@@ -445,6 +452,32 @@ describe("RyotQL builders", () => {
 		);
 
 		expect(success.entities.items[0]?.id).toBe("entity-1");
+	});
+
+	it("decodes each named query of a computed query contract with its row schema", () => {
+		const contract = defineQueryContract({
+			result: { totals: Schema.Struct({ kind: Schema.String, count: Schema.FiniteFromString }) },
+		});
+
+		expect(contract.parameters).toEqual({ fields: {} });
+		expect(
+			Result.getOrThrow(contract.decode(contractResponse([{ count: "2", kind: "book" }]))),
+		).toEqual({
+			totals: {
+				items: [{ count: 2, kind: "book" }],
+				pageInfo: { limit: 20, hasMore: true, nextCursor: "next" },
+			},
+		});
+		expect(contract.decode(contractResponse([{ kind: "book" }]))).toMatchObject({
+			_tag: "Failure",
+			failure: {
+				message: "RyotQL query 'totals' is malformed: RyotQL field 'totals row' is malformed",
+			},
+		});
+		expect(contract.decode({ data: {} })).toMatchObject({
+			_tag: "Failure",
+			failure: { message: "RyotQL response is missing named query 'totals'" },
+		});
 	});
 
 	it("rejects missing and malformed selected fields", () => {

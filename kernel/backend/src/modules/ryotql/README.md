@@ -21,8 +21,37 @@ Requests are `{ source, arguments?, filter?, sort?, pages? }`. The `executeRyotq
 decodes a `PluginExecutionRequest` for plugin and kernel scripts and stamps inline parameter text
 with the run's catalog namespace (`principalMessageNamespace`); other scripts send an
 `ExecutionRequest`. Sources are inline authored documents (with an optional named `query`), an owned saved-view reference and query name, or a declared plugin
-query identified by scoped package ID and declaration name. A plugin declaration executes its whole
-named document.
+query identified by scoped package ID and declaration name. A document declaration executes its
+whole named document; a script declaration is a computed query (see below).
+
+`RyotQLService` is the single entry point for HTTP, agent and kernel reads. It authorizes a request,
+then hands it to `RyotQLEngine`, which resolves the source and executes documents. The sandbox
+`executeRyotql` host reads through `RyotQLEngine` directly, so a script reaching a computed query
+fails with `source-unavailable` and scripts never run scripts.
+
+## Computed Queries
+
+A plugin's `query` script computes a declared query: its manifest entry names the script, its
+`parameters`, and a JSON schema for the rows of each named query. The service binds the request's
+arguments against those parameters, refuses `filter` and `sort`, and runs the script through the
+`ComputedQueries` port, which boot provides from `plugins/queries/computed.ts`: the script runs on
+the interactive lane under the reader's pinned principal, whose subject carries the caller's access
+class, and a draft's query runs as its owner's dry run pinned to the draft revision. A publication
+visitor's query (`executeForVisitor`) runs on the background lane as a `publication-visitor`
+subject carrying the owner, the owner's language and the composed plugin set, whose `executeRyotql`
+reads run through the engine under that set and may name only inline documents and those plugins'
+declared documents, never binding an entity-source parameter; a ten-second limit covers the whole run. A demo reader's run that fails on a
+read demo readers may not make fails with `DemoOperationProtected`, as that read does. The script must
+return exactly the declared query names, each an array of rows its row schema decodes without
+excess properties (checked per revision); any other output fails with `computed-output-invalid`.
+
+`computed-page.ts` pages the rows with the same budget split and `page-cut.ts` cut as documents, or,
+for a publication snapshot (`captureDeclared`), with the share of the snapshot's budget the document
+leaves each pageable result. Its
+HMAC-signed cursors carry the offset, a hash of the rows they page, the run's `now`, and the request
+identity. A continued page reruns the script at that `now`, and the script's own RyotQL reads bind
+`now` to its run start, so pages read the data the first page read; rows that hash differently
+return an empty `stale: true` page.
 
 A `plugin-draft` source wraps an inline or declared plugin source with a `PluginDraftIdentity`
 (`pluginId`, `revisionId`, `draftRevision`). It resolves only while that revision is the owner's
@@ -176,7 +205,7 @@ with `invalid-cursor`.
 Every caller names a `PageAudience`, whose JSON byte budget comes from `PAGE_BUDGET_BYTES` in
 `@ryot-io/ryotql/paging`: HTTP reads use `screen`, sandbox `executeRyotql` and agent capabilities
 use `sandbox`, publications use `publication`, and kernel reads that consume every row use
-`internal`, which has no budget. `RyotQLService` runs a document's unpageable queries first and
+`internal`, which has no budget. `RyotQLEngine` runs a document's unpageable queries first and
 measures each whole entry, then splits what the response envelope and those entries leave evenly
 across its pageable queries. Each pageable query runs with its share as a coarse SQL cut, which keeps
 rows while the JSON text of the rows before them stays under the share. Presentation enrichment runs

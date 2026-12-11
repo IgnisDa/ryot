@@ -634,13 +634,9 @@ const decodeSelectedRow = <
 	});
 };
 
-const decodeSelectedRows = <
-	Selection extends SelectedSelection,
-	Includes extends undefined | SelectedIncludes,
->(
+const decodeRows = <Row>(
 	result: unknown,
-	selection: Selection,
-	includes: Includes | undefined,
+	decodeRow: (row: unknown) => Result.Result<Row, unknown>,
 ) =>
 	Result.flatMap(record(result, "RyotQL rows result is malformed"), (rowsResult) => {
 		if (rowsResult["type"] !== "rows") {
@@ -651,10 +647,10 @@ const decodeSelectedRows = <
 		}
 		const rawItems = rowsResult["items"];
 		return Result.flatMap(decodeRowsPageInfo(rowsResult["pageInfo"]), (pageInfo) =>
-			Result.map(
-				Result.all(rawItems.map((row) => decodeSelectedRow(row, selection, includes))),
-				(decodedItems) => ({ pageInfo, items: decodedItems }),
-			),
+			Result.map(Result.all(rawItems.map(decodeRow)), (decodedItems) => ({
+				pageInfo,
+				items: decodedItems,
+			})),
 		);
 	});
 
@@ -667,7 +663,8 @@ export const selectedRows = <
 ): SelectedRowsQuery<Selection, Includes> => {
 	const { selection, include: includes, ...rowInput } = input;
 	return {
-		decodeResult: (result) => decodeSelectedRows(result, selection, includes),
+		decodeResult: (result) =>
+			decodeRows(result, (row) => decodeSelectedRow(row, selection, includes)),
 		document: rows(from, {
 			...rowInput,
 			include: compileIncludes(includes),
@@ -864,7 +861,7 @@ const decodeResponseData = (response: unknown) =>
 const decodeNamedQuery = (
 	data: Readonly<Record<string, unknown>>,
 	name: string,
-	query: undefined | AnySelectedQuery,
+	query: undefined | Pick<AnySelectedQuery, "decodeResult">,
 ) => {
 	if (query === undefined) {
 		return fail(`Unknown recipe query '${name}'`);
@@ -882,7 +879,26 @@ const decodeNamedQuery = (
 			);
 };
 
+export type QueryRowSchemas = Readonly<Record<string, Schema.Codec<unknown, unknown>>>;
+
+export type DeclaredQueryContract<
+	Success,
+	Parameters extends AppSchema<unknown> = { readonly fields: {} },
+> = Pick<Recipe<Success, Parameters>, "decode" | "parameters">;
+
+export type QueryContract<Parameters extends AppSchema<unknown>, Result extends QueryRowSchemas> = {
+	readonly result: Result;
+} & DeclaredQueryContract<QueryContractResults<Result>, Parameters>;
+
 type SelectedQuerySuccess<Query> = Query extends SelectedQuery<infer Success> ? Success : never;
+
+type QueryContractResults<Result extends QueryRowSchemas> = {
+	readonly [Name in keyof Result]: {
+		readonly pageInfo: SelectedRowsPageInfo;
+		readonly items: ReadonlyArray<Result[Name]["Type"]>;
+	};
+};
+
 export function selectRecipe<
 	Success,
 	Parameters extends AppSchema<unknown>,
@@ -908,6 +924,41 @@ export function selectRecipe<
 				const selected = recipe.queries[name];
 				return decodeNamedQuery(data, name, selected);
 			}),
+	};
+}
+
+export function defineQueryContract<
+	const Result extends QueryRowSchemas,
+	const Parameters extends AppSchema<unknown> = { readonly fields: {} },
+>(input: {
+	readonly result: Result;
+	readonly parameters?: Parameters;
+}): QueryContract<Parameters, Result>;
+export function defineQueryContract<const Result extends QueryRowSchemas>(input: {
+	readonly result: Result;
+	readonly parameters?: AppSchema<unknown>;
+}): QueryContract<AppSchema<unknown>, Result> {
+	const { result, parameters = { fields: {} } } = input;
+	return {
+		result,
+		parameters,
+		decode: (response) =>
+			Result.flatMap(decodeResponseData(response), (data) =>
+				Result.map(
+					Result.all(
+						Object.entries(result).map(([name, row]) =>
+							Result.map(
+								decodeNamedQuery(data, name, {
+									decodeResult: (value) =>
+										decodeRows(value, (item) => decodeValue(item, row, `${name} row`)),
+								}),
+								(decoded) => [name, decoded] as const,
+							),
+						),
+					),
+					fromEntries<QueryContractResults<Result>>,
+				),
+			),
 	};
 }
 

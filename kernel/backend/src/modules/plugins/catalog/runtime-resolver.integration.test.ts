@@ -62,7 +62,7 @@ const operationPackage = (version: string, packageId?: PluginPackageId) => {
 					output: { type: "string" },
 					scriptSlug: "whiskey.task",
 					demoAccess: "allowed" as const,
-					hints: { readOnly: true, idempotent: true, destructive: false },
+					hints: { idempotent: true, destructive: false },
 				},
 			],
 		},

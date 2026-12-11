@@ -49,7 +49,7 @@ import { type IntegrationRecord, IntegrationsRepository } from "#modules/integra
 import { OAuthConnectionsService } from "#modules/oauth-connections/service";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { RyotQLService } from "#modules/ryotql/service";
+import { RyotQLEngine } from "#modules/ryotql/engine";
 import type { ScriptRunInput } from "#modules/scripts/authorization/capabilities";
 import type {
 	PluginSchemaScope,
@@ -459,18 +459,14 @@ const hostFunctionsLayer = (
 							packageId: fixtureManifest().metadata.packageId,
 						}),
 				}),
-				Layer.mock(RyotQLService)({
-					executeForPlugin: (scope, doc, pageAudience) =>
-						append(ryotqlPluginCalls, { scope, pageAudience, document: doc }).pipe(
-							Effect.as(ryotqlResponse),
-						),
-					executeForUser: (userId, language, audience, doc, pageAudience) =>
+				Layer.mock(RyotQLEngine)({
+					executeForPlugin: (scope, doc) =>
+						append(ryotqlPluginCalls, { scope, document: doc }).pipe(Effect.as(ryotqlResponse)),
+					readForUser: (scope, doc, executionNow) =>
 						append(ryotqlUserCalls, {
-							userId,
-							language,
-							audience,
-							pageAudience,
+							scope,
 							document: doc,
+							executionNow: executionNow?.toISOString(),
 						}).pipe(Effect.as(ryotqlResponse)),
 				}),
 			);
@@ -1289,7 +1285,6 @@ describe("executeRyotql", () => {
 					expect(Result.getOrThrow(result)).toEqual(ryotqlResponse);
 					expect(yield* calls.ryotqlPluginCalls).toEqual([
 						{
-							pageAudience: "sandbox",
 							document: { source: { kind: "inline", document: ryotqlDocument } },
 							scope: {
 								eventSchemas: [],
@@ -1371,11 +1366,34 @@ describe("executeRyotql", () => {
 					expect(yield* calls.ryotqlPluginCalls).toEqual([]);
 					expect(yield* calls.ryotqlUserCalls).toEqual([
 						{
-							language: null,
-							userId: "user-1",
-							audience: "plugin",
-							pageAudience: "sandbox",
+							executionNow: undefined,
 							document: { source: { kind: "inline", document: ryotqlDocument } },
+							scope: { userId: "user-1", accessClass: "standard", definitionContext: undefined },
+						},
+					]);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(hostFunctionsLayer())((test) => {
+		test.effect(
+			"reads a query script's run at its start time with the caller's access class",
+			() =>
+				Effect.gen(function* () {
+					yield* runExecuteRyotql(
+						runInput(
+							{ type: "user", accessClass: "demo", userId: UserId.make("user-1") },
+							["executeRyotql"],
+							{ metadata: { kind: "query", capabilities: ["executeRyotql"] } },
+						),
+					);
+
+					expect(yield* (yield* HostFunctionCalls).ryotqlUserCalls).toEqual([
+						{
+							executionNow: "2026-01-01T00:00:00.000Z",
+							document: { source: { kind: "inline", document: ryotqlDocument } },
+							scope: { userId: "user-1", accessClass: "demo", definitionContext: undefined },
 						},
 					]);
 				}),

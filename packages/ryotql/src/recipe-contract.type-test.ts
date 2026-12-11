@@ -3,6 +3,7 @@ import { Result, Schema } from "effect";
 import { parameters } from "./authoring";
 import {
 	column,
+	defineQueryContract,
 	defineRecipe,
 	type Recipe,
 	selectedField,
@@ -66,3 +67,16 @@ export type SelectedRecipeContractChecks = [
 	Assert<Equal<Recipe.Arguments<typeof selected>, Recipe.Arguments<typeof unmapped>>>,
 	Assert<Equal<Extract<"unknown", keyof Recipe.Queries<typeof unmapped>>, never>>,
 ];
+
+const computed = defineQueryContract({
+	parameters: input.schema,
+	result: { totals: Schema.Struct({ count: Schema.FiniteFromString }) },
+});
+export type QueryContractChecks = [
+	Assert<Equal<typeof computed.parameters, typeof input.schema>>,
+	Assert<Equal<ComputedSuccess["totals"]["items"], ReadonlyArray<{ readonly count: number }>>>,
+];
+type ComputedSuccess =
+	ReturnType<typeof computed.decode> extends Result.Result<infer Success, unknown>
+		? Success
+		: never;

@@ -16,6 +16,7 @@ import { userSandboxRunUserId } from "#modules/scripts/host/execution-context";
 
 import { PluginRuntimeResolver } from "./catalog/runtime-resolver";
 import { getPluginConfig } from "./configuration/access";
+import { withoutPluginConfigSecrets } from "./configuration/redaction";
 import { isPluginConfigTooLarge, pluginConfigTooLargeMessage } from "./configuration/revisions";
 import { PluginInstallationRepository } from "./installations/repository";
 import {
@@ -77,7 +78,13 @@ export const makePluginScriptHost = Effect.gen(function* () {
 					const values = yield* getPluginConfig({
 						access,
 						metadata: input.principal.metadata,
-						context: { config, configSchema: revision.configSchema },
+						context: {
+							configSchema: revision.configSchema,
+							config:
+								input.principal.subject.type === "publication-visitor"
+									? withoutPluginConfigSecrets(revision.configSchema, config)
+									: config,
+						},
 					});
 					return yield* boundedPluginConfig(yield* encodeConfigValues(values));
 				}),
