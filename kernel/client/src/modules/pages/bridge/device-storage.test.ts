@@ -2,15 +2,15 @@ import { describe, expect } from "bun:test";
 
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { PLUGIN_STORAGE_VALUE_MAX_BYTES } from "@ryot-io/plugin-client-contract";
+import { DEVICE_STORAGE_VALUE_MAX_BYTES } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
-import { PluginStorage } from "#/modules/pages/bridge/storage";
-import { clientStorageLayer, pluginStorageKey } from "#/persistence/storage";
+import { DeviceStorage } from "#/modules/pages/bridge/device-storage";
+import { clientStorageLayer, deviceStorageKey } from "#/persistence/storage";
 import { FakeBrowserStorage, fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
@@ -29,46 +29,46 @@ const contributors: PreparedClientPage["identity"]["contributors"] = [
 	{ name: "table", kind: "kernel-renderer", sourceHash: "source-hash" },
 ];
 
-const pluginStorageOutcome = (...args: Parameters<PluginStorage["Service"]["outcome"]>) =>
-	Effect.flatMap(PluginStorage, (storage) => storage.outcome(...args));
+const deviceStorageOutcome = (...args: Parameters<DeviceStorage["Service"]["outcome"]>) =>
+	Effect.flatMap(DeviceStorage, (storage) => storage.outcome(...args));
 
-const pluginStorageLayer = (...args: Parameters<typeof fakeClientStorageLayer>) =>
-	PluginStorage.layer.pipe(Layer.provideMerge(fakeClientStorageLayer(...args)));
+const deviceStorageLayer = (...args: Parameters<typeof fakeClientStorageLayer>) =>
+	DeviceStorage.layer.pipe(Layer.provideMerge(fakeClientStorageLayer(...args)));
 
 const setOrder = (value: string) =>
-	pluginStorageOutcome(scope, contributors, {
+	deviceStorageOutcome(scope, contributors, {
 		value,
 		key: "order",
 		action: "set",
 		pluginId: fixture,
 	});
 
-describe("plugin storage outcome", () => {
-	layer(pluginStorageLayer())((test) => {
+describe("device storage outcome", () => {
+	layer(deviceStorageLayer())((test) => {
 		test.effect(
 			"stores, reads, and removes a value for a plugin contributing to the frame",
 			() => {
 				return Effect.gen(function* () {
 					const storage = yield* FakeBrowserStorage;
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							key: "order",
 							action: "set",
 							pluginId: fixture,
 							value: { order: "aired" },
 						}),
 					).toEqual({ value: null, outcome: "success" });
-					expect((yield* storage.values).get(pluginStorageKey(scope, fixture, "order"))).toBe(
+					expect((yield* storage.values).get(deviceStorageKey(scope, fixture, "order"))).toBe(
 						'{"order":"aired"}',
 					);
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							key: "order",
 							action: "get",
 							pluginId: fixture,
 						}),
 					).toEqual({ outcome: "success", value: { order: "aired" } });
-					yield* pluginStorageOutcome(scope, contributors, {
+					yield* deviceStorageOutcome(scope, contributors, {
 						key: "order",
 						action: "remove",
 						pluginId: fixture,
@@ -93,13 +93,13 @@ describe("plugin storage outcome", () => {
 							packageId: PluginPackageId.make("ryot/other"),
 						},
 					];
-					yield* pluginStorageOutcome(scope, composed, {
+					yield* deviceStorageOutcome(scope, composed, {
 						key: "same",
 						action: "set",
 						value: "left",
 						pluginId: fixture,
 					});
-					yield* pluginStorageOutcome(scope, composed, {
+					yield* deviceStorageOutcome(scope, composed, {
 						key: "same",
 						action: "set",
 						value: "right",
@@ -111,14 +111,14 @@ describe("plugin storage outcome", () => {
 							: contributor,
 					);
 					expect(
-						yield* pluginStorageOutcome(scope, upgraded, {
+						yield* deviceStorageOutcome(scope, upgraded, {
 							key: "same",
 							action: "get",
 							pluginId: fixture,
 						}),
 					).toEqual({ value: "left", outcome: "success" });
 					expect(
-						yield* pluginStorageOutcome(scope, upgraded, {
+						yield* deviceStorageOutcome(scope, upgraded, {
 							key: "same",
 							action: "get",
 							pluginId: other,
@@ -129,14 +129,45 @@ describe("plugin storage outcome", () => {
 		);
 	});
 
-	layer(pluginStorageLayer())((test) => {
+	layer(deviceStorageLayer())((test) => {
+		test.effect(
+			"lets a draft preview frame read and write its plugin's device values",
+			() =>
+				Effect.gen(function* () {
+					const preview = Array.from(contributors, (contributor) =>
+						contributor.kind === "plugin"
+							? { ...contributor, contentHash: "draft-source", revisionId: "draft-revision" }
+							: contributor,
+					);
+					yield* setOrder("aired");
+					expect(
+						yield* deviceStorageOutcome(scope, preview, {
+							key: "order",
+							action: "get",
+							pluginId: fixture,
+						}),
+					).toEqual({ value: "aired", outcome: "success" });
+					expect(
+						yield* deviceStorageOutcome(scope, preview, {
+							key: "order",
+							value: "dvd",
+							action: "set",
+							pluginId: fixture,
+						}),
+					).toEqual({ value: null, outcome: "success" });
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(deviceStorageLayer())((test) => {
 		test.effect(
 			"rejects a local owner absent from the frame's contributors",
 			() => {
 				return Effect.gen(function* () {
 					const storage = yield* FakeBrowserStorage;
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							value: 1,
 							key: "order",
 							action: "set",
@@ -150,19 +181,19 @@ describe("plugin storage outcome", () => {
 		);
 	});
 
-	layer(pluginStorageLayer())((test) => {
+	layer(deviceStorageLayer())((test) => {
 		test.effect(
 			"rejects a value whose serialized JSON exceeds the byte limit",
 			() => {
 				return Effect.gen(function* () {
 					const storage = yield* FakeBrowserStorage;
-					expect(PLUGIN_STORAGE_VALUE_MAX_BYTES).toBe(65536);
+					expect(DEVICE_STORAGE_VALUE_MAX_BYTES).toBe(65536);
 					// Two quote bytes plus two bytes per "é".
-					expect(yield* setOrder("é".repeat((PLUGIN_STORAGE_VALUE_MAX_BYTES - 2) / 2))).toEqual({
+					expect(yield* setOrder("é".repeat((DEVICE_STORAGE_VALUE_MAX_BYTES - 2) / 2))).toEqual({
 						value: null,
 						outcome: "success",
 					});
-					expect(yield* setOrder("é".repeat((PLUGIN_STORAGE_VALUE_MAX_BYTES - 2) / 2 + 1))).toEqual(
+					expect(yield* setOrder("é".repeat((DEVICE_STORAGE_VALUE_MAX_BYTES - 2) / 2 + 1))).toEqual(
 						{ outcome: "failure", reason: "invalid-request" },
 					);
 					expect((yield* storage.values).size).toBe(1);
@@ -173,8 +204,8 @@ describe("plugin storage outcome", () => {
 	});
 
 	layer(
-		pluginStorageLayer({
-			entries: [[pluginStorageKey(scope, fixture, "order"), '"existing"']],
+		deviceStorageLayer({
+			entries: [[deviceStorageKey(scope, fixture, "order"), '"existing"']],
 			setItem: () => {
 				throw new DOMException("full", "QuotaExceededError");
 			},
@@ -186,14 +217,14 @@ describe("plugin storage outcome", () => {
 				return Effect.gen(function* () {
 					const storage = yield* FakeBrowserStorage;
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							value: 1,
 							key: "order",
 							action: "set",
 							pluginId: fixture,
 						}),
 					).toEqual({ reason: "quota", outcome: "failure" });
-					expect((yield* storage.values).get(pluginStorageKey(scope, fixture, "order"))).toBe(
+					expect((yield* storage.values).get(deviceStorageKey(scope, fixture, "order"))).toBe(
 						'"existing"',
 					);
 				});
@@ -203,7 +234,7 @@ describe("plugin storage outcome", () => {
 	});
 
 	layer(
-		pluginStorageLayer({
+		deviceStorageLayer({
 			getItem: () => {
 				throw new Error("blocked read");
 			},
@@ -218,7 +249,7 @@ describe("plugin storage outcome", () => {
 				Effect.gen(function* () {
 					for (const action of ["get", "remove"] as const) {
 						expect(
-							yield* pluginStorageOutcome(scope, contributors, {
+							yield* deviceStorageOutcome(scope, contributors, {
 								action,
 								key: "order",
 								pluginId: fixture,
@@ -231,7 +262,7 @@ describe("plugin storage outcome", () => {
 	});
 
 	layer(
-		pluginStorageLayer({
+		deviceStorageLayer({
 			setItem: () => {
 				throw new Error("storage access denied");
 			},
@@ -242,7 +273,7 @@ describe("plugin storage outcome", () => {
 			() =>
 				Effect.gen(function* () {
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							value: 1,
 							key: "order",
 							action: "set",
@@ -255,7 +286,7 @@ describe("plugin storage outcome", () => {
 	});
 
 	layer(
-		pluginStorageLayer({ entries: [[pluginStorageKey(scope, fixture, "order"), "{not json"]] }),
+		deviceStorageLayer({ entries: [[deviceStorageKey(scope, fixture, "order"), "{not json"]] }),
 	)((test) => {
 		test.effect(
 			"reports malformed stored values as transport without deleting them",
@@ -263,13 +294,13 @@ describe("plugin storage outcome", () => {
 				Effect.gen(function* () {
 					const storage = yield* FakeBrowserStorage;
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							key: "order",
 							action: "get",
 							pluginId: fixture,
 						}),
 					).toEqual({ outcome: "failure", reason: "transport" });
-					expect((yield* storage.values).get(pluginStorageKey(scope, fixture, "order"))).toBe(
+					expect((yield* storage.values).get(deviceStorageKey(scope, fixture, "order"))).toBe(
 						"{not json",
 					);
 				}),
@@ -277,13 +308,13 @@ describe("plugin storage outcome", () => {
 		);
 	});
 
-	layer(PluginStorage.layer.pipe(Layer.provideMerge(clientStorageLayer(undefined))))((test) => {
+	layer(DeviceStorage.layer.pipe(Layer.provideMerge(clientStorageLayer(undefined))))((test) => {
 		test.effect(
 			"reports unavailable browser storage instead of successful persistence",
 			() =>
 				Effect.gen(function* () {
 					expect(
-						yield* pluginStorageOutcome(scope, contributors, {
+						yield* deviceStorageOutcome(scope, contributors, {
 							value: 1,
 							key: "order",
 							action: "set",

@@ -11,7 +11,7 @@ const PRESETS_STORAGE_KEY = "fitness-workout-exercise-picker-presets";
 
 const readPresets = (client: RyotClient, pluginId: PluginId) =>
 	Effect.gen(function* () {
-		const stored = yield* client.storage.get(pluginId, PRESETS_STORAGE_KEY);
+		const stored = yield* client.deviceStorage.get(pluginId, PRESETS_STORAGE_KEY);
 		if (stored === null) {
 			return [];
 		}
@@ -59,7 +59,9 @@ export function usePickerPresets() {
 		setWriteError(false);
 		schedule.run(
 			Schema.encodeEffect(PickerPresetsSchema)(next).pipe(
-				Effect.flatMap((encoded) => client.storage.set(pluginId, PRESETS_STORAGE_KEY, encoded)),
+				Effect.flatMap((encoded) =>
+					client.deviceStorage.set(pluginId, PRESETS_STORAGE_KEY, encoded),
+				),
 				Effect.match({
 					onFailure: () => setWriteError(true),
 					onSuccess: () => {

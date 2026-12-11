@@ -9,22 +9,23 @@ export const makeClientStorageStub = (
 	remove: () => Effect.void,
 	clearServerSelection: Effect.void,
 	setDeviceState: () => Effect.void,
-	setPluginValue: () => Effect.void,
 	setLastWorkspace: () => Effect.void,
-	removePluginValue: () => Effect.void,
+	clearDeviceStorage: () => Effect.void,
 	setSavedViewLayout: () => Effect.void,
 	setServerSelection: () => Effect.void,
 	setThemePreference: () => Effect.void,
 	setInterfaceLocale: () => Effect.void,
+	setDeviceStorageValue: () => Effect.void,
 	getInterfaceLocale: Effect.succeed(null),
 	setRecentDestinations: () => Effect.void,
 	setRememberedProvider: () => Effect.void,
 	getServerSelection: Effect.succeed(null),
-	getPluginValue: () => Effect.succeed(null),
+	removeDeviceStorageValue: () => Effect.void,
 	setSidebarSectionExpanded: () => Effect.void,
 	getLastWorkspace: () => Effect.succeed(null),
 	getRecentDestinations: () => Effect.succeed([]),
 	getDeviceState: Effect.succeed(emptyDeviceState),
+	getDeviceStorageValue: () => Effect.succeed(null),
 	getRememberedProvider: () => Effect.succeed(null),
 	getThemePreference: Effect.succeed("system" as const),
 	getSidebarSectionExpanded: () => Effect.succeed(null),
@@ -56,6 +57,10 @@ export const fakeClientStorageLayer = (
 			const values = new Map(options.entries);
 			return Layer.merge(
 				clientStorageLayer({
+					get length() {
+						return values.size;
+					},
+					key: (index) => Array.from(values.keys())[index] ?? null,
 					getItem: options.getItem ?? ((key) => values.get(key) ?? null),
 					removeItem: options.removeItem ?? ((key) => values.delete(key)),
 					setItem: options.setItem ?? ((key, value) => values.set(key, value)),

@@ -46,8 +46,9 @@ import { Schema } from "effect";
 
 import { PluginFileSource } from "./files";
 
-export const PLUGIN_STORAGE_KEY_MAX_LENGTH = 128;
-export const PLUGIN_STORAGE_VALUE_MAX_BYTES = 65536;
+export const DEVICE_STORAGE_KEY_MAX_LENGTH = 128;
+export const DEVICE_STORAGE_VALUE_MAX_BYTES = 65536;
+export const DEVICE_STORAGE_PLUGIN_MAX_BYTES = 1048576;
 
 export const PluginOperationPlainFailureReason = Schema.Literals([
 	"transport",
@@ -517,73 +518,77 @@ export const PluginBridgeEnrichmentResult = Schema.Union([
 
 export type PluginBridgeEnrichmentResult = Schema.Schema.Type<typeof PluginBridgeEnrichmentResult>;
 
-export const PluginStorageBridgeErrorReason = Schema.Literals([
+export const DeviceStorageBridgeErrorReason = Schema.Literals([
 	"invalid-request",
 	"quota",
 	"transport",
 ]);
 
-export type PluginStorageBridgeErrorReason = Schema.Schema.Type<
-	typeof PluginStorageBridgeErrorReason
+export type DeviceStorageBridgeErrorReason = Schema.Schema.Type<
+	typeof DeviceStorageBridgeErrorReason
 >;
 
-const pluginStorageRequestFields = {
+const deviceStorageRequestFields = {
 	pluginId: PluginId,
 	key: Schema.String.pipe(
-		Schema.check(Schema.isMinLength(1), Schema.isMaxLength(PLUGIN_STORAGE_KEY_MAX_LENGTH)),
+		Schema.check(Schema.isMinLength(1), Schema.isMaxLength(DEVICE_STORAGE_KEY_MAX_LENGTH)),
 	),
 };
 
-const storageRequestVariants = [
-	strictStruct({ ...pluginStorageRequestFields, action: Schema.Literal("get") }),
-	strictStruct({ ...pluginStorageRequestFields, value: JsonValue, action: Schema.Literal("set") }),
-	strictStruct({ ...pluginStorageRequestFields, action: Schema.Literal("remove") }),
+const deviceStorageRequestVariants = [
+	strictStruct({ ...deviceStorageRequestFields, action: Schema.Literal("get") }),
+	strictStruct({ ...deviceStorageRequestFields, value: JsonValue, action: Schema.Literal("set") }),
+	strictStruct({ ...deviceStorageRequestFields, action: Schema.Literal("remove") }),
 ] as const;
 
-export const PluginStorageRequest = Schema.Union(storageRequestVariants);
+export const DeviceStorageRequest = Schema.Union(deviceStorageRequestVariants);
 
-export type PluginStorageRequest = Schema.Schema.Type<typeof PluginStorageRequest>;
+export type DeviceStorageRequest = Schema.Schema.Type<typeof DeviceStorageRequest>;
 
-export const PluginBridgeStorageRequest = Schema.Union(
-	storageRequestVariants.map((variant) =>
+export const PluginBridgeDeviceStorageRequest = Schema.Union(
+	deviceStorageRequestVariants.map((variant) =>
 		strictStruct({
 			...variant.fields,
 			requestId: Schema.String,
-			type: Schema.Literal("storage-request"),
+			type: Schema.Literal("device-storage-request"),
 		}),
 	),
 );
 
-export type PluginBridgeStorageRequest = Schema.Schema.Type<typeof PluginBridgeStorageRequest>;
+export type PluginBridgeDeviceStorageRequest = Schema.Schema.Type<
+	typeof PluginBridgeDeviceStorageRequest
+>;
 
-const pluginStorageSuccessFields = {
+const deviceStorageSuccessFields = {
 	value: Schema.NullOr(JsonValue),
 	outcome: Schema.Literal("success"),
 };
 
-const pluginStorageFailureFields = {
+const deviceStorageFailureFields = {
 	outcome: Schema.Literal("failure"),
-	reason: PluginStorageBridgeErrorReason,
+	reason: DeviceStorageBridgeErrorReason,
 };
 
-const pluginBridgeStorageResultFields = {
+const pluginBridgeDeviceStorageResultFields = {
 	requestId: Schema.String,
-	type: Schema.Literal("storage-result"),
+	type: Schema.Literal("device-storage-result"),
 };
 
-export const PluginStorageOutcome = Schema.Union([
-	strictStruct(pluginStorageSuccessFields),
-	strictStruct(pluginStorageFailureFields),
+export const DeviceStorageOutcome = Schema.Union([
+	strictStruct(deviceStorageSuccessFields),
+	strictStruct(deviceStorageFailureFields),
 ]);
 
-export type PluginStorageOutcome = Schema.Schema.Type<typeof PluginStorageOutcome>;
+export type DeviceStorageOutcome = Schema.Schema.Type<typeof DeviceStorageOutcome>;
 
-export const PluginBridgeStorageResult = Schema.Union([
-	strictStruct({ ...pluginStorageSuccessFields, ...pluginBridgeStorageResultFields }),
-	strictStruct({ ...pluginStorageFailureFields, ...pluginBridgeStorageResultFields }),
+export const PluginBridgeDeviceStorageResult = Schema.Union([
+	strictStruct({ ...deviceStorageSuccessFields, ...pluginBridgeDeviceStorageResultFields }),
+	strictStruct({ ...deviceStorageFailureFields, ...pluginBridgeDeviceStorageResultFields }),
 ]);
 
-export type PluginBridgeStorageResult = Schema.Schema.Type<typeof PluginBridgeStorageResult>;
+export type PluginBridgeDeviceStorageResult = Schema.Schema.Type<
+	typeof PluginBridgeDeviceStorageResult
+>;
 
 export const PluginUserSettingsBridgeErrorReason = Schema.Literals([
 	"invalid-request",

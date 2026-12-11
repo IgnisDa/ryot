@@ -113,9 +113,9 @@ export const createTestBackgroundSubmissions = (
 	};
 };
 
-export const createTestPluginStorage = (initial: Iterable<readonly [string, JsonValue]> = []) => {
+export const createTestDeviceStorage = (initial: Iterable<readonly [string, JsonValue]> = []) => {
 	const entries = new Map<string, JsonValue>(initial);
-	const accessStorage: NonNullable<RyotClientAdapter["accessStorage"]> = (request) => {
+	const accessDeviceStorage: NonNullable<RyotClientAdapter["accessDeviceStorage"]> = (request) => {
 		const entry = identityTupleKey(request.pluginId, request.key);
 		if (request.action === "set") {
 			entries.set(entry, request.value);
@@ -126,7 +126,7 @@ export const createTestPluginStorage = (initial: Iterable<readonly [string, Json
 		}
 		return Effect.succeed(null);
 	};
-	return { entries, accessStorage };
+	return { entries, accessDeviceStorage };
 };
 
 // MessagePort delivery is a real macrotask, so it also drains promise chains queued by prior work.

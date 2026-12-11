@@ -106,7 +106,13 @@ const authLayer = (
 			return Layer.merge(
 				AuthService.layer.pipe(
 					Layer.provide(Layer.succeed(OAuthTokenService, tokenService)),
-					Layer.provide(makeClientStorage({ clearServerSelection: recordClear("clear-server") })),
+					Layer.provide(
+						makeClientStorage({
+							clearServerSelection: recordClear("clear-server"),
+							clearDeviceStorage: (scope) =>
+								recordClear(`clear-device:${scope.serverUrl}:${scope.userId}`),
+						}),
+					),
 					Layer.provide(client),
 				),
 				Layer.succeed(FakeAuthDependencies, {
@@ -377,6 +383,74 @@ describe("authentication service", () => {
 						(yield* (yield* FakeAuthDependencies).logouts).map(({ origin: server }) => server),
 					).toEqual([origin]);
 					expect(session.getSnapshot()).toEqual({ status: "missing" });
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(
+		authLayer({
+			accessToken: () => Effect.succeed("access-1"),
+			userInfo: () => Effect.succeed(userInfoResponse),
+		}),
+	)((test) => {
+		test.effect(
+			"clears the signed-in user's device storage on sign-out",
+			() =>
+				Effect.gen(function* () {
+					const auth = yield* AuthService;
+					yield* auth.settledSession(origin);
+					yield* auth.signOut(origin);
+					expect(yield* (yield* FakeAuthDependencies).clears).toEqual([
+						"clear-device:https://example.com:user-1",
+					]);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(
+		authLayer({
+			accessToken: () => Effect.succeed("access-1"),
+			userInfo: () => Effect.succeed(userInfoResponse),
+		}),
+	)((test) => {
+		test.effect(
+			"clears the signed-in user's device storage whenever the session is cleared",
+			() =>
+				Effect.gen(function* () {
+					const auth = yield* AuthService;
+					yield* auth.settledSession(origin);
+					yield* auth.clearSession(origin);
+					yield* auth.clearSession(origin);
+					expect(yield* (yield* FakeAuthDependencies).clears).toEqual([
+						"clear-auth",
+						"clear-device:https://example.com:user-1",
+						"clear-auth",
+					]);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(
+		authLayer({
+			accessToken: () => Effect.succeed("access-1"),
+			userInfo: () => Effect.succeed(userInfoResponse),
+		}),
+	)((test) => {
+		test.effect(
+			"clears the signed-in user's device storage when changing servers",
+			() =>
+				Effect.gen(function* () {
+					const auth = yield* AuthService;
+					yield* auth.settledSession(origin);
+					yield* auth.changeServer(origin);
+					expect(yield* (yield* FakeAuthDependencies).clears).toEqual([
+						"clear-auth",
+						"clear-device:https://example.com:user-1",
+						"clear-server",
+					]);
 				}),
 			testTimeout,
 		);

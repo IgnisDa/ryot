@@ -36,6 +36,7 @@ import {
 	type PluginBridgeChangeCollectionMembersScreen,
 	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
+	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeEditCollectionScreen,
 	type PluginBridgeEditCollectionScreenCancel,
@@ -65,7 +66,6 @@ import {
 	type PluginBridgeScreenState,
 	type PluginBridgeSharePublicationScreen,
 	type PluginBridgeSharePublicationScreenCancel,
-	type PluginBridgeStorageRequest,
 	type PluginBridgeUploadRequest,
 	type PluginBridgeUserSettingsRequest,
 	type PluginCalendarSourceVisibilityRequest,
@@ -84,13 +84,13 @@ import { Effect, Match, Result, Schema } from "effect";
 import type {
 	BackgroundOperationAdapterRequest,
 	CollectionAdapterRequest,
+	DeviceStorageAdapterRequest,
 	EntityUpdate,
 	OperationAdapterRequest,
 	RyotManageCollectionReviewsRequest,
 	RyotManageRemindersRequest,
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
-	StorageAdapterRequest,
 } from "../client/adapter";
 import { createRyotClient } from "../client/client";
 import { ChangesConflict, OperationRejected, RyotClientError } from "../client/errors";
@@ -113,13 +113,13 @@ type RequestType =
 	| "device"
 	| "ryotql"
 	| "upload"
-	| "storage"
 	| "account"
 	| "operation"
 	| "collection"
 	| "enrichment"
 	| "external-link"
 	| "user-settings"
+	| "device-storage"
 	| "ios-live-activity"
 	| "entity-editor-save"
 	| "pick-entity-screen"
@@ -471,12 +471,16 @@ export const createPluginRuntime = (
 				);
 	};
 
-	const accessStorage = (entry: StorageAdapterRequest) =>
+	const accessDeviceStorage = (entry: DeviceStorageAdapterRequest) =>
 		whenPluginContributor(entry.pluginId, () =>
 			sendRequest(
-				"storage",
+				"device-storage",
 				(requestId) =>
-					({ ...entry, requestId, type: "storage-request" }) satisfies PluginBridgeStorageRequest,
+					({
+						...entry,
+						requestId,
+						type: "device-storage-request",
+					}) satisfies PluginBridgeDeviceStorageRequest,
 			),
 		);
 
@@ -716,7 +720,6 @@ export const createPluginRuntime = (
 		pickEntity,
 		readAccount,
 		resolveAssets,
-		accessStorage,
 		editCollection,
 		addToCollection,
 		manageReminders,
@@ -727,6 +730,7 @@ export const createPluginRuntime = (
 		mutateCollection,
 		requestEnrichment,
 		navigatePageSearch,
+		accessDeviceStorage,
 		manageCollectionReviews,
 		changeCollectionMembers,
 		setCalendarSourceVisibility,
@@ -1014,9 +1018,6 @@ export const createPluginRuntime = (
 						}
 					}
 					return;
-				case "storage-result":
-					settle("storage", message.requestId, message);
-					return;
 				case "account-result":
 					settle(
 						"account",
@@ -1093,6 +1094,9 @@ export const createPluginRuntime = (
 							? message
 							: { outcome: "success", value: message.settings },
 					);
+					return;
+				case "device-storage-result":
+					settle("device-storage", message.requestId, message);
 					return;
 				case "ios-live-activity-result":
 					settle("ios-live-activity", message.requestId, message);

@@ -112,11 +112,11 @@ it.live(
 						continue;
 					}
 					answered.add(request.requestId);
-					if (request.type === "storage-request") {
+					if (request.type === "device-storage-request") {
 						page.send({
 							outcome: "success",
-							type: "storage-result",
 							requestId: request.requestId,
+							type: "device-storage-result",
 							value: request.action === "get" ? stored : null,
 						});
 					} else if (request.type === "device-request") {
@@ -171,7 +171,9 @@ it.live(
 				expect(
 					page
 						.clientMessages()
-						.filter((request) => request.type === "storage-request" && request.action === "get"),
+						.filter(
+							(request) => request.type === "device-storage-request" && request.action === "get",
+						),
 				).toHaveLength(1);
 				act(() => screen.getByRole("button", { name: "Share update" }).click());
 				expect(screen.getByText("Shared update")).toBeTruthy();
@@ -326,7 +328,7 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 				continue;
 			}
 			if (
-				request.type === "storage-request" &&
+				request.type === "device-storage-request" &&
 				request.action === "remove" &&
 				removal === "pending"
 			) {
@@ -334,13 +336,13 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 			}
 			answered.add(request.requestId);
 			const reply = () => {
-				if (request.type === "storage-request") {
+				if (request.type === "device-storage-request") {
 					if (request.action === "remove" && removal === "failure") {
 						page.send({
 							reason: "quota",
 							outcome: "failure",
-							type: "storage-result",
 							requestId: request.requestId,
+							type: "device-storage-result",
 						});
 						return;
 					}
@@ -351,8 +353,8 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 					}
 					page.send({
 						outcome: "success",
-						type: "storage-result",
 						requestId: request.requestId,
+						type: "device-storage-result",
 						value: request.action === "get" ? stored : null,
 					});
 				} else if (request.type === "operation-request") {
@@ -393,14 +395,14 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 				}
 			};
 			let stage: SaveStage | undefined;
-			if (request.type === "storage-request" && request.action === "set") {
+			if (request.type === "device-storage-request" && request.action === "set") {
 				stage = "persistence";
 			} else if (
 				request.type === "operation-request" &&
 				request.operationSlug === workoutEditorSaveOperationSlug
 			) {
 				stage = "invocation";
-			} else if (request.type === "storage-request" && request.action === "remove") {
+			} else if (request.type === "device-storage-request" && request.action === "remove") {
 				stage = "cleanup";
 			}
 			if (gate !== undefined && gate.stage === stage) {
@@ -496,12 +498,16 @@ it.live(
 				expect(
 					page
 						.clientMessages()
-						.filter((request) => request.type === "storage-request" && request.action === "remove"),
+						.filter(
+							(request) => request.type === "device-storage-request" && request.action === "remove",
+						),
 				).toHaveLength(2);
 				expect(
 					page
 						.clientMessages()
-						.filter((request) => request.type === "storage-request" && request.action === "get"),
+						.filter(
+							(request) => request.type === "device-storage-request" && request.action === "get",
+						),
 				).toHaveLength(1);
 			} finally {
 				disposePluginBridges();
@@ -551,7 +557,9 @@ it.live(
 				expect(
 					page
 						.clientMessages()
-						.filter((request) => request.type === "storage-request" && request.action === "remove"),
+						.filter(
+							(request) => request.type === "device-storage-request" && request.action === "remove",
+						),
 				).toEqual([]);
 			} finally {
 				disposePluginBridges();
@@ -637,13 +645,16 @@ for (const stage of ["persistence", "invocation", "cleanup"] as const) {
 						page
 							.clientMessages()
 							.filter(
-								(request) => request.type === "storage-request" && request.action === "remove",
+								(request) =>
+									request.type === "device-storage-request" && request.action === "remove",
 							),
 					).toHaveLength(1);
 					expect(
 						page
 							.clientMessages()
-							.filter((request) => request.type === "storage-request" && request.action === "get"),
+							.filter(
+								(request) => request.type === "device-storage-request" && request.action === "get",
+							),
 					).toHaveLength(1);
 				} finally {
 					yield* Deferred.succeed(release, undefined);

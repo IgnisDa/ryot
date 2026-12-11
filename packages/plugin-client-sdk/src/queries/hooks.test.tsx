@@ -9,14 +9,15 @@ import { act, type ReactNode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { RyotClientAdapter } from "../client/adapter";
-import { ChangesConflict, RyotClientError } from "../client/errors";
-import { createTestPluginStorage, createTestRyotClock } from "../testing";
+import { asTransportError, ChangesConflict, RyotClientError } from "../client/errors";
+import { createTestDeviceStorage, createTestRyotClock } from "../testing";
 import {
 	createRyotHostQuery,
 	createRyotMutation,
 	createRyotQuery,
 	type RyotHostServices,
 } from "./definitions";
+import { useDeviceStorage } from "./device-storage";
 import {
 	type RyotMutationResult,
 	type RyotQueryResult,
@@ -26,11 +27,38 @@ import {
 import { nextPageCursor, paginationItems } from "./pagination";
 import { useRyotInfiniteQuery } from "./pagination-hook";
 import { RyotProvider } from "./provider";
-import { usePluginStorage } from "./storage";
 import type { RyotSubmission } from "./submission";
 import { useRyotSubmission } from "./submission-hook";
 
+const orderSchema = Schema.Struct({ order: Schema.Literals(["newest", "oldest"]) });
+
 type TestClock = ReturnType<typeof createTestRyotClock>;
+
+/** Sets the stored order to `newest`, recording each refusal in `failures`. */
+function RefusedOrderView(props: { readonly failures: RyotClientError[] }) {
+	const value = useDeviceStorage({
+		key: "order",
+		schema: orderSchema,
+		pluginId: PluginId.make("fixture"),
+	});
+	return value.status === "ready" ? (
+		<button
+			type="button"
+			onClick={() =>
+				void Effect.runPromise(
+					Effect.tryPromise({
+						catch: asTransportError,
+						try: () => value.set({ order: "newest" }),
+					}).pipe(Effect.catch((error) => Effect.sync(() => props.failures.push(error)))),
+				)
+			}
+		>
+			{value.value?.order ?? "unset"}
+		</button>
+	) : (
+		<p>loading</p>
+	);
+}
 const roots: Root[] = [];
 const clocks: TestClock[] = [];
 const makeClock = (adapter: Partial<RyotClientAdapter> = {}) => {
@@ -742,11 +770,11 @@ describe("Effect-native React definitions", () => {
 		"reads and writes storage at the React boundary",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([['["fixture","order"]', { order: "oldest" }]]);
-				const clock = makeClock({ accessStorage: storage.accessStorage });
+				const storage = createTestDeviceStorage([['["fixture","order"]', { order: "oldest" }]]);
+				const clock = makeClock({ accessDeviceStorage: storage.accessDeviceStorage });
 				const schema = Schema.Struct({ order: Schema.Literals(["newest", "oldest"]) });
 				const View = () => {
-					const value = usePluginStorage({
+					const value = useDeviceStorage({
 						schema,
 						key: "order",
 						pluginId: PluginId.make("fixture"),
@@ -768,6 +796,37 @@ describe("Effect-native React definitions", () => {
 					}),
 				);
 				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "newest" });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"restores the stored value when the host refuses a write",
+		() =>
+			Effect.gen(function* () {
+				const storage = createTestDeviceStorage([['["fixture","order"]', { order: "oldest" }]]);
+				const clock = makeClock({
+					accessDeviceStorage: (request) =>
+						request.action === "set"
+							? Effect.fail(new RyotClientError({ reason: "transport" }))
+							: storage.accessDeviceStorage(request),
+				});
+				const failures: RyotClientError[] = [];
+				const { container } = render(<RefusedOrderView failures={failures} />, clock);
+				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("oldest")));
+				yield* Effect.promise(() =>
+					act(() => {
+						fireEvent.click(getByRole(container, "button"));
+						return Promise.resolve();
+					}),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						expect(failures).toHaveLength(1);
+						expect(container.textContent).toBe("oldest");
+					}),
+				);
+				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "oldest" });
 			}),
 		testTimeout,
 	);

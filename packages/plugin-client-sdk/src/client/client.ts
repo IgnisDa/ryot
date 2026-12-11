@@ -36,6 +36,7 @@ import {
 	BackgroundSubmissionOutcome,
 	ChangeCollectionMembersOutcome,
 	ChangeCollectionMembersRequest,
+	DeviceStorageRequest,
 	EditCollectionOutcome,
 	EditCollectionRequest,
 	EntityWatch,
@@ -57,7 +58,6 @@ import {
 	PluginIosLiveActivityRequest,
 	PluginIosLiveActivityResult,
 	PluginManagedAssetResolution,
-	PluginStorageRequest,
 	PluginThemeSnapshot,
 	type PluginUploadRequest,
 	PluginUploadResult,
@@ -253,13 +253,15 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			}
 			return output;
 		});
-	const accessStorage = (request: unknown): Effect.Effect<null | JsonValue, RyotClientError> =>
+	const accessDeviceStorage = (
+		request: unknown,
+	): Effect.Effect<null | JsonValue, RyotClientError> =>
 		Effect.gen(function* () {
-			const decodedRequest = Schema.decodeUnknownResult(PluginStorageRequest)(request);
+			const decodedRequest = Schema.decodeUnknownResult(DeviceStorageRequest)(request);
 			if (Result.isFailure(decodedRequest)) {
 				return yield* new RyotClientError({ reason: "invalid-input" });
 			}
-			const access = adapter.accessStorage;
+			const access = adapter.accessDeviceStorage;
 			if (!access) {
 				return yield* new RyotClientError({ reason: "unsupported-capability" });
 			}
@@ -569,13 +571,6 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				replace: (update: RyotPageSearchUpdate) => navigatePageSearch("replace", update),
 			},
 		},
-		storage: {
-			get: (pluginId: PluginId, key: string) => accessStorage({ key, pluginId, action: "get" }),
-			remove: (pluginId: PluginId, key: string) =>
-				Effect.asVoid(accessStorage({ key, pluginId, action: "remove" })),
-			set: (pluginId: PluginId, key: string, value: JsonValue) =>
-				Effect.asVoid(accessStorage({ key, value, pluginId, action: "set" })),
-		},
 		theme: {
 			getSnapshot: getThemeSnapshot,
 			subscribe: (listener: () => void) => {
@@ -591,6 +586,14 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 					throw asTransportError(error);
 				}
 			},
+		},
+		deviceStorage: {
+			get: (pluginId: PluginId, key: string) =>
+				accessDeviceStorage({ key, pluginId, action: "get" }),
+			remove: (pluginId: PluginId, key: string) =>
+				Effect.asVoid(accessDeviceStorage({ key, pluginId, action: "remove" })),
+			set: (pluginId: PluginId, key: string, value: JsonValue) =>
+				Effect.asVoid(accessDeviceStorage({ key, value, pluginId, action: "set" })),
 		},
 		device: (request: PluginDeviceRequest): Effect.Effect<PluginDeviceResult, RyotClientError> =>
 			Effect.gen(function* () {

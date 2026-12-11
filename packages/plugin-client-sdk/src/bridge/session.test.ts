@@ -745,10 +745,11 @@ describe("plugin Effect request engine", () => {
 				expect(runtime.client.pluginIdentity(packageId)).toEqual({ pluginId, kind: "local" });
 				expect(() => runtime.client.pluginIdentity(otherPackageId)).toThrow(RyotClientError);
 				expect(
-					(yield* Effect.flip(runtime.client.storage.get(PluginId.make("foreign-owner"), "key")))
-						.reason,
+					(yield* Effect.flip(
+						runtime.client.deviceStorage.get(PluginId.make("foreign-owner"), "key"),
+					)).reason,
 				).toBe("invalid-request");
-				expect(sent(messages, "storage-request")).toEqual([]);
+				expect(sent(messages, "device-storage-request")).toEqual([]);
 				runtime.dispose();
 				expect(() => runtime.client.pluginIdentity(packageId)).toThrow(RyotClientError);
 			}),
@@ -949,7 +950,7 @@ describe("plugin Effect request engine", () => {
 					{ startImmediately: true },
 				);
 				const storage = yield* Effect.forkChild(
-					runtime.client.storage.get(PluginId.make("fixture"), "key"),
+					runtime.client.deviceStorage.get(PluginId.make("fixture"), "key"),
 					{ startImmediately: true },
 				);
 				const upload = yield* Effect.forkChild(
@@ -965,7 +966,7 @@ describe("plugin Effect request engine", () => {
 				yield* Fiber.interrupt(storage);
 				yield* Fiber.interrupt(upload);
 				expect(sent(messages, "operation-request")).toHaveLength(1);
-				expect(sent(messages, "storage-request")).toHaveLength(1);
+				expect(sent(messages, "device-storage-request")).toHaveLength(1);
 				expect(sent(messages, "upload-request")).toHaveLength(1);
 				expect(sent(messages, "operation-cancel")).toHaveLength(0);
 				expect(sent(messages, "storage-cancel")).toHaveLength(0);
@@ -1035,15 +1036,15 @@ describe("plugin Effect request engine", () => {
 				});
 				expect(yield* Fiber.join(permanentUpload)).toEqual(asset);
 				const storage = yield* Effect.forkChild(
-					Effect.result(runtime.client.storage.get(PluginId.make("fixture"), "key")),
+					Effect.result(runtime.client.deviceStorage.get(PluginId.make("fixture"), "key")),
 					{ startImmediately: true },
 				);
 				yield* waitForMessagePortMacrotask;
 				channel.port1.postMessage({
 					reason: "quota",
 					outcome: "failure",
-					type: "storage-result",
-					requestId: "storage-3",
+					requestId: "device-storage-3",
+					type: "device-storage-result",
 				});
 				expect(yield* Fiber.join(storage)).toMatchObject({ failure: { reason: "quota" } });
 			}),

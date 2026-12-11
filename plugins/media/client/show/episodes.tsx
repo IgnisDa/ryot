@@ -1,12 +1,12 @@
 import {
 	AssetArtWell,
 	createRyotQuery,
+	type DeviceStorageState,
 	ManagedAssetProvider,
 	nextPageCursor,
-	type PluginStorageState,
+	useDeviceStorage,
 	useDisplayText,
 	usePluginIdentity,
-	usePluginStorage,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -536,7 +536,7 @@ export function ShowEpisodesTab(props: {
 }) {
 	const text = useMediaMessages();
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
-	const storage = usePluginStorage({
+	const storage = useDeviceStorage({
 		schema: Schema.String,
 		pluginId: identity.pluginId,
 		key: showEpisodeOrderStorageKey(props.entityId),
@@ -566,7 +566,7 @@ function ShowEpisodesWithOrder(props: {
 	readonly safeAreaTop: number;
 	readonly nextUp: null | ShowEpisode;
 	readonly logger: MediaActivityLogger;
-	readonly storage: Extract<PluginStorageState<string>, { readonly status: "ready" }>;
+	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
 }) {
 	const { storage } = props;
 	const text = useMediaMessages();

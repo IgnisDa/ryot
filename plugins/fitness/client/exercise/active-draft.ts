@@ -57,7 +57,7 @@ export function useActiveEditorDraft() {
 	const [active, setActive] = useState<ActiveEditorDraft>();
 	const read = useMemo(
 		() =>
-			client.storage
+			client.deviceStorage
 				.get(client.pluginIdentity(PLUGIN_PACKAGE_ID).pluginId, DRAFT_STORAGE_KEY)
 				.pipe(
 					Effect.match({

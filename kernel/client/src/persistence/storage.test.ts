@@ -3,16 +3,16 @@ import { describe, expect } from "bun:test";
 import { PluginId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Cause, Effect, Exit } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
 import {
 	ClientStorage,
 	clientStorageLayer,
+	DeviceStorageAccessError,
+	deviceStorageKey,
+	DeviceStorageQuotaError,
 	INTERFACE_LOCALE_KEY,
-	PluginStorageAccessError,
-	pluginStorageKey,
-	PluginStorageQuotaError,
 	recentDestinationsKey,
 	rememberedProviderKey,
 	savedViewLayoutKey,
@@ -27,6 +27,7 @@ const unavailable = () => {
 
 const oneOrigin = ServerOrigin.make("https://one.example.com");
 const twoOrigin = ServerOrigin.make("https://two.example.com");
+const signedOut = { userId: "user-1", serverUrl: oneOrigin };
 
 describe("browser persistence", () => {
 	layer(
@@ -302,30 +303,133 @@ describe("browser persistence", () => {
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const storage = yield* FakeBrowserStorage;
-					yield* service.setPluginValue(firstScope, fixture, "order", { order: "aired" });
-					yield* service.setPluginValue(firstScope, fixture, "other", 1);
-					yield* service.setPluginValue(firstScope, other, "order", 2);
-					yield* service.setPluginValue(secondUser, fixture, "order", 3);
-					yield* service.setPluginValue(secondServer, fixture, "order", 4);
+					yield* service.setDeviceStorageValue(firstScope, fixture, "order", { order: "aired" });
+					yield* service.setDeviceStorageValue(firstScope, fixture, "other", 1);
+					yield* service.setDeviceStorageValue(firstScope, other, "order", 2);
+					yield* service.setDeviceStorageValue(secondUser, fixture, "order", 3);
+					yield* service.setDeviceStorageValue(secondServer, fixture, "order", 4);
 
 					expect(
 						(yield* storage.values).get(
-							'ryot:plugin-storage:["https://one.example.com","user-1","fixture","order"]',
+							'ryot:device-storage:["https://one.example.com","user-1","fixture","order"]',
 						),
 					).toBe('{"order":"aired"}');
-					expect(yield* service.getPluginValue(firstScope, fixture, "order")).toEqual({
+					expect(yield* service.getDeviceStorageValue(firstScope, fixture, "order")).toEqual({
 						order: "aired",
 					});
-					expect(yield* service.getPluginValue(firstScope, fixture, "other")).toBe(1);
-					expect(yield* service.getPluginValue(firstScope, other, "order")).toBe(2);
-					expect(yield* service.getPluginValue(secondUser, fixture, "order")).toBe(3);
-					expect(yield* service.getPluginValue(secondServer, fixture, "order")).toBe(4);
+					expect(yield* service.getDeviceStorageValue(firstScope, fixture, "other")).toBe(1);
+					expect(yield* service.getDeviceStorageValue(firstScope, other, "order")).toBe(2);
+					expect(yield* service.getDeviceStorageValue(secondUser, fixture, "order")).toBe(3);
+					expect(yield* service.getDeviceStorageValue(secondServer, fixture, "order")).toBe(4);
 
-					yield* service.removePluginValue(firstScope, fixture, "order");
-					expect(yield* service.getPluginValue(firstScope, fixture, "order")).toBeNull();
-					expect(yield* service.getPluginValue(firstScope, fixture, "other")).toBe(1);
+					yield* service.removeDeviceStorageValue(firstScope, fixture, "order");
+					expect(yield* service.getDeviceStorageValue(firstScope, fixture, "order")).toBeNull();
+					expect(yield* service.getDeviceStorageValue(firstScope, fixture, "other")).toBe(1);
 				});
 			},
+			testTimeout,
+		);
+	});
+
+	layer(fakeClientStorageLayer())((test) => {
+		test.effect(
+			"refuses a write past the plugin's device bound for that server and user",
+			() => {
+				const scope = { userId: "user-1", serverUrl: oneOrigin };
+				const secondUser = { userId: "user-2", serverUrl: oneOrigin };
+				const fixture = PluginId.make("fixture");
+				const other = PluginId.make("other");
+
+				return Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					yield* service.setDeviceStorageValue(scope, fixture, "a", "x".repeat(600_000));
+					yield* service.setDeviceStorageValue(scope, fixture, "b", "x".repeat(440_000));
+					const error = yield* Effect.flip(
+						service.setDeviceStorageValue(scope, fixture, "c", "x".repeat(10_000)),
+					);
+					expect(error).toBeInstanceOf(DeviceStorageQuotaError);
+					expect(yield* service.getDeviceStorageValue(scope, fixture, "c")).toBeNull();
+
+					yield* service.setDeviceStorageValue(scope, fixture, "a", "y".repeat(600_000));
+					yield* service.setDeviceStorageValue(scope, other, "c", "x".repeat(10_000));
+					yield* service.setDeviceStorageValue(secondUser, fixture, "c", "x".repeat(10_000));
+					expect(yield* service.getDeviceStorageValue(scope, fixture, "a")).toBe(
+						"y".repeat(600_000),
+					);
+				});
+			},
+			testTimeout,
+		);
+	});
+
+	layer(fakeClientStorageLayer())((test) => {
+		test.effect(
+			"lets only one of two concurrent writes that together pass the bound through",
+			() => {
+				const scope = { userId: "user-1", serverUrl: oneOrigin };
+				const fixture = PluginId.make("fixture");
+
+				return Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					const exits = yield* Effect.forEach(
+						["a", "b"],
+						(key) =>
+							Effect.exit(service.setDeviceStorageValue(scope, fixture, key, "x".repeat(600_000))),
+						{ concurrency: "unbounded" },
+					);
+					expect(exits.filter(Exit.isSuccess)).toHaveLength(1);
+					expect(
+						exits.flatMap((exit) => (Exit.isFailure(exit) ? [Cause.squash(exit.cause)] : [])),
+					).toEqual([new DeviceStorageQuotaError()]);
+				});
+			},
+			testTimeout,
+		);
+	});
+
+	layer(
+		fakeClientStorageLayer({
+			entries: [
+				[THEME_PREFERENCE_KEY, "dark"],
+				[deviceStorageKey(signedOut, PluginId.make("fixture"), "order"), "1"],
+				[deviceStorageKey(signedOut, PluginId.make("other"), "order"), "2"],
+				[
+					deviceStorageKey({ ...signedOut, userId: "user-10" }, PluginId.make("fixture"), "order"),
+					"3",
+				],
+				[
+					deviceStorageKey(
+						{ ...signedOut, serverUrl: twoOrigin },
+						PluginId.make("fixture"),
+						"order",
+					),
+					"4",
+				],
+			],
+		}),
+	)((test) => {
+		test.effect(
+			"clears device values only for the signed-out server and user",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					const storage = yield* FakeBrowserStorage;
+					yield* service.clearDeviceStorage(signedOut);
+
+					expect(Object.fromEntries(yield* storage.values)).toEqual({
+						[THEME_PREFERENCE_KEY]: "dark",
+						[deviceStorageKey(
+							{ ...signedOut, userId: "user-10" },
+							PluginId.make("fixture"),
+							"order",
+						)]: "3",
+						[deviceStorageKey(
+							{ ...signedOut, serverUrl: twoOrigin },
+							PluginId.make("fixture"),
+							"order",
+						)]: "4",
+					});
+				}),
 			testTimeout,
 		);
 	});
@@ -340,11 +444,11 @@ describe("browser persistence", () => {
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const storage = yield* FakeBrowserStorage;
-					expect(yield* service.getPluginValue(scope, fixture, "order")).toBeNull();
-					yield* storage.seed(pluginStorageKey(scope, fixture, "order"), "{not json");
-					const error = yield* Effect.flip(service.getPluginValue(scope, fixture, "order"));
-					expect(error).toBeInstanceOf(PluginStorageAccessError);
-					expect((yield* storage.values).get(pluginStorageKey(scope, fixture, "order"))).toBe(
+					expect(yield* service.getDeviceStorageValue(scope, fixture, "order")).toBeNull();
+					yield* storage.seed(deviceStorageKey(scope, fixture, "order"), "{not json");
+					const error = yield* Effect.flip(service.getDeviceStorageValue(scope, fixture, "order"));
+					expect(error).toBeInstanceOf(DeviceStorageAccessError);
+					expect((yield* storage.values).get(deviceStorageKey(scope, fixture, "order"))).toBe(
 						"{not json",
 					);
 				});
@@ -371,12 +475,14 @@ describe("browser persistence", () => {
 
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
-					const readError = yield* Effect.flip(service.getPluginValue(scope, fixture, "order"));
-					const removeError = yield* Effect.flip(
-						service.removePluginValue(scope, fixture, "order"),
+					const readError = yield* Effect.flip(
+						service.getDeviceStorageValue(scope, fixture, "order"),
 					);
-					expect(readError).toBeInstanceOf(PluginStorageAccessError);
-					expect(removeError).toBeInstanceOf(PluginStorageAccessError);
+					const removeError = yield* Effect.flip(
+						service.removeDeviceStorageValue(scope, fixture, "order"),
+					);
+					expect(readError).toBeInstanceOf(DeviceStorageAccessError);
+					expect(removeError).toBeInstanceOf(DeviceStorageAccessError);
 				});
 			},
 			testTimeout,
@@ -390,14 +496,14 @@ describe("browser persistence", () => {
 				Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const error = yield* Effect.flip(
-						service.setPluginValue(
+						service.setDeviceStorageValue(
 							{ userId: "user-1", serverUrl: oneOrigin },
 							PluginId.make("fixture"),
 							"order",
 							1,
 						),
 					);
-					expect(error).toBeInstanceOf(PluginStorageAccessError);
+					expect(error).toBeInstanceOf(DeviceStorageAccessError);
 				}),
 			testTimeout,
 		);
@@ -410,7 +516,7 @@ describe("browser persistence", () => {
 			},
 			entries: [
 				[
-					pluginStorageKey(
+					deviceStorageKey(
 						{ userId: "user-1", serverUrl: oneOrigin },
 						PluginId.make("fixture"),
 						"order",
@@ -428,12 +534,12 @@ describe("browser persistence", () => {
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const error = yield* Effect.flip(
-						service.setPluginValue(scope, PluginId.make("fixture"), "order", 1),
+						service.setDeviceStorageValue(scope, PluginId.make("fixture"), "order", 1),
 					);
-					expect(error).toBeInstanceOf(PluginStorageQuotaError);
-					expect(yield* service.getPluginValue(scope, PluginId.make("fixture"), "order")).toBe(
-						"existing",
-					);
+					expect(error).toBeInstanceOf(DeviceStorageQuotaError);
+					expect(
+						yield* service.getDeviceStorageValue(scope, PluginId.make("fixture"), "order"),
+					).toBe("existing");
 				});
 			},
 			testTimeout,

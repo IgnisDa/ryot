@@ -3,7 +3,7 @@ import { afterEach, describe, expect } from "bun:test";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import { type RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { createTestPluginStorage } from "@ryot-io/plugin-client-sdk/testing";
+import { createTestDeviceStorage } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -528,14 +528,14 @@ describe("show episode orders", () => {
 		"restores the stored order before querying the seasons",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-dvd"]]);
+				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-dvd"]]);
 				const pending: (() => void)[] = [];
 				const documents: RyotQLDocument[] = [];
 				const view = renderTab({
 					...showAdapter({ documents, episodeOrders: [dvdOrder] }),
-					accessStorage: (request) =>
+					accessDeviceStorage: (request) =>
 						Effect.callback<unknown, RyotClientError>((resume) => {
-							pending.push(() => resume(storage.accessStorage(request)));
+							pending.push(() => resume(storage.accessDeviceStorage(request)));
 						}),
 				});
 				yield* Effect.promise(() => flushRyotClient());
@@ -562,10 +562,10 @@ describe("show episode orders", () => {
 		"shows the picked order's groups with episodes in the group's order",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage();
+				const storage = createTestDeviceStorage();
 				const view = renderTab({
 					...showAdapter({ episodeOrders: [dvdOrder, absoluteOrder] }),
-					accessStorage: storage.accessStorage,
+					accessDeviceStorage: storage.accessDeviceStorage,
 				});
 				yield* Effect.promise(() => flushRyotClient());
 				yield* Effect.promise(() =>
@@ -608,9 +608,12 @@ describe("show episode orders", () => {
 		"leaves next up to aired order and forgets the order when aired order is picked",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-dvd"]]);
+				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-dvd"]]);
 				const view = renderTab(
-					{ ...showAdapter({ episodeOrders: [dvdOrder] }), accessStorage: storage.accessStorage },
+					{
+						...showAdapter({ episodeOrders: [dvdOrder] }),
+						accessDeviceStorage: storage.accessDeviceStorage,
+					},
 					summaryNextUp,
 				);
 				yield* Effect.promise(() => flushRyotClient());
@@ -635,10 +638,10 @@ describe("show episode orders", () => {
 		"falls back to aired order and forgets a stored order the show no longer offers",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-gone"]]);
+				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-gone"]]);
 				const view = renderTab({
 					...showAdapter({ episodeOrders: [dvdOrder] }),
-					accessStorage: storage.accessStorage,
+					accessDeviceStorage: storage.accessDeviceStorage,
 				});
 				yield* Effect.promise(() => flushRyotClient());
 
@@ -660,10 +663,10 @@ describe("show episode orders", () => {
 		"loads more of a group past one page of episode ids",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-absolute"]]);
+				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-absolute"]]);
 				const view = renderTab({
 					...showAdapter({ episodeOrders: [absoluteOrder] }),
-					accessStorage: storage.accessStorage,
+					accessDeviceStorage: storage.accessDeviceStorage,
 				});
 				yield* Effect.promise(() => flushRyotClient());
 
@@ -765,7 +768,7 @@ describe("show episode logging", () => {
 		"opens the log sheet on the season of a custom-order episode",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestPluginStorage([[STORAGE_ENTRY, "order-dvd"]]);
+				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-dvd"]]);
 				const view = renderTab({
 					...showAdapter({
 						episodeOrders: [dvdOrder],
@@ -774,7 +777,7 @@ describe("show episode logging", () => {
 							seasons: { 2: [[{ ...choiceRow(2, 3), id: "episode-3" }]] },
 						}),
 					}),
-					accessStorage: storage.accessStorage,
+					accessDeviceStorage: storage.accessDeviceStorage,
 				});
 				yield* Effect.promise(() => view.setTime(NOW));
 				yield* Effect.promise(() => flushRyotClient());

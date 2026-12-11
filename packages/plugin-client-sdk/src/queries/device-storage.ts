@@ -8,7 +8,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
 import { useRyot } from "./provider";
 
-export type PluginStorageState<A> =
+export type DeviceStorageState<A> =
 	| { readonly status: "loading" }
 	| {
 			readonly value: A | null;
@@ -17,11 +17,11 @@ export type PluginStorageState<A> =
 			readonly set: (value: A) => Promise<void>;
 	  };
 
-export const usePluginStorage = <A>(options: {
+export const useDeviceStorage = <A>(options: {
 	readonly key: string;
 	readonly pluginId: PluginId;
 	readonly schema: Schema.Codec<A, JsonValue>;
-}): PluginStorageState<A> => {
+}): DeviceStorageState<A> => {
 	const client = useRyot();
 	const { key, schema, pluginId } = options;
 	const identity = JSON.stringify([pluginId, key]);
@@ -31,7 +31,7 @@ export const usePluginStorage = <A>(options: {
 	);
 	useEffect(() => {
 		const fiber = Effect.runFork(
-			client.storage.get(pluginId, key).pipe(
+			client.deviceStorage.get(pluginId, key).pipe(
 				Effect.map(decode),
 				Effect.orElseSucceed(() => null),
 				Effect.tap((value) =>
@@ -47,19 +47,27 @@ export const usePluginStorage = <A>(options: {
 			Effect.runFork(Fiber.interrupt(fiber));
 		};
 	}, [client, identity, key, pluginId]);
+	const previous = stored?.identity === identity ? stored : undefined;
 	const set = useCallback(
-		(value: A) =>
-			Effect.runPromise(
+		(value: A) => {
+			const optimistic = { value, identity };
+			return Effect.runPromise(
 				Schema.encodeEffect(schema)(value).pipe(
-					Effect.tap(() => Effect.sync(() => setStored({ value, identity }))),
-					Effect.flatMap((encoded) => client.storage.set(pluginId, key, encoded)),
+					Effect.tap(() => Effect.sync(() => setStored(optimistic))),
+					Effect.flatMap((encoded) => client.deviceStorage.set(pluginId, key, encoded)),
+					Effect.tapError(() =>
+						Effect.sync(() =>
+							setStored((current) => (current === optimistic ? previous : current)),
+						),
+					),
 				),
-			),
-		[client, identity, key, pluginId, schema],
+			);
+		},
+		[client, identity, key, pluginId, previous, schema],
 	);
 	const remove = useCallback(() => {
 		setStored({ identity, value: null });
-		return Effect.runPromise(client.storage.remove(pluginId, key));
+		return Effect.runPromise(client.deviceStorage.remove(pluginId, key));
 	}, [client, identity, key, pluginId]);
 	return stored?.identity === identity
 		? { set, remove, status: "ready", value: stored.value }

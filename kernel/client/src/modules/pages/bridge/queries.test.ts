@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
+import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -95,6 +96,45 @@ describe("plugin queries service", () => {
 						},
 					]);
 					expect(outcome).toEqual({ response, outcome: "success" });
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(queriesLayer(() => Effect.succeed(response)))((test) => {
+		test.effect(
+			"binds a draft preview's sources to the draft it previews",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* PluginQueriesService;
+					const draft = {
+						draftRevision: 2,
+						pluginId: PluginId.make("drafted"),
+						revisionId: PluginRevisionId.make("draft-revision"),
+					};
+					const plugin = {
+						scope: "user",
+						query: "items",
+						kind: "plugin",
+						packageId: PluginPackageId.make("test/drafted"),
+					} as const;
+					const outcomes = yield* Effect.forEach(
+						[plugin, { kind: "page", query: "items", pageId: "page" } as const],
+						(source) =>
+							service.query({
+								draft,
+								scope,
+								namespace: draft.pluginId,
+								request: { action: "execute", request: { source } },
+							}),
+					);
+					expect(yield* (yield* FakeRyotQLApi).requests).toEqual([
+						{ payload: { source: { ...draft, source: plugin, kind: "plugin-draft" } } },
+					]);
+					expect(outcomes).toEqual([
+						{ response, outcome: "success" },
+						{ outcome: "failure", reason: "query-failed" },
+					]);
 				}),
 			testTimeout,
 		);

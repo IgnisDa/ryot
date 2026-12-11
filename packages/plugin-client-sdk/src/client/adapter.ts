@@ -13,6 +13,7 @@ import type {
 	AddToCollectionRequest,
 	BackgroundSubmissionOutcome,
 	ChangeCollectionMembersRequest,
+	DeviceStorageRequest,
 	EditCollectionRequest,
 	EntityWatch,
 	ExternalLinkRequest,
@@ -28,7 +29,6 @@ import type {
 	PluginManagedAssetResolution,
 	PluginOperationRequest,
 	PluginPageSearchUpdate,
-	PluginStorageRequest,
 	PluginThemeSnapshot,
 	PluginUploadRequest,
 	SharePublicationRequest,
@@ -39,9 +39,9 @@ import type { RyotClientError } from "./errors";
 import type { RyotNavigationTarget } from "./navigation-target";
 
 export type RyotThemeSnapshot = PluginThemeSnapshot;
-export type StorageAdapterRequest = PluginStorageRequest;
-
 export type RyotPageSearchUpdate = PluginPageSearchUpdate;
+
+export type DeviceStorageAdapterRequest = DeviceStorageRequest;
 export type CollectionAdapterRequest = PluginCollectionRequest;
 
 export type ManagedAssetResolution = PluginManagedAssetResolution;
@@ -115,9 +115,6 @@ export type RyotClientAdapter = {
 	readonly pageDescribe?: (
 		request: VisitorDescribeRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
-	readonly accessStorage?: (
-		request: StorageAdapterRequest,
-	) => Effect.Effect<unknown, RyotClientError>;
 	readonly openExternalLink?: (
 		request: ExternalLinkRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
@@ -150,6 +147,9 @@ export type RyotClientAdapter = {
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly iosLiveActivity?: (
 		request: PluginIosLiveActivityRequest,
+	) => Effect.Effect<unknown, RyotClientError>;
+	readonly accessDeviceStorage?: (
+		request: DeviceStorageAdapterRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
 	readonly theme?: {
 		readonly getSnapshot: () => unknown;

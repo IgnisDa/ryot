@@ -213,12 +213,14 @@ const openEditor = (
 			if (
 				!("requestId" in request) ||
 				answered.has(request.requestId) ||
-				(request.type === "storage-request" && request.action === "set" && storage.holdWrites)
+				(request.type === "device-storage-request" &&
+					request.action === "set" &&
+					storage.holdWrites)
 			) {
 				continue;
 			}
 			answered.add(request.requestId);
-			if (request.type === "storage-request") {
+			if (request.type === "device-storage-request") {
 				storageActions.push(request.action);
 				if (request.action === "set") {
 					storage.value = request.value;
@@ -227,8 +229,8 @@ const openEditor = (
 				}
 				page.send({
 					outcome: "success",
-					type: "storage-result",
 					requestId: request.requestId,
+					type: "device-storage-result",
 					value: request.action === "get" ? storage.value : null,
 				});
 			} else if (request.type === "device-request") {

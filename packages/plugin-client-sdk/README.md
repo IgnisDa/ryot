@@ -102,7 +102,7 @@ RyotQL, schemas and messages also come from `@ryot-io/plugin-kit`. Interruption 
 bridge cancel message. Other capability requests have no per-request cancel message; interruption
 still removes their local pending completion.
 React query/mutation definitions return Effects that Atom runs directly;
-`mutateEffect` composes mutations as Effects. Storage hook methods return Promises at the React
+`mutateEffect` composes mutations as Effects. Device storage hook methods return Promises at the React
 integration boundary.
 
 `operations.invoke` encodes `input` through the required `inputSchema` and decodes the operation's
@@ -144,17 +144,21 @@ structured-clone values, so file uploads send a `Blob` or `File` with a file nam
 The host keeps the intent, upload URL, headers, and credential. A non-`Blob` source fails with
 `invalid-input`. There is no cancellation; disposal aborts an in-flight request.
 
-`storage.get(pluginId, key)`, `storage.set(pluginId, key, value)`, and
-`storage.remove(pluginId, key)` keep JSON values on this device through the kernel, because the
-plugin iframe has no `localStorage`. Values are scoped to the server, user, plugin, and key, survive
-logout, and are not synchronized. Keys are 1 to 128 characters; a malformed key fails locally with
-`invalid-input`. The kernel rejects a value over 64 KiB of UTF-8 JSON, or an ID that is not a plugin
-contributing to the frame, with `invalid-request`, and a full browser store with `quota`. Plugins in
+`deviceStorage.get(pluginId, key)`, `deviceStorage.set(pluginId, key, value)`, and
+`deviceStorage.remove(pluginId, key)` keep JSON values on this device through the kernel, because the
+plugin iframe has no `localStorage`. Values are scoped to the server, user, plugin, and key, are
+never synchronized, and are cleared when that user signs out or the device changes server. Keys are
+1 to 128 characters; a malformed key fails locally with `invalid-input`. The kernel rejects a value
+over 64 KiB of UTF-8 JSON, or an ID that is not a plugin contributing to the frame, with
+`invalid-request`. It answers `quota` when a write would take the plugin's keys and values for that
+server and user past 1 MiB, or when the browser store is full. Writes from several tabs at once can
+pass the bound by one value. Draft preview frames use the same
+values as the active plugin. Plugins in
 one frame share a realm and cannot be isolated from each other, so the ID check is only against the
 frame's own contributors. Device keys encode `[server, user, localPluginId, key]` as a canonical tuple.
-`usePluginStorage({ pluginId, key, schema })` reads once per local ID and key,
+`useDeviceStorage({ pluginId, key, schema })` reads once per local ID and key,
 treats an undecodable or unreadable value as `null`, and updates its value before persisting a `set`
-or `remove`. `createTestPluginStorage` from `./testing` supplies a Map-backed adapter capability.
+or `remove`; a `set` the kernel refuses restores the value it replaced. `createTestDeviceStorage` from `./testing` supplies a Map-backed adapter capability.
 
 `userSettings(pluginId)` reads the current user's settings for that plugin's own installation, with
 schema defaults applied; a plugin without an installation or settings schema reads `{}`. The ID must
@@ -200,7 +204,7 @@ today for all time). Display metadata uses the same execution context and report
 in continuation arguments so cursor identity stays stable, while every page carries its actual
 execution metadata. All are `cancelOnUnmount`.
 
-Recoverable drafts use the storage capability directly, not `usePluginStorage`: missing values are
+Recoverable drafts use the device storage capability directly, not `useDeviceStorage`: missing values are
 `null`, while inaccessible or malformed stored JSON fails without removing the original value.
 Register an Effect with `persistence.registerFlush` to make navigation and document replacement wait
 for durable input. A failed flush keeps the document open; remove the registration on disposal.

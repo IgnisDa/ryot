@@ -118,7 +118,7 @@ const createRequestAnswerer = () => {
 		type QueryData = Extract<QuerySuccess["response"], { readonly data: unknown }>["data"];
 		for (const request of page.clientMessages()) {
 			if (
-				request.type !== "storage-request" ||
+				request.type !== "device-storage-request" ||
 				request.action !== "get" ||
 				answeredStorage.has(request.requestId)
 			) {
@@ -127,8 +127,8 @@ const createRequestAnswerer = () => {
 			answeredStorage.add(request.requestId);
 			page.send({
 				outcome: "success",
-				type: "storage-result",
 				requestId: request.requestId,
+				type: "device-storage-result",
 				value: options.storedPresets ?? null,
 			});
 		}
@@ -505,7 +505,9 @@ describe("ExercisePicker", () => {
 				expect(
 					page
 						.clientMessages()
-						.filter((message) => message.type === "storage-request" && message.action === "set"),
+						.filter(
+							(message) => message.type === "device-storage-request" && message.action === "set",
+						),
 				).toHaveLength(0);
 			}),
 		testTimeout,

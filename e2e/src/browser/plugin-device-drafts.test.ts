@@ -64,7 +64,7 @@ export default function Home() {
   const [status, setStatus] = useState("Loading");
   useEffect(() => {
     const controller = new AbortController();
-    Effect.runFork(client.storage.get(pluginId, "draft").pipe(Effect.match({
+    Effect.runFork(client.deviceStorage.get(pluginId, "draft").pipe(Effect.match({
       onSuccess: (value) => { input.current = typeof value === "string" ? value : ""; setText(input.current); setStatus("Ready"); },
       onFailure: (error) => setStatus(error.reason),
     })), { signal: controller.signal });
@@ -72,7 +72,7 @@ export default function Home() {
   }, [client, pluginId]);
   useEffect(() => client.persistence.registerFlush(() => Effect.gen(function* () {
     if (blocked.current) { setStatus("quota"); return yield* new RyotClientError({ reason: "quota" }); }
-    yield* client.storage.set(pluginId, "draft", input.current);
+    yield* client.deviceStorage.set(pluginId, "draft", input.current);
     yield* client.device({ action: "return-shortcut", pluginId, shortcut: { label: { key: ${yield* encodeString(resumeLabel.key)} }, target: { kind: "plugin-route", packageId, path: "/", search: "" } } });
   })), [client, pluginId]);
   return <PluginScreenFrame title="Device draft">

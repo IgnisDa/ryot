@@ -39,7 +39,7 @@ Internal modules split the package: `src/source-policy.ts` (file extensions, con
 predicates), `src/navigation.ts` (page targets and context, locations, navigation targets, shortcuts),
 `src/bridge/lifecycle.ts` (init, document, theme, locale, viewport, header, screen, entity picker,
 overlay, and close messages), `src/bridge/capabilities.ts` (operation, collection, calendar source visibility, asset, upload,
-storage, RyotQL, entity-watch, and external-link payloads), `src/bridge/background-submissions.ts`
+device storage, RyotQL, entity-watch, and external-link payloads), `src/bridge/background-submissions.ts`
 (background operation requests, acceptance, settlement, and shared limits), and
 `src/bridge/messages.ts` (the client and host message unions). `src/index.ts` only aggregates them.
 
@@ -115,11 +115,12 @@ is not a plugin contributor of the document), `entity-save-failed` (declared ser
 `malformed-result`, or `transport`. Both runtimes check the contributor rule; the kernel endpoint
 remains the authority for editor declarations.
 
-`storage-request` carries local plugin ID, bounded key, and get/set/remove action; only set carries
-JSON value. Result success returns the value or null (always null for set/remove); failures use
-`invalid-request`, `quota`, or `transport`. `PLUGIN_STORAGE_KEY_MAX_LENGTH` is wire policy;
-`PLUGIN_STORAGE_VALUE_MAX_BYTES` is host policy. Scope, persistence, and hook behavior belong to the
-[SDK storage API](../plugin-client-sdk/README.md#capabilities).
+`device-storage-request` carries local plugin ID, bounded key, and get/set/remove action; only set
+carries JSON value. Result success returns the value or null (always null for set/remove); failures
+use `invalid-request`, `quota`, or `transport`. `DEVICE_STORAGE_KEY_MAX_LENGTH` is wire policy;
+`DEVICE_STORAGE_VALUE_MAX_BYTES` and `DEVICE_STORAGE_PLUGIN_MAX_BYTES` are host policy. Scope,
+persistence, and hook behavior belong to the
+[SDK device storage API](../plugin-client-sdk/README.md#capabilities).
 
 `user-settings-request` carries only a local plugin ID, never an installation or user. Result success
 returns the settings record; failures use `invalid-request` or `transport`. Installation resolution

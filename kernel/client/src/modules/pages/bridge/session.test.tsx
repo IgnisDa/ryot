@@ -8,6 +8,7 @@ import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
+	PluginRevisionId,
 	PublicationId,
 	RelationshipId,
 	RelationshipSchemaSlug,
@@ -23,6 +24,8 @@ import {
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	type ClientPageContext,
+	type DeviceStorageOutcome,
+	type DeviceStorageRequest,
 	type KernelShortcut,
 	type ManageRemindersOutcome,
 	type ManageRemindersRequest,
@@ -46,8 +49,6 @@ import {
 	type PluginRouteLocation,
 	type PluginRyotQLOutcome,
 	type PluginRyotQLRequest,
-	type PluginStorageOutcome,
-	type PluginStorageRequest,
 	type PluginThemeSnapshot,
 	type PluginUploadOutcome,
 	type PluginUploadRequest,
@@ -68,6 +69,7 @@ import { Deferred, Effect, Fiber } from "effect";
 import {
 	bridgeCatalogNamespaces,
 	bridgeLocaleState,
+	draftCatalogRegistry,
 	isDisplayTextAllowed,
 	openPluginBridge,
 	type PluginBridgeLocaleState,
@@ -141,7 +143,12 @@ const capabilityRequests = {
 		source: new Blob(["data"]),
 	},
 
-	storage: { key: "order", action: "get", pluginId: "fixture", type: "storage-request" },
+	"device-storage": {
+		key: "order",
+		action: "get",
+		pluginId: "fixture",
+		type: "device-storage-request",
+	},
 
 	operation: { input: null, operationSlug: "greet", type: "operation-request" },
 
@@ -155,7 +162,7 @@ const capabilities: ReadonlyArray<keyof typeof capabilityRequests> = [
 	"asset",
 	"collection",
 	"operation",
-	"storage",
+	"device-storage",
 	"upload",
 	"ryotql",
 ];
@@ -188,7 +195,6 @@ const connect = Effect.fnUntraced(function* (
 		readonly onAssets?: Parameters<typeof openPluginBridge>[0]["onAssets"];
 		readonly onUpload?: Parameters<typeof openPluginBridge>[0]["onUpload"];
 		readonly onRyotQL?: Parameters<typeof openPluginBridge>[0]["onRyotQL"];
-		readonly onStorage?: Parameters<typeof openPluginBridge>[0]["onStorage"];
 		readonly onAccount?: Parameters<typeof openPluginBridge>[0]["onAccount"];
 		readonly onOperation?: Parameters<typeof openPluginBridge>[0]["onOperation"];
 		readonly scheduleOverlayDismissTimeout?: (onTimeout: () => void) => () => void;
@@ -200,6 +206,7 @@ const connect = Effect.fnUntraced(function* (
 		readonly watchEntities?: Parameters<typeof openPluginBridge>[0]["watchEntities"];
 		readonly onExternalLink?: Parameters<typeof openPluginBridge>[0]["onExternalLink"];
 		readonly onUserSettings?: Parameters<typeof openPluginBridge>[0]["onUserSettings"];
+		readonly onDeviceStorage?: Parameters<typeof openPluginBridge>[0]["onDeviceStorage"];
 		readonly onEditCollection?: Parameters<typeof openPluginBridge>[0]["onEditCollection"];
 		readonly onIosLiveActivity?: Parameters<typeof openPluginBridge>[0]["onIosLiveActivity"];
 		readonly onAddToCollection?: Parameters<typeof openPluginBridge>[0]["onAddToCollection"];
@@ -257,7 +264,6 @@ const connect = Effect.fnUntraced(function* (
 		onRyotQL: options.onRyotQL ?? (() => Effect.never),
 		onUpload: options.onUpload ?? (() => Effect.never),
 		onOverlayState: (count) => overlayStates.push(count),
-		onStorage: options.onStorage ?? (() => Effect.never),
 		onAccount: options.onAccount ?? (() => Effect.never),
 		onPageSearch: (request) => pageSearches.push(request),
 		onKernelShortcut: (shortcut) => shortcuts.push(shortcut),
@@ -267,6 +273,7 @@ const connect = Effect.fnUntraced(function* (
 		onUserSettings: options.onUserSettings ?? (() => Effect.never),
 		onExternalLink: options.onExternalLink ?? (() => Effect.never),
 		onPageShortcuts: (registered) => pageShortcuts.push(registered),
+		onDeviceStorage: options.onDeviceStorage ?? (() => Effect.never),
 		scheduleOverlayDismissTimeout: options.scheduleOverlayDismissTimeout,
 		onSharePublication: () => Effect.succeed({ kind: "closed" as const }),
 		onDevice: options.onDevice ?? (() => Effect.succeed(invalidDeviceRequest)),
@@ -1827,6 +1834,23 @@ describe("plugin bridge", () => {
 		});
 	});
 
+	it("sends a plugin draft preview the draft's catalogs in place of its installed ones", () => {
+		const registry = registerCatalog(
+			registerCatalog(emptyCatalogRegistry, "plugin-1", "pt", portuguese.catalog),
+			"plugin-2",
+			"pt",
+			portuguese.catalog,
+		);
+		const draft = draftCatalogRegistry(registry, {
+			pluginId: "plugin-1",
+			catalogs: { "pt-BR": brazilian.catalog },
+		});
+		expect(bridgeLocaleState("pt-BR", draft, undefined, false).catalogs).toEqual([
+			{ locale: "pt-BR", namespace: "plugin-1", catalog: brazilian.catalog },
+			{ locale: "pt", namespace: "plugin-2", catalog: portuguese.catalog },
+		]);
+	});
+
 	it("shows display text only from namespaces the document receives catalogs for", () => {
 		const own = { key: "screen.title", namespace: "plugin-1" };
 		const nested = { ...own, params: { name: { key: "item.name", namespace: "plugin-2" } } };
@@ -2555,15 +2579,15 @@ describe("plugin bridge", () => {
 		"round-trips storage requests and sanitizes invalid outcomes",
 		() =>
 			Effect.gen(function* () {
-				const calls: PluginStorageRequest[] = [];
-				const outcomes: PluginStorageOutcome[] = [
+				const calls: DeviceStorageRequest[] = [];
+				const outcomes: DeviceStorageOutcome[] = [
 					{ outcome: "success", value: { order: "aired" } },
 					{ reason: "quota", outcome: "failure" },
 					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- verifies runtime detail redaction
-					{ reason: "private", outcome: "failure" } as unknown as PluginStorageOutcome,
+					{ reason: "private", outcome: "failure" } as unknown as DeviceStorageOutcome,
 				];
 				const { init, received, failures, pluginPort } = yield* connect({
-					onStorage: (request) => {
+					onDeviceStorage: (request) => {
 						calls.push(request);
 						const outcome = outcomes.shift();
 						return outcome === undefined ? Effect.die("unexpected") : Effect.succeed(outcome);
@@ -2572,14 +2596,18 @@ describe("plugin bridge", () => {
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
 
-				const request = { key: "order", pluginId: "fixture", type: "storage-request" as const };
+				const request = {
+					key: "order",
+					pluginId: "fixture",
+					type: "device-storage-request" as const,
+				};
 				pluginPort.postMessage({ ...request, action: "get", requestId: "storage-1" });
 				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
 				expect(received[1]).toEqual({
 					outcome: "success",
 					requestId: "storage-1",
-					type: "storage-result",
 					value: { order: "aired" },
+					type: "device-storage-result",
 				});
 
 				pluginPort.postMessage({ ...request, value: 1, action: "set", requestId: "storage-2" });
@@ -2588,7 +2616,7 @@ describe("plugin bridge", () => {
 					reason: "quota",
 					outcome: "failure",
 					requestId: "storage-2",
-					type: "storage-result",
+					type: "device-storage-result",
 				});
 
 				pluginPort.postMessage({ ...request, action: "remove", requestId: "storage-3" });
@@ -2597,7 +2625,7 @@ describe("plugin bridge", () => {
 					outcome: "failure",
 					reason: "transport",
 					requestId: "storage-3",
-					type: "storage-result",
+					type: "device-storage-result",
 				});
 				expect(calls).toEqual<unknown>([
 					{ key: "order", action: "get", pluginId: "fixture" },
@@ -2708,7 +2736,7 @@ describe("plugin bridge", () => {
 						outcome: "success",
 						committed: { events: [] },
 					};
-					const storage: PluginStorageOutcome = { value: null, outcome: "success" };
+					const storage: DeviceStorageOutcome = { value: null, outcome: "success" };
 					const upload: PluginUploadOutcome = {
 						outcome: "success",
 						action: "temporary",
@@ -2726,8 +2754,8 @@ describe("plugin bridge", () => {
 						onAssets: () => Effect.succeed(asset),
 						onUpload: () => Effect.succeed(upload),
 						onRyotQL: () => Effect.succeed(ryotql),
-						onStorage: () => Effect.succeed(storage),
 						onOperation: () => Effect.succeed(operation),
+						onDeviceStorage: () => Effect.succeed(storage),
 						onCollection: () => Effect.succeed(collection),
 						onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
 					});
@@ -2740,7 +2768,7 @@ describe("plugin bridge", () => {
 						outcome: "failure",
 						type: `${capability}-result`,
 						reason:
-							capability === "storage" || capability === "ryotql"
+							capability === "device-storage" || capability === "ryotql"
 								? "transport"
 								: "malformed-result",
 					});
@@ -2762,11 +2790,12 @@ describe("plugin bridge", () => {
 						defects ? Effect.die(new Error("private defect")) : Effect.succeed(value);
 					const { init, received, failures, pluginPort } = yield* connect({
 						onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
-						onStorage: () => reply<PluginStorageOutcome>({ reason: "quota", outcome: "failure" }),
 						onAssets: () =>
 							reply<PluginAssetOutcome>({ outcome: "failure", reason: "asset-failed" }),
 						onRyotQL: () =>
 							reply<PluginRyotQLOutcome>({ outcome: "failure", reason: "query-failed" }),
+						onDeviceStorage: () =>
+							reply<DeviceStorageOutcome>({ reason: "quota", outcome: "failure" }),
 						onUpload: () =>
 							reply<PluginUploadOutcome>({ outcome: "failure", reason: "operation-failed" }),
 						onOperation: () =>
@@ -2783,9 +2812,9 @@ describe("plugin bridge", () => {
 						requestId: "classified",
 						type: `${capability}-result`,
 						reason: {
-							storage: "quota",
 							asset: "asset-failed",
 							ryotql: "query-failed",
+							"device-storage": "quota",
 							upload: "operation-failed",
 							operation: "operation-failed",
 							collection: "collection-failed",
@@ -2831,9 +2860,9 @@ describe("plugin bridge", () => {
 						onAssets: pendingWork,
 						onRyotQL: pendingWork,
 						onUpload: pendingWork,
-						onStorage: pendingWork,
 						onOperation: pendingWork,
 						onCollection: pendingWork,
+						onDeviceStorage: pendingWork,
 						onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
 					});
 					pluginPort.postMessage(readyFor(init));
@@ -4182,4 +4211,128 @@ describe("page frame authority", () => {
 			testTimeout,
 		);
 	}
+});
+
+describe("plugin draft frames", () => {
+	const draft = {
+		draftRevision: 3,
+		pluginId: PluginId.make("drafted"),
+		revisionId: PluginRevisionId.make("draft-revision"),
+	};
+	const draftPage: ClientPageContext = {
+		view: null,
+		settings: {},
+		dataSources: null,
+		route: { params: {} },
+		target: { ...draft, path: "/", kind: "plugin-draft" },
+		renderer: { kind: "plugin", exportName: "home", pluginId: draft.pluginId },
+		contributors: [
+			{
+				kind: "plugin",
+				contentHash: "draft",
+				installationId: null,
+				pluginId: draft.pluginId,
+				revisionId: draft.revisionId,
+				packageId: PluginPackageId.make("test/drafted"),
+			},
+		],
+	};
+
+	it.live(
+		"reads through the draft and opens no kernel screens",
+		() =>
+			Effect.gen(function* () {
+				const calls: PluginRyotQLRequest[] = [];
+				const { init, received, failures, pluginPort, entityPicks, collectionAdds } =
+					yield* connect({
+						page: draftPage,
+						onRyotQL: (request) => {
+							calls.push(request);
+							return Effect.succeed({ outcome: "success", response: { data: {} } });
+						},
+					});
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
+				const inline = { document, kind: "inline" } as const;
+				const plugin = {
+					scope: "user",
+					query: "items",
+					kind: "plugin",
+					packageId: PluginPackageId.make("test/drafted"),
+				} as const;
+				const refused = [
+					{ query: "items", kind: "savedView", reference: { slug: "all", kind: "kernel" } },
+					{ kind: "page", query: "items", pageId: "page" },
+				];
+				const requests = [
+					{ action: "execute", request: { source: inline } },
+					{ action: "describe", request: { source: plugin } },
+					...refused.map((source) => ({ action: "execute", request: { source } })),
+					{ type: "pick-entity-screen", schema: { slug: "item", owner: { kind: "kernel" } } },
+					{ entityId: "entity-1", type: "add-to-collection-screen" },
+				];
+				for (const [index, request] of requests.entries()) {
+					pluginPort.postMessage({ type: "ryotql-request", ...request, requestId: `${index}` });
+				}
+				yield* Effect.promise(() =>
+					waitFor(() => expect(received).toHaveLength(requests.length + 1)),
+				);
+				expect(failures).toEqual([]);
+				expect(calls).toEqual<unknown>([
+					{
+						requestId: "0",
+						action: "execute",
+						type: "ryotql-request",
+						request: { source: inline },
+					},
+					{
+						requestId: "1",
+						action: "describe",
+						type: "ryotql-request",
+						request: { source: plugin },
+					},
+				]);
+				for (const index of refused.keys()) {
+					expect(received).toContainEqual({
+						outcome: "failure",
+						type: "ryotql-result",
+						reason: "query-failed",
+						requestId: `${index + 2}`,
+					});
+				}
+				expect(entityPicks).toEqual([]);
+				expect(collectionAdds).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"fails a frame that sends a draft source itself",
+		() =>
+			Effect.gen(function* () {
+				for (const frame of [{}, { page: draftPage }]) {
+					const calls: PluginRyotQLRequest[] = [];
+					const { init, received, failures, pluginPort } = yield* connect({
+						...frame,
+						onRyotQL: (request) => {
+							calls.push(request);
+							return Effect.succeed({ outcome: "success", response: { data: {} } });
+						},
+					});
+					pluginPort.postMessage(readyFor(init));
+					yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
+					pluginPort.postMessage({
+						action: "execute",
+						requestId: "draft",
+						type: "ryotql-request",
+						request: {
+							source: { ...draft, kind: "plugin-draft", source: { document, kind: "inline" } },
+						},
+					});
+					yield* Effect.promise(() => waitFor(() => expect(failures).toHaveLength(1)));
+					expect(calls).toEqual([]);
+				}
+			}),
+		testTimeout,
+	);
 });

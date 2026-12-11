@@ -241,15 +241,15 @@ const openHome = (scenario: Scenario, clock?: ReturnType<typeof createTestRyotCl
 				});
 			}
 			if (
-				message.type === "storage-request" &&
+				message.type === "device-storage-request" &&
 				message.action === "get" &&
 				!answered.has(message.requestId)
 			) {
 				answered.add(message.requestId);
 				page.send({
 					outcome: "success",
-					type: "storage-result",
 					requestId: message.requestId,
+					type: "device-storage-result",
 					value: scenario.storedDraft ?? null,
 				});
 			}

@@ -58,12 +58,12 @@ const renderDetails = (details: ReturnType<typeof exerciseDetails>, storedDraft:
 			catalogs: fitnessCatalogs,
 			location: routeLocation("/"),
 			onClientMessage: (message) => {
-				if (message.type === "storage-request" && message.action === "get") {
+				if (message.type === "device-storage-request" && message.action === "get") {
 					page.send({
 						value: storedDraft,
 						outcome: "success",
-						type: "storage-result",
 						requestId: message.requestId,
+						type: "device-storage-result",
 					});
 				}
 			},
@@ -615,12 +615,12 @@ const mountCustomExercise = () => {
 			catalogs: fitnessCatalogs,
 			location: routeLocation("/"),
 			onClientMessage: (message) => {
-				if (message.type === "storage-request" && message.action === "get") {
+				if (message.type === "device-storage-request" && message.action === "get") {
 					page.send({
 						value: null,
 						outcome: "success",
-						type: "storage-result",
 						requestId: message.requestId,
+						type: "device-storage-result",
 					});
 				}
 			},

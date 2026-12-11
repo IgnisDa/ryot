@@ -3,17 +3,17 @@ import { Effect, Layer } from "effect";
 import { unused } from "#/api/ports.test-layer";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { PluginCalendarSources } from "#/modules/pages/bridge/calendar-sources";
+import { DeviceStorage } from "#/modules/pages/bridge/device-storage";
 import { PluginEnrichment } from "#/modules/pages/bridge/enrichment";
 import { PluginEntitySaves } from "#/modules/pages/bridge/entity-saves";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import { PluginQueriesService } from "#/modules/pages/bridge/queries";
-import { PluginStorage } from "#/modules/pages/bridge/storage";
 
 export const makePluginQueries = (overrides: Partial<PluginQueriesService["Service"]> = {}) =>
 	Layer.succeed(PluginQueriesService, { query: unused, ...overrides });
 
-export const makePluginStorage = (overrides: Partial<PluginStorage["Service"]> = {}) =>
-	Layer.succeed(PluginStorage, { outcome: unused, ...overrides });
+export const makeDeviceStorage = (overrides: Partial<DeviceStorage["Service"]> = {}) =>
+	Layer.succeed(DeviceStorage, { outcome: unused, ...overrides });
 
 const makePluginOperations = (overrides: Partial<PluginOperationsService["Service"]> = {}) =>
 	Layer.succeed(PluginOperationsService, { invoke: unused, ...overrides });
@@ -46,7 +46,7 @@ export const pluginBridgeServicesTestLayer = Layer.mergeAll(
 	emptyBackgroundSubmissions,
 	makePluginCalendarSources(),
 	makePluginQueries(),
-	makePluginStorage(),
+	makeDeviceStorage(),
 	makePluginOperations(),
 	makePluginEntitySaves(),
 	makePluginEnrichment(),

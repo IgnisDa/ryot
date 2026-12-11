@@ -10,6 +10,8 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { LocaleTag } from "@ryot-io/i18n/locale";
+import { DEVICE_STORAGE_PLUGIN_MAX_BYTES } from "@ryot-io/plugin-client-contract";
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
@@ -37,24 +39,27 @@ export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 export const publicationVisitKey = (publicationId: string) =>
 	`${RYOT_STORAGE_PREFIX}publication-visit:${publicationId}`;
 
-export const pluginStorageKey = (scope: ApiScope, pluginId: PluginId, key: string) =>
-	`${RYOT_STORAGE_PREFIX}plugin-storage:${identityTupleKey(scope.serverUrl, scope.userId, pluginId, key)}`;
+const DEVICE_STORAGE_PREFIX = `${RYOT_STORAGE_PREFIX}device-storage:`;
+export const deviceStorageKey = (scope: ApiScope, pluginId: PluginId, key: string) =>
+	`${DEVICE_STORAGE_PREFIX}${identityTupleKey(scope.serverUrl, scope.userId, pluginId, key)}`;
+const deviceStorageOwnerPrefix = (...owner: readonly string[]) =>
+	`${DEVICE_STORAGE_PREFIX}${identityTupleKey(...owner).slice(0, -1)},`;
 
-export type BrowserStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-export class PluginStorageQuotaError extends Schema.TaggedError<
-	PluginStorageQuotaError,
+export type BrowserStorage = Pick<Storage, "key" | "length" | "getItem" | "setItem" | "removeItem">;
+export class DeviceStorageQuotaError extends Schema.TaggedError<
+	DeviceStorageQuotaError,
 	{ readonly brand: unique symbol }
->()("PluginStorageQuotaError", {}) {}
+>()("DeviceStorageQuotaError", {}) {}
 
 export class DeviceStateAccessError extends Schema.TaggedError<
 	DeviceStateAccessError,
 	{ readonly brand: unique symbol }
 >()("DeviceStateAccessError", { cause: Schema.Unknown }) {}
 
-export class PluginStorageAccessError extends Schema.TaggedError<
-	PluginStorageAccessError,
+export class DeviceStorageAccessError extends Schema.TaggedError<
+	DeviceStorageAccessError,
 	{ readonly brand: unique symbol }
->()("PluginStorageAccessError", { cause: Schema.Unknown }) {}
+>()("DeviceStorageAccessError", { cause: Schema.Unknown }) {}
 
 const browserStorage = () => {
 	try {
@@ -87,19 +92,23 @@ const isSavedViewLayout = Schema.is(EntityBrowserLayout);
 const isSandboxProviderId = Schema.is(SandboxProviderId);
 const decodeDeviceState = Schema.decodeUnknownEffect(Schema.fromJsonString(DeviceState));
 const encodeDeviceState = Schema.encodeEffect(Schema.fromJsonString(DeviceState));
-const decodePluginValue = Schema.decodeUnknownOption(Schema.fromJsonString(JsonValue));
-const encodePluginValue = Schema.encodeEffect(Schema.fromJsonString(JsonValue));
+const decodeDeviceStorageValue = Schema.decodeUnknownOption(Schema.fromJsonString(JsonValue));
+const encodeDeviceStorageValue = Schema.encodeEffect(Schema.fromJsonString(JsonValue));
 const deviceStateAccessError = (cause: unknown) => new DeviceStateAccessError({ cause });
-const unavailablePluginStorageError = () =>
-	new PluginStorageAccessError({ cause: new Error("Browser storage is unavailable") });
-const attemptPluginStorageAccess = <A>(evaluate: () => A) =>
+const unavailableDeviceStorageError = () =>
+	new DeviceStorageAccessError({ cause: new Error("Browser storage is unavailable") });
+const attemptDeviceStorageAccess = <A>(evaluate: () => A) =>
 	Effect.try({
 		try: evaluate,
 		catch: (cause) =>
-			cause instanceof PluginStorageAccessError ? cause : new PluginStorageAccessError({ cause }),
+			cause instanceof DeviceStorageAccessError ? cause : new DeviceStorageAccessError({ cause }),
 	});
 const isQuotaExceededError = (cause: unknown) =>
 	cause instanceof DOMException && cause.name === "QuotaExceededError";
+const keysWithPrefix = (storage: BrowserStorage, prefix: string) =>
+	Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? "").filter((key) =>
+		key.startsWith(prefix),
+	);
 
 const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Service"] => ({
 	clearServerSelection: Effect.sync(() => storage?.removeItem(SERVER_SELECTION_KEY)),
@@ -150,12 +159,20 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			const value = storage?.getItem(rememberedProviderKey(scope, schemaKey));
 			return isSandboxProviderId(value) ? value : null;
 		}),
-	removePluginValue: (scope, pluginId, key) => {
+	clearDeviceStorage: (scope) =>
+		bestEffort(undefined, () => {
+			if (storage) {
+				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
+					(key) => storage.removeItem(key),
+				);
+			}
+		}),
+	removeDeviceStorageValue: (scope, pluginId, key) => {
 		if (!storage) {
-			return Effect.fail(unavailablePluginStorageError());
+			return Effect.fail(unavailableDeviceStorageError());
 		}
-		return attemptPluginStorageAccess(() =>
-			storage.removeItem(pluginStorageKey(scope, pluginId, key)),
+		return attemptDeviceStorageAccess(() =>
+			storage.removeItem(deviceStorageKey(scope, pluginId, key)),
 		);
 	},
 	getServerSelection: Effect.sync(() => {
@@ -201,36 +218,57 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 				: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
 		),
 	),
-	getPluginValue: (scope, pluginId, key) => {
+	getDeviceStorageValue: (scope, pluginId, key) => {
 		if (!storage) {
-			return Effect.fail(unavailablePluginStorageError());
+			return Effect.fail(unavailableDeviceStorageError());
 		}
-		return attemptPluginStorageAccess(() => {
-			const value = storage.getItem(pluginStorageKey(scope, pluginId, key));
+		return attemptDeviceStorageAccess(() => {
+			const value = storage.getItem(deviceStorageKey(scope, pluginId, key));
 			if (value === null) {
 				return null;
 			}
-			const decoded = decodePluginValue(value);
+			const decoded = decodeDeviceStorageValue(value);
 			if (Option.isNone(decoded)) {
-				throw new PluginStorageAccessError({ cause: new Error("Stored plugin value is invalid") });
+				throw new DeviceStorageAccessError({ cause: new Error("Stored plugin value is invalid") });
 			}
 			return decoded.value;
 		});
 	},
-	setPluginValue: (scope, pluginId, key, value) => {
+	setDeviceStorageValue: (scope, pluginId, key, value) => {
 		if (!storage) {
-			return Effect.fail(unavailablePluginStorageError());
+			return Effect.fail(unavailableDeviceStorageError());
 		}
-		return encodePluginValue(value).pipe(
-			Effect.mapError((cause) => new PluginStorageAccessError({ cause })),
+		const entry = deviceStorageKey(scope, pluginId, key);
+		const owner = deviceStorageOwnerPrefix(scope.serverUrl, scope.userId, pluginId);
+		const entryBytes = (storedKey: string, encoded: string) =>
+			utf8ByteLength(storedKey.slice(owner.length)) + utf8ByteLength(encoded);
+		return encodeDeviceStorageValue(value).pipe(
+			Effect.mapError((cause) => new DeviceStorageAccessError({ cause })),
+			// Counting and writing in one synchronous step keeps this tab's writes from racing the bound.
 			Effect.flatMap((encoded) =>
 				Effect.try({
-					try: () => storage.setItem(pluginStorageKey(scope, pluginId, key), encoded),
 					catch: (cause) =>
 						isQuotaExceededError(cause)
-							? new PluginStorageQuotaError()
-							: new PluginStorageAccessError({ cause }),
+							? new DeviceStorageQuotaError()
+							: new DeviceStorageAccessError({ cause }),
+					try: () => {
+						const used = keysWithPrefix(storage, owner)
+							.filter((storedKey) => storedKey !== entry)
+							.reduce(
+								(total, storedKey) =>
+									total + entryBytes(storedKey, storage.getItem(storedKey) ?? ""),
+								0,
+							);
+						if (used + entryBytes(entry, encoded) > DEVICE_STORAGE_PLUGIN_MAX_BYTES) {
+							return false;
+						}
+						storage.setItem(entry, encoded);
+						return true;
+					},
 				}),
+			),
+			Effect.flatMap((stored) =>
+				stored ? Effect.void : Effect.fail(new DeviceStorageQuotaError()),
 			),
 		);
 	},
@@ -245,6 +283,7 @@ export class ClientStorage extends Context.Service<
 		readonly getThemePreference: Effect.Effect<ThemePreference>;
 		readonly getServerSelection: Effect.Effect<null | ServerOrigin>;
 		readonly remove: (keys: readonly string[]) => Effect.Effect<void>;
+		readonly clearDeviceStorage: (scope: ApiScope) => Effect.Effect<void>;
 		readonly setServerSelection: (origin: ServerOrigin) => Effect.Effect<void>;
 		readonly getDeviceState: Effect.Effect<DeviceState, DeviceStateAccessError>;
 		readonly setInterfaceLocale: (locale: null | string) => Effect.Effect<void>;
@@ -279,28 +318,28 @@ export class ClientStorage extends Context.Service<
 			workspace: string,
 			section: string,
 		) => Effect.Effect<null | boolean>;
-		readonly removePluginValue: (
+		readonly removeDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,
 			key: string,
-		) => Effect.Effect<void, PluginStorageAccessError>;
+		) => Effect.Effect<void, DeviceStorageAccessError>;
 		readonly setSidebarSectionExpanded: (
 			scope: ApiScope,
 			workspace: string,
 			section: string,
 			expanded: boolean,
 		) => Effect.Effect<void>;
-		readonly getPluginValue: (
+		readonly getDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,
 			key: string,
-		) => Effect.Effect<null | JsonValue, PluginStorageAccessError>;
-		readonly setPluginValue: (
+		) => Effect.Effect<null | JsonValue, DeviceStorageAccessError>;
+		readonly setDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,
 			key: string,
 			value: JsonValue,
-		) => Effect.Effect<void, PluginStorageQuotaError | PluginStorageAccessError>;
+		) => Effect.Effect<void, DeviceStorageQuotaError | DeviceStorageAccessError>;
 	}
 >()("@ryot-io/kernel-client/persistence/storage/ClientStorage") {
 	static readonly layer = Layer.effect(

@@ -28,11 +28,11 @@ export type {
 	BackgroundSettlement,
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
-	StorageAdapterRequest,
 	ManagedAssetResolution,
 	EntityWatchSubscription,
 	OperationAdapterRequest,
 	CollectionAdapterRequest,
+	DeviceStorageAdapterRequest,
 	BackgroundOperationInvocation,
 	BackgroundOperationAdapterRequest,
 } from "./client/adapter";

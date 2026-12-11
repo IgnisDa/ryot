@@ -114,10 +114,19 @@ export class AuthService extends Context.Service<AuthService>()(
 					return resolved._tag === "Failure" ? yield* resolved.failure : resolved.success;
 				}
 			});
+			const deviceStorageClearing = (origin: ServerOrigin) => {
+				const snapshot = tokens.authorization.forServer(origin).store.getSnapshot();
+				return snapshot.status === "authenticated"
+					? storage.clearDeviceStorage({ serverUrl: origin, userId: snapshot.user.id })
+					: Effect.void;
+			};
 			const clearSession = Effect.fn("AuthService.clearSession")(function* (origin: ServerOrigin) {
+				const clearDeviceStorage = deviceStorageClearing(origin);
 				yield* tokens.clear(origin);
+				yield* clearDeviceStorage;
 			});
 			const signOut = Effect.fn("AuthService.signOut")(function* (origin: ServerOrigin) {
+				const clearDeviceStorage = deviceStorageClearing(origin);
 				const client = yield* runtimeClient
 					.forServer(origin)
 					.pipe(
@@ -129,6 +138,7 @@ export class AuthService extends Context.Service<AuthService>()(
 					return false;
 				}
 				const endSessionUrl = yield* tokens.logout(origin, client.logoutUri);
+				yield* clearDeviceStorage;
 				if (!endSessionUrl) {
 					return false;
 				}

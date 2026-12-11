@@ -1,5 +1,6 @@
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-io/i18n/catalog";
 import { textDirection } from "@ryot-io/i18n/locale";
@@ -16,6 +17,8 @@ import {
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	type ClientPageContext,
+	type DeviceStorageOutcome,
+	type DeviceStorageRequest,
 	type EditCollectionOutcome,
 	type EditCollectionRequest,
 	type ExternalLinkOutcome,
@@ -41,6 +44,7 @@ import {
 	type PluginBridgeCalendarSourceVisibilityRequest,
 	PluginBridgeClientMessage,
 	type PluginBridgeCollectionRequest,
+	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlay,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeDocument,
@@ -62,7 +66,6 @@ import {
 	PluginBridgeReady,
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
-	type PluginBridgeStorageRequest,
 	type PluginBridgeTheme,
 	type PluginBridgeUploadRequest,
 	type PluginBridgeUserSettingsRequest,
@@ -82,8 +85,6 @@ import {
 	type PluginOperationRequest,
 	type PluginRyotQLOutcome,
 	type PluginRyotQLRequest,
-	type PluginStorageOutcome,
-	type PluginStorageRequest,
 	type PluginThemeSnapshot,
 	type PluginUploadOutcome,
 	type PluginUploadRequest,
@@ -136,6 +137,13 @@ export const isDisplayTextAllowed = (
 	typeof text === "string" ||
 	namespaces === undefined ||
 	[...messageNamespaces(text)].every((namespace) => namespaces.has(namespace));
+
+/** A plugin draft preview's catalogs: the draft's own replace its plugin's installed ones. */
+export const draftCatalogRegistry = (
+	registry: CatalogRegistry,
+	draft: { readonly pluginId: string; readonly catalogs: PluginMessageCatalogs },
+): CatalogRegistry =>
+	new Map(registry).set(draft.pluginId, new Map(Object.entries(draft.catalogs)));
 
 /**
  * While plugin catalogs load, every plugin namespace the document may render is pending: its listed
@@ -200,7 +208,6 @@ type PendingRequest = {
 		| "device"
 		| "ryotql"
 		| "upload"
-		| "storage"
 		| "account"
 		| "operation"
 		| "collection"
@@ -208,6 +215,7 @@ type PendingRequest = {
 		| HostScreenType
 		| "external-link"
 		| "user-settings"
+		| "device-storage"
 		| "ios-live-activity"
 		| "entity-editor-save"
 		| "background-operation"
@@ -241,8 +249,8 @@ export type PluginBridgeHostHandlers = {
 	readonly onAssets: (request: PluginAssetRequest) => Effect.Effect<PluginAssetOutcome>;
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
-	readonly onStorage: (request: PluginStorageRequest) => Effect.Effect<PluginStorageOutcome>;
 	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
+	readonly onDeviceStorage: (request: DeviceStorageRequest) => Effect.Effect<DeviceStorageOutcome>;
 	readonly onPickEntity: (
 		request: PluginBridgePickEntityScreen,
 	) => Effect.Effect<PickEntityOutcome>;
@@ -587,7 +595,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 				reason = "link-open-failed";
 			} else if (
 				failure ||
-				type === "storage" ||
+				type === "device-storage" ||
 				type === "ryotql" ||
 				type === "user-settings" ||
 				type === "account" ||
@@ -745,8 +753,8 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		);
 	}
 
-	function handleStorage(request: PluginBridgeStorageRequest) {
-		const capabilityRequest: PluginStorageRequest =
+	function handleDeviceStorage(request: PluginBridgeDeviceStorageRequest) {
+		const capabilityRequest: DeviceStorageRequest =
 			request.action === "set"
 				? {
 						key: request.key,
@@ -755,7 +763,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						pluginId: request.pluginId,
 					}
 				: { key: request.key, action: request.action, pluginId: request.pluginId };
-		runRequest(request.requestId, "storage", () => options.onStorage(capabilityRequest));
+		runRequest(request.requestId, "device-storage", () =>
+			options.onDeviceStorage(capabilityRequest),
+		);
 	}
 
 	function handleUserSettings(request: PluginBridgeUserSettingsRequest) {
@@ -815,6 +825,12 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			if (request.action === "page-execute" || request.action === "page-describe") {
 				return Effect.succeed({ outcome: "failure", reason: "query-failed" });
 			}
+			if (currentPage?.target.kind === "plugin-draft") {
+				const { kind } = request.request.source;
+				return kind === "inline" || kind === "plugin"
+					? options.onRyotQL(request)
+					: Effect.succeed({ outcome: "failure", reason: "query-failed" });
+			}
 			if (currentPage?.renderer.kind !== "page") {
 				return options.onRyotQL(request);
 			}
@@ -866,7 +882,10 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		type: HostScreenType,
 		open: () => Effect.Effect<{ readonly kind: string }>,
 	) {
-		if (currentPage?.renderer.kind === "page" && currentPage.renderer.stage === "draft") {
+		if (
+			currentPage?.target.kind === "plugin-draft" ||
+			(currentPage?.renderer.kind === "page" && currentPage.renderer.stage === "draft")
+		) {
 			runRequest(requestId, type, () =>
 				Effect.succeed({
 					outcome: "success",
@@ -1055,7 +1074,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 								options.onExternalLink({ url: request.url }),
 							),
 						),
-						Match.when({ type: "storage-request" }, (request) => handleStorage(request)),
+						Match.when({ type: "device-storage-request" }, (request) =>
+							handleDeviceStorage(request),
+						),
 						Match.when({ type: "user-settings-request" }, (request) => handleUserSettings(request)),
 						Match.when({ type: "account-request" }, (request) =>
 							runRequest(request.requestId, "account", () => options.onAccount()),

@@ -8,11 +8,11 @@ import {
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
 	ClientPageContext,
+	DEVICE_STORAGE_KEY_MAX_LENGTH,
 	isPageShortcut,
 	KERNEL_SHORTCUTS,
 	KernelShortcut,
 	MAX_PAGE_SHORTCUTS,
-	PLUGIN_STORAGE_KEY_MAX_LENGTH,
 	PluginAssetBridgeErrorReason,
 	PluginAssetOutcome,
 	PluginAssetRequest,
@@ -23,6 +23,7 @@ import {
 	PluginBridgeAssetResult,
 	PluginBridgeClientMessage,
 	PluginBridgeCollectionResult,
+	PluginBridgeDeviceStorageResult,
 	type PluginBridgeDismissOverlay,
 	type PluginBridgeDismissOverlayResult,
 	PluginBridgeEditCollectionScreen,
@@ -41,7 +42,6 @@ import {
 	PluginBridgeRyotQLCancel,
 	PluginBridgeRyotQLResult,
 	PluginBridgeSharePublicationScreen,
-	PluginBridgeStorageResult,
 	PluginBridgeUploadResult,
 	PluginClientArtifact,
 	PluginClientArtifactFromBase64,
@@ -1058,7 +1058,7 @@ describe("plugin client bridge contract", () => {
 			pluginId: "fixture",
 			key: "subpart-order",
 			requestId: "storage-1",
-			type: "storage-request" as const,
+			type: "device-storage-request" as const,
 		};
 
 		expect(Result.isSuccess(decodeClient({ ...request, action: "get" }))).toBe(true);
@@ -1071,7 +1071,7 @@ describe("plugin client bridge contract", () => {
 		expect(Result.isFailure(decodeClient({ ...request, key: "", action: "get" }))).toBe(true);
 		expect(
 			Result.isSuccess(
-				decodeClient({ ...request, action: "get", key: "k".repeat(PLUGIN_STORAGE_KEY_MAX_LENGTH) }),
+				decodeClient({ ...request, action: "get", key: "k".repeat(DEVICE_STORAGE_KEY_MAX_LENGTH) }),
 			),
 		).toBe(true);
 		expect(
@@ -1079,14 +1079,14 @@ describe("plugin client bridge contract", () => {
 				decodeClient({
 					...request,
 					action: "get",
-					key: "k".repeat(PLUGIN_STORAGE_KEY_MAX_LENGTH + 1),
+					key: "k".repeat(DEVICE_STORAGE_KEY_MAX_LENGTH + 1),
 				}),
 			),
 		).toBe(true);
 		expect(Result.isFailure(decodeHost({ ...request, action: "get" }))).toBe(true);
 
-		const result = { requestId: "storage-1", type: "storage-result" as const };
-		const decodeResult = Schema.decodeUnknownResult(PluginBridgeStorageResult);
+		const result = { requestId: "storage-1", type: "device-storage-result" as const };
+		const decodeResult = Schema.decodeUnknownResult(PluginBridgeDeviceStorageResult);
 		expect(Result.isSuccess(decodeResult({ ...result, value: null, outcome: "success" }))).toBe(
 			true,
 		);

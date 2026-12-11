@@ -233,7 +233,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 								(contributor) =>
 									contributor.kind === "plugin" && contributor.pluginId === request.pluginId,
 							);
-							if (owner?.kind !== "plugin") {
+							if (owner?.kind !== "plugin" || owner.installationId === null) {
 								return { outcome: "failure", reason: "invalid-request" } as const;
 							}
 							let target: undefined | PluginNavigationTarget;

@@ -81,9 +81,9 @@ const createEditorSession = (
 		foreground: () => document.visibilityState === "visible",
 		upload: (request) => client.uploads.uploadPermanent(request),
 		storage: {
-			read: client.storage.get(pluginId, DRAFT_STORAGE_KEY),
-			remove: client.storage.remove(pluginId, DRAFT_STORAGE_KEY),
-			write: (value) => client.storage.set(pluginId, DRAFT_STORAGE_KEY, value),
+			read: client.deviceStorage.get(pluginId, DRAFT_STORAGE_KEY),
+			remove: client.deviceStorage.remove(pluginId, DRAFT_STORAGE_KEY),
+			write: (value) => client.deviceStorage.set(pluginId, DRAFT_STORAGE_KEY, value),
 		},
 		save: (submission) =>
 			client.operations
