@@ -51,13 +51,13 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				const turn = yield* session.transaction(repository.submit(owner, first));
 				const { conversationId } = turn;
 				expect(yield* titles(conversationId)).toEqual([{ title: "Read my records" }]);
-				const retry = yield* session.transaction(repository.submit(owner, first));
-				expect(retry.id).toBe(turn.id);
+				const retry = yield* session.transaction(repository.replay(owner, first));
+				expect(retry?.id).toBe(turn.id);
 				const input = { ...first, conversationId };
-				expect((yield* session.transaction(repository.submit(owner, input))).id).toBe(turn.id);
+				expect((yield* session.transaction(repository.replay(owner, input)))?.id).toBe(turn.id);
 				assertExitFails(
 					yield* Effect.exit(
-						session.transaction(repository.submit(owner, { ...input, text: "Different" })),
+						session.transaction(repository.replay(owner, { ...input, text: "Different" })),
 					),
 					new AssistantError({ reason: { code: "request-conflict" } }),
 				);
@@ -65,6 +65,14 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 					repository.submit(owner, { ...input, requestId: "second", text: "Also my notes" }),
 				);
 				expect(queued.id).toBe(turn.id);
+				expect(
+					(yield* session.transaction(
+						repository.replay(owner, { ...input, requestId: "second", text: "Also my notes" }),
+					))?.id,
+				).toBe(turn.id);
+				expect(
+					yield* session.transaction(repository.replay(owner, { ...input, requestId: "unused" })),
+				).toBeUndefined();
 				assertExitFails(
 					yield* Effect.exit(
 						session.transaction(repository.deleteConversation(owner, conversationId)),

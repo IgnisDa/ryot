@@ -4,7 +4,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { IconButton, Modal, useFollowEnd } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 
 import { useAssistantSubmit } from "./composer";
 import { ASSISTANT_NAME } from "./presentation";
@@ -15,6 +15,18 @@ import { AssistantConversation, type AssistantFrameParts } from "./thread";
 type AssistantPanelView =
 	| { readonly kind: "start" }
 	| { readonly kind: "conversation"; readonly conversationId: AssistantConversationId };
+
+export const AssistantPanelContext = createContext<
+	undefined | ((conversationId: AssistantConversationId) => void)
+>(undefined);
+
+export const useShowAssistant = () => {
+	const show = useContext(AssistantPanelContext);
+	if (show === undefined) {
+		throw new Error("useShowAssistant must be used inside AuthenticatedShell");
+	}
+	return show;
+};
 
 export const useAssistantPanel = (location: {
 	readonly compact: boolean;

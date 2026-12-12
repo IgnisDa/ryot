@@ -3,6 +3,7 @@ import {
 	type AnswerAssistantQuestionBody,
 	type AssistantApprovalDecision,
 	AssistantError,
+	type AssistantPreviewCapturePart,
 	type DecideAssistantToolCallBody,
 	type InterruptAssistantTurnBody,
 	type RenameAssistantConversationBody,
@@ -18,6 +19,7 @@ import { agentExecutionId, agentWriteDecision } from "#modules/agent-tools/execu
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
+import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { DeferredCompletions } from "#platform/jobs/completion";
@@ -35,6 +37,7 @@ export const makeAssistantService = Effect.fn(function* (
 		>,
 		Effect.Error<ReturnType<AuthService["Service"]["resolveTrustedAccount"]>>
 	>,
+	captures: Pick<PluginWorkspaceService["Service"], "ownedCapture">,
 ) {
 	const repository = yield* AssistantRepository;
 	const session = yield* DatabaseSession;
@@ -60,20 +63,46 @@ export const makeAssistantService = Effect.fn(function* (
 		input: SubmitAssistantTurnBody,
 	) {
 		yield* entitlements.require("pro");
+		const text = input.text ?? "";
+		const resolveCapture = Effect.fn(function* (requested: SubmitAssistantTurnBody["capture"]) {
+			if (requested === undefined) {
+				return undefined;
+			}
+			const stored = yield* captures.ownedCapture(userId, requested.captureId);
+			if (stored === null || stored.pluginId !== requested.pluginId) {
+				return yield* new AssistantError({ reason: { code: "capture-not-found" } });
+			}
+			const capture: AssistantPreviewCapturePart = {
+				layout: stored.layout,
+				kind: "preview-capture",
+				pluginId: requested.pluginId,
+				captureId: requested.captureId,
+				draftRevision: stored.draftRevision,
+			};
+			return capture;
+		});
 		const turn = yield* transact(
 			userId,
-			repository
-				.submit(userId, input)
-				.pipe(
-					Effect.tap((updated) =>
-						publishAssistantUpdated(
-							userId,
-							updated.conversationId,
-							updated.id,
-							updated.revision,
-						).pipe(Effect.provideService(DatabaseSession, session)),
-					),
-				),
+			Effect.gen(function* () {
+				const request = { text, requestId: input.requestId, conversationId: input.conversationId };
+				const replayed = yield* repository.replay(userId, {
+					...request,
+					captureId: input.capture?.captureId,
+				});
+				const updated =
+					replayed ??
+					(yield* repository.submit(userId, {
+						...request,
+						capture: yield* resolveCapture(input.capture),
+					}));
+				yield* publishAssistantUpdated(
+					userId,
+					updated.conversationId,
+					updated.id,
+					updated.revision,
+				).pipe(Effect.provideService(DatabaseSession, session));
+				return updated;
+			}),
 		);
 		if (
 			turn.requestId === input.requestId &&
@@ -226,7 +255,7 @@ export class AssistantService extends Context.Service<AssistantService>()(
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
-			return yield* makeAssistantService(auth.resolveTrustedAccount);
+			return yield* makeAssistantService(auth.resolveTrustedAccount, yield* PluginWorkspaceService);
 		}),
 	},
 ) {

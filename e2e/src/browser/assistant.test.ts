@@ -62,7 +62,7 @@ it.live(
 			});
 			yield* client.call((api) =>
 				api.assistant.configureProvider({
-					payload: { model: "local", baseUrl: `${provider.url}/v1` },
+					payload: { model: "local", imageInput: false, baseUrl: `${provider.url}/v1` },
 				}),
 			);
 			const browser = yield* Playwright.Browser;

@@ -11,6 +11,7 @@ import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	AssistantConversationId,
 	AssistantTurnId,
+	PluginCaptureId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
@@ -39,7 +40,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer, provideEntitlements } from "#platform/entitlements.test-support";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
 import { truncateJsonResult } from "#platform/tool-result";
-import { assistantTurn } from "#schema/tables/assistant";
+import { assistantConversation, assistantTurn } from "#schema/tables/assistant";
 import { user } from "#schema/tables/auth";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
@@ -73,6 +74,14 @@ const preview = {
 	pluginId: PluginId.make("plugin"),
 	revisionId: PluginRevisionId.make("revision"),
 };
+const capture = (captureId: string) => ({
+	draftRevision: 1,
+	layout: "phone" as const,
+	kind: "preview-capture" as const,
+	pluginId: PluginId.make("plugin"),
+	captureId: PluginCaptureId.make(captureId),
+});
+const noCaptures = { ownedCapture: () => Effect.succeed(null) };
 const activationReview: PluginActivationReview = {
 	impact: [],
 	catalogs: {},
@@ -148,10 +157,13 @@ const harness = Effect.fn(function* (
 		readonly failBuild?: boolean;
 		readonly reasoning?: boolean;
 		readonly callRounds?: number;
+		readonly capturing?: boolean;
 		readonly noProvider?: boolean;
 		readonly gatedWrite?: boolean;
 		readonly resultBytes?: number;
 		readonly activation?: boolean;
+		readonly imageInput?: boolean;
+		readonly inputTokens?: number;
 		readonly contextWindow?: number;
 		readonly overflowRound?: number;
 		readonly cutFirstReply?: boolean;
@@ -159,6 +171,7 @@ const harness = Effect.fn(function* (
 		readonly invalidArguments?: boolean;
 		readonly interruptAfterWrite?: boolean;
 		readonly failProvider?: AssistantModelError["code"];
+		readonly captures?: Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
 		readonly localCalls?: ReadonlyArray<{ readonly name: string; readonly arguments: JsonValue }>;
 	} = {},
 ) {
@@ -181,6 +194,9 @@ const harness = Effect.fn(function* (
 	if (options.gatedWrite) {
 		tool = agentTools.execute;
 	}
+	if (options.capturing) {
+		tool = agentTools.plugin_capture;
+	}
 	const requiresApproval = !options.readOnly && !options.gatedWrite;
 	const runtime = yield* makeAssistantTurnRuntime({
 		guidance,
@@ -188,6 +204,16 @@ const harness = Effect.fn(function* (
 			retired
 				? Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } }))
 				: Effect.void,
+		captures: {
+			ownedCapture: (_userId, captureId) => {
+				const contents = options.captures?.[captureId];
+				return Effect.succeed(
+					contents === undefined
+						? null
+						: { contents, draftRevision: 1, pluginId: "plugin", layout: "phone" as const },
+				);
+			},
+		},
 		providers: {
 			effective: () =>
 				Effect.succeed(
@@ -199,6 +225,7 @@ const harness = Effect.fn(function* (
 								source: "instance",
 								maxOutputTokens: 8_000,
 								baseUrl: "https://provider.test/v1",
+								imageInput: options.imageInput ?? false,
 								contextWindow: options.contextWindow ?? 496_000,
 							},
 				),
@@ -234,6 +261,12 @@ const harness = Effect.fn(function* (
 							result: truncateJsonResult({ code: "TS2304", error: "build-failed" }),
 						} satisfies AgentToolOutcome;
 					}
+					if (options.capturing) {
+						return {
+							part: capture("tool"),
+							result: truncateJsonResult({ layout: "phone" }),
+						} satisfies AgentToolOutcome;
+					}
 					const result = yield* session
 						.transaction(
 							keys.once(
@@ -257,7 +290,7 @@ const harness = Effect.fn(function* (
 					}
 					return {
 						result,
-						preview: { ...preview, kind: "plugin-preview" },
+						part: { ...preview, kind: "plugin-preview" },
 					} satisfies AgentToolOutcome;
 				}),
 		},
@@ -328,7 +361,11 @@ const harness = Effect.fn(function* (
 						modelCallId: `model-${generated}`,
 					});
 				}
-				events.push({ type: "finish", reason: "stop" });
+				events.push({
+					type: "finish",
+					reason: "stop",
+					...(options.inputTokens === undefined ? {} : { inputTokens: options.inputTokens }),
+				});
 				return Stream.fromIterable(events);
 			},
 		},
@@ -364,7 +401,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const engine = engineFor(setup.runtime);
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.recover();
 					yield* until(
 						repository
@@ -391,7 +428,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					conversationId: AssistantConversationId.make(state.turn.conversationId),
 				};
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.decide(owner, decision);
 					yield* service.decide(owner, decision);
 					assertExitFails(
@@ -424,7 +461,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const setup = yield* harness({ activation: true });
 				const payload = yield* admit();
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.recover();
 					yield* until(
 						repository
@@ -443,7 +480,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				});
 				expect(setup.approvedActivations).toEqual([]);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.decide(owner, {
 						decision: "approve",
 						toolCallId: call.call.id,
@@ -468,7 +505,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			const payload = yield* admit();
 			const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account);
+				const service = yield* makeAssistantService(account, noCaptures);
 				yield* service.recover();
 				yield* until(
 					AssistantTurnWorkflow.poll(executionId).pipe(
@@ -520,7 +557,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const payload = yield* admit();
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.recover();
 					yield* until(
 						AssistantTurnWorkflow.poll(executionId).pipe(
@@ -630,7 +667,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const payload = yield* admit();
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* service.recover();
 					yield* until(
 						AssistantTurnWorkflow.poll(executionId).pipe(
@@ -1048,8 +1085,9 @@ layer(services, { excludeTestServices: true })((test) => {
 			const call = state.calls[0];
 			assert(call);
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(() =>
-					Effect.succeed({ authorization: { accessClass: "demo", writeAccess: "confirm" } }),
+				const service = yield* makeAssistantService(
+					() => Effect.succeed({ authorization: { accessClass: "demo", writeAccess: "confirm" } }),
+					noCaptures,
 				);
 				assertExitFails(
 					yield* Effect.exit(
@@ -1090,7 +1128,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				}),
 			);
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account);
+				const service = yield* makeAssistantService(account, noCaptures);
 				yield* service.recover();
 				yield* until(
 					repository
@@ -1105,13 +1143,182 @@ layer(services, { excludeTestServices: true })((test) => {
 			assert(state);
 		}),
 	);
+	test.effect(
+		"shows the capture plugin_capture returns through the newest capture, offering the tool only to models that take images",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+				const complete = (setup: Effect.Success<ReturnType<typeof harness>>) =>
+					Effect.gen(function* () {
+						const payload = yield* admit();
+						yield* Effect.gen(function* () {
+							const service = yield* makeAssistantService(account, noCaptures);
+							yield* service.recover();
+							yield* until(
+								repository
+									.loadTurn(owner, payload.turnId)
+									.pipe(Effect.map((state) => state?.turn.status === "completed")),
+							);
+						}).pipe(withEngine(engineFor(setup.runtime)));
+					});
+				const seeing = yield* harness({
+					readOnly: true,
+					capturing: true,
+					imageInput: true,
+					captures: { tool: jpeg },
+				});
+				yield* complete(seeing);
+				expect(seeing.requests[0]?.tools.map(({ name }) => name)).toContain("plugin_capture");
+				const last = seeing.requests[1]?.prompt.content.at(-1);
+				assert(last?.role === "user");
+				expect(last.content.map((part) => (part.type === "text" ? part.text : part.data))).toEqual([
+					"[Preview capture of plugin plugin at draft revision 1, phone width.]",
+					jpeg,
+				]);
+				const blind = yield* harness({ callRounds: 0, capturing: true });
+				yield* complete(blind);
+				expect(blind.requests[0]?.tools.map(({ name }) => name)).not.toContain("plugin_capture");
+			}),
+	);
+	test.effect(
+		"sends the newest capture as an image to a model that takes images, keeping it out of the measurement",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const session = yield* DatabaseSession;
+				const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+				const setup = yield* harness({
+					callRounds: 0,
+					readOnly: true,
+					imageInput: true,
+					inputTokens: 5_000,
+					captures: { second: jpeg },
+				});
+				const run = (turnId: string) =>
+					Effect.gen(function* () {
+						const service = yield* makeAssistantService(account, noCaptures);
+						yield* service.recover();
+						yield* until(
+							repository
+								.loadTurn(owner, turnId)
+								.pipe(Effect.map((state) => state?.turn.status === "completed")),
+						);
+					}).pipe(withEngine(engineFor(setup.runtime)));
+				const first = yield* session.transaction(
+					repository.submit(owner, {
+						text: "Looks off",
+						capture: capture("first"),
+						requestId: "capture-first",
+					}),
+				);
+				yield* run(first.id);
+				const second = yield* session.transaction(
+					repository.submit(owner, {
+						text: "",
+						capture: capture("second"),
+						requestId: "capture-second",
+						conversationId: first.conversationId,
+					}),
+				);
+				yield* run(second.id);
+				const userContent = (index: number) =>
+					setup.requests[index]?.prompt.content.flatMap((message) =>
+						message.role === "user"
+							? message.content.map((part) => (part.type === "text" ? part.text : part.data))
+							: [],
+					);
+				expect(userContent(0)).toEqual([
+					"Looks off",
+					"[Preview capture of plugin plugin at draft revision 1, phone width. A newer capture replaced it, so its image is no longer available.]",
+				]);
+				expect(userContent(1)).toEqual([
+					"Looks off",
+					"[Preview capture of plugin plugin at draft revision 1, phone width. Its image is not shown.]",
+					"[Preview capture of plugin plugin at draft revision 1, phone width.]",
+					jpeg,
+				]);
+				const [conversation] = yield* session.run((db) =>
+					db
+						.select({ promptTokens: assistantConversation.promptTokens })
+						.from(assistantConversation)
+						.where(eq(assistantConversation.id, first.conversationId)),
+				);
+				expect(conversation?.promptTokens).toBe(3_400);
+				yield* Effect.gen(function* () {
+					const service = yield* makeAssistantService(account, noCaptures);
+					expect(
+						yield* Effect.flip(
+							service.submit(owner, {
+								requestId: "capture-missing",
+								conversationId: AssistantConversationId.make(first.conversationId),
+								capture: {
+									pluginId: PluginId.make("plugin"),
+									captureId: PluginCaptureId.make("first"),
+								},
+							}),
+						),
+					).toEqual(new AssistantError({ reason: { code: "capture-not-found" } }));
+				}).pipe(withEngine(engineFor(setup.runtime)));
+				expect(
+					yield* Effect.flip(
+						session.transaction(
+							repository.replay(owner, {
+								text: "",
+								captureId: "other",
+								requestId: "capture-second",
+								conversationId: first.conversationId,
+							}),
+						),
+					),
+				).toEqual(new AssistantError({ reason: { code: "request-conflict" } }));
+			}),
+	);
+	test.effect("replays a retried capture send after a newer capture replaced its capture", () =>
+		Effect.gen(function* () {
+			const repository = yield* AssistantRepository;
+			const setup = yield* harness({ callRounds: 0, readOnly: true });
+			const stored = new Set(["first"]);
+			const sent = {
+				text: "Looks off",
+				requestId: "capture-retry",
+				capture: { pluginId: PluginId.make("plugin"), captureId: PluginCaptureId.make("first") },
+			};
+			yield* Effect.gen(function* () {
+				const service = yield* makeAssistantService(account, {
+					ownedCapture: (_userId, captureId) =>
+						Effect.succeed(
+							stored.has(captureId)
+								? {
+										layout: "phone",
+										draftRevision: 1,
+										pluginId: "plugin",
+										contents: new Uint8Array(),
+									}
+								: null,
+						),
+				});
+				const first = yield* service.submit(owner, sent);
+				stored.clear();
+				expect(yield* service.submit(owner, sent)).toEqual(first);
+				expect(
+					yield* Effect.flip(service.submit(owner, { ...sent, requestId: "capture-retry-new" })),
+				).toEqual(new AssistantError({ reason: { code: "capture-not-found" } }));
+				yield* until(
+					repository
+						.loadTurn(owner, first.turnId)
+						.pipe(Effect.map((state) => state?.turn.status === "completed")),
+				);
+			}).pipe(withEngine(engineFor(setup.runtime)));
+		}),
+	);
 	test.effect("refuses new turns without Pro and persists nothing", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
 			const setup = yield* harness();
 			const before = yield* repository.recoverableTurns;
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account);
+				const service = yield* makeAssistantService(account, noCaptures);
 				expect(
 					yield* Effect.flip(service.submit(owner, { text: "Summarize", requestId: "lapsed" })),
 				).toEqual(entitlementRequired("pro"));
@@ -1155,7 +1362,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const repository = yield* AssistantRepository;
 				const setup = yield* harness({ readOnly: true });
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account);
+					const service = yield* makeAssistantService(account, noCaptures);
 					yield* Effect.scoped(
 						Layer.build(
 							AssistantRecoveryLive.pipe(Layer.provide(Layer.succeed(AssistantService, service))),

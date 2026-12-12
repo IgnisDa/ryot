@@ -1,4 +1,5 @@
 import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -15,6 +16,7 @@ import { useEdge } from "#/modules/shell/authenticated-shell-context";
 export function AssistantPluginDraft(props: {
 	readonly catalog: PluginClientCatalog;
 	readonly identity: PluginDraftIdentity;
+	readonly conversationId: AssistantConversationId;
 }) {
 	const t = useT();
 	const triggerRef = useRef<HTMLButtonElement>(null);
@@ -35,6 +37,7 @@ export function AssistantPluginDraft(props: {
 					triggerRef={triggerRef}
 					identity={props.identity}
 					onClose={() => setOpen(false)}
+					conversationId={props.conversationId}
 				/>
 			) : null}
 		</>
@@ -45,6 +48,7 @@ function PluginDraftDialog(props: {
 	readonly name: Text;
 	readonly onClose: () => void;
 	readonly identity: PluginDraftIdentity;
+	readonly conversationId: AssistantConversationId;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
@@ -74,7 +78,11 @@ function PluginDraftDialog(props: {
 			}
 		>
 			<div className="h-[min(60vh,32rem)] overflow-hidden rounded-lg border border-border">
-				<EmbeddedPluginDraftPreview title={props.name} identity={props.identity} />
+				<EmbeddedPluginDraftPreview
+					title={props.name}
+					identity={props.identity}
+					send={{ onSent: props.onClose, conversationId: props.conversationId }}
+				/>
 			</div>
 		</Dialog>
 	);

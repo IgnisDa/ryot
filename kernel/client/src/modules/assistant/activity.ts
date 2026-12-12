@@ -1,12 +1,11 @@
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
-import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
 
-import { ASSISTANT_NAME } from "./presentation";
+import { ASSISTANT_NAME, conversationTitle } from "./presentation";
 import { activityQuery } from "./service";
 import type { AssistantMood } from "./sprite";
 
@@ -42,7 +41,7 @@ export const assistantAttentionEntries = (options: {
 			source: ASSISTANT_NAME,
 			id: `assistant:${conversation.id}`,
 			onDismiss: () => options.onDismiss(conversation.id),
-			title: formatDisplayText(options.t, conversation.title),
+			title: conversationTitle(options.t, conversation.title),
 			action: {
 				onClick: () => options.onReview(conversation.id),
 				label: options.t(kernelMessage("client.assistant.activity.review")),

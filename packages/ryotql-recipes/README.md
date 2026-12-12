@@ -132,11 +132,11 @@ with stable ID ordering. `assistantActivityRecipe` lists conversations that are 
 for a decision or an answer.
 `assistantConversationRecipe` takes `{ conversationId }`; its named results are `conversation` and
 `turns`. Turns page newest first (ten per page) and include up to 100 of their messages and calls
-each, and up to 20 undelivered queued messages.
+each, and up to 20 undelivered queued messages with their captures.
 Call rows carry the current approval revision, immutable descriptor/input pin and bounded result.
 `projectAssistantTurn` turns one turn row into the ordered transcript entries clients render: replies,
-grouped steps, approvals placed after the step that requested them, plugin previews, user messages
-delivered mid-turn, compaction markers, the latest `todo` plan and `question` cards with their
+grouped steps, approvals placed after the step that requested them, plugin previews, sent preview
+captures, user messages delivered mid-turn, compaction markers, the latest `todo` plan and `question` cards with their
 answer state, plus the turn's queued messages. A turn whose
 messages or calls exceed one include page is marked `partial`. Exported decoded types are
 `AssistantConversationList` and `AssistantConversationDetail`.

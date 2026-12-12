@@ -195,6 +195,7 @@ export const makeAppConfigLayer = (
 			adminAccessToken: Redacted.make("test-admin-token"),
 			proKeyVerificationUrl: "https://ryot.io/api/pro-key/verify",
 			assistant: {
+				imageInput: false,
 				model: Option.none(),
 				apiKey: Option.none(),
 				baseUrl: Option.none(),

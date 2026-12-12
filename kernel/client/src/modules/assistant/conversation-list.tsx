@@ -11,7 +11,7 @@ import clsx from "clsx";
 import { formatRelativeTime } from "#/modules/ui/date-time";
 import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
-import { ASSISTANT_NAME } from "./presentation";
+import { ASSISTANT_NAME, conversationTitle } from "./presentation";
 import { conversationsQuery } from "./service";
 import { AssistantSprite, conversationMood } from "./sprite";
 
@@ -95,7 +95,9 @@ export function AssistantConversationList(props: {
 							item.id === props.activeId && "bg-surface shadow-sm hover:bg-surface",
 						)}
 					>
-						<span className="truncate text-label font-medium text-text">{item.title}</span>
+						<span className="truncate text-label font-medium text-text">
+							{conversationTitle(t, item.title)}
+						</span>
 						<span className="flex items-center gap-1.5 text-micro text-text-subtle">
 							{status === null ? null : (
 								<>

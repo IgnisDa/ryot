@@ -13,11 +13,15 @@ The repository exports:
 - `renameConversation(userId, conversationId, title)`.
 - `deleteConversation(userId, conversationId)` rejects any active (queued, running,
   awaiting-approval or awaiting-input) turn.
-- `submit(userId, { conversationId?, requestId, text })` → persisted turn. Without a conversation ID
-  it creates one titled from the message's first 60 characters. Request IDs are unique per user
-  across turns and queued messages: reusing one replays it, and changing its text or conversation
-  fails. While a turn is active, a new request is queued for it in `assistant_inbox` and the active
-  turn is returned; the service starts a workflow only for a returned turn with the same request ID.
+- `replay(userId, { conversationId?, requestId, text, captureId? })` → the turn that already took
+  the request ID, or `undefined`. Request IDs are unique per user across turns and queued messages:
+  a queued message replays as its active turn, and changing its text, capture or conversation fails.
+- `submit(userId, { conversationId?, requestId, text, capture? })` → persisted turn, for a request ID
+  `replay` did not find. The message is its text, when not empty, followed by an optional
+  `preview-capture` part. Without a conversation ID it creates one titled from the message's first 60
+  characters, which a capture alone leaves empty. While a turn is active, a new request is queued for
+  it in `assistant_inbox` and the active turn is returned; the service starts a workflow only for a
+  returned turn with the same request ID.
 - `interrupt(userId, conversationId, turnId)` → `{ turn, next, awaitingDecision }`. Stops an active
   turn, gives every unfinished call the inert `{ interrupted: true }` result (tool calls also get a
   tool-result message so later prompts stay paired), and returns the calls whose approval or
@@ -117,9 +121,12 @@ finish reasons with the provider's measured prompt tokens when it reports usage.
 Effect `LanguageModel` streaming. The adapter handles Chat Completions and fragmented tool
 arguments. Tool resolution is disabled and validation deferred, leaving argument validation,
 approvals, dispatch, retry and round policy to the durable workflow. Provider-executed calls fail.
-`assistantProviderPrompt(system, summary, messages)` converts persisted text, reasoning, model tool
+`assistantProviderPrompt(system, summary, messages, image)` converts persisted text, reasoning, model tool
 calls and results to an Effect prompt using the original provider call IDs; UI approval and preview
-parts and capability writes are omitted. A compaction summary becomes a leading user message,
+parts and capability writes are omitted. Every `preview-capture` part becomes a text caption naming
+its plugin, draft revision and layout. Only the newest capture in the history is sent as an image,
+a JPEG `file` part after its caption, when `image` carries its bytes; a caption says when a newer
+capture replaced it. A compaction summary becomes a leading user message,
 instruction parts become user text, and a retained result becomes its head, a marker naming its
 `outputId` and its tail, rendered from the stored result so restored IDs stay correct. Consecutive assistant messages, a round's streamed text and its
 recorded calls, become one provider message, and reasoning is replayed in its original field because
@@ -138,7 +145,9 @@ request; local endpoints require an explicit `SERVER_EGRESS_ALLOWED_NETWORKS` al
 
 `AssistantService` admits one active turn per conversation in a caller transaction, then dispatches
 `AssistantTurnWorkflow` with the account identity and turn ID. Request IDs replay the existing turn
-or queued message and reject changed text. A message sent while a turn is active is queued for it. The boot recovery pass dispatches admitted queued turns that committed
+or queued message and reject changed text, before any capture check, so a retry still replays after a
+newer capture replaced its capture. A new message's capture must be the person's current capture of
+that plugin's draft, or the request fails with `capture-not-found`. A message sent while a turn is active is queued for it. The boot recovery pass dispatches admitted queued turns that committed
 before workflow admission. The PostgreSQL workflow engine separately restores running and waiting
 executions. Payloads contain no session credentials; each activity resolves the current trusted
 account and every persistence transaction uses account mutation admission. Account reset removes
@@ -185,13 +194,16 @@ no-op. A tool already running when the user stops finishes, but its result is no
 The loop has no round or call limit. It ends when a round makes no calls and was not cut off, and
 `complete` finds no queued message; failure appends any queued messages to the history. Each round
 first delivers queued messages, then replays the whole conversation from the latest compaction:
-every turn's text and tool traffic, and the current turn's reasoning (`context.ts`). The system
+every turn's text and tool traffic, and the current turn's reasoning (`context.ts`). When the
+provider accepts images, the round loads the newest capture's image by its capture ID. The system
 prompt is Ryo's role, the shared `AgentGuidance` MCP agents also receive, and Ryo's own sections on
 its chat tools, concurrent reads, stored outputs and replies; plugins' agent instructions reach Ryo
 through the `search` namespace listing, as they reach MCP agents.
 
 Prompt size is estimated from its characters, scaled by the last measured tokens per character
-(3.5 characters per token before any measurement). When the estimate passes the context window
+(3.5 characters per token before any measurement), plus 1,600 tokens per image. Images stay out of
+the characters, and their cost is subtracted from the provider's measured prompt tokens before the
+measurement is stored. When the estimate passes the context window
 minus a reserve of 15% (at least 16,000 tokens), older message groups are compacted: the same model,
 offered no tools, summarizes them under fixed headings, splitting the input in half and retrying if
 the summary request overflows. The newest groups within about 15,000 tokens stay verbatim, and a
@@ -208,8 +220,11 @@ lines are stored whole in `assistant_tool_output` and recorded as `retained`, wi
 8 KiB tail for the model. Provider failures are logged by code and persist only public failure codes.
 Compiler failures instead become repair results containing the actual build diagnostics.
 
-Successful plugin builds with a root screen persist a `plugin-preview` of the built draft beside the
-tool result in the same transaction.
+A tool outcome's message part is persisted beside its result in the same transaction: a
+`plugin-preview` of a successful plugin build with a root screen, or the `preview-capture` that
+`plugin_capture` returns. A tool message can't carry an image, so the prompt follows a round's tool
+results with a user message of their captures' captions, and the newest capture's image reaches the
+model like one the person sent. Ryo is offered `plugin_capture` only when the provider accepts images.
 
 All turn changes publish transaction-bound `assistant-updated` hints containing the conversation,
 turn and revision. The live-update hub sends them only to the owning user's streams. These are
@@ -229,7 +244,7 @@ outputs move to the restored call IDs. Queued messages and prompt measurements a
 Restore remaps owner and typed record identities and interrupts formerly active turns.
 Unfinished calls receive inert interrupted results, so approved or undecided history cannot execute;
 capability writes keep their parent call and receive no tool-result message.
-Opaque text and tool payloads remain unchanged. Plugin draft previews become unavailable text. No workflow, wake or provider execution is restored.
+Opaque text and tool payloads remain unchanged. Plugin draft previews and preview captures are dropped. No workflow, wake or provider execution is restored.
 
 User provider URL, model and limit overrides are portable, but API keys are always redacted. Re-enter a
 restored provider's key in Settings → Ryo. Ciphertext is never copied across users, and instance

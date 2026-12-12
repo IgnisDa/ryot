@@ -132,6 +132,9 @@ export const assistantFailureMessage = (error: unknown): Message => {
 	if (reason === "conversation-active") {
 		return kernelMessage("client.assistant.error.conversation-active", { name: ASSISTANT_NAME });
 	}
+	if (reason === "capture-not-found") {
+		return kernelMessage("client.plugins.error.capture-not-found");
+	}
 	if (reason === "conversation-not-found") {
 		return kernelMessage("client.assistant.error.conversation-not-found");
 	}

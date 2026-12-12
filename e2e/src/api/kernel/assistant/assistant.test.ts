@@ -55,6 +55,7 @@ it.live(
 			const server = yield* startIsolatedApiServer({
 				label: "assistant-provider-precedence",
 				extraEnv: {
+					SERVER_ASSISTANT_IMAGE_INPUT: "true",
 					SERVER_ASSISTANT_MODEL: "instance-model",
 					SERVER_ASSISTANT_API_KEY: "instance-test-key",
 					SERVER_EGRESS_ALLOWED_NETWORKS: "127.0.0.1/32",
@@ -63,6 +64,7 @@ it.live(
 			});
 			const { client } = yield* createAuthenticatedClient(server.target);
 			expect(yield* client.call((api) => api.assistant.providerMetadata())).toMatchObject({
+				imageInput: true,
 				source: "instance",
 				model: "instance-model",
 			});
@@ -117,6 +119,7 @@ it.live(
 				"plugin_try",
 				"plugin_activate",
 				"plugin_export",
+				"plugin_capture",
 				"todo",
 				"question",
 				"read_result",
@@ -159,11 +162,17 @@ it.live(
 			);
 			yield* client.call((api) =>
 				api.assistant.configureProvider({
-					payload: { model: "user-model", apiKey: "user-test-key", baseUrl: `${user.url}/v1` },
+					payload: {
+						imageInput: false,
+						model: "user-model",
+						apiKey: "user-test-key",
+						baseUrl: `${user.url}/v1`,
+					},
 				}),
 			);
 			expect(yield* client.call((api) => api.assistant.providerMetadata())).toMatchObject({
 				source: "user",
+				imageInput: false,
 				model: "user-model",
 			});
 			yield* submit("Build a habits tracker");
@@ -256,6 +265,8 @@ it.live(
 			expect(user.requests).toHaveLength(8);
 			expect(user.requests[0]?.headers.authorization).toBe("Bearer user-test-key");
 			expect(stableStringify(user.requests[0]?.body)).toContain('"model":"user-model"');
+			const userTools = yield* Schema.decodeUnknownEffect(ProviderRequest)(user.requests[0]?.body);
+			expect(userTools.tools.map((tool) => tool.function.name)).not.toContain("plugin_capture");
 			yield* client.call((api) => api.assistant.deleteProvider());
 			expect(yield* client.call((api) => api.assistant.providerMetadata())).toMatchObject({
 				source: "instance",

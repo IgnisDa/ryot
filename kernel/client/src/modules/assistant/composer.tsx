@@ -1,3 +1,4 @@
+import type { SubmitAssistantTurnBody } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -14,6 +15,8 @@ import { useEntitlement } from "#/modules/entitlements/context";
 import { ASSISTANT_NAME } from "./presentation";
 import { assistantFailureMessage, submitMutation } from "./service";
 
+type SubmitCapture = NonNullable<SubmitAssistantTurnBody["capture"]>;
+
 export const useAssistantSubmit = (options: {
 	readonly conversationId?: undefined | AssistantConversationId;
 	readonly onSubmitted?: (conversationId: AssistantConversationId) => void;
@@ -23,17 +26,20 @@ export const useAssistantSubmit = (options: {
 	const [pending, setPending] = useState<null | {
 		readonly text: string;
 		readonly requestId: string;
+		readonly capture: undefined | SubmitCapture;
 	}>(null);
-	const send = (value: string) => {
-		const captured = pending ?? { text: value.trim(), requestId: createUuid() };
-		if (captured.text === "") {
+	const send = (value: string, capture?: SubmitCapture) => {
+		const captured = pending ?? { capture, text: value.trim(), requestId: createUuid() };
+		if (captured.text === "" && captured.capture === undefined) {
 			return;
 		}
 		setPending(captured);
 		void Effect.runPromise(
 			submit
 				.mutateEffect({
-					...captured,
+					requestId: captured.requestId,
+					...(captured.text === "" ? {} : { text: captured.text }),
+					...(captured.capture === undefined ? {} : { capture: captured.capture }),
 					...(options.conversationId === undefined
 						? {}
 						: { conversationId: options.conversationId }),

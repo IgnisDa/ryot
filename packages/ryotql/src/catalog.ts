@@ -95,17 +95,6 @@ export const catalogTables = {
 			isText: { kind: "boolean", nullable: false },
 		},
 	},
-	assistantInbox: {
-		primaryKey: ["id"],
-		visibility: { user: { pluginReadable: false } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			text: { kind: "text", nullable: false },
-			turnId: { kind: "text", nullable: false },
-			createdAt: { kind: "date", nullable: false },
-			deliveredAt: { kind: "date", nullable: true },
-		},
-	},
 	connectedApp: {
 		primaryKey: ["id"],
 		visibility: { user: { demoReadable: false, pluginReadable: false } },
@@ -126,6 +115,18 @@ export const catalogTables = {
 			entityId: { kind: "text", nullable: false },
 			sourceId: { kind: "text", nullable: false },
 			position: { kind: "number", nullable: false },
+		},
+	},
+	assistantInbox: {
+		primaryKey: ["id"],
+		visibility: { user: { pluginReadable: false } },
+		fields: {
+			id: { kind: "text", nullable: false },
+			text: { kind: "text", nullable: false },
+			turnId: { kind: "text", nullable: false },
+			capture: { kind: "json", nullable: true },
+			createdAt: { kind: "date", nullable: false },
+			deliveredAt: { kind: "date", nullable: true },
 		},
 	},
 	sandboxProviderOperation: {

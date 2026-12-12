@@ -2,6 +2,7 @@ import type {
 	AssistantToolName,
 	AssistantTurnFailure,
 } from "@ryot-io/contract/modules/assistant/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -14,6 +15,11 @@ import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 export const ASSISTANT_NAME = Text("Ryo");
 
+export const conversationTitle = (t: (message: Message) => Text, title: string) =>
+	title === ""
+		? t(kernelMessage("client.assistant.thread.default-title"))
+		: formatDisplayText(t, title);
+
 const toolDetailKeys = {
 	todo: null,
 	execute: null,
@@ -25,6 +31,7 @@ const toolDetailKeys = {
 	plugin_write: null,
 	plugin_read: "path",
 	plugin_export: null,
+	plugin_capture: null,
 	plugin_create: "name",
 	plugin_activate: null,
 	read_result: "pattern",

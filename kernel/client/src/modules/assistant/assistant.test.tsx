@@ -9,10 +9,12 @@ import type {
 	SubmitAssistantTurnBody,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
+import { PluginNotFoundError } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	AssistantConversationId,
 	AssistantToolCallId,
 	AssistantTurnId,
+	PluginCaptureId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
@@ -29,10 +31,10 @@ import { bindTestRequest, rowsResponse } from "@ryot-io/ryotql-recipes/test-util
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { makeAssistantApi } from "#/api/ports.test-layer";
+import { makeAssistantApi, makePluginsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testTranslate } from "#/modules/i18n/provider.test-support";
 import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
@@ -500,6 +502,77 @@ it.live(
 					"Plugin draftOpen preview",
 				]);
 				expect(screen.getAllByRole("button", { name: "Open preview" })).toHaveLength(2);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+const sentCapture = (id: string, captureId: string) => ({
+	id,
+	kind: "capture" as const,
+	capture: {
+		draftRevision: 2,
+		layout: "phone" as const,
+		kind: "preview-capture" as const,
+		pluginId: PluginId.make("reading"),
+		captureId: PluginCaptureId.make(captureId),
+	},
+});
+
+it.live(
+	"shows a sent capture's image and says when it is no longer available",
+	() =>
+		Effect.gen(function* () {
+			const turn: AssistantTranscriptTurn = {
+				prompt: "",
+				id: turnId,
+				queued: [],
+				failure: null,
+				partial: false,
+				status: "completed",
+				createdAt: "2026-11-13T10:00:00.000Z",
+				completedAt: "2026-11-13T10:00:12.000Z",
+				entries: [sentCapture("current", "current"), sentCapture("replaced", "replaced")],
+			};
+			const view = mountHostedTestScreen(
+				<AssistantTurn
+					turn={turn}
+					disabled={false}
+					catalog={catalog}
+					conversationId={conversationId}
+				/>,
+				{
+					query: empty,
+					layer: Layer.mergeAll(
+						makeAssistantApi(),
+						makePluginsApi({
+							capture: (_scope, request) =>
+								request.params.captureId === "current"
+									? Effect.succeed(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))
+									: Effect.fail(
+											new AuthenticatedApiError({
+												cause: new PluginNotFoundError({
+													reason: {
+														code: "capture-not-found",
+														captureId: request.params.captureId,
+													},
+												}),
+											}),
+										),
+						}),
+					),
+				},
+			);
+			try {
+				expect(
+					yield* Effect.promise(() => screen.findByRole("img", { name: "Preview capture" })),
+				).toBeDefined();
+				expect(
+					yield* Effect.promise(() => screen.findByText("This capture is no longer available.")),
+				).toBeDefined();
+				expect(screen.getAllByRole("img", { name: "Preview capture" })).toHaveLength(1);
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

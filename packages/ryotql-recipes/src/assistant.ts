@@ -2,6 +2,7 @@ import {
 	AssistantApprovalDecision,
 	AssistantConversationStatus,
 	AssistantMessagePart,
+	AssistantPreviewCapturePart,
 	AssistantQuestionInput,
 	AssistantTodoInput,
 	AssistantToolCall,
@@ -135,6 +136,10 @@ export const assistantConversationRecipe = defineRecipe({
 					selection: {
 						id: selectedField(column(inbox, "id"), Schema.String),
 						text: selectedField(column(inbox, "text"), Schema.String),
+						capture: selectedField(
+							column(inbox, "capture"),
+							Schema.NullOr(AssistantPreviewCapturePart),
+						),
 					},
 				}),
 				messages: selectedInclude(message, {
@@ -201,7 +206,7 @@ export type AssistantTranscriptTurn = {
 	readonly status: AssistantTurnRecord["status"];
 	readonly failure: AssistantTurnRecord["failure"];
 	readonly entries: readonly AssistantTranscriptEntry[];
-	readonly queued: readonly { readonly id: string; readonly text: string }[];
+	readonly queued: AssistantTurnRecord["queued"]["items"];
 };
 export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly kind: "compaction" }
@@ -209,6 +214,7 @@ export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly text: string; readonly kind: "reply" }
 	| { readonly id: string; readonly kind: "todo"; readonly items: AssistantTodoInput["items"] }
 	| { readonly id: string; readonly kind: "plugin-preview"; readonly identity: PluginDraftIdentity }
+	| { readonly id: string; readonly kind: "capture"; readonly capture: AssistantPreviewCapturePart }
 	| {
 			readonly id: string;
 			readonly kind: "steps";
@@ -311,14 +317,16 @@ export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTran
 	for (const item of record.messages.items) {
 		if (item.role === "user") {
 			for (const [index, part] of item.parts.entries()) {
-				if (part.kind === "text") {
-					if (prompted) {
-						closeSteps();
-						entries.push({ kind: "steer", text: part.text, id: `${item.id}:${index}` });
-					}
-					prompted = true;
+				const id = `${item.id}:${index}`;
+				if (part.kind === "text" && prompted) {
+					closeSteps();
+					entries.push({ id, kind: "steer", text: part.text });
+				} else if (part.kind === "preview-capture") {
+					closeSteps();
+					entries.push({ id, capture: part, kind: "capture" });
 				}
 			}
+			prompted = true;
 			continue;
 		}
 		item.parts.forEach((part, index) => {

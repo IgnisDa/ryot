@@ -5,6 +5,7 @@ import { AgentWriteApprovals } from "#modules/agent-tools/execution";
 import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsServiceLive } from "#modules/agent-tools/layer";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { PluginWorkspaceServiceLive } from "#modules/plugins/layer";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
 import { AssistantModel } from "./provider-model";
@@ -13,7 +14,11 @@ import { AssistantService } from "./service";
 import { AssistantTurnRuntime } from "./turn-runtime";
 import { AssistantWorkflowLive } from "./workflow-live";
 
-const AssistantPersistenceLive = Layer.mergeAll(AssistantRepository.layer, AuthServiceLive);
+const AssistantPersistenceLive = Layer.mergeAll(
+	AssistantRepository.layer,
+	PluginWorkspaceServiceLive,
+	AuthServiceLive,
+);
 export const AssistantServiceLive = AssistantService.layer.pipe(
 	Layer.provide(AssistantPersistenceLive),
 );

@@ -6,13 +6,19 @@ import {
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
+	PluginCaptureId,
+	PluginId,
 } from "../../schema/brands";
 import { Capability } from "../../schema/capability";
 import { JsonValue } from "../../schema/json";
 import { AgentToolResult } from "../../schema/tool-result";
 import { HttpUrl, strictStruct } from "../../schema/utils";
 import { PluginActivationReview } from "../plugins/schemas";
-import { PluginDraftIdentity } from "../plugins/workspaces";
+import {
+	PluginCaptureLayout,
+	PluginDraftIdentity,
+	PluginDraftRevision,
+} from "../plugins/workspaces";
 
 export const AssistantTurnStatus = Schema.Literals([
 	"queued",
@@ -53,6 +59,14 @@ export const AssistantToolCall = Schema.Union([
 export type AssistantToolCall = typeof AssistantToolCall.Type;
 export const AssistantReasoningField = Schema.Literals(["reasoning", "reasoning_content"]);
 export type AssistantReasoningField = typeof AssistantReasoningField.Type;
+export const AssistantPreviewCapturePart = strictStruct({
+	pluginId: PluginId,
+	captureId: PluginCaptureId,
+	layout: PluginCaptureLayout,
+	draftRevision: PluginDraftRevision,
+	kind: Schema.Literal("preview-capture"),
+});
+export type AssistantPreviewCapturePart = typeof AssistantPreviewCapturePart.Type;
 export const AssistantMessagePart = Schema.Union([
 	strictStruct({ text: Schema.String, kind: Schema.Literal("text") }),
 	strictStruct({ call: AssistantToolCall, kind: Schema.Literal("tool-call") }),
@@ -73,6 +87,7 @@ export const AssistantMessagePart = Schema.Union([
 		decision: AssistantApprovalDecision,
 	}),
 	strictStruct({ kind: Schema.Literal("plugin-preview"), ...PluginDraftIdentity.fields }),
+	AssistantPreviewCapturePart,
 	strictStruct({ text: Schema.String, kind: Schema.Literal("instruction") }),
 	strictStruct({
 		summary: Schema.String,
@@ -136,6 +151,7 @@ export const assistantModelLimitsValid = (limits: {
 export const AssistantProviderMetadata = strictStruct({
 	baseUrl: HttpUrl,
 	hasApiKey: Schema.Boolean,
+	imageInput: Schema.Boolean,
 	model: Schema.NonEmptyString,
 	contextWindow: AssistantTokenCount,
 	maxOutputTokens: AssistantTokenCount,
@@ -148,11 +164,13 @@ export const RenameAssistantConversationBody = strictStruct({
 	...AssistantConversationResult.fields,
 	title: AssistantConversationTitle,
 });
+/** A message needs text, a capture, or both. */
 export const SubmitAssistantTurnBody = strictStruct({
-	text: Schema.NonEmptyString,
 	requestId: Schema.NonEmptyString,
+	text: Schema.optional(Schema.NonEmptyString),
 	conversationId: Schema.optional(AssistantConversationId),
-});
+	capture: Schema.optional(strictStruct({ pluginId: PluginId, captureId: PluginCaptureId })),
+}).check(Schema.makeFilter((body) => body.text !== undefined || body.capture !== undefined));
 export const SubmitAssistantTurnResult = strictStruct({
 	...AssistantConversationResult.fields,
 	turnId: AssistantTurnId,
@@ -189,6 +207,7 @@ export const AssistantQuestionInput = strictStruct({
 });
 export const ConfigureAssistantProviderBody = strictStruct({
 	baseUrl: HttpUrl,
+	imageInput: Schema.Boolean,
 	model: Schema.NonEmptyString,
 	apiKey: Schema.optional(Schema.NonEmptyString),
 	contextWindow: Schema.optional(AssistantTokenCount),
@@ -226,6 +245,7 @@ export class AssistantError extends Schema.TaggedError<
 			"turn-not-active",
 			"provider-unavailable",
 			"provider-invalid",
+			"capture-not-found",
 		]),
 	}),
 }) {}

@@ -3,6 +3,7 @@ import {
 	type AssistantApprovalDecision,
 	AssistantError,
 	AssistantMessagePart,
+	type AssistantPreviewCapturePart,
 	AssistantQuestionInput,
 	AssistantToolCall,
 	AssistantTurnFailure,
@@ -59,6 +60,13 @@ const conversationTitle = (text: string) => {
 		? title
 		: `${title.slice(0, derivedTitleLength - 1).trimEnd()}…`;
 };
+const userParts = (
+	text: string,
+	captures: readonly AssistantPreviewCapturePart[],
+): AssistantMessagePart[] => [
+	...(text === "" ? [] : [{ text, kind: "text" as const }]),
+	...captures,
+];
 export class AssistantRepository extends Context.Service<AssistantRepository>()(
 	"@ryot-io/kernel-backend/modules/assistant/repository/AssistantRepository",
 	{
@@ -251,15 +259,20 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				);
 				return undefined;
 			});
-			const submit = Effect.fn("AssistantRepository.submit")(function* (
+			const lockSubmission = (userId: UserId, conversationId: string | undefined) =>
+				conversationId === undefined
+					? session.requireTransaction
+					: lockConversation(userId, conversationId);
+			const replay = Effect.fn("AssistantRepository.replay")(function* (
 				userId: UserId,
-				input: { text: string; requestId: string; conversationId?: string | undefined },
+				input: {
+					text: string;
+					requestId: string;
+					captureId?: string | undefined;
+					conversationId?: string | undefined;
+				},
 			) {
-				if (input.conversationId === undefined) {
-					yield* session.requireTransaction;
-				} else {
-					yield* lockConversation(userId, input.conversationId);
-				}
+				yield* lockSubmission(userId, input.conversationId);
 				const [existing] = yield* session.run((db) =>
 					db
 						.select()
@@ -267,8 +280,18 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						.where(and(eq(turns.userId, userId), eq(turns.requestId, input.requestId))),
 				);
 				if (existing) {
+					const [opening] = yield* session.run((db) =>
+						db
+							.select({ parts: messages.parts })
+							.from(messages)
+							.where(and(eq(messages.turnId, existing.id), eq(messages.role, "user")))
+							.orderBy(asc(messages.sequence))
+							.limit(1),
+					);
+					const capture = opening?.parts.find((part) => part.kind === "preview-capture");
 					if (
 						existing.text !== input.text ||
+						capture?.captureId !== input.captureId ||
 						(input.conversationId !== undefined && existing.conversationId !== input.conversationId)
 					) {
 						return yield* fail("request-conflict");
@@ -288,12 +311,25 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					if (
 						!owner ||
 						queued.text !== input.text ||
+						queued.capture?.captureId !== input.captureId ||
 						queued.conversationId !== input.conversationId
 					) {
 						return yield* fail("request-conflict");
 					}
 					return owner;
 				}
+				return undefined;
+			});
+			const submit = Effect.fn("AssistantRepository.submit")(function* (
+				userId: UserId,
+				input: {
+					text: string;
+					requestId: string;
+					conversationId?: string | undefined;
+					capture?: undefined | AssistantPreviewCapturePart;
+				},
+			) {
+				yield* lockSubmission(userId, input.conversationId);
 				const conversationId = input.conversationId ?? generateId();
 				if (input.conversationId === undefined) {
 					yield* session.run((db) =>
@@ -325,6 +361,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 									text: input.text,
 									turnId: active.id,
 									requestId: input.requestId,
+									capture: input.capture ?? null,
 								}),
 						);
 						return yield* bumpTurn(active.id, {});
@@ -345,9 +382,13 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				if (!row) {
 					return yield* Effect.die("Assistant turn insert returned no row");
 				}
-				yield* appendMessage(userId, conversationId, row.id, "user", [
-					{ kind: "text", text: input.text },
-				]);
+				yield* appendMessage(
+					userId,
+					conversationId,
+					row.id,
+					"user",
+					userParts(input.text, input.capture === undefined ? [] : [input.capture]),
+				);
 				return row;
 			});
 			const interrupt = Effect.fn("AssistantRepository.interrupt")(function* (
@@ -414,7 +455,9 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				const [first] = undelivered;
 				let next: null | typeof turns.$inferSelect = null;
 				if (first) {
-					const text = undelivered.map((item) => item.text).join("\n\n");
+					const text = undelivered
+						.flatMap((item) => (item.text === "" ? [] : [item.text]))
+						.join("\n\n");
 					[next = null] = yield* session.run((db) =>
 						db
 							.insert(turns)
@@ -430,7 +473,16 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					if (next === null) {
 						return yield* Effect.die("Assistant turn insert returned no row");
 					}
-					yield* appendMessage(userId, conversationId, next.id, "user", [{ text, kind: "text" }]);
+					yield* appendMessage(
+						userId,
+						conversationId,
+						next.id,
+						"user",
+						userParts(
+							text,
+							undelivered.flatMap((item) => (item.capture === null ? [] : [item.capture])),
+						),
+					);
 				}
 				return {
 					next,
@@ -479,9 +531,13 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				const turn = yield* lockTurn(userId, conversationId, turnId, expectedRevision);
 				const delivered = yield* takeInbox(turnId);
 				for (const item of delivered) {
-					yield* appendMessage(userId, conversationId, turnId, "user", [
-						{ kind: "text", text: item.text },
-					]);
+					yield* appendMessage(
+						userId,
+						conversationId,
+						turnId,
+						"user",
+						userParts(item.text, item.capture === null ? [] : [item.capture]),
+					);
 				}
 				return delivered.length === 0 ? turn : yield* bumpTurn(turnId, {});
 			});
@@ -974,6 +1030,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					.orderBy(asc(turns.createdAt)),
 			);
 			return {
+				replay,
 				submit,
 				decide,
 				answer,

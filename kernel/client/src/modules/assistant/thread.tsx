@@ -1,6 +1,5 @@
 import { AssistantConversationTitle } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
-import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -35,7 +34,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 
 import { AssistantComposer, useAssistantSubmit } from "./composer";
-import { ASSISTANT_NAME } from "./presentation";
+import { ASSISTANT_NAME, conversationTitle } from "./presentation";
 import {
 	assistantFailureMessage,
 	deleteConversationMutation,
@@ -128,7 +127,7 @@ export function AssistantConversation(props: {
 	const title =
 		conversation === undefined
 			? t(kernelMessage("client.assistant.thread.default-title"))
-			: formatDisplayText(t, conversation.title);
+			: conversationTitle(t, conversation.title);
 	let dock = (
 		<AssistantComposer
 			submit={submit}

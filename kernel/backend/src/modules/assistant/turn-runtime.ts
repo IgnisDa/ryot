@@ -23,6 +23,7 @@ import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsService } from "#modules/agent-tools/service";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 import { truncateJsonResult } from "#platform/tool-result";
@@ -32,7 +33,10 @@ import {
 	ASSISTANT_COMPACTION_KEEP_TOKENS,
 	compactionSplit,
 	compactionThreshold,
+	estimatePromptTokens,
 	estimateTokens,
+	measuredTextTokens,
+	newestCapture,
 } from "./context";
 import {
 	assistantLocalTools,
@@ -47,7 +51,9 @@ import {
 	AssistantModelError,
 	type AssistantModelEvent,
 	type AssistantModelRequest,
+	type AssistantPromptImage,
 	assistantProviderPrompt,
+	promptSize,
 } from "./provider-model";
 import { AssistantRepository } from "./repository";
 import { assistantCallKey } from "./workflow";
@@ -105,12 +111,14 @@ const localModelTools = Object.values(assistantLocalTools).map(({ name, input, d
 export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	tools,
 	model,
+	captures,
 	guidance,
 	providers,
 	checkAccount,
 }: {
 	readonly guidance: string;
 	readonly model: AssistantModel["Service"];
+	readonly captures: Pick<PluginWorkspaceService["Service"], "ownedCapture">;
 	readonly providers: Pick<AssistantProviderConfiguration["Service"], "effective">;
 	readonly tools: Pick<
 		AgentToolsService["Service"],
@@ -295,10 +303,12 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				provider,
 				tools: [],
 				maxOutputTokens: provider.maxOutputTokens,
-				prompt: assistantProviderPrompt(summarySystemPrompt, previous, [
-					...groups.flat(),
-					{ role: "user", parts: [{ kind: "text", text: summaryRequest }] },
-				]),
+				prompt: assistantProviderPrompt(
+					summarySystemPrompt,
+					previous,
+					[...groups.flat(), { role: "user", parts: [{ kind: "text", text: summaryRequest }] }],
+					null,
+				),
 			}),
 		).pipe(
 			Effect.catch((error) => {
@@ -352,6 +362,14 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		);
 		return true;
 	});
+	const captureImage = Effect.fn("AssistantTurnRuntime.captureImage")(function* (
+		userId: UserId,
+		captureId: string,
+	) {
+		const stored = yield* captures.ownedCapture(userId, captureId);
+		const image: AssistantPromptImage = { captureId, data: stored?.contents ?? null };
+		return image;
+	});
 	const generate = Effect.fn("AssistantTurnRuntime.generate")(function* (
 		payload: AssistantTurnPayload,
 		round: number,
@@ -394,16 +412,36 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		if (!provider) {
 			return yield* Effect.fail(failure("provider-unavailable"));
 		}
-		const available = [...(yield* tools.listTrusted(payload.userId)), ...localModelTools];
+		const available = [
+			...(yield* tools.listTrusted(payload.userId)).filter(
+				(tool) => provider.imageInput || tool.name !== "plugin_capture",
+			),
+			...localModelTools,
+		];
 		let compacted = false;
+		const images = new Map<string, AssistantPromptImage>();
 		for (;;) {
 			const history = activeHistory(
 				state.messages.filter((message) => message.id !== textId(payload.turnId, round)),
 				payload.turnId,
 			);
-			const prompt = assistantProviderPrompt(systemPrompt, history.summary, history.messages);
-			const characters = stableStringify([prompt, available]).length;
-			const estimate = estimateTokens(characters, state.measurement);
+			const capture = provider.imageInput ? newestCapture(history.messages) : undefined;
+			const image =
+				capture === undefined
+					? null
+					: (images.get(capture.captureId) ??
+						(yield* captureImage(payload.userId, capture.captureId)));
+			if (image !== null) {
+				images.set(image.captureId, image);
+			}
+			const prompt = assistantProviderPrompt(
+				systemPrompt,
+				history.summary,
+				history.messages,
+				image,
+			);
+			const size = promptSize(prompt, available);
+			const estimate = estimatePromptTokens(size, state.measurement);
 			if (!compacted && estimate > compactionThreshold(provider.contextWindow)) {
 				compacted = true;
 				if (yield* compact(payload, state, provider, ASSISTANT_COMPACTION_KEEP_TOKENS)) {
@@ -437,13 +475,16 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				}
 				return yield* Effect.fail(streamed.failure);
 			}
-			if (streamed.success.inputTokens !== undefined) {
-				const tokens = streamed.success.inputTokens;
+			const tokens =
+				streamed.success.inputTokens === undefined
+					? null
+					: measuredTextTokens(streamed.success.inputTokens, size.images);
+			if (tokens !== null) {
 				yield* transact(
 					payload.userId,
 					repository.recordPromptUsage(payload.userId, state.turn.conversationId, {
 						tokens,
-						characters,
+						characters: size.characters,
 					}),
 				);
 			}
@@ -719,8 +760,8 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				return outcome.execution;
 			}
 			({ result, output } = retainToolResult(outcome.result, call.id));
-			if ("preview" in outcome) {
-				parts.push(outcome.preview);
+			if ("part" in outcome) {
+				parts.push(outcome.part);
 			}
 		}
 		yield* latest(payload, (turn) =>
@@ -820,6 +861,7 @@ export class AssistantTurnRuntime extends Context.Service<AssistantTurnRuntime>(
 				model: yield* AssistantModel,
 				guidance: yield* AgentGuidance,
 				tools: yield* AgentToolsService,
+				captures: yield* PluginWorkspaceService,
 				providers: yield* AssistantProviderConfiguration,
 				checkAccount: (userId) => auth.resolveTrustedAccount(userId).pipe(Effect.asVoid),
 			});

@@ -211,6 +211,7 @@ const program = Effect.gen(function* () {
 				payload: {
 					model,
 					baseUrl,
+					imageInput: false,
 					...Option.match(apiKey, { onNone: () => ({}), onSome: (key) => ({ apiKey: key }) }),
 				},
 			}),

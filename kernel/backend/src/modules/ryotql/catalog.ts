@@ -1132,6 +1132,7 @@ const assistantInbox: TableBinding<"assistantInbox"> = {
 		id: column("id"),
 		text: column("text"),
 		turnId: column("turn_id"),
+		capture: column("capture"),
 		createdAt: column("created_at"),
 		deliveredAt: column("delivered_at"),
 	},

@@ -8,6 +8,7 @@ import {
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
+	PluginCaptureId,
 	PluginId,
 	PluginRevisionId,
 } from "@ryot-io/contract/schema/brands";
@@ -62,7 +63,7 @@ const turn = (
 	calls: { pageInfo, items: calls },
 	createdAt: "2026-11-13T10:00:00.000Z",
 	messages: { pageInfo, items: messages },
-	queued: { pageInfo, items: [{ id: "queued", text: "Also add sleep" }] },
+	queued: { pageInfo, items: [{ id: "queued", capture: null, text: "Also add sleep" }] },
 });
 
 const local = (id: string, name: "todo" | "question", input: JsonValue): AssistantToolCall => ({
@@ -72,6 +73,14 @@ const local = (id: string, name: "todo" | "question", input: JsonValue): Assista
 	requiresApproval: false,
 	modelCallId: `model-${id}`,
 	id: AssistantToolCallId.make(id),
+});
+
+const capture = (captureId: string) => ({
+	draftRevision: 2,
+	layout: "full" as const,
+	kind: "preview-capture" as const,
+	pluginId: PluginId.make("plugin"),
+	captureId: PluginCaptureId.make(captureId),
 });
 
 describe("projectAssistantTurn", () => {
@@ -248,6 +257,38 @@ describe("projectAssistantTurn", () => {
 			{ id: "reply:0", kind: "reply", text: "Starting." },
 			{ id: "steer:0", kind: "steer", text: "Use a dark theme" },
 		]);
-		expect(projected.queued).toEqual([{ id: "queued", text: "Also add sleep" }]);
+		expect(projected.queued).toEqual([{ id: "queued", capture: null, text: "Also add sleep" }]);
+	});
+
+	it("shows captures sent with the prompt or alone, and a later message as a steer", () => {
+		const projected = projectAssistantTurn(
+			turn(
+				"running",
+				[
+					message("prompt", "user", [capture("first")]),
+					message("steer", "user", [{ kind: "text", text: "And this" }, capture("second")]),
+				],
+				[],
+			),
+		);
+		expect(projected.entries).toEqual([
+			{ id: "prompt:0", kind: "capture", capture: capture("first") },
+			{ id: "steer:0", kind: "steer", text: "And this" },
+			{ id: "steer:1", kind: "capture", capture: capture("second") },
+		]);
+	});
+
+	it("keeps the first steer of a turn whose restored prompt lost its capture", () => {
+		const projected = projectAssistantTurn(
+			turn(
+				"running",
+				[
+					message("prompt", "user", []),
+					message("steer", "user", [{ kind: "text", text: "And this" }]),
+				],
+				[],
+			),
+		);
+		expect(projected.entries).toEqual([{ id: "steer:0", kind: "steer", text: "And this" }]);
 	});
 });

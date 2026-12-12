@@ -1,9 +1,10 @@
+import type { AssistantPreviewCapturePart } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyot } from "@ryot-io/plugin-client-sdk/react";
-import { Notice } from "@ryot-io/plugin-ui-sdk";
+import { useRyot, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Notice, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { MarkdownDocument } from "@ryot-io/plugin-ui-sdk/markdown";
 import {
@@ -14,6 +15,9 @@ import {
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import clsx from "clsx";
 import { Effect } from "effect";
+
+import { previewCaptureImageQuery } from "#/modules/pages/capture/service";
+import { CaptureImage } from "#/modules/pages/capture/sheet";
 
 import { AssistantApproval } from "./approval";
 import { AssistantPluginDraft } from "./plugin-draft";
@@ -75,6 +79,9 @@ export function AssistantTurn(props: {
 				</p>
 			);
 		}
+		if (item.kind === "capture") {
+			return <AssistantCapture key={item.id} capture={item.capture} />;
+		}
 		if (item.kind === "steer") {
 			return (
 				<p key={item.id} className={userBubble}>
@@ -107,18 +114,30 @@ export function AssistantTurn(props: {
 				/>
 			);
 		}
-		return <AssistantPluginDraft key={item.id} catalog={props.catalog} identity={item.identity} />;
+		return (
+			<AssistantPluginDraft
+				key={item.id}
+				catalog={props.catalog}
+				identity={item.identity}
+				conversationId={props.conversationId}
+			/>
+		);
 	};
 	return (
 		<article
 			className="grid gap-3"
 			aria-label={t(kernelMessage("client.assistant.turn.label", { name: ASSISTANT_NAME }))}
 		>
-			<p className={userBubble}>{turn.prompt}</p>
+			{turn.prompt === "" ? null : <p className={userBubble}>{turn.prompt}</p>}
 			{turn.entries.map(entry)}
-			{turn.queued.map(({ id, text }) => (
+			{turn.queued.map(({ id, text, capture }) => (
 				<div key={id} className="grid justify-items-end gap-1">
-					<p className={clsx(userBubble, "opacity-60")}>{text}</p>
+					{text === "" ? null : <p className={clsx(userBubble, "opacity-60")}>{text}</p>}
+					{capture === null ? null : (
+						<div className="grid w-full opacity-60">
+							<AssistantCapture capture={capture} />
+						</div>
+					)}
 					<span className="text-micro text-text-subtle">
 						{t(kernelMessage("client.assistant.turn.queued", { name: ASSISTANT_NAME }))}
 					</span>
@@ -146,4 +165,36 @@ export function AssistantTurn(props: {
 			) : null}
 		</article>
 	);
+}
+
+function AssistantCapture(props: { readonly capture: AssistantPreviewCapturePart }) {
+	const t = useT();
+	const image = useRyotQuery(previewCaptureImageQuery, { captureId: props.capture.captureId });
+	if (image.data === null) {
+		return (
+			<p className="justify-self-end text-label text-text-subtle">
+				{t(kernelMessage("client.plugins.error.capture-not-found"))}
+			</p>
+		);
+	}
+	if (image.data !== undefined) {
+		return (
+			<CaptureImage
+				image={image.data}
+				className="max-h-80 max-w-[85%] justify-self-end"
+				alt={t(kernelMessage("client.pages.capture.title"))}
+			/>
+		);
+	}
+	if (image.status === "error") {
+		return (
+			<StatusMessage
+				tone="error"
+				action={{ onClick: image.refetch, label: t(kernelMessage("common.action.try-again")) }}
+			>
+				{t(kernelMessage("client.pages.capture.load-failed"))}
+			</StatusMessage>
+		);
+	}
+	return <Skeleton className="h-40 w-48 justify-self-end" />;
 }

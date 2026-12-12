@@ -2,6 +2,7 @@ import type {
 	AssistantApprovalDecision,
 	AssistantMessage,
 	AssistantMessagePart,
+	AssistantPreviewCapturePart,
 	AssistantToolCall,
 	AssistantTurnFailure,
 	AssistantTurnStatus,
@@ -9,6 +10,7 @@ import type {
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { sql } from "drizzle-orm";
 import {
+	boolean,
 	check,
 	foreignKey,
 	index,
@@ -131,6 +133,7 @@ export const assistantInbox = snakeCase.table(
 		requestId: text().notNull(),
 		conversationId: text().notNull(),
 		createdAt: timestamptz().notNull().defaultNow(),
+		capture: jsonb().$type<AssistantPreviewCapturePart>(),
 	},
 	(t) => [
 		unique().on(t.userId, t.requestId),
@@ -165,6 +168,7 @@ export const assistantProvider = snakeCase.table("assistant_provider", {
 	baseUrl: text().notNull(),
 	maxOutputTokens: integer(),
 	updatedAt: updatedAtColumn(),
+	imageInput: boolean().notNull().default(false),
 	createdAt: timestamptz().notNull().defaultNow(),
 	encryptedApiKey: jsonb().$type<SubkeyCiphertext>(),
 	userId: text()

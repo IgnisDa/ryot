@@ -191,6 +191,11 @@
 	"client.assistant.provider.base-url": "Base URL",
 	"client.assistant.provider.context-window": "Context window (tokens)",
 	"client.assistant.provider.demo-disabled": "Provider changes are unavailable in the demo.",
+	"client.assistant.provider.image-input": "Model accepts images",
+	"client.assistant.provider.image-input-help": {
+		"message": "Lets you send {name} captures of your plugin previews.",
+		"description": "{name} is the assistant's name."
+	},
 	"client.assistant.provider.intro": {
 		"message": "Connect an OpenAI-compatible provider to use {name}. Your provider may charge for usage.",
 		"description": "{name} is the assistant's name."
@@ -256,11 +261,11 @@
 		"description": "A finished assistant step that asked to activate a plugin and didn't activate it, because parts of it weren't tried yet or it needs approval first."
 	},
 	"client.assistant.step.plugin-done": {
-		"message": "{tool, select, plugin_read {Read a plugin} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin draft} plugin_activate {Activated a plugin} plugin_export {Exported a plugin} other {Ran a tool}}",
+		"message": "{tool, select, plugin_read {Read a plugin} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin draft} plugin_activate {Activated a plugin} plugin_export {Exported a plugin} plugin_capture {Looked at a plugin preview} other {Ran a tool}}",
 		"description": "A finished assistant step that worked on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.plugin-running": {
-		"message": "{tool, select, plugin_read {Reading a plugin…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin draft…} plugin_activate {Activating a plugin…} plugin_export {Exporting a plugin…} other {Running a tool…}}",
+		"message": "{tool, select, plugin_read {Reading a plugin…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin draft…} plugin_activate {Activating a plugin…} plugin_export {Exporting a plugin…} plugin_capture {Looking at a plugin preview…} other {Running a tool…}}",
 		"description": "A running assistant step that works on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.reasoning": "Thought it through",
@@ -1298,6 +1303,19 @@
 	"client.pages.host.update-reload": "Reload updated page",
 	"client.pages.host.update-title": "Update available",
 	"client.pages.loading.title": "Opening your page",
+	"client.pages.capture.action": "Capture",
+	"client.pages.capture.load-failed": "Couldn't load the capture. Try again.",
+	"client.pages.capture.note": "Note",
+	"client.pages.capture.pending": "Capturing…",
+	"client.pages.capture.save-failed": "Couldn't save the capture. Try again.",
+	"client.pages.capture.send": {
+		"message": "Send to {name}",
+		"description": "A button that sends a preview capture to the assistant. {name} is the assistant's name."
+	},
+	"client.pages.capture.title": "Preview capture",
+	"client.pages.preview.layout": "Layout",
+	"client.pages.preview.layout-full": "Full width",
+	"client.pages.preview.layout-phone": "Phone",
 	"client.pages.preview.loading": "Loading preview…",
 	"client.pages.preview.unavailable": "This preview is unavailable or has changed.",
 	"client.plugins.archive.acknowledge": "I understand these risks and trust this plugin's publisher.",
@@ -1372,6 +1390,7 @@
 	"client.plugins.error.asset-forbidden": "A file in these settings is not available to you.",
 	"client.plugins.error.build-failed": "Couldn't build this plugin. Fix the problems in its source and try again.",
 	"client.plugins.error.build-unavailable": "Plugins can't be built right now. Try again in a moment.",
+	"client.plugins.error.capture-not-found": "This capture is no longer available.",
 	"client.plugins.error.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"client.plugins.error.command-failed": "The plugin command failed.",
 	"client.plugins.error.data-impact-too-large": "This update would change too much of your existing data at once.",
@@ -2539,6 +2558,7 @@
 	"error.accounts.reset-link-timed-out": "Creating the password reset link took too long. Try again.",
 	"error.accounts.unknown-content-language": "This content language is not recognized.",
 	"error.agent-tools.capability-changed": "The capability changed after approval. Call it again to request approval.",
+	"error.agent-tools.capture-missing": "No capture of this draft yet. Ask the person to open its preview in Ryot and select Capture.",
 	"error.agent-tools.change-declined": "The user declined this change.",
 	"error.agent-tools.confirmation-unavailable": {
 		"message": "This client cannot ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
@@ -2644,6 +2664,7 @@
 		"description": "A queued change was replayed after its submission window closed."
 	},
 	"error.pages.read-only-frame": "Previews can't make changes.",
+	"error.plugins.capture-failed": "Couldn't capture the preview. Try again.",
 	"error.plugins.user-settings-too-large": {
 		"message": "These settings are larger than the limit of {maxBytes, number} bytes.",
 		"description": "Shown when saving a plugin's user settings. {maxBytes} is the maximum size in bytes."
