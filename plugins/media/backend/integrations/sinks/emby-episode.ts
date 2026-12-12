@@ -3,10 +3,11 @@ import { asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../lib/failures";
+import { isNotFound } from "../../lib/host";
 import { recordsValue } from "../../lib/records";
 import { tmdbGet } from "../../lib/vendors/tmdb";
 import { firstPathText, nestedNumber, textValue } from "../shared";
-import { isNotFound, searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
+import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
 
 type LookupHost = Pick<
 	ScriptHost,

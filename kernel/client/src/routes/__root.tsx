@@ -1,4 +1,3 @@
-// oxlint-disable-next-line import/no-unassigned-import
 import "#/styles/index.css";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";

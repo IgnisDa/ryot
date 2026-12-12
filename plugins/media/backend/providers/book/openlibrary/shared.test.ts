@@ -132,7 +132,9 @@ describe("book.openlibrary sandbox script", () => {
 	});
 	it("resolves ISBNs to a work id and treats 404 as unresolved", () => {
 		const found = makeHost(() => httpSuccess({ works: [{ key: "/works/OL1W" }] }));
-		const missing = makeHost(() => Effect.fail({ message: "not found" }));
+		const missing = makeHost(() =>
+			Effect.fail({ message: "HTTP 404", data: { body: "", headers: {}, status: 404 } }),
+		);
 		return Effect.runPromise(
 			Effect.all([
 				runSandboxTestScript(

@@ -46,16 +46,13 @@ import {
 	mediaSummaryResult,
 } from "./media-recipes";
 import {
-	creatorGroupTargetSlugs,
+	type creatorGroupTargetSlugs,
 	mediaGroupMemberSlugs,
 	type MediaGroupSlug,
 } from "./media-schema-slugs";
 import { mediaDetailLimits, mediaEntityParameters, mediaGroupParameters } from "./query-parameters";
 
 type CreditGroupSlug = (typeof creatorGroupTargetSlugs)[number];
-
-const isCreditGroup = (slug: MediaGroupSlug): slug is CreditGroupSlug =>
-	creatorGroupTargetSlugs.some((candidate) => candidate === slug);
 
 export const withMemberCoverFallback = <
 	Row extends { readonly image: null | MediaImage; readonly memberImage: null | MediaImage },
@@ -65,16 +62,20 @@ export const withMemberCoverFallback = <
 	...row
 }: Row) => ({ ...row, image: image ?? memberImage });
 
-export const mediaGroupRecipes = <
-	const Slug extends MediaGroupSlug,
-	const MemberSelection extends SelectedSelection,
->(config: {
+type MediaGroupConfig<Slug extends MediaGroupSlug, MemberSelection extends SelectedSelection> = {
 	readonly slug: Slug;
 	readonly alias: string;
 	readonly member: {
 		readonly presentationSelection: (entity: Table, alias: string) => MemberSelection;
 	};
-}) => {
+};
+
+export const mediaGroupRecipes = <
+	const Slug extends MediaGroupSlug,
+	const MemberSelection extends SelectedSelection,
+>(
+	config: MediaGroupConfig<Slug, MemberSelection>,
+) => {
 	const memberSlug = mediaGroupMemberSlugs[config.slug];
 	const relationshipSlug = `${config.slug}-to-${memberSlug}`;
 
@@ -236,7 +237,26 @@ export const mediaGroupRecipes = <
 			...groupCountSelection(presentationEntity, `${config.alias}Presentation`),
 		},
 	});
-	const overviewRecipe = (structural: { readonly reference: PluginIdentityReference }) => {
+	const peopleRecipe = mediaPeopleRecipe({ ...config, personFields: () => ({}) });
+	return {
+		peopleRecipe,
+		summaryRecipe,
+		membersRecipe,
+		historyRecipe,
+		activityRecipe,
+		presentationSource,
+		companiesRecipe: mediaCompanyRecipe(config),
+	};
+};
+
+export const mediaCreditGroupRecipes = <
+	const Slug extends CreditGroupSlug,
+	const MemberSelection extends SelectedSelection,
+>(
+	config: MediaGroupConfig<Slug, MemberSelection>,
+) => ({
+	...mediaGroupRecipes(config),
+	overviewRecipe: (structural: { readonly reference: PluginIdentityReference }) => {
 		const input = {
 			...mediaDetailLimits,
 			timeZone: reportingTimeZone,
@@ -247,24 +267,5 @@ export const mediaGroupRecipes = <
 			parameters: mediaEntityParameters.schema,
 			queries: mediaCreditQueries({ ...input, slug: config.slug, personFields: () => ({}) }),
 		});
-	};
-	const peopleRecipe = mediaPeopleRecipe({ ...config, personFields: () => ({}) });
-	const recipes = {
-		peopleRecipe,
-		summaryRecipe,
-		membersRecipe,
-		historyRecipe,
-		activityRecipe,
-		presentationSource,
-		companiesRecipe: mediaCompanyRecipe(config),
-	};
-
-	type Credits = Slug extends CreditGroupSlug
-		? { readonly overviewRecipe: typeof overviewRecipe }
-		: { readonly overviewRecipe?: undefined };
-	const creditEntries = isCreditGroup(config.slug) ? { overviewRecipe } : {};
-	// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-	const credits = creditEntries as Credits;
-
-	return { ...recipes, ...credits };
-};
+	},
+});

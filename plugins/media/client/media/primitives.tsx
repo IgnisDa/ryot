@@ -203,9 +203,13 @@ function useMediaOpenLink() {
 		error,
 		openLink: (url: string) => {
 			setError(null);
-			void Effect.runPromise(client.links.open({ url })).catch(() => {
-				setError(text("primitives.link-failed"));
-			});
+			Effect.runFork(
+				client.links
+					.open({ url })
+					.pipe(
+						Effect.catchCause(() => Effect.sync(() => setError(text("primitives.link-failed")))),
+					),
+			);
 		},
 	};
 }

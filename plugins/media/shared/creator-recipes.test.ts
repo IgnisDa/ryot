@@ -104,17 +104,17 @@ describe("media creator recipes", () => {
 		});
 		expect(credits.output.include?.map(({ key }) => key)).toEqual([
 			"book",
-			"comic-book",
+			"show",
 			"anime",
 			"movie",
-			"show",
 			"manga",
-			"audiobook",
-			"podcast",
-			"video-game",
 			"music",
-			"visual-novel",
+			"podcast",
+			"audiobook",
+			"comic-book",
+			"video-game",
 			"music-group",
+			"visual-novel",
 			"video-game-group",
 		]);
 		const movie = creditInclude(OVERVIEW_RECIPE, "movie");

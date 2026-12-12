@@ -1,7 +1,7 @@
-import { mediaGroupRecipes } from "./group-recipes";
+import { mediaCreditGroupRecipes } from "./group-recipes";
 import { videoGameRecipes } from "./video-game-recipes";
 
-export const videoGameGroupRecipes = mediaGroupRecipes({
+export const videoGameGroupRecipes = mediaCreditGroupRecipes({
 	alias: "videoGameGroup",
 	slug: "video-game-group",
 	member: videoGameRecipes,

@@ -1217,8 +1217,8 @@ describe("Media RyotQL query recipe results", () => {
 			expect(activity.watchDays[0]).toMatchObject({
 				runtime: 32,
 				minutes: 32,
+				consumedOn: [],
 				seasonNumber: 1,
-				consumedOn: null,
 				episodeNumber: 2,
 			});
 			const backlogEvent = activity.events.find((event) => event.eventSchemaSlug === "backlog");

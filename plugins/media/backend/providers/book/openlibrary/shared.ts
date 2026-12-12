@@ -5,6 +5,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
+import { isNotFound } from "../../../lib/host";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import type { UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
@@ -274,10 +275,5 @@ export const resolve = defineProviderOperation("resolve", (input, host) =>
 		const key = payload?.["key"];
 		const fromKey = typeof key === "string" && key.startsWith("/works/") ? getKeySegment(key) : "";
 		return { externalId: fromWorks || fromKey || null };
-	}).pipe(
-		// oxlint-disable-next-line effecttsgo/catch-conditional-refail-to-catch-if -- The linter infers `unknown` for this catchIf error channel although tsc does not
-		Effect.catch((error) =>
-			error.message === "not found" ? Effect.succeed({ externalId: null }) : Effect.fail(error),
-		),
-	),
+	}).pipe(Effect.catchIf(isNotFound, () => Effect.succeed({ externalId: null }))),
 );

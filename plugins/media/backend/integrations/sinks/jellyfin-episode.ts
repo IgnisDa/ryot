@@ -2,10 +2,11 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import { isNotFound } from "../../lib/host";
 import { getTmdbAccessToken } from "../../lib/vendors/tmdb";
 import { tvdbGet } from "../../lib/vendors/tvdb";
 import { nestedNumber, pathValue, textValue } from "../shared";
-import { isNotFound, searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
+import { searchTmdbShow, tmdbEpisodeExternalIds } from "./tmdb-episode";
 
 type LookupHost = Pick<
 	ScriptHost,

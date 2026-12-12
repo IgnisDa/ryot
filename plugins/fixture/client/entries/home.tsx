@@ -25,7 +25,6 @@ import { Button, FileButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
-// oxlint-disable-next-line import/no-unassigned-import
 import "../styles.css";
 
 import { greetQuery } from "../../shared/greet";

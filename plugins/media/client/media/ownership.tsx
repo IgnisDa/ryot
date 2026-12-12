@@ -310,7 +310,7 @@ function CopyEditor(props: {
 								<Button
 									disabled={invalid}
 									loading={props.pending}
-									onClick={() => void form.handleSubmit()}
+									onClick={() => Effect.runFork(Effect.promise(() => form.handleSubmit()))}
 								>
 									{text("common.action.save")}
 								</Button>

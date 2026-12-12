@@ -208,7 +208,7 @@ type MediaEpisodicWatchDayRow = {
 	readonly runtime: null | number;
 	readonly minutes: null | number;
 	readonly eventIds: readonly string[];
-	readonly consumedOn: null | readonly string[];
+	readonly consumedOn: readonly string[];
 };
 
 type MediaEpisodicSummary = {
@@ -318,7 +318,7 @@ const watchDayRows = <WatchDay extends MediaEpisodicWatchDayRow>(
 			day.latest = watch.lastWatchedAt;
 		}
 		day.eventIds.push(...watch.eventIds);
-		day.consumedOn.push([...(watch.consumedOn ?? [])]);
+		day.consumedOn.push([...watch.consumedOn]);
 		days.set(watch.day, day);
 	}
 	return [...days.entries()].flatMap(

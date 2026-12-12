@@ -1,4 +1,4 @@
-import { Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Result, Schema, Struct } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
@@ -47,6 +47,16 @@ import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
 type GroupTargetSlug = (typeof creatorGroupTargetSlugs)[number];
 
 type MediaTargetSlug = (typeof builtinMediaEntitySchemaSlugs)[number];
+
+type EmptyCreditPage = {
+	readonly items: readonly [];
+	readonly pageInfo: { readonly limit: number; readonly hasMore: false };
+};
+
+interface EmptyCreditPageOf extends Struct.Lambda {
+	(self: unknown): EmptyCreditPage;
+	readonly "~lambda.out": EmptyCreditPage;
+}
 
 type CreditIncludeInput = {
 	readonly slug: string;
@@ -182,37 +192,40 @@ export const mediaCreatorRecipes = <
 		};
 		const creator = table("entity", `${config.alias}CreditCreator`);
 		const targets = [...builtinMediaEntitySchemaSlugs, ...creatorGroupTargetSlugs];
-		const includeEntries = Object.fromEntries(
-			targets.map((target, index) => {
-				const credit = {
-					index,
-					target,
-					creator,
-					slug: config.slug,
-					alias: config.alias,
-					limit: input.creditLimit,
-				};
-				return [
-					target,
-					isGroupTarget(target)
-						? groupCreditInclude(credit)
-						: mediaCreditInclude(credit, config.creditFields),
-				] as const;
-			}),
-		);
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-		const include = includeEntries as CreditIncludes;
-		const emptyPage = { items: [], pageInfo: { hasMore: false, limit: input.creditLimit } };
+		const credit = (target: MediaCreatorCreditSlug) => ({
+			target,
+			creator,
+			slug: config.slug,
+			alias: config.alias,
+			limit: input.creditLimit,
+			index: targets.indexOf(target),
+		});
+		const media = (target: MediaTargetSlug) =>
+			mediaCreditInclude(credit(target), config.creditFields);
+		const group = (target: GroupTargetSlug) => groupCreditInclude(credit(target));
+		const include: CreditIncludes = {
+			book: media("book"),
+			show: media("show"),
+			anime: media("anime"),
+			movie: media("movie"),
+			manga: media("manga"),
+			music: media("music"),
+			podcast: media("podcast"),
+			audiobook: media("audiobook"),
+			"comic-book": media("comic-book"),
+			"video-game": media("video-game"),
+			"music-group": group("music-group"),
+			"visual-novel": media("visual-novel"),
+			"video-game-group": group("video-game-group"),
+		};
+		const emptyPage = Struct.lambda<EmptyCreditPageOf>(() => ({
+			items: [],
+			pageInfo: { hasMore: false, limit: input.creditLimit },
+		}));
 		return defineRecipe({
 			parameters: mediaEntityParameters.schema,
 			map: ({ credits }) =>
-				Result.succeed(
-					credits ??
-						// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-						(Object.fromEntries(targets.map((target) => [target, emptyPage])) as NonNullable<
-							typeof credits
-						>),
-				),
+				Result.succeed<NonNullable<typeof credits>>(credits ?? Struct.map(include, emptyPage)),
 			queries: {
 				credits: selectedOptionalRow(creator, {
 					include,
