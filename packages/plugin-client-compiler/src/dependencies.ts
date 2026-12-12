@@ -1,3 +1,4 @@
+import { PLUGIN_CLIENT_DEPENDENCY_REGISTRY } from "@ryot-io/plugin-client-contract";
 import { resolveTypeScriptCompilerPath } from "@ryot-io/typescript-compiler";
 import { Effect } from "effect";
 
@@ -6,76 +7,23 @@ import { clientPluginCompilationFailure, clientPluginCompilerDiagnostic } from "
 export const PLUGIN_IMPORT =
 	/^@ryot-io\/plugins\/([a-z0-9]+(?:[._-][a-z0-9]+)*)\/([a-z0-9]+(?:[._-][a-z0-9]+)*)$/;
 
-const CLIENT_DEPENDENCY_REGISTRY = [
-	{ policy: "trusted", specifier: "clsx", typesPackage: "clsx", typesPath: "clsx.d.mts" },
-	{ policy: "trusted", specifier: "react", typesPath: "index.d.ts", typesPackage: "@types/react" },
-	{
-		policy: "trusted",
-		specifier: "react-dom",
-		typesPath: "index.d.ts",
-		typesPackage: "@types/react-dom",
-	},
-	{
-		policy: "trusted",
-		typesPath: "client.d.ts",
-		specifier: "react-dom/client",
-		typesPackage: "@types/react-dom",
-	},
-	{
-		policy: "trusted",
-		typesPackage: "@types/react",
-		typesPath: "jsx-runtime.d.ts",
-		specifier: "react/jsx-runtime",
-	},
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/browser" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/entity-editor" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/filters" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/plugin" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/react" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/screen" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/browse" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/calendar" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/collections" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/filters" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/publication-browse" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/saved-views" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/icon" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/markdown" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/sync" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/tint" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/table" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/charts" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/form" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/schema-form" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/datetime" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/compression" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/effect" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/ryotql" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/schema" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/languages" },
-	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/messages" },
-	{ policy: "kernel", specifier: "@ryot-io/kernel-messages/message" },
-] as const;
-
 export const CLIENT_DEPENDENCY_SPECIFIERS: readonly string[] = Object.freeze(
-	CLIENT_DEPENDENCY_REGISTRY.map(({ specifier }) => specifier),
+	PLUGIN_CLIENT_DEPENDENCY_REGISTRY.map(({ specifier }) => specifier),
 );
 
 const trustedModules = new Set<string>(
-	CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "trusted").map(
+	PLUGIN_CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "trusted").map(
 		({ specifier }) => specifier,
 	),
 );
 const neutralModules = new Set<string>(
-	CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "neutral").map(
+	PLUGIN_CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "neutral").map(
 		({ specifier }) => specifier,
 	),
 );
 
 const kernelModules = new Set<string>(
-	CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "kernel").map(
+	PLUGIN_CLIENT_DEPENDENCY_REGISTRY.filter(({ policy }) => policy === "kernel").map(
 		({ specifier }) => specifier,
 	),
 );
@@ -90,7 +38,7 @@ const directoryOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
 const resolveTypeScriptEntries = (from: string) => {
 	const packageRoots = new Map<string, string>();
 	return Object.fromEntries(
-		CLIENT_DEPENDENCY_REGISTRY.map((dependency) => {
+		PLUGIN_CLIENT_DEPENDENCY_REGISTRY.map((dependency) => {
 			if (!("typesPackage" in dependency)) {
 				return [dependency.specifier, Bun.resolveSync(dependency.specifier, from)];
 			}

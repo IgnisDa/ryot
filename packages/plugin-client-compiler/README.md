@@ -30,8 +30,10 @@ TypeScript bundler resolution handles relative TypeScript imports, including ext
 and `.js` specifiers that resolve to TypeScript sources.
 
 Author imports are checked before Vite runs, including type-only imports. The data-only dependency
-registry in `src/dependencies.ts` is the authority for trusted, neutral and kernel module membership
-and TypeScript entry resolution. Kernel entries, `@ryot-io/kernel-messages/message` and the
+registry, `PLUGIN_CLIENT_DEPENDENCY_REGISTRY` from `@ryot-io/plugin-client-contract`, is the
+authority for trusted, neutral and kernel module membership and TypeScript entry resolution, and the
+build lint links the packages it names. Type checks also read the contract's
+`PLUGIN_CLIENT_AMBIENT_DECLARATIONS` for `import.meta.env` and asset imports. Kernel entries, `@ryot-io/kernel-messages/message` and the
 `@ryot-io/ryotql-recipes` entrypoints kernel renderers read, are importable only by `kind: "kernel"`
 renderer sources, so plugins cannot reference kernel keys or recipes. Client sources can use trusted
 and neutral (Plugin Kit) entries; shared sources can use only neutral registry entries and relative
@@ -42,10 +44,13 @@ Plugin dependencies map importer-local aliases to `{ packageId, scope }`. Only c
 import `@ryot-io/plugins/<alias>/<export>`, and only for a declared alias. `dependencySources`
 supply, per alias, the dependency's client exports, its `client/**` and `shared/**` files, and its
 compiled source catalog; `@ryot-io/plugin-build` supplies them for every declared alias. Planning
-stages each dependency package's TypeScript sources once, under `__dependencies/<alias>/` of the
-first alias that names it, generates its `shared/messages.generated.ts` from that catalog, and maps
-each `@ryot-io/plugins/<alias>/<export>` to the export's entry through TypeScript `paths`, so imports
-type-check against the dependency's own source. The staged files are TypeScript reference files:
+stages them with `stageDependencySources` (`src/dependency-staging.ts`, exported as
+`./dependency-staging` for the build lint): each dependency package's non-test client and shared
+TypeScript sources once, under `__dependencies/<alias>/` of the first alias that names it, with its
+`shared/messages.generated.ts` generated from that catalog, and each
+`@ryot-io/plugins/<alias>/<export>` mapped to the export's entry through TypeScript `paths`, so
+imports type-check against the dependency's own source. A dependency whose catalog has no message
+builder fails with `RYOT_CLIENT_MESSAGES`. The staged files are TypeScript reference files:
 their own errors, and their own unresolved plugin imports, never fail the importing plugin. Type
 checks set `hostRoots` to the compiler package's parent directory and the `node_modules` holding
 TypeScript, so a path that a staged file imports or references outside them reads nothing from
@@ -185,10 +190,12 @@ itself has no database or publication effects.
 
 Server builds emit `plugin-client-compiler-worker.js` and `smoke-compiler-workers.js` alongside the
 server bundle. The runtime image installs only the production dependency closure of the two compiler
-packages, which `turbo prune` derives from their manifests, and runs the smoke script as its runtime
-user during the image build. Run the smoke script with an optional worker path to exercise
-another packaged layout. Its workers verify their environments, then it compiles TSX, SDK imports,
-Tailwind, authored CSS and an SVG, and checks the emitted artifact references.
+packages and `@ryot-io/plugin-build`, which `turbo prune` derives from their manifests, and runs the
+smoke script as its runtime user during the image build. Run the smoke script with an optional
+worker path to exercise another packaged layout. Its workers verify their environments, then it
+compiles TSX, SDK imports, Tailwind, authored CSS and an SVG, and checks the emitted artifact
+references. It also lints a screen with an unhandled SDK promise and requires the build lint to
+report it.
 
 ## Authoring Reference
 

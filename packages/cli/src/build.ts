@@ -22,6 +22,7 @@ import {
 	compilerPluginDiagnostics,
 	pluginBuildFailure,
 } from "@ryot-io/plugin-build/diagnostics";
+import { oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
 import {
 	PluginBackendCompiler,
 	PluginClientCompiler,
@@ -549,6 +550,8 @@ export const runPluginBuild = Effect.fn("runPluginBuild")(function* ({
 	return yield* buildPlugin(options);
 });
 
-export const pluginBuildLayer = Layer.mergeAll(backendCompilerLayer, clientCompilerLayer).pipe(
-	Layer.provideMerge(compilerPlatformLayer),
-);
+export const pluginBuildLayer = Layer.mergeAll(
+	backendCompilerLayer,
+	clientCompilerLayer,
+	oxlintPluginSourceLinter(),
+).pipe(Layer.provideMerge(compilerPlatformLayer));

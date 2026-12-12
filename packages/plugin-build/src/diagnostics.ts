@@ -32,7 +32,7 @@ export const buildError = (
 	...(file === undefined ? {} : { file }),
 });
 
-const position = (value: number | undefined) =>
+export const position = (value: number | undefined) =>
 	value !== undefined && Number.isInteger(value) && value > 0 ? value : undefined;
 
 const REFERENCE_FILE = /^(.*):(\d+)$/;

@@ -127,7 +127,7 @@ const operationSource = (input: {
 	readonly output: string;
 	readonly imports?: string;
 }) => `import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 ${input.imports ?? ""}
 export default defineOperation({
 	slug: ${JSON.stringify(input.slug)},
@@ -189,6 +189,7 @@ const files = (origin: string) => [
 			Effect.map((episodes) => ({ output: { count: episodes.length } })),
 		)`,
 			imports: `import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
+import { Result } from "@ryot-io/plugin-kit/effect";
 import {
 	ascending,
 	column,

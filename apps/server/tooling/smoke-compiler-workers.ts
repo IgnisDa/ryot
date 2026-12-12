@@ -11,9 +11,10 @@ import {
 	makeSandboxCompilerSupervisor,
 } from "@ryot-io/plugin-backend-compiler/supervisor";
 import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-backend-compiler/warm-up";
+import { lintPluginSources, oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
 import { makeClientCompilerSupervisor } from "@ryot-io/plugin-client-compiler/supervisor";
 import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-client-compiler/warm-up";
-import { Effect, Path } from "effect";
+import { Effect, Layer, Path, Result } from "effect";
 
 const packagedWorkerPath = (specifier: string, file: string) =>
 	Effect.gen(function* () {
@@ -90,10 +91,46 @@ export default defineOperation({ slug: "smoke", name: "Smoke", input: Schema.Str
 	}
 	yield* Effect.log("Plugin package compiler worker smoke passed");
 
+	const linted = yield* Effect.result(
+		lintPluginSources({
+			messagesModule: "",
+			dependencies: { files: {}, paths: {} },
+			sources: [
+				{
+					path: "client/smoke.tsx",
+					content: `import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+export const Smoke = () => {
+	const form = useAppForm({ defaultValues: {} });
+	return <button type="button" onClick={() => { form.handleSubmit(); }} />;
+};`,
+				},
+			],
+		}),
+	);
+	if (
+		Result.isSuccess(linted) ||
+		linted.failure._tag !== "PluginBuildFailure" ||
+		!linted.failure.diagnostics.some(({ code }) => code === "typescript/no-floating-promises")
+	) {
+		return yield* Effect.die(
+			new Error("Plugin linter missed an unhandled SDK promise", { cause: linted }),
+		);
+	}
+	yield* Effect.log("Plugin linter smoke passed");
+
 	const validation = yield* makePluginValidationWorker(PLUGIN_VALIDATION_WORKER_LIMITS);
 	const worker = yield* validation.session;
 	yield* worker.validateDefinitionSet(kernelDefinitionSource(), []);
 	return yield* Effect.log("Plugin validation worker smoke passed");
 });
 
-BunRuntime.runMain(Effect.scoped(program).pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(
+	Effect.scoped(program).pipe(
+		Effect.provide(
+			Layer.mergeAll(
+				BunServices.layer,
+				oxlintPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
+			),
+		),
+	),
+);

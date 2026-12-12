@@ -76,3 +76,87 @@ export const pluginClientAssetMimeType = (path: string) => {
 	const extension = PLUGIN_CLIENT_ASSET_EXTENSIONS.find((ext) => path.endsWith(ext));
 	return extension === undefined ? undefined : PLUGIN_CLIENT_ASSET_MIME_TYPES[extension];
 };
+
+export const PLUGIN_CLIENT_TYPESCRIPT_COMPILER_OPTIONS = {
+	types: [],
+	strict: true,
+	noEmit: true,
+	jsx: "react-jsx",
+	target: "ES2022",
+	module: "ESNext",
+	skipLibCheck: false,
+	isolatedModules: true,
+	noImplicitReturns: true,
+	moduleDetection: "force",
+	verbatimModuleSyntax: true,
+	moduleResolution: "bundler",
+	noUncheckedIndexedAccess: true,
+	exactOptionalPropertyTypes: true,
+	allowSyntheticDefaultImports: true,
+	lib: ["ES2022", "ESNext.Disposable", "DOM", "DOM.Iterable"],
+} as const;
+
+/**
+ * The modules client sources may import, with where their types live. Plugin sources may import
+ * `trusted` and `neutral` modules; only kernel renderer sources may import `kernel` ones.
+ */
+export const PLUGIN_CLIENT_DEPENDENCY_REGISTRY = [
+	{ policy: "trusted", specifier: "clsx", typesPackage: "clsx", typesPath: "clsx.d.mts" },
+	{ policy: "trusted", specifier: "react", typesPath: "index.d.ts", typesPackage: "@types/react" },
+	{
+		policy: "trusted",
+		specifier: "react-dom",
+		typesPath: "index.d.ts",
+		typesPackage: "@types/react-dom",
+	},
+	{
+		policy: "trusted",
+		typesPath: "client.d.ts",
+		specifier: "react-dom/client",
+		typesPackage: "@types/react-dom",
+	},
+	{
+		policy: "trusted",
+		typesPackage: "@types/react",
+		typesPath: "jsx-runtime.d.ts",
+		specifier: "react/jsx-runtime",
+	},
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/browser" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/entity-editor" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/filters" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/plugin" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/react" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-client-sdk/screen" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/browse" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/calendar" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/collections" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/filters" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/publication-browse" },
+	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/saved-views" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/icon" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/markdown" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/sync" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/tint" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/table" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/charts" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/form" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/schema-form" },
+	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/datetime" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/compression" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/effect" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/ryotql" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/schema" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/languages" },
+	{ policy: "neutral", specifier: "@ryot-io/plugin-kit/messages" },
+	{ policy: "kernel", specifier: "@ryot-io/kernel-messages/message" },
+] as const;
+
+export const PLUGIN_CLIENT_AMBIENT_DECLARATIONS = [
+	"interface ImportMeta { readonly env: Readonly<Record<string, string | undefined>>; }",
+	'declare module "*.css" {}',
+	...PLUGIN_CLIENT_ASSET_EXTENSIONS.map(
+		(extension) => `declare module "*${extension}" { const value: string; export default value; }`,
+	),
+].join("\n");

@@ -1,5 +1,6 @@
-import { describe, expect } from "bun:test";
+import { expect } from "bun:test";
 
+import { BunServices } from "@effect/platform-bun";
 import {
 	PLUGIN_DEPENDENCY_LIMITS,
 	type PluginScript,
@@ -9,11 +10,12 @@ import { PLUGIN_ARCHIVE_LIMITS } from "@ryot-io/plugin-archive";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { assert } from "@ryot-io/testing/assert";
-import { it } from "@voila.dev/effect-bun-test";
-import { Context, Effect, Schema } from "effect";
+import { layer } from "@voila.dev/effect-bun-test";
+import { Context, Effect, Layer, Schema } from "effect";
 
 import { buildPluginSource } from "./build";
 import { PluginBuildFailure } from "./diagnostics";
+import { oxlintPluginSourceLinter, PLUGIN_LINT_LIMITS } from "./lint";
 import {
 	PluginBackendCompiler,
 	PluginClientCompiler,
@@ -183,7 +185,16 @@ const paddedSource = (bytes: number) => ({
 	},
 });
 
-describe("buildPluginSource", () => {
+const linted = (limits: typeof PLUGIN_LINT_LIMITS) =>
+	layer(
+		Layer.mergeAll(
+			BunServices.layer,
+			oxlintPluginSourceLinter(limits).pipe(Layer.provide(BunServices.layer)),
+		),
+		{ excludeTestServices: true },
+	);
+
+linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 	it.effect("builds the manifest, scripts and catalogs of a source tree", () =>
 		Effect.gen(function* () {
 			const built = yield* buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
@@ -506,4 +517,181 @@ describe("buildPluginSource", () => {
 			expect(compiled).toEqual([{}]);
 		}),
 	);
+
+	it.effect("rejects hook misuse and unhandled promises the type-aware lint finds", () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				buildPluginSource({
+					ryotRelease: "11.0.0",
+					tree: tree({
+						"shared/tasks.ts": [
+							"export const save = async () => 1;",
+							"export const saveTwice = () => {",
+							"\tsave();",
+							"\tvoid save();",
+							"};",
+						].join("\n"),
+						"client/home.tsx": [
+							'import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";',
+							'import { useState } from "react";',
+							"export const Home = ({ open }: { readonly open: boolean }) => {",
+							"\tif (open) {",
+							"\t\tuseState(0);",
+							"\t}",
+							"\tconst form = useAppForm({ defaultValues: {} });",
+							'\treturn <button type="button" onClick={() => { form.handleSubmit(); }} />;',
+							"};",
+						].join("\n"),
+					}),
+				}).pipe(Effect.provide(ports())),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(
+				failure.diagnostics.map(({ code, file, line, phase, column }) => [
+					phase,
+					code,
+					file,
+					line,
+					column,
+				]),
+			).toEqual([
+				["lint", "react-hooks/rules-of-hooks", "client/home.tsx", 5, 3],
+				["lint", "typescript/no-floating-promises", "client/home.tsx", 8, 48],
+				["lint", "typescript/no-floating-promises", "shared/tasks.ts", 3, 2],
+				["lint", "typescript/no-floating-promises", "shared/tasks.ts", 4, 7],
+			]);
+		}),
+	);
+
+	it.effect("lints a client against the types of its dependencies' exports", () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				buildPluginSource({
+					ryotRelease: "11.0.0",
+					tree: tree({
+						"client/entries/home.tsx": [
+							'import load from "@ryot-io/plugins/media/card";',
+							"export default function Home() {",
+							"\tload();",
+							"\treturn null;",
+							"}",
+						].join("\n"),
+					}),
+				}).pipe(
+					Effect.provide(
+						ports(
+							{
+								...extensionManifest,
+								dependencies: { media: extensionManifest.dependencies.media },
+							},
+							[],
+							{
+								compile: () => Effect.succeed(compiledClient),
+								resolve: () =>
+									Effect.succeed({
+										...dependencySource(mediaCatalog),
+										files: {
+											"shared/messages/en.json": encoder.encode(mediaCatalog),
+											"client/entries/card.tsx": encoder.encode("export default async () => 1;"),
+										},
+									}),
+							},
+						),
+					),
+				),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(failure.diagnostics).toMatchObject([
+				{
+					line: 3,
+					column: 2,
+					phase: "lint",
+					file: "client/entries/home.tsx",
+					code: "typescript/no-floating-promises",
+				},
+			]);
+		}),
+	);
+
+	it.effect("rejects every comment that suppresses a lint rule or a type error", () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				buildPluginSource({
+					ryotRelease: "11.0.0",
+					tree: tree({
+						"shared/suppressed.ts": [
+							"// eslint-disable-next-line no-console",
+							"/* oxlint-disable */",
+							"// @ts-ignore",
+							"export const ignored: number = 1;",
+							"\t/** @ts-expect-error */",
+							"// @ts-nocheck",
+						].join("\n"),
+					}),
+				}).pipe(Effect.provide(ports())),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(
+				failure.diagnostics.map(({ code, file, line, phase, column }) => [
+					phase,
+					code,
+					file,
+					line,
+					column,
+				]),
+			).toEqual([
+				["lint", "suppression-comment", "shared/suppressed.ts", 1, 1],
+				["lint", "suppression-comment", "shared/suppressed.ts", 2, 1],
+				["lint", "suppression-comment", "shared/suppressed.ts", 3, 1],
+				["lint", "suppression-comment", "shared/suppressed.ts", 5, 2],
+				["lint", "suppression-comment", "shared/suppressed.ts", 6, 1],
+			]);
+		}),
+	);
+	it.effect("rejects a suppression on any line of a block comment, outside strings", () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				buildPluginSource({
+					ryotRelease: "11.0.0",
+					tree: tree({
+						"shared/suppressed.ts": [
+							'export const glob = "src/**/*.ts";',
+							"/**",
+							" * Explains the next line.",
+							" * @ts-expect-error */",
+							"export const size: number = glob.length; /// @ts-ignore",
+							"/*",
+							"  eslint-disable no-console",
+							"*/",
+						].join("\n"),
+					}),
+				}).pipe(Effect.provide(ports())),
+			);
+			assert(failure instanceof PluginBuildFailure);
+			expect(failure.diagnostics.map(({ code, line, column }) => [code, line, column])).toEqual([
+				["suppression-comment", 4, 2],
+				["suppression-comment", 5, 42],
+				["suppression-comment", 7, 3],
+			]);
+		}),
+	);
 });
+
+linted({ ...PLUGIN_LINT_LIMITS, timeoutMs: 1 })(
+	"buildPluginSource with a short lint limit",
+	(it) => {
+		it.effect("fails a lint that does not finish in time as a lint diagnostic", () =>
+			Effect.gen(function* () {
+				const failure = yield* Effect.flip(
+					buildPluginSource({ tree: tree({}), ryotRelease: "11.0.0" }).pipe(
+						Effect.provide(ports()),
+					),
+				);
+				assert(failure instanceof PluginBuildFailure);
+				expect(failure.diagnostics.map(({ code, phase }) => [phase, code])).toEqual([
+					["lint", "lint-timeout"],
+				]);
+			}),
+		);
+	},
+);

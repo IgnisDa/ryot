@@ -1,14 +1,17 @@
+import { BunServices } from "@effect/platform-bun";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { buildPluginSource } from "@ryot-io/plugin-build/build";
 import { PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
+import { oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
 import {
 	type PluginBackendCompiler,
 	type PluginClientCompiler,
 	PluginDeclarer,
 	PluginDependencySources,
+	type PluginSourceLinter,
 } from "@ryot-io/plugin-build/ports";
 import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
 import { Context, Effect, Layer } from "effect";
@@ -35,8 +38,8 @@ const ownerDependencySources = (sources: PluginSources["Service"], owner: UserId
 
 /**
  * Builds plugin source trees on the server: supervised compiler workers compile them and sandbox runs
- * declare them, so no authored code runs in the server process. Dependencies resolve for the build's
- * owner.
+ * declare them, so no authored code runs in the server process; oxlint lints them in a child
+ * process. Dependencies resolve for the build's owner.
  */
 export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 	"@ryot-io/kernel-backend/modules/plugins/builds/builder/PluginSourceBuilder",
@@ -45,7 +48,9 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 			const sandbox = yield* SandboxExecutor;
 			const sources = yield* PluginSources;
 			const random = yield* SecureRandom.SecureRandom;
-			const compilers = yield* Effect.context<PluginClientCompiler | PluginBackendCompiler>();
+			const tools = yield* Effect.context<
+				PluginSourceLinter | PluginClientCompiler | PluginBackendCompiler
+			>();
 			const build = Effect.fn("PluginSourceBuilder.build")(function* (input: {
 				readonly owner: UserId;
 				readonly lane: ExecutionLane;
@@ -58,7 +63,7 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 						PluginDependencySources,
 						ownerDependencySources(sources, input.owner),
 					),
-					Effect.provide(compilers),
+					Effect.provide(tools),
 				);
 				// The build records the manifest it produced, as `ryot plugin build` writes it.
 				const pluginPackage: PluginArchivePackage = {
@@ -74,9 +79,10 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
 		Layer.provide(
-			Layer.merge(
+			Layer.mergeAll(
 				PluginBackendCompilerLive,
 				PluginClientCompilerLive.pipe(Layer.provide(ClientPluginCompiler.layer)),
+				oxlintPluginSourceLinter().pipe(Layer.provide(BunServices.layer)),
 			),
 		),
 	);

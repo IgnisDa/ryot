@@ -11,9 +11,20 @@ import { Context, type Effect } from "effect";
 
 import type { PluginBuildFailure, PluginBuildUnavailable } from "./diagnostics";
 
+export type PluginLintSource = { readonly path: string; readonly content: string };
+
 export type PluginDependencySource = {
 	readonly exports: ClientExportEntries;
 	readonly files: Readonly<Record<string, Uint8Array>>;
+};
+
+export type PluginLintInput = {
+	readonly messagesModule: string;
+	readonly sources: ReadonlyArray<PluginLintSource>;
+	readonly dependencies: {
+		readonly files: Readonly<Record<string, string>>;
+		readonly paths: Readonly<Record<string, string>>;
+	};
 };
 
 export type PluginBackendCompilation = {
@@ -33,6 +44,15 @@ type ClientExport = NonNullable<NonNullable<AuthoredPluginManifest["client"]>["e
 type ClientExportEntries = Readonly<
 	Record<string, { readonly entry: string; readonly kind: ClientExport["kind"] }>
 >;
+
+export class PluginSourceLinter extends Context.Service<
+	PluginSourceLinter,
+	{
+		readonly lint: (
+			input: PluginLintInput,
+		) => Effect.Effect<void, PluginBuildFailure | PluginBuildUnavailable>;
+	}
+>()("@ryot-io/plugin-build/ports/PluginSourceLinter") {}
 
 /**
  * Runs a module's default export through `declarationFragment` from

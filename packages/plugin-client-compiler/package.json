@@ -30,6 +30,10 @@
 			"types": "./src/diagnostics.ts",
 			"default": "./src/diagnostics.ts"
 		},
+		"./dependency-staging": {
+			"types": "./src/dependency-staging.ts",
+			"default": "./src/dependency-staging.ts"
+		},
 		"./limits": {
 			"types": "./src/limits.ts",
 			"default": "./src/limits.ts"

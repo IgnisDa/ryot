@@ -533,7 +533,7 @@ export const Catalog = () => {
     <p data-testid="contributor-owner">{identity.pluginId}</p>
     <p data-testid="storage-value">{storage.status === "ready" ? storage.value ?? "empty" : "loading"}</p>
     <p data-testid="bottle-names">{bottles.data?.join(",") ?? "loading"}</p>
-    <button disabled={storage.status !== "ready"} onClick={() => { if (storage.status === "ready") void storage.set(${JSON.stringify(label)}); }}>Store ${label}</button>
+    <button disabled={storage.status !== "ready"} onClick={() => { if (storage.status === "ready") storage.set(${JSON.stringify(label)}); }}>Store ${label}</button>
     <button onClick={() => operation.mutate({ packageId: PluginPackageId.make(${JSON.stringify(packageId)}) })}>Invoke ${label}</button>
     <p data-testid="operation-result">{operation.data?.label ?? "idle"}</p>
   </section>;

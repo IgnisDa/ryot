@@ -32,7 +32,7 @@ export const PluginDiagnostic = Schema.Struct({
 	column: diagnosticPosition,
 	file: Schema.optional(Schema.String),
 	severity: Schema.Literals(["error", "warning", "info"]),
-	phase: Schema.Literals(["source", "messages", "compile", "declare", "validate"]),
+	phase: Schema.Literals(["source", "messages", "compile", "declare", "validate", "lint"]),
 });
 
 export type PluginDiagnostic = Schema.Schema.Type<typeof PluginDiagnostic>;

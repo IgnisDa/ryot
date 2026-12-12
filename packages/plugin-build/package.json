@@ -13,6 +13,7 @@
 	},
 	"files": [
 		"src",
+		"plugin-lint.json",
 		"!**/*.test.ts",
 		"!**/*.test.tsx",
 		"!**/*.test-support.ts",
@@ -25,7 +26,8 @@
 		"./*": {
 			"types": "./src/*.ts",
 			"default": "./src/*.ts"
-		}
+		},
+		"./plugin-lint.json": "./plugin-lint.json"
 	},
 	"scripts": {
 		"test": "ryot-test",
@@ -36,13 +38,23 @@
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
-		"effect": "4.2.1"
+		"@ryot-io/vite-compiler": "workspace:*",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"clsx": "2.1.1",
+		"effect": "4.2.1",
+		"oxlint": "1.97.0",
+		"oxlint-tsgolint": "7.0.2009"
 	},
 	"devDependencies": {
-		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@effect/platform-bun": "4.2.1",
 		"@ryot-io/testing": "workspace:*",
 		"@voila.dev/effect-bun-test": "4.0.4",
 		"bun-types": "1.4.5"

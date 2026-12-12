@@ -3,7 +3,10 @@
 	"settings": { "react": { "version": "19.0.0" } },
 	"$schema": "./node_modules/@effect/tsgo/oxlint-schema.json",
 	"jsPlugins": ["eslint-plugin-perfectionist", "./ci/oxlint/ryot-plugin.mjs"],
-	"extends": ["./node_modules/@effect/tsgo/oxlint-presets/recommended.json"],
+	"extends": [
+		"./node_modules/@effect/tsgo/oxlint-presets/recommended.json",
+		"./packages/plugin-build/plugin-lint.json"
+	],
 	"categories": { "perf": "warn", "suspicious": "warn", "correctness": "error" },
 	"plugins": ["react", "typescript", "unicorn", "import", "oxc", "node", "promise"],
 	"options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
@@ -25,9 +28,9 @@
 		"no-param-reassign": "error",
 		"default-param-last": "error",
 		"unicorn/no-array-sort": "off",
-		"react/rules-of-hooks": "error",
 		"import/no-duplicates": "error",
 		"import/no-self-import": "error",
+		"import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
 		"effecttsgo/schema-sync": "error",
 		"promise/no-return-wrap": "error",
 		"effecttsgo/new-promise": "error",
@@ -42,12 +45,10 @@
 		"import/no-named-as-default": "off",
 		"typescript/no-unsafe-call": "error",
 		"typescript/no-explicit-any": "warn",
-		"typescript/await-thenable": "error",
 		"effecttsgo/async-function": "error",
 		"ryot/no-workflow-to-layer": "error",
 		"typescript/prefer-as-const": "error",
 		"typescript/prefer-includes": "error",
-		"react-hooks/exhaustive-deps": "error",
 		"typescript/only-throw-error": [
 			"error",
 			{
@@ -67,12 +68,10 @@
 		"effecttsgo/deterministic-keys": "error",
 		"react/jsx-curly-brace-presence": "warn",
 		"typescript/no-unsafe-argument": "error",
-		"typescript/no-misused-promises": "error",
 		"typescript/no-inferrable-types": "error",
 		"effecttsgo/node-builtin-import": "error",
 		"effecttsgo/extends-native-error": "error",
 		"typescript/prefer-optional-chain": "warn",
-		"typescript/no-floating-promises": "error",
 		"typescript/no-non-null-assertion": "warn",
 		"effecttsgo/leaking-requirements": "error",
 		"effecttsgo/strict-effect-provide": "warn",
@@ -100,7 +99,6 @@
 		"effecttsgo/global-console-in-effect": "error",
 		"effecttsgo/run-effect-inside-effect": "error",
 		"effecttsgo/schema-union-of-literals": "error",
-		"react/no-unstable-nested-components": "error",
 		"effecttsgo/map-map-error-to-map-both": "error",
 		"effecttsgo/promise-in-effect-success": "error",
 		"effecttsgo/prefer-schema-tagged-error": "error",
@@ -109,7 +107,6 @@
 		"effecttsgo/any-unknown-in-error-context": "off",
 		"typescript/require-array-sort-compare": "error",
 		"react/jsx-no-constructed-context-values": "warn",
-		"typescript/switch-exhaustiveness-check": "error",
 		"effecttsgo/unsafe-effect-type-assertion": "error",
 		"effecttsgo/crypto-random-uuid-in-effect": "error",
 		"typescript/no-unnecessary-type-assertion": "warn",
@@ -142,10 +139,6 @@
 		"perfectionist/sort-import-attributes": ["error", { "type": "line-length", "order": "asc" }],
 		"perfectionist/sort-export-attributes": ["error", { "type": "line-length", "order": "asc" }],
 		"perfectionist/sort-intersection-types": ["error", { "type": "line-length", "order": "asc" }],
-		"typescript/no-unused-vars": [
-			"error",
-			{ "varsIgnorePattern": "^_", "argsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
-		],
 		"perfectionist/sort-objects": [
 			"error",
 			{ "type": "line-length", "order": "asc", "partitionByNewLine": true }

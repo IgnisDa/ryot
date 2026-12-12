@@ -339,7 +339,7 @@ export default defineOperation({
   output: Schema.Struct({ label: Schema.String }),
   run: (input, host) => Effect.gen(function* () {
     const config = yield* host.getPluginConfig({ required: [${configKey}] });
-    const value = String(config[${configKey}]);
+    const value = yield* Schema.decodeUnknownEffect(Schema.String)(config[${configKey}]);
     return { output: { label: input.prefix + ":" + (${input.transform ?? "value"}) } };
   }),
 });
