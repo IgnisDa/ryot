@@ -34,7 +34,12 @@ export class AssistantProviderRepository extends Context.Service<AssistantProvid
 					userId: UserId,
 					input: Pick<
 						typeof assistantProvider.$inferInsert,
-						"model" | "baseUrl" | "contextWindow" | "encryptedApiKey" | "maxOutputTokens"
+						| "model"
+						| "baseUrl"
+						| "imageInput"
+						| "contextWindow"
+						| "encryptedApiKey"
+						| "maxOutputTokens"
 					>,
 				) {
 					yield* session.requireTransaction;

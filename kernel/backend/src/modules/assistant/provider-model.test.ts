@@ -1,7 +1,8 @@
 import { expect } from "bun:test";
 
+import type { AssistantPreviewCapturePart } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
-import { AssistantToolCallId } from "@ryot-io/contract/schema/brands";
+import { AssistantToolCallId, PluginCaptureId, PluginId } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it, layer } from "@voila.dev/effect-bun-test";
@@ -18,6 +19,7 @@ import {
 	AssistantModelError,
 	type AssistantModelRequest,
 	assistantProviderPrompt,
+	promptSize,
 } from "./provider-model";
 
 const tool: AgentToolDescriptor = {
@@ -39,6 +41,7 @@ const request = {
 		source: "user",
 		model: "local",
 		apiKey: undefined,
+		imageInput: false,
 		contextWindow: 64_000,
 		maxOutputTokens: 4_096,
 		baseUrl: "http://127.0.0.1:11434/v1",
@@ -380,23 +383,28 @@ it.effect("replays a round as one assistant message with its reasoning, text and
 		} as const;
 		yield* collect(client, {
 			...request,
-			prompt: assistantProviderPrompt("system", null, [
-				{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
-				{ role: "assistant", parts: [{ kind: "text", text: "Checking." }] },
-				{
-					role: "assistant",
-					parts: [
-						{ call, kind: "tool-call" },
-						{ kind: "reasoning", text: "Need the records.", field: "reasoning_content" },
-					],
-				},
-				{
-					role: "tool",
-					parts: [
-						{ kind: "tool-result", toolCallId: call.id, result: { value: [], truncated: false } },
-					],
-				},
-			]),
+			prompt: assistantProviderPrompt(
+				"system",
+				null,
+				[
+					{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
+					{ role: "assistant", parts: [{ kind: "text", text: "Checking." }] },
+					{
+						role: "assistant",
+						parts: [
+							{ call, kind: "tool-call" },
+							{ kind: "reasoning", text: "Need the records.", field: "reasoning_content" },
+						],
+					},
+					{
+						role: "tool",
+						parts: [
+							{ kind: "tool-result", toolCallId: call.id, result: { value: [], truncated: false } },
+						],
+					},
+				],
+				null,
+			),
 		});
 		const followUp = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[1]);
 		const assistant = followUp.messages.filter((message) => message["role"] === "assistant");
@@ -432,28 +440,33 @@ it.effect(
 			} as const;
 			yield* collect(client, {
 				...request,
-				prompt: assistantProviderPrompt("system", "Earlier work", [
-					{ role: "assistant", parts: [{ call, kind: "tool-call" }] },
-					{
-						role: "tool",
-						parts: [
-							{
-								kind: "tool-result",
-								toolCallId: call.id,
-								result: {
-									lines: 4_000,
-									bytes: 90_000,
-									outputId: call.id,
-									tail: "last line",
-									head: "first lines",
-									truncated: "retained",
-									producerLimited: false,
+				prompt: assistantProviderPrompt(
+					"system",
+					"Earlier work",
+					[
+						{ role: "assistant", parts: [{ call, kind: "tool-call" }] },
+						{
+							role: "tool",
+							parts: [
+								{
+									kind: "tool-result",
+									toolCallId: call.id,
+									result: {
+										lines: 4_000,
+										bytes: 90_000,
+										outputId: call.id,
+										tail: "last line",
+										head: "first lines",
+										truncated: "retained",
+										producerLimited: false,
+									},
 								},
-							},
-						],
-					},
-					{ role: "user", parts: [{ kind: "instruction", text: "Continue where you stopped." }] },
-				]),
+							],
+						},
+						{ role: "user", parts: [{ kind: "instruction", text: "Continue where you stopped." }] },
+					],
+					null,
+				),
 			});
 			const sent = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[0]);
 			expect(sent.messages.map((message) => [message["role"], message["content"]])).toEqual([
@@ -468,6 +481,221 @@ it.effect(
 					'first lines\n[Output too large to show in full: 4000 lines, 90000 bytes. Showing the first 1 lines and the end. Read the rest with read_result({ outputId: "turn:1:0", offset }) or search it with a pattern.]\nlast line',
 				],
 				["user", "Continue where you stopped."],
+			]);
+		}),
+);
+
+const capture = (captureId: string, draftRevision: number): AssistantPreviewCapturePart => ({
+	draftRevision,
+	layout: "phone",
+	kind: "preview-capture",
+	pluginId: PluginId.make("reading-log"),
+	captureId: PluginCaptureId.make(captureId),
+});
+const captureHistory = [
+	{ role: "user", parts: [{ kind: "text", text: "Looks off" }, capture("first", 1)] },
+	{ role: "assistant", parts: [{ kind: "text", text: "Fixed." }] },
+	{ role: "user", parts: [capture("second", 2)] },
+] as const;
+const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+const captions = (value: Prompt.Prompt) =>
+	value.content.flatMap((message) =>
+		message.role === "user"
+			? [message.content.map((part) => (part.type === "text" ? part.text : part.type))]
+			: [],
+	);
+
+it.effect("sends only the newest capture as a JPEG image and captions every capture", () =>
+	Effect.gen(function* () {
+		const bodies: string[] = [];
+		const client = HttpClient.make((incoming) =>
+			Effect.sync(() => {
+				if (incoming.body._tag === "Uint8Array") {
+					bodies.push(new TextDecoder().decode(incoming.body.body));
+				}
+				return HttpClientResponse.fromWeb(incoming, response());
+			}),
+		);
+		const sent = assistantProviderPrompt("system", null, captureHistory, {
+			data: jpeg,
+			captureId: "second",
+		});
+		yield* collect(client, { ...request, prompt: sent });
+		const body = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[0]);
+		expect(body.messages.filter((message) => message["role"] === "user")).toEqual([
+			{
+				role: "user",
+				content:
+					"Looks off\n[Preview capture of plugin reading-log at draft revision 1, phone width. Its image is not shown.]",
+			},
+			{
+				role: "user",
+				content: [
+					{
+						type: "text",
+						text: "[Preview capture of plugin reading-log at draft revision 2, phone width.]",
+					},
+					{
+						type: "image_url",
+						image_url: { detail: "auto", url: "data:image/jpeg;base64,/9j/2Q==" },
+					},
+				],
+			},
+		]);
+		const omitted = promptSize(assistantProviderPrompt("system", null, captureHistory, null), [
+			tool,
+		]);
+		expect(promptSize(sent, [tool])).toEqual({
+			images: 1,
+			characters: omitted.characters - " Its image is not shown.".length,
+		});
+	}),
+);
+
+it.effect(
+	"captions captures without images when the model takes none, and a replaced newest capture as replaced",
+	() =>
+		Effect.sync(() => {
+			const omitted = assistantProviderPrompt("system", null, captureHistory, null);
+			expect(captions(omitted)).toEqual([
+				[
+					"Looks off",
+					"[Preview capture of plugin reading-log at draft revision 1, phone width. Its image is not shown.]",
+				],
+				[
+					"[Preview capture of plugin reading-log at draft revision 2, phone width. Its image is not shown.]",
+				],
+			]);
+			expect(promptSize(omitted, []).images).toBe(0);
+			const replaced = assistantProviderPrompt("system", null, captureHistory, {
+				data: null,
+				captureId: "second",
+			});
+			expect(captions(replaced).at(-1)).toEqual([
+				"[Preview capture of plugin reading-log at draft revision 2, phone width. A newer capture replaced it, so its image is no longer available.]",
+			]);
+			const stale = assistantProviderPrompt("system", null, captureHistory, {
+				data: jpeg,
+				captureId: "first",
+			});
+			expect(promptSize(stale, []).images).toBe(0);
+		}),
+);
+
+const captureCall = (index: number) =>
+	({
+		kind: "tool",
+		arguments: {},
+		tool: "plugin_capture",
+		requiresApproval: false,
+		modelCallId: `model-call-${index}`,
+		id: AssistantToolCallId.make(`turn:1:${index}`),
+	}) as const;
+const captureResult = (index: number) =>
+	({
+		kind: "tool-result",
+		toolCallId: captureCall(index).id,
+		result: { truncated: false, value: { layout: "phone" } },
+	}) as const;
+
+it.effect(
+	"follows a round's tool results with the captures its tools returned, as a user message",
+	() =>
+		Effect.sync(() => {
+			const round = [
+				{ role: "user", parts: [{ kind: "text", text: "How does it look?" }] },
+				{
+					role: "assistant",
+					parts: [
+						{ kind: "tool-call", call: captureCall(0) },
+						{ kind: "tool-call", call: captureCall(1) },
+					],
+				},
+				{ role: "tool", parts: [captureResult(0), capture("older", 2)] },
+				{ role: "tool", parts: [captureResult(1), capture("newest", 3)] },
+			] as const;
+			const image = { data: jpeg, captureId: "newest" };
+			const current = assistantProviderPrompt("system", null, round, image);
+			expect(current.content.map((message) => message.role)).toEqual([
+				"system",
+				"user",
+				"assistant",
+				"tool",
+				"tool",
+				"user",
+			]);
+			expect(captions(current).at(-1)).toEqual([
+				"[Preview capture of plugin reading-log at draft revision 2, phone width. Its image is not shown.]",
+				"[Preview capture of plugin reading-log at draft revision 3, phone width.]",
+				"file",
+			]);
+			expect(promptSize(current, []).images).toBe(1);
+			const answered = assistantProviderPrompt(
+				"system",
+				null,
+				[...round, { role: "assistant", parts: [{ kind: "text", text: "The header wraps." }] }],
+				image,
+			);
+			expect(answered.content.map((message) => message.role).slice(3)).toEqual([
+				"tool",
+				"tool",
+				"user",
+				"assistant",
+			]);
+		}),
+);
+
+it.effect(
+	"keeps a round's tool results together across an approval that adds no prompt content",
+	() =>
+		Effect.sync(() => {
+			const approved = {
+				...captureCall(1),
+				requiresApproval: true,
+				tool: "plugin_activate",
+			} as const;
+			const kept = assistantProviderPrompt(
+				"system",
+				null,
+				[
+					{
+						role: "assistant",
+						parts: [
+							{ kind: "tool-call", call: captureCall(0) },
+							{ call: approved, kind: "tool-call" },
+						],
+					},
+					{ role: "tool", parts: [captureResult(0), capture("newest", 3)] },
+					{
+						role: "user",
+						parts: [
+							{ revision: 1, kind: "approval", decision: "approve", toolCallId: approved.id },
+						],
+					},
+					{
+						role: "tool",
+						parts: [
+							{
+								kind: "tool-result",
+								toolCallId: approved.id,
+								result: { value: null, truncated: false },
+							},
+						],
+					},
+				],
+				null,
+			);
+			expect(kept.content.map((message) => message.role)).toEqual([
+				"system",
+				"assistant",
+				"tool",
+				"tool",
+				"user",
+			]);
+			expect(captions(kept)).toEqual([
+				[
+					"[Preview capture of plugin reading-log at draft revision 3, phone width. Its image is not shown.]",
+				],
 			]);
 		}),
 );

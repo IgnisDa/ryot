@@ -29,6 +29,7 @@ const other = UserId.make("provider-other");
 const baseUrl = "http://localhost:11434/v1";
 const instance = {
 	hasApiKey: true,
+	imageInput: true,
 	contextWindow: 200_000,
 	model: "instance-model",
 	source: "instance" as const,
@@ -49,6 +50,7 @@ const database = Layer.effectDiscard(
 const config = makeAppConfigLayer({
 	server: {
 		assistant: {
+			imageInput: instance.imageInput,
 			model: Option.some(instance.model),
 			baseUrl: Option.some(instance.baseUrl),
 			contextWindow: Option.some(instance.contextWindow),
@@ -73,6 +75,7 @@ layer(services)((test) => {
 				expect(yield* providers.metadata(owner)).toEqual(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
+					imageInput: false,
 					model: "user-model",
 					apiKey: "user-secret",
 					maxOutputTokens: 8_000,
@@ -84,6 +87,7 @@ layer(services)((test) => {
 					baseUrl,
 					source: "user",
 					hasApiKey: true,
+					imageInput: false,
 					model: "user-model",
 					maxOutputTokens: 8_000,
 					contextWindow: ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow,
@@ -92,6 +96,7 @@ layer(services)((test) => {
 					yield* Effect.exit(
 						providers.configure(owner, "standard", {
 							baseUrl,
+							imageInput: false,
 							model: "user-model",
 							contextWindow: 8_000,
 							maxOutputTokens: 8_000,
@@ -100,8 +105,16 @@ layer(services)((test) => {
 					badRequest(kernelMessage("error.assistant.output-limit-too-high")),
 				);
 				expect(yield* providers.metadata(other)).toEqual(instance);
-				yield* providers.configure(owner, "standard", { baseUrl, model: "changed" });
+				yield* providers.configure(owner, "standard", {
+					baseUrl,
+					imageInput: true,
+					model: "changed",
+				});
 				expect((yield* repository.find(owner))?.encryptedApiKey).toEqual(original.encryptedApiKey);
+				expect(yield* providers.metadata(owner)).toMatchObject({
+					imageInput: true,
+					model: "changed",
+				});
 				const effective = yield* providers.effective(owner);
 				assert(effective?.apiKey);
 				expect(Redacted.value(effective.apiKey)).toBe("user-secret");
@@ -114,17 +127,18 @@ layer(services)((test) => {
 		Effect.gen(function* () {
 			const providers = yield* AssistantProviderConfiguration;
 			const repository = yield* AssistantProviderRepository;
-			yield* providers.configure(owner, "standard", { baseUrl, model: "local" });
+			yield* providers.configure(owner, "standard", { baseUrl, model: "local", imageInput: false });
 			expect(yield* providers.metadata(owner)).toEqual({
 				...ASSISTANT_DEFAULT_MODEL_LIMITS,
 				baseUrl,
 				model: "local",
 				source: "user",
 				hasApiKey: false,
+				imageInput: false,
 			});
 			expect((yield* repository.find(owner))?.encryptedApiKey).toBeNull();
 			for (const work of [
-				providers.configure(owner, "demo", { baseUrl, model: "forbidden" }),
+				providers.configure(owner, "demo", { baseUrl, imageInput: false, model: "forbidden" }),
 				providers.remove(owner, "demo"),
 			]) {
 				assertExitFails(
@@ -147,6 +161,7 @@ layer(services)((test) => {
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
 					model: "private",
+					imageInput: false,
 					apiKey: "owned-secret",
 				});
 				const original = yield* repository.find(owner);
@@ -182,8 +197,9 @@ layer(services)((test) => {
 					.where(eq(user.id, other)),
 			);
 			expect(
-				(yield* Effect.flip(providers.configure(other, "standard", { baseUrl, model: "blocked" })))
-					.message,
+				(yield* Effect.flip(
+					providers.configure(other, "standard", { baseUrl, model: "blocked", imageInput: false }),
+				)).message,
 			).toBe("Mutation command account is being retired");
 			expect(yield* repository.find(other)).toBeNull();
 			expect((yield* Effect.flip(providers.remove(other, "standard"))).message).toBe(

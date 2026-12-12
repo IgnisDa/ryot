@@ -2,7 +2,15 @@ import { ASSISTANT_DEFAULT_MODEL_LIMITS } from "@ryot-io/contract/modules/assist
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Card, Field, Notice, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	Field,
+	Notice,
+	StatusMessage,
+	SwitchRow,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
 import { Effect } from "effect";
 import { useState } from "react";
 
@@ -23,6 +31,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const [model, setModel] = useState<string | undefined>(undefined);
 	const [contextWindow, setContextWindow] = useState<string | undefined>(undefined);
 	const [maxOutputTokens, setMaxOutputTokens] = useState<string | undefined>(undefined);
+	const [imageInput, setImageInput] = useState<boolean | undefined>(undefined);
 	const [apiKey, setApiKey] = useState("");
 	const [saved, setSaved] = useState(false);
 	const currentBaseUrl = baseUrl ?? provider.data?.baseUrl ?? "";
@@ -33,6 +42,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const currentMaxOutputTokens =
 		maxOutputTokens ??
 		String(provider.data?.maxOutputTokens ?? ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens);
+	const currentImageInput = imageInput ?? provider.data?.imageInput ?? false;
 	const pending = configure.isPending || remove.isPending;
 	return (
 		<Card className="grid gap-4">
@@ -75,6 +85,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							.mutateEffect({
 								model: currentModel,
 								baseUrl: currentBaseUrl,
+								imageInput: currentImageInput,
 								contextWindow: Number(currentContextWindow),
 								maxOutputTokens: Number(currentMaxOutputTokens),
 								...(apiKey === "" ? {} : { apiKey }),
@@ -147,6 +158,14 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							/>
 						)}
 					</Field>
+					<SwitchRow
+						onChange={setImageInput}
+						checked={currentImageInput}
+						title={t(kernelMessage("client.assistant.provider.image-input"))}
+						description={t(
+							kernelMessage("client.assistant.provider.image-input-help", { name: ASSISTANT_NAME }),
+						)}
+					/>
 					<Field optional label={t(kernelMessage("client.assistant.provider.api-key"))}>
 						{(control) => (
 							<TextField

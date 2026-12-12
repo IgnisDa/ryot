@@ -69,6 +69,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 						source: "user",
 						model: row.model,
 						baseUrl: row.baseUrl,
+						imageInput: row.imageInput,
 						contextWindow: row.contextWindow ?? ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow,
 						maxOutputTokens: row.maxOutputTokens ?? ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens,
 					};
@@ -79,6 +80,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 				return {
 					source: "instance",
 					model: config.model.value,
+					imageInput: config.imageInput,
 					apiKey: Option.getOrUndefined(config.apiKey),
 					baseUrl: config.baseUrl.value.replace(/\/+$/, ""),
 					contextWindow: Option.getOrElse(
@@ -104,6 +106,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 							model: provider.model,
 							source: provider.source,
 							baseUrl: provider.baseUrl,
+							imageInput: provider.imageInput,
 							contextWindow: provider.contextWindow,
 							hasApiKey: provider.apiKey !== undefined,
 							maxOutputTokens: provider.maxOutputTokens,
@@ -148,6 +151,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 							encryptedApiKey,
 							maxOutputTokens,
 							model: validated.model,
+							imageInput: validated.imageInput,
 						});
 					}),
 				);

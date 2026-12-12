@@ -1,12 +1,14 @@
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
 import {
 	type AssistantMessage,
+	type AssistantPreviewCapturePart,
 	AssistantReasoningField,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import {
 	Cause,
 	Context,
@@ -23,6 +25,7 @@ import { HttpClient } from "effect/http";
 
 import { EgressHttpClientLive } from "#platform/http/egress-client";
 
+import { newestCapture } from "./context";
 import { retainedPreview } from "./local-tools";
 import type { AssistantProvider } from "./provider-configuration";
 
@@ -267,11 +270,63 @@ const modelVisibleResult = (result: AgentToolResult) => {
 		: retainedPreview(result);
 };
 
+export type AssistantPromptImage = { readonly captureId: string; readonly data: null | Uint8Array };
+
+const captureCaption = (
+	part: AssistantPreviewCapturePart,
+	image: "shown" | "omitted" | "replaced",
+) => {
+	const caption = `[Preview capture of plugin ${part.pluginId} at draft revision ${part.draftRevision}, ${part.layout === "phone" ? "phone" : "full"} width.`;
+	if (image === "replaced") {
+		return `${caption} A newer capture replaced it, so its image is no longer available.]`;
+	}
+	return image === "omitted" ? `${caption} Its image is not shown.]` : `${caption}]`;
+};
+
+export const promptSize = (prompt: Prompt.Prompt, tools: readonly AssistantModelTool[]) => {
+	const messages = prompt.content.map((message) =>
+		message.role === "user"
+			? Prompt.makeMessage("user", {
+					options: message.options,
+					content: message.content.filter((part) => part.type !== "file"),
+				})
+			: message,
+	);
+	return {
+		characters: stableStringify([messages, tools]).length,
+		images: prompt.content.flatMap((message) =>
+			message.role === "user" ? message.content.filter((part) => part.type === "file") : [],
+		).length,
+	};
+};
+
+/**
+ * Only the newest capture is sent as an image, when `image` carries it; every capture is captioned.
+ * Tool messages can't carry images, so their captures follow the tool results as a user message.
+ */
 export const assistantProviderPrompt = (
 	system: string,
 	summary: null | string,
 	messages: readonly Pick<AssistantMessage, "role" | "parts">[],
+	image: null | AssistantPromptImage,
 ): Prompt.Prompt => {
+	const newest = newestCapture(messages);
+	const captureContent = (
+		part: AssistantPreviewCapturePart,
+	): (Prompt.TextPart | Prompt.FilePart)[] => {
+		const data = part === newest && image?.captureId === part.captureId ? image.data : undefined;
+		if (data instanceof Uint8Array) {
+			return [
+				Prompt.makePart("text", { text: captureCaption(part, "shown") }),
+				Prompt.makePart("file", { data, mediaType: "image/jpeg" }),
+			];
+		}
+		return [
+			Prompt.makePart("text", {
+				text: captureCaption(part, data === null ? "replaced" : "omitted"),
+			}),
+		];
+	};
 	const calls = new Map(
 		messages.flatMap((message) =>
 			message.parts.flatMap((part) =>
@@ -293,17 +348,27 @@ export const assistantProviderPrompt = (
 			}),
 		);
 	}
+	let toolCaptures: (Prompt.TextPart | Prompt.FilePart)[] = [];
+	const closeToolResults = () => {
+		if (toolCaptures.length > 0) {
+			history.push(Prompt.makeMessage("user", { content: toolCaptures }));
+			toolCaptures = [];
+		}
+	};
 	for (const message of messages) {
 		if (message.role === "user") {
-			const content = message.parts.flatMap((part) =>
-				part.kind === "text" || part.kind === "instruction"
-					? [Prompt.makePart("text", { text: part.text })]
-					: [],
-			);
+			const content = message.parts.flatMap((part): (Prompt.TextPart | Prompt.FilePart)[] => {
+				if (part.kind === "text" || part.kind === "instruction") {
+					return [Prompt.makePart("text", { text: part.text })];
+				}
+				return part.kind === "preview-capture" ? captureContent(part) : [];
+			});
 			if (content.length > 0) {
+				closeToolResults();
 				history.push(Prompt.makeMessage("user", { content }));
 			}
 		} else if (message.role === "assistant") {
+			closeToolResults();
 			const content = message.parts.flatMap(
 				(part): (Prompt.TextPart | Prompt.ToolCallPart | Prompt.ReasoningPart)[] => {
 					if (part.kind === "text") {
@@ -360,7 +425,13 @@ export const assistantProviderPrompt = (
 			if (content.length > 0) {
 				history.push(Prompt.makeMessage("tool", { content }));
 			}
+			toolCaptures.push(
+				...message.parts.flatMap((part) =>
+					part.kind === "preview-capture" ? captureContent(part) : [],
+				),
+			);
 		}
 	}
+	closeToolResults();
 	return Prompt.make(history);
 };

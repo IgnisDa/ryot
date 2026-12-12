@@ -351,6 +351,12 @@ const server = group(
 					envKey: "SERVER_ASSISTANT_MAX_OUTPUT_TOKENS",
 					description: "Most tokens the model may generate in one response. Defaults to 32000",
 				}),
+				imageInput: booleanField({
+					defaultValue: false,
+					label: "Image input",
+					envKey: "SERVER_ASSISTANT_IMAGE_INPUT",
+					description: "Whether the model accepts images, such as captures of plugin previews",
+				}),
 				contextWindow: integerField({
 					label: "Context window",
 					envKey: "SERVER_ASSISTANT_CONTEXT_WINDOW",
