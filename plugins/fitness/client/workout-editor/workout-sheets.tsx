@@ -5,11 +5,10 @@ import {
 	Field,
 	formatClock,
 	Notice,
-	Row,
 	RowGroup,
 	SegmentedControl,
 	StatStrip,
-	Switch,
+	SwitchRow,
 	TextArea,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
@@ -42,22 +41,16 @@ export function WorkoutPreferencesSheet(props: {
 		}));
 	const row = (
 		key: keyof WorkoutEditorLocalPreferences,
-		title: ReactNode,
-		label: Text,
-		description: Text,
+		title: Text,
+		description: ReactNode,
 		disabled = false,
 	) => (
-		<Row
+		<SwitchRow
 			title={title}
 			description={description}
-			trailing={
-				<Switch
-					label={label}
-					checked={props.preferences[key]}
-					disabled={props.disabled || disabled}
-					onChange={(value) => set(key, value)}
-				/>
-			}
+			checked={props.preferences[key]}
+			disabled={props.disabled || disabled}
+			onChange={(value) => set(key, value)}
 		/>
 	);
 	return (
@@ -80,31 +73,24 @@ export function WorkoutPreferencesSheet(props: {
 			}
 		>
 			<RowGroup>
-				{row(
-					"muteSounds",
-					text("property.mute-sounds"),
-					text("property.mute-sounds"),
-					text("client.wsheets.mute-description"),
-				)}
+				{row("muteSounds", text("property.mute-sounds"), text("client.wsheets.mute-description"))}
 				{row(
 					"promptForRestTimer",
+					text("client.wsheets.ask-rest"),
 					props.pro ? (
-						text("client.wsheets.ask-rest")
+						text("client.wsheets.ask-rest-description")
 					) : (
 						<>
-							{text("client.wsheets.ask-rest")}{" "}
 							<span className="rounded-sm bg-accent-soft px-1 text-micro font-bold text-accent-text">
 								{text("client.wsheets.pro")}
-							</span>
+							</span>{" "}
+							{text("client.wsheets.ask-rest-description")}
 						</>
 					),
-					text("client.wsheets.ask-rest"),
-					text("client.wsheets.ask-rest-description"),
 					!props.pro && !props.preferences.promptForRestTimer,
 				)}
 				{row(
 					"startTimerForDurationExercises",
-					text("client.wsheets.duration-timer"),
 					text("client.wsheets.duration-timer"),
 					text("client.wsheets.duration-timer-description"),
 				)}

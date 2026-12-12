@@ -26,7 +26,7 @@ import { AppIcon } from "../icon";
 import { RadioGroup } from "../radio-group";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
-import { Switch } from "../switch";
+import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
 import { FieldMessage, TextField } from "../text-field";
 import { SchemaAssetField } from "./asset/field";
@@ -542,6 +542,187 @@ function ArrayControl(props: NodeProps) {
 	);
 }
 
+function NodeControl(props: NodeProps) {
+	const t = useT();
+	const formatters = useFormatters();
+	const { context, property } = props;
+	const field = describeSchemaFormField(props.path.at(-1) ?? "", property, props.mode, t);
+	const value = textValue(props.value);
+	const { choices } = field;
+	if (
+		(property.type === "enum" || property.type === "enum-array") &&
+		property.choices.kind === "dynamic"
+	) {
+		return <FieldMessage>{t(kernelMessage("ui.schema-form.choices-unresolved"))}</FieldMessage>;
+	}
+	switch (field.control) {
+		case "list":
+			return <ArrayControl {...props} />;
+		case "file":
+			return (
+				<SchemaFileField
+					label={field.label}
+					onChange={props.onChange}
+					uploadFile={context.uploadFile}
+					pickFile={pickBrowserUploadFile}
+					value={value === "" ? undefined : value}
+					allowedFileExtensions={field.allowedFileExtensions ?? []}
+				/>
+			);
+		case "text": {
+			const numeric = property.type === "number" || property.type === "integer";
+			const timeZone = context.timeZone ?? deviceTimeZone();
+			if (field.format === "datetime") {
+				const wallTime = objectValue(props.value).wallTime;
+				return (
+					<DateTimeControl
+						timeZone={timeZone}
+						label={field.label}
+						onChange={props.onChange}
+						original={value === "" ? undefined : value}
+						value={
+							typeof wallTime === "string"
+								? wallTime
+								: toDateTimeInput(value, timeZone, "millisecond")
+						}
+					/>
+				);
+			}
+			let inputType = "text";
+			if (property.secret) {
+				inputType = "password";
+			} else if (field.format !== undefined) {
+				inputType = field.format;
+			}
+			return (
+				<TextField
+					value={value}
+					type={inputType}
+					density="compact"
+					aria-label={field.label}
+					inputMode={numeric ? "decimal" : undefined}
+					autoComplete={property.secret ? "off" : undefined}
+					onChange={(event) => {
+						const text = event.currentTarget.value;
+						if (numeric) {
+							let number: JsonValue = null;
+							if (text.trim() !== "") {
+								number = Number.isFinite(Number(text)) ? Number(text) : text;
+							}
+							props.onChange(number);
+						} else if (field.format === "date") {
+							props.onChange(text === "" ? null : text);
+						} else {
+							props.onChange(text);
+						}
+					}}
+				/>
+			);
+		}
+		case "asset":
+		case "assets":
+			return <AssetControl {...props} />;
+		case "chips":
+			return (
+				<RadioGroup
+					value={value}
+					label={field.label}
+					onChange={props.onChange}
+					className="flex flex-wrap gap-1.5"
+					options={schemaChoiceOptions(choices, t, formatters)}
+					renderOption={(option, selected) => ({
+						content: <Chip className="px-2.5" checked={selected} label={option.label} />,
+					})}
+				/>
+			);
+		case "object":
+			return <ObjectControl {...props} />;
+		case "switch":
+			return (
+				<SwitchRow title={field.label} onChange={props.onChange} checked={props.value === true} />
+			);
+		case "select":
+			return (
+				<Select
+					searchable
+					value={value}
+					label={field.label}
+					onChange={props.onChange}
+					choices={schemaChoiceOptions(choices, t, formatters)}
+				/>
+			);
+		case "timezone": {
+			const zones = Intl.supportedValuesOf("timeZone");
+			return (
+				<Select
+					searchable
+					value={value}
+					label={field.label}
+					onChange={props.onChange}
+					choices={(value === "" || zones.includes(value) ? zones : [value, ...zones]).map(
+						(zone) => ({ value: zone, label: formatDisplayText(t, zone) }),
+					)}
+				/>
+			);
+		}
+		case "suggested": {
+			const list = property.type === "array";
+			const single = value === "" ? [] : [value];
+			return (
+				<TagInput
+					aria-label={field.label}
+					suggestions={field.suggestions}
+					maxItems={list ? property.validation?.maxItems : 1}
+					onChange={(values) => props.onChange(list ? [...values] : (values[0] ?? ""))}
+					values={
+						list
+							? arrayValue(props.value).filter((item): item is string => typeof item === "string")
+							: single
+					}
+				/>
+			);
+		}
+		case "segmented":
+			return (
+				<SegmentedControl
+					value={value}
+					label={field.label}
+					onChange={props.onChange}
+					className="max-w-full overflow-x-auto"
+					options={schemaChoiceOptions(choices, t, formatters).map((option) =>
+						Object.assign(option, { content: option.label }),
+					)}
+				/>
+			);
+		case "multi-select":
+			return (
+				<MultiSelect
+					label={field.label}
+					onChange={props.onChange}
+					choices={schemaChoiceOptions(choices, t, formatters)}
+					selected={arrayValue(props.value).filter(
+						(item): item is string => typeof item === "string",
+					)}
+				/>
+			);
+		case "oauth-connection":
+			return context.connectOAuth === undefined || field.oauthProvider === undefined ? (
+				<FieldMessage>{t(kernelMessage("ui.schema-form.oauth-unavailable"))}</FieldMessage>
+			) : (
+				<SchemaOAuthField
+					label={field.label}
+					onChange={props.onChange}
+					field={props.path[0] ?? ""}
+					provider={field.oauthProvider}
+					connect={context.connectOAuth}
+					value={value === "" ? undefined : value}
+					disabledReason={context.oauthDisabledReason}
+				/>
+			);
+	}
+	return null;
+}
+
 function SchemaNode(props: NodeProps) {
 	const t = useT();
 	const id = useId();
@@ -650,6 +831,11 @@ function SchemaNode(props: NodeProps) {
 			<AppIcon name="x" size="sm" />
 		</IconButton>
 	) : null;
+	const noted =
+		hasHelp ||
+		readOnly ||
+		(props.mode === "edit" && property.secret === true) ||
+		property.type === "datetime";
 	const notes = (
 		<>
 			{hasHelp ? (
@@ -687,17 +873,24 @@ function SchemaNode(props: NodeProps) {
 			data-invalid={issue !== undefined ? "true" : undefined}
 		>
 			{control === "switch" ? (
-				<div className="flex min-w-0 items-center justify-between gap-3">
-					<div className="flex min-w-0 flex-col gap-0.5">
-						<span id={`${id}-label`} className="text-label font-medium text-text">
-							{label}
-						</span>
-						{notes}
+				<div className="flex min-w-0 items-center">
+					<div className="min-w-0 flex-1">
+						<SwitchRow
+							title={label}
+							disabled={readOnly}
+							checked={value === true}
+							onChange={props.onChange}
+							description={
+								noted || error !== null ? (
+									<span className="flex flex-col gap-0.5">
+										{notes}
+										{error}
+									</span>
+								) : undefined
+							}
+						/>
 					</div>
-					<div className="flex shrink-0 items-center gap-1">
-						{clear}
-						{fieldset}
-					</div>
+					{clear}
 				</div>
 			) : (
 				<>
@@ -710,191 +903,9 @@ function SchemaNode(props: NodeProps) {
 					{grouped ? notes : null}
 					{fieldset}
 					{grouped ? null : notes}
+					{error}
 				</>
 			)}
-			{error}
 		</div>
 	);
-}
-
-function NodeControl(props: NodeProps) {
-	const t = useT();
-	const formatters = useFormatters();
-	const { context, property } = props;
-	const field = describeSchemaFormField(props.path.at(-1) ?? "", property, props.mode, t);
-	const value = textValue(props.value);
-	const { choices } = field;
-	if (
-		(property.type === "enum" || property.type === "enum-array") &&
-		property.choices.kind === "dynamic"
-	) {
-		return <FieldMessage>{t(kernelMessage("ui.schema-form.choices-unresolved"))}</FieldMessage>;
-	}
-	switch (field.control) {
-		case "list":
-			return <ArrayControl {...props} />;
-		case "file":
-			return (
-				<SchemaFileField
-					label={field.label}
-					onChange={props.onChange}
-					uploadFile={context.uploadFile}
-					pickFile={pickBrowserUploadFile}
-					value={value === "" ? undefined : value}
-					allowedFileExtensions={field.allowedFileExtensions ?? []}
-				/>
-			);
-		case "text": {
-			const numeric = property.type === "number" || property.type === "integer";
-			const timeZone = context.timeZone ?? deviceTimeZone();
-			if (field.format === "datetime") {
-				const wallTime = objectValue(props.value).wallTime;
-				return (
-					<DateTimeControl
-						timeZone={timeZone}
-						label={field.label}
-						onChange={props.onChange}
-						original={value === "" ? undefined : value}
-						value={
-							typeof wallTime === "string"
-								? wallTime
-								: toDateTimeInput(value, timeZone, "millisecond")
-						}
-					/>
-				);
-			}
-			let inputType = "text";
-			if (property.secret) {
-				inputType = "password";
-			} else if (field.format !== undefined) {
-				inputType = field.format;
-			}
-			return (
-				<TextField
-					value={value}
-					type={inputType}
-					density="compact"
-					aria-label={field.label}
-					inputMode={numeric ? "decimal" : undefined}
-					autoComplete={property.secret ? "off" : undefined}
-					onChange={(event) => {
-						const text = event.currentTarget.value;
-						if (numeric) {
-							let number: JsonValue = null;
-							if (text.trim() !== "") {
-								number = Number.isFinite(Number(text)) ? Number(text) : text;
-							}
-							props.onChange(number);
-						} else if (field.format === "date") {
-							props.onChange(text === "" ? null : text);
-						} else {
-							props.onChange(text);
-						}
-					}}
-				/>
-			);
-		}
-		case "asset":
-		case "assets":
-			return <AssetControl {...props} />;
-		case "chips":
-			return (
-				<RadioGroup
-					value={value}
-					label={field.label}
-					onChange={props.onChange}
-					className="flex flex-wrap gap-1.5"
-					options={schemaChoiceOptions(choices, t, formatters)}
-					renderOption={(option, selected) => ({
-						content: <Chip className="px-2.5" checked={selected} label={option.label} />,
-					})}
-				/>
-			);
-		case "object":
-			return <ObjectControl {...props} />;
-		case "switch":
-			return (
-				<Switch label={field.label} onChange={props.onChange} checked={props.value === true} />
-			);
-		case "select":
-			return (
-				<Select
-					searchable
-					value={value}
-					label={field.label}
-					onChange={props.onChange}
-					choices={schemaChoiceOptions(choices, t, formatters)}
-				/>
-			);
-		case "timezone": {
-			const zones = Intl.supportedValuesOf("timeZone");
-			return (
-				<Select
-					searchable
-					value={value}
-					label={field.label}
-					onChange={props.onChange}
-					choices={(value === "" || zones.includes(value) ? zones : [value, ...zones]).map(
-						(zone) => ({ value: zone, label: formatDisplayText(t, zone) }),
-					)}
-				/>
-			);
-		}
-		case "suggested": {
-			const list = property.type === "array";
-			const single = value === "" ? [] : [value];
-			return (
-				<TagInput
-					aria-label={field.label}
-					suggestions={field.suggestions}
-					maxItems={list ? property.validation?.maxItems : 1}
-					onChange={(values) => props.onChange(list ? [...values] : (values[0] ?? ""))}
-					values={
-						list
-							? arrayValue(props.value).filter((item): item is string => typeof item === "string")
-							: single
-					}
-				/>
-			);
-		}
-		case "segmented":
-			return (
-				<SegmentedControl
-					value={value}
-					label={field.label}
-					onChange={props.onChange}
-					className="max-w-full overflow-x-auto"
-					optionClassName="shrink-0 whitespace-nowrap px-3"
-					options={schemaChoiceOptions(choices, t, formatters).map((option) =>
-						Object.assign(option, { content: option.label }),
-					)}
-				/>
-			);
-		case "multi-select":
-			return (
-				<MultiSelect
-					label={field.label}
-					onChange={props.onChange}
-					choices={schemaChoiceOptions(choices, t, formatters)}
-					selected={arrayValue(props.value).filter(
-						(item): item is string => typeof item === "string",
-					)}
-				/>
-			);
-		case "oauth-connection":
-			return context.connectOAuth === undefined || field.oauthProvider === undefined ? (
-				<FieldMessage>{t(kernelMessage("ui.schema-form.oauth-unavailable"))}</FieldMessage>
-			) : (
-				<SchemaOAuthField
-					label={field.label}
-					onChange={props.onChange}
-					field={props.path[0] ?? ""}
-					provider={field.oauthProvider}
-					connect={context.connectOAuth}
-					value={value === "" ? undefined : value}
-					disabledReason={context.oauthDisabledReason}
-				/>
-			);
-	}
-	return null;
 }

@@ -16,7 +16,7 @@ import {
 	customizeSectionCounts,
 } from "#/modules/shell/customize/customize-state";
 
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = 56;
 
 type CustomizePanelProps = {
 	readonly readOnly?: boolean;

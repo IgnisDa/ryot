@@ -7,6 +7,7 @@ import {
 	LoadMoreButton,
 	RowGroup,
 	StatusMessage,
+	SwitchRow,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
@@ -20,7 +21,6 @@ import {
 	integrationTitle,
 } from "#/modules/integrations/presentation";
 import { integrationLotLabel } from "#/modules/integrations/provider-selection";
-import { PreferenceRow } from "#/modules/settings/preferences-form";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 export type IntegrationPauseState = {
@@ -188,12 +188,12 @@ function PauseIntegrations(props: {
 	return (
 		<div className="flex flex-col gap-2">
 			<RowGroup>
-				<PreferenceRow
+				<SwitchRow
 					onChange={props.onChange}
 					checked={props.state.paused}
 					disabled={props.readOnly || props.state.isSaving}
 					title={t(kernelMessage("client.integrations.list.pause-title"))}
-					detail={t(kernelMessage("client.integrations.list.pause-detail"))}
+					description={t(kernelMessage("client.integrations.list.pause-detail"))}
 				/>
 			</RowGroup>
 			{props.state.error !== null && (

@@ -673,7 +673,7 @@ describe("calendar renderer", () => {
 				const sheet = yield* Effect.promise(() =>
 					waitFor(() => screen.getByRole("dialog", { name: "Sources" })),
 				);
-				const hidden = within(sheet).getByRole("switch", { name: "Show reminders source" });
+				const hidden = within(sheet).getByRole("switch", { name: "reminders source" });
 				expect(hidden.getAttribute("aria-checked")).toBe("false");
 				fireEvent.click(hidden);
 				yield* Effect.promise(() =>

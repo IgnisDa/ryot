@@ -134,7 +134,7 @@ it.live("pauses integrations for the account and keeps the choice after a reload
 
 			yield* pause.click();
 			yield* page
-				.locator('[role="switch"][aria-label="Pause integrations"][aria-checked="true"]:enabled')
+				.getByRole("switch", { checked: true, disabled: false, name: "Pause integrations" })
 				.waitFor({ state: "visible" });
 
 			yield* page.reload();
@@ -143,7 +143,7 @@ it.live("pauses integrations for the account and keeps the choice after a reload
 
 			yield* pause.click();
 			yield* page
-				.locator('[role="switch"][aria-label="Pause integrations"][aria-checked="false"]:enabled')
+				.getByRole("switch", { checked: false, disabled: false, name: "Pause integrations" })
 				.waitFor({ state: "visible" });
 		}),
 	).pipe(PlaywrightSpawner.withBrowser),

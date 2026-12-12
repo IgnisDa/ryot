@@ -4,6 +4,7 @@ import type { ValidationIssue } from "@ryot-io/contract/errors";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { imagesField, managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
@@ -962,4 +963,18 @@ it("renders server issue copy beside the field selected by its path", () => {
 	const field = title.closest("[data-invalid]");
 	expect(field?.getAttribute("data-invalid")).toBe("true");
 	expect(field?.textContent).toContain("Enter a valid value.");
+});
+
+it("describes a boolean switch with its field's issue", () => {
+	render(
+		<SchemaFormHarness
+			onSubmit={() => {}}
+			validationIssues={[{ path: ["archived"], issue: "invalid-value" }]}
+		/>,
+	);
+	const archived = screen.getByRole("switch", { name: "Archived" });
+	const describedBy = archived.getAttribute("aria-describedby");
+	assert(describedBy !== null);
+	expect(document.getElementById(describedBy)?.textContent).toBe("Enter a valid value.");
+	expect(screen.getByRole("alert").textContent).toBe("Enter a valid value.");
 });

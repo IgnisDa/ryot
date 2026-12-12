@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Notice, Row, RowGroup, Skeleton, Switch } from "@ryot-io/plugin-ui-sdk";
+import { Button, Notice, Row, RowGroup, Skeleton, SwitchRow } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link } from "@tanstack/react-router";
 
@@ -65,27 +65,18 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 								</Link>
 							}
 						/>
-						<Row
+						<SwitchRow
+							checked={result.channels.subscriptionEnabled}
+							disabled={props.disabled === true || subscription.isPending}
 							title={t(kernelMessage("client.reminders.readiness.subscription"))}
+							onChange={(enable) =>
+								subscription.mutate({ enable, id: result.channels.subscriptionId })
+							}
 							description={t(
 								result.channels.subscriptionEnabled
 									? kernelMessage("client.reminders.readiness.subscription-on")
 									: kernelMessage("client.reminders.readiness.subscription-off"),
 							)}
-							trailing={
-								<Switch
-									checked={result.channels.subscriptionEnabled}
-									disabled={props.disabled === true || subscription.isPending}
-									onChange={(enable) =>
-										subscription.mutate({ enable, id: result.channels.subscriptionId })
-									}
-									label={t(
-										result.channels.subscriptionEnabled
-											? kernelMessage("client.reminders.readiness.disable-subscription")
-											: kernelMessage("client.reminders.readiness.enable-subscription"),
-									)}
-								/>
-							}
 						/>
 					</RowGroup>
 					<p className="text-label text-text-subtle">

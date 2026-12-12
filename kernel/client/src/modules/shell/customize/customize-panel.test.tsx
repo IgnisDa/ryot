@@ -73,17 +73,15 @@ describe("CustomizePanel", () => {
 		render(<Harness />, { wrapper: wrapper });
 
 		expect(screen.getByText("Always shown")).toBeDefined();
-		expect(screen.queryByRole("switch", { name: "Show Home in sidebar" })).toBeNull();
+		expect(screen.queryByRole("switch", { name: "Home" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Reorder Home" })).toBeNull();
 	});
 
 	it("reflects a hidden view in its switch and updates the count when toggled", () => {
 		render(<Harness />, { wrapper: wrapper });
 
-		const items = screen.getByRole("switch", { name: "Show ITEMS in sidebar" });
-		expect(screen.getByRole("switch", { name: "Show RECORDS in sidebar" }).ariaChecked).toBe(
-			"false",
-		);
+		const items = screen.getByRole("switch", { name: "ITEMS" });
+		expect(screen.getByRole("switch", { name: "RECORDS" }).ariaChecked).toBe("false");
 
 		fireEvent.click(items);
 
@@ -101,9 +99,7 @@ describe("CustomizePanel", () => {
 	it("shows hidden workspaces and reorders them with the keyboard", () => {
 		render(<Harness />, { wrapper: wrapper });
 
-		expect(
-			screen.getByRole("switch", { name: "Show OTHER WORKSPACE in sidebar" }).ariaChecked,
-		).toBe("false");
+		expect(screen.getByRole("switch", { name: "OTHER WORKSPACE" }).ariaChecked).toBe("false");
 		fireEvent.keyDown(screen.getByRole("button", { name: "Reorder FIXTURE WORKSPACE" }), {
 			key: "ArrowDown",
 		});
@@ -116,16 +112,12 @@ describe("CustomizePanel", () => {
 	it("disables the switch for the final enabled workspace", () => {
 		render(<Harness />, { wrapper: wrapper });
 
-		expect(
-			screen
-				.getByRole("switch", { name: "Show FIXTURE WORKSPACE in sidebar" })
-				.hasAttribute("disabled"),
-		).toBe(true);
-		expect(
-			screen
-				.getByRole("switch", { name: "Show OTHER WORKSPACE in sidebar" })
-				.hasAttribute("disabled"),
-		).toBe(false);
+		expect(screen.getByRole("switch", { name: "FIXTURE WORKSPACE" }).hasAttribute("disabled")).toBe(
+			true,
+		);
+		expect(screen.getByRole("switch", { name: "OTHER WORKSPACE" }).hasAttribute("disabled")).toBe(
+			false,
+		);
 	});
 
 	it("explains that collections are not customizable", () => {

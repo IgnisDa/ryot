@@ -46,7 +46,7 @@ describe("notification channel demo protection", () => {
 		const controls = [
 			screen.getByRole("button", { name: "Add a channel" }),
 			screen.getByRole("button", { name: "Send a test notification to your channels" }),
-			screen.getByRole("switch", { name: "Pause the Discord channel" }),
+			screen.getByRole("switch", { name: "Discord" }),
 			screen.getByRole("button", { name: "Delete the Discord channel" }),
 		];
 
@@ -64,7 +64,7 @@ describe("notification channel demo protection", () => {
 		fireEvent.click(
 			screen.getByRole("button", { name: "Send a test notification to your channels" }),
 		);
-		fireEvent.click(screen.getByRole("switch", { name: "Pause the Discord channel" }));
+		fireEvent.click(screen.getByRole("switch", { name: "Discord" }));
 		fireEvent.click(screen.getByRole("button", { name: "Delete the Discord channel" }));
 
 		expect(actions).toEqual(["add", "test", "toggle"]);

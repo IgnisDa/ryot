@@ -121,11 +121,9 @@ describe("customize sidebar route", () => {
 				const panel = yield* Effect.promise(() => openPanel());
 
 				expect(panel.getByText("This action isn't available in the demo.")).not.toBeNull();
-				expect(
-					panel
-						.getByRole("switch", { name: "Show Fixture View in sidebar" })
-						.hasAttribute("disabled"),
-				).toBe(true);
+				expect(panel.getByRole("switch", { name: "Fixture View" }).hasAttribute("disabled")).toBe(
+					true,
+				);
 				expect(
 					panel.getByRole("button", { name: "Reorder Fixture View" }).hasAttribute("disabled"),
 				).toBe(true);
@@ -216,7 +214,7 @@ describe("customize sidebar route", () => {
 				const view = mountView("/customize-sidebar");
 				const panel = yield* Effect.promise(() => openPanel());
 
-				fireEvent.click(panel.getByRole("switch", { name: "Show Fixture View in sidebar" }));
+				fireEvent.click(panel.getByRole("switch", { name: "Fixture View" }));
 				fireEvent.click(panel.getByRole("button", { name: "Cancel sidebar customization" }));
 
 				yield* Effect.promise(() =>
@@ -247,7 +245,7 @@ describe("customize sidebar route", () => {
 					loadedAt.push(view.router.latestLocation.pathname),
 				);
 
-				fireEvent.click(panel.getByRole("switch", { name: "Show Fixture View in sidebar" }));
+				fireEvent.click(panel.getByRole("switch", { name: "Fixture View" }));
 				fireEvent.click(panel.getByRole("button", { name: "Save sidebar changes" }));
 
 				yield* Effect.promise(() =>
@@ -269,7 +267,7 @@ describe("customize sidebar route", () => {
 				const view = mountView("/customize-sidebar", saves);
 				const panel = yield* Effect.promise(() => openPanel());
 
-				fireEvent.click(panel.getByRole("switch", { name: "Show Fixture View in sidebar" }));
+				fireEvent.click(panel.getByRole("switch", { name: "Fixture View" }));
 				fireEvent.click(panel.getByRole("button", { name: "Save sidebar changes" }));
 
 				yield* Effect.promise(() =>
@@ -305,7 +303,7 @@ describe("customize sidebar route", () => {
 				});
 				const panel = yield* Effect.promise(() => openPanel());
 
-				fireEvent.click(panel.getByRole("switch", { name: "Show Fixture in sidebar" }));
+				fireEvent.click(panel.getByRole("switch", { name: "Fixture" }));
 				fireEvent.click(panel.getByRole("button", { name: "Save sidebar changes" }));
 
 				yield* Effect.promise(() =>

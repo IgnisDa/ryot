@@ -7,8 +7,9 @@ import {
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
+	RowGroup,
 	StatusMessage,
-	Switch,
+	SwitchRow,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { NotificationChannelSummary } from "@ryot-io/ryotql-recipes/notification-channels";
@@ -127,13 +128,12 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 					{props.testDetail === undefined ? null : (
 						<StatusMessage tone="error">{props.testDetail}</StatusMessage>
 					)}
-					<div>
-						{ready.channels.map((channel, index) => (
+					<RowGroup>
+						{ready.channels.map((channel) => (
 							<NotificationChannelRow
 								key={channel.id}
 								channel={channel}
 								nowMs={props.nowMs}
-								isFirst={index === 0}
 								isDemoProtected={props.isDemoProtected}
 								onDelete={() => props.onDelete(channel.id)}
 								isPending={props.pendingChannelId === channel.id}
@@ -141,7 +141,7 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 								onToggle={(isDisabled) => props.onToggle(channel.id, isDisabled)}
 							/>
 						))}
-					</div>
+					</RowGroup>
 					{ready.hasMore ? (
 						<LoadMoreButton
 							type="button"
@@ -162,7 +162,6 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 
 function NotificationChannelRow(props: {
 	readonly nowMs: number;
-	readonly isFirst: boolean;
 	readonly isPending: boolean;
 	readonly onDelete: () => void;
 	readonly deleteFailed: boolean;
@@ -177,29 +176,16 @@ function NotificationChannelRow(props: {
 	const name = formatDisplayText(t, notificationChannelName(props.channel.channel));
 
 	return (
-		<div
-			className={clsx(
-				"flex items-center gap-3 border-b border-border py-3",
-				props.isFirst && "border-t",
-				props.channel.isDisabled && "opacity-70",
-			)}
-		>
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="truncate text-body font-medium text-text">{name}</span>
-				<span className="truncate text-label text-text-subtle">
-					{notificationChannelDetail(t, formatters, props.channel, props.nowMs)}
-				</span>
-			</span>
-			<Switch
-				checked={!props.channel.isDisabled}
-				onChange={(checked) => props.onToggle(!checked)}
-				disabled={props.isPending || props.isDemoProtected}
-				label={t(
-					props.channel.isDisabled
-						? kernelMessage("client.notifications.enable-aria", { name })
-						: kernelMessage("client.notifications.pause-aria", { name }),
-				)}
-			/>
+		<div className={clsx("flex items-center pr-4", props.channel.isDisabled && "opacity-70")}>
+			<div className="min-w-0 flex-1">
+				<SwitchRow
+					title={name}
+					checked={!props.channel.isDisabled}
+					onChange={(checked) => props.onToggle(!checked)}
+					disabled={props.isPending || props.isDemoProtected}
+					description={notificationChannelDetail(t, formatters, props.channel, props.nowMs)}
+				/>
+			</div>
 			<IconButton
 				size="sm"
 				tone="danger"

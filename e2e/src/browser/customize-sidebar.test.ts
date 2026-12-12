@@ -115,7 +115,7 @@ it.live("reorders and hides saved views, and keeps both across a reload", () =>
 
 		yield* page.getByRole("button", { name: `Reorder ${ALPHA}` }).focus();
 		yield* page.keyboard.press("End");
-		yield* page.getByRole("switch", { name: `Show ${BETA} in sidebar` }).click();
+		yield* page.getByRole("switch", { name: BETA, exact: true }).click();
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
 
 		yield* page.waitForURL((url) => url.pathname === new URL(homeUrl).pathname);
@@ -133,7 +133,7 @@ it.live("restores a hidden view from the panel", () =>
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		const { homeUrl } = yield* signInThroughHostedOAuth(page, email, password);
 		yield* openPanel(page);
-		yield* page.getByRole("switch", { name: `Show ${BETA} in sidebar` }).click();
+		yield* page.getByRole("switch", { name: BETA, exact: true }).click();
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
 
 		yield* page.waitForURL((url) => url.pathname === new URL(homeUrl).pathname);
@@ -147,7 +147,7 @@ it.live("leaves the draft untouched when the customization is cancelled", () =>
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		const { homeUrl } = yield* signInThroughHostedOAuth(page, email, password);
 		yield* openPanel(page);
-		yield* page.getByRole("switch", { name: `Show ${GAMMA} in sidebar` }).click();
+		yield* page.getByRole("switch", { exact: true, name: GAMMA }).click();
 		yield* page.getByRole("button", { name: "Cancel sidebar customization" }).click();
 
 		yield* page.getByRole("button", { exact: true, name: "Discard" }).click();
@@ -165,9 +165,7 @@ it.live("reorders and disables workspaces, and keeps both across a reload", () =
 
 		yield* page.getByRole("button", { name: "Reorder Media" }).focus();
 		yield* page.keyboard.press("End");
-		yield* workspaceList(page)
-			.getByRole("switch", { name: /^Show Media\b/ })
-			.click();
+		yield* workspaceList(page).getByRole("switch", { exact: true, name: "Media" }).click();
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
 		yield* page.waitForURL((url) => url.pathname !== "/customize-sidebar");
 
@@ -179,7 +177,7 @@ it.live("reorders and disables workspaces, and keeps both across a reload", () =
 		expect(rows.at(-1)).toContain("Media");
 		expect(
 			yield* workspaceList(page)
-				.getByRole("switch", { name: /^Show Media\b/ })
+				.getByRole("switch", { exact: true, name: "Media" })
 				.getAttribute("aria-checked"),
 		).toBe("false");
 	}).pipe(PlaywrightSpawner.withBrowser),

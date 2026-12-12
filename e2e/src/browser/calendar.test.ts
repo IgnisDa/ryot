@@ -94,7 +94,7 @@ it.live("hides the Calendar view from the sidebar and keeps it hidden after a re
 
 		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
-		yield* page.getByRole("switch", { name: "Show Calendar in sidebar" }).click();
+		yield* page.getByRole("switch", { exact: true, name: "Calendar" }).click();
 		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
 		yield* page.waitForURL((url) => url.pathname !== "/customize-sidebar");
 		yield* link.waitFor({ state: "detached" });
@@ -103,7 +103,7 @@ it.live("hides the Calendar view from the sidebar and keeps it hidden after a re
 		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
 		yield* page.getByRole("button", { name: / workspace$/ }).click();
 		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
-		const restored = page.getByRole("switch", { name: "Show Calendar in sidebar" });
+		const restored = page.getByRole("switch", { exact: true, name: "Calendar" });
 		yield* restored.waitFor({ state: "visible" });
 		expect(yield* restored.getAttribute("aria-checked")).toBe("false");
 		expect(yield* link.count).toBe(0);

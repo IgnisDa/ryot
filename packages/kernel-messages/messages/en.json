@@ -1234,10 +1234,6 @@
 		"description": "{state} is paused or active; only paused is shown. {description} is what the person wrote for the channel and {relative} is how long ago it was added."
 	},
 	"client.notifications.empty.title": "No notification channels yet",
-	"client.notifications.enable-aria": {
-		"message": "Resume the {name} channel",
-		"description": "{name} is the name of the notification channel."
-	},
 	"client.notifications.field.access-token": "Access token",
 	"client.notifications.field.application-token": "Application token",
 	"client.notifications.field.bot-token": "Bot token",
@@ -1267,10 +1263,6 @@
 	"client.notifications.outcome.partial": "Couldn't send the test notification to some channels.",
 	"client.notifications.outcome.queued": "Sending test notification…",
 	"client.notifications.outcome.unknown": "It may have been sent. Ryot won't send it again.",
-	"client.notifications.pause-aria": {
-		"message": "Pause the {name} channel",
-		"description": "{name} is the name of the notification channel."
-	},
 	"client.notifications.send-test": "Send test notification",
 	"client.notifications.send-test-aria": "Send a test notification to your channels",
 	"client.notifications.sending": "Sending…",
@@ -1956,8 +1948,6 @@
 	"client.reminders.readiness.check-failed": "Couldn't check whether reminders can be sent.",
 	"client.reminders.readiness.delivery": "Reminder delivery",
 	"client.reminders.readiness.delivery-disabled": "Notifications are turned off on this server, so reminders won't be sent.",
-	"client.reminders.readiness.disable-subscription": "Turn off reminder notifications",
-	"client.reminders.readiness.enable-subscription": "Turn on reminder notifications",
 	"client.reminders.readiness.enabled-channels": {
 		"message": "{count, plural, one {Sends to # channel.} other {Sends to # channels.}}",
 		"description": "{count} is how many notification channels are not paused."
@@ -2360,10 +2350,6 @@
 	"client.shell.customize.section-heading": {
 		"message": "{title} · {shown, number} of {total, number} shown",
 		"description": "{title} is a sidebar section name, {shown} the number of items shown and {total} the number of items in it."
-	},
-	"client.shell.customize.show-in-sidebar": {
-		"message": "Show {name} in sidebar",
-		"description": "{name} is the name of a sidebar item."
 	},
 	"client.shell.customize.subtitle": "Reorder and choose which workspaces and views appear in your sidebar.",
 	"client.shell.customize.title": "Customize sidebar",
@@ -2887,7 +2873,6 @@
 	"renderer.calendar.next-month": "Next month",
 	"renderer.calendar.no-sources": "No installed plugin adds calendar sources yet.",
 	"renderer.calendar.previous-month": "Previous month",
-	"renderer.calendar.show-source": "Show {source}",
 	"renderer.calendar.source-failed": "{source} couldn't be loaded.",
 	"renderer.calendar.sources": "Sources",
 	"renderer.calendar.sources-hidden": "{count, plural, =0 {Sources} other {Sources, # hidden}}",

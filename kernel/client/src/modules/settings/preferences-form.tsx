@@ -9,7 +9,6 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { formattersFor } from "@ryot-io/i18n/formatters";
 import { LocaleTag, PSEUDO_LOCALE, SOURCE_LOCALE, WeekDay } from "@ryot-io/i18n/locale";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
-import type { Text } from "@ryot-io/i18n/text";
 import { kernelLocales } from "@ryot-io/kernel-messages/catalog";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { formatError } from "@ryot-io/plugin-client-sdk/react";
@@ -19,7 +18,6 @@ import {
 	Select,
 	type SelectChoice,
 	StatusMessage,
-	Switch,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
@@ -63,29 +61,6 @@ const isRatingScale = Schema.is(RatingScale);
 const isLocale = Schema.is(LocaleTag);
 const isWeekDay = Schema.is(WeekDay);
 const weekDays = WeekDay.literals;
-
-export function PreferenceRow(props: {
-	title: Text;
-	detail: Text;
-	checked: boolean;
-	disabled: boolean;
-	onChange: (value: boolean) => void;
-}) {
-	return (
-		<div className="flex items-center gap-4 px-4 py-3.5">
-			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="text-body font-medium text-text">{props.title}</span>
-				<span className="text-label leading-4 text-text-muted">{props.detail}</span>
-			</div>
-			<Switch
-				label={props.title}
-				checked={props.checked}
-				disabled={props.disabled}
-				onChange={props.onChange}
-			/>
-		</div>
-	);
-}
 
 export function PreferencesForm(props: {
 	disabled?: boolean;

@@ -17,11 +17,10 @@ import {
 	Field,
 	FieldMessage,
 	RadioGroup,
-	Row,
 	SegmentedControl,
 	StatusMessage,
 	Stepper,
-	Switch,
+	SwitchRow,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
@@ -189,7 +188,6 @@ export function PositionProgress(props: {
 			{logger.units.length > 1 ? (
 				<SegmentedControl
 					value={unit}
-					optionClassName="px-3"
 					label={text("property.unit")}
 					onChange={(positionUnit) =>
 						props.onChange({ positionUnit, position: nextActivityPosition(context, positionUnit) })
@@ -287,7 +285,6 @@ export function FlatProgress(props: {
 							</span>
 						) : (
 							<SegmentedControl
-								optionClassName="px-3"
 								value={draft.amountUnit}
 								label={text("property.unit")}
 								onChange={(amountUnit) =>
@@ -370,7 +367,6 @@ export function WhenField(props: {
 			<SegmentedControl
 				fill
 				value={draft.when}
-				optionClassName="px-3"
 				label={text("log.when.label")}
 				onChange={(when) => props.onChange({ when })}
 				options={whenOptions(text, episode).filter(
@@ -654,17 +650,12 @@ function EpisodeStep(props: Body) {
 				<StatusMessage tone="pending">{text("log.episodes.earlier-loading")}</StatusMessage>
 			) : null}
 			{summary === undefined || earlier.status !== "ready" ? null : (
-				<Row
+				<SwitchRow
 					title={summary.label}
+					disabled={props.locked}
+					checked={props.backfill}
+					onChange={props.onBackfill}
 					description={summary.detail}
-					trailing={
-						<Switch
-							label={summary.label}
-							disabled={props.locked}
-							checked={props.backfill}
-							onChange={props.onBackfill}
-						/>
-					}
 				/>
 			)}
 		</div>
@@ -817,7 +808,6 @@ function ActivityLogForm(
 									<SegmentedControl
 										fill
 										value={draft.intent}
-										optionClassName="px-3"
 										label={text("log.intent-label")}
 										options={activityIntents(text, logger)}
 										onChange={(intent) => patch({ intent })}

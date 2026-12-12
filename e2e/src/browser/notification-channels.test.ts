@@ -81,9 +81,9 @@ it.live("adds, pauses, tests and deletes a notification channel", () =>
 			yield* page.getByText("Test notification sent.").waitFor({ state: "visible" });
 			expect(provider.requests).toHaveLength(1);
 
-			yield* page.getByRole("switch", { name: "Pause the Discord channel" }).click();
+			yield* page.getByRole("switch", { exact: true, checked: true, name: "Discord" }).click();
 			yield* page
-				.getByRole("switch", { name: "Resume the Discord channel" })
+				.getByRole("switch", { exact: true, checked: false, name: "Discord" })
 				.waitFor({ state: "visible" });
 			expect(yield* row.innerText()).toContain("Paused");
 

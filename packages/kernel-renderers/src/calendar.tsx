@@ -35,10 +35,11 @@ import {
 	groupColors,
 	groupColorVariable,
 	IconButton,
+	RowGroup,
 	ScreenBarButton,
 	SegmentedControl,
 	StatusMessage,
-	Switch,
+	SwitchRow,
 	useValueChange,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -222,6 +223,55 @@ function OccurrenceArt({ size, entry }: { readonly entry: Entry; readonly size: 
 	);
 }
 
+function SourcesSheet({
+	sources,
+	pending,
+	onClose,
+	onToggle,
+	triggerRef,
+}: {
+	readonly onClose: () => void;
+	readonly sources: readonly Source[];
+	readonly pending: ReadonlySet<string>;
+	readonly onToggle: (source: Source) => void;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const t = useT();
+	const groups = new Map<string, Source[]>();
+	for (const source of sources) {
+		const group = source.pluginLabel ?? "";
+		groups.set(group, [...(groups.get(group) ?? []), source]);
+	}
+	return (
+		<ViewFiltersSheet
+			compact
+			onClose={onClose}
+			triggerRef={triggerRef}
+			title={t(kernelMessage("renderer.calendar.sources"))}
+		>
+			<p className="mt-2 text-label text-text-muted">
+				{t(kernelMessage("renderer.calendar.sources-hint"))}
+			</p>
+			{[...groups].map(([group, items]) => (
+				<div key={group} className="mt-4 grid gap-1">
+					<h3 className="px-0.5 text-label font-medium text-text-muted">{group}</h3>
+					<RowGroup>
+						{items.map((source) => (
+							<SwitchRow
+								title={source.label}
+								key={source.sourceKey}
+								checked={!source.isHidden}
+								onChange={() => onToggle(source)}
+								disabled={pending.has(source.sourceKey)}
+							/>
+						))}
+					</RowGroup>
+				</div>
+			))}
+		</ViewFiltersSheet>
+	);
+}
+
 function AgendaRow({
 	past,
 	entry,
@@ -327,69 +377,6 @@ function SourceFeed({
 	}, [data, isError, isPending, onState, refetch, source.sourceKey, windowKey]);
 	useEffect(() => () => onState(source.sourceKey, undefined), [onState, source.sourceKey]);
 	return null;
-}
-
-function SourcesSheet({
-	sources,
-	pending,
-	onClose,
-	onToggle,
-	triggerRef,
-}: {
-	readonly onClose: () => void;
-	readonly sources: readonly Source[];
-	readonly pending: ReadonlySet<string>;
-	readonly onToggle: (source: Source) => void;
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-}) {
-	const t = useT();
-	const groups = new Map<string, Source[]>();
-	for (const source of sources) {
-		const group = source.pluginLabel ?? "";
-		groups.set(group, [...(groups.get(group) ?? []), source]);
-	}
-	return (
-		<ViewFiltersSheet
-			compact
-			onClose={onClose}
-			triggerRef={triggerRef}
-			title={t(kernelMessage("renderer.calendar.sources"))}
-		>
-			<p className="mt-2 text-label text-text-muted">
-				{t(kernelMessage("renderer.calendar.sources-hint"))}
-			</p>
-			{[...groups].map(([group, items]) => (
-				<div key={group} className="mt-4 grid gap-1">
-					<h3 className="px-0.5 text-label font-medium text-text-muted">{group}</h3>
-					<ul className="overflow-hidden rounded-lg border border-border">
-						{items.map((source) => (
-							<li
-								key={source.sourceKey}
-								className="flex min-h-12 items-center gap-3 border-t border-border px-3.5 first:border-t-0"
-							>
-								<span
-									className={clsx(
-										"flex-1 font-medium",
-										source.isHidden ? "text-text-muted" : "text-text",
-									)}
-								>
-									{source.label}
-								</span>
-								<Switch
-									checked={!source.isHidden}
-									onChange={() => onToggle(source)}
-									disabled={pending.has(source.sourceKey)}
-									label={t(
-										kernelMessage("renderer.calendar.show-source", { source: source.label }),
-									)}
-								/>
-							</li>
-						))}
-					</ul>
-				</div>
-			))}
-		</ViewFiltersSheet>
-	);
 }
 
 function SourceChips({
@@ -878,7 +865,6 @@ function Calendar({
 	const layoutSwitch = (
 		<SegmentedControl
 			value={view.layout}
-			optionClassName="px-3"
 			onChange={(layout) => navigate({ layout })}
 			label={t(kernelMessage("renderer.calendar.layout"))}
 			options={[
