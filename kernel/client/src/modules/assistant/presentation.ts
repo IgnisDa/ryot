@@ -41,8 +41,11 @@ export const stepTitle = (step: AssistantTranscriptStep): Message => {
 	}
 	const { tool } = step;
 	if (isPluginTool(tool)) {
-		return step.status === "running"
-			? kernelMessage("client.assistant.step.plugin-running", { tool })
+		if (step.status === "running") {
+			return kernelMessage("client.assistant.step.plugin-running", { tool });
+		}
+		return tool === "plugin_activate" && step.status === "done" && step.resultStatus !== "active"
+			? kernelMessage("client.assistant.step.plugin-checked")
 			: kernelMessage("client.assistant.step.plugin-done", { tool });
 	}
 	return step.status === "running"

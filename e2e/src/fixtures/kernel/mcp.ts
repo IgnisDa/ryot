@@ -1,5 +1,5 @@
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { requirePresent } from "~/support/assertions";
 import { expect } from "~/support/effect-test";
@@ -127,4 +127,30 @@ export const callMcpToolSessionless = (
 		);
 		expect(response.status).toBe(200);
 		return yield* mcpResultBody(response);
+	});
+
+const UntriedAnswer = Schema.Struct({
+	result: Schema.Struct({
+		content: Schema.Tuple([
+			Schema.Struct({
+				text: Schema.fromJsonString(
+					Schema.Struct({ value: Schema.Struct({ status: Schema.Literal("untried") }) }),
+				),
+			}),
+		]),
+	}),
+});
+
+export const callPluginActivate = (
+	headers: Record<string, string>,
+	draft: { readonly pluginId: string; readonly draftRevision: number },
+) =>
+	Effect.gen(function* () {
+		const tool = { arguments: draft, name: "plugin_activate" };
+		const response = yield* callMcpToolSessionless(headers, tool);
+		if (Option.isNone(Schema.decodeUnknownOption(UntriedAnswer)(response))) {
+			return { tool, response };
+		}
+		const acknowledged = { ...tool, arguments: { ...draft, acknowledgeUntried: true } };
+		return { tool: acknowledged, response: yield* callMcpToolSessionless(headers, acknowledged) };
 	});

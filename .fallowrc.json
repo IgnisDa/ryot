@@ -77,7 +77,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/agent-tools/{layer,service}.ts",
 					"kernel/backend/src/modules/agent-tools/*/{layer,service}.ts",
-					"kernel/backend/src/modules/agent-tools/{execute,execution}.ts",
+					"kernel/backend/src/modules/agent-tools/{execute,execution,guidance}.ts",
 					"kernel/backend/src/modules/agent-tools/**/*test-support.ts"
 				]
 			},

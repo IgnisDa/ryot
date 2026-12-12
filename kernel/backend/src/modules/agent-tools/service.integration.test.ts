@@ -5,6 +5,7 @@ import { badRequest, notFound } from "@ryot-io/contract/errors";
 import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type PluginActivationReview,
+	PluginConflictError,
 	PluginInvocationError,
 	PluginNotFoundError,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -173,41 +174,61 @@ const authLayer = Layer.unwrap(
 const committed = { events: [{ itemIdentity: "change", eventId: EventId.make("event-change") }] };
 
 const servicesLayer = Layer.unwrap(
-	Effect.map(Recorded, (calls) => {
+	Effect.gen(function* () {
+		const calls = yield* Recorded;
+		const session = yield* DatabaseSession;
 		const recordIn = <A>(value: unknown, result: A) =>
 			Ref.update(calls, (all) => [...all, value]).pipe(Effect.as(result));
+		const builtRevisionId = (pluginId: string) =>
+			session
+				.run((db) =>
+					db
+						.select({ revisionId: tables.pluginWorkspace.builtRevisionId })
+						.from(tables.pluginWorkspace)
+						.where(eq(tables.pluginWorkspace.pluginId, pluginId)),
+				)
+				.pipe(
+					Effect.map(([row]) => {
+						assert(row?.revisionId);
+						return row.revisionId;
+					}),
+				);
 		return Layer.mergeAll(
 			Layer.mock(OperationsService)({
 				invoke: (input) => recordIn(input, { committed, result: { accepted: input.payload } }),
 				invokeTrusted: (input) =>
 					recordIn(input, { committed, result: { accepted: input.payload } }),
 				tryDraft: (input) =>
-					recordIn(
-						input,
-						input.operationSlug === "cache"
-							? ({
-									status: "failed",
-									logs: ["caching"],
-									error: new PluginInvocationError({
-										reason: {
-											code: "runtime-failed",
-											diagnostics: [
-												{
-													phase: "execute",
-													severity: "error",
-													code: "sandbox-runtime-error",
-													message: "setCachedValue is not available to dry runs",
-												},
-											],
-										},
-									}),
-								} as const)
-							: ({
-									logs: ["logged"],
-									status: "completed",
-									output: input.payload,
-									changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
-								} as const),
+					Effect.flatMap(builtRevisionId(input.pluginId), (revisionId) =>
+						recordIn(
+							input,
+							input.operationSlug === "cache"
+								? ({
+										revisionId,
+										status: "failed",
+										logs: ["caching"],
+										error: new PluginInvocationError({
+											reason: {
+												code: "runtime-failed",
+												diagnostics: [
+													{
+														phase: "execute",
+														severity: "error",
+														code: "sandbox-runtime-error",
+														message: "setCachedValue is not available to dry runs",
+													},
+												],
+											},
+										}),
+									} as const)
+								: ({
+										revisionId,
+										logs: ["logged"],
+										status: "completed",
+										output: input.payload,
+										changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
+									} as const),
+						),
 					),
 			}),
 			Layer.mock(SavedViewsService)({}),
@@ -264,6 +285,23 @@ const executionLayer = Layer.mergeAll(
 
 const brokenDraftFile = "shared/broken.ts";
 const draftScreenFile = "client/entries/home.tsx";
+const draftSearchFile = "shared/search.ts";
+const draftRecentFile = "backend/recent.sandbox.ts";
+const draftOperationsDirectory = "backend/operations/";
+const draftOperationFile = (slug: string) => `${draftOperationsDirectory}${slug}.sandbox.ts`;
+
+const draftOperation = (slug: string): PluginOperation =>
+	slug.startsWith("integration-")
+		? { ...operationFields(slug), scriptSlug: slug, auth: "integration" }
+		: { ...operation(slug), scriptSlug: slug };
+
+const draftOperationScript = (slug: string): PluginManifest["scripts"][number] => ({
+	...emptySandboxExecutionMetadata,
+	slug,
+	name: slug,
+	kind: "operation",
+	entry: draftOperationFile(slug),
+});
 
 /**
  * Builds a plugin draft into a fixture package under the package ID its template identity names, or
@@ -282,11 +320,25 @@ const draftBuilderLayer = Layer.mergeAll(
 		const packaged = /make\("([^"]+)"\)/.exec(identity)?.[1];
 		assert(packaged !== undefined);
 		const packageId = PluginPackageId.make(packaged);
+		const operationSlugs = Object.keys(tree).flatMap((path) =>
+			path.startsWith(draftOperationsDirectory)
+				? [path.slice(draftOperationsDirectory.length, -".sandbox.ts".length)]
+				: [],
+		);
+		const queries = {
+			...(tree[draftSearchFile] === undefined ? {} : registrySections.queries),
+			...(tree[draftRecentFile] === undefined ? {} : computedSections.queries),
+		};
 		const manifest: PluginManifest = {
 			...fixtureManifest(packageId),
 			hooks: [],
-			scripts: [],
 			signalSchemas: [],
+			...(Object.keys(queries).length === 0 ? {} : { queries }),
+			operations: operationSlugs.map(draftOperation),
+			scripts: [
+				...operationSlugs.map(draftOperationScript),
+				...(tree[draftRecentFile] === undefined ? [] : computedSections.scripts),
+			],
 			...(tree[draftScreenFile] === undefined
 				? {}
 				: {
@@ -308,8 +360,11 @@ const draftBuilderLayer = Layer.mergeAll(
 			warnings: [],
 			pluginPackage: recordedAsBuilt({
 				manifest,
-				compiledScripts: [],
 				catalogs: manifestCatalogs(manifest, { "test.fixture": "Notes" }),
+				compiledScripts: manifest.scripts.map(({ entry }) => ({
+					entry,
+					javascript: `export const source = ${JSON.stringify(new TextDecoder().decode(tree[entry]))};`,
+				})),
 				...(manifest.client === undefined
 					? {}
 					: { compiledClient: fixtureClientArtifact(packageId, manifest.client) }),
@@ -328,7 +383,10 @@ const registryLayer = AgentToolsService.layer.pipe(
 		RyotQLService.layer.pipe(
 			Layer.provide(
 				Layer.succeed(ComputedQueries, {
-					run: (run) => Effect.succeed({ items: [{ value: String(run.arguments["prefix"]) }] }),
+					run: (run) =>
+						run.arguments["prefix"] === "Fail"
+							? Effect.fail(new ComputedQueryFailed({ logs: ["reading recent"] }))
+							: Effect.succeed({ items: [{ value: String(run.arguments["prefix"]) }] }),
 				}),
 			),
 		),
@@ -353,16 +411,20 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provide(makeAppConfigLayer()),
 );
 
-const operation = (slug: string): PluginOperation => ({
+const operationFields = (slug: string) => ({
 	slug,
-	auth: "user",
 	scriptSlug: "run",
-	demoAccess: "allowed",
 	output: { type: "object" },
 	title: "Fixture operation",
 	description: `Perform ${slug}`,
 	hints: { idempotent: false, destructive: true },
 	input: { type: "object", properties: { value: { type: "string" } } },
+});
+
+const operation = (slug: string): PluginOperation => ({
+	...operationFields(slug),
+	auth: "user",
+	demoAccess: "allowed",
 });
 
 const item = table("entity", "item");
@@ -617,7 +679,6 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(invalid._tag).toBe("Failure");
 				expect(value((yield* call("read_docs", {}, gate)).result)).toEqual({
 					topics: ["execute", "client-sdk"],
-					instruction: "Call read_docs with one of these topics.",
 				});
 				expect(value((yield* call("read_docs", { topic: "client-sdk" }, gate)).result)).toEqual({
 					page: 1,
@@ -1000,8 +1061,6 @@ layer(registryLayer)("agent tools", (test) => {
 							status: "built",
 							changes: arrayContaining([objectContaining({ kind: "entity-type" })]),
 						}),
-						instruction:
-							"Try its operations with plugin_try and activate this build with plugin_activate using this draftRevision, or change the draft with plugin_edit or plugin_write.",
 					}),
 				);
 				expect(yield* invoke("plugin_create", create, "create")).toEqual(created);
@@ -1020,7 +1079,6 @@ layer(registryLayer)("agent tools", (test) => {
 				const failed = {
 					pluginId,
 					draftRevision: 2,
-					instruction: "Repair the draft with plugin_edit using this draftRevision.",
 					build: {
 						status: "failed",
 						diagnostics: [
@@ -1114,15 +1172,17 @@ layer(registryLayer)("agent tools", (test) => {
 		"dry-runs a draft's operation and answers a failed dry run as a result",
 		() =>
 			Effect.gen(function* () {
-				const registry = yield* AgentToolsService;
 				const recorded = yield* Recorded;
-				const invoke = (args: JsonValue) =>
-					registry
-						.call({ confirm: null, arguments: args, name: "plugin_try", headers: headers() })
-						.pipe(Effect.map(({ result }): unknown => value(result)));
-				const draft = { draftRevision: 2, pluginId: "plugin-tried" };
+				const draft = yield* writeDraft("tried", {
+					[draftOperationFile("log")]: "log",
+					[draftOperationFile("cache")]: "cache",
+				});
+				const invoke = (args: Record<string, JsonValue>) =>
+					call("plugin_try", { ...draft, ...args }, null).pipe(
+						Effect.map(({ result }): unknown => value(result)),
+					);
 
-				expect(yield* invoke({ ...draft, operation: "log", input: { itemId: "item" } })).toEqual({
+				expect(yield* invoke({ operation: "log", input: { itemId: "item" } })).toEqual({
 					...draft,
 					logs: ["logged"],
 					status: "completed",
@@ -1135,7 +1195,7 @@ layer(registryLayer)("agent tools", (test) => {
 					operationSlug: "log",
 					payload: { itemId: "item" },
 				});
-				expect(yield* invoke({ ...draft, input: {}, operation: "cache" })).toEqual({
+				expect(yield* invoke({ input: {}, operation: "cache" })).toEqual({
 					...draft,
 					status: "failed",
 					logs: ["caching"],
@@ -1189,15 +1249,22 @@ layer(registryLayer)("agent tools", (test) => {
 							...(approvedActivation === undefined ? {} : { approvedActivation }),
 						})
 						.pipe(Effect.map(({ result }): unknown => value(result)));
-				const grown = {
+				const changed = (instruction: string) => ({
 					pluginId,
+					instruction,
 					draftRevision: 1,
 					status: "changed",
-					instruction:
+				});
+				expect(yield* ryo()).toEqual(
+					changed(
+						"Activating the plugin now needs the user's approval. Call plugin_activate again to ask for it.",
+					),
+				);
+				expect(yield* ryo({ ...validated.review, changes: [] })).toEqual(
+					changed(
 						"The plugin's changes grew since they were approved. Call plugin_activate again to ask for approval.",
-				};
-				expect(yield* ryo()).toEqual(grown);
-				expect(yield* ryo({ ...validated.review, changes: [] })).toEqual(grown);
+					),
+				);
 				expect(yield* ryo(validated.review)).toEqual(
 					objectContaining({ pluginId, draftRevision: 1, status: "active" }),
 				);

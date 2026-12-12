@@ -68,6 +68,7 @@ const agentLayer = Layer.succeed(
 	CapabilityCatalog.of({
 		invoke: () => Effect.die("unused"),
 		resolve: () => Effect.die("unused"),
+		namespaces: () => Effect.die("unused"),
 		list: () => Effect.succeed(capabilities),
 	}),
 ).pipe(

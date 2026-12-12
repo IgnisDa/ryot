@@ -7,7 +7,8 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 const DOCS_SITE = "https://docs.ryot.io";
-const SECTIONS = ["authoring", "reference"] as const;
+const GUIDANCE_PATH = "agents/index.md";
+const SECTIONS = ["agents", "plugins/authoring", "plugins/reference"] as const;
 
 const Frontmatter = Schema.Struct({
 	title: Schema.NonEmptyString,
@@ -15,13 +16,13 @@ const Frontmatter = Schema.Struct({
 	sidebar: Schema.optional(Schema.Struct({ order: Schema.optional(Schema.Int) })),
 });
 
-export type PluginDocsFile = { readonly path: string; readonly source: string };
+export type AgentDocsFile = { readonly path: string; readonly source: string };
 
-export type PluginDocsTopic = { readonly topic: string; readonly content: string };
-export class PluginDocsInvalid extends Schema.TaggedError<
-	PluginDocsInvalid,
+export type AgentDocsTopic = { readonly topic: string; readonly content: string };
+export class AgentDocsInvalid extends Schema.TaggedError<
+	AgentDocsInvalid,
 	{ readonly brand: unique symbol }
->()("PluginDocsInvalid", { path: Schema.String, reason: Schema.String }) {}
+>()("AgentDocsInvalid", { path: Schema.String, reason: Schema.String }) {}
 
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const IMPORT = /^import\s.+\sfrom\s+["'][^"']+["'];?\s*$/;
@@ -34,6 +35,7 @@ const COMPONENT = /^\s*<\/?[A-Z]/;
 const SITE_LINK = /\]\((\/[^)\s]*)\)/g;
 const PLUGIN_DOCS_LINK = /^\/plugins\/(?:authoring|reference)\/([^/#]+)\/?(#.*)?$/;
 const REFERENCE_INDEX_LINK = /^\/plugins\/reference\/?(#.*)?$/;
+const AGENT_DOCS_LINK = /^\/agents\/([^/#]+)\/?(#.*)?$/;
 
 const attribute = (attributes: string, name: string) =>
 	new RegExp(`\\b${name}="([^"]*)"`).exec(attributes)?.[1];
@@ -47,6 +49,10 @@ const rewriteLinks = (line: string) =>
 		if (page) {
 			return `](plugins/${page[1]}${page[2] ?? ""})`;
 		}
+		const agents = AGENT_DOCS_LINK.exec(target);
+		if (agents) {
+			return `](${agents[1]}${agents[2] ?? ""})`;
+		}
 		const index = REFERENCE_INDEX_LINK.exec(target);
 		return index ? `](plugins/reference${index[1] ?? ""})` : `](${DOCS_SITE}${target})`;
 	});
@@ -59,15 +65,7 @@ const dedent = (lines: ReadonlyArray<string>) => {
 	return lines.map((line) => line.slice(indent));
 };
 
-/**
- * A docs page's body as plain Markdown: top-level imports dropped, `Steps` and `FileTree` unwrapped,
- * asides turned into block quotes, repeated blank lines collapsed and site links turned into
- * `plugins/<slug>` topics or absolute URLs. Fenced code is kept as written.
- */
-export const flattenPluginDoc = Effect.fn("flattenPluginDoc")(function* (
-	path: string,
-	body: string,
-) {
+export const flattenDocsPage = Effect.fn("flattenDocsPage")(function* (path: string, body: string) {
 	const output: string[] = [];
 	let fence: string | undefined;
 	let aside: undefined | { lines: string[]; readonly close: RegExp; readonly heading: string };
@@ -117,10 +115,7 @@ export const flattenPluginDoc = Effect.fn("flattenPluginDoc")(function* (
 			continue;
 		}
 		if (COMPONENT.test(line)) {
-			return yield* new PluginDocsInvalid({
-				path,
-				reason: `unsupported component: ${line.trim()}`,
-			});
+			return yield* new AgentDocsInvalid({ path, reason: `unsupported component: ${line.trim()}` });
 		}
 		if (line.trim().length === 0 && (target.at(-1) ?? "").trim().length === 0) {
 			continue;
@@ -128,66 +123,77 @@ export const flattenPluginDoc = Effect.fn("flattenPluginDoc")(function* (
 		target.push(rewriteLinks(line));
 	}
 	if (aside !== undefined || fence !== undefined) {
-		return yield* new PluginDocsInvalid({ path, reason: "unclosed aside or code fence" });
+		return yield* new AgentDocsInvalid({ path, reason: "unclosed aside or code fence" });
 	}
 	return output.join("\n").trim();
 });
 
-/** The `read_docs` topic of a page under `plugins/authoring` or `plugins/reference`. */
-export const pluginDocsTopic = Effect.fn("pluginDocsTopic")(function* ({
-	path,
-	source,
-}: PluginDocsFile) {
-	const [, section, name] = /^(authoring|reference)\/([^/]+)\.mdx?$/.exec(path) ?? [];
+const docsTopic = (section: string, name: string) => {
+	if (section === "agents") {
+		return name;
+	}
+	return section === "plugins/reference" && name === "index"
+		? "plugins/reference"
+		: `plugins/${name}`;
+};
+
+const docsPage = Effect.fn("docsPage")(function* ({ path, source }: AgentDocsFile) {
+	const [, section, name] =
+		/^(agents|plugins\/authoring|plugins\/reference)\/([^/]+)\.mdx?$/.exec(path) ?? [];
 	const [, yaml, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];
 	if (section === undefined || name === undefined || yaml === undefined || body === undefined) {
-		return yield* new PluginDocsInvalid({ path, reason: "not a plugin docs page" });
+		return yield* new AgentDocsInvalid({ path, reason: "not an agent docs page" });
 	}
 	const frontmatter = yield* Schema.decodeUnknownEffect(Frontmatter)(Bun.YAML.parse(yaml)).pipe(
-		Effect.mapError((issue) => new PluginDocsInvalid({ path, reason: issue.message })),
+		Effect.mapError((issue) => new AgentDocsInvalid({ path, reason: issue.message })),
 	);
-	const content = yield* flattenPluginDoc(path, body);
+	const content = yield* flattenDocsPage(path, body);
 	return {
+		path,
+		body: content,
+		topic: docsTopic(section, name),
 		order: frontmatter.sidebar?.order ?? 0,
 		section: SECTIONS.findIndex((candidate) => candidate === section),
-		topic: section === "reference" && name === "index" ? "plugins/reference" : `plugins/${name}`,
 		content: `${[`# ${frontmatter.title}`, frontmatter.description, content].filter((part) => part.length > 0).join("\n\n")}\n`,
 	};
 });
 
-/** The plugin docs topics, authoring pages then reference pages, each in sidebar order. */
-export const pluginDocsTopics = Effect.fn("pluginDocsTopics")(function* (
-	files: ReadonlyArray<PluginDocsFile>,
-) {
-	const topics = yield* Effect.forEach(files, pluginDocsTopic);
+export const agentDocs = Effect.fn("agentDocs")(function* (files: ReadonlyArray<AgentDocsFile>) {
+	const pages = yield* Effect.forEach(files, docsPage);
+	const guidance = pages.find(({ path }) => path === GUIDANCE_PATH);
+	if (guidance === undefined) {
+		return yield* new AgentDocsInvalid({ path: GUIDANCE_PATH, reason: "missing agent guidance" });
+	}
+	const topics = pages.filter(({ path }) => path !== GUIDANCE_PATH);
 	const seen = new Set<string>();
-	for (const [index, { topic }] of topics.entries()) {
+	for (const { path, topic } of topics) {
 		if (seen.has(topic)) {
-			return yield* new PluginDocsInvalid({
-				path: files[index]?.path ?? topic,
-				reason: `duplicate topic ${topic}`,
-			});
+			return yield* new AgentDocsInvalid({ path, reason: `duplicate topic ${topic}` });
 		}
 		seen.add(topic);
 	}
-	return sortBy(topics, ["section", "order", "topic"]).map(
-		({ topic, content }): PluginDocsTopic => ({ topic, content }),
-	);
+	return {
+		guidance: guidance.body,
+		topics: sortBy(topics, ["section", "order", "topic"]).map(
+			({ topic, content }): AgentDocsTopic => ({ topic, content }),
+		),
+	};
 });
 
-/** Every page under the docs site's `plugins/authoring` and `plugins/reference`. */
-export const readPluginDocsFiles = Effect.fn("readPluginDocsFiles")(function* () {
+const toolingPath = Effect.fn("toolingPath")(function* (relative: string) {
+	const path = yield* Path.Path;
+	return path.resolve(path.dirname(yield* path.fromFileUrl(new URL(import.meta.url))), relative);
+});
+
+export const readAgentDocsFiles = Effect.fn("readAgentDocsFiles")(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
-	const root = path.resolve(
-		path.dirname(yield* path.fromFileUrl(new URL(import.meta.url))),
-		"../../../apps/docs/src/content/docs/plugins",
-	);
-	const paths = [
-		...new Bun.Glob(`{${SECTIONS.join(",")}}/*.{md,mdx}`).scanSync({ cwd: root, onlyFiles: true }),
-	].sort(compareCodeUnits);
+	const root = yield* toolingPath("../../../apps/docs/src/content/docs");
+	const paths = SECTIONS.flatMap((section) =>
+		Array.from(new Bun.Glob(`${section}/*.{md,mdx}`).scanSync({ cwd: root, onlyFiles: true })),
+	).sort(compareCodeUnits);
 	return yield* Effect.forEach(paths, (docsPath) =>
-		Effect.map(fs.readFileString(path.join(root, docsPath)), (source): PluginDocsFile => ({
+		Effect.map(fs.readFileString(path.join(root, docsPath)), (source): AgentDocsFile => ({
 			source,
 			path: docsPath,
 		})),
@@ -198,16 +204,16 @@ if (import.meta.main) {
 	BunRuntime.runMain(
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
-			const path = yield* Path.Path;
-			const topics = yield* pluginDocsTopics(yield* readPluginDocsFiles());
+			const { topics, guidance } = yield* agentDocs(yield* readAgentDocsFiles());
 			yield* fs.writeFileString(
-				path.resolve(
-					path.dirname(yield* path.fromFileUrl(new URL(import.meta.url))),
-					"../src/modules/agent-tools/plugin-docs.generated.ts",
-				),
-				`export const pluginDocsTopics: ReadonlyArray<{ readonly topic: string; readonly content: string }> = ${yield* encodeUnknownJson(topics)};\n`,
+				yield* toolingPath("../src/modules/agent-tools/agent-docs.generated.ts"),
+				`export const docsTopics: ReadonlyArray<{ readonly topic: string; readonly content: string }> = ${yield* encodeUnknownJson(topics)};\n`,
 			);
-			yield* Effect.logInfo("Generated plugin docs topics");
+			yield* fs.writeFileString(
+				yield* toolingPath("../src/modules/agent-tools/agent-guidance.generated.ts"),
+				`export const agentGuidance: string = ${yield* encodeUnknownJson(guidance)};\n`,
+			);
+			yield* Effect.logInfo("Generated agent guidance and docs topics");
 		}).pipe(Effect.provide(BunServices.layer)),
 	);
 }

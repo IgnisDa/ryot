@@ -3,6 +3,7 @@ import { Result, Schema } from "effect";
 
 import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
 import { PluginDraftRevision, PluginTemplateName } from "../modules/plugins/workspaces";
+import { QueryPage } from "../modules/ryotql/request";
 import { PluginPackageSegment } from "./brands";
 import { CapabilityHints, readHints, writeHints } from "./capability";
 import { JsonValue } from "./json";
@@ -92,14 +93,29 @@ export type PluginEditInput = typeof PluginEditInput.Type;
 export const PluginActivateInput = strictStruct({
 	pluginId: Schema.NonEmptyString,
 	draftRevision: PluginDraftRevision,
+	acknowledgeUntried: optionalInput(Schema.Boolean),
 });
 export type PluginActivateInput = typeof PluginActivateInput.Type;
-export const PluginTryInput = strictStruct({
-	input: JsonValue,
+const pluginTryFields = {
 	pluginId: Schema.NonEmptyString,
-	operation: Schema.NonEmptyString,
+	input: Schema.optional(JsonValue),
 	draftRevision: PluginDraftRevision,
-});
+	query: optionalInput(Schema.NonEmptyString),
+	operation: optionalInput(Schema.NonEmptyString),
+	pages: optionalInput(Schema.Record(Schema.String, QueryPage)),
+	arguments: optionalInput(Schema.Record(Schema.String, JsonValue)),
+};
+type PluginTryTarget =
+	| { readonly operation: string; readonly query?: null | undefined }
+	| { readonly query: string; readonly operation?: null | undefined };
+// Exactly one target is a filter rather than a union, so the input's JSON schema stays one object.
+export const PluginTryInput = strictStruct(pluginTryFields).pipe(
+	Schema.refine(
+		(value): value is typeof value & PluginTryTarget =>
+			(value.operation == null) !== (value.query == null),
+		{ message: "Give exactly one of operation or query" },
+	),
+);
 export type PluginTryInput = typeof PluginTryInput.Type;
 export const PluginExportInput = strictStruct({
 	pluginId: Schema.NonEmptyString,
@@ -107,7 +123,10 @@ export const PluginExportInput = strictStruct({
 });
 export type PluginExportInput = typeof PluginExportInput.Type;
 
-const ModelPluginTryInput = strictStruct({ ...PluginTryInput.fields, input: Schema.Unknown });
+const ModelPluginTryInput = strictStruct({
+	...pluginTryFields,
+	input: Schema.optional(Schema.Unknown),
+});
 
 export const AgentToolDescriptor = strictStruct({
 	name: AgentToolName,
@@ -180,25 +199,7 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		title: "Read docs",
 		input: toAgentJsonSchema(ReadDocsInput),
 		description:
-			"Read Ryot documentation. Without a topic it lists topics. Long topics are split into pages, starting at 1. Read the plugins/with-agents topic before writing a plugin and the client-sdk topic before writing its screens.",
-	},
-	search: {
-		name: "search",
-		hints: readHints,
-		approval: "none",
-		title: "Search capabilities",
-		input: toAgentJsonSchema(DiscoveryInput),
-		description:
-			'Find Ryot capabilities: data schemas and queries, collections, saved views and installed plugin operations and queries. Without a query it lists namespaces. Detail "names" returns IDs, "summary" (default) adds descriptions and hints, "full" adds the TypeScript input and output types used by execute.',
-	},
-	plugin_activate: {
-		hints: writeHints,
-		approval: "activation",
-		name: "plugin_activate",
-		title: "Activate a plugin",
-		input: toAgentJsonSchema(PluginActivateInput),
-		description:
-			"Activate the build of a plugin draft at draftRevision, making it the plugin the user runs. When the build adds authority over the active plugin or changes stored data, the user approves it first; without a way to ask, the activation waits for the user's approval in Ryot. Returns the active content hash, or the pending review with an instruction. The plugins/with-agents docs topic explains approval.",
+			"Read Ryot documentation. Without a topic it lists topics. Long topics are split into pages, starting at 1.",
 	},
 	plugin_write: {
 		approval: "none",
@@ -207,43 +208,16 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		title: "Write plugin files",
 		input: toAgentJsonSchema(PluginWriteInput),
 		description:
-			"Create or replace whole files of a plugin draft at expectedDraftRevision, then build it. Give each file as { path, text } with its UTF-8 source. Prefer plugin_edit for changes to existing files. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair. The plugins/with-agents docs topic explains drafts and builds.",
+			"Create or replace whole files of a plugin draft at expectedDraftRevision, then build it. Give each file as { path, text } with its UTF-8 source. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair.",
 	},
-	plugin_try: {
+	search: {
+		name: "search",
+		hints: readHints,
 		approval: "none",
-		hints: writeHints,
-		name: "plugin_try",
-		title: "Try a plugin operation",
-		input: toAgentJsonSchema(ModelPluginTryInput),
+		title: "Search capabilities",
+		input: toAgentJsonSchema(DiscoveryInput),
 		description:
-			"Dry-run an operation of a plugin draft's build at draftRevision with its input, against the user's real data, without writing anything. The operation's outbound HTTP calls still happen, to the origins the draft declares; host calls that store values are refused. Returns the operation's output, a summary of the changes it would write by part and schema, and its logs, or why it failed or was refused. The plugins/with-agents docs topic explains dry runs.",
-	},
-	execute: {
-		name: "execute",
-		title: "Run a script",
-		approval: "per-write",
-		input: toAgentJsonSchema(ExecuteInput),
-		hints: { readOnly: false, idempotent: false, destructive: true },
-		description:
-			'Run TypeScript in a sandbox. `code` is the body of an async function with `ryot` in scope. Call capabilities with `await ryot.call(id, input)` and `return` a JSON result, for example `return await ryot.call("kernel:collections.list", {});`. Reads run immediately. Writes the user has not allowed in advance ask for approval, and throw when declined or not allowed. There is no network, import or timer access. Type errors are reported before anything runs.',
-	},
-	plugin_edit: {
-		approval: "none",
-		hints: writeHints,
-		name: "plugin_edit",
-		title: "Edit a plugin draft",
-		input: toAgentJsonSchema(PluginEditInput),
-		description:
-			"Change files of a plugin draft at expectedDraftRevision, then build it. Each edit is { path, oldText, newText } to replace text that occurs exactly once (or every occurrence with replaceAll), { path, text } to create or overwrite a file, or { path, delete: true } to remove a file. Edits apply in order. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair with another edit. The plugins/with-agents docs topic explains drafts and builds.",
-	},
-	plugin_create: {
-		approval: "none",
-		hints: writeHints,
-		name: "plugin_create",
-		title: "Create a plugin",
-		input: toAgentJsonSchema(PluginCreateInput),
-		description:
-			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair. Read the plugins/with-agents docs topic first.',
+			'Find Ryot capabilities: data schemas and queries, collections, saved views and installed plugin operations and queries. Without a query it lists namespaces, with any instructions each plugin gives agents. Detail "names" returns IDs, "summary" (default) adds descriptions and hints, "full" adds the TypeScript input and output types used by execute.',
 	},
 	plugin_export: {
 		hints: readHints,
@@ -252,7 +226,52 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		title: "Export a plugin",
 		input: toAgentJsonSchema(PluginExportInput),
 		description:
-			"Get a link that downloads one of the user's private plugins as an archive of its source, which another Ryot server can install. Without draftRevision it exports the active plugin; with it, the build of the draft at that draftRevision, which must be the draft's current, successful build. Returns the package ID, content hash, file name, link and when the link expires, or why the draft can't be exported. Give the user the link and tell them that Settings > Plugins in Ryot exports a fresh one once it expires. The plugins/with-agents docs topic explains sharing plugins.",
+			"Get a link that downloads one of the person's private plugins as an archive of its source, which another Ryot server can install. Without draftRevision it exports the active plugin; with it, the build of the draft at that draftRevision, which must be the draft's current, successful build. Returns the package ID, content hash, file name, link and when the link expires, or why the draft can't be exported.",
+	},
+	execute: {
+		name: "execute",
+		title: "Run a script",
+		approval: "per-write",
+		input: toAgentJsonSchema(ExecuteInput),
+		hints: { readOnly: false, idempotent: false, destructive: true },
+		description:
+			'Run TypeScript in a sandbox. `code` is the body of an async function with `ryot` in scope. Call capabilities with `await ryot.call(id, input)` and `return` a JSON result, for example `return await ryot.call("kernel:collections.list", {});`. Reads run immediately; a write that needs approval waits for it, and throws when declined or refused. There is no network, import or timer access. Type errors are reported before anything runs.',
+	},
+	plugin_edit: {
+		approval: "none",
+		hints: writeHints,
+		name: "plugin_edit",
+		title: "Edit a plugin draft",
+		input: toAgentJsonSchema(PluginEditInput),
+		description:
+			"Change files of a plugin draft at expectedDraftRevision, then build it. Each edit is { path, oldText, newText } to replace text that occurs exactly once (or every occurrence with replaceAll), { path, text } to create or overwrite a file, or { path, delete: true } to remove a file. Edits apply in order. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair with another edit.",
+	},
+	plugin_create: {
+		approval: "none",
+		hints: writeHints,
+		name: "plugin_create",
+		title: "Create a plugin",
+		input: toAgentJsonSchema(PluginCreateInput),
+		description:
+			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair.',
+	},
+	plugin_try: {
+		approval: "none",
+		hints: writeHints,
+		name: "plugin_try",
+		title: "Try a plugin operation or query",
+		input: toAgentJsonSchema(ModelPluginTryInput),
+		description:
+			"Dry-run an operation or a declared query of a plugin draft's build at draftRevision against the person's real data, without writing anything. Give exactly one of operation, with its input (default {}), or query, with its arguments and pages. An operation's outbound HTTP calls still happen, to the origins the draft declares; host calls that store values are refused. Returns an operation's output, a summary of the changes it would write by part and schema, and its logs; a query's response; or why the run failed or was refused, with the logs of a script that ran.",
+	},
+	plugin_activate: {
+		hints: writeHints,
+		approval: "activation",
+		name: "plugin_activate",
+		title: "Activate a plugin",
+		input: toAgentJsonSchema(PluginActivateInput),
+		description:
+			"Activate the build of a plugin draft at draftRevision, making it the plugin the person runs. While operations or queries the build adds or changes have no completed plugin_try of their current form, it first returns them as untried and activates nothing; only a call after that answer, with acknowledgeUntried true, activates without trying them. When the build adds authority over the active plugin or changes stored data, the person approves it first; without a way to ask, the activation waits for the person's approval in Ryot. Returns the active content hash, the untried operations and queries, or the pending review with an instruction.",
 	},
 	plugin_read: {
 		hints: readHints,
@@ -261,6 +280,6 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		title: "Read a plugin",
 		input: toAgentJsonSchema(PluginReadInput),
 		description:
-			"Read the user's private plugin drafts and the source of the system plugins installed for them. Read the plugins/with-agents docs topic before changing or extending one. Without a pluginId it lists the drafts as plugins and the system plugins as installed. With a pluginId and no path it returns the package ID, name and source files with their line counts, with a draft's draft revision, last build with its diagnostics, and built, active and pending revisions. Its api describes the active plugin, which plugins that depend on it build against: client exports, operations, queries, entity types and dependencies with the plugin ID each resolves to; draftDiffers is true when the draft has changes the active plugin lacks. With a path it returns that file's numbered lines from offset (1-based, default 1), up to limit lines (default and maximum 2000).",
+			"Read the person's private plugin drafts and the source of the system plugins installed for them. Without a pluginId it lists the drafts as plugins and the system plugins as installed. With a pluginId and no path it returns the package ID, name and source files with their line counts, with a draft's draft revision, last build with its diagnostics, and built, active and pending revisions. Its api describes the active plugin, which plugins that depend on it build against: client exports, operations, queries, entity types and dependencies with the plugin ID each resolves to; draftDiffers is true when the draft has changes the active plugin lacks. With a path it returns that file's numbered lines from offset (1-based, default 1), up to limit lines (default and maximum 2000).",
 	},
 };

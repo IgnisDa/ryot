@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       relevant: ${{ steps.plan.outputs.relevant }}
-      affected: ${{ steps.plan.outputs.affected }}
+      affected-filters: ${{ steps.plan.outputs.affected-filters }}
       build-version: ${{ steps.plan.outputs.build-version }}
       integration-filters: ${{ steps.plan.outputs.integration-filters }}
       run-e2e: ${{ steps.plan.outputs.run-e2e }}
@@ -96,8 +96,10 @@ jobs:
           FALLOW_FORMAT: github-annotations
       - name: Check the affected workspaces
         env:
-          AFFECTED: ${{ needs.plan.outputs.affected }}
-        run: bun turbo run check check:references --filter="$AFFECTED"
+          AFFECTED_FILTERS: ${{ needs.plan.outputs.affected-filters }}
+        run: |
+          read -ra filters <<< "$AFFECTED_FILTERS"
+          bun turbo run check check:references "${filters[@]}"
 
   test-workspaces:
     needs: plan
@@ -115,9 +117,11 @@ jobs:
       - uses: ./.github/actions/setup-workspace
       - name: Test the affected workspaces
         env:
-          AFFECTED: ${{ needs.plan.outputs.affected }}
+          AFFECTED_FILTERS: ${{ needs.plan.outputs.affected-filters }}
           RYOT_TEST_SHARD: ${{ matrix.shard }}/3
-        run: bun turbo run test --concurrency=100% --filter="$AFFECTED"
+        run: |
+          read -ra filters <<< "$AFFECTED_FILTERS"
+          bun turbo run test --concurrency=100% "${filters[@]}"
 
   validate-chart:
     needs: plan

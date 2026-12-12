@@ -9,7 +9,8 @@ Hosted cookies alone cannot authenticate tool requests. Missing or invalid crede
 Every HTTP request resolves the authoritative credential before accessing transport state, and the
 registry authenticates calls again. Each connection registers the fixed
 [agent tools](../agent-tools/README.md) once, with the tool list and annotations the credential's write access allows;
-installed plugins never change the tool list. Calls retain the registry's bounded
+installed plugins never change the tool list. `initialize` returns the shared `AgentGuidance` as the
+server's `instructions`, the same text Ryo's system prompt carries. Calls retain the registry's bounded
 result envelope. Demo filtering and operation admission/lifecycle restrictions remain
 registry/service responsibilities.
 
@@ -25,8 +26,9 @@ otherwise the write is refused with the credential's error. An unanswered write 
 execution. Clients without elicitation cannot write with `confirm` access.
 
 An accepted elicitation approves a plugin activation. When `plugin_activate`'s review needs
-approval, the confirmation lists the plugin's name and every data impact and change in English,
-with the `plugin-review.*` wording the client's review uses, and an accepted answer activates the
+approval, the confirmation lists the plugin's name, how many of the build's new or changed parts
+went untried, and every data impact and change in English, with the `plugin-review.*` wording the
+client's review uses, and an accepted answer activates the
 build with that review approved. Keying the answer by the review means a retry whose review changed
 asks again. `unattended` calls leave such a build pending in Ryot.
 
@@ -43,7 +45,7 @@ Origins, when supplied, must match the configured frontend origin. Origin-less n
 accepted. Server reachability, HTTPS and tunnels are operator responsibilities. The auth module owns
 resource provisioning, public registration, discovery aliases and hosted consent.
 
-Transport tests exercise authentication challenges, write-access tool lists and annotations,
+Transport tests exercise authentication challenges, the instructions, write-access tool lists and annotations,
 registry delegation, sessionful and 2026-07-28 confirmation of writes and activation reviews,
 disabled credentials and cross-user session isolation. Focused API e2e covers API keys, OAuth registration and consent, access-scope
 narrowing, resource audience separation, discovery, real registry list/call and connected-app

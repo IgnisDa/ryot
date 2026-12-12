@@ -149,6 +149,7 @@ export default defineConfig({
 						section("Reference", "plugins/reference", { collapsed: true }),
 					],
 				},
+				{ label: "Agents", items: ["agents", "agents/execute"] },
 				{
 					label: "Self-hosting",
 					items: [

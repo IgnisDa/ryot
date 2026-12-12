@@ -53,13 +53,16 @@ const SessionResult = Schema.Struct({
 	}),
 });
 
+const frameJson = (text: string) =>
+	text
+		.split("\n")
+		.find((line) => line.startsWith("data: "))
+		?.slice(6) ?? text;
+
 const parseFrame = (text: string) =>
-	Schema.decodeEffect(Schema.fromJsonString(SessionResult))(
-		text
-			.split("\n")
-			.find((line) => line.startsWith("data: "))
-			?.slice(6) ?? text,
-	);
+	Schema.decodeEffect(Schema.fromJsonString(SessionResult))(frameJson(text));
+
+const guidance = "Work from the person's real data.";
 
 const writeAccessOf = (key: string): WriteAccess => {
 	if (key.startsWith("read")) {
@@ -130,6 +133,7 @@ const makeHarness = Effect.fn(function* (
 		{ isActive: () => Effect.succeed(state.retiring) },
 		entitlementServiceFrom(Effect.sync(() => state.entitlements)),
 		Context.get(yield* Layer.build(kernelMessageRegistryLayer), MessageRegistry),
+		guidance,
 	);
 	const web = HttpRouter.toWebHandler(HttpRouter.add("*", "/api/mcp", transport.handle), {
 		disableLogger: true,
@@ -264,6 +268,23 @@ it.live(
 			expect(calls).toHaveLength(1);
 		}).pipe(Effect.scoped),
 	testTimeout,
+);
+
+it.live("sends the agent guidance as the server's instructions", () =>
+	Effect.gen(function* () {
+		const { request } = yield* makeHarness();
+		const response = yield* request("initialize", "alice", undefined, {
+			capabilities: {},
+			protocolVersion: "2025-06-18",
+			clientInfo: { name: "test", version: "1" },
+		});
+		const initialized = yield* Schema.decodeEffect(
+			Schema.fromJsonString(
+				Schema.Struct({ result: Schema.Struct({ instructions: Schema.String }) }),
+			),
+		)(frameJson(yield* Effect.promise(() => response.text())));
+		expect(initialized.result.instructions).toBe(guidance);
+	}).pipe(Effect.scoped),
 );
 
 it.live(
@@ -487,13 +508,14 @@ const activationHarness = (reviewed: () => PluginActivationReview) =>
 
 it.live("asks sessionful clients to approve a plugin activation's review in plain English", () =>
 	Effect.gen(function* () {
-		const { request } = yield* activationHarness(() => review());
+		const { request } = yield* activationHarness(() => ({ ...review(), untried: 2 }));
 		const session = yield* initialize(request, "confirm-alice", { elicitation: {} });
 		const accepted = yield* confirmSessionful(request, session, activation, "accept");
 		expect(accepted.message).toBe(
 			[
 				"Allow Activate a plugin (Ryot)?",
 				"Whiskey Shelf",
+				"2 new or changed actions and data reads weren't tried first",
 				"Changes to your data:\n- Cask\n  Deletes 3 items",
 				"What it can do:\n- Bottle\n  New item type\n- api.example.com\n  Can send your data to this site",
 			].join("\n\n"),

@@ -29,6 +29,7 @@ import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guar
 import { oauthPolicy, oauthResourcePolicies } from "#modules/accounts/auth/oauth-policy";
 import { AuthService } from "#modules/accounts/auth/service";
 import { AgentRunSuspended, type WriteGate } from "#modules/agent-tools/execute";
+import { AgentGuidance } from "#modules/agent-tools/guidance";
 import {
 	agentToolHints,
 	AgentToolsService,
@@ -72,7 +73,6 @@ const writeConfirmationMessage = (
 	return confirmationMessage(target, `${description}\n\nInput:\n${stableStringify(input)}`);
 };
 
-/** Every change and data impact of the review in English, under the plugin's name. */
 const activationConfirmationMessage = (
 	review: PluginActivationReview,
 	render: (message: Message) => string,
@@ -97,6 +97,9 @@ const activationConfirmationMessage = (
 		{ review, kind: "plugin-activation" },
 		[
 			render(stampNamespace(REVIEW_NAMESPACE, review.metadata.name)),
+			...(review.untried === undefined
+				? []
+				: [render(kernelMessage("plugin-review.untried", { count: review.untried }))]),
 			...section(kernelMessage("plugin-review.impact"), review.impact.map(rows.impact)),
 			...section(kernelMessage("plugin-review.changes"), review.changes.map(rows.change)),
 		].join("\n\n"),
@@ -166,6 +169,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 	lifecycle: Pick<LifecycleWriteGuard["Service"], "isActive">,
 	entitlements: Pick<EntitlementService["Service"], "require">,
 	messages: Pick<MessageRegistry["Service"], "errorForModel" | "modelRenderer">,
+	guidance: string,
 ) {
 	const resource = getMcpOAuthResource(origin);
 	const middleware = McpServer.middleware(
@@ -194,6 +198,7 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 						registrations,
 						path: "/api/mcp",
 						version: RYOT_VERSION,
+						instructions: guidance,
 						allowedOrigins: [origin],
 						allowSubscriptions: false,
 						allowSessionTermination: true,
@@ -360,6 +365,7 @@ export class McpService extends Context.Service<McpService>()(
 				lifecycle,
 				entitlements,
 				messages,
+				yield* AgentGuidance,
 			);
 		}),
 	},

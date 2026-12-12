@@ -4,6 +4,7 @@ const kubernetesPaths = /^ci\/helm\/|^\.github\/workflows\/helm-(ci|release)\.ym
 const previewPaths = /^\.github\/workflows\/preview\.yml$/;
 const packagePaths =
 	/^ci\/packages\/|^apps\/docs\/src\/content\/docs\/plugins\/authoring\/(quick-start\.mdx|backend\.mdx|screens\.md|testing\.md)$/;
+const agentDocsPaths = /^apps\/docs\/src\/content\/docs\/(agents|plugins\/(authoring|reference))\//;
 
 function planValidation({ eventName, ref, payload, fullValidation, affected, changedPaths }) {
 	let filter = "*";
@@ -27,9 +28,15 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 			warning = `Running full validation: ${error.message}`;
 		}
 	}
-	const affectedWorkspaces = affected(filter);
-	const workspaces = new Set(affectedWorkspaces.map(({ name }) => name));
 	const changed = (pattern) => paths === null || paths.some((path) => pattern.test(path));
+	const filters =
+		filter !== "*" && changed(agentDocsPaths) ? [filter, "@ryot-io/kernel-backend"] : [filter];
+	const affectedWorkspaces = [
+		...new Map(
+			filters.flatMap((value) => affected(value)).map((workspace) => [workspace.name, workspace]),
+		).values(),
+	];
+	const workspaces = new Set(affectedWorkspaces.map(({ name }) => name));
 	const imageChanged = changed(imagePaths);
 	const dispatchOnly = dispatch && !full;
 	const integration = dispatchOnly
@@ -48,7 +55,7 @@ function planValidation({ eventName, ref, payload, fullValidation, affected, cha
 	return {
 		warning,
 		outputs: {
-			affected: filter,
+			"affected-filters": filters.map((value) => `--filter=${value}`).join(" "),
 			relevant:
 				runIntegration ||
 				runE2e ||

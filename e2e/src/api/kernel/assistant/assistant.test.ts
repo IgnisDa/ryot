@@ -131,12 +131,17 @@ it.live(
 			const viewExists = listSavedViews(client, { includeHidden: true }).pipe(
 				Effect.map((views) => views.some(({ id }) => id === view.id)),
 			);
-			const activate = executeRyotQLRecipe(client, pluginWorkspacesRecipe, {}).pipe(
-				Effect.map((workspaces) => ({
-					name: "plugin_activate",
-					arguments: { draftRevision: 1, pluginId: workspaces.items[0]?.pluginId ?? "missing" },
-				})),
-			);
+			const activate = (acknowledgeUntried: boolean) =>
+				executeRyotQLRecipe(client, pluginWorkspacesRecipe, {}).pipe(
+					Effect.map((workspaces) => ({
+						name: "plugin_activate",
+						arguments: {
+							draftRevision: 1,
+							acknowledgeUntried,
+							pluginId: workspaces.items[0]?.pluginId ?? "missing",
+						},
+					})),
+				);
 			const user = yield* startAssistantProvider(
 				scripted([
 					{
@@ -148,7 +153,8 @@ it.live(
 					{ text: "Decision handled." },
 					deleteView,
 					{ text: "Decision handled." },
-					activate,
+					activate(false),
+					activate(true),
 				]),
 			);
 			yield* client.call((api) =>
@@ -212,7 +218,21 @@ it.live(
 			const waiting = yield* pollUntil("approval to stop", detail.pipe(Effect.map(pendingCall)));
 			assert(waiting.call.kind === "tool", "Activating is a model tool call");
 			expect(waiting.call).toMatchObject({ requiresApproval: true, tool: "plugin_activate" });
-			expect(waiting.call.review).toBeDefined();
+			expect(waiting.call.review).toMatchObject({ untried: 2 });
+			expect(
+				calls(yield* detail).find(
+					({ call }) =>
+						call.kind === "tool" && call.tool === "plugin_activate" && call.id !== waiting.id,
+				)?.result,
+			).toMatchObject({
+				value: {
+					status: "untried",
+					untried: [
+						{ name: "log-item", kind: "operation" },
+						{ kind: "query", name: "items" },
+					],
+				},
+			});
 			yield* client.call((api) =>
 				api.assistant.interrupt({ payload: { conversationId, turnId: stopped.turnId } }),
 			);
@@ -233,7 +253,7 @@ it.live(
 			);
 			expect((yield* detail).conversation).toMatchObject({ status: "idle", title: "Habit chores" });
 			expect(instance.requests).toHaveLength(2);
-			expect(user.requests).toHaveLength(7);
+			expect(user.requests).toHaveLength(8);
 			expect(user.requests[0]?.headers.authorization).toBe("Bearer user-test-key");
 			expect(stableStringify(user.requests[0]?.body)).toContain('"model":"user-model"');
 			yield* client.call((api) => api.assistant.deleteProvider());

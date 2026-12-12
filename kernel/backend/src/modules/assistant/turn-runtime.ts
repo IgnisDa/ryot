@@ -19,8 +19,8 @@ import { Context, Effect, Layer, Option, Result, Schema, Stream } from "effect";
 
 import { AuthService } from "#modules/accounts/auth/service";
 import { agentToolOutput, type AgentWrite } from "#modules/agent-tools/execution";
+import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsService } from "#modules/agent-tools/service";
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
@@ -62,44 +62,13 @@ type AssistantRound = typeof AssistantRound.Type;
 
 const failure = (code: AssistantTurnFailure["code"]): AssistantTurnFailure => ({ code });
 const toolFailure = (error: { readonly message: string }): AgentToolResult =>
-	truncateJsonResult({
-		error: "tool-failed",
-		message: error.message,
-		instruction: "The call was refused or failed. Correct it or ask for approval again if needed.",
-	});
-const assistantSystemSections = [
+	truncateJsonResult({ error: "tool-failed", message: error.message });
+const assistantSystemPrompt = (guidance: string) =>
 	[
-		"Role",
-		"You are Ryo, the assistant inside Ryot, an app where people track and analyze parts of their life through the data that installed plugins describe.",
-	],
-	[
-		"Working",
-		"Work from the user's real data. Inspect it with tools instead of guessing, and keep working until the request is fully handled. For multi-step work, keep a plan with todo. Ask with question only when a choice that only the user can make blocks the work. The user may send more messages while you work; take each into account at the next step.",
-	],
-	[
-		"Tools",
-		"Find capabilities with search, then run them with execute; combine related calls in one execute and return only the fields you need. Independent read-only calls in one step run together. Large tool outputs are stored and shown as a preview with an outputId; read more of them with read_result instead of repeating the call.",
-	],
-	[
-		"Approvals",
-		"Every write through execute requires user approval, as does activating a plugin that gains authority or changes stored data. Plugin drafts do not, because they stay private until the plugin is activated. Never claim a declined or failed call succeeded.",
-	],
-	[
-		"Plugins",
-		"Build a plugin when the work needs its own screens, item types, stored data, operations or backend code. Before building or changing one, read the plugins/with-agents documentation with read_docs; the other plugins/* topics are the authoring guide and reference, and client-sdk covers the imports and presentation of screens. Call read_docs without a topic to list documentation. Create one from a template with plugin_create, then inspect it with plugin_read and change it with plugin_edit or plugin_write, repairing build diagnostics until it builds. Each build lists what the draft may do beyond the active plugin. Dry-run its operations against the user's data with plugin_try, which writes nothing. Activate a build with plugin_activate so the user can run it. To share a plugin, get a download link with plugin_export and give it to the user. A shared screen shows only data from its plugin's manifest queries, so screens read data with client.data.queryDeclared.",
-	],
-	["Replies", "Reply concisely, and say plainly what you could not find or finish."],
-] as const;
-const assistantSystemPrompt = (
-	plugins: ReadonlyArray<{ readonly packageId: string; readonly instructions: string }>,
-) =>
-	[
-		...assistantSystemSections.map(([title, text]) => `# ${title}\n\n${text}`),
-		...(plugins.length === 0
-			? []
-			: [
-					`# Installed plugins\n\n${plugins.map(({ packageId, instructions }) => `## ${packageId}\n\n${instructions}`).join("\n\n")}`,
-				]),
+		"## Role\n\nYou are Ryo, the assistant inside Ryot.",
+		guidance,
+		"## Working in the chat\n\nFor multi-step work, keep a plan with todo. Ask with question only when a choice that only the person can make blocks the work. The person may send more messages while you work; take each into account at the next step. Independent read-only calls in one step run together. Large tool outputs are stored and shown as a preview with an outputId; read more of them with read_result instead of repeating the call.",
+		"## Replies\n\nReply concisely, and say plainly what you could not find or finish.",
 	].join("\n\n");
 const collectText = (stream: Stream.Stream<AssistantModelEvent, AssistantModelError>) =>
 	Effect.gen(function* () {
@@ -136,10 +105,11 @@ const localModelTools = Object.values(assistantLocalTools).map(({ name, input, d
 export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	tools,
 	model,
+	guidance,
 	providers,
 	checkAccount,
-	instructions,
 }: {
+	readonly guidance: string;
 	readonly model: AssistantModel["Service"];
 	readonly providers: Pick<AssistantProviderConfiguration["Service"], "effective">;
 	readonly tools: Pick<
@@ -152,13 +122,8 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		void,
 		Effect.Error<ReturnType<AuthService["Service"]["resolveTrustedAccount"]>>
 	>;
-	readonly instructions: (
-		userId: UserId,
-	) => Effect.Effect<
-		ReadonlyArray<{ readonly packageId: string; readonly instructions: string }>,
-		Effect.Error<ReturnType<DefinitionCatalog["Service"]["forUser"]>>
-	>;
 }) {
+	const systemPrompt = assistantSystemPrompt(guidance);
 	const repository = yield* AssistantRepository;
 	const session = yield* DatabaseSession;
 	const messageRegistry = yield* MessageRegistry;
@@ -430,14 +395,13 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			return yield* Effect.fail(failure("provider-unavailable"));
 		}
 		const available = [...(yield* tools.listTrusted(payload.userId)), ...localModelTools];
-		const system = assistantSystemPrompt(yield* instructions(payload.userId));
 		let compacted = false;
 		for (;;) {
 			const history = activeHistory(
 				state.messages.filter((message) => message.id !== textId(payload.turnId, round)),
 				payload.turnId,
 			);
-			const prompt = assistantProviderPrompt(system, history.summary, history.messages);
+			const prompt = assistantProviderPrompt(systemPrompt, history.summary, history.messages);
 			const characters = stableStringify([prompt, available]).length;
 			const estimate = estimateTokens(characters, state.measurement);
 			if (!compacted && estimate > compactionThreshold(provider.contextWindow)) {
@@ -728,7 +692,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			};
 			const outcome = yield* Effect.gen(function* () {
 				const validated = yield* tools.validateTrusted(payload.userId, input);
-				if (validated.requiresApproval !== call.requiresApproval) {
+				if (call.requiresApproval && !validated.requiresApproval) {
 					return { result: toolFailure({ message: "The tool's approval requirement changed" }) };
 				}
 				// Model-written code runs as a child workflow of the turn, which records its result.
@@ -852,33 +816,12 @@ export class AssistantTurnRuntime extends Context.Service<AssistantTurnRuntime>(
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
-			const catalogs = yield* DefinitionCatalog;
 			return yield* makeAssistantTurnRuntime({
 				model: yield* AssistantModel,
+				guidance: yield* AgentGuidance,
 				tools: yield* AgentToolsService,
 				providers: yield* AssistantProviderConfiguration,
 				checkAccount: (userId) => auth.resolveTrustedAccount(userId).pipe(Effect.asVoid),
-				instructions: Effect.fn(function* (userId: UserId) {
-					const { plugins } = yield* catalogs.forUser(userId);
-					return yield* Effect.forEach(
-						plugins.filter(
-							(plugin) =>
-								plugin.health === "ready" &&
-								plugin.isExecutable &&
-								plugin.isDefinitionEffective &&
-								!plugin.isHidden,
-						),
-						(plugin) =>
-							catalogs.revision(plugin.activeRevisionId).pipe(
-								Effect.map(({ sections }) => {
-									const text = sections.client?.assistantInstructions;
-									return text === undefined
-										? []
-										: [{ instructions: text, packageId: plugin.packageId }];
-								}),
-							),
-					).pipe(Effect.map((entries) => entries.flat()));
-				}),
 			});
 		}),
 	},

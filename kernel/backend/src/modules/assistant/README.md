@@ -186,8 +186,9 @@ The loop has no round or call limit. It ends when a round makes no calls and was
 `complete` finds no queued message; failure appends any queued messages to the history. Each round
 first delivers queued messages, then replays the whole conversation from the latest compaction:
 every turn's text and tool traffic, and the current turn's reasoning (`context.ts`). The system
-prompt has fixed sections plus a section with each ready, visible plugin's
-`client.assistantInstructions`.
+prompt is Ryo's role, the shared `AgentGuidance` MCP agents also receive, and Ryo's own sections on
+its chat tools, concurrent reads, stored outputs and replies; plugins' agent instructions reach Ryo
+through the `search` namespace listing, as they reach MCP agents.
 
 Prompt size is estimated from its characters, scaled by the last measured tokens per character
 (3.5 characters per token before any measurement). When the estimate passes the context window

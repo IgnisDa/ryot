@@ -3,7 +3,6 @@ import { notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
 import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginInvokeResult } from "@ryot-io/contract/modules/plugins/schemas";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
@@ -25,7 +24,11 @@ import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Cache, Context, Duration, Effect, Layer, Schema } from "effect";
 
 import type { AuthService } from "#modules/accounts/auth/service";
-import { DefinitionCatalog, resolveDeclaredQuery } from "#modules/definitions/catalog";
+import {
+	DefinitionCatalog,
+	resolveDeclaredQuery,
+	type UserPlugin,
+} from "#modules/definitions/catalog";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { userOperationAccessFailure } from "#modules/plugins/operations/access";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -38,6 +41,7 @@ import {
 	computedQueryInput,
 	computedQueryOutput,
 	declaredQueryInput,
+	encodeRyotQLResponse,
 	KernelCapabilities,
 	ryotqlOutput,
 } from "./kernel-capabilities";
@@ -73,21 +77,8 @@ const operationOutput = (result: PluginOperationJsonSchema): PluginOperationJson
 export const capabilityPin = (capability: Capability) =>
 	sha256Base64Url(stableStringify(capability));
 
-export const capabilityNamespaces = (capabilities: readonly Capability[]) =>
-	sortBy(
-		Object.entries(
-			Object.groupBy(capabilities, (capability) => capabilityOwner(capability.id)),
-		).map(([namespace, members = []]) => ({
-			namespace,
-			capabilities: members.length,
-			writes: members.filter((capability) => !capability.hints.readOnly).length,
-			description:
-				namespace === KERNEL_CAPABILITY_OWNER
-					? "Ryot data schemas, inline RyotQL queries, collections and saved views"
-					: `Operations and declared queries of the ${namespace} plugin`,
-		})),
-		(entry) => (entry.namespace === KERNEL_CAPABILITY_OWNER ? "" : entry.namespace),
-	);
+const servesQueries = (plugin: UserPlugin) =>
+	plugin.health === "ready" && plugin.isDefinitionEffective && plugin.isExecutable;
 
 export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 	"@ryot-io/kernel-backend/modules/agent-tools/catalog/CapabilityCatalog",
@@ -128,10 +119,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 				);
 				const title = modelDisplayText(render);
 				const entries: CatalogEntry[] = [];
-				for (const plugin of catalog.plugins) {
-					if (plugin.health !== "ready" || !plugin.isDefinitionEffective || !plugin.isExecutable) {
-						continue;
-					}
+				for (const plugin of catalog.plugins.filter(servesQueries)) {
 					const revision = yield* catalogs.revision(plugin.activeRevisionId);
 					for (const [query, declaration] of Object.entries(revision.sections.queries ?? {})) {
 						const resolved = resolveDeclaredQuery(PluginId.make(plugin.pluginId), declaration);
@@ -235,6 +223,56 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 			});
 			const list = (account: AgentAccount) =>
 				entries(account).pipe(Effect.map((all) => all.map((entry) => entry.capability)));
+			const namespaces = Effect.fn("CapabilityCatalog.namespaces")(function* (
+				account: AgentAccount,
+				capabilities: readonly Capability[],
+			) {
+				const owned = Object.groupBy(capabilities, (capability) => capabilityOwner(capability.id));
+				const entry = (namespace: string, description: string, instructions: null | string) => {
+					const members = owned[namespace] ?? [];
+					return {
+						namespace,
+						description,
+						capabilities: members.length,
+						writes: members.filter((capability) => !capability.hints.readOnly).length,
+						...(instructions === null ? {} : { instructions }),
+					};
+				};
+				const { plugins } = yield* catalogs.forUser(account.user.id);
+				const guided = new Map<string, null | string>(
+					yield* Effect.forEach(
+						plugins.filter(
+							(plugin) => owned[plugin.packageId] !== undefined || servesQueries(plugin),
+						),
+						(plugin) =>
+							Effect.map(
+								catalogs.revision(plugin.activeRevisionId),
+								({ sections }) => [plugin.packageId, sections.agentInstructions] as const,
+							),
+					),
+				);
+				const listed = Array.from(new Set([...Object.keys(owned), ...guided.keys()]))
+					.filter(
+						(namespace) =>
+							namespace !== KERNEL_CAPABILITY_OWNER &&
+							(owned[namespace] !== undefined || guided.get(namespace) != null),
+					)
+					.map((namespace) =>
+						entry(
+							namespace,
+							`Operations and declared queries of the ${namespace} plugin`,
+							guided.get(namespace) ?? null,
+						),
+					);
+				return [
+					entry(
+						KERNEL_CAPABILITY_OWNER,
+						"Ryot data schemas, inline RyotQL queries, collections and saved views",
+						null,
+					),
+					...sortBy(listed, (listing) => listing.namespace),
+				];
+			});
 			const resolve = Effect.fn("CapabilityCatalog.resolve")(function* (
 				account: AgentAccount,
 				id: string,
@@ -299,11 +337,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 								pluginRevisionId: PluginRevisionId.make(source.revisionId),
 							},
 						)
-						.pipe(
-							Effect.flatMap((result) =>
-								Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse))(result).pipe(Effect.orDie),
-							),
-						);
+						.pipe(Effect.flatMap(encodeRyotQLResponse));
 				}
 				const operationInput = {
 					payload: input,
@@ -325,7 +359,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 					Effect.orDie,
 				);
 			});
-			return { list, invoke, resolve };
+			return { list, invoke, resolve, namespaces };
 		}),
 	},
 ) {

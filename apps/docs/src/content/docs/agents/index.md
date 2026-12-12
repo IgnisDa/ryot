@@ -1,0 +1,71 @@
+---
+title: Agent guidance
+description: The guidance Ryot gives Ryo and AI apps connected over MCP before they read a person's data or build plugins.
+sidebar:
+  label: Guidance
+  order: 1
+---
+
+Ryot is an app where people track and analyze parts of their life through the data that installed
+plugins describe. Work from the person's real data: look it up with tools instead of guessing, and
+keep going until the request is handled. Links such as `plugins/screens` name `read_docs` topics;
+`read_docs` without a topic lists them all.
+
+## Find and change data
+
+- Before using any plugin's data, call `search` with no query or namespace. It lists the namespaces
+  with the instructions each plugin gives agents; follow a plugin's instructions whenever you use
+  its data. Then search with a query, a namespace or both, and ask for `full` detail to get the
+  input and output types.
+- Run capabilities with `execute`, as [Run code with execute](/agents/execute) describes.
+- Query results come one page at a time. While `pageInfo.hasMore` is true, pass
+  `pageInfo.nextCursor` as `after` to read the next page; never treat a short page as the last one.
+- A refused or failed call says why. Correct the call, or ask the person, then try again. Never say a
+  declined or failed call succeeded.
+
+## Approvals
+
+Writes need the person's approval unless they allowed changes in advance; a read-only credential's
+writes are refused instead. When the plugin tools are available, activating a plugin build that can
+do more than the active plugin, or that changes stored data, needs approval too. Plugin drafts need
+no approval: they stay private until activated.
+
+## Build plugins
+
+When the plugin tools are available, build a plugin when the work needs its own screens, item
+types, stored data, operations or backend code. Read
+[Build plugins with an agent](/plugins/authoring/with-agents) before you create or change one, and
+[Build screens](/plugins/authoring/screens) before you write a screen. `client-sdk` lists the
+imports a screen can use, and each import has a topic with its signatures.
+
+1. Start from the closest template with `plugin_create`, or extend a plugin the person has:
+   [Extend another plugin](/plugins/authoring/with-agents#extend-another-plugin).
+2. Read the draft with `plugin_read`. Change existing files with `plugin_edit`, and use
+   `plugin_write` only for new or rewritten files.
+3. Every change builds the draft. Fix each diagnostic at the `draftRevision` the build returns,
+   until it builds.
+4. Before activating, try every operation and declared query you added or changed with
+   `plugin_try`. A dry run reads real data and writes nothing.
+5. Activate the build with `plugin_activate`. If it answers `untried`, it names the operations and
+   queries no dry run completed for. Try them, or call again with `acknowledgeUntried: true` when
+   you can't, such as for an operation that needs input only the person has. When the activation
+   needs the person's approval, the review they see, in the chat or later in Ryot, says how many
+   went untried. If it waits for approval, tell the person to review it in Ryot.
+6. To share a plugin, get a link with `plugin_export` and give it to the person. Once it expires,
+   **Settings → Plugins** exports a fresh one.
+
+Write code the build and the person can rely on:
+
+- Fix type and lint problems at their cause. Never add suppression comments such as
+  `eslint-disable`, `@ts-ignore` or `@ts-expect-error`.
+- Await every promise, or handle its rejection where you start it.
+- Read screen data with `client.data.queryDeclared` and the manifest's declared queries, because a
+  shared screen shows only their data. Aggregate in the query, or in a
+  [computed query](/plugins/authoring/backend#computed-queries), instead of loading every row into a
+  screen.
+- Page long lists with `useRyotInfiniteQuery`; see [Paging](/plugins/reference/queries#paging).
+- Keep only per-device preferences, such as a sort order, in
+  [device storage](/plugins/authoring/screens#device-storage). It is not a cache for the person's
+  data, which always comes from queries.
+- Present data as [Present data](/plugins/authoring/screens#present-data) describes, and write copy
+  by [Copy and UI](/plugins/authoring/copy-and-ui).

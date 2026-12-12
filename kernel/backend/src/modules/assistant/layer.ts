@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
 import { AgentWriteApprovals } from "#modules/agent-tools/execution";
+import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsServiceLive } from "#modules/agent-tools/layer";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 
@@ -20,6 +21,7 @@ const AssistantTurnRuntimeLive = AssistantTurnRuntime.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			AssistantPersistenceLive,
+			AgentGuidance.layer,
 			AgentToolsServiceLive,
 			DefinitionCatalog.layer,
 			AssistantProviderConfiguration.layer,

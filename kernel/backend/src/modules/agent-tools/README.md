@@ -15,7 +15,7 @@ rules.
 | `plugin_create`   | none       | Creates a private plugin from a template and builds it                         |
 | `plugin_write`    | none       | Creates or replaces plugin draft files and builds the draft                    |
 | `plugin_edit`     | none       | Applies text edits to a plugin draft and builds it                             |
-| `plugin_try`      | none       | Dry-runs one operation of a plugin draft's build without writing               |
+| `plugin_try`      | none       | Dry-runs one operation or query of a plugin draft's build without writing      |
 | `plugin_activate` | activation | Activates a plugin draft's build, or leaves it waiting for approval in Ryot    |
 | `plugin_export`   | none       | Returns a short-lived link that downloads a private plugin's source archive    |
 
@@ -62,8 +62,13 @@ query's rows typed by its declared row schema, converted once per revision. A ca
 declared queries and kernel reads are read-only, and every plugin operation writes. Demo credentials
 see only read-only kernel capabilities and declared queries; writes are refused before dispatch.
 
-`search` ranks by term matches over IDs, descriptions and input/output field names, ties broken by
-ID. Its `full` detail prints input and output TypeScript types from the JSON Schemas through
+`search` without a query or namespace lists namespaces: the kernel, then each plugin namespace
+that has capabilities, with its capability and write counts and its plugin's manifest
+`agentInstructions`. A ready, effective and executable plugin with instructions and no
+capabilities is listed too, so this listing is the one route plugin guidance
+reaches both Ryo and MCP agents. With a namespace, `search` also returns that namespace's
+`instructions`. With a query or namespace, it ranks by term matches over IDs, descriptions and
+input/output field names, ties broken by ID. Its `full` detail prints input and output TypeScript types from the JSON Schemas through
 Effect's `Codegen` (`declarations.ts`), followed by input notes listing each field's description
 and numeric, length and item bounds, which the printed types cannot carry. Declared-query results
 also carry the `dependency` package reference a plugin declares to import them.
@@ -132,7 +137,7 @@ A plugin of another publisher than the account's is read-only, and both answer
 `{ pluginId, status: "publisher-mismatch", instruction }` as an ordinary result. The instruction
 names the plugin's publisher, which the user can set as theirs in Settings if they are its author,
 and otherwise points the model at a new plugin that depends on it.
-Each then builds the new draft revision and returns `{ pluginId, draftRevision, build, instruction }`:
+Each then builds the new draft revision and returns `{ pluginId, draftRevision, build }`:
 a built draft's staged `revisionId`, its warnings and its `changes`, the authority projection's
 growth over the active revision (all of it for a plugin never activated); or a failed build's
 diagnostics as an ordinary result. A successful build whose client has a screen at its root route
@@ -150,21 +155,32 @@ pending revisions, and its `api` flags a draft that differs from the active revi
 `draftDiffers`. With a `path` it returns one UTF-8 file's numbered lines, with the draft revision of
 a workspace.
 
-`plugin_try` runs one user operation of the build at `{ pluginId, draftRevision }` with `input`
-through `OperationsService.tryDraft` (see [Dry runs](../plugins/README.md#dry-runs)). A
-draft revision that is not the latest build fails as stale. The result is
-`{ pluginId, draftRevision, logs, status }` with the operation's `output` and the `changes` summary
-when it completed, or the failure `reason` when the run or its changes were refused, so the model
-can repair the draft.
+`plugin_try` takes exactly one of `operation` and `query`, a filter on one flat input object so
+its JSON schema has no top-level `anyOf`. An operation runs with `input` (default `{}`) through
+`OperationsService.tryDraft` (see [Dry runs](../plugins/README.md#dry-runs)). A query runs with
+`arguments` and `pages` through `RyotQLService.executeForUser` as a `plugin-draft` source pinned to
+the build, whose inner `plugin` source names the plugin's own declared query, document or computed,
+under the `agent` page budget. A draft revision that is not the latest build fails as stale. The
+result is `{ pluginId, draftRevision, status }` with an operation's `logs`, `output` and `changes`
+summary or a query's `response` when it completed, or the failure `reason` when the run, its query
+or its changes were refused, with the `logs` of a script that ran, so the model can repair the
+draft. A completed run records its trial
+through `PluginWorkspaceService.recordTrial` (see [Trials](../plugins/README.md#trials)).
 
 `plugin_activate` activates the build of `{ pluginId, draftRevision }` through
 `PluginWorkspaceService.activate` under the key `<key>:activate`, answering `{ status: "active",
 contentHash }` or `{ status: "pending", review, instruction }` with the changes and data impact the
-user must approve in Ryot. For `confirm` write access, validation reviews the build
-(`PluginWorkspaceService.review`), and the call requires approval when that review needs it. Ryo is
+user must approve in Ryot. Validation first asks `PluginWorkspaceService.activationUntried` for the
+build's untried operations and queries; while there are any, the call needs no approval, records
+the answer (`answerUntried`) and answers `{ status: "untried", untried, instruction }`, naming each
+as `{ kind, name }`, for Ryo and MCP alike. Only a later call for that draft revision with
+`acknowledgeUntried: true` goes past them. For `confirm` write access, validation then reviews the
+build (`PluginWorkspaceService.review`, whose `untried` count the user sees), and the call requires
+approval when that review needs it. Ryo is
 an approval channel: `validateTrusted` returns the review, the turn records it on the call, and
 `callTrusted` passes the user's approved review as `approvedActivation`. A review the approval no
-longer covers, or growth that appeared after a call recorded without one, answers
+longer covers, or a review that needs approval after a call recorded without one (such as a
+`plugin_try` in the same round that cleared the untried answer), answers
 `{ status: "changed", instruction }` so the model calls again. A caller with a write gate approves
 through `WriteGate.authorizeActivation(review)`: a `confirm` call whose review needs approval and
 that has no gate is refused like any confirmed write, a declined review is refused as declined, and
@@ -181,14 +197,18 @@ under `FRONTEND_URL` and `/api`, valid for `PLUGIN_EXPORT_TICKET_TTL`. An inacti
 `{ pluginId, status, instruction }` (with the current `draftRevision` for drafts) as an ordinary
 result. It reveals nothing `plugin_read` does not, so every credential sees it.
 
-`AgentDocs` serves an `execute` guide, the client SDK topics generated by
-`@ryot-io/plugin-client-compiler/sdk-reference` (a `client-sdk` topic with the supported imports and
-screen presentation guidance, and one topic per supported import), and a `plugins/<slug>` topic for each page of the docs site's plugin authoring
-guide and reference (`plugins/reference` for the reference index). `tooling/plugin-docs.ts` flattens
-those pages to Markdown: it heads each with its title and description, drops imports, unwraps Starlight `Steps` and `FileTree`,
-turns asides into block quotes and points links at other plugin pages to their topics, and refuses
-any other component. The kernel build writes the topics to the ignored `sdk-reference.generated.ts`
-and `plugin-docs.generated.ts`, so every server serves the same topics without loading the compiler
-or the docs. The plugin tool descriptions and Ryo's prompt point to `plugins/with-agents` and
-`client-sdk`.
+`AgentDocs` serves the `execute` topic and a `plugins/<slug>` topic for each page of the docs site's
+plugin authoring guide and reference (`plugins/reference` for the reference index), then the client
+SDK topics generated by `@ryot-io/plugin-client-compiler/sdk-reference` (a `client-sdk` topic with
+the supported imports, and one topic per supported import). `AgentGuidance` holds the shared
+guidance every agent receives: Ryo's system prompt and MCP's `instructions` both carry it.
+`tooling/agent-docs.ts` builds both from the docs site's `agents` pages, whose index is the guidance
+and whose other pages are topics, and its plugin pages. It flattens them to Markdown: it heads each
+topic with its title and description, drops imports, unwraps Starlight `Steps` and `FileTree`, turns
+asides into block quotes and points links at other agent and plugin pages to their topics, and
+refuses any other component. The kernel build writes them to the ignored `sdk-reference.generated.ts`,
+`agent-docs.generated.ts` and `agent-guidance.generated.ts`, so every server serves the same text
+without loading the compiler or the docs. Tool descriptions state only what each tool does; workflow
+advice lives in the guidance, and only results whose status needs a specific next step carry an
+`instruction`.
 `read_docs` splits topics into line-aligned pages that fit the default result budget.

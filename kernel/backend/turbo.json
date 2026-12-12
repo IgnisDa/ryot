@@ -11,6 +11,7 @@
 				"!src/**/*.generated.ts",
 				"$TURBO_ROOT$/packages/plugin-templates/templates/**",
 				"!$TURBO_ROOT$/packages/plugin-templates/templates/*/shared/messages.generated.ts",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/agents/**",
 				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/authoring/**",
 				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/reference/**"
 			],

@@ -420,6 +420,7 @@ it.live(
 								kind: "tool",
 								tool: "search",
 								status: "done",
+								resultStatus: null,
 								arguments: { namespace: "test/journal" },
 							},
 							{ id: "think", kind: "reasoning", text: "Compare monthly totals" },
@@ -637,20 +638,36 @@ it.live("offers starters from visible plugins and labels search steps by their t
 				kind: "tool",
 				tool: "search",
 				status: "done",
+				resultStatus: null,
 				arguments: { query: "", namespace: "test/tasks" },
 			}),
 		).toBe("test/tasks");
 	}),
 );
 
-const stepText = (tool: "execute" | "plugin_try", status: "done" | "running") =>
-	testKernelText(stepTitle({ tool, status, id: tool, kind: "tool", arguments: {} }));
+const stepText = (
+	tool: "execute" | "plugin_try" | "plugin_activate",
+	status: "done" | "running",
+	resultStatus: null | string = null,
+) =>
+	testKernelText(stepTitle({ tool, status, id: tool, resultStatus, kind: "tool", arguments: {} }));
 
 it.live("titles plugin tool steps and other tool steps", () =>
 	Effect.sync(() => {
-		expect(stepText("plugin_try", "running")).toBe(testText("Trying a plugin operation…"));
-		expect(stepText("plugin_try", "done")).toBe(testText("Tried a plugin operation"));
+		expect(stepText("plugin_try", "running")).toBe(testText("Trying a plugin draft…"));
+		expect(stepText("plugin_try", "done")).toBe(testText("Tried a plugin draft"));
 		expect(stepText("execute", "done")).toBe(testText("Ran a script"));
+	}),
+);
+
+it.live("titles an activation step by whether the plugin went active", () =>
+	Effect.sync(() => {
+		expect(stepText("plugin_activate", "done", "active")).toBe(testText("Activated a plugin"));
+		for (const status of ["untried", "pending", "changed"]) {
+			expect(stepText("plugin_activate", "done", status)).toBe(
+				testText("Checked a plugin before activating"),
+			);
+		}
 	}),
 );
 

@@ -23,9 +23,11 @@ function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload =
 		fullValidation: input.fullValidation ?? false,
 		affected: (filter) => {
 			filters.push(filter);
-			return filter === "*"
-				? catalog
-				: catalog.filter(({ name }) => (input.workspaces ?? []).includes(name));
+			if (filter === "*") {
+				return catalog;
+			}
+			const names = filter.startsWith("...[") ? (input.workspaces ?? []) : [filter];
+			return catalog.filter(({ name }) => names.includes(name));
 		},
 		changedPaths: () => input.paths ?? [],
 	});
@@ -40,7 +42,7 @@ test("a pull request limited to the docs builds only the docs", () => {
 	assert.equal(warning, undefined);
 	assert.deepEqual(filters, ["...[HEAD^1]"]);
 	assert.deepEqual(outputs, {
-		affected: "...[HEAD^1]",
+		"affected-filters": "--filter=...[HEAD^1]",
 		relevant: false,
 		"integration-filters": "",
 		"run-e2e": false,
@@ -97,7 +99,7 @@ test("a change to the documented plugin validates the published packages", () =>
 		workspaces: ["@ryot-io/docs"],
 	});
 	assert.equal(outputs["run-packages"], true);
-	assert.equal(outputs.relevant, false);
+	assert.equal(outputs["run-e2e"], false);
 });
 
 test("an unpublished workspace change skips the published packages", () => {
@@ -106,6 +108,20 @@ test("an unpublished workspace change skips the published packages", () => {
 		workspaces: ["@ryot-io/kernel-backend"],
 	});
 	assert.equal(outputs["run-packages"], false);
+});
+
+test("an agent guidance docs change also validates the backend that bundles it", () => {
+	const { outputs, filters } = plan({
+		paths: ["apps/docs/src/content/docs/agents/index.md"],
+		workspaces: ["@ryot-io/docs"],
+	});
+	assert.deepEqual(filters, ["...[HEAD^1]", "@ryot-io/kernel-backend"]);
+	assert.equal(
+		outputs["affected-filters"],
+		"--filter=...[HEAD^1] --filter=@ryot-io/kernel-backend",
+	);
+	assert.equal(outputs["integration-filters"], "--filter=@ryot-io/kernel-backend");
+	assert.equal(outputs["run-docs"], true);
 });
 
 test("a chart change runs only the Kubernetes validation", () => {
@@ -159,7 +175,7 @@ test("a release tag validates everything without a comparison", () => {
 test("a manual run without full validation only publishes", () => {
 	const { outputs } = plan({ eventName: "workflow_dispatch", ref: "refs/heads/main" });
 	assert.deepEqual(outputs, {
-		affected: "*",
+		"affected-filters": "--filter=*",
 		relevant: true,
 		"integration-filters": "",
 		"run-e2e": false,

@@ -18,7 +18,7 @@ import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { definitionText } from "#modules/definitions/text";
 import { renderValueMessages } from "#platform/messages";
 
-import { discover, type Discoverable, discoveryInstruction } from "./discovery";
+import { discover, type Discoverable } from "./discovery";
 
 export const modelDisplayText = (render: (message: Message) => Text) => (text: DisplayText) =>
 	formatDisplayText(render, text);
@@ -117,7 +117,6 @@ export const describeData = (items: readonly DataItem[], input: DiscoveryInput) 
 	const found = discover(items, (item) => item, input);
 	if (found === null) {
 		return {
-			instruction: discoveryInstruction,
 			namespaces: sortBy(
 				Object.entries(Object.groupBy(items, (item) => capabilityOwner(item.id))).map(
 					([namespace, members = []]) => ({ namespace, items: members.length }),

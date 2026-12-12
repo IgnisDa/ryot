@@ -47,5 +47,3 @@ export const discover = <A>(
 				).map((entry) => entry.item);
 	return { total: ranked.length, selected: ranked.slice(0, input.limit ?? 10) };
 };
-
-export const discoveryInstruction = "Search with a query, a namespace, or both.";

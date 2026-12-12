@@ -59,6 +59,9 @@ type KernelCapabilityContext = {
 const deleteHints = { ...writeHints, destructive: true } as const;
 const objectOutput: PluginOperationJsonSchema = { type: "object" };
 export const ryotqlOutput = toAgentJsonSchema(Schema.toCodecJson(RyotQLResponse));
+const encodeResponseJson = Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse));
+export const encodeRyotQLResponse = (response: RyotQLResponse) =>
+	Effect.orDie(encodeResponseJson(response));
 
 const RequestInput = Schema.Struct(RequestValues);
 const membersRecipe = collectionMembersRecipe();
@@ -195,7 +198,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 			const messages = yield* MessageRegistry;
 			const renderKernel = yield* messages.modelRenderer([]);
 			const kernelTitle = modelDisplayText(renderKernel);
-			const encodeResponse = Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse));
 			const execute = (
 				context: KernelCapabilityContext,
 				audience: "kernel" | "plugin",
@@ -210,7 +212,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						"sandbox",
 						context.accessClass,
 					)
-					.pipe(Effect.flatMap(encodeResponse));
+					.pipe(Effect.flatMap(encodeRyotQLResponse));
 			const recipeCapability = (definition: {
 				readonly slug: string;
 				readonly title: string;

@@ -61,7 +61,7 @@ import {
 	WorkflowExecutionNotifications,
 } from "#platform/workflow/execution-notifications";
 
-import { type AgentAccount, CapabilityCatalog, capabilityNamespaces } from "./catalog";
+import { type AgentAccount, CapabilityCatalog } from "./catalog";
 import { AgentDocs, listAgentDocs, readAgentDocs } from "./docs";
 import { applyPluginEdits, pluginDraftLineCounts, readPluginDraftFile } from "./draft-files";
 import {
@@ -354,24 +354,16 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				auth
 					.resolveTrustedAccount(userId)
 					.pipe(Effect.flatMap((account) => prepare(account, code, key, writes)));
-			const buildPluginDraft = Effect.fn(function* (
+			const buildPluginDraft = (
 				account: AgentAccount,
 				draft: { readonly pluginId: string; readonly draftRevision: number },
 				idempotencyKey: string | undefined,
-			) {
-				const built = yield* workspaces.build(
+			) =>
+				workspaces.build(
 					account.user.id,
 					{ pluginId: draft.pluginId, draftRevision: draft.draftRevision },
 					keyed(idempotencyKey, "build"),
 				);
-				return {
-					...built,
-					instruction:
-						built.build.status === "built"
-							? "Try its operations with plugin_try and activate this build with plugin_activate using this draftRevision, or change the draft with plugin_edit or plugin_write."
-							: "Repair the draft with plugin_edit using this draftRevision.",
-				};
-			});
 			const readPlugin = Effect.fn("AgentToolsService.readPlugin")(function* (
 				account: AgentAccount,
 				input: PluginReadInput,
@@ -499,7 +491,9 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					operationSlug: input.operation,
 				});
 				if (tried.status === "completed") {
-					return { ...draft, ...tried };
+					const { revisionId, ...completed } = tried;
+					yield* recordTrial("operation", input.operation, revisionId);
+					return { ...draft, ...completed };
 				}
 				return {
 					...draft,
@@ -550,7 +544,6 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					url: new URL(`/api${exported.url}`, config.frontendUrl).href,
 				};
 			});
-			// An approver's activation that grew beyond the review the user approved is the call's result.
 			const activatePlugin = Effect.fn("AgentToolsService.activatePlugin")(function* (
 				account: AgentAccount,
 				input: PluginActivateInput,
@@ -590,7 +583,9 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 									...input,
 									status: "changed" as const,
 									instruction:
-										"The plugin's changes grew since they were approved. Call plugin_activate again to ask for approval.",
+										approved === undefined
+											? "Activating the plugin now needs the user's approval. Call plugin_activate again to ask for it."
+											: "The plugin's changes grew since they were approved. Call plugin_activate again to ask for approval.",
 								}),
 						),
 					);
@@ -649,7 +644,11 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				if (decoded.name === "search") {
 					const capabilities = yield* catalog.list(account);
 					return yield* completed(
-						searchCapabilities(capabilities, capabilityNamespaces(capabilities), decoded.input),
+						yield* searchCapabilities(
+							capabilities,
+							catalog.namespaces(account, capabilities),
+							decoded.input,
+						),
 					);
 				}
 				if (decoded.name === "execute") {

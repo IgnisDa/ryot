@@ -35,7 +35,8 @@ kernel/backend/src/modules/definitions/kernel-scripts.generated.ts
 kernel/backend/src/modules/definitions/kernel-scripts.compiled.generated.ts
 kernel/backend/src/modules/definitions/kernel-scripts/shared/messages.generated.ts
 kernel/backend/src/modules/agent-tools/sdk-reference.generated.ts
-kernel/backend/src/modules/agent-tools/plugin-docs.generated.ts
+kernel/backend/src/modules/agent-tools/agent-docs.generated.ts
+kernel/backend/src/modules/agent-tools/agent-guidance.generated.ts
 kernel/backend/src/modules/plugins/workspaces/templates.generated.ts
 packages/kernel-renderers/src/sources.generated.ts
 plugins/*/shared/messages.generated.ts

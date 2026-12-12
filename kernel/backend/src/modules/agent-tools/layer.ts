@@ -48,6 +48,7 @@ export const AgentToolsServiceLive = AgentToolsService.layer.pipe(
 			PluginRuntimeResolverLive,
 			OperationsServiceLive,
 			CapabilityCatalogLive,
+			RyotQLService.layer,
 			SandboxCompiler.layer,
 			IdempotencyKeys.layer,
 		),

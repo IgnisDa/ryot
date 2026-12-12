@@ -54,7 +54,7 @@ import { AssistantProviderRepository } from "./provider-repository";
 import { AssistantRepository } from "./repository";
 import { AssistantService, makeAssistantService } from "./service";
 import { AssistantTurnRuntime, makeAssistantTurnRuntime } from "./turn-runtime";
-import { AssistantTurnWorkflow } from "./workflow";
+import { assistantCallKey, AssistantTurnWorkflow } from "./workflow";
 import { AssistantWorkflowLive } from "./workflow-live";
 
 const owner = UserId.make("assistant-loop-owner");
@@ -132,6 +132,7 @@ const engineFor = (runtime: AssistantTurnRuntime["Service"]) =>
 		Layer.provideMerge(runningPostgresWorkflowEngine),
 		Layer.fresh,
 	);
+const guidance = "## Find and change data\n\nWork from the person's real data.";
 let admissions = 0;
 const admit = Effect.fn(function* () {
 	const repository = yield* AssistantRepository;
@@ -159,10 +160,6 @@ const harness = Effect.fn(function* (
 		readonly interruptAfterWrite?: boolean;
 		readonly failProvider?: AssistantModelError["code"];
 		readonly localCalls?: ReadonlyArray<{ readonly name: string; readonly arguments: JsonValue }>;
-		readonly instructions?: ReadonlyArray<{
-			readonly packageId: string;
-			readonly instructions: string;
-		}>;
 	} = {},
 ) {
 	const session = yield* DatabaseSession;
@@ -186,7 +183,7 @@ const harness = Effect.fn(function* (
 	}
 	const requiresApproval = !options.readOnly && !options.gatedWrite;
 	const runtime = yield* makeAssistantTurnRuntime({
-		instructions: () => Effect.succeed(options.instructions ?? []),
+		guidance,
 		checkAccount: () =>
 			retired
 				? Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } }))
@@ -595,24 +592,6 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("adds installed plugins' instructions to the system prompt", () =>
-		Effect.gen(function* () {
-			const instructions = [{ packageId: "example/journal", instructions: "Dates are local." }];
-			for (const plugins of [[], instructions]) {
-				const setup = yield* harness({ callRounds: 0, readOnly: true, instructions: plugins });
-				yield* AssistantTurnWorkflow.execute(yield* admit()).pipe(
-					withEngine(engineFor(setup.runtime)),
-				);
-				const prompt = stableStringify(setup.requests[0]?.prompt);
-				expect(prompt).toContain("# Approvals");
-				expect(prompt.includes("# Installed plugins")).toBe(plugins.length > 0);
-				expect(prompt.includes("## example/journal\\n\\nDates are local.")).toBe(
-					plugins.length > 0,
-				);
-			}
-		}),
-	);
-
 	test.effect("delivers a message sent mid-turn at the next step before completing", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
@@ -816,12 +795,30 @@ layer(services, { excludeTestServices: true })((test) => {
 									value: {
 										error: "tool-failed",
 										message: "The tool's approval requirement changed",
-										instruction:
-											"The call was refused or failed. Correct it or ask for approval again if needed.",
 									},
 								},
 					);
 				}
+			}),
+	);
+
+	test.effect(
+		"dispatches a call that now needs an approval it wasn't asked for without approving it",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const setup = yield* harness({ readOnly: true });
+				const payload = yield* admit();
+				const round = yield* setup.runtime.generate(payload, 1);
+				yield* setup.runtime.recordRound(payload, 1, round);
+				const state = yield* repository.loadTurn(owner, payload.turnId);
+				assert(state);
+				const call = state.calls[0];
+				assert(call?.call.kind === "tool" && !call.call.requiresApproval);
+				setup.changeDescriptor();
+				yield* setup.runtime.dispatch(payload, call.id);
+				expect(setup.invocations).toHaveLength(1);
+				expect(setup.approvedActivations).toEqual([undefined]);
 			}),
 	);
 
@@ -877,6 +874,21 @@ layer(services, { excludeTestServices: true })((test) => {
 					expect(state.turn.failure).toEqual({ code: outcome });
 				}
 			}
+		}),
+	);
+
+	test.effect("prompts with Ryo's role, the shared agent guidance and Ryo's own sections", () =>
+		Effect.gen(function* () {
+			const setup = yield* harness({ readOnly: true });
+			yield* AssistantTurnWorkflow.execute(yield* admit()).pipe(
+				withEngine(engineFor(setup.runtime)),
+			);
+			const system = setup.requests[0]?.prompt.content[0];
+			assert(system?.role === "system");
+			expect(system.content.startsWith("## Role\n\nYou are Ryo")).toBe(true);
+			expect(system.content).toContain(`\n\n${guidance}\n\n## Working in the chat\n\n`);
+			expect(system.content).toContain("read_result");
+			expect(system.content).toContain("\n\n## Replies\n\n");
 		}),
 	);
 
@@ -1086,7 +1098,9 @@ layer(services, { excludeTestServices: true })((test) => {
 						.pipe(Effect.map((state) => state?.turn.status === "completed")),
 				);
 			}).pipe(withEngine(engineFor(setup.runtime)));
-			expect(setup.writes).toHaveLength(1);
+			expect(
+				setup.writes.filter((key) => key === assistantCallKey(payload.turnId, call.id)),
+			).toHaveLength(1);
 			const state = yield* repository.loadTurn(owner, payload.turnId);
 			assert(state);
 		}),

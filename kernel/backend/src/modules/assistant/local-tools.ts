@@ -36,14 +36,14 @@ export const assistantLocalTools: {
 		readOnly: true,
 		input: toAgentJsonSchema(AssistantTodoInput),
 		description:
-			"Show the user your plan for multi-step work as a checklist. Send the whole list each time, marking one item in_progress while you work on it and items completed as soon as they are done. Skip it for simple requests.",
+			"Show the person your plan for multi-step work as a checklist. Send the whole list each time, marking one item in_progress while you work on it and items completed as soon as they are done. Skip it for simple requests.",
 	},
 	question: {
 		readOnly: false,
 		name: "question",
 		input: toAgentJsonSchema(AssistantQuestionInput),
 		description:
-			"Ask the user up to 4 questions and wait for their answers, when a choice only they can make blocks the work. Offer options when the likely answers are known; set multiple when several may apply. The user can always answer in their own words. Do not ask what you can find out with tools.",
+			"Ask the person up to 4 questions and wait for their answers, when a choice only they can make blocks the work. Offer options when the likely answers are known; set multiple when several may apply. The person can always answer in their own words. Do not ask what you can find out with tools.",
 	},
 	read_result: {
 		readOnly: true,
