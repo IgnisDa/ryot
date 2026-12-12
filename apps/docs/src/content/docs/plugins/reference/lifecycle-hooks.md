@@ -17,8 +17,8 @@ and fails when the authored manifest declares `hooks`.
 
 - A hook's slug is its definition's slug, and its identity is `(pluginId, slug)`. Keep the slug
   stable when changing its targets, order or metadata.
-- Ordinary hook targets name schemas declared by the manifest. Event targets name both their entity
-  schema and event schema.
+- Every target names the [owner](#target-owners) of the schemas it names. Event targets name both
+  their entity schema and event schema.
 - There are no wildcards or expression rules.
 
 ```ts title="backend/automations/ensure-membership.sandbox.ts"
@@ -33,8 +33,18 @@ export default defineAutomation({
       providerEntityImport: true,
     },
     targets: [
-      { resource: "entity", operation: "create", entitySchemaSlug: "item" },
-      { resource: "provider-entity-import", operation: "complete", entitySchemaSlug: "item" },
+      {
+        owner: { kind: "self" },
+        resource: "entity",
+        operation: "create",
+        entitySchemaSlug: "item",
+      },
+      {
+        owner: { kind: "self" },
+        resource: "provider-entity-import",
+        operation: "complete",
+        entitySchemaSlug: "item",
+      },
     ],
     causationSources: ["api", "import", "integration"],
   },
@@ -42,18 +52,18 @@ export default defineAutomation({
 });
 ```
 
-| Field                      | Hook   | Meaning                                                    |
-| -------------------------- | ------ | ---------------------------------------------------------- |
-| `trigger.targets`          | Both   | At least one [target](#hook-targets)                       |
-| `trigger.inputProjection`  | Both   | The [input](#input-projections) the hook receives          |
-| `trigger.metadata`         | Both   | Optional JSON handed to the script as `hookMetadata`       |
-| `trigger.causationSources` | Both   | Optional [causation](#causation) filter                    |
-| `trigger.position`         | Before | Order among policies; omitted means 1000                   |
-| `trigger.batchFrequency`   | Before | Event targets only: `item` (default) or `once-per-subject` |
-| `trigger.executionScope`   | After  | `user` or `global`; omitted matches both                   |
-| `trigger.frequency`        | After  | `item` (default) or `batch`                                |
-| `trigger.batchMaxItems`    | After  | 1–1000; requires `frequency: "batch"`                      |
-| `retry`                    | After  | [Retry policy](#retries)                                   |
+| Field                      | Hook   | Meaning                                                      |
+| -------------------------- | ------ | ------------------------------------------------------------ |
+| `trigger.targets`          | Both   | At least one [target](#hook-targets)                         |
+| `trigger.inputProjection`  | Both   | The [input](#input-projections) the hook receives            |
+| `trigger.metadata`         | Both   | Optional JSON handed to the script as `hookMetadata`         |
+| `trigger.causationSources` | Both   | Optional [causation](#causation) filter                      |
+| `trigger.position`         | Before | Order among policies; omitted means 1000                     |
+| `trigger.batchFrequency`   | Before | Event targets only: `item` (default) or `once-per-subject`   |
+| `trigger.executionScope`   | After  | [`user` or `global`](#execution-scope); omitted matches both |
+| `trigger.frequency`        | After  | `item` (default) or `batch`                                  |
+| `trigger.batchMaxItems`    | After  | 1–1000; requires `frequency: "batch"`                        |
+| `retry`                    | After  | [Retry policy](#retries)                                     |
 
 An after hook may also declare `integrationProviders`, the push
 [integration providers](/plugins/reference/imports-and-ingestion) whose integrations it pushes to.
@@ -71,31 +81,41 @@ An after hook may also declare `integrationProviders`, the push
 - Import completion remains a fact even when the global entity already exists.
 - `signalSchemas[].notificationHookSlug` names an after hook that targets that signal.
 
-### Kernel collection events
+### Target owners
 
-An after hook may also observe the kernel's collection events with an explicit target:
+| `owner`                                 | Schemas                                            | Targets                                          |
+| --------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
+| `{ kind: "self" }`                      | The plugin's own                                   | Every target                                     |
+| `{ kind: "kernel" }`                    | The kernel's, such as `collection` and `member-of` | `entity`, `event` and `relationship` after hooks |
+| `{ kind: "package", scope, packageId }` | A dependency's, named in `dependencies`            | `entity`, `event` and `relationship` after hooks |
 
-```ts title="An after hook observing kernel collections"
+```ts title="An after hook on collection memberships"
 {
   stage: "after",
   executionScope: "user",
   targets: [{
     owner: { kind: "kernel" },
-    resource: "event",
-    entitySchemaSlug: "collection",
-    eventSchemaSlug: "add-entity-to-collection",
-    operation: "create",
+    resource: "relationship",
+    relationshipSchemaSlug: "member-of",
+    operation: "update",
   }],
 }
 ```
 
-- Only `review`, `add-entity-to-collection` and `remove-entity-from-collection` are available
-  through this exception.
-- It requires user execution and cannot be a before hook or a global observer.
-- An observer keeps its own plugin's write authority. It must not extend kernel schemas or write
-  another plugin's domain data.
-- A plugin's own schema named `collection` remains a separate local target. Names alone never select
-  kernel ownership.
+- A target on kernel or dependency schemas belongs to a user after hook: it must declare
+  `executionScope: "user"`. Before hooks and signal and import targets name only the plugin's own
+  schemas.
+- A kernel target must name a kernel schema. Editing a collection membership's properties, such as
+  its notes, is a `member-of` `update`.
+- A dependency target matches the user's installed and visible plugin with that package. When the
+  user has no such plugin, or the dependency no longer declares the schema, the target matches
+  nothing; a missing schema marks the plugin as needing an update.
+- A run keeps the owners its targets matched when the write happened. If the user hides or removes
+  that dependency before the run starts, the run is skipped.
+- A hook keeps its own plugin's write authority. It must not extend kernel schemas or write another
+  plugin's domain data.
+- Names alone never select an owner: a plugin's own schema named `collection` is a separate target
+  from the kernel's.
 
 ## Input projections
 
@@ -253,7 +273,8 @@ the rows the payload or your queries name; queries report that as
 
 ### Execution scope
 
-An after hook may declare `executionScope: "user" | "global"`; omission matches both. The kernel
+An after hook may declare `executionScope: "user" | "global"`; omission matches both, except that a
+hook with kernel or dependency targets must declare `user`. The kernel
 compares it against the run's `executionUserId`, so a `user` hook is never planned for a global write
 and a `global` hook is never planned for a user-scoped one. Per-recipient signal hooks keep working
 because each recipient's run carries that user.

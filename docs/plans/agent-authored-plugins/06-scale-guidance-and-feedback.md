@@ -44,9 +44,9 @@ Each sub-phase below lands as its own commit.
 | D19 | `kernel:collections.members` pages under the budget like every other read; there is no agent-only recipe.                                                                                                                               | The members read is not special; one recipe serves every audience.                                                                  |
 | D20 | Computed declared queries: `defineQuery` is a new backend script kind whose output is query rows and has no change set, limited to `POLICY_SAFE_SANDBOX_CAPABILITIES` and never HTTP.                                                   | Private plugins get server-side aggregation through the declared-query path they already use, and the type makes writes impossible. |
 | D21 | Computed queries page with an HMAC offset cursor carrying the result hash and execution clock. Each page recomputes, and a changed hash uses the existing `stale` behaviour.                                                            | Paging needs no stored results and reuses the staleness rule declared documents have.                                               |
-| D22 | Operations are write-only. Read operations become computed queries and operations lose the `readOnly` hint, which capabilities derive from kind; anything that needs HTTP stays an operation.                                                                                | One way to read declared data.                                                                                                      |
+| D22 | Operations are write-only. Read operations become computed queries and operations lose the `readOnly` hint, which capabilities derive from kind; anything that needs HTTP stays an operation.                                           | One way to read declared data.                                                                                                      |
 | D23 | `client.publication.query` and `client.publication.describe` are removed; kernel renderers use `queryDeclared` against a kernel declared source.                                                                                        | Publications read through the same declared-query path as everything else.                                                          |
-| D24 | Plugin RyotQL reads are limited at runtime to the plugin's own data, its declared dependencies' data and kernel data.                                                                                                                   | Reads are user-wide today; declared dependencies are already the extension unit (D8).                                               |
+| D24 | Dropped: plugin RyotQL reads stay user-wide.                                                                                                                                                                                            | The user accepts cross-plugin reads as an install-time risk.                                                                        |
 | D25 | Fold subjects and inputs, and hook targets, name their owner: `self`, `kernel` or a declared dependency. `plugin_id` joins the derived-value and derived-change primary keys.                                                           | Derived data over a dependency's data without moving that data, in one form that first-party plugins also use.                      |
 | D26 | Folds over a dependency's data run only as background jobs, dependency cycles are rejected, and a fold whose input schema is removed goes dormant instead of refusing the dependency's update.                                          | The owner's in-app saves stay fast, and a dependency can always update.                                                             |
 | D27 | Hooks target kernel or dependency schemas, including the kernel `member-of` relationship. The collection-event special case is removed.                                                                                                 | One hook mechanism replaces a kernel-only exception.                                                                                |
@@ -208,54 +208,85 @@ produce.
   Kernel renderers (`packages/kernel-renderers/src/publication.tsx`, `publication-item.tsx`) move to
   `queryDeclared` against a kernel declared source.
 
-## P3: Derived data over dependencies' data, and read authority
+## P3: Derived data over dependencies' data
 
-### Read authority (D24)
+### Rulings
 
-Declared dependencies are enforced at runtime for all plugin RyotQL: a plugin reads its own data, its
-declared dependencies' data and kernel data. Today reads are user-wide (`ryotql/binding.ts`,
-`ryotql/script-host.ts`). Any first-party plugin or query that breaks is fixed.
+- Folds are a top-level manifest section, `folds[]`, not a property of entity schemas.
+- A plugin's dependencies are the transitive closure of its declared dependencies, resolved against
+  the user's ready plugins, everywhere they are used. `pluginDependencyClosure` and
+  `findDependencyCycle` live in `packages/contract/src/modules/plugins/dependencies.ts`.
+- Editing a membership's notes marks the member for refolding; it adds no event.
+- Fold signatures are stored per user and plugin, with the foreign schemas they resolve.
+
+### Read authority (D24, dropped)
+
+Plugin RyotQL reads stay user-wide: the user accepts cross-plugin reads as an install-time risk.
 
 ### Folds over foreign subjects (D25, D26)
 
-- Subjects and inputs name their owner: `self`, `kernel` or a declared dependency. Media and Fitness
-  use the same form with `self`.
-- `plugin_id` joins the `derived_value` and `derived_change` primary keys
-  (`kernel/backend/src/schema/tables/derived-values.ts`), with a migration.
-- A fold over a foreign subject may emit only its own subject value and rollup rows; event
-  projections stay with the owner.
-- Rollups need a subject-level row keyed by `(subject, row key)`.
-- Dependent folds run only as background jobs. The owner's folds still run right after an in-app
-  save.
-- Dependency cycles are rejected; nothing checks for them today.
-- A fold's signature includes the foreign schemas it reads. Activating a dependency's revision
-  replays dependents whose signature changed.
-- If a dependency removes a schema a dependent folds over, that fold goes dormant: its outputs are
-  deleted and the plugin shows "needs update". The update is never refused.
+- **Manifest.** Each `folds[]` entry has:
+  - a `subject` of `{ owner, entitySchemaSlug }`;
+  - owner-qualified `events` and `entityProperties`;
+  - `rollups`.
 
-The changes land in mark routing (`kernel/backend/src/modules/derived-values/marks.ts`),
-`packages/definitions/src/plugin-folds.ts`, fold validation in
-`kernel/backend/src/modules/plugins/packages/validation.ts` and the fold schemas in
-`packages/contract/src/modules/plugins/manifest.ts`.
+  An owner is `self`, `kernel` or a declared dependency. Media and Fitness use `self`. The entity
+  schema `fold` column, `PluginEntityFold` and `plugin-folds.ts` are gone.
 
-**Open question:** whether editing a membership's notes emits an event a fold sees. If it does not,
-it is made to.
+- **Keys.** `plugin_id` joins the primary keys of `derived_value` and `derived_change`.
+  `derived_rollup` is keyed by user, plugin, rollup, subject and row key, so a fold keeps rollup rows
+  per subject.
+- **Runs.**
+  - A fold of the plugin's own subject still runs right after an in-app save.
+  - A dependent fold, over a kernel or dependency subject, runs only as a background job, queued with
+    no grace delay.
+  - A dependent fold writes only its subject's value, refresh and rollup rows. Event and link
+    projections stay with the owner.
+- **Relationship writes.** Relationship updates and deletes mark their source subject, as inserts
+  do. Editing a membership's notes therefore refolds every fold of the member, and hooks see it as a
+  `member-of` `update`.
+- **Cycles.** Activation and system-set validation reject dependency cycles, using the same
+  `findDependencyCycle` as page preparation.
+- **Signatures.** `derived_fold_signature(user_id, plugin_id, signature)` records each user's fold
+  signature per plugin. A signature covers each fold the plugin can run for the user:
+  - its declaration and script hash;
+  - the definitions of the event schemas it folds and of the entity properties it reads, resolved
+    among the user's plugins whatever their owner;
+  - the plugin's projected relationship schemas.
+- **Replays.** The revision replay check covers a user's plugin and the user's plugins whose folds
+  name its package. Each whose signature changed rebuilds, and the new signature is recorded.
+  - A dependency's activation therefore replays a dependent only when it changed a schema the
+    dependent reads.
+  - Rebuilds, including restore's, record the signatures they run under.
+- **Dormancy.** A fold whose dependency is missing, or lacks a schema or property the fold names, is
+  dormant for that user: it is not routed, and its rebuild deletes its outputs.
+  - When a dependency removes a schema, the dependent shows `needsUpdate`, and the update is never
+    refused.
+  - When the user hides or uninstalls a dependency, only that user's folds go dormant, without
+    `needsUpdate`. They replay when the dependency is back. Hiding, showing and uninstalling run the
+    check in their transaction.
+- **Deleted.** `derived_value.plugin_revision_id` and the signature recomputed from revision IDs.
 
 ### Hooks (D27)
 
-Hook targets may name kernel or declared-dependency schemas, for after-hooks that run per user. The
-kernel `member-of` relationship becomes a target. Removed:
-
-- `KernelCollectionEventHookTarget` and its literal list (`packages/contract/src/modules/plugins/manifest.ts`)
-- the kernel observer check in `kernel/backend/src/modules/automations/planner-resolver.ts`
-- the `collection-event` reaction kind (`packages/contract/src/modules/plugins/authority.ts`)
-- the exception section of `apps/docs/src/content/docs/plugins/reference/lifecycle-hooks.md`
+- Hook targets name their owner: `self`, `kernel` or a declared dependency.
+- Targets on kernel or dependency schemas are user after-hooks. The planner resolves dependency
+  owners per user, and a target whose dependency is missing matches nothing.
+- The kernel `member-of` relationship is a target.
+- A hook target on a schema its dependency no longer declares counts toward `needsUpdate`.
+- Removed:
+  - `KernelCollectionEventHookTarget` and its literal list;
+  - the kernel observer check in the automation planner;
+  - the `collection-event` reaction kind and its messages;
+  - `kernelCollectionEventTarget` and the exception section of the lifecycle hooks docs.
 
 ### Activation review and backups
 
-The `fold-input` authority change gains the owner's name, for example "Keeps derived data about your
-Media games…". Reactions on foreign schemas are shown too. Backups keep `fold-values.ndjson` per
-plugin, and restore rebuilds.
+- The `fold-input` change names its owner, for example "Keeps derived data about your Media games…".
+  Reactions on foreign schemas are shown too.
+- Backups keep `fold-values.ndjson` per plugin, and the export cursor pages by entity and plugin.
+- Restore rebuilds the restored plugins' folds and records their signatures. The signatures are not
+  backed up.
 
 ## P4: One agent guidance module and Ryo's habits
 
@@ -414,6 +445,9 @@ the existing `key` (`kernel/client/src/modules/pages/runtime/embedded-preview.ts
   `client.publication.describe`.
 - `KernelCollectionEventHookTarget` and its literal list, the kernel observer check in the automation
   planner, the `collection-event` reaction kind and the matching section of the lifecycle hooks docs.
+- `packages/definitions/src/plugin-folds.ts`, `PluginEntityFold`, the `definition_entity_schema.fold`
+  column, `derived_value.plugin_revision_id` with the fold signature recomputed from revision IDs, and
+  page preparation's own cycle check.
 - Ryo's Tools, Approvals and Plugins prompt sections, and its installed-plugins section.
 - `executeTopic` (`agent-tools/docs.ts`).
 - `packages/plugin-ui-sdk/assistant-reference.md`, moved into the docs site.

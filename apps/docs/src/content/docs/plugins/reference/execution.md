@@ -118,18 +118,31 @@ writes.
 ## Folds
 
 A fold derives values from its subjects' events after each write that changes them. Define it with
-`defineFold` from `@ryot-io/plugin-backend-sdk/folds`; `ryot plugin build` writes what it declares
-onto each subject's entity schema as its `fold`, where RyotQL reads its rollups.
+`defineFold` from `@ryot-io/plugin-backend-sdk/folds`; `ryot plugin build` writes one entry of the
+manifest's derived `folds` section per subject. Every schema a fold names carries its `owner`: the
+plugin itself (`{ kind: "self" }`), the kernel (`{ kind: "kernel" }`), or a declared dependency
+(`{ kind: "package", scope, packageId }`). A fold runs for a person only while each dependency it
+names is one of their ready plugins and declares the schemas and properties it names. Otherwise the
+fold is dormant for them: it folds nothing and its event, relationship and rollup outputs are
+deleted. A dependency the person hides or uninstalls leaves the fold dormant until it is back, when
+every subject replays. A dependency update that removes a schema or property the fold names is never
+refused; the plugin then shows that it needs an update.
 
-- `subject` maps each entity schema the fold folds to every property of the plugin's entities the
-  fold reads for it, as `{ entitySchemaSlug, properties }`: of its subjects, and of the entities and
-  sessions its events are on. A change to one replays the subjects that read it; other content
-  changes fold nothing.
-- `events` lists the event schemas routed to the fold. An event of a listed slug belongs to its
-  session when the session's schema folds that slug, and otherwise to its own entity.
-- `rollups` optionally declares the rollup rows its event outputs carry.
+- `subjects` lists each entity schema the fold folds, at most once per plugin, with its `owner`,
+  `entitySchemaSlug` and `entityProperties`. Several plugins can fold one entity, each keeping its own
+  state. `entityProperties` lists every entity property the fold reads for it, as
+  `{ owner, entitySchemaSlug, properties }`: of its subjects, and of the entities and sessions its
+  events are on. A change to one replays the subjects that read it; other content changes fold
+  nothing.
+- `events` lists the event schemas routed to the fold, as `{ owner, eventSchemaSlug }`. An event of a
+  listed schema belongs to its session when the plugin's fold of the session's schema folds it, and
+  otherwise to its own entity.
+- `rollups` optionally declares the rollup rows its results carry.
 - Set `projection: { propertiesSchema }` on an event or relationship schema to receive a value per
   record.
+- A fold of another owner's subjects, the kernel's or a dependency's, returns only its `value`,
+  `refresh` and `rollups`: its `events`, `relationships` and `changes` stay empty, since that owner's
+  records and their projections stay its own. A result that writes them fails the run.
 
 ### Fold contract
 
@@ -143,8 +156,16 @@ import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
 export default defineFold({
   name: "Fold exercise records",
   slug: "fold.exercise-records",
-  events: ["workout-set"],
-  subject: { exercise: [{ entitySchemaSlug: "workout", properties: ["startedAt"] }] },
+  events: [{ owner: { kind: "self" }, eventSchemaSlug: "workout-set" }],
+  subjects: [
+    {
+      owner: { kind: "self" },
+      entitySchemaSlug: "exercise",
+      entityProperties: [
+        { owner: { kind: "self" }, entitySchemaSlug: "workout", properties: ["startedAt"] },
+      ],
+    },
+  ],
   value: ExerciseRecordsValue,
   load: ({ replaying }, host) => readSets(replaying, host),
   replay: ({ subjectEntityId }, host, sets) => replay(sets.get(subjectEntityId) ?? []),
@@ -161,11 +182,11 @@ is `null`, and `update` otherwise. `absorbed` holds the
 values of subjects merged or restored into this one, with `ids` mapping their old entity and event
 IDs to new ones.
 
-| `changes`  | Meaning                                                                                                                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `null`     | A full replay. Read the subject's history and return every projected event and link output; the kernel replaces all of the subject's outputs. New subjects, rebuilds, merges and declared property changes replay.                   |
-| A list     | `{ before, after }` per changed event, `null` outside the subject. Return only outputs that changed, reading only the history the change can affect; the kernel deletes the outputs of events without an `after` and keeps the rest. |
-| Empty list | Only links, a fold request or a refresh changed                                                                                                                                                                                      |
+| `changes`  | Meaning                                                                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `null`     | A full replay. Read the subject's history and return every projected event and link output; the kernel replaces all of the subject's outputs. New subjects, rebuilds, merges and declared property changes replay.                                                                                                     |
+| A list     | `{ before, after }` per changed event, `null` outside the subject. Return only outputs that changed, reading only the history the change can affect; the kernel deletes the projections of events without an `after` and keeps the rest, while rollup rows change only by the keys returned (see [Rollups](#rollups)). |
+| Empty list | Only links, a fold request or a refresh changed                                                                                                                                                                                                                                                                        |
 
 `foldChangeImages` splits a change list into retracted and added images.
 
@@ -173,9 +194,12 @@ IDs to new ones.
 
 - Incremental results must equal a full replay of the same history, so keep in `value` what an
   update needs to resume.
-- Read history with `foldSubjectEventPredicate(event, { subjects, eventSchemaSlugs, folds })` and
-  `foldEventImageSelection(event, entity)` from `@ryot-io/plugin-kit/ryotql`. They route and shape
-  events as the kernel does (ISO UTC timestamps). Use them in a static recipe with the subject list
+- Read history with `foldSubjectEventPredicate(event, { subjects, events, folds })` and
+  `foldEventImageSelection(event, entity)` from `@ryot-io/plugin-kit/ryotql`. `events` names the
+  event schemas to read and `folds` the plugin's folds, each in the form of the manifest's `folds[]`
+  (`{ subject: { owner, entitySchemaSlug }, events: [{ owner, eventSchemaSlug }] }`), so a fold over
+  kernel or dependency events reads them the same way. They route and shape events as the kernel does
+  (ISO UTC timestamps). Use them in a static recipe with the subject list
   and bounds as parameters. A read over several subjects also selects
   `foldEventSubjectSelection(event, folds)`, and `foldSubjectRows(subjectEntityIds, rows)` from
   the same module groups its rows under each subject they belong to.
@@ -193,7 +217,7 @@ folds the subject again with an empty change list.
 ### Rollups
 
 A fold can store rows for aggregation alongside its projected events, so reports sum stored rows
-instead of reading every event's history. Declare each rollup in `fold.rollups`:
+instead of reading every event's history. Declare each rollup in the fold's `rollups`:
 
 ```ts
 import type { PluginFoldRollup } from "@ryot-io/plugin-kit/schema";
@@ -213,12 +237,13 @@ const activity = {
 
 - A fold declares at most `FOLD_LIMITS.rollups` rollups, each with at most
   `FOLD_LIMITS.rollupDimensions` dimensions and 1 to `FOLD_LIMITS.rollupMeasures` measures. Names are
-  camelCase, distinct within the rollup, and not `at`, `day`, `rollup`, `eventId`, `pluginId` or
+  camelCase, distinct within the rollup, and not `at`, `day`, `rollup`, `rowKey`, `pluginId` or
   `subjectEntityId`.
 - The order of `dimensions` and `measures` fixes where each value is stored; changing a declaration
   rebuilds the plugin's folds. Every fold of the plugin that declares a slug must declare it
-  identically, with the same script, and the fold must fold an event schema with a `projection`.
-- A projected event output carries at most one row per rollup in `rollups`, built with
+  identically, with the same script.
+- A result's `rollups` maps row keys the fold chooses, such as event IDs, of 1 to
+  `FOLD_LIMITS.rollupKeyLength` UTF-16 code units, to at most one row per rollup, built with
   `foldRollupRow(declaration, { bucket, dimensions, measures })` from
   `@ryot-io/plugin-backend-sdk/folds`. Every declared name is required; dimensions are text of at
   most `FOLD_LIMITS.rollupDimensionLength` UTF-16 code units or `null`, `number` measures are finite
@@ -226,8 +251,10 @@ const activity = {
 - `bucket` places the row on a reporting day: `{ date }` counts on that date, `{ instant }` on its day
   in the user's reporting time zone (recomputed when the zone changes), and `null` only in reports
   without a start or end.
-- Rows follow their event's projection: a replay replaces the subject's rows, an output without a
-  rollup it returned before drops that row, and a deleted event loses its rows.
+- A replay replaces the subject's rows with those it returns. An update replaces the rows of each row
+  key it returns and keeps the others, so a key returned with a rollup missing drops that row, and a
+  key returned as `{}` drops all of its rows: return that for the key of an event that left the
+  subject.
 
 Read them with `rollupSource(declaration, alias, reference)` from `@ryot-io/plugin-kit/ryotql`. Its
 `table` is the `rollup` table, `where` selects the declaration's rows, `dimension(name)` and
@@ -266,11 +293,14 @@ that zone.
 - A result's `changes` are applied before the fold runs once more for the subjects they changed;
   asking again fails the subject.
 - Fold-owned events skip before-policies and after-hooks.
-- A fold runs right after an interactive write, outside its transaction, or later as a job, so it
-  must give the same result however late it runs.
+- A fold of the plugin's own subjects runs right after an interactive write, outside its
+  transaction, or later as a job; a fold of another owner's subjects runs only as a job. Either must
+  give the same result however late it runs.
 - A failing fold never undoes the write; its subject reads as pending or failed until a fold
   succeeds.
-- Changing the fold script, a folded event schema or a rollup declaration replays every subject.
+- Changing the fold script, a folded event schema or a rollup declaration replays every subject. So
+  does a dependency's update that changes an event schema the fold folds or an entity property it
+  reads; a dependency update that changes neither replays nothing.
 
 See [folds](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/derived-values/README.md)
 for the kernel side.

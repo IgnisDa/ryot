@@ -58,8 +58,9 @@ dependencies: {
 
 - Every `package` reference in [declared queries](/plugins/reference/queries#declared-queries),
   saved views, [browse fields](/plugins/reference/manifest#browse-fields),
-  [calendar sources](/plugins/reference/manifest#calendar-sources) and
-  [signal schedules](/plugins/reference/manifest#signal-schedules) must name a declared dependency.
+  [calendar sources](/plugins/reference/manifest#calendar-sources),
+  [signal schedules](/plugins/reference/manifest#signal-schedules) and
+  [hook targets](/plugins/reference/lifecycle-hooks#target-owners) must name a declared dependency.
 - Client imports use `@ryot-io/plugins/<alias>/<export-name>`; backend and shared code can't import
   other plugins. Compilation replaces the alias with the exact scoped package target; it does not
   install dependencies or select revisions.
@@ -73,7 +74,8 @@ dependencies: {
   limit fails the build with `dependency-too-large`, and one whose messages don't compile fails it
   with `dependency-catalog-invalid`.
 - Installation and activation require each dependency to be available with every export the plugin
-  imports, and page composition includes dependencies that ship a client. Adding a dependency or
+  imports, and refuse dependencies that lead back to the plugin. Shipped plugins can't depend on each
+  other in a cycle either. Page composition includes dependencies that ship a client. Adding a dependency or
   importing another of its exports needs approval, like any growth in what a plugin can do.
 - `ryot plugin build` loads each dependency, and the source its imports type-check against, from an
   installed npm package whose `manifest/plugin.ts` is its manifest (see
@@ -89,7 +91,8 @@ dependencies: {
   update that removes a client export, an operation, or an item type your plugin's browse fields use
   is refused. Other changes, such as a removed declared query or a changed property type, can make
   your plugin show errors or nothing until you update it, so declare your own manifest queries over
-  the dependency's item types. Your plugin keeps its build and loads the dependency's current
+  the dependency's item types. A hook on a type the update removes stops running, and your plugin is
+  marked as needing an update. Your plugin keeps its build and loads the dependency's current
   version.
 
 ### Scope conflicts and backups
@@ -315,7 +318,7 @@ document queries sit beside derived `queries` entries; the build fails on a name
 | `workflows`            | Each `defineWorkflow`                                                    |
 | `importSources`        | A workflow's `importSources`                                             |
 | `integrationProviders` | A workflow's `integrationProviders`, and an automation's push providers  |
-| Entity schema `folds`  | Each `defineFold`, on its subjects' entity schemas                       |
+| `folds`                | Each `defineFold`, one entry per subject entity schema                   |
 
 A derived entry's slug is its definition's slug, and its `scriptSlug` names that definition.
 
@@ -359,7 +362,7 @@ export default defineOperation({
 ```
 
 A definition authors only its identity and kind-specific fields: an operation's `public`, an
-automation's `trigger`, a workflow's import sources and integration providers, a fold's `subject`,
+automation's `trigger`, a workflow's import sources and integration providers, a fold's `subjects`,
 `events` and `rollups`, and a provider's operations with its `searchOptionsSchema`,
 `relatedInputs`, `assetInputs` or `translationInputs`. No definition contains capabilities,
 configuration requirements, OAuth fields or executable dependencies. The compiler derives those

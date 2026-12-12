@@ -33,8 +33,8 @@ export default definePlugin({
 
 - Required array sections use explicit empty arrays.
 - Unknown fields are rejected.
-- Derived sections are not authored: `ryot plugin build` derives them, and entity schemas' `fold`,
-  from the plugin's definitions and fails when the authored manifest declares one (see
+- Derived sections are not authored: `ryot plugin build` derives them from the plugin's
+  definitions and fails when the authored manifest declares one (see
   [Script discovery](/plugins/reference/package-layout#script-discovery)).
 - `ryotRelease` is not authored either: `ryot plugin build` records the version of the
   `@ryot-io/cli` that built the archive, and servers use it to decide whether they can run it (see
@@ -55,6 +55,7 @@ export default definePlugin({
 | `workflows`            | Derived  | Workflow slugs                                                              | [Checkpoint workflows](/plugins/reference/execution#checkpoint-workflows)      |
 | `operations`           | Derived  | Operations whose definitions declare `public`                               | [Operations](/plugins/reference/data-contracts#operations)                     |
 | `hooks`                | Derived  | Before and after lifecycle hooks                                            | [Lifecycle hooks](/plugins/reference/lifecycle-hooks)                          |
+| `folds`                | Derived  | Folds, one entry per subject entity schema                                  | [Folds](/plugins/reference/execution#folds)                                    |
 | `userBootstrap`        | Yes      | Per-user bootstrap entities or scripts for system and private plugins       | [User bootstrap](/plugins/reference/execution#user-bootstrap)                  |
 | `memberships`          | No       | Relationships the kernel keeps from member entities to a bootstrap entity   | [Memberships](/plugins/reference/execution#memberships)                        |
 | `crons`                | Yes      | Scheduled system-subject dispatches                                         | [Crons](/plugins/reference/data-contracts#crons)                               |
