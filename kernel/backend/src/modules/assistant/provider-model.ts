@@ -1,13 +1,17 @@
+import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
 import {
+	type AssistantCaptureRendering,
 	type AssistantMessage,
 	type AssistantPreviewCapturePart,
-	AssistantReasoningField,
+	AssistantReasoningBlock,
+	type AssistantReasoningField,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { exponentialBackoffMs } from "@ryot-io/ts-utils/backoff";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import {
 	Cause,
@@ -20,12 +24,12 @@ import {
 	Schema,
 	Stream,
 } from "effect";
-import { AiError, Prompt, Tool, Toolkit } from "effect/ai";
+import { AiError, Prompt, Response, Tool, Toolkit } from "effect/ai";
 import { HttpClient } from "effect/http";
 
 import { EgressHttpClientLive } from "#platform/http/egress-client";
 
-import { newestCapture } from "./context";
+import { type AssistantPromptImage, captureRendering, newestCapture } from "./context";
 import { retainedPreview } from "./local-tools";
 import type { AssistantProvider } from "./provider-configuration";
 
@@ -36,9 +40,10 @@ export class AssistantModelError extends Schema.TaggedError<
 const AssistantModelEvent = Schema.Union([
 	Schema.Struct({ text: Schema.String, type: Schema.Literal("text-delta") }),
 	Schema.Struct({
+		id: Schema.String,
 		text: Schema.String,
-		field: AssistantReasoningField,
 		type: Schema.Literal("reasoning-delta"),
+		replay: Schema.optional(AssistantReasoningBlock),
 	}),
 	Schema.Struct({
 		arguments: JsonValue,
@@ -49,10 +54,11 @@ const AssistantModelEvent = Schema.Union([
 	Schema.Struct({
 		reason: Schema.String,
 		type: Schema.Literal("finish"),
-		inputTokens: Schema.optional(Schema.Int),
+		usage: Schema.Struct(Response.Usage.fields),
 	}),
 ]);
 export type AssistantModelEvent = typeof AssistantModelEvent.Type;
+export type AssistantModelUsage = Extract<AssistantModelEvent, { type: "finish" }>["usage"];
 export type AssistantModelTool = { readonly name: string } & Pick<
 	AgentToolDescriptor,
 	"input" | "description"
@@ -133,6 +139,34 @@ const retryDelay = (attempt: number, retryAfter: undefined | Duration.Duration) 
 		Duration.millis(exponentialBackoffMs(attempt + 1, 30_000) * (0.5 + Math.random() / 2)),
 	);
 
+const languageModel = (request: AssistantModelRequest) =>
+	request.provider.api === "anthropic"
+		? AnthropicLanguageModel.make({
+				model: request.provider.model,
+				config: {
+					strictJsonSchema: false,
+					max_tokens: request.maxOutputTokens,
+					thinking: { type: "adaptive", display: "summarized" },
+				},
+			}).pipe(
+				Effect.provideServiceEffect(
+					AnthropicClient.AnthropicClient,
+					AnthropicClient.make({
+						apiKey: request.provider.apiKey,
+						apiUrl: request.provider.baseUrl,
+					}),
+				),
+			)
+		: OpenAiLanguageModel.make({
+				model: request.provider.model,
+				config: { strictJsonSchema: false, max_output_tokens: request.maxOutputTokens },
+			}).pipe(
+				Effect.provideServiceEffect(
+					OpenAiClient.OpenAiClient,
+					OpenAiClient.make({ apiKey: request.provider.apiKey, apiUrl: request.provider.baseUrl }),
+				),
+			);
+
 export class AssistantModel extends Context.Service<
 	AssistantModel,
 	{
@@ -149,14 +183,9 @@ export class AssistantModel extends Context.Service<
 		): Stream.Stream<AssistantModelEvent, AssistantModelError> =>
 			Stream.unwrap(
 				Effect.gen(function* () {
-					const client = yield* OpenAiClient.make({
-						apiKey: request.provider.apiKey,
-						apiUrl: request.provider.baseUrl,
-					}).pipe(Effect.provideService(HttpClient.HttpClient, http));
-					const model = yield* OpenAiLanguageModel.make({
-						model: request.provider.model,
-						config: { strictJsonSchema: false, max_output_tokens: request.maxOutputTokens },
-					}).pipe(Effect.provideService(OpenAiClient.OpenAiClient, client));
+					const model = yield* languageModel(request).pipe(
+						Effect.provideService(HttpClient.HttpClient, http),
+					);
 					const toolkit = Toolkit.make(
 						...request.tools.map((tool) =>
 							Tool.dynamic(tool.name, { parameters: tool.input, description: tool.description }),
@@ -187,13 +216,31 @@ export class AssistantModel extends Context.Service<
 									if (part.type === "reasoning-start") {
 										reasoningField =
 											part.metadata["openai-compat"]?.reasoningField ?? reasoningField;
+										const info = part.metadata.anthropic?.info;
+										if (info?.type === "redacted_thinking") {
+											emitted = true;
+											return {
+												text: "",
+												id: part.id,
+												type: "reasoning-delta",
+												replay: { data: info.redactedData, format: "anthropic-redacted" },
+											} satisfies AssistantModelEvent;
+										}
 									}
 									if (part.type === "reasoning-delta") {
 										emitted = true;
+										const info = part.metadata.anthropic?.info;
+										let replay: undefined | AssistantReasoningBlock;
+										if (request.provider.api === "openai-compatible") {
+											replay = { field: reasoningField, format: "openai-compatible" };
+										} else if (info?.type === "thinking") {
+											replay = { format: "anthropic", signature: info.signature };
+										}
 										return {
+											id: part.id,
 											text: part.delta,
-											field: reasoningField,
 											type: "reasoning-delta",
+											...(replay === undefined ? {} : { replay }),
 										} satisfies AssistantModelEvent;
 									}
 									if (part.type === "tool-call") {
@@ -215,10 +262,8 @@ export class AssistantModel extends Context.Service<
 										finished = true;
 										return {
 											type: "finish",
+											usage: part.usage,
 											reason: part.reason,
-											...(part.usage.inputTokens.total === undefined
-												? {}
-												: { inputTokens: part.usage.inputTokens.total }),
 										} satisfies AssistantModelEvent;
 									}
 									return null;
@@ -270,18 +315,27 @@ const modelVisibleResult = (result: AgentToolResult) => {
 		: retainedPreview(result);
 };
 
-export type AssistantPromptImage = { readonly captureId: string; readonly data: null | Uint8Array };
-
-const captureCaption = (
-	part: AssistantPreviewCapturePart,
-	image: "shown" | "omitted" | "replaced",
-) => {
+const captureCaption = (part: AssistantPreviewCapturePart, image: AssistantCaptureRendering) => {
 	const caption = `[Preview capture of plugin ${part.pluginId} at draft revision ${part.draftRevision}, ${part.layout === "phone" ? "phone" : "full"} width.`;
 	if (image === "replaced") {
 		return `${caption} A newer capture replaced it, so its image is no longer available.]`;
 	}
 	return image === "omitted" ? `${caption} Its image is not shown.]` : `${caption}]`;
 };
+
+export const promptBinding = (
+	system: string,
+	tools: readonly AssistantModelTool[],
+	provider: Pick<AssistantProvider, "api" | "model">,
+) =>
+	sha256Hex(
+		stableStringify({
+			system,
+			api: provider.api,
+			model: provider.model,
+			tools: tools.map(({ name, input, description }) => ({ name, input, description })),
+		}),
+	);
 
 export const promptSize = (prompt: Prompt.Prompt, tools: readonly AssistantModelTool[]) => {
 	const messages = prompt.content.map((message) =>
@@ -300,32 +354,57 @@ export const promptSize = (prompt: Prompt.Prompt, tools: readonly AssistantModel
 	};
 };
 
+const reasoningOptions = (replay: AssistantReasoningBlock): Prompt.ReasoningPartOptions => {
+	if (replay.format === "openai-compatible") {
+		return { "openai-compat": { reasoningField: replay.field } };
+	}
+	return {
+		anthropic: {
+			info:
+				replay.format === "anthropic"
+					? { type: "thinking", signature: replay.signature }
+					: { type: "redacted_thinking", redactedData: replay.data },
+		},
+	};
+};
+
+const cacheControl = { anthropic: { cacheControl: { type: "ephemeral" } } } as const;
+const cacheBreakpoint = (message: Prompt.Message): Prompt.Message => {
+	if (message.role === "system") {
+		return Prompt.makeMessage("system", { options: cacheControl, content: message.content });
+	}
+	if (message.role === "user") {
+		return Prompt.makeMessage("user", { options: cacheControl, content: message.content });
+	}
+	if (message.role === "assistant") {
+		return Prompt.makeMessage("assistant", { options: cacheControl, content: message.content });
+	}
+	return Prompt.makeMessage("tool", { options: cacheControl, content: message.content });
+};
+
 /**
  * Only the newest capture is sent as an image, when `image` carries it; every capture is captioned.
  * Tool messages can't carry images, so their captures follow the tool results as a user message.
+ * Cache breakpoints mark the system message, the message before `turnStart` (the index of the newest
+ * turn's first message, when the prompt has one) and the last message, for providers that cache
+ * prompt prefixes.
  */
 export const assistantProviderPrompt = (
 	system: string,
 	summary: null | string,
 	messages: readonly Pick<AssistantMessage, "role" | "parts">[],
 	image: null | AssistantPromptImage,
+	turnStart: null | number,
 ): Prompt.Prompt => {
 	const newest = newestCapture(messages);
 	const captureContent = (
 		part: AssistantPreviewCapturePart,
 	): (Prompt.TextPart | Prompt.FilePart)[] => {
-		const data = part === newest && image?.captureId === part.captureId ? image.data : undefined;
-		if (data instanceof Uint8Array) {
-			return [
-				Prompt.makePart("text", { text: captureCaption(part, "shown") }),
-				Prompt.makePart("file", { data, mediaType: "image/jpeg" }),
-			];
-		}
-		return [
-			Prompt.makePart("text", {
-				text: captureCaption(part, data === null ? "replaced" : "omitted"),
-			}),
-		];
+		const rendering = captureRendering(part.captureId, part === newest, image);
+		const caption = Prompt.makePart("text", { text: captureCaption(part, rendering) });
+		return rendering === "shown" && image?.data != null
+			? [caption, Prompt.makePart("file", { data: image.data, mediaType: "image/jpeg" })]
+			: [caption];
 	};
 	const calls = new Map(
 		messages.flatMap((message) =>
@@ -355,7 +434,12 @@ export const assistantProviderPrompt = (
 			toolCaptures = [];
 		}
 	};
-	for (const message of messages) {
+	let breakpoint = 0;
+	for (const [index, message] of messages.entries()) {
+		if (index === turnStart) {
+			closeToolResults();
+			breakpoint = history.length - 1;
+		}
 		if (message.role === "user") {
 			const content = message.parts.flatMap((part): (Prompt.TextPart | Prompt.FilePart)[] => {
 				if (part.kind === "text" || part.kind === "instruction") {
@@ -374,11 +458,11 @@ export const assistantProviderPrompt = (
 					if (part.kind === "text") {
 						return [Prompt.makePart("text", { text: part.text })];
 					}
-					if (part.kind === "reasoning") {
+					if (part.kind === "reasoning" && part.replay !== null) {
 						return [
 							Prompt.makePart("reasoning", {
 								text: part.text,
-								options: { "openai-compat": { reasoningField: part.field } },
+								options: reasoningOptions(part.replay.block),
 							}),
 						];
 					}
@@ -433,5 +517,8 @@ export const assistantProviderPrompt = (
 		}
 	}
 	closeToolResults();
-	return Prompt.make(history);
+	const cached = new Set([0, breakpoint, history.length - 1]);
+	return Prompt.make(
+		history.map((message, index) => (cached.has(index) ? cacheBreakpoint(message) : message)),
+	);
 };

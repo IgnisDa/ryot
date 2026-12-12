@@ -199,6 +199,7 @@ export const makeAppConfigLayer = (
 				model: Option.none(),
 				apiKey: Option.none(),
 				baseUrl: Option.none(),
+				api: "openai-compatible",
 				contextWindow: Option.none(),
 				maxOutputTokens: Option.none(),
 			},

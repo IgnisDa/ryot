@@ -3,6 +3,9 @@ import {
 	type AssistantConversationDetail,
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
+	assistantToolResultRecipe,
+	assistantUsageRecipe,
+	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -10,6 +13,8 @@ import { Effect, Schema } from "effect";
 
 import {
 	type AssistantProviderReply,
+	assistantProviderUsage,
+	startAnthropicProvider,
 	startAssistantProvider,
 } from "~/fixtures/kernel/assistant-provider";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
@@ -32,12 +37,16 @@ const scripted = <E = never, R = never>(
 		return Effect.isEffect(reply) ? reply : Effect.succeed(reply);
 	};
 };
-const calls = (detail: AssistantConversationDetail) =>
-	detail.turns.items.flatMap((turn) => turn.calls.items);
+const entries = (detail: AssistantConversationDetail) =>
+	projectAssistantTranscript([detail]).flatMap((turn) => turn.entries);
+const steps = (detail: AssistantConversationDetail) =>
+	entries(detail).flatMap((entry) =>
+		entry.kind === "steps" ? entry.steps.filter((step) => step.kind === "tool") : [],
+	);
 const pendingCall = (detail: AssistantConversationDetail) =>
-	calls(detail).find(
-		(call) => call.call.requiresApproval && call.decision === null && call.result === null,
-	) ?? null;
+	entries(detail).flatMap((entry) =>
+		entry.kind === "approval" && entry.state === "pending" ? [entry.call] : [],
+	)[0] ?? null;
 
 it.live(
 	"creates titled conversations, drafts plugins freely, fences write and activation decisions, and stops turns",
@@ -75,6 +84,8 @@ it.live(
 			);
 			const { conversationId } = first;
 			const detail = executeRyotQLRecipe(client, assistantConversationRecipe, { conversationId });
+			const result = (toolCallId: string) =>
+				executeRyotQLRecipe(client, assistantToolResultRecipe, { toolCallId });
 			const submit = (text: string) =>
 				client.call((api) =>
 					api.assistant.submit({
@@ -86,7 +97,7 @@ it.live(
 					"settled assistant turn",
 					detail.pipe(
 						Effect.map((value) =>
-							value.turns.items.every(
+							projectAssistantTranscript([value]).every(
 								(turn) => turn.status === "completed" || turn.status === "interrupted",
 							)
 								? value
@@ -96,15 +107,15 @@ it.live(
 				);
 			const read = yield* finished();
 			expect(read.conversation).toMatchObject({ status: "idle", title: "List my collections" });
+			const [listed, ...unlisted] = steps(read);
+			expect(unlisted).toEqual([]);
+			assert(listed !== undefined, "The collections read is one tool step");
+			expect(listed).toMatchObject({ status: "done", tool: "execute" });
+			expect(entries(read).filter((entry) => entry.kind === "approval")).toEqual([]);
+			expect(yield* result(listed.id)).toMatchObject({ truncated: false, value: { error: null } });
 			expect(
-				calls(read).map(({ call, decision }) => ({
-					decision,
-					kind: call.kind,
-					approval: call.requiresApproval,
-				})),
-			).toEqual([{ kind: "tool", decision: null, approval: false }]);
-			expect(calls(read)[0]?.result).toMatchObject({ truncated: false, value: { error: null } });
-			expect(stableStringify(read.turns.items[0]?.messages.items)).toContain("No collections yet.");
+				entries(read).flatMap((entry) => (entry.kind === "reply" ? [entry.text] : [])),
+			).toContain("No collections yet.");
 			const advertised = yield* Schema.decodeUnknownEffect(ProviderRequest)(
 				instance.requests[0]?.body,
 			);
@@ -166,6 +177,7 @@ it.live(
 						imageInput: false,
 						model: "user-model",
 						apiKey: "user-test-key",
+						api: "openai-compatible",
 						baseUrl: `${user.url}/v1`,
 					},
 				}),
@@ -228,12 +240,10 @@ it.live(
 			assert(waiting.call.kind === "tool", "Activating is a model tool call");
 			expect(waiting.call).toMatchObject({ requiresApproval: true, tool: "plugin_activate" });
 			expect(waiting.call.review).toMatchObject({ untried: 2 });
-			expect(
-				calls(yield* detail).find(
-					({ call }) =>
-						call.kind === "tool" && call.tool === "plugin_activate" && call.id !== waiting.id,
-				)?.result,
-			).toMatchObject({
+			const untried = steps(yield* detail).find((step) => step.tool === "plugin_activate");
+			assert(untried !== undefined, "The untried activation is a tool step");
+			expect(untried).toMatchObject({ status: "done", resultStatus: "untried" });
+			expect(yield* result(untried.id)).toMatchObject({
 				value: {
 					status: "untried",
 					untried: [
@@ -246,12 +256,10 @@ it.live(
 				api.assistant.interrupt({ payload: { conversationId, turnId: stopped.turnId } }),
 			);
 			const settled = yield* finished();
-			const interrupted = settled.turns.items.find((turn) => turn.id === stopped.turnId);
-			expect(interrupted?.status).toBe("interrupted");
-			expect(interrupted?.calls.items.find((call) => call.id === waiting.id)?.result).toEqual({
-				truncated: false,
-				value: { interrupted: true },
-			});
+			expect(
+				projectAssistantTranscript([settled]).find((turn) => turn.id === stopped.turnId)?.status,
+			).toBe("interrupted");
+			expect(yield* result(waiting.id)).toEqual({ truncated: false, value: { interrupted: true } });
 			expect(
 				(yield* listInstalledPlugins(client, { includeHidden: true })).filter(
 					({ scope }) => scope === "user",
@@ -263,6 +271,16 @@ it.live(
 			expect((yield* detail).conversation).toMatchObject({ status: "idle", title: "Habit chores" });
 			expect(instance.requests).toHaveLength(2);
 			expect(user.requests).toHaveLength(8);
+			expect(
+				(yield* executeRyotQLRecipe(client, assistantUsageRecipe, { conversationId })).usage,
+			).toEqual({
+				requests: 10,
+				reasoningTokens: 0,
+				cacheWriteTokens: null,
+				inputTokens: 10 * assistantProviderUsage.input,
+				outputTokens: 10 * assistantProviderUsage.output,
+				cacheReadTokens: 10 * assistantProviderUsage.cached,
+			});
 			expect(user.requests[0]?.headers.authorization).toBe("Bearer user-test-key");
 			expect(stableStringify(user.requests[0]?.body)).toContain('"model":"user-model"');
 			const userTools = yield* Schema.decodeUnknownEffect(ProviderRequest)(user.requests[0]?.body);
@@ -272,4 +290,67 @@ it.live(
 				source: "instance",
 			});
 		}),
+);
+
+it.live("runs a turn through the Anthropic Messages API and replays its signed thinking", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const provider = yield* startAnthropicProvider(
+			scripted([
+				{ name: "todo", arguments: { items: [{ content: "Plan", status: "completed" }] } },
+				{ text: "All set." },
+			]),
+		);
+		yield* client.call((api) =>
+			api.assistant.configureProvider({
+				payload: {
+					model: "claude",
+					api: "anthropic",
+					imageInput: false,
+					baseUrl: provider.url,
+					apiKey: "anthropic-test-key",
+				},
+			}),
+		);
+		const { conversationId } = yield* client.call((api) =>
+			api.assistant.submit({ payload: { text: "Plan my day", requestId: crypto.randomUUID() } }),
+		);
+		const settled = yield* pollUntil(
+			"settled Anthropic turn",
+			executeRyotQLRecipe(client, assistantConversationRecipe, { conversationId }).pipe(
+				Effect.map((value) => {
+					const turns = projectAssistantTranscript([value]);
+					return turns.length > 0 && turns.every((turn) => turn.status === "completed")
+						? turns.flatMap((turn) => turn.entries)
+						: null;
+				}),
+			),
+		);
+		expect(settled.flatMap((entry) => (entry.kind === "reply" ? [entry.text] : []))).toEqual([
+			"All set.",
+		]);
+		expect(
+			settled.flatMap((entry) =>
+				entry.kind === "steps"
+					? entry.steps.flatMap((step) => (step.kind === "reasoning" ? [step.text] : []))
+					: [],
+			),
+		).toEqual(["Planning the reply.", "Planning the reply."]);
+		expect(provider.requests).toHaveLength(2);
+		expect(provider.requests[0]).toMatchObject({
+			path: "/v1/messages",
+			headers: { "x-api-key": "anthropic-test-key" },
+			body: { model: "claude", thinking: { type: "adaptive", display: "summarized" } },
+		});
+		expect(stableStringify(provider.requests[1]?.body)).toContain(
+			'{"signature":"signed-0","thinking":"Planning the reply.","type":"thinking"}',
+		);
+		expect(
+			(yield* executeRyotQLRecipe(client, assistantUsageRecipe, { conversationId })).usage,
+		).toMatchObject({
+			requests: 2,
+			inputTokens: 2 * assistantProviderUsage.input,
+			cacheReadTokens: 2 * assistantProviderUsage.cached,
+		});
+	}),
 );

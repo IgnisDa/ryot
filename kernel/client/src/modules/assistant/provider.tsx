@@ -1,4 +1,8 @@
-import { ASSISTANT_DEFAULT_MODEL_LIMITS } from "@ryot-io/contract/modules/assistant/schemas";
+import {
+	ASSISTANT_DEFAULT_MODEL_LIMITS,
+	type AssistantProviderApi,
+} from "@ryot-io/contract/modules/assistant/schemas";
+import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
@@ -7,6 +11,7 @@ import {
 	Card,
 	Field,
 	Notice,
+	SegmentedControl,
 	StatusMessage,
 	SwitchRow,
 	TextField,
@@ -22,11 +27,18 @@ import {
 	providerQuery,
 } from "./service";
 
+const apiLabels: Record<AssistantProviderApi, Message> = {
+	anthropic: kernelMessage("client.assistant.provider.api-anthropic"),
+	"openai-compatible": kernelMessage("client.assistant.provider.api-openai-compatible"),
+};
+const apis: readonly AssistantProviderApi[] = ["openai-compatible", "anthropic"];
+
 export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const t = useT();
 	const provider = useRyotQuery(providerQuery, {});
 	const configure = useRyotMutation(configureProviderMutation);
 	const remove = useRyotMutation(deleteProviderMutation);
+	const [api, setApi] = useState<undefined | AssistantProviderApi>(undefined);
 	const [baseUrl, setBaseUrl] = useState<string | undefined>(undefined);
 	const [model, setModel] = useState<string | undefined>(undefined);
 	const [contextWindow, setContextWindow] = useState<string | undefined>(undefined);
@@ -34,6 +46,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const [imageInput, setImageInput] = useState<boolean | undefined>(undefined);
 	const [apiKey, setApiKey] = useState("");
 	const [saved, setSaved] = useState(false);
+	const currentApi = api ?? provider.data?.api ?? "openai-compatible";
 	const currentBaseUrl = baseUrl ?? provider.data?.baseUrl ?? "";
 	const currentModel = model ?? provider.data?.model ?? "";
 	const currentContextWindow =
@@ -83,6 +96,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 					void Effect.runPromise(
 						configure
 							.mutateEffect({
+								api: currentApi,
 								model: currentModel,
 								baseUrl: currentBaseUrl,
 								imageInput: currentImageInput,
@@ -106,6 +120,17 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 					className="grid gap-4"
 					disabled={props.disabled || pending || provider.isPending || provider.isError}
 				>
+					<SegmentedControl
+						fill
+						onChange={setApi}
+						value={currentApi}
+						label={t(kernelMessage("client.assistant.provider.api"))}
+						options={apis.map((value) => ({
+							value,
+							label: t(apiLabels[value]),
+							content: t(apiLabels[value]),
+						}))}
+					/>
 					<Field label={t(kernelMessage("client.assistant.provider.base-url"))}>
 						{(control) => (
 							<TextField
@@ -114,7 +139,11 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 								type="url"
 								value={currentBaseUrl}
 								onChange={(event) => setBaseUrl(event.target.value)}
-								placeholder={provider.data?.baseUrl ?? "https://api.example.com/v1"}
+								placeholder={
+									currentApi === "anthropic"
+										? "https://api.anthropic.com"
+										: "https://api.example.com/v1"
+								}
 							/>
 						)}
 					</Field>

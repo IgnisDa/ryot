@@ -4,6 +4,8 @@ import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { validationFailed } from "@ryot-io/contract/errors";
 import {
 	AssistantError,
+	type AssistantMessagePart,
+	type AssistantProviderApi,
 	type AssistantTurnFailure,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
@@ -27,8 +29,9 @@ import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { layer } from "@voila.dev/effect-bun-test";
-import { asc, eq } from "drizzle-orm";
-import { Effect, Exit, Layer, Option, Schedule, Stream } from "effect";
+import { and, asc, eq } from "drizzle-orm";
+import { Effect, Exit, Layer, Option, Schedule, Schema, Stream } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import {
 	deleteUserData,
@@ -40,16 +43,18 @@ import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer, provideEntitlements } from "#platform/entitlements.test-support";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
 import { truncateJsonResult } from "#platform/tool-result";
-import { assistantConversation, assistantTurn } from "#schema/tables/assistant";
+import { assistantTurn, assistantUsage } from "#schema/tables/assistant";
 import { user } from "#schema/tables/auth";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { runningPostgresWorkflowEngine } from "#testing/workflow-engine";
 
 import { AssistantRecoveryLive } from "./layer";
 import {
+	AssistantModel,
 	AssistantModelError,
 	type AssistantModelEvent,
 	type AssistantModelRequest,
+	promptBinding,
 } from "./provider-model";
 import { AssistantProviderRepository } from "./provider-repository";
 import { AssistantRepository } from "./repository";
@@ -151,6 +156,38 @@ const admit = Effect.fn(function* () {
 	);
 	return { userId: owner, turnId: turn.id };
 });
+const summaryMarker = "Condense the conversation above";
+const usage = (inputTokens?: number) => ({
+	outputTokens: {},
+	inputTokens: inputTokens === undefined ? {} : { cacheRead: 0, total: inputTokens },
+});
+const anthropicEvent = (type: string, data: Readonly<Record<string, unknown>>) =>
+	`event: ${type}\ndata: ${stableStringify({ type, ...data })}\n\n`;
+const anthropicBlock = (index: number, start: unknown, delta: unknown) =>
+	anthropicEvent("content_block_start", { index, content_block: start }) +
+	anthropicEvent("content_block_delta", { index, delta }) +
+	anthropicEvent("content_block_stop", { index });
+const summarizing = (body: Readonly<Record<string, unknown>>) =>
+	stableStringify(body["messages"]).includes(summaryMarker);
+const activateCall = (index: number): AssistantModelEvent => ({
+	arguments: {},
+	type: "tool-call",
+	modelCallId: `model-${index}`,
+	name: agentTools.plugin_activate.name,
+});
+const signedThinking = (id: string): readonly AssistantModelEvent[] => [
+	{ id, text: `Thinking ${id}.`, type: "reasoning-delta" },
+	{
+		id,
+		text: "",
+		type: "reasoning-delta",
+		replay: { format: "anthropic", signature: `signed-${id}` },
+	},
+];
+const partOrder = (parts: readonly AssistantMessagePart[]) =>
+	parts.map((part) =>
+		part.kind === "reasoning" || part.kind === "text" ? `${part.kind}:${part.text}` : part.kind,
+	);
 const harness = Effect.fn(function* (
 	options: {
 		readonly readOnly?: boolean;
@@ -167,10 +204,12 @@ const harness = Effect.fn(function* (
 		readonly contextWindow?: number;
 		readonly overflowRound?: number;
 		readonly cutFirstReply?: boolean;
+		readonly api?: AssistantProviderApi;
 		readonly readStoredResult?: boolean;
 		readonly invalidArguments?: boolean;
 		readonly interruptAfterWrite?: boolean;
 		readonly failProvider?: AssistantModelError["code"];
+		readonly stream?: AssistantModel["Service"]["stream"];
 		readonly captures?: Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
 		readonly localCalls?: ReadonlyArray<{ readonly name: string; readonly arguments: JsonValue }>;
 	} = {},
@@ -225,6 +264,7 @@ const harness = Effect.fn(function* (
 								source: "instance",
 								maxOutputTokens: 8_000,
 								baseUrl: "https://provider.test/v1",
+								api: options.api ?? "openai-compatible",
 								imageInput: options.imageInput ?? false,
 								contextWindow: options.contextWindow ?? 496_000,
 							},
@@ -296,11 +336,14 @@ const harness = Effect.fn(function* (
 		},
 		model: {
 			stream: (request) => {
-				if (request.tools.length === 0) {
+				if (options.stream !== undefined) {
+					return options.stream(request);
+				}
+				if (stableStringify(request.prompt.content.at(-1)).includes(summaryMarker)) {
 					summaries += 1;
 					return Stream.fromIterable<AssistantModelEvent>([
 						{ type: "text-delta", text: `Summary ${summaries}` },
-						{ type: "finish", reason: "stop" },
+						{ type: "finish", reason: "stop", usage: usage(900) },
 					]);
 				}
 				requests.push(request);
@@ -318,7 +361,7 @@ const harness = Effect.fn(function* (
 						Stream.flatMap(() =>
 							Stream.fromIterable<AssistantModelEvent>([
 								{ type: "text-delta", text: "Working on it." },
-								{ type: "finish", reason: "stop" },
+								{ type: "finish", reason: "stop", usage: usage() },
 							]),
 						),
 					);
@@ -331,15 +374,22 @@ const harness = Effect.fn(function* (
 					generated -= 1;
 					return Stream.fail(new AssistantModelError({ code: "context-overflow" }));
 				}
-				const events: AssistantModelEvent[] = [{ type: "text-delta", text: "x".repeat(600) }];
+				const events: AssistantModelEvent[] = [];
 				if (options.reasoning) {
 					events.push(
-						{ text: "Need ", field: "reasoning", type: "reasoning-delta" },
-						{ text: "a page.", field: "reasoning", type: "reasoning-delta" },
+						{ text: "Need ", id: "thinking", type: "reasoning-delta" },
+						{ id: "thinking", text: "a page.", type: "reasoning-delta" },
+						{
+							text: "",
+							id: "thinking",
+							type: "reasoning-delta",
+							replay: { format: "anthropic", signature: "signed" },
+						},
 					);
 				}
+				events.push({ type: "text-delta", text: "x".repeat(600) });
 				if (options.cutFirstReply && generated === 1) {
-					events.push({ type: "finish", reason: "length" });
+					events.push({ type: "finish", usage: usage(), reason: "length" });
 					return Stream.fromIterable(events);
 				}
 				if (options.readStoredResult && generated === 2 && firstCallId !== null) {
@@ -361,11 +411,7 @@ const harness = Effect.fn(function* (
 						modelCallId: `model-${generated}`,
 					});
 				}
-				events.push({
-					type: "finish",
-					reason: "stop",
-					...(options.inputTokens === undefined ? {} : { inputTokens: options.inputTokens }),
-				});
+				events.push({ type: "finish", reason: "stop", usage: usage(options.inputTokens) });
 				return Stream.fromIterable(events);
 			},
 		},
@@ -986,6 +1032,7 @@ layer(services, { excludeTestServices: true })((test) => {
 	test.effect("compacts older history before the context window fills, and on overflow", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
+			const session = yield* DatabaseSession;
 			for (const options of [
 				{ callRounds: 6, readOnly: true, resultBytes: 30_000, contextWindow: 40_000 },
 				{ callRounds: 3, readOnly: true, overflowRound: 3 },
@@ -998,6 +1045,24 @@ layer(services, { excludeTestServices: true })((test) => {
 				expect(state.turn.status).toBe("completed");
 				expect(setup.summaries()).toBeGreaterThan(0);
 				expect(
+					yield* session.run((db) =>
+						db
+							.select({
+								inputTokens: assistantUsage.inputTokens,
+								characters: assistantUsage.promptCharacters,
+							})
+							.from(assistantUsage)
+							.where(
+								and(
+									eq(assistantUsage.turnId, payload.turnId),
+									eq(assistantUsage.purpose, "summary"),
+								),
+							),
+					),
+				).toEqual(
+					Array.from({ length: setup.summaries() }, () => ({ inputTokens: 900, characters: null })),
+				);
+				expect(
 					state.messages.some((message) =>
 						message.parts.some((part) => part.kind === "compaction"),
 					),
@@ -1008,7 +1073,171 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
-	test.effect("stores a round's reasoning with the tool calls it produced", () =>
+	test.effect(
+		"compacts through the Anthropic Messages API in the round's own request, with its tools and thinking",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AssistantRepository;
+				const bodies: Readonly<Record<string, unknown>>[] = [];
+				const client = HttpClient.make((incoming) =>
+					Effect.gen(function* () {
+						const body =
+							incoming.body._tag === "Uint8Array"
+								? yield* Schema.decodeEffect(
+										Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+									)(new TextDecoder().decode(incoming.body.body))
+								: {};
+						bodies.push(body);
+						const rounds = bodies.filter((item) => !summarizing(item)).length;
+						let answer = anthropicBlock(
+							1,
+							{ text: "", type: "text" },
+							{ text: "Done.", type: "text_delta" },
+						);
+						if (summarizing(body)) {
+							answer = anthropicBlock(
+								1,
+								{ text: "", type: "text" },
+								{ text: "Summary", type: "text_delta" },
+							);
+						} else if (rounds <= 6) {
+							answer = anthropicBlock(
+								1,
+								{
+									input: {},
+									type: "tool_use",
+									id: `toolu_${rounds}`,
+									name: agentTools.plugin_activate.name,
+								},
+								{ partial_json: "{}", type: "input_json_delta" },
+							);
+						}
+						return HttpClientResponse.fromWeb(
+							incoming,
+							new Response(
+								anthropicEvent("message_start", {
+									message: {
+										content: [],
+										id: "message",
+										type: "message",
+										model: "claude",
+										role: "assistant",
+										stop_reason: null,
+										stop_sequence: null,
+										usage: { input_tokens: 0, output_tokens: 1 },
+									},
+								}) +
+									anthropicEvent("content_block_start", {
+										index: 0,
+										content_block: { thinking: "", signature: "", type: "thinking" },
+									}) +
+									anthropicEvent("content_block_delta", {
+										index: 0,
+										delta: { thinking: "Thinking.", type: "thinking_delta" },
+									}) +
+									anthropicEvent("content_block_delta", {
+										index: 0,
+										delta: { type: "signature_delta", signature: `signed-${bodies.length}` },
+									}) +
+									anthropicEvent("content_block_stop", { index: 0 }) +
+									answer +
+									anthropicEvent("message_delta", {
+										usage: { output_tokens: 5 },
+										delta: {
+											stop_sequence: null,
+											stop_reason: answer.includes("tool_use") ? "tool_use" : "end_turn",
+										},
+									}) +
+									anthropicEvent("message_stop", {}),
+								{ headers: { "content-type": "text/event-stream" } },
+							),
+						);
+					}).pipe(Effect.orDie),
+				);
+				const anthropic = yield* AssistantModel.make.pipe(
+					Effect.provideService(HttpClient.HttpClient, client),
+				);
+				const setup = yield* harness({
+					readOnly: true,
+					api: "anthropic",
+					resultBytes: 30_000,
+					contextWindow: 40_000,
+					stream: anthropic.stream,
+				});
+				const payload = yield* admit();
+				yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
+				expect((yield* repository.loadTurn(owner, payload.turnId))?.turn.status).toBe("completed");
+				const summary = bodies.find(summarizing);
+				assert(summary !== undefined);
+				expect(summary["system"]).toEqual(bodies[0]?.["system"]);
+				expect(summary["tools"]).toEqual(bodies[0]?.["tools"]);
+				expect(summary["thinking"]).toEqual({ type: "adaptive", display: "summarized" });
+				expect(stableStringify(summary["messages"])).toContain('"signature":"signed-1"');
+				expect(stableStringify(bodies.at(-1)?.["messages"])).toContain("<conversation-summary>");
+			}),
+	);
+
+	test.effect("stores and replays a round's thinking, text and tool calls in stream order", () =>
+		Effect.gen(function* () {
+			const repository = yield* AssistantRepository;
+			const requests: AssistantModelRequest[] = [];
+			const setup = yield* harness({
+				readOnly: true,
+				api: "anthropic",
+				stream: (request) => {
+					requests.push(request);
+					return Stream.fromIterable<AssistantModelEvent>(
+						requests.length === 1
+							? [
+									...signedThinking("a"),
+									{ text: "check X", type: "text-delta" },
+									activateCall(0),
+									...signedThinking("b"),
+									{ text: "and Y", type: "text-delta" },
+									activateCall(1),
+									{ type: "finish", usage: usage(), reason: "tool-calls" },
+								]
+							: [
+									{ text: "Done.", type: "text-delta" },
+									{ type: "finish", reason: "stop", usage: usage() },
+								],
+					);
+				},
+			});
+			const payload = yield* admit();
+			yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
+			const state = yield* repository.loadTurn(owner, payload.turnId);
+			assert(state);
+			expect(
+				partOrder(state.messages.find((message) => message.role === "assistant")?.parts ?? []),
+			).toEqual([
+				"reasoning:Thinking a.",
+				"text:check X",
+				"tool-call",
+				"reasoning:Thinking b.",
+				"text:and Y",
+				"tool-call",
+			]);
+			const replayed = requests[1]?.prompt.content.find((message) => message.role === "assistant");
+			assert(replayed?.role === "assistant");
+			expect(
+				replayed.content.map((part) =>
+					part.type === "text" || part.type === "reasoning"
+						? `${part.type}:${part.text}`
+						: part.type,
+				),
+			).toEqual([
+				"reasoning:Thinking a.",
+				"text:check X",
+				"tool-call",
+				"reasoning:Thinking b.",
+				"text:and Y",
+				"tool-call",
+			]);
+		}),
+	);
+
+	test.effect("streams a round's reasoning, with its replay data, before the round's text", () =>
 		Effect.gen(function* () {
 			const repository = yield* AssistantRepository;
 			const setup = yield* harness({ readOnly: true, reasoning: true });
@@ -1017,12 +1246,25 @@ layer(services, { excludeTestServices: true })((test) => {
 			yield* setup.runtime.recordRound(payload, 1, round);
 			const state = yield* repository.loadTurn(owner, payload.turnId);
 			assert(state);
-			const message = state.messages.find((candidate) =>
-				candidate.parts.some((part) => part.kind === "tool-call"),
-			);
-			assert(message);
-			expect(message.parts.filter((part) => part.kind === "reasoning")).toEqual([
-				{ kind: "reasoning", field: "reasoning", text: "Need a page." },
+			const [request] = setup.requests;
+			const system = request?.prompt.content[0];
+			assert(request && system?.role === "system");
+			expect(
+				state.messages.filter((message) => message.role === "assistant").map(({ parts }) => parts),
+			).toEqual([
+				[
+					{
+						kind: "reasoning",
+						text: "Need a page.",
+						replay: {
+							capture: null,
+							block: { format: "anthropic", signature: "signed" },
+							binding: promptBinding(system.content, request.tools, request.provider),
+						},
+					},
+					{ kind: "text", text: "x".repeat(600) },
+					...round.calls.map((call) => ({ call, kind: "tool-call" as const })),
+				],
 			]);
 		}),
 	);
@@ -1238,13 +1480,30 @@ layer(services, { excludeTestServices: true })((test) => {
 					"[Preview capture of plugin plugin at draft revision 1, phone width.]",
 					jpeg,
 				]);
-				const [conversation] = yield* session.run((db) =>
+				const rows = yield* session.run((db) =>
 					db
-						.select({ promptTokens: assistantConversation.promptTokens })
-						.from(assistantConversation)
-						.where(eq(assistantConversation.id, first.conversationId)),
+						.select({
+							round: assistantUsage.round,
+							model: assistantUsage.model,
+							images: assistantUsage.images,
+							purpose: assistantUsage.purpose,
+							inputTokens: assistantUsage.inputTokens,
+							characters: assistantUsage.promptCharacters,
+							cacheReadTokens: assistantUsage.cacheReadTokens,
+						})
+						.from(assistantUsage)
+						.where(eq(assistantUsage.conversationId, first.conversationId))
+						.orderBy(asc(assistantUsage.createdAt)),
 				);
-				expect(conversation?.promptTokens).toBe(3_400);
+				const request = { round: 1, model: "test", purpose: "round", inputTokens: 5_000 };
+				expect(rows).toMatchObject([
+					{ ...request, images: 0, cacheReadTokens: 0 },
+					{ ...request, images: 1, cacheReadTokens: 0 },
+				]);
+				const characters = rows[1]?.characters;
+				assert(typeof characters === "number", "The newest round records its prompt size");
+				const latest = yield* repository.loadTurn(owner, second.id);
+				expect(latest?.measurement).toEqual({ characters, tokens: 3_400 });
 				yield* Effect.gen(function* () {
 					const service = yield* makeAssistantService(account, noCaptures);
 					expect(
@@ -1342,6 +1601,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					yield* providers.put(victim, {
 						model: "test",
 						encryptedApiKey: null,
+						api: "openai-compatible",
 						baseUrl: "https://provider.test/v1",
 					});
 					return yield* repository.submit(victim, { text: "Read data", requestId: "reset" });

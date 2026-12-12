@@ -1,4 +1,11 @@
-import { booleanField, defineConfig, group, integerField, stringField } from "@ryot-io/config";
+import {
+	booleanField,
+	defineConfig,
+	enumField,
+	group,
+	integerField,
+	stringField,
+} from "@ryot-io/config";
 
 const scheduler = group(
 	{ label: "Scheduler", description: "Scheduler settings" },
@@ -328,17 +335,12 @@ const server = group(
 				"Comma-separated CIDR networks that outbound requests from plugins, notifications, and OAuth may reach although they are loopback, private, or otherwise special-purpose, such as 192.168.1.0/24; link-local, metadata, multicast, and unspecified ranges cannot be allowed",
 		}),
 		assistant: group(
-			{ label: "Assistant", description: "Instance default OpenAI-compatible provider" },
+			{ label: "Assistant", description: "Instance default assistant provider" },
 			{
 				model: stringField({
 					label: "Model",
 					envKey: "SERVER_ASSISTANT_MODEL",
 					description: "Provider model identifier",
-				}),
-				baseUrl: stringField({
-					label: "Base URL",
-					envKey: "SERVER_ASSISTANT_BASE_URL",
-					description: "Chat Completions API base URL, including its API prefix",
 				}),
 				apiKey: stringField({
 					secret: true,
@@ -357,11 +359,28 @@ const server = group(
 					envKey: "SERVER_ASSISTANT_IMAGE_INPUT",
 					description: "Whether the model accepts images, such as captures of plugin previews",
 				}),
+				baseUrl: stringField({
+					label: "Base URL",
+					envKey: "SERVER_ASSISTANT_BASE_URL",
+					description:
+						"Provider API base URL. For openai-compatible, include its API prefix, such as /v1; for anthropic, omit /v1",
+				}),
 				contextWindow: integerField({
 					label: "Context window",
 					envKey: "SERVER_ASSISTANT_CONTEXT_WINDOW",
 					description:
 						"Model context window in tokens; Ryo compacts older history before exceeding it. Defaults to 496000",
+				}),
+				api: enumField({
+					label: "API",
+					envKey: "SERVER_ASSISTANT_API",
+					defaultValue: "openai-compatible",
+					choices: {
+						kind: "static",
+						values: [{ value: "openai-compatible" }, { value: "anthropic" }],
+					},
+					description:
+						"Provider API: openai-compatible for Chat Completions APIs, or anthropic for the Anthropic Messages API",
 				}),
 			},
 		),

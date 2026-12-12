@@ -66,6 +66,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 								}).pipe(Effect.mapError(unavailable));
 					return {
 						apiKey,
+						api: row.api,
 						source: "user",
 						model: row.model,
 						baseUrl: row.baseUrl,
@@ -78,6 +79,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 					return null;
 				}
 				return {
+					api: config.api,
 					source: "instance",
 					model: config.model.value,
 					imageInput: config.imageInput,
@@ -103,6 +105,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 				return provider === null
 					? null
 					: {
+							api: provider.api,
 							model: provider.model,
 							source: provider.source,
 							baseUrl: provider.baseUrl,
@@ -150,6 +153,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 							contextWindow,
 							encryptedApiKey,
 							maxOutputTokens,
+							api: validated.api,
 							model: validated.model,
 							imageInput: validated.imageInput,
 						});

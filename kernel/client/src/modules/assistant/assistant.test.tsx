@@ -27,16 +27,23 @@ import type {
 	AssistantTranscriptTurn,
 } from "@ryot-io/ryotql-recipes/assistant";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { bindTestRequest, rowsResponse } from "@ryot-io/ryotql-recipes/test-utils";
+import { bindTestRequest, rowsResponse, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, ManagedRuntime } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
+import { ServerOrigin } from "#/api/origin";
 import { makeAssistantApi, makePluginsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { testTranslate } from "#/modules/i18n/provider.test-support";
+import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
+import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
+import {
+	loadedPluginCatalog,
+	makePluginCatalog,
+} from "#/modules/plugins/catalog/service.test-layer";
 import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
 
 import { AssistantApproval } from "./approval";
@@ -45,6 +52,7 @@ import { assistantStarters, stepDetail, stepTitle } from "./presentation";
 import { AssistantProviderForm } from "./provider";
 import { AssistantQuestion } from "./question";
 import { assistantFailureMessage } from "./service";
+import { AssistantConversation } from "./thread";
 import { AssistantTurn } from "./turn";
 
 const conversationId = AssistantConversationId.make("conversation");
@@ -126,8 +134,8 @@ const record: AssistantCallRecord = {
 	turnId,
 	call: write,
 	revision: 4,
-	result: null,
 	id: write.id,
+	settled: false,
 	decision: null,
 };
 
@@ -699,6 +707,52 @@ it.live(
 	testTimeout,
 );
 
+it.live(
+	"saves the chosen provider API with the provider",
+	() =>
+		Effect.gen(function* () {
+			const saved: unknown[] = [];
+			const view = mountHostedTestScreen(<AssistantProviderForm disabled={false} />, {
+				query: empty,
+				layer: makeAssistantApi({
+					providerMetadata: () => Effect.succeed(null),
+					configureProvider: (_scope, request) =>
+						Effect.sync(() => {
+							saved.push(request.payload);
+						}),
+				}),
+			});
+			try {
+				const baseUrl = yield* Effect.promise(() =>
+					screen.findByRole("textbox", { name: "Base URL" }),
+				);
+				fireEvent.click(screen.getByRole("radio", { name: "Anthropic" }));
+				fireEvent.change(baseUrl, { target: { value: "https://api.anthropic.com" } });
+				fireEvent.change(screen.getByRole("textbox", { name: "Model" }), {
+					target: { value: "claude" },
+				});
+				fireEvent.click(screen.getByRole("button", { name: "Save provider" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(saved).toEqual([
+							{
+								model: "claude",
+								api: "anthropic",
+								imageInput: false,
+								contextWindow: 496_000,
+								maxOutputTokens: 32_000,
+								baseUrl: "https://api.anthropic.com",
+							},
+						]),
+					),
+				);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
 it.live("offers starters from visible plugins and labels search steps by their target", () =>
 	Effect.sync(() => {
 		expect(assistantStarters(catalog, testTranslate(catalogs))).toEqual([
@@ -847,4 +901,119 @@ it.live("names typed provider, stale approval and demo failures", () =>
 			),
 		).toContain("the demo");
 	}),
+);
+
+const transcriptMessage = (
+	id: string,
+	sequence: number,
+	turn: string,
+	text: string,
+	opening = sequence,
+) => ({
+	id,
+	sequence,
+	turnId: turn,
+	parts: [{ text, kind: "text" }],
+	role: id.endsWith("prompt") ? "user" : "assistant",
+	calls: { items: [], pageInfo: { limit: 100, hasMore: false } },
+	previews: { items: [], pageInfo: { limit: 100, hasMore: false } },
+	approvals: { items: [], pageInfo: { limit: 100, hasMore: false } },
+	turn: {
+		pageInfo: { limit: 1, hasMore: false },
+		items: [
+			{
+				opening,
+				failure: null,
+				status: "completed",
+				createdAt: "2026-11-13T10:00:00.000Z",
+				completedAt: "2026-11-13T10:00:12.000Z",
+			},
+		],
+	},
+});
+
+it.live(
+	"loads earlier messages of a conversation a page at a time",
+	() =>
+		Effect.gen(function* () {
+			const cursors: unknown[] = [];
+			const catalogRuntime = ManagedRuntime.make(makePluginCatalogEventsTestLayer().layer);
+			const view = mountHostedTestScreen(
+				<PluginCatalogProvider
+					runtime={catalogRuntime}
+					initialCatalog={loadedPluginCatalog([])}
+					scope={{ userId: "user-1", serverUrl: ServerOrigin.make("https://example.test") }}
+				>
+					<AssistantConversation
+						disabled={false}
+						onDeleted={() => undefined}
+						onStartNew={() => undefined}
+						conversationId={conversationId}
+						renderFrame={(parts) => <main>{parts.children}</main>}
+					/>
+				</PluginCatalogProvider>,
+				{
+					layer: Layer.mergeAll(
+						makePluginCatalog([]),
+						makeAssistantApi({ providerMetadata: () => Effect.succeed(null) }),
+					),
+					query: (request) => {
+						const after = request.pages?.["messages"]?.after;
+						cursors.push(after);
+						const older = after === "older";
+						return Effect.succeed({
+							data: {
+								conversation: rowsResult(
+									[
+										{
+											revision: 1,
+											status: "idle",
+											title: "Entries",
+											id: conversationId,
+											createdAt: "2026-11-13T10:00:00.000Z",
+											updatedAt: "2026-11-13T10:00:00.000Z",
+											queued: { items: [], pageInfo: { limit: 20, hasMore: false } },
+										},
+									],
+									{ limit: 2, hasMore: false, nextCursor: null },
+								),
+								messages: rowsResult(
+									older
+										? [
+												transcriptMessage("first-reply", 2, "first", "Up 7%.", 1),
+												transcriptMessage(
+													"first-prompt",
+													1,
+													"first",
+													"How are my entries trending?",
+												),
+											]
+										: [
+												transcriptMessage("second-reply", 4, "second", "Logged.", 3),
+												transcriptMessage("second-prompt", 3, "second", "Log today's entry"),
+											],
+									{ limit: 40, hasMore: !older, nextCursor: older ? null : "older" },
+								),
+							},
+						});
+					},
+				},
+			);
+			try {
+				yield* Effect.promise(() => screen.findByText("Log today's entry"));
+				expect(screen.queryByText("How are my entries trending?")).toBeNull();
+				fireEvent.click(screen.getByRole("button", { name: "Show earlier messages" }));
+				yield* Effect.promise(() => screen.findByText("How are my entries trending?"));
+				expect(
+					screen.getAllByRole("article").map((turn) => turn.querySelector("p")?.textContent),
+				).toEqual(["How are my entries trending?", "Log today's entry"]);
+				expect(screen.queryByRole("button", { name: "Show earlier messages" })).toBeNull();
+				expect(screen.queryByText("Some earlier steps in this reply aren't shown.")).toBeNull();
+				expect(cursors).toContain("older");
+			} finally {
+				yield* Effect.promise(view.dispose);
+				yield* Effect.promise(() => catalogRuntime.dispose());
+			}
+		}),
+	testTimeout,
 );

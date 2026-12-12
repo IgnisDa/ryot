@@ -1,4 +1,10 @@
-import type { AssistantMessage } from "@ryot-io/contract/modules/assistant/schemas";
+import type {
+	AssistantCaptureRendering,
+	AssistantMessage,
+	AssistantProviderApi,
+	AssistantReasoningBlock,
+	AssistantReasoningReplay,
+} from "@ryot-io/contract/modules/assistant/schemas";
 
 type PromptSize = { readonly images: number; readonly characters: number };
 type PromptMeasurement = { readonly tokens: number; readonly characters: number };
@@ -46,27 +52,121 @@ const latestCompaction = (messages: readonly ContextMessage[]) => {
 	return null;
 };
 
+const replayFormats: Record<
+	AssistantProviderApi,
+	ReadonlySet<AssistantReasoningBlock["format"]>
+> = {
+	"openai-compatible": new Set(["openai-compatible"]),
+	anthropic: new Set(["anthropic", "anthropic-redacted"]),
+};
+
 /**
- * The model-visible history: the latest compaction summary and every message after the span it summarized. Other
- * turns' reasoning is dropped because providers only replay reasoning within the turn that produced it.
+ * The model-visible history: the latest compaction summary and every message after the span it
+ * summarized. `compactedAt` is the sequence of that compaction, or -1.
  */
-export const activeHistory = <M extends ContextMessage>(messages: readonly M[], turnId: string) => {
+export const activeHistory = <M extends ContextMessage>(messages: readonly M[]) => {
 	const compaction = latestCompaction(messages);
-	const kept = messages.flatMap((message) => {
-		if (
-			(compaction !== null && message.sequence <= compaction.throughSequence) ||
-			message.parts.some((part) => part.kind === "compaction")
-		) {
-			return [];
+	let compactedAt = -1;
+	const kept = messages.filter((message) => {
+		if (message.parts.some((part) => part.kind === "compaction")) {
+			compactedAt = message.sequence;
+			return false;
 		}
-		if (message.turnId === turnId) {
+		return compaction === null || message.sequence > compaction.throughSequence;
+	});
+	return { compactedAt, messages: kept, summary: compaction?.summary ?? null };
+};
+
+export type AssistantPromptImage = { readonly captureId: string; readonly data: null | Uint8Array };
+
+export const captureRendering = (
+	captureId: string,
+	newest: boolean,
+	image: null | AssistantPromptImage,
+): AssistantCaptureRendering => {
+	if (!newest || image?.captureId !== captureId) {
+		return "omitted";
+	}
+	return image.data === null ? "replaced" : "shown";
+};
+
+const newestCaptureEntry = (messages: readonly ContextMessage[]) => {
+	for (const message of messages.toReversed()) {
+		const part = message.parts.findLast((candidate) => candidate.kind === "preview-capture");
+		if (part !== undefined) {
+			return { part, sequence: message.sequence };
+		}
+	}
+	return null;
+};
+
+export const newestCaptureState = (
+	messages: readonly ContextMessage[],
+	image: null | AssistantPromptImage,
+): AssistantReasoningReplay["capture"] => {
+	const newest = newestCaptureEntry(messages);
+	return newest === null
+		? null
+		: {
+				sequence: newest.sequence,
+				rendering: captureRendering(newest.part.captureId, true, image),
+			};
+};
+
+export type AssistantReplayContext = {
+	readonly turnId: string;
+	readonly binding: string;
+	readonly api: AssistantProviderApi;
+	readonly image: null | AssistantPromptImage;
+};
+
+/**
+ * Keeps only reasoning the provider accepts back: of its own format, produced against the same
+ * system prompt, tools and model (`binding`), after the latest compaction, and while every capture
+ * before it renders as it did then. OpenAI-compatible providers replay only the current turn's.
+ */
+export const replayableHistory = <M extends ContextMessage>(
+	history: { readonly compactedAt: number; readonly messages: readonly M[] },
+	context: AssistantReplayContext,
+) => {
+	const newest = newestCaptureState(history.messages, context.image);
+	const formats = replayFormats[context.api];
+	return history.messages.flatMap((message) => {
+		const replayable =
+			message.sequence > history.compactedAt &&
+			(context.api === "anthropic" || message.turnId === context.turnId);
+		const parts = message.parts.filter((part) => {
+			if (part.kind !== "reasoning") {
+				return true;
+			}
+			const { replay } = part;
+			if (!replayable || replay === null || replay.binding !== context.binding) {
+				return false;
+			}
+			const rendering =
+				replay.capture?.sequence === newest?.sequence ? newest?.rendering : "omitted";
+			return (
+				formats.has(replay.block.format) &&
+				(replay.capture === null || replay.capture.rendering === rendering)
+			);
+		});
+		if (parts.length === message.parts.length) {
 			return [message];
 		}
-		const parts = message.parts.filter((part) => part.kind !== "reasoning");
 		return parts.length === 0 ? [] : [{ ...message, parts }];
 	});
-	return { messages: kept, summary: compaction?.summary ?? null };
 };
+
+export const withoutReasoning = <M extends Pick<AssistantMessage, "parts">>(
+	messages: readonly M[],
+) =>
+	messages.flatMap((message) => {
+		const parts = message.parts.filter((part) => part.kind !== "reasoning");
+		if (parts.length === message.parts.length) {
+			return [message];
+		}
+		return parts.length === 0 ? [] : [{ ...message, parts }];
+	});
 
 /** Tool calls and their results stay in one group, so a split never orphans either side. */
 export const messageGroups = <M extends Pick<AssistantMessage, "parts">>(

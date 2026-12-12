@@ -34,9 +34,11 @@ Deploy the verifier before publishing server images that use it.
 kept out of CI. Create an API key for a dedicated account and run
 `RYOT_EVAL_API_URL=http://localhost:<port>/api RYOT_EVAL_API_KEY=<key> bun run tooling/assistant-eval.ts`
 from `apps/server`. When `SERVER_ASSISTANT_MODEL` and `SERVER_ASSISTANT_BASE_URL` are set (Bun also
-loads them from `.env`), the script configures them, with the optional `SERVER_ASSISTANT_API_KEY`, as
-the account's own provider; otherwise the account's resolved provider is used. `RYOT_EVAL_ONLY` takes
+loads them from `.env`), the script configures them, with the optional `SERVER_ASSISTANT_API_KEY` and
+`SERVER_ASSISTANT_API`, as the account's own provider; otherwise the account's resolved provider is used. `RYOT_EVAL_ONLY` takes
 comma-separated task names. Each task starts a conversation, approves every write, and checks the
 turn status, the tools and capabilities used and, for plugin tasks, whether the plugin is built or
 active. Plugin names carry the run's tag, because a package ID stays taken once it exists. The script
-prints a summary table and writes a JSON report with each answer to `tmp/`.
+prints a summary table and writes a JSON report with each answer to `tmp/`. Both include each task's
+input and output tokens, summed from the conversation's recorded provider requests, and the share of
+input tokens read from the provider's cache.

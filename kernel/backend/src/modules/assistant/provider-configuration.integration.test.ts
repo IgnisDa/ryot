@@ -32,6 +32,7 @@ const instance = {
 	imageInput: true,
 	contextWindow: 200_000,
 	model: "instance-model",
+	api: "anthropic" as const,
 	source: "instance" as const,
 	baseUrl: "https://instance.example/v1",
 	maxOutputTokens: ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens,
@@ -50,6 +51,7 @@ const database = Layer.effectDiscard(
 const config = makeAppConfigLayer({
 	server: {
 		assistant: {
+			api: instance.api,
 			imageInput: instance.imageInput,
 			model: Option.some(instance.model),
 			baseUrl: Option.some(instance.baseUrl),
@@ -79,6 +81,7 @@ layer(services)((test) => {
 					model: "user-model",
 					apiKey: "user-secret",
 					maxOutputTokens: 8_000,
+					api: "openai-compatible",
 				});
 				const original = yield* repository.find(owner);
 				assert(original?.encryptedApiKey);
@@ -90,6 +93,7 @@ layer(services)((test) => {
 					imageInput: false,
 					model: "user-model",
 					maxOutputTokens: 8_000,
+					api: "openai-compatible",
 					contextWindow: ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow,
 				});
 				assertExitFails(
@@ -100,6 +104,7 @@ layer(services)((test) => {
 							model: "user-model",
 							contextWindow: 8_000,
 							maxOutputTokens: 8_000,
+							api: "openai-compatible",
 						}),
 					),
 					badRequest(kernelMessage("error.assistant.output-limit-too-high")),
@@ -107,11 +112,13 @@ layer(services)((test) => {
 				expect(yield* providers.metadata(other)).toEqual(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
+					api: "anthropic",
 					imageInput: true,
 					model: "changed",
 				});
 				expect((yield* repository.find(owner))?.encryptedApiKey).toEqual(original.encryptedApiKey);
 				expect(yield* providers.metadata(owner)).toMatchObject({
+					api: "anthropic",
 					imageInput: true,
 					model: "changed",
 				});
@@ -127,7 +134,12 @@ layer(services)((test) => {
 		Effect.gen(function* () {
 			const providers = yield* AssistantProviderConfiguration;
 			const repository = yield* AssistantProviderRepository;
-			yield* providers.configure(owner, "standard", { baseUrl, model: "local", imageInput: false });
+			yield* providers.configure(owner, "standard", {
+				baseUrl,
+				model: "local",
+				imageInput: false,
+				api: "openai-compatible",
+			});
 			expect(yield* providers.metadata(owner)).toEqual({
 				...ASSISTANT_DEFAULT_MODEL_LIMITS,
 				baseUrl,
@@ -135,10 +147,16 @@ layer(services)((test) => {
 				source: "user",
 				hasApiKey: false,
 				imageInput: false,
+				api: "openai-compatible",
 			});
 			expect((yield* repository.find(owner))?.encryptedApiKey).toBeNull();
 			for (const work of [
-				providers.configure(owner, "demo", { baseUrl, imageInput: false, model: "forbidden" }),
+				providers.configure(owner, "demo", {
+					baseUrl,
+					imageInput: false,
+					model: "forbidden",
+					api: "openai-compatible",
+				}),
 				providers.remove(owner, "demo"),
 			]) {
 				assertExitFails(
@@ -163,6 +181,7 @@ layer(services)((test) => {
 					model: "private",
 					imageInput: false,
 					apiKey: "owned-secret",
+					api: "openai-compatible",
 				});
 				const original = yield* repository.find(owner);
 				assert(original?.encryptedApiKey);
@@ -170,6 +189,7 @@ layer(services)((test) => {
 					repository.put(other, {
 						baseUrl,
 						model: "copied",
+						api: "openai-compatible",
 						encryptedApiKey: original.encryptedApiKey,
 					}),
 				);
@@ -198,7 +218,12 @@ layer(services)((test) => {
 			);
 			expect(
 				(yield* Effect.flip(
-					providers.configure(other, "standard", { baseUrl, model: "blocked", imageInput: false }),
+					providers.configure(other, "standard", {
+						baseUrl,
+						model: "blocked",
+						imageInput: false,
+						api: "openai-compatible",
+					}),
 				)).message,
 			).toBe("Mutation command account is being retired");
 			expect(yield* repository.find(other)).toBeNull();

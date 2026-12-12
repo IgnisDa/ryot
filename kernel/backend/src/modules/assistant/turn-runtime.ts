@@ -4,11 +4,12 @@ import {
 	type AssistantMessage,
 	type AssistantMessagePart,
 	AssistantQuestionInput,
-	AssistantReasoningField,
+	type AssistantReasoningReplay,
 	AssistantTodoInput,
 	AssistantToolCall,
 	AssistantToolName,
 	type AssistantTurnFailure,
+	type AssistantUsagePurpose,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import { ExecuteInput } from "@ryot-io/contract/schema/agent-tool";
 import { AssistantToolCallId, type UserId } from "@ryot-io/contract/schema/brands";
@@ -31,12 +32,16 @@ import { truncateJsonResult } from "#platform/tool-result";
 import {
 	activeHistory,
 	ASSISTANT_COMPACTION_KEEP_TOKENS,
+	type AssistantPromptImage,
+	type AssistantReplayContext,
 	compactionSplit,
 	compactionThreshold,
 	estimatePromptTokens,
 	estimateTokens,
-	measuredTextTokens,
 	newestCapture,
+	newestCaptureState,
+	replayableHistory,
+	withoutReasoning,
 } from "./context";
 import {
 	assistantLocalTools,
@@ -51,20 +56,31 @@ import {
 	AssistantModelError,
 	type AssistantModelEvent,
 	type AssistantModelRequest,
-	type AssistantPromptImage,
+	type AssistantModelTool,
+	type AssistantModelUsage,
 	assistantProviderPrompt,
+	promptBinding,
 	promptSize,
 } from "./provider-model";
-import { AssistantRepository } from "./repository";
+import { AssistantRepository, roundMessageId } from "./repository";
 import { assistantCallKey } from "./workflow";
 
 export const AssistantRound = Schema.Struct({
 	continued: Schema.Boolean,
 	calls: Schema.Array(AssistantToolCall),
-	reasoning: Schema.NullOr(Schema.Struct({ text: Schema.String, field: AssistantReasoningField })),
 });
 export type AssistantTurnPayload = { readonly userId: UserId; readonly turnId: string };
 type AssistantRound = typeof AssistantRound.Type;
+type AssistantRoundPart = Extract<
+	AssistantMessagePart,
+	{ readonly kind: "text" | "reasoning" | "tool-call-slot" }
+>;
+type AssistantRoundRequest = {
+	readonly provider: AssistantProvider;
+	readonly replay: AssistantReplayContext;
+	readonly image: null | AssistantPromptImage;
+	readonly tools: readonly AssistantModelTool[];
+};
 
 const failure = (code: AssistantTurnFailure["code"]): AssistantTurnFailure => ({ code });
 const toolFailure = (error: { readonly message: string }): AgentToolResult =>
@@ -79,28 +95,28 @@ const assistantSystemPrompt = (guidance: string) =>
 const collectText = (stream: Stream.Stream<AssistantModelEvent, AssistantModelError>) =>
 	Effect.gen(function* () {
 		let text = "";
+		let usage: undefined | AssistantModelUsage;
 		yield* Stream.runForEach(stream, (event) =>
 			Effect.sync(() => {
 				if (event.type === "text-delta") {
 					text += event.text;
+				} else if (event.type === "finish") {
+					({ usage } = event);
 				}
 			}),
 		);
-		return text;
+		return { text, usage };
 	});
 const continueInstruction =
 	"Your previous response reached the output limit and was cut off. Continue exactly where it stopped, without repeating what you already wrote.";
-const summarySystemPrompt =
-	"You condense the earlier part of a conversation between a user and Ryo, the assistant inside Ryot, so Ryo can continue the work without it. Keep every fact Ryo still needs: identifiers (capability, entity, plugin and output IDs, draft revisions), data found, decisions, the user's preferences and instructions, and work that is unfinished or failed. Leave out pleasantries and repeated content.";
 const summaryRequest =
-	"Summarize the conversation above under these headings: Goal, Facts and data found, Work done, Open work, User instructions. Use short bullet points.";
+	"Condense the conversation above so you can continue the work without it; reply with the summary only and call no tools. Keep every fact you still need: identifiers (capability, entity, plugin and output IDs, draft revisions), data found, decisions, the user's preferences and instructions, and work that is unfinished or failed. Leave out pleasantries and repeated content. Use these headings: Goal, Facts and data found, Work done, Open work, User instructions. Use short bullet points.";
 const OUTPUT_MARGIN_TOKENS = 1_000;
 const MIN_OUTPUT_TOKENS = 1_024;
 const executeOutput = (result: AgentToolResult) => agentToolOutput(result, PRODUCER_OUTPUT_BYTES);
 const writeId = (parentId: string, index: number) =>
 	AssistantToolCallId.make(`${parentId}:write:${index}`);
 const terminalStatuses = new Set(["failed", "completed", "interrupted"]);
-const textId = (turnId: string, round: number) => `${turnId}:round:${round}:text`;
 const continuationId = (turnId: string, round: number) => `${turnId}:round:${round}:continue`;
 const localModelTools = Object.values(assistantLocalTools).map(({ name, input, description }) => ({
 	name,
@@ -144,6 +160,36 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				return yield* effect;
 			}),
 		);
+	const recordUsage = (
+		payload: AssistantTurnPayload,
+		request: {
+			readonly round: number;
+			readonly model: string;
+			readonly conversationId: string;
+			readonly purpose: AssistantUsagePurpose;
+			readonly usage: undefined | AssistantModelUsage;
+			readonly prompt: null | { readonly images: number; readonly characters: number };
+		},
+	) => {
+		const { usage, prompt, ...input } = request;
+		const inputTokens = usage?.inputTokens.total;
+		return usage === undefined || inputTokens === undefined
+			? Effect.void
+			: transact(
+					payload.userId,
+					repository.recordUsage(payload.userId, {
+						...input,
+						inputTokens,
+						turnId: payload.turnId,
+						images: prompt?.images ?? null,
+						promptCharacters: prompt?.characters ?? null,
+						outputTokens: usage.outputTokens.total ?? null,
+						cacheReadTokens: usage.inputTokens.cacheRead ?? null,
+						reasoningTokens: usage.outputTokens.reasoning ?? null,
+						cacheWriteTokens: usage.inputTokens.cacheWrite ?? null,
+					}),
+				);
+	};
 	const load = Effect.fn(function* ({ userId, turnId }: AssistantTurnPayload) {
 		yield* checkAccount(userId);
 		const state = yield* repository.loadTurn(userId, turnId);
@@ -186,40 +232,59 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		state: Effect.Success<ReturnType<typeof load>>,
 		round: number,
 		request: AssistantModelRequest,
+		produced: Pick<AssistantReasoningReplay, "binding" | "capture">,
 	) {
-		let text = "";
-		let reasoning: AssistantRound["reasoning"] = null;
-		let persistedLength = -1;
-		let inputTokens: number | undefined;
+		const parts: AssistantRoundPart[] = [];
+		let reasoningId: string | undefined;
+		let unsaved = 0;
+		let dirty = false;
+		let usage: undefined | AssistantModelUsage;
 		const finishReasons: string[] = [];
 		const calls: AssistantToolCall[] = [];
-		const persistText = Effect.fn(function* () {
-			if (text.length === persistedLength) {
+		const persistParts = Effect.fn(function* () {
+			if (!dirty) {
 				return undefined;
 			}
 			yield* write(
 				payload.userId,
-				repository.setRoundText(
-					payload.userId,
-					state.turn.conversationId,
-					payload.turnId,
-					round,
-					text,
-				),
+				repository.setRoundParts(payload.userId, state.turn.conversationId, payload.turnId, round, [
+					...parts,
+				]),
 			);
-			persistedLength = text.length;
+			dirty = false;
+			unsaved = 0;
 			return undefined;
 		});
+		const streamed = (text: string) => {
+			dirty = true;
+			unsaved += text.length;
+			return unsaved >= 512 ? persistParts() : Effect.void;
+		};
 		yield* model.stream(request).pipe(
 			Stream.runForEach(
 				Effect.fn(function* (event) {
 					if (event.type === "text-delta") {
-						text += event.text;
-						if (text.length - persistedLength >= 512) {
-							yield* persistText();
+						const last = parts.at(-1);
+						if (last?.kind === "text") {
+							parts[parts.length - 1] = { ...last, text: last.text + event.text };
+						} else {
+							parts.push({ kind: "text", text: event.text });
 						}
+						yield* streamed(event.text);
 					} else if (event.type === "reasoning-delta") {
-						reasoning = { field: event.field, text: (reasoning?.text ?? "") + event.text };
+						const last = parts.at(-1);
+						const replay = event.replay === undefined ? null : { ...produced, block: event.replay };
+						if (last?.kind === "reasoning" && reasoningId === event.id) {
+							parts[parts.length - 1] = {
+								...last,
+								text: last.text + event.text,
+								replay: replay ?? last.replay,
+							};
+						} else {
+							reasoningId = event.id;
+							parts.push({ replay, text: event.text, kind: "reasoning" });
+						}
+						yield* streamed(event.text);
 					} else if (event.type === "tool-call") {
 						if (
 							calls.some(
@@ -253,18 +318,21 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 											() => Effect.succeed({ requiresApproval: false }),
 										),
 									);
+						const id = AssistantToolCallId.make(`${payload.turnId}:${round}:${calls.length}`);
 						calls.push({
+							id,
 							tool: name,
 							kind: "tool",
 							arguments: event.arguments,
 							requiresApproval: validated.requiresApproval,
 							...("review" in validated ? { review: validated.review } : {}),
 							modelCallId: event.modelCallId,
-							id: AssistantToolCallId.make(`${payload.turnId}:${round}:${calls.length}`),
 						});
+						parts.push({ toolCallId: id, kind: "tool-call-slot" });
+						yield* streamed("");
 					} else {
 						finishReasons.push(event.reason);
-						inputTokens = event.inputTokens ?? inputTokens;
+						({ usage } = event);
 					}
 					return undefined;
 				}),
@@ -290,32 +358,57 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			});
 			return yield* Effect.fail(failure("provider-failed"));
 		}
-		yield* persistText();
-		return { calls, reasoning, truncated, inputTokens };
+		yield* persistParts();
+		return { usage, calls, truncated };
 	});
+	/**
+	 * Asks for the summary in the round's own request, with its system prompt, tools and image, so the
+	 * provider accepts the replayed reasoning and reuses its cache. The request asks for text only;
+	 * a reply without text fails.
+	 */
 	const summarize = (
-		provider: AssistantProvider,
+		payload: AssistantTurnPayload,
+		turn: { readonly round: number; readonly conversationId: string },
+		request: AssistantRoundRequest,
 		previous: null | string,
 		groups: ReadonlyArray<ReadonlyArray<Pick<AssistantMessage, "role" | "parts">>>,
-	): Effect.Effect<string, AssistantTurnFailure> =>
+	): Effect.Effect<string, AssistantTurnFailure | Effect.Error<ReturnType<typeof recordUsage>>> =>
 		collectText(
 			model.stream({
-				provider,
-				tools: [],
-				maxOutputTokens: provider.maxOutputTokens,
+				tools: request.tools,
+				provider: request.provider,
+				maxOutputTokens: request.provider.maxOutputTokens,
 				prompt: assistantProviderPrompt(
-					summarySystemPrompt,
+					systemPrompt,
 					previous,
 					[...groups.flat(), { role: "user", parts: [{ kind: "text", text: summaryRequest }] }],
+					request.image,
 					null,
 				),
 			}),
 		).pipe(
-			Effect.catch((error) => {
+			Effect.flatMap(({ text, usage }) =>
+				recordUsage(payload, {
+					usage,
+					prompt: null,
+					round: turn.round,
+					purpose: "summary",
+					model: request.provider.model,
+					conversationId: turn.conversationId,
+				}).pipe(
+					Effect.andThen(
+						text.trim() === "" ? Effect.fail(failure("provider-failed")) : Effect.succeed(text),
+					),
+				),
+			),
+			Effect.catchTag("AssistantModelError", (error) => {
 				if (error.code === "context-overflow" && groups.length > 1) {
 					const half = Math.ceil(groups.length / 2);
-					return summarize(provider, previous, groups.slice(0, half)).pipe(
-						Effect.flatMap((first) => summarize(provider, first, groups.slice(half))),
+					// The second half follows a new summary, which its reasoning was not produced after.
+					return summarize(payload, turn, request, previous, groups.slice(0, half)).pipe(
+						Effect.flatMap((first) =>
+							summarize(payload, turn, request, first, groups.slice(half).map(withoutReasoning)),
+						),
 					);
 				}
 				return Effect.fail(
@@ -326,12 +419,13 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	const compact = Effect.fn("AssistantTurnRuntime.compact")(function* (
 		payload: AssistantTurnPayload,
 		state: Effect.Success<ReturnType<typeof load>>,
-		provider: AssistantProvider,
+		request: AssistantRoundRequest,
+		round: number,
 		keepTokens: number,
 	) {
-		const history = activeHistory(state.messages, payload.turnId);
+		const history = activeHistory(state.messages);
 		const older = compactionSplit(
-			history.messages,
+			replayableHistory(history, request.replay),
 			(messages) =>
 				estimateTokens(
 					stableStringify(messages.map(({ parts }) => parts)).length,
@@ -343,7 +437,13 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		if (older === null || throughSequence === undefined) {
 			return false;
 		}
-		const summary = yield* summarize(provider, history.summary, older);
+		const summary = yield* summarize(
+			payload,
+			{ round, conversationId: state.turn.conversationId },
+			request,
+			history.summary,
+			older,
+		);
 		yield* latest(payload, (turn) =>
 			write(
 				payload.userId,
@@ -377,7 +477,6 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		let state = yield* load(payload);
 		if (state.turn.round >= round) {
 			return {
-				reasoning: null,
 				calls: state.calls.filter((call) => call.round === round).map((call) => call.call),
 				continued: state.messages.some(
 					(message) => message.id === continuationId(payload.turnId, round),
@@ -385,7 +484,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			};
 		}
 		if (terminalStatuses.has(state.turn.status)) {
-			return { calls: [], reasoning: null, continued: false };
+			return { calls: [], continued: false };
 		}
 		if (state.turn.status === "queued") {
 			yield* write(
@@ -420,10 +519,10 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		];
 		let compacted = false;
 		const images = new Map<string, AssistantPromptImage>();
+		const binding = promptBinding(systemPrompt, available, provider);
 		for (;;) {
 			const history = activeHistory(
-				state.messages.filter((message) => message.id !== textId(payload.turnId, round)),
-				payload.turnId,
+				state.messages.filter((message) => message.id !== roundMessageId(payload.turnId, round)),
 			);
 			const capture = provider.imageInput ? newestCapture(history.messages) : undefined;
 			const image =
@@ -434,17 +533,26 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			if (image !== null) {
 				images.set(image.captureId, image);
 			}
+			const request: AssistantRoundRequest = {
+				image,
+				provider,
+				tools: available,
+				replay: { image, binding, api: provider.api, turnId: payload.turnId },
+			};
+			const messages = replayableHistory(history, request.replay);
+			const turnStart = messages.findIndex((message) => message.turnId === payload.turnId);
 			const prompt = assistantProviderPrompt(
 				systemPrompt,
 				history.summary,
-				history.messages,
+				messages,
 				image,
+				turnStart === -1 ? null : turnStart,
 			);
 			const size = promptSize(prompt, available);
 			const estimate = estimatePromptTokens(size, state.measurement);
 			if (!compacted && estimate > compactionThreshold(provider.contextWindow)) {
 				compacted = true;
-				if (yield* compact(payload, state, provider, ASSISTANT_COMPACTION_KEEP_TOKENS)) {
+				if (yield* compact(payload, state, request, round, ASSISTANT_COMPACTION_KEEP_TOKENS)) {
 					state = yield* load(payload);
 					continue;
 				}
@@ -456,17 +564,18 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 			if (maxOutputTokens < MIN_OUTPUT_TOKENS) {
 				return yield* Effect.fail(failure("request-limit"));
 			}
-			const streamed = yield* streamRound(payload, state, round, {
-				prompt,
-				provider,
-				maxOutputTokens,
-				tools: available,
-			}).pipe(Effect.result);
+			const streamed = yield* streamRound(
+				payload,
+				state,
+				round,
+				{ prompt, provider, maxOutputTokens, tools: available },
+				{ binding, capture: newestCaptureState(history.messages, image) },
+			).pipe(Effect.result);
 			if (Result.isFailure(streamed)) {
 				if (streamed.failure === "context-overflow") {
 					if (!compacted) {
 						compacted = true;
-						if (yield* compact(payload, state, provider, 0)) {
+						if (yield* compact(payload, state, request, round, 0)) {
 							state = yield* load(payload);
 							continue;
 						}
@@ -475,22 +584,16 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 				}
 				return yield* Effect.fail(streamed.failure);
 			}
-			const tokens =
-				streamed.success.inputTokens === undefined
-					? null
-					: measuredTextTokens(streamed.success.inputTokens, size.images);
-			if (tokens !== null) {
-				yield* transact(
-					payload.userId,
-					repository.recordPromptUsage(payload.userId, state.turn.conversationId, {
-						tokens,
-						characters: size.characters,
-					}),
-				);
-			}
+			yield* recordUsage(payload, {
+				round,
+				prompt: size,
+				purpose: "round",
+				model: provider.model,
+				usage: streamed.success.usage,
+				conversationId: state.turn.conversationId,
+			});
 			return {
 				calls: streamed.success.calls,
-				reasoning: streamed.success.reasoning,
 				continued: streamed.success.truncated && streamed.success.calls.length === 0,
 			};
 		}
@@ -512,11 +615,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 					state.turn.conversationId,
 					payload.turnId,
 					state.turn.revision,
-					{
-						text: "",
-						calls: result.calls,
-						parts: result.reasoning ? [{ kind: "reasoning", ...result.reasoning }] : [],
-					},
+					result.calls,
 				),
 			);
 		}

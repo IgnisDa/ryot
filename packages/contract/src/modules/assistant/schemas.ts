@@ -30,6 +30,8 @@ export const AssistantTurnStatus = Schema.Literals([
 	"interrupted",
 ]);
 export type AssistantTurnStatus = typeof AssistantTurnStatus.Type;
+export const AssistantUsagePurpose = Schema.Literals(["round", "summary"]);
+export type AssistantUsagePurpose = typeof AssistantUsagePurpose.Type;
 export const AssistantApprovalDecision = Schema.Literals(["approve", "decline"]);
 export type AssistantApprovalDecision = typeof AssistantApprovalDecision.Type;
 export const AssistantLocalToolName = Schema.Literals(["read_result", "todo", "question"]);
@@ -59,6 +61,24 @@ export const AssistantToolCall = Schema.Union([
 export type AssistantToolCall = typeof AssistantToolCall.Type;
 export const AssistantReasoningField = Schema.Literals(["reasoning", "reasoning_content"]);
 export type AssistantReasoningField = typeof AssistantReasoningField.Type;
+export const AssistantReasoningBlock = Schema.Union([
+	strictStruct({ field: AssistantReasoningField, format: Schema.Literal("openai-compatible") }),
+	strictStruct({ signature: Schema.String, format: Schema.Literal("anthropic") }),
+	strictStruct({ data: Schema.String, format: Schema.Literal("anthropic-redacted") }),
+]);
+export type AssistantReasoningBlock = typeof AssistantReasoningBlock.Type;
+export const AssistantCaptureRendering = Schema.Literals(["shown", "replaced", "omitted"]);
+export type AssistantCaptureRendering = typeof AssistantCaptureRendering.Type;
+export const AssistantReasoningReplay = strictStruct({
+	binding: Schema.String,
+	block: AssistantReasoningBlock,
+	capture: Schema.NullOr(
+		strictStruct({ sequence: Schema.Int, rendering: AssistantCaptureRendering }),
+	),
+});
+export type AssistantReasoningReplay = typeof AssistantReasoningReplay.Type;
+export const AssistantProviderApi = Schema.Literals(["openai-compatible", "anthropic"]);
+export type AssistantProviderApi = typeof AssistantProviderApi.Type;
 export const AssistantPreviewCapturePart = strictStruct({
 	pluginId: PluginId,
 	captureId: PluginCaptureId,
@@ -67,13 +87,19 @@ export const AssistantPreviewCapturePart = strictStruct({
 	kind: Schema.Literal("preview-capture"),
 });
 export type AssistantPreviewCapturePart = typeof AssistantPreviewCapturePart.Type;
+export const AssistantPluginPreviewPart = strictStruct({
+	kind: Schema.Literal("plugin-preview"),
+	...PluginDraftIdentity.fields,
+});
+export type AssistantPluginPreviewPart = typeof AssistantPluginPreviewPart.Type;
 export const AssistantMessagePart = Schema.Union([
 	strictStruct({ text: Schema.String, kind: Schema.Literal("text") }),
 	strictStruct({ call: AssistantToolCall, kind: Schema.Literal("tool-call") }),
+	strictStruct({ toolCallId: AssistantToolCallId, kind: Schema.Literal("tool-call-slot") }),
 	strictStruct({
 		text: Schema.String,
-		field: AssistantReasoningField,
 		kind: Schema.Literal("reasoning"),
+		replay: Schema.NullOr(AssistantReasoningReplay),
 	}),
 	strictStruct({
 		result: AgentToolResult,
@@ -86,7 +112,7 @@ export const AssistantMessagePart = Schema.Union([
 		kind: Schema.Literal("approval"),
 		decision: AssistantApprovalDecision,
 	}),
-	strictStruct({ kind: Schema.Literal("plugin-preview"), ...PluginDraftIdentity.fields }),
+	AssistantPluginPreviewPart,
 	AssistantPreviewCapturePart,
 	strictStruct({ text: Schema.String, kind: Schema.Literal("instruction") }),
 	strictStruct({
@@ -113,6 +139,7 @@ export const AssistantConversation = strictStruct({
 	id: AssistantConversationId,
 });
 export const AssistantMessage = strictStruct({
+	round: Schema.Int,
 	sequence: Schema.Int,
 	id: AssistantMessageId,
 	turnId: AssistantTurnId,
@@ -150,6 +177,7 @@ export const assistantModelLimitsValid = (limits: {
 }) => limits.maxOutputTokens < limits.contextWindow;
 export const AssistantProviderMetadata = strictStruct({
 	baseUrl: HttpUrl,
+	api: AssistantProviderApi,
 	hasApiKey: Schema.Boolean,
 	imageInput: Schema.Boolean,
 	model: Schema.NonEmptyString,
@@ -207,6 +235,7 @@ export const AssistantQuestionInput = strictStruct({
 });
 export const ConfigureAssistantProviderBody = strictStruct({
 	baseUrl: HttpUrl,
+	api: AssistantProviderApi,
 	imageInput: Schema.Boolean,
 	model: Schema.NonEmptyString,
 	apiKey: Schema.optional(Schema.NonEmptyString),

@@ -2,18 +2,25 @@
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import {
+	AssistantProviderApi,
+	type AssistantToolCall,
+} from "@ryot-io/contract/modules/assistant/schemas";
 import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { type CapabilityId, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
-	type AssistantCallRecord,
-	type AssistantConversationDetail,
 	assistantConversationRecipe,
+	assistantToolResultRecipe,
+	assistantUsageRecipe,
+	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
 import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { readAllPages } from "@ryot-io/ryotql/paging";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {
 	Clock,
@@ -151,13 +158,19 @@ const EvalConfig = Config.all({
 			model: Config.NonEmptyString("SERVER_ASSISTANT_MODEL"),
 			baseUrl: Config.NonEmptyString("SERVER_ASSISTANT_BASE_URL"),
 			apiKey: Config.option(Config.NonEmptyString("SERVER_ASSISTANT_API_KEY")),
+			api: Config.withDefault(
+				Config.schema(AssistantProviderApi, "SERVER_ASSISTANT_API"),
+				"openai-compatible",
+			),
 		}),
 	),
 });
 
 const terminal = new Set(["failed", "completed", "interrupted"]);
 
-const workedPlugin = (calls: readonly AssistantCallRecord[]) =>
+type EvalCall = { readonly call: AssistantToolCall; readonly result: null | AgentToolResult };
+
+const workedPlugin = (calls: readonly EvalCall[]) =>
 	calls
 		.flatMap(({ result, call: item }) => {
 			if (item.kind !== "tool" || !item.tool.startsWith("plugin_")) {
@@ -190,9 +203,11 @@ const program = Effect.gen(function* () {
 	const recipe = <Success, const Parameters extends AppSchema>(
 		definition: Recipe<Success, Parameters>,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
+		pages?: Readonly<Record<string, { readonly after?: string | undefined }>>,
 	) =>
 		Effect.gen(function* () {
 			const payload = yield* Schema.decodeEffect(ExecutionRequest)({
+				pages,
 				arguments: arguments_,
 				source: {
 					kind: "inline",
@@ -205,12 +220,13 @@ const program = Effect.gen(function* () {
 		}).pipe(Effect.orDie);
 
 	if (Option.isSome(config.provider)) {
-		const { model, apiKey, baseUrl } = config.provider.value;
+		const { model, apiKey, baseUrl, api: providerApi } = config.provider.value;
 		yield* call((api) =>
 			api.assistant.configureProvider({
 				payload: {
 					model,
 					baseUrl,
+					api: providerApi,
 					imageInput: false,
 					...Option.match(apiKey, { onNone: () => ({}), onSome: (key) => ({ apiKey: key }) }),
 				},
@@ -234,15 +250,14 @@ const program = Effect.gen(function* () {
 			api.assistant.submit({ payload: { text: task.prompt, requestId: crypto.randomUUID() } }),
 		);
 		let approvals = 0;
-		const polled: null | AssistantConversationDetail = yield* recipe(assistantConversationRecipe, {
-			conversationId,
-		}).pipe(
+		yield* recipe(assistantConversationRecipe, { conversationId }).pipe(
 			Effect.flatMap((detail) => {
-				const pending = detail.turns.items
-					.flatMap((turn) => turn.calls.items)
-					.find(
-						(item) => item.call.requiresApproval && item.decision === null && item.result === null,
-					);
+				const turns = projectAssistantTranscript([detail]);
+				const pending = turns
+					.flatMap((turn) => turn.entries)
+					.flatMap((entry) =>
+						entry.kind === "approval" && entry.state === "pending" ? [entry.call] : [],
+					)[0];
 				if (pending !== undefined) {
 					approvals += 1;
 					return call((api) =>
@@ -255,24 +270,31 @@ const program = Effect.gen(function* () {
 								expectedRevision: pending.revision,
 							},
 						}),
-					).pipe(Effect.as(null));
+					).pipe(Effect.as(false));
 				}
-				return Effect.succeed(
-					detail.turns.items.every((turn) => terminal.has(turn.status)) ? detail : null,
-				);
+				return Effect.succeed(turns.every((turn) => terminal.has(turn.status)));
 			}),
-			Effect.repeat({
-				until: (detail) => detail !== null,
-				schedule: Schedule.spaced(Duration.seconds(1)),
-			}),
+			Effect.repeat({ until: (done) => done, schedule: Schedule.spaced(Duration.seconds(1)) }),
 			Effect.timeout(Duration.minutes(5)),
 		);
-		if (polled === null) {
-			return yield* Effect.die(new Error("The turn did not settle"));
-		}
-		const settled = polled;
-		const turn = settled.turns.items[0];
-		const calls = turn?.calls.items ?? [];
+		const { items: messages } = yield* readAllPages((after) =>
+			recipe(assistantConversationRecipe, { conversationId }, { messages: { after } }).pipe(
+				Effect.map((page) => page.messages),
+			),
+		);
+		const turn = messages[0]?.turn.items[0];
+		const stored = messages
+			.toReversed()
+			.flatMap((message) =>
+				message.parts
+					.flatMap((part) => (part.kind === "tool-call" ? [part.call] : []))
+					.concat(message.approvals.items.map((item) => item.call)),
+			);
+		const calls: readonly EvalCall[] = yield* Effect.forEach(stored, (item) =>
+			recipe(assistantToolResultRecipe, { toolCallId: item.id }).pipe(
+				Effect.map((result) => ({ result, call: item })),
+			),
+		);
 		const used = new Set(
 			calls.flatMap(({ call: item }) => (item.kind === "tool" ? [item.tool] : [])),
 		);
@@ -307,7 +329,10 @@ const program = Effect.gen(function* () {
 				misses.push(`plugin ${actual}`);
 			}
 		}
-		const answer = (turn?.messages.items ?? [])
+		const { usage } = yield* recipe(assistantUsageRecipe, { conversationId });
+		const inputTokens = usage.inputTokens ?? 0;
+		const answer = messages
+			.toReversed()
 			.filter((message) => message.role === "assistant")
 			.flatMap((message) =>
 				message.parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])),
@@ -318,12 +343,15 @@ const program = Effect.gen(function* () {
 			answer,
 			pluginId,
 			approvals,
+			inputTokens,
 			conversationId,
 			name: task.name,
 			passed: misses.length === 0,
 			failure: turn?.failure?.code ?? null,
+			outputTokens: usage.outputTokens ?? 0,
 			seconds: Math.round(((yield* Clock.currentTimeMillis) - started) / 1000),
 			toolCalls: calls.filter(({ call: item }) => item.kind === "tool").length,
+			cachedShare: inputTokens === 0 ? 0 : (usage.cacheReadTokens ?? 0) / inputTokens,
 			capabilityCalls: calls.filter(({ call: item }) => item.kind === "capability").length,
 			failedCalls: calls.filter(({ result }) => result !== null && failedResult(result)).length,
 		};
@@ -340,7 +368,10 @@ const program = Effect.gen(function* () {
 					toolCalls: 0,
 					passed: false,
 					failure: null,
+					inputTokens: 0,
+					cachedShare: 0,
 					failedCalls: 0,
+					outputTokens: 0,
 					name: task.name,
 					capabilityCalls: 0,
 					pluginId: undefined,
@@ -398,6 +429,9 @@ const program = Effect.gen(function* () {
 				approvals,
 				passed: ok,
 				failedCalls,
+				inputTokens,
+				cachedShare,
+				outputTokens,
 				capabilityCalls,
 			}) => ({
 				ok,
@@ -406,8 +440,11 @@ const program = Effect.gen(function* () {
 				toolCalls,
 				approvals,
 				failedCalls,
+				inputTokens,
+				outputTokens,
 				capabilityCalls,
 				misses: misses.join(", "),
+				cached: `${Math.round(cachedShare * 100)}%`,
 			}),
 		),
 	);

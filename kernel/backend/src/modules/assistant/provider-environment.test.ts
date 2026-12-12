@@ -21,6 +21,20 @@ layer(
 			expect(assistant.baseUrl).toEqual(Option.some("http://localhost:11434/v1"));
 			expect(assistant.model).toEqual(Option.some("local"));
 			expect(assistant.apiKey).toEqual(Option.none());
+			expect(assistant.api).toBe("openai-compatible");
+		}),
+	);
+});
+layer(
+	makeRequiredConfigLayer({
+		SERVER_ASSISTANT_MODEL: "claude",
+		SERVER_ASSISTANT_API: "anthropic",
+		SERVER_ASSISTANT_BASE_URL: "https://api.anthropic.com",
+	}),
+)((test) => {
+	test.effect("loads an Anthropic instance provider", () =>
+		Effect.gen(function* () {
+			expect((yield* AppConfig.make).server.assistant.api).toBe("anthropic");
 		}),
 	);
 });
@@ -43,6 +57,11 @@ for (const environment of [
 	{ SERVER_ASSISTANT_BASE_URL: "https://provider.example/v1" },
 	{ SERVER_ASSISTANT_MODEL: "remote" },
 	{ SERVER_ASSISTANT_API_KEY: "orphan-secret" },
+	{
+		SERVER_ASSISTANT_API: "gemini",
+		SERVER_ASSISTANT_MODEL: "remote",
+		SERVER_ASSISTANT_BASE_URL: "https://provider.example",
+	},
 	{
 		SERVER_ASSISTANT_MODEL: "remote",
 		SERVER_ASSISTANT_BASE_URL: "https://user:secret@provider.example/v1",

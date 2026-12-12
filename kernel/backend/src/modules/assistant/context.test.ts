@@ -1,6 +1,9 @@
 import { expect, it } from "bun:test";
 
-import type { AssistantMessage } from "@ryot-io/contract/modules/assistant/schemas";
+import type {
+	AssistantMessage,
+	AssistantReasoningReplay,
+} from "@ryot-io/contract/modules/assistant/schemas";
 import { agentTools } from "@ryot-io/contract/schema/agent-tool";
 import {
 	AssistantToolCallId,
@@ -14,6 +17,7 @@ import { truncateJsonResult } from "#platform/tool-result";
 
 import {
 	activeHistory,
+	type AssistantReplayContext,
 	compactionSplit,
 	compactionThreshold,
 	estimatePromptTokens,
@@ -21,6 +25,7 @@ import {
 	measuredTextTokens,
 	messageGroups,
 	newestCapture,
+	replayableHistory,
 } from "./context";
 
 type Message = Pick<AssistantMessage, "role" | "parts" | "turnId" | "sequence">;
@@ -30,11 +35,31 @@ const message = (turnId: string, role: Message["role"], parts: Message["parts"])
 	sequence += 1;
 	return { role, parts, sequence, turnId: AssistantTurnId.make(turnId) };
 };
-const toolExchange = (turnId: string) => {
+const reasoningPart = (
+	block: AssistantReasoningReplay["block"],
+	replay: Partial<Omit<AssistantReasoningReplay, "block">> = {},
+) =>
+	({
+		kind: "reasoning",
+		text: "Look it up.",
+		replay: { block, capture: null, binding: "bound", ...replay },
+	}) as const;
+const openAiReasoning = reasoningPart({ field: "reasoning", format: "openai-compatible" });
+const anthropicReasoning = reasoningPart({ signature: "signed", format: "anthropic" });
+const replay = (
+	messages: readonly Message[],
+	context: Partial<AssistantReplayContext> = {},
+	compactedAt = -1,
+) =>
+	replayableHistory(
+		{ messages, compactedAt },
+		{ image: null, binding: "bound", api: "anthropic", turnId: "current", ...context },
+	);
+const toolExchange = (turnId: string, reasoning: Message["parts"][number] = openAiReasoning) => {
 	const toolCallId = AssistantToolCallId.make(`${turnId}:call`);
 	return [
 		message(turnId, "assistant", [
-			{ kind: "reasoning", field: "reasoning", text: "Look it up." },
+			reasoning,
 			{ kind: "text", text: `Checking for ${turnId}.` },
 			{
 				kind: "tool-call",
@@ -62,9 +87,7 @@ it("replays every turn's tool traffic but only the current turn's reasoning", ()
 	const current = toolExchange("current");
 	const [question, call, result] = earlier;
 	assert(question && call && result);
-	const history = activeHistory([...earlier, ...current], "current");
-	expect(history.summary).toBeNull();
-	expect(history.messages).toEqual([
+	expect(replay([...earlier, ...current], { api: "openai-compatible" })).toEqual([
 		question,
 		{ ...call, parts: call.parts.filter((part) => part.kind !== "reasoning") },
 		result,
@@ -85,9 +108,86 @@ it("starts the model-visible history at the latest compaction summary", () => {
 		{ kind: "compaction", summary: "Latest summary", throughSequence: older.at(-1)?.sequence ?? 0 },
 	]);
 	const question = message("current", "user", [{ kind: "text", text: "Next question" }]);
-	const history = activeHistory([...older, kept, first, latest, question], "current");
-	expect(history.summary).toBe("Latest summary");
-	expect(history.messages).toEqual([kept, question]);
+	const history = activeHistory([...older, kept, first, latest, question]);
+	expect(history).toEqual({
+		summary: "Latest summary",
+		messages: [kept, question],
+		compactedAt: latest.sequence,
+	});
+});
+
+const stripped = (item: Message): Message => ({
+	...item,
+	parts: item.parts.filter((part) => part.kind !== "reasoning"),
+});
+
+it("replays Anthropic reasoning of every turn made against the same prompt, after the latest compaction", () => {
+	const question = message("earlier", "user", [{ kind: "text", text: "Earlier question" }]);
+	const [call, result] = toolExchange("earlier", anthropicReasoning);
+	const current = toolExchange("current", anthropicReasoning);
+	const foreign = toolExchange("current", openAiReasoning);
+	const rebound = toolExchange(
+		"current",
+		reasoningPart(anthropicReasoning.replay.block, { binding: "old" }),
+	);
+	assert(call && result);
+	expect(replay([question, call, result, ...current, ...foreign, ...rebound])).toEqual([
+		question,
+		call,
+		result,
+		...current,
+		...foreign.map(stripped),
+		...rebound.map(stripped),
+	]);
+	expect(replay([question, call, result, ...current], {}, result.sequence)).toEqual([
+		question,
+		stripped(call),
+		result,
+		...current,
+	]);
+});
+
+it("drops reasoning made while a capture before it rendered differently", () => {
+	const [call, result] = toolExchange("current", anthropicReasoning);
+	const first = message("current", "user", [capture("first")]);
+	const shown = { rendering: "shown", sequence: first.sequence } as const;
+	const [after, afterResult] = toolExchange(
+		"current",
+		reasoningPart(anthropicReasoning.replay.block, { capture: shown }),
+	);
+	assert(call && result && after && afterResult);
+	const history = [call, result, first, after, afterResult];
+	const image = { captureId: "first", data: new Uint8Array([0xff]) };
+	expect(replay(history, { image })).toEqual(history);
+	expect(replay(history, { image: { data: null, captureId: "first" } })).toEqual([
+		call,
+		result,
+		first,
+		stripped(after),
+		afterResult,
+	]);
+	const second = message("current", "user", [capture("second")]);
+	expect(replay([...history, second], { image: { ...image, captureId: "second" } })).toEqual([
+		call,
+		result,
+		first,
+		stripped(after),
+		afterResult,
+		second,
+	]);
+	const [captioned, captionedResult] = toolExchange(
+		"current",
+		reasoningPart(anthropicReasoning.replay.block, { capture: { ...shown, rendering: "omitted" } }),
+	);
+	assert(captioned && captionedResult);
+	expect(replay([call, result, first, captioned, captionedResult, second])).toEqual([
+		call,
+		result,
+		first,
+		captioned,
+		captionedResult,
+		second,
+	]);
 });
 
 const tokens = (messages: readonly Message[]) =>

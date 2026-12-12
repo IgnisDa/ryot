@@ -1,12 +1,15 @@
 import { expect } from "bun:test";
 
-import type { AssistantPreviewCapturePart } from "@ryot-io/contract/modules/assistant/schemas";
+import type {
+	AssistantPreviewCapturePart,
+	AssistantReasoningBlock,
+} from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolDescriptor } from "@ryot-io/contract/schema/agent-tool";
 import { AssistantToolCallId, PluginCaptureId, PluginId } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import { Effect, Fiber, Logger, Schema, Stream } from "effect";
+import { Effect, Fiber, Logger, Redacted, Schema, Stream } from "effect";
 import { Prompt } from "effect/ai";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { IpNetwork } from "effect/net";
@@ -44,9 +47,11 @@ const request = {
 		imageInput: false,
 		contextWindow: 64_000,
 		maxOutputTokens: 4_096,
+		api: "openai-compatible",
 		baseUrl: "http://127.0.0.1:11434/v1",
 	},
 } as const;
+const replayOf = (block: AssistantReasoningBlock) => ({ block, capture: null, binding: "bound" });
 const sse = (delta: unknown, finish_reason: null | string = null) =>
 	`data: ${stableStringify({ created: 1, id: "response", model: "local", object: "chat.completion.chunk", choices: [{ delta, index: 0, finish_reason }] })}\n\n`;
 const ChatRequest = Schema.fromJsonString(
@@ -277,7 +282,7 @@ it.effect(
 						new Response(
 							sse({ content: "done" }) +
 								sse({}, "stop") +
-								`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", usage: { total_tokens: 1_235, prompt_tokens: 1_234, completion_tokens: 1 } })}\n\n` +
+								`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", usage: { total_tokens: 1_244, prompt_tokens: 1_234, completion_tokens: 10, prompt_tokens_details: { cached_tokens: 1_000 }, completion_tokens_details: { reasoning_tokens: 4 } } })}\n\n` +
 								"data: [DONE]\n\n",
 							{ headers: { "content-type": "text/event-stream" } },
 						),
@@ -290,7 +295,14 @@ it.effect(
 			}
 			const events = yield* Fiber.join(fiber);
 			expect(transports).toBe(3);
-			expect(events.at(-1)).toEqual({ type: "finish", reason: "stop", inputTokens: 1_234 });
+			expect(events.at(-1)).toEqual({
+				reason: "stop",
+				type: "finish",
+				usage: {
+					outputTokens: { text: 6, total: 10, reasoning: 4 },
+					inputTokens: { total: 1_234, uncached: 234, cacheRead: 1_000, cacheWrite: undefined },
+				},
+			});
 		}),
 );
 
@@ -369,9 +381,10 @@ it.effect("replays a round as one assistant message with its reasoning, text and
 		);
 		const events = yield* collect(client, request);
 		const reasoning = events.filter((event) => event.type === "reasoning-delta");
+		const replay = { field: "reasoning_content", format: "openai-compatible" } as const;
 		expect(reasoning).toEqual([
-			{ text: "Need the ", type: "reasoning-delta", field: "reasoning_content" },
-			{ text: "records.", type: "reasoning-delta", field: "reasoning_content" },
+			{ replay, text: "Need the ", type: "reasoning-delta", id: "response_reasoning" },
+			{ replay, text: "records.", type: "reasoning-delta", id: "response_reasoning" },
 		]);
 		const call = {
 			kind: "tool",
@@ -388,14 +401,14 @@ it.effect("replays a round as one assistant message with its reasoning, text and
 				null,
 				[
 					{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
-					{ role: "assistant", parts: [{ kind: "text", text: "Checking." }] },
 					{
 						role: "assistant",
 						parts: [
-							{ call, kind: "tool-call" },
-							{ kind: "reasoning", text: "Need the records.", field: "reasoning_content" },
+							{ kind: "reasoning", replay: replayOf(replay), text: "Need the records." },
+							{ kind: "text", text: "Checking." },
 						],
 					},
+					{ role: "assistant", parts: [{ call, kind: "tool-call" }] },
 					{
 						role: "tool",
 						parts: [
@@ -403,6 +416,7 @@ it.effect("replays a round as one assistant message with its reasoning, text and
 						],
 					},
 				],
+				null,
 				null,
 			),
 		});
@@ -466,6 +480,7 @@ it.effect(
 						{ role: "user", parts: [{ kind: "instruction", text: "Continue where you stopped." }] },
 					],
 					null,
+					null,
 				),
 			});
 			const sent = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[0]);
@@ -516,10 +531,13 @@ it.effect("sends only the newest capture as a JPEG image and captions every capt
 				return HttpClientResponse.fromWeb(incoming, response());
 			}),
 		);
-		const sent = assistantProviderPrompt("system", null, captureHistory, {
-			data: jpeg,
-			captureId: "second",
-		});
+		const sent = assistantProviderPrompt(
+			"system",
+			null,
+			captureHistory,
+			{ data: jpeg, captureId: "second" },
+			null,
+		);
 		yield* collect(client, { ...request, prompt: sent });
 		const body = yield* Schema.decodeUnknownEffect(ChatRequest)(bodies[0]);
 		expect(body.messages.filter((message) => message["role"] === "user")).toEqual([
@@ -542,9 +560,10 @@ it.effect("sends only the newest capture as a JPEG image and captions every capt
 				],
 			},
 		]);
-		const omitted = promptSize(assistantProviderPrompt("system", null, captureHistory, null), [
-			tool,
-		]);
+		const omitted = promptSize(
+			assistantProviderPrompt("system", null, captureHistory, null, null),
+			[tool],
+		);
 		expect(promptSize(sent, [tool])).toEqual({
 			images: 1,
 			characters: omitted.characters - " Its image is not shown.".length,
@@ -556,7 +575,7 @@ it.effect(
 	"captions captures without images when the model takes none, and a replaced newest capture as replaced",
 	() =>
 		Effect.sync(() => {
-			const omitted = assistantProviderPrompt("system", null, captureHistory, null);
+			const omitted = assistantProviderPrompt("system", null, captureHistory, null, null);
 			expect(captions(omitted)).toEqual([
 				[
 					"Looks off",
@@ -567,17 +586,23 @@ it.effect(
 				],
 			]);
 			expect(promptSize(omitted, []).images).toBe(0);
-			const replaced = assistantProviderPrompt("system", null, captureHistory, {
-				data: null,
-				captureId: "second",
-			});
+			const replaced = assistantProviderPrompt(
+				"system",
+				null,
+				captureHistory,
+				{ data: null, captureId: "second" },
+				null,
+			);
 			expect(captions(replaced).at(-1)).toEqual([
 				"[Preview capture of plugin reading-log at draft revision 2, phone width. A newer capture replaced it, so its image is no longer available.]",
 			]);
-			const stale = assistantProviderPrompt("system", null, captureHistory, {
-				data: jpeg,
-				captureId: "first",
-			});
+			const stale = assistantProviderPrompt(
+				"system",
+				null,
+				captureHistory,
+				{ data: jpeg, captureId: "first" },
+				null,
+			);
 			expect(promptSize(stale, []).images).toBe(0);
 		}),
 );
@@ -615,7 +640,7 @@ it.effect(
 				{ role: "tool", parts: [captureResult(1), capture("newest", 3)] },
 			] as const;
 			const image = { data: jpeg, captureId: "newest" };
-			const current = assistantProviderPrompt("system", null, round, image);
+			const current = assistantProviderPrompt("system", null, round, image, null);
 			expect(current.content.map((message) => message.role)).toEqual([
 				"system",
 				"user",
@@ -635,6 +660,7 @@ it.effect(
 				null,
 				[...round, { role: "assistant", parts: [{ kind: "text", text: "The header wraps." }] }],
 				image,
+				null,
 			);
 			expect(answered.content.map((message) => message.role).slice(3)).toEqual([
 				"tool",
@@ -684,6 +710,7 @@ it.effect(
 					},
 				],
 				null,
+				null,
 			);
 			expect(kept.content.map((message) => message.role)).toEqual([
 				"system",
@@ -696,6 +723,407 @@ it.effect(
 				[
 					"[Preview capture of plugin reading-log at draft revision 3, phone width. Its image is not shown.]",
 				],
+			]);
+		}),
+);
+
+const anthropicEvent = (type: string, data: Readonly<Record<string, unknown>>) =>
+	`event: ${type}\ndata: ${stableStringify({ type, ...data })}\n\n`;
+const anthropicResponse = () =>
+	new Response(
+		[
+			anthropicEvent("message_start", {
+				message: {
+					content: [],
+					id: "msg_1",
+					type: "message",
+					role: "assistant",
+					stop_reason: null,
+					stop_sequence: null,
+					model: "claude-test",
+					usage: {
+						input_tokens: 50,
+						output_tokens: 1,
+						cache_read_input_tokens: 800,
+						cache_creation_input_tokens: 150,
+					},
+				},
+			}),
+			anthropicEvent("content_block_start", {
+				index: 0,
+				content_block: { thinking: "", signature: "", type: "thinking" },
+			}),
+			anthropicEvent("content_block_delta", {
+				index: 0,
+				delta: { type: "thinking_delta", thinking: "Need records." },
+			}),
+			anthropicEvent("content_block_delta", {
+				index: 0,
+				delta: { signature: "signed-1", type: "signature_delta" },
+			}),
+			anthropicEvent("content_block_stop", { index: 0 }),
+			anthropicEvent("content_block_start", {
+				index: 1,
+				content_block: { data: "hidden-1", type: "redacted_thinking" },
+			}),
+			anthropicEvent("content_block_stop", { index: 1 }),
+			anthropicEvent("content_block_start", {
+				index: 2,
+				content_block: { text: "", type: "text" },
+			}),
+			anthropicEvent("content_block_delta", {
+				index: 2,
+				delta: { text: "Checking.", type: "text_delta" },
+			}),
+			anthropicEvent("content_block_stop", { index: 2 }),
+			anthropicEvent("content_block_start", {
+				index: 3,
+				content_block: { input: {}, id: "toolu_1", name: "search", type: "tool_use" },
+			}),
+			anthropicEvent("content_block_delta", {
+				index: 3,
+				delta: { type: "input_json_delta", partial_json: '{"query":"recent"}' },
+			}),
+			anthropicEvent("content_block_stop", { index: 3 }),
+			anthropicEvent("message_delta", {
+				usage: { output_tokens: 30 },
+				delta: { stop_sequence: null, stop_reason: "tool_use" },
+			}),
+			anthropicEvent("message_stop", {}),
+		].join(""),
+		{ headers: { "content-type": "text/event-stream" } },
+	);
+const AnthropicRequest = Schema.fromJsonString(
+	Schema.Struct({
+		system: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+		messages: Schema.Array(
+			Schema.Struct({
+				role: Schema.String,
+				content: Schema.Array(Schema.Record(Schema.String, Schema.Unknown)),
+			}),
+		),
+	}),
+);
+
+it.effect(
+	"streams the Anthropic Messages API with adaptive thinking, cache breakpoints and replayable reasoning",
+	() =>
+		Effect.gen(function* () {
+			const requests: string[] = [];
+			const bodies: string[] = [];
+			const client = HttpClient.make((incoming) =>
+				Effect.sync(() => {
+					requests.push(`${incoming.method} ${incoming.url}`);
+					expect(incoming.headers["x-api-key"]).toBe("anthropic-key");
+					if (incoming.body._tag === "Uint8Array") {
+						bodies.push(new TextDecoder().decode(incoming.body.body));
+					}
+					return HttpClientResponse.fromWeb(incoming, anthropicResponse());
+				}),
+			);
+			const anthropic = {
+				...request,
+				provider: {
+					...request.provider,
+					imageInput: true,
+					api: "anthropic",
+					model: "claude-test",
+					baseUrl: "https://anthropic.test",
+					apiKey: Redacted.make("anthropic-key"),
+				},
+			} as const;
+			const events = yield* collect(client, anthropic);
+			expect(requests).toEqual(["POST https://anthropic.test/v1/messages"]);
+			const first = yield* Schema.decodeUnknownEffect(
+				Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+			)(bodies[0]);
+			expect(first).toMatchObject({
+				stream: true,
+				max_tokens: 4_096,
+				model: "claude-test",
+				thinking: { type: "adaptive", display: "summarized" },
+			});
+			expect(first).not.toHaveProperty("temperature");
+			expect(first).not.toHaveProperty("output_config");
+			expect(events.filter((event) => event.type !== "text-delta")).toEqual([
+				{ id: "0", text: "Need records.", type: "reasoning-delta" },
+				{
+					id: "0",
+					text: "",
+					type: "reasoning-delta",
+					replay: { format: "anthropic", signature: "signed-1" },
+				},
+				{
+					id: "1",
+					text: "",
+					type: "reasoning-delta",
+					replay: { data: "hidden-1", format: "anthropic-redacted" },
+				},
+				{
+					name: "search",
+					type: "tool-call",
+					modelCallId: "toolu_1",
+					arguments: { query: "recent" },
+				},
+				{
+					type: "finish",
+					reason: "tool-calls",
+					usage: {
+						outputTokens: { total: 30 },
+						inputTokens: { total: 1_000, uncached: 50, cacheRead: 800, cacheWrite: 150 },
+					},
+				},
+			]);
+			const call = {
+				kind: "tool",
+				tool: "search",
+				modelCallId: "toolu_1",
+				requiresApproval: false,
+				arguments: { query: "recent" },
+				id: AssistantToolCallId.make("turn:1:0"),
+			} as const;
+			yield* collect(client, {
+				...anthropic,
+				prompt: assistantProviderPrompt(
+					"system",
+					null,
+					[
+						{ role: "user", parts: [{ kind: "text", text: "Earlier" }] },
+						{ role: "assistant", parts: [{ kind: "text", text: "Earlier reply." }] },
+						{ role: "user", parts: [{ kind: "text", text: "Read records" }, capture("newest", 2)] },
+						{
+							role: "assistant",
+							parts: [
+								{
+									kind: "reasoning",
+									text: "Need records.",
+									replay: replayOf({ format: "anthropic", signature: "signed-1" }),
+								},
+								{
+									text: "",
+									kind: "reasoning",
+									replay: replayOf({ data: "hidden-1", format: "anthropic-redacted" }),
+								},
+								{ kind: "text", text: "Checking." },
+							],
+						},
+						{ role: "assistant", parts: [{ call, kind: "tool-call" }] },
+						{
+							role: "tool",
+							parts: [
+								{
+									kind: "tool-result",
+									toolCallId: call.id,
+									result: { value: [], truncated: false },
+								},
+							],
+						},
+					],
+					{ data: jpeg, captureId: "newest" },
+					2,
+				),
+			});
+			const followUp = yield* Schema.decodeUnknownEffect(AnthropicRequest)(bodies[1]);
+			expect(followUp.system).toEqual([
+				{ type: "text", text: "system", cache_control: { type: "ephemeral" } },
+			]);
+			const blocks = followUp.messages.map(({ role, content }) => ({
+				role,
+				content: content.map((block) => ({
+					type: block["type"],
+					cached: block["cache_control"] !== undefined && block["cache_control"] !== null,
+				})),
+			}));
+			expect(blocks).toEqual([
+				{ role: "user", content: [{ type: "text", cached: false }] },
+				{ role: "assistant", content: [{ type: "text", cached: true }] },
+				{
+					role: "user",
+					content: [
+						{ type: "text", cached: false },
+						{ type: "text", cached: false },
+						{ type: "image", cached: false },
+					],
+				},
+				{
+					role: "assistant",
+					content: [
+						{ cached: false, type: "thinking" },
+						{ cached: false, type: "redacted_thinking" },
+						{ type: "text", cached: false },
+						{ cached: false, type: "tool_use" },
+					],
+				},
+				{ role: "user", content: [{ cached: true, type: "tool_result" }] },
+			]);
+			expect(followUp.messages[3]?.content.slice(0, 2)).toEqual([
+				{ type: "thinking", signature: "signed-1", thinking: "Need records." },
+				{ data: "hidden-1", type: "redacted_thinking" },
+			]);
+			expect(followUp.messages[2]?.content[2]).toMatchObject({
+				type: "image",
+				source: { type: "base64", data: "/9j/2Q==", media_type: "image/jpeg" },
+			});
+		}),
+);
+
+const anthropicBlock = (
+	index: number,
+	content: Readonly<Record<string, unknown>>,
+	delta: unknown,
+) =>
+	anthropicEvent("content_block_start", { index, content_block: content }) +
+	anthropicEvent("content_block_delta", { index, delta }) +
+	anthropicEvent("content_block_stop", { index });
+const anthropicThinking = (index: number, text: string) =>
+	anthropicEvent("content_block_start", {
+		index,
+		content_block: { thinking: "", signature: "", type: "thinking" },
+	}) +
+	anthropicEvent("content_block_delta", {
+		index,
+		delta: { thinking: text, type: "thinking_delta" },
+	}) +
+	anthropicEvent("content_block_delta", {
+		index,
+		delta: { type: "signature_delta", signature: `signed-${index}` },
+	}) +
+	anthropicEvent("content_block_stop", { index });
+const anthropicToolUse = (index: number, id: string) =>
+	anthropicBlock(
+		index,
+		{ id, input: {}, name: "search", type: "tool_use" },
+		{ type: "input_json_delta", partial_json: '{"query":"recent"}' },
+	);
+const searchCall = (index: number) =>
+	({
+		kind: "tool",
+		tool: "search",
+		requiresApproval: false,
+		modelCallId: `toolu_${index}`,
+		arguments: { query: "recent" },
+		id: AssistantToolCallId.make(`turn:1:${index}`),
+	}) as const;
+const signedThought = (text: string, signature: string) => ({
+	text,
+	kind: "reasoning" as const,
+	replay: replayOf({ signature, format: "anthropic" }),
+});
+
+it.effect(
+	"keeps an Anthropic round's thinking, text and tool calls in stream order, in events and replay",
+	() =>
+		Effect.gen(function* () {
+			const bodies: string[] = [];
+			const client = HttpClient.make((incoming) =>
+				Effect.sync(() => {
+					if (incoming.body._tag === "Uint8Array") {
+						bodies.push(new TextDecoder().decode(incoming.body.body));
+					}
+					return HttpClientResponse.fromWeb(
+						incoming,
+						new Response(
+							[
+								anthropicEvent("message_start", {
+									message: {
+										content: [],
+										id: "msg_2",
+										type: "message",
+										role: "assistant",
+										stop_reason: null,
+										stop_sequence: null,
+										model: "claude-test",
+										usage: { input_tokens: 10, output_tokens: 1 },
+									},
+								}),
+								anthropicThinking(0, "First."),
+								anthropicBlock(
+									1,
+									{ text: "", type: "text" },
+									{ text: "check X", type: "text_delta" },
+								),
+								anthropicToolUse(2, "toolu_1"),
+								anthropicThinking(3, "Second."),
+								anthropicBlock(
+									4,
+									{ text: "", type: "text" },
+									{ text: "and Y", type: "text_delta" },
+								),
+								anthropicToolUse(5, "toolu_2"),
+								anthropicEvent("message_delta", {
+									usage: { output_tokens: 9 },
+									delta: { stop_sequence: null, stop_reason: "tool_use" },
+								}),
+								anthropicEvent("message_stop", {}),
+							].join(""),
+							{ headers: { "content-type": "text/event-stream" } },
+						),
+					);
+				}),
+			);
+			const anthropic = {
+				...request,
+				provider: {
+					...request.provider,
+					api: "anthropic",
+					model: "claude-test",
+					baseUrl: "https://anthropic.test",
+				},
+			} as const;
+			const events = yield* collect(client, anthropic);
+			expect(
+				events.flatMap((event) => {
+					if (event.type === "finish") {
+						return [];
+					}
+					return [event.type === "tool-call" ? event.modelCallId : event.text];
+				}),
+			).toEqual(["First.", "", "check X", "toolu_1", "Second.", "", "and Y", "toolu_2"]);
+			yield* collect(client, {
+				...anthropic,
+				prompt: assistantProviderPrompt(
+					"system",
+					null,
+					[
+						{ role: "user", parts: [{ kind: "text", text: "Read records" }] },
+						{
+							role: "assistant",
+							parts: [
+								signedThought("First.", "signed-0"),
+								{ kind: "text", text: "check X" },
+								{ kind: "tool-call", call: searchCall(1) },
+								signedThought("Second.", "signed-3"),
+								{ kind: "text", text: "and Y" },
+								{ kind: "tool-call", call: searchCall(2) },
+								{ kind: "tool-call-slot", toolCallId: AssistantToolCallId.make("turn:1:9") },
+							],
+						},
+						{
+							role: "tool",
+							parts: [1, 2].map((index) => ({
+								kind: "tool-result" as const,
+								toolCallId: searchCall(index).id,
+								result: { value: [], truncated: false as const },
+							})),
+						},
+					],
+					null,
+					0,
+				),
+			});
+			const followUp = yield* Schema.decodeUnknownEffect(AnthropicRequest)(bodies[1]);
+			expect(
+				followUp.messages[1]?.content.map((content) => ({
+					type: content["type"],
+					text: content["text"] ?? content["thinking"] ?? content["id"],
+				})),
+			).toEqual([
+				{ text: "First.", type: "thinking" },
+				{ type: "text", text: "check X" },
+				{ text: "toolu_1", type: "tool_use" },
+				{ text: "Second.", type: "thinking" },
+				{ type: "text", text: "and Y" },
+				{ text: "toolu_2", type: "tool_use" },
 			]);
 		}),
 );

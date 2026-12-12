@@ -8,6 +8,12 @@ across model or tool execution. Account deletion cascades through conversations,
 calls and the provider override. Account reset assembly must delete conversations and provider
 settings alongside other user data.
 
+Every message records its turn's round: the opening and delivered user messages carry the turn's
+current round, a model round's message and streamed text carry that round, and a tool result carries
+its call's round. Clients read the transcript through `assistantConversationRecipe`, which pages
+user and assistant messages and joins each round's calls without result bodies;
+`assistantToolResultRecipe` reads one call's result.
+
 The repository exports:
 
 - `renameConversation(userId, conversationId, title)`.
@@ -30,14 +36,16 @@ The repository exports:
 - `transition(userId, conversationId, turnId, expectedRevision, status, failure?)` → updated turn.
   Status is `running`, `completed`, `failed` or `interrupted`. Completion and starting another model
   round require every previous call to have a result.
-- `setRoundText(userId, conversationId, turnId, round, text)` → updated turn. Replaces the
-  deterministic text message for an unfinished round; empty text stores no message and removes a
-  previous one. Committed rounds are immutable. The caller
-  omits this text from `recordRound`.
-- `recordRound(userId, conversationId, turnId, expectedRevision, { text, calls, parts? })` → updated
-  turn. Stores the completed model round's tool calls with immutable arguments; `parts` may carry
-  plugin draft previews. Approval-requiring calls pause the turn in `awaiting-approval`, and
-  otherwise `question` calls pause it in `awaiting-input`.
+- `setRoundParts(userId, conversationId, turnId, round, parts)` → updated turn. Replaces the
+  deterministic message of an unfinished round with its streamed reasoning, text and
+  `tool-call-slot` parts, in the order the model produced them; no parts store no message and remove
+  a previous one. Committed rounds are immutable.
+- `recordRound(userId, conversationId, turnId, expectedRevision, calls)` → updated turn. Stores the
+  completed model round's tool calls with immutable arguments and puts each into its slot in the
+  round's message, so the message keeps stream order; calls without a slot follow. Slots of a round
+  that never completed stay, and prompts, transcripts and restores skip them. Approval-requiring
+  calls pause the turn in `awaiting-approval`, and otherwise `question` calls pause it in
+  `awaiting-input`.
 - `recordCapabilityCall(userId, conversationId, turnId, expectedRevision, call)` → updated turn.
   Stores an approval-requiring capability write requested by an unfinished `execute` call, with the
   pinned capability, and pauses the turn. Recording the same call ID again is a no-op.
@@ -63,11 +71,13 @@ The repository exports:
   delivered by another round instead of being dropped.
 - `appendTurnMessage(userId, conversationId, turnId, expectedRevision, { id, role, parts })` appends a
   message once per ID, for compaction summaries and continuation instructions.
-- `recordPromptUsage(userId, conversationId, { tokens, characters })` stores the provider's measured
-  prompt size for token estimates.
+- `recordUsage(userId, usage)` stores one provider request's reported usage in `assistant_usage`:
+  its turn, round, purpose (`round` for a model round, `summary` for a compaction request), model,
+  total input tokens, and the cache read, cache write, output and reasoning tokens the provider
+  reports. A round also stores its prompt's characters and images.
 - `loadTurn(userId, turnId)` → `{ turn, messages, calls, measurement } | null`. Messages contain the
   entire conversation in sequence order; calls contain this turn's pinned calls in round/position
-  order; `measurement` is the last recorded prompt usage.
+  order; `measurement` is the conversation's newest `round` usage, as text tokens and characters.
 - `recoverableTurns` (an Effect) → active rows for trusted workflow recovery.
 
 Turn mutations fence the expected turn revision. A revision conflict means reload persisted state;
@@ -93,7 +103,7 @@ so account disable/reset and queued work obey the shared lifecycle rules.
 configuration encryption-key service; it requires `DatabaseSession`, `AppConfig` and `SecureRandom`.
 `configure(userId, accessClass, body)` and `remove(userId, accessClass)` reject demo sessions, take
 the user's write lock, and admit the account inside their transaction. `metadata(userId)` returns
-only the effective base URL, model, context window, output limit, source and key presence, or
+only the effective API, base URL, model, context window, output limit, source and key presence, or
 `null`. This is computed status,
 not a provider-row read API. The internal `effective(userId)` additionally returns a redacted key.
 
@@ -103,8 +113,10 @@ uses no authentication. The optional context window and output limit default to 
 tokens, from the instance settings or a user's override; the output limit must be below the window.
 Removing the override deletes its key and falls back to the instance provider. To clear a key while retaining a keyless override, remove the override then configure it
 again without a key. Instance defaults require both `SERVER_ASSISTANT_BASE_URL` and
-`SERVER_ASSISTANT_MODEL`; `SERVER_ASSISTANT_API_KEY` is optional. Base URLs include the API prefix
-(such as `/v1`) and cannot contain credentials, a query or a fragment.
+`SERVER_ASSISTANT_MODEL`; `SERVER_ASSISTANT_API_KEY` is optional, and `SERVER_ASSISTANT_API`
+(`openai-compatible` by default, or `anthropic`) chooses the API. OpenAI-compatible base URLs include
+the API prefix (such as `/v1`); the Anthropic client adds `/v1` itself. Base URLs cannot contain
+credentials, a query or a fragment.
 
 Keys use the existing `SubkeyCiphertext` envelope, dedicated HKDF context
 `ryot/assistant/provider-api-key`, and authenticated user attribution. The shared encryption-key
@@ -115,23 +127,27 @@ Provider keys do not appear in metadata, RyotQL, model events or errors.
 `AssistantModel.live` provides the model through `EgressHttpClientLive`. `AssistantModel.layer`
 requires an injected `HttpClient` for transport tests; workflow tests can instead inject the
 `AssistantModel` service directly. `stream({ provider, prompt, tools, maxOutputTokens })` yields typed
-`AssistantModelEvent` values: text deltas, reasoning deltas with the response field that carried
-them (`reasoning` or `reasoning_content`), complete JSON tool calls preserving `modelCallId`, and
-finish reasons with the provider's measured prompt tokens when it reports usage. It uses `@effect/ai-openai-compat` `OpenAiClient` and `OpenAiLanguageModel` with
-Effect `LanguageModel` streaming. The adapter handles Chat Completions and fragmented tool
-arguments. Tool resolution is disabled and validation deferred, leaving argument validation,
+`AssistantModelEvent` values: text deltas, reasoning deltas carrying their block ID and, once known,
+what replaying the block needs (an OpenAI-compatible response field, an Anthropic signature or
+redacted data), complete JSON tool calls preserving `modelCallId`, and finish reasons with the
+provider's reported usage. The provider's API picks the model: `@effect/ai-openai-compat` for Chat
+Completions, or `@effect/ai-anthropic` for the Messages API with `max_tokens`, adaptive thinking
+with summarized display, non-strict tool schemas and the model's default temperature and effort.
+Both stream through one pipeline with Effect `LanguageModel`, and handle fragmented tool arguments. Tool resolution is disabled and validation deferred, leaving argument validation,
 approvals, dispatch, retry and round policy to the durable workflow. Provider-executed calls fail.
-`assistantProviderPrompt(system, summary, messages, image)` converts persisted text, reasoning, model tool
+`assistantProviderPrompt(system, summary, messages, image, turnStart)` converts persisted text, reasoning, model tool
 calls and results to an Effect prompt using the original provider call IDs; UI approval and preview
 parts and capability writes are omitted. Every `preview-capture` part becomes a text caption naming
 its plugin, draft revision and layout. Only the newest capture in the history is sent as an image,
 a JPEG `file` part after its caption, when `image` carries its bytes; a caption says when a newer
 capture replaced it. A compaction summary becomes a leading user message,
 instruction parts become user text, and a retained result becomes its head, a marker naming its
-`outputId` and its tail, rendered from the stored result so restored IDs stay correct. Consecutive assistant messages, a round's streamed text and its
-recorded calls, become one provider message, and reasoning is replayed in its original field because
-thinking-mode providers reject tool-call follow-ups without it. Each round stores its reasoning as a
-`reasoning` part beside its tool calls.
+`outputId` and its tail, rendered from the stored result so restored IDs stay correct. Consecutive
+assistant messages become one provider message, and a round's reasoning, text and tool calls keep
+the order the model produced them in. Reasoning is replayed with its stored block (its original
+field, or its Anthropic signature or redacted data) because thinking providers reject tool-call
+follow-ups without it; reasoning without one is not sent. Anthropic cache breakpoints mark the system message, which also covers the
+tools, the last message before the newest turn (`turnStart`) and the last message.
 
 A request fails if the stream sends nothing for two minutes. Retryable provider failures (rate
 limits, server errors and transport failures) are retried up to four times with jittered backoff
@@ -194,7 +210,13 @@ no-op. A tool already running when the user stops finishes, but its result is no
 The loop has no round or call limit. It ends when a round makes no calls and was not cut off, and
 `complete` finds no queued message; failure appends any queued messages to the history. Each round
 first delivers queued messages, then replays the whole conversation from the latest compaction:
-every turn's text and tool traffic, and the current turn's reasoning (`context.ts`). When the
+every turn's text and tool traffic, and the reasoning the provider accepts back (`context.ts`).
+Each streamed reasoning block records a `binding`, a fingerprint of the system prompt, the tools and
+the provider's API and model, and how the prompt rendered its newest capture then. A block is
+replayed only if it is of the provider's own format, its binding matches the current request, it
+follows the latest compaction, and the capture before it still renders the same (shown, replaced or
+captioned); OpenAI-compatible providers also replay only the current turn's. Restored reasoning has
+no replay data. When the
 provider accepts images, the round loads the newest capture's image by its capture ID. The system
 prompt is Ryo's role, the shared `AgentGuidance` MCP agents also receive, and Ryo's own sections on
 its chat tools, concurrent reads, stored outputs and replies; plugins' agent instructions reach Ryo
@@ -202,11 +224,13 @@ through the `search` namespace listing, as they reach MCP agents.
 
 Prompt size is estimated from its characters, scaled by the last measured tokens per character
 (3.5 characters per token before any measurement), plus 1,600 tokens per image. Images stay out of
-the characters, and their cost is subtracted from the provider's measured prompt tokens before the
-measurement is stored. When the estimate passes the context window
-minus a reserve of 15% (at least 16,000 tokens), older message groups are compacted: the same model,
-offered no tools, summarizes them under fixed headings, splitting the input in half and retrying if
-the summary request overflows. The newest groups within about 15,000 tokens stay verbatim, and a
+the characters, and their cost is subtracted from the newest round's measured input tokens, which
+include cache reads and writes. When the estimate passes the context window
+minus a reserve of 15% (at least 16,000 tokens), older message groups are compacted: the round's own
+request, with its system prompt, tools, image and replayable reasoning, ends with a user message
+asking for a text-only summary under fixed headings, so the provider accepts the reasoning and reuses
+its cache. A reply without text fails. A summary request that overflows is split in half and
+retried; the second half follows the new summary, so its reasoning is dropped. The newest groups within about 15,000 tokens stay verbatim, and a
 tool call never separates from its results. The summary is stored as a `compaction` part recording
 the last summarized sequence; the full history stays stored and visible. A round compacts at most
 once: an overflow reported by the provider compacts everything but the newest group and retries,
@@ -240,11 +264,11 @@ queued admissions and opening the HTTP listener.
 Account backups retain conversations, ordered messages, turn history, pinned calls, approval
 decisions, results and stored tool outputs through the
 [backup pipeline](../backups/README.md#assistant-history). Restored retained results and their
-outputs move to the restored call IDs. Queued messages and prompt measurements are not exported.
+outputs move to the restored call IDs. Queued messages and usage are not exported.
 Restore remaps owner and typed record identities and interrupts formerly active turns.
 Unfinished calls receive inert interrupted results, so approved or undecided history cannot execute;
 capability writes keep their parent call and receive no tool-result message.
-Opaque text and tool payloads remain unchanged. Plugin draft previews and preview captures are dropped. No workflow, wake or provider execution is restored.
+Opaque text and tool payloads remain unchanged. Plugin draft previews, preview captures and unrecorded tool-call slots are dropped, and reasoning loses its replay data. No workflow, wake or provider execution is restored.
 
 User provider URL, model and limit overrides are portable, but API keys are always redacted. Re-enter a
 restored provider's key in Settings → Ryo. Ciphertext is never copied across users, and instance
