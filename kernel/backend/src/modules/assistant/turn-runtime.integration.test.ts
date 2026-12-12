@@ -1292,6 +1292,55 @@ layer(services, { excludeTestServices: true })((test) => {
 		}),
 	);
 
+	test.effect("answers a call to an unknown tool with an error the model can correct", () =>
+		Effect.gen(function* () {
+			const repository = yield* AssistantRepository;
+			const setup = yield* harness({
+				localCalls: [{ arguments: { page: 1 }, name: "kernel_dummy_placeholder" }],
+			});
+			const payload = yield* admit();
+			yield* AssistantTurnWorkflow.execute(payload).pipe(withEngine(engineFor(setup.runtime)));
+			const state = yield* repository.loadTurn(owner, payload.turnId);
+			assert(state);
+			expect(state.turn.status).toBe("completed");
+			expect(setup.generated()).toBe(2);
+			expect(setup.invocations).toEqual([]);
+			const [call] = state.calls;
+			assert(call);
+			expect(call.call).toMatchObject({
+				kind: "unknown-tool",
+				arguments: { page: 1 },
+				modelCallId: "model-local-0",
+				tool: "kernel_dummy_placeholder",
+			});
+			const error = {
+				error: "tool-failed",
+				message:
+					'There is no tool named "kernel_dummy_placeholder". Use one of your available tools.',
+			};
+			expect(call.result).toEqual({ value: error, truncated: false });
+			const prompt = setup.requests[1]?.prompt.content ?? [];
+			expect(
+				prompt.flatMap((message) =>
+					message.role === "assistant"
+						? message.content.flatMap((part) =>
+								part.type === "tool-call" ? [{ id: part.id, name: part.name }] : [],
+							)
+						: [],
+				),
+			).toEqual([{ id: "model-local-0", name: "kernel_dummy_placeholder" }]);
+			expect(
+				prompt.flatMap((message) =>
+					message.role === "tool"
+						? message.content.flatMap((part) =>
+								part.type === "tool-result" ? [{ id: part.id, result: part.result }] : [],
+							)
+						: [],
+				),
+			).toEqual([{ result: error, id: "model-local-0" }]);
+		}),
+	);
+
 	test.effect(
 		"retains bounded compiler diagnostics for repair and rechecks lifecycle before dispatch",
 		() =>

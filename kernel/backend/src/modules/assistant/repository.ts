@@ -444,7 +444,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					);
 				}
 				const results = unfinished.flatMap((item) =>
-					item.call.kind === "tool"
+					item.call.kind !== "capability"
 						? [
 								{
 									toolCallId: item.call.id,

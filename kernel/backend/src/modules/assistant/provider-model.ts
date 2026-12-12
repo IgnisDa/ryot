@@ -409,7 +409,7 @@ export const assistantProviderPrompt = (
 	const calls = new Map(
 		messages.flatMap((message) =>
 			message.parts.flatMap((part) =>
-				part.kind === "tool-call" && part.call.kind === "tool"
+				part.kind === "tool-call" && part.call.kind !== "capability"
 					? [[part.call.id, part.call] as const]
 					: [],
 			),
@@ -466,7 +466,7 @@ export const assistantProviderPrompt = (
 							}),
 						];
 					}
-					if (part.kind === "tool-call" && part.call.kind === "tool") {
+					if (part.kind === "tool-call" && part.call.kind !== "capability") {
 						return [
 							Prompt.makePart("tool-call", {
 								name: part.call.tool,

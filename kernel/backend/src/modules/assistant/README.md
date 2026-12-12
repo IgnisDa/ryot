@@ -173,7 +173,10 @@ Each model round is an activity. Text batches update one deterministic message f
 restarting an unfinished model request replaces that message instead of appending replayed deltas.
 The completed round, including validated call arguments, enters the workflow journal before its
 immutable calls are committed or dispatched. Calls have stable turn/round/position identities and
-call-based owner replay keys. Consecutive read-only calls that need no approval run concurrently;
+call-based owner replay keys. A call with invalid arguments, or to a tool name the model invented
+(stored as an `unknown-tool` call with the name it sent), is recorded like any other; dispatching it
+fails, and the error becomes its result, so the model can correct the call in the next round.
+Transcripts omit `unknown-tool` calls. Consecutive read-only calls that need no approval run concurrently;
 every other call runs alone, in the order the model gave. The [agent tools](../agent-tools/README.md)
 registry decides which calls require approval (`plugin_activate` when its build needs approval) and
 revalidates that requirement before dispatch; a changed requirement

@@ -2632,7 +2632,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								result: record.result === null ? interrupted : yield* restoredResult(record.result),
 							},
 						]);
-						if (record.result === null && record.call.kind === "tool") {
+						if (record.result === null && record.call.kind !== "capability") {
 							const sequence = yield* assistant.reserveSequence(conversationId);
 							if (sequence === null) {
 								return yield* archiveError(

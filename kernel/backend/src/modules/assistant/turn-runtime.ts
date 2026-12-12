@@ -289,45 +289,51 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 						if (
 							calls.some(
 								(candidate) =>
-									candidate.kind === "tool" && candidate.modelCallId === event.modelCallId,
+									candidate.kind !== "capability" && candidate.modelCallId === event.modelCallId,
 							)
 						) {
 							return yield* Effect.fail(failure("provider-failed"));
 						}
-						if (!Schema.is(AssistantToolName)(event.name)) {
-							yield* Effect.logWarning("Assistant model called an unknown tool", {
-								tool: event.name,
-							});
-							return yield* Effect.fail(failure("provider-failed"));
-						}
-						const name = event.name;
-						// A call that fails validation fails again when it is dispatched, as its result.
-						const validated = Schema.is(AssistantLocalToolName)(name)
-							? { requiresApproval: false }
-							: yield* tools
-									.validateTrusted(payload.userId, { name, arguments: event.arguments })
-									.pipe(
-										Effect.catchTag(
-											[
-												"ValidationFailed",
-												"DemoOperationProtected",
-												"PluginNotFoundError",
-												"PluginConflictError",
-												"PluginRequestError",
-											],
-											() => Effect.succeed({ requiresApproval: false }),
-										),
-									);
 						const id = AssistantToolCallId.make(`${payload.turnId}:${round}:${calls.length}`);
-						calls.push({
-							id,
-							tool: name,
-							kind: "tool",
-							arguments: event.arguments,
-							requiresApproval: validated.requiresApproval,
-							...("review" in validated ? { review: validated.review } : {}),
-							modelCallId: event.modelCallId,
-						});
+						const name = event.name;
+						// A call to an unknown tool or with invalid arguments fails when it is dispatched, as its result.
+						if (Schema.is(AssistantToolName)(name)) {
+							const validated = Schema.is(AssistantLocalToolName)(name)
+								? { requiresApproval: false }
+								: yield* tools
+										.validateTrusted(payload.userId, { name, arguments: event.arguments })
+										.pipe(
+											Effect.catchTag(
+												[
+													"ValidationFailed",
+													"DemoOperationProtected",
+													"PluginNotFoundError",
+													"PluginConflictError",
+													"PluginRequestError",
+												],
+												() => Effect.succeed({ requiresApproval: false }),
+											),
+										);
+							calls.push({
+								id,
+								tool: name,
+								kind: "tool",
+								arguments: event.arguments,
+								requiresApproval: validated.requiresApproval,
+								...("review" in validated ? { review: validated.review } : {}),
+								modelCallId: event.modelCallId,
+							});
+						} else {
+							yield* Effect.logWarning("Assistant model called an unknown tool", { tool: name });
+							calls.push({
+								id,
+								tool: name,
+								kind: "unknown-tool",
+								requiresApproval: false,
+								arguments: event.arguments,
+								modelCallId: event.modelCallId,
+							});
+						}
 						parts.push({ toolCallId: id, kind: "tool-call-slot" });
 						yield* streamed("");
 					} else {
@@ -794,7 +800,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		}
 		const call = stored.call;
 		if (
-			call.kind !== "tool" ||
+			call.kind === "capability" ||
 			stored.result !== null ||
 			!["queued", "running", "awaiting-input", "awaiting-approval"].includes(state.turn.status)
 		) {
@@ -808,6 +814,10 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		let output: null | string = null;
 		if (stored.decision === "decline") {
 			result = truncateJsonResult({ declined: true });
+		} else if (call.kind === "unknown-tool") {
+			result = toolFailure({
+				message: `There is no tool named "${call.tool}". Use one of your available tools.`,
+			});
 		} else if (call.tool === "read_result") {
 			result = yield* readResult(payload, state.turn.conversationId, call.arguments);
 		} else if (call.tool === "todo") {

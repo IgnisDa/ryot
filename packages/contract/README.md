@@ -254,5 +254,6 @@ only the conversation and turn IDs and uses a caller request ID, unique per user
 revision. Provider key omission retains the stored key; deletion removes the entire user override.
 
 `modules/assistant/schemas` owns conversation/turn/message schemas, tool calls (agent tools from
-`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals, plugin-preview parts using `PluginDraftIdentity`, and `preview-capture` parts naming a capture with its plugin, draft revision and layout. Shared bounded results live in `schema/tool-result.AgentToolResult`.
+`schema/agent-tool`, `unknown-tool` calls to names the model invented, and the pinned
+`schema/capability` calls `execute` makes), approvals, plugin-preview parts using `PluginDraftIdentity`, and `preview-capture` parts naming a capture with its plugin, draft revision and layout. Shared bounded results live in `schema/tool-result.AgentToolResult`.
 Provider metadata reports key presence only. No key is part of a persisted-history read model.

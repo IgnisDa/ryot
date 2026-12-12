@@ -50,6 +50,14 @@ export const AssistantToolCall = Schema.Union([
 	}),
 	strictStruct({
 		arguments: JsonValue,
+		id: AssistantToolCallId,
+		tool: Schema.NonEmptyString,
+		modelCallId: Schema.NonEmptyString,
+		kind: Schema.Literal("unknown-tool"),
+		requiresApproval: Schema.Literal(false),
+	}),
+	strictStruct({
+		arguments: JsonValue,
 		capability: Capability,
 		id: AssistantToolCallId,
 		parentId: AssistantToolCallId,

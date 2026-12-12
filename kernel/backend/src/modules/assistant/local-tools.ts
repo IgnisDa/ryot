@@ -142,8 +142,11 @@ export const readStoredOutput = (
 };
 
 const runsConcurrently = (call: AssistantToolCall) => {
-	if (call.kind !== "tool" || call.requiresApproval) {
+	if (call.kind === "capability" || call.requiresApproval) {
 		return false;
+	}
+	if (call.kind === "unknown-tool") {
+		return true;
 	}
 	if (call.tool === "read_result" || call.tool === "todo" || call.tool === "question") {
 		return assistantLocalTools[call.tool].readOnly;
