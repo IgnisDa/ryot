@@ -131,6 +131,7 @@ const installationRepositories = Layer.mergeAll(
 	SandboxWorkflowReferenceRepository.layer,
 	SystemPlugins.layer,
 	NotificationAdmissionsLive,
+	FoldMarks.layer,
 );
 
 // Migrations never install private plugins: they run without the sandbox their builds need, and

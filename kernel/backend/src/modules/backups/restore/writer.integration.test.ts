@@ -1696,6 +1696,7 @@ describe("account backup restore in PostgreSQL", () => {
 											{
 												operation: "emit" as const,
 												resource: "signal" as const,
+												owner: { kind: "self" as const },
 												signalSchemaSlug: "portable.other-signal",
 											},
 										],

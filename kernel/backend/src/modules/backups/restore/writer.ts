@@ -3841,7 +3841,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							pluginId,
 							kind: "absorbed",
 							targetId: entityId,
-							pluginRevisionId: "",
 							subjectEntityId: entityId,
 							value: { value: value.value, ids: Object.fromEntries([...entityIds, ...eventIds]) },
 						},

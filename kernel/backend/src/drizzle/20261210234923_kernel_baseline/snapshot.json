@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "39337499-3dac-4f93-b63a-f3f997ce09a1",
+	"id": "b8bb5f24-bfee-4f21-98ca-c5bd72abc886",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -435,6 +435,19 @@
 				"n|rel|public.derived_change",
 				"n|type|public.derived_change",
 				"n|rel|public.derived_change_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "derived_fold_signature"],
+			"writes": [
+				"s|tbl|public.derived_fold_signature",
+				"n|tbl|public.derived_fold_signature",
+				"e|tbl|public.derived_fold_signature",
+				"n|rel|public.derived_fold_signature",
+				"n|type|public.derived_fold_signature",
+				"n|rel|public.derived_fold_signature_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -4989,6 +5002,25 @@
 			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "derived_change"],
 			"writes": [
+				"s|fk|public.derived_change.derived_change_plugin_id_plugin_id_fkey",
+				"n|fk|public.derived_change.derived_change_plugin_id_plugin_id_fkey",
+				"e|fk|public.derived_change.derived_change_plugin_id_plugin_id_fkey",
+				"n|con|public.derived_change.derived_change_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.derived_change",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.derived_change.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "derived_change"],
+			"writes": [
 				"s|fk|public.derived_change.derived_change_subject_entity_id_entity_id_fkey",
 				"n|fk|public.derived_change.derived_change_subject_entity_id_entity_id_fkey",
 				"e|fk|public.derived_change.derived_change_subject_entity_id_entity_id_fkey",
@@ -5002,6 +5034,44 @@
 				"n|col|public.derived_change.subject_entity_id",
 				"n|col|public.entity.id",
 				"e|uniqueness|public.entity.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "derived_fold_signature"],
+			"writes": [
+				"s|fk|public.derived_fold_signature.derived_fold_signature_user_id_user_id_fkey",
+				"n|fk|public.derived_fold_signature.derived_fold_signature_user_id_user_id_fkey",
+				"e|fk|public.derived_fold_signature.derived_fold_signature_user_id_user_id_fkey",
+				"n|con|public.derived_fold_signature.derived_fold_signature_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.derived_fold_signature",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.derived_fold_signature.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "derived_fold_signature"],
+			"writes": [
+				"s|fk|public.derived_fold_signature.derived_fold_signature_plugin_id_plugin_id_fkey",
+				"n|fk|public.derived_fold_signature.derived_fold_signature_plugin_id_plugin_id_fkey",
+				"e|fk|public.derived_fold_signature.derived_fold_signature_plugin_id_plugin_id_fkey",
+				"n|con|public.derived_fold_signature.derived_fold_signature_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.derived_fold_signature",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.derived_fold_signature.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
 			]
 		},
 		{
@@ -7564,6 +7634,12 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "derived_change", "isRlsEnabled": false, "entityType": "tables" },
+		{
+			"schema": "public",
+			"name": "derived_fold_signature",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
 		{
 			"schema": "public",
 			"name": "derived_rebuild",
@@ -10369,19 +10445,6 @@
 		{
 			"schema": "public",
 			"table": "definition_entity_schema",
-			"name": "fold",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "definition_entity_schema",
 			"name": "browse",
 			"type": "jsonb",
 			"typeSchema": null,
@@ -11682,7 +11745,59 @@
 		{
 			"schema": "public",
 			"table": "derived_change",
+			"name": "plugin_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "derived_change",
 			"name": "subject_entity_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "signature",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "plugin_id",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -11838,7 +11953,7 @@
 		{
 			"schema": "public",
 			"table": "derived_rollup",
-			"name": "target_id",
+			"name": "row_key",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -12359,19 +12474,6 @@
 			"schema": "public",
 			"table": "derived_value",
 			"name": "target_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "derived_value",
-			"name": "plugin_revision_id",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -18325,6 +18427,19 @@
 		{
 			"schema": "public",
 			"table": "plugin_revision",
+			"name": "folds",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_revision",
 			"name": "crons",
 			"type": "jsonb",
 			"typeSchema": null,
@@ -20359,6 +20474,19 @@
 			"notNull": false,
 			"dimensions": 0,
 			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "script_run",
+			"name": "target_owners",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'[]'",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -26661,11 +26789,50 @@
 		{
 			"schema": "public",
 			"table": "derived_change",
+			"name": "derived_change_plugin_id_plugin_id_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "derived_change",
 			"name": "derived_change_subject_entity_id_entity_id_fkey",
 			"nameExplicit": false,
 			"columns": ["subject_entity_id"],
 			"schemaTo": "public",
 			"tableTo": "entity",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "derived_fold_signature_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "derived_fold_signature_plugin_id_plugin_id_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin",
 			"columnsTo": ["id"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "CASCADE",
@@ -28340,7 +28507,15 @@
 			"schema": "public",
 			"table": "derived_change",
 			"name": "derived_change_pkey",
-			"columns": ["subject_entity_id", "user_id", "event_id"],
+			"columns": ["subject_entity_id", "user_id", "plugin_id", "event_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "derived_fold_signature",
+			"name": "derived_fold_signature_pkey",
+			"columns": ["user_id", "plugin_id"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -28356,7 +28531,7 @@
 			"schema": "public",
 			"table": "derived_rollup",
 			"name": "derived_rollup_pkey",
-			"columns": ["user_id", "target_id", "rollup"],
+			"columns": ["user_id", "plugin_id", "rollup", "subject_entity_id", "row_key"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -28364,7 +28539,7 @@
 			"schema": "public",
 			"table": "derived_value",
 			"name": "derived_value_pkey",
-			"columns": ["user_id", "kind", "target_id"],
+			"columns": ["user_id", "plugin_id", "kind", "target_id"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -29896,7 +30071,7 @@
 			"schema": "public",
 			"table": "plugin_revision",
 			"name": "plugin_revision_manifest_sections_check",
-			"value": "\"name\" is not distinct from (\"manifest\" -> 'metadata' -> 'name') and \"icon\" is not distinct from (\"manifest\" -> 'metadata' ->> 'icon') and \"description\" is not distinct from (\"manifest\" -> 'metadata' -> 'description') and \"version\" is not distinct from (\"manifest\" -> 'metadata' ->> 'version') and \"package_id\" is not distinct from (\"manifest\" -> 'metadata' ->> 'packageId') and \"client\" is not distinct from (\"manifest\" -> 'client') and \"hooks\" is not distinct from (\"manifest\" -> 'hooks') and \"crons\" is not distinct from (\"manifest\" -> 'crons') and \"scripts\" is not distinct from (\"manifest\" -> 'scripts') and \"workflows\" is not distinct from (\"manifest\" -> 'workflows') and \"providers\" is not distinct from (\"manifest\" -> 'providers') and \"oauth_providers\" is not distinct from (\"manifest\" -> 'oauthProviders') and \"operations\" is not distinct from (\"manifest\" -> 'operations') and \"config_schema\" is not distinct from (\"manifest\" -> 'configSchema') and \"signal_schemas\" is not distinct from (\"manifest\" -> 'signalSchemas') and \"entity_schemas\" is not distinct from (\"manifest\" -> 'entitySchemas') and \"user_bootstrap\" is not distinct from (\"manifest\" -> 'userBootstrap') and \"memberships\" is not distinct from (\"manifest\" -> 'memberships') and \"user_settings_schema\" is not distinct from (\"manifest\" -> 'userSettingsSchema') and \"http_rate_limits\" is not distinct from (\"manifest\" -> 'httpRateLimits') and \"relationship_schemas\" is not distinct from (\"manifest\" -> 'relationshipSchemas') and \"integration_providers\" is not distinct from (\"manifest\" -> 'integrationProviders')",
+			"value": "\"name\" is not distinct from (\"manifest\" -> 'metadata' -> 'name') and \"icon\" is not distinct from (\"manifest\" -> 'metadata' ->> 'icon') and \"description\" is not distinct from (\"manifest\" -> 'metadata' -> 'description') and \"version\" is not distinct from (\"manifest\" -> 'metadata' ->> 'version') and \"package_id\" is not distinct from (\"manifest\" -> 'metadata' ->> 'packageId') and \"client\" is not distinct from (\"manifest\" -> 'client') and \"hooks\" is not distinct from (\"manifest\" -> 'hooks') and \"folds\" is not distinct from (\"manifest\" -> 'folds') and \"crons\" is not distinct from (\"manifest\" -> 'crons') and \"scripts\" is not distinct from (\"manifest\" -> 'scripts') and \"workflows\" is not distinct from (\"manifest\" -> 'workflows') and \"providers\" is not distinct from (\"manifest\" -> 'providers') and \"oauth_providers\" is not distinct from (\"manifest\" -> 'oauthProviders') and \"operations\" is not distinct from (\"manifest\" -> 'operations') and \"config_schema\" is not distinct from (\"manifest\" -> 'configSchema') and \"signal_schemas\" is not distinct from (\"manifest\" -> 'signalSchemas') and \"entity_schemas\" is not distinct from (\"manifest\" -> 'entitySchemas') and \"user_bootstrap\" is not distinct from (\"manifest\" -> 'userBootstrap') and \"memberships\" is not distinct from (\"manifest\" -> 'memberships') and \"user_settings_schema\" is not distinct from (\"manifest\" -> 'userSettingsSchema') and \"http_rate_limits\" is not distinct from (\"manifest\" -> 'httpRateLimits') and \"relationship_schemas\" is not distinct from (\"manifest\" -> 'relationshipSchemas') and \"integration_providers\" is not distinct from (\"manifest\" -> 'integrationProviders')",
 			"entityType": "checks"
 		},
 		{

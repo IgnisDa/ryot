@@ -780,13 +780,13 @@ export const catalogTables = {
 	},
 	rollup: {
 		dataChanges: {},
-		primaryKey: ["eventId", "rollup"],
 		visibility: { user: { pluginReadable: true } },
+		primaryKey: ["pluginId", "rollup", "subjectEntityId", "rowKey"],
 		fields: {
 			at: { kind: "date", nullable: true },
 			day: { kind: "date", nullable: true },
+			rowKey: { kind: "text", nullable: false },
 			rollup: { kind: "text", nullable: false },
-			eventId: { kind: "text", nullable: false },
 			pluginId: { kind: "text", nullable: false },
 			dimension1: { kind: "text", nullable: true },
 			dimension2: { kind: "text", nullable: true },

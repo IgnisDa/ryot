@@ -26,7 +26,6 @@ export const derivedValue = snakeCase.table(
 		refreshAt: timestamptz(),
 		targetSchemaSlug: text(),
 		targetId: text().notNull(),
-		pluginRevisionId: text().notNull(),
 		refreshOn: date({ mode: "string" }),
 		revision: integer().notNull().default(0),
 		replay: boolean().notNull().default(false),
@@ -46,7 +45,7 @@ export const derivedValue = snakeCase.table(
 			.references(() => entity.id, { onDelete: "cascade" }),
 	},
 	(table) => [
-		primaryKey({ columns: [table.userId, table.kind, table.targetId] }),
+		primaryKey({ columns: [table.userId, table.pluginId, table.kind, table.targetId] }),
 		index("derived_value_subject_idx").on(table.subjectEntityId, table.userId),
 		index("derived_value_refresh_idx")
 			.on(table.refreshAt)
@@ -83,11 +82,30 @@ export const derivedChange = snakeCase.table(
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
+		pluginId: text()
+			.notNull()
+			.references(() => plugin.id, { onDelete: "cascade" }),
 		subjectEntityId: text()
 			.notNull()
 			.references(() => entity.id, { onDelete: "cascade" }),
 	},
-	(table) => [primaryKey({ columns: [table.subjectEntityId, table.userId, table.eventId] })],
+	(table) => [
+		primaryKey({ columns: [table.subjectEntityId, table.userId, table.pluginId, table.eventId] }),
+	],
+);
+
+export const derivedFoldSignature = snakeCase.table(
+	"derived_fold_signature",
+	{
+		signature: jsonb().$type<JsonValue>().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		pluginId: text()
+			.notNull()
+			.references(() => plugin.id, { onDelete: "cascade" }),
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.pluginId] })],
 );
 
 /** A rebuild of a user's plugin folds that has not yet queued every subject it will fold. */
@@ -110,7 +128,7 @@ export const derivedRebuild = snakeCase.table(
 );
 
 /**
- * One row of a fold's declared rollup per projected event. `day` is the row's reporting day as UTC
+ * One row of a fold's declared rollup per subject and row key. `day` is the row's reporting day as UTC
  * midnight: its date, or the day of `at` in the user's reporting time zone; both are null when undated.
  */
 export const derivedRollup = snakeCase.table(
@@ -123,7 +141,7 @@ export const derivedRollup = snakeCase.table(
 		dimension3: text(),
 		dimension4: text(),
 		rollup: text().notNull(),
-		targetId: text().notNull(),
+		rowKey: text().notNull(),
 		measure1: doublePrecision(),
 		measure2: doublePrecision(),
 		measure3: doublePrecision(),
@@ -167,7 +185,9 @@ export const derivedRollup = snakeCase.table(
 			.references(() => entity.id, { onDelete: "cascade" }),
 	},
 	(table) => [
-		primaryKey({ columns: [table.userId, table.targetId, table.rollup] }),
+		primaryKey({
+			columns: [table.userId, table.pluginId, table.rollup, table.subjectEntityId, table.rowKey],
+		}),
 		index("derived_rollup_day_idx").on(table.userId, table.pluginId, table.rollup, table.day),
 		index("derived_rollup_subject_idx").on(table.subjectEntityId, table.userId),
 	],

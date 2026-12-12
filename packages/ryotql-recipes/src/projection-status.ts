@@ -12,7 +12,6 @@ import {
 	countIf,
 	eq,
 	exists,
-	inArray,
 	isNull,
 	literal,
 	not,
@@ -22,7 +21,7 @@ import {
 } from "@ryot-io/ryotql";
 import { Schema } from "effect";
 
-import type { FoldDeclarations } from "./fold-events";
+import { declaresFold, type FoldDeclarations } from "./fold-events";
 
 export const ProjectionProcessing = Schema.Literals(["ready", "pending", "failed"]);
 export type ProjectionProcessing = typeof ProjectionProcessing.Type;
@@ -49,15 +48,7 @@ const foldsEvent = (event: TableReference, subject: ScalarExpression, routing: F
 		return exists(entity, {
 			where: and(
 				eq(column(entity, "id"), column(event, field)),
-				schemaOwnerPredicate(entity, "entitySchemaPluginId", routing.reference),
-				or(
-					...routing.folds.map(({ entitySchemaSlug, eventSchemaSlugs }) =>
-						and(
-							eq(column(entity, "entitySchemaSlug"), literal(entitySchemaSlug)),
-							inArray(column(event, "eventSchemaSlug"), eventSchemaSlugs.map(literal)),
-						),
-					),
-				),
+				declaresFold(entity, event, routing.folds, routing.reference),
 			),
 		});
 	};

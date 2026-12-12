@@ -42,6 +42,7 @@ export const scriptRun = snakeCase.table(
 		pluginId: text().references(() => plugin.id, { onDelete: "cascade" }),
 		status: text().$type<ScriptRun["status"]>().notNull().default("queued"),
 		executionUserId: text().references(() => user.id, { onDelete: "cascade" }),
+		targetOwners: jsonb().$type<ScriptRun["targetOwners"]>().notNull().default([]),
 		triggerId: text().references(() => automationTrigger.id, { onDelete: "cascade" }),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
 		pluginConfigRevisionId: text().references(() => pluginConfigRevision.id, {

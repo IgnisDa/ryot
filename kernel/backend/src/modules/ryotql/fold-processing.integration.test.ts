@@ -38,7 +38,15 @@ import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLService } from "./service";
 
 const reference = { kind: "local", pluginId: PluginId.make("folding") } as const;
-const routing = { reference, folds: [{ entitySchemaSlug: "item", eventSchemaSlugs: ["logged"] }] };
+const routing = {
+	reference,
+	folds: [
+		{
+			subject: { owner: { kind: "self" }, entitySchemaSlug: "item" },
+			events: [{ owner: { kind: "self" }, eventSchemaSlug: "logged" }],
+		},
+	],
+} as const;
 
 const run = Effect.fn(function* (statement: ReturnType<typeof sql>) {
 	const session = yield* DatabaseSession;
@@ -75,12 +83,12 @@ const seed = Effect.gen(function* () {
 			('c-1', 'owner', 'c', 'batch', 'logged', 'folding', now(), '{}'),
 			('d-1', 'owner', 'd', null, 'logged', 'folding', now(), '{}')`);
 	yield* run(sql`insert into derived_value
-			(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value, status)
-		values ('owner', 'subject', 'a', 'a', 'folding', 'revision', '{}', 'ready'),
-			('owner', 'subject', 'b', 'b', 'folding', 'revision', '{}', 'pending'),
-			('owner', 'subject', 'c', 'c', 'folding', 'revision', '{}', 'failed'),
-			('owner', 'subject', 'part', 'part', 'folding', 'revision', '{}', 'failed'),
-			('owner', 'subject', 'd', 'd', 'elsewhere', 'revision', '{}', 'pending')`);
+			(user_id, kind, target_id, subject_entity_id, plugin_id, value, status)
+		values ('owner', 'subject', 'a', 'a', 'folding', '{}', 'ready'),
+			('owner', 'subject', 'b', 'b', 'folding', '{}', 'pending'),
+			('owner', 'subject', 'c', 'c', 'folding', '{}', 'failed'),
+			('owner', 'subject', 'part', 'part', 'folding', '{}', 'failed'),
+			('owner', 'subject', 'd', 'd', 'elsewhere', '{}', 'pending')`);
 });
 
 const databaseLayer = Layer.merge(

@@ -627,7 +627,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@ryot-io/contract": "workspace:*",
-        "@ryot-io/definitions": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
         "@ryot-io/plugin-client-contract": "workspace:*",

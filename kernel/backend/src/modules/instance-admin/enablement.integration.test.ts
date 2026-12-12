@@ -13,7 +13,7 @@ import { DateTime, Effect, Layer } from "effect";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService } from "#modules/accounts/auth/service";
 import { UserLifecycleService } from "#modules/accounts/lifecycle/service";
-import { type CatalogEntitySchema, DefinitionCatalog } from "#modules/definitions/catalog";
+import { type CatalogFold, DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { DatabaseSession } from "#platform/db/session";
@@ -29,32 +29,17 @@ import { InstanceAdminService } from "./service";
 const catalog = Layer.succeed(
 	DefinitionCatalog,
 	partialFake<DefinitionCatalog["Service"]>({
-		forUser: () =>
+		forUser: (userId: string) =>
 			Effect.succeed(
 				partialFake<Effect.Success<ReturnType<DefinitionCatalog["Service"]["forUser"]>>>({
-					entitySchemas: [
-						{
-							isEffective: true,
-							pluginId: "plugin-a",
-							fold: { scriptSlug: "fold", entityProperties: [], eventSchemaSlugs: ["record"] },
-						},
-						{
-							isEffective: true,
-							pluginId: "plugin-a",
-							fold: { scriptSlug: "fold", entityProperties: [], eventSchemaSlugs: ["other"] },
-						},
-						{
-							isEffective: true,
-							pluginId: "plugin-b",
-							fold: { scriptSlug: "fold", entityProperties: [], eventSchemaSlugs: ["record"] },
-						},
-						{
-							isEffective: false,
-							pluginId: "inactive",
-							fold: { scriptSlug: "fold", entityProperties: [], eventSchemaSlugs: ["record"] },
-						},
-						{ fold: null, isEffective: true, pluginId: "no-fold" },
-					].map((schema) => partialFake<CatalogEntitySchema>(schema)),
+					userId,
+					relationshipSchemas: [],
+					folds: [
+						{ isEffective: true, pluginId: "plugin-a" },
+						{ isEffective: true, pluginId: "plugin-a" },
+						{ isEffective: true, pluginId: "plugin-b" },
+						{ isEffective: false, pluginId: "inactive" },
+					].map((fold) => partialFake<CatalogFold>(fold)),
 				}),
 			),
 	}),

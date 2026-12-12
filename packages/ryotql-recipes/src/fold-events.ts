@@ -1,7 +1,12 @@
 import type {
+	DeclaredDefinitionOwner,
+	PluginIdentityReference,
+} from "@ryot-io/contract/modules/plugins/references";
+import type {
 	ParameterExpression,
 	Predicate,
 	ScalarExpression,
+	TableReference,
 } from "@ryot-io/contract/modules/ryotql/authored";
 import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
 import {
@@ -22,48 +27,76 @@ import { Schema } from "effect";
 
 import { IsoDateString } from "./codecs";
 
-/** A plugin's fold declarations: each folding entity schema with the event schemas it folds. */
+export type FoldEvents = ReadonlyArray<{
+	readonly eventSchemaSlug: string;
+	readonly owner: DeclaredDefinitionOwner;
+}>;
+
 export type FoldDeclarations = ReadonlyArray<{
-	readonly entitySchemaSlug: string;
-	readonly eventSchemaSlugs: ReadonlyArray<string>;
+	readonly events: FoldEvents;
+	readonly subject: { readonly entitySchemaSlug: string; readonly owner: DeclaredDefinitionOwner };
 }>;
 
 type Table = ReturnType<typeof table>;
+
+const ownerFor = (owner: DeclaredDefinitionOwner, reference: PluginIdentityReference) =>
+	owner.kind === "self" ? reference : owner;
+
+const isFoldEvent = (
+	event: TableReference,
+	events: FoldEvents,
+	reference: PluginIdentityReference,
+) =>
+	or(
+		...events.map(({ owner, eventSchemaSlug }) =>
+			and(
+				schemaOwnerPredicate(event, "eventSchemaPluginId", ownerFor(owner, reference)),
+				eq(column(event, "eventSchemaSlug"), literal(eventSchemaSlug)),
+			),
+		),
+	);
+
+export const declaresFold = (
+	entity: TableReference,
+	event: TableReference,
+	folds: FoldDeclarations,
+	reference: PluginIdentityReference,
+) =>
+	or(
+		...folds.map(({ events, subject }) =>
+			and(
+				schemaOwnerPredicate(entity, "entitySchemaPluginId", ownerFor(subject.owner, reference)),
+				eq(column(entity, "entitySchemaSlug"), literal(subject.entitySchemaSlug)),
+				isFoldEvent(event, events, reference),
+			),
+		),
+	);
 
 const sessionFolds = (event: Table, folds: FoldDeclarations, alias: string) => {
 	const session = table("entity", alias);
 	return exists(session, {
 		where: and(
 			eq(column(session, "id"), column(event, "sessionEntityId")),
-			schemaOwnerPredicate(session, "entitySchemaPluginId", { kind: "self" }),
-			or(
-				...folds.map(({ entitySchemaSlug, eventSchemaSlugs }) =>
-					and(
-						eq(column(session, "entitySchemaSlug"), literal(entitySchemaSlug)),
-						inArray(column(event, "eventSchemaSlug"), eventSchemaSlugs.map(literal)),
-					),
-				),
-			),
+			declaresFold(session, event, folds, { kind: "self" }),
 		),
 	});
 };
 
 /**
- * Keeps the plugin's `event` rows of `eventSchemaSlugs` that belong to one of `subjects` as the kernel
- * routes them: to the event's session when `folds` lists the session's schema with the event's schema,
- * and otherwise to the event's own entity.
+ * Keeps the `event` rows of `events` that belong to one of `subjects` as the kernel routes them for
+ * the plugin's `folds`: to the event's session when one of them folds the event into the session, and
+ * otherwise to the event's own entity.
  */
 export const foldSubjectEventPredicate = (
 	event: Table,
 	input: {
+		readonly events: FoldEvents;
 		readonly folds: FoldDeclarations;
-		readonly eventSchemaSlugs: ReadonlyArray<string>;
 		readonly subjects: ParameterExpression | readonly ScalarExpression[];
 	},
 ): Predicate =>
 	and(
-		schemaOwnerPredicate(event, "eventSchemaPluginId", { kind: "self" }),
-		inArray(column(event, "eventSchemaSlug"), input.eventSchemaSlugs.map(literal)),
+		isFoldEvent(event, input.events, { kind: "self" }),
 		or(
 			inArray(column(event, "sessionEntityId"), input.subjects),
 			and(

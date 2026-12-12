@@ -31,6 +31,7 @@ type NewScriptRun = {
 	| "queuedAt"
 	| "triggerId"
 	| "scriptSlug"
+	| "targetOwners"
 	| "executionUserId"
 	| "sandboxScriptId"
 	| "pluginRevisionId"
@@ -69,6 +70,7 @@ const immutableFields = (
 	queuedAt: run.queuedAt,
 	triggerId: run.triggerId,
 	scriptSlug: run.scriptSlug,
+	targetOwners: run.targetOwners,
 	executionUserId: run.executionUserId,
 	pluginRevisionId: run.pluginRevisionId,
 	scriptContentHash: run.scriptContentHash,

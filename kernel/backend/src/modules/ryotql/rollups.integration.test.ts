@@ -92,7 +92,7 @@ const seed = Effect.gen(function* () {
 		from generate_series(1, ${ITEMS}) g
 		union all select 'foreign', 'Foreign', 'other', 'item'`);
 	yield* run(sql`insert into derived_rollup
-			(user_id, plugin_id, subject_entity_id, target_id, rollup, at, day, dimension1, dimension2, measure1)
+			(user_id, plugin_id, subject_entity_id, row_key, rollup, at, day, dimension1, dimension2, measure1)
 		select 'owner', 'keyed', 'item-' || lpad((g % ${ITEMS} + 1)::text, 4, '0'),
 			'event-' || lpad(g::text, 5, '0'), 'activity', null::timestamptz,
 			case when g % 100 = 0 then null else timestamptz '2025-01-01T00:00:00Z' + make_interval(days => g % 730) end,

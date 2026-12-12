@@ -4,6 +4,7 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginDependencyClosure } from "@ryot-io/contract/modules/plugins/dependencies";
 import {
 	pluginPackageKey,
 	type PluginPackageReference,
@@ -154,26 +155,6 @@ export const clientPagePluginRevisions = (identity: ClientPageCompositionIdentit
 			contributor.kind === "plugin" ? [[contributor.pluginId, contributor.revisionId]] : [],
 		),
 	);
-
-/**
- * Package keys of `root` and every package it depends on, directly or not, among the packages
- * `dependencies` knows. An unknown package, the root included, adds nothing.
- */
-export const pluginDependencyClosure = (
-	root: PluginPackageReference,
-	dependencies: (key: string) => null | Readonly<Record<string, PluginPackageReference>>,
-) => {
-	const closure = new Set<string>();
-	const pending = [pluginPackageKey(root)];
-	for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
-		const declared = closure.has(key) ? null : dependencies(key);
-		if (declared) {
-			closure.add(key);
-			pending.push(...Object.values(declared).map(pluginPackageKey));
-		}
-	}
-	return closure;
-};
 
 /** The published package's closure among a captured composition's contributors. */
 export const capturedPluginClosure = (

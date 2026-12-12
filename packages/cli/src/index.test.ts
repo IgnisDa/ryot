@@ -377,7 +377,7 @@ import { ${helper} } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 export default ${helper}({
   slug: "${automationType}", name: "${automationType} hook",
-  trigger: { targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "record" }], inputProjection: ${projection} },
+  trigger: { targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: "record" }], inputProjection: ${projection} },
   run: (_input) => Effect.succeed(${automationType === "policy" ? '{ items: _input.items.map(({ itemIdentity }) => ({ itemIdentity, decision: { action: "allow" as const } })) }' : "{}"}) });
 `,
 					);

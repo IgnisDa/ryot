@@ -4,7 +4,6 @@ import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-g
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
 	PluginEntityEditor,
-	PluginEntityFold,
 	PluginEntityUserStatePolicy,
 	PluginImportSource,
 	PluginIntegrationProvider,
@@ -74,7 +73,6 @@ export const definitionEntitySchema = snakeCase.table(
 		icon: text().notNull(),
 		refreshIntervalDays: integer(),
 		occursAtProperties: text().array(),
-		fold: jsonb().$type<PluginEntityFold>(),
 		browse: jsonb().$type<EntitySchemaBrowse>(),
 		editor: jsonb().$type<PluginEntityEditor>(),
 		mergeIdentityProperties: text().array().notNull(),

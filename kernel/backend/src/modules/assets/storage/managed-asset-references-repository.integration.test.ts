@@ -68,7 +68,6 @@ const insertDerivedValue = Effect.fn(function* (input: {
 				value: input.value,
 				userId: input.userId,
 				targetId: input.targetId,
-				pluginRevisionId: "revision",
 				subjectEntityId: input.entityId,
 			}),
 	);

@@ -5,15 +5,31 @@ import {
 	type FoldEventImage,
 	type FoldRefresh,
 } from "@ryot-io/contract/modules/events/folds";
-import type { PluginEntityFold } from "@ryot-io/contract/modules/plugins/manifest";
-import { EntityId, EventId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import {
+	identityTupleKey,
+	pluginPackageKey,
+	type PluginPackageReference,
+} from "@ryot-io/contract/modules/plugins/references";
+import {
+	EntityId,
+	EventId,
+	PluginId,
+	type PluginPackageId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { type SQL, sql } from "drizzle-orm";
 import { Array as Arr, Context, DateTime, Duration, Effect, Layer, Schema } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
+import {
+	type CatalogFold,
+	DefinitionCatalog,
+	foldOwnedRows,
+	foldOwnerPluginId,
+	type UserCatalog,
+} from "#modules/definitions/catalog";
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { INSERT_BATCH_ROWS, insertRows } from "#platform/db/insert-many";
 import { DatabaseSession } from "#platform/db/session";
@@ -23,6 +39,8 @@ import { derivedValue } from "#schema/tables/derived-values";
 
 /** An event as it was before the transaction first changed it, with the fields that route it to a subject. */
 export type FoldEventRow = FoldSource & FoldEventImage;
+
+export type QueuedFold = FoldSubject & { readonly pluginId: PluginId };
 
 export type FoldSubject = { readonly userId: UserId; readonly entityId: EntityId };
 
@@ -78,12 +96,32 @@ const markRefolds = (transaction: WriteTransaction, subjects: ReadonlyArray<Fold
 		pendingFolds(transaction).refolds.push(...subjects);
 	});
 
-export type FoldDeclaration = PluginEntityFold & {
+const markRelationshipSources = (
+	transaction: WriteTransaction,
+	rows: ReadonlyArray<{ readonly userId: null | string; readonly sourceEntityId: string }>,
+) =>
+	markRefolds(
+		transaction,
+		rows.flatMap((row) =>
+			row.userId === null
+				? []
+				: [{ userId: UserId.make(row.userId), entityId: EntityId.make(row.sourceEntityId) }],
+		),
+	);
+
+export type KnownFolds = ReadonlyMap<string, ReadonlyArray<FoldDeclaration>>;
+
+export type FoldDeclaration = CatalogFold & {
 	readonly entityId: EntityId;
 	readonly pluginId: PluginId;
-	readonly entitySchemaSlug: string;
-	readonly pluginRevisionId: string;
 };
+
+/**
+ * Whether the fold's plugin declares its subject's schema. Only such a fold runs right after the
+ * write that queued it, and only it may write more than its subject's value and rollup rows.
+ */
+export const ownsSubject = (declaration: FoldDeclaration) =>
+	declaration.subject.owner.kind === "self";
 
 export type FoldSource = {
 	readonly userId: string;
@@ -103,6 +141,7 @@ export const FoldJob = makeJobKind("fold", {
 	backoff: Duration.seconds(1),
 	payload: Schema.Struct({
 		userId: UserId,
+		pluginId: PluginId,
 		entityIds: Schema.Array(EntityId).check(
 			Schema.isMinLength(1),
 			Schema.isMaxLength(FOLD_LIMITS.runSubjects),
@@ -110,7 +149,6 @@ export const FoldJob = makeJobKind("fold", {
 	}),
 });
 
-/** How long the fold job of a write waits when its writer folds the subjects itself right after the commit. */
 const EAGER_FOLD_GRACE = Duration.seconds(10);
 
 /** Fold jobs claim in priority order, so refreshes that came due run ahead of what writes and rebuilds queue. */
@@ -152,7 +190,8 @@ export const FoldRevisionReplayJob = makeJobKind("fold-revision-replay", {
 	payload: Schema.Struct({ pluginId: PluginId }),
 });
 
-const foldJobKey = (subject: FoldSubject) => `${subject.userId}:${subject.entityId}`;
+const foldJobKey = ({ subject, declaration }: ResolvedFold) =>
+	`${subject.userId}:${declaration.pluginId}:${subject.entityId}`;
 
 type Rebuild = { readonly userId: UserId; readonly pluginId: PluginId };
 
@@ -220,48 +259,89 @@ export const foldImage = ({
 	...image
 }: FoldEventRow): FoldEventImage => image;
 
-const folds = (declaration: undefined | FoldDeclaration, source: FoldSource) =>
-	declaration !== undefined &&
-	declaration.pluginId === source.eventSchemaPluginId &&
-	declaration.eventSchemaSlugs.includes(source.eventSchemaSlug);
+const folds = (declaration: FoldDeclaration, source: FoldSource) =>
+	declaration.events.some(
+		({ owner, eventSchemaSlug }) =>
+			eventSchemaSlug === source.eventSchemaSlug &&
+			foldOwnerPluginId(declaration, owner) === source.eventSchemaPluginId,
+	);
 
 const readsChange = (declaration: FoldDeclaration, entity: ChangedEntity) =>
-	declaration.pluginId === entity.entitySchemaPluginId &&
 	declaration.entityProperties.some(
 		(read) =>
 			read.entitySchemaSlug === entity.entitySchemaSlug &&
+			foldOwnerPluginId(declaration, read.owner) === entity.entitySchemaPluginId &&
 			read.properties.some((property) => entity.properties.includes(property)),
 	);
 
 export const sourceEntities = (source: FoldSource) =>
 	source.sessionEntityId ? [source.entityId, source.sessionEntityId] : [source.entityId];
 
-/** What decides a revision's fold outputs: each fold's script hash and folded event schemas, and projected links. */
-const foldSignatureSql = (revisionId: string) => {
-	const revision = sql.raw(revisionId);
-	return sql`(select jsonb_build_array(
-		coalesce((select jsonb_agg(jsonb_build_array(es.slug, es.fold, s.content_hash,
-			coalesce((select jsonb_agg(jsonb_build_array(ev.slug, ev.properties_schema, ev.projection) order by ev.slug)
-				from definition_event_schema ev where ev.entity_schema_id = es.id
-					and ev.slug in (select jsonb_array_elements_text(es.fold -> 'eventSchemaSlugs'))), '[]'::jsonb))
-			order by es.slug)
-			from definition_entity_schema es
-			left join sandbox_script s on s.plugin_revision_id = es.plugin_revision_id and s.slug = es.fold ->> 'scriptSlug'
-			where es.plugin_revision_id = ${revision} and es.fold is not null), '[]'::jsonb),
-		coalesce((select jsonb_agg(jsonb_build_array(r.slug, r.properties_schema, r.projection) order by r.slug)
-			from definition_relationship_schema r
-			where r.plugin_revision_id = ${revision} and r.projection is not null), '[]'::jsonb)))`;
+export const foldRuns = (fold: CatalogFold) => fold.isEffective && fold.unresolved === null;
+
+const EMPTY_FOLD_SIGNATURE = { folds: [], relationships: [] };
+
+/**
+ * What decides a user's plugin's fold outputs: each fold it can run with its declaration, script hash,
+ * the definitions of the event schemas it folds and of the entity properties it reads, whatever their
+ * owner, and its projected relationship schemas. Only its own event schemas' projections count, since
+ * only those are its outputs. A fold that does not run, dormant or of a hidden plugin, is left out, so
+ * its dependency coming back or its plugin being shown changes the signature again.
+ */
+const foldSignature = (
+	catalog: UserCatalog,
+	pluginId: string,
+	scriptHashes: ReadonlyMap<string, string>,
+) => ({
+	relationships: catalog.relationshipSchemas
+		.filter((row) => row.pluginId === pluginId && row.projection !== null)
+		.map((row) => [row.slug, row.propertiesSchema, row.projection]),
+	folds: catalog.folds
+		.filter((fold) => fold.pluginId === pluginId && foldRuns(fold))
+		.map((fold) => {
+			const { events, subject, rollups, scriptSlug, entityProperties } = fold;
+			return {
+				declaration: { events, subject, rollups, scriptSlug, entityProperties },
+				scriptHash: scriptHashes.get(identityTupleKey(fold.pluginRevisionId, scriptSlug)) ?? null,
+				properties: entityProperties.map(({ owner, properties, entitySchemaSlug }) =>
+					foldOwnedRows(fold, catalog.entitySchemas, owner, entitySchemaSlug).map(
+						({ propertiesSchema }) =>
+							properties.map((property) => propertiesSchema.fields[property] ?? null),
+					),
+				),
+				events: events.map(({ owner, eventSchemaSlug }) =>
+					foldOwnedRows(fold, catalog.eventSchemas, owner, eventSchemaSlug).map((row) =>
+						owner.kind === "self"
+							? [row.entitySchemaSlug, row.propertiesSchema, row.projection]
+							: [row.entitySchemaSlug, row.propertiesSchema],
+					),
+				),
+			};
+		}),
+});
+
+const foldNamesPackage = (fold: CatalogFold, reference: PluginPackageReference) =>
+	[fold.subject, ...fold.events, ...fold.entityProperties].some(
+		({ owner }) =>
+			owner.kind === "package" && pluginPackageKey(owner) === pluginPackageKey(reference),
+	);
+
+export const foldSubjectsOf = (source: FoldSource, known: KnownFolds) => {
+	const sessions = (source.sessionEntityId ? (known.get(source.sessionEntityId) ?? []) : []).filter(
+		(declaration) => folds(declaration, source),
+	);
+	return [
+		...sessions,
+		...(known.get(source.entityId) ?? []).filter(
+			(declaration) =>
+				folds(declaration, source) &&
+				!sessions.some(({ pluginId }) => pluginId === declaration.pluginId),
+		),
+	];
 };
 
-/** An event belongs to its session when the session's schema folds it, and otherwise to its entity. */
-export const foldSubjectOf = (source: FoldSource, known: ReadonlyMap<string, FoldDeclaration>) => {
-	const session = source.sessionEntityId ? known.get(source.sessionEntityId) : undefined;
-	if (folds(session, source)) {
-		return session;
-	}
-	const own = known.get(source.entityId);
-	return folds(own, source) ? own : undefined;
-};
+export const foldSubjectOf = (source: FoldSource, known: KnownFolds, pluginId: PluginId) =>
+	foldSubjectsOf(source, known).find((declaration) => declaration.pluginId === pluginId);
 
 /** Collects the subjects a transaction's writes change, or queues their folds when nothing collects them. */
 export class FoldMarks extends Context.Service<FoldMarks>()(
@@ -283,43 +363,39 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			) {
 				const ids = [...new Set(entityIds)].sort();
 				if (ids.length === 0) {
-					return new Map<string, FoldDeclaration>();
+					return new Map<string, ReadonlyArray<FoldDeclaration>>();
 				}
 				const entities = yield* session.run((db) =>
-					db.execute<{ id: string; entitySchemaSlug: string; entitySchemaPluginId: string }>(
+					db.execute<{ id: string; entitySchemaSlug: string; entitySchemaPluginId: null | string }>(
 						sql`select e.id, e.entity_schema_slug as "entitySchemaSlug",
 							e.entity_schema_plugin_id as "entitySchemaPluginId"
 						from entity e
-						where e.id in (${foldValuesSql(ids)}) and e.entity_schema_plugin_id is not null`,
+						where e.id in (${foldValuesSql(ids)})`,
 						"objects",
 					),
 				);
-				const schemas =
-					entities.length > 0 ? (yield* catalog.forUser(userId, transaction)).entitySchemas : [];
-				return new Map(
+				const declared =
+					entities.length > 0
+						? (yield* catalog.forUser(userId, transaction)).folds.filter(foldRuns)
+						: [];
+				const known: KnownFolds = new Map(
 					entities.flatMap((entity) => {
-						const schema = schemas.find(
-							(row) =>
-								row.isEffective &&
-								row.slug === entity.entitySchemaSlug &&
-								row.pluginId === entity.entitySchemaPluginId,
-						);
-						return schema?.fold && schema.pluginRevisionId !== null
-							? [
-									[
-										entity.id,
-										{
-											...schema.fold,
-											entitySchemaSlug: schema.slug,
-											entityId: EntityId.make(entity.id),
-											pluginRevisionId: schema.pluginRevisionId,
-											pluginId: PluginId.make(entity.entitySchemaPluginId),
-										},
-									] as const,
-								]
-							: [];
+						const subjectFolds = declared
+							.filter(
+								(fold) =>
+									fold.subject.entitySchemaSlug === entity.entitySchemaSlug &&
+									foldOwnerPluginId(fold, fold.subject.owner) === entity.entitySchemaPluginId,
+							)
+							.map((fold): FoldDeclaration =>
+								Object.assign({}, fold, {
+									entityId: EntityId.make(entity.id),
+									pluginId: PluginId.make(fold.pluginId),
+								}),
+							);
+						return subjectFolds.length > 0 ? [[entity.id, subjectFolds] as const] : [];
 					}),
 				);
+				return known;
 			});
 
 			const route = Effect.fn("FoldMarks.route")(function* (
@@ -343,17 +419,17 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						[...sources.flatMap(sourceEntities), ...explicit.map((subject) => subject.entityId)],
 						transaction,
 					);
-					const add = (declaration: undefined | FoldDeclaration) => {
-						if (declaration) {
-							const subject = { userId, entityId: declaration.entityId };
-							subjects.set(foldJobKey(subject), { subject, declaration });
+					const add = (matched: ReadonlyArray<FoldDeclaration>) => {
+						for (const declaration of matched) {
+							const resolved = { declaration, subject: { userId, entityId: declaration.entityId } };
+							subjects.set(foldJobKey(resolved), resolved);
 						}
 					};
 					for (const source of sources) {
-						add(foldSubjectOf(source, known));
+						add(foldSubjectsOf(source, known));
 					}
 					for (const subject of explicit) {
-						add(known.get(subject.entityId));
+						add(known.get(subject.entityId) ?? []);
 					}
 				}
 				return [...subjects.entries()]
@@ -371,12 +447,13 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				if (subjects.length === 0) {
 					return;
 				}
-				const changes = subjects.flatMap(({ subject, changes: events }) =>
+				const changes = subjects.flatMap(({ subject, declaration, changes: events }) =>
 					[...events].map(([eventId, before]) => ({
 						before,
 						eventId,
 						userId: subject.userId,
 						entityId: subject.entityId,
+						pluginId: declaration.pluginId,
 					})),
 				);
 				yield* session.run((db) =>
@@ -388,27 +465,30 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 									userId: subject.userId,
 									entityId: subject.entityId,
 									pluginId: declaration.pluginId,
-									pluginRevisionId: declaration.pluginRevisionId,
 								})),
-							)}::jsonb) as s("userId" text, "entityId" text, "pluginId" text, "pluginRevisionId" text, replay boolean)
+							)}::jsonb) as s("userId" text, "entityId" text, "pluginId" text, replay boolean)
 						), subjects as (
 							insert into derived_value as v
-								(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value, status, replay)
-							select s."userId", 'subject', s."entityId", s."entityId", s."pluginId", s."pluginRevisionId", 'null'::jsonb, 'pending', true
+								(user_id, kind, target_id, subject_entity_id, plugin_id, value, status, replay)
+							select s."userId", 'subject', s."entityId", s."entityId", s."pluginId", 'null'::jsonb, 'pending', true
 							from input s
-							order by 1, 3
-							on conflict (user_id, kind, target_id) do update set status = 'pending', revision = v.revision + 1,
+							order by 1, 5, 3
+							on conflict (user_id, plugin_id, kind, target_id) do update set status = 'pending',
+								revision = v.revision + 1,
 								replay = v.replay or (select s.replay from input s
-									where s."userId" = excluded.user_id and s."entityId" = excluded.target_id)
-							returning v.user_id, v.target_id, v.replay
+									where s."userId" = excluded.user_id and s."pluginId" = excluded.plugin_id
+										and s."entityId" = excluded.target_id)
+							returning v.user_id, v.plugin_id, v.target_id, v.replay
 						)
-						insert into derived_change (user_id, subject_entity_id, event_id, before)
-						select c."userId", c."entityId", c."eventId", c.before
+						insert into derived_change (user_id, plugin_id, subject_entity_id, event_id, before)
+						select c."userId", c."pluginId", c."entityId", c."eventId", c.before
 						from jsonb_to_recordset(${JSON.stringify(changes)}::jsonb)
-							as c("userId" text, "entityId" text, "eventId" text, before jsonb)
-						join subjects s on s.user_id = c."userId" and s.target_id = c."entityId" and not s.replay
-						order by 2, 1, 3
-						on conflict (subject_entity_id, user_id, event_id) do update set version = derived_change.version + 1
+							as c("userId" text, "pluginId" text, "entityId" text, "eventId" text, before jsonb)
+						join subjects s on s.user_id = c."userId" and s.plugin_id = c."pluginId"
+							and s.target_id = c."entityId" and not s.replay
+						order by 3, 1, 2, 4
+						on conflict (subject_entity_id, user_id, plugin_id, event_id)
+							do update set version = derived_change.version + 1
 					`),
 				);
 			});
@@ -426,13 +506,17 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 					Arr.chunksOf(
 						entries.map(({ subject }) => subject.entityId),
 						options.size ?? FOLD_LIMITS.runSubjects,
-					).map((entityIds) => ({ entityIds, userId: entries[0].subject.userId })),
+					).map((entityIds) => ({
+						entityIds,
+						userId: entries[0].subject.userId,
+						pluginId: entries[0].declaration.pluginId,
+					})),
 				)) {
 					const inserted = yield* jobs
 						.enqueue(FoldJob, payload, {
 							userId: payload.userId,
-							key: `${payload.userId}:${payload.entityIds.join(",")}`,
 							priority: options.refresh ? FOLD_PRIORITY.refresh : FOLD_PRIORITY.queued,
+							key: `${payload.userId}:${payload.pluginId}:${payload.entityIds.join(",")}`,
 							...(options.runAt === undefined ? {} : { runAt: options.runAt }),
 						})
 						.pipe(Effect.mapError((error) => new DbError({ message: unknownToMessage(error) })));
@@ -466,7 +550,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						? (yield* session.run((db) =>
 								db.execute<{ userId: string }>(
 									sql`select distinct user_id as "userId" from derived_value
-									where subject_entity_id in (${foldValuesSql(input.entityIds)}) and kind = 'subject'`,
+									where subject_entity_id in (${foldValuesSql(input.entityIds)})
+										and plugin_id = ${input.pluginId} and kind = 'subject'`,
 									"objects",
 								),
 							)).map((row) => UserId.make(row.userId))
@@ -493,26 +578,28 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				yield* requireTransaction;
 				const now = DateTime.formatIso(yield* DateTime.now);
 				const due = yield* session.run((db) =>
-					db.execute<{ userId: string; entityId: string }>(
+					db.execute<{ userId: string; pluginId: string; entityId: string }>(
 						sql`with due as (
-							select user_id, kind, target_id from derived_value
+							select user_id, plugin_id, kind, target_id from derived_value
 							where refresh_at <= ${now}::timestamptz
 							order by refresh_at limit ${limit}
 							for update skip locked
 						)
 						update derived_value v set refresh_at = null, refresh_on = null
-						from due where v.user_id = due.user_id and v.kind = due.kind and v.target_id = due.target_id
-						returning v.user_id as "userId", v.target_id as "entityId"`,
+						from due where v.user_id = due.user_id and v.plugin_id = due.plugin_id
+							and v.kind = due.kind and v.target_id = due.target_id
+						returning v.user_id as "userId", v.plugin_id as "pluginId", v.target_id as "entityId"`,
 						"objects",
 					),
 				);
-				const resolved = yield* route({
+				const dueKeys = new Set(due.map((row) => `${row.userId}:${row.pluginId}:${row.entityId}`));
+				const resolved = (yield* route({
 					sources: [],
 					subjects: due.map((row) => ({
 						userId: UserId.make(row.userId),
 						entityId: EntityId.make(row.entityId),
 					})),
-				});
+				})).filter((entry) => dueKeys.has(foldJobKey(entry)));
 				yield* pend(resolved.map((entry) => ({ ...entry, replay: false, changes: new Map() })));
 				yield* enqueue(resolved, { refresh: true });
 				return resolved.length;
@@ -559,9 +646,10 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			});
 
 			/**
-			 * Queues what a transaction's writes left to fold as fold jobs and returns the queued subjects:
-			 * each changed event joins the change lists of the subject it left and the one it entered. An
-			 * `eager` writer folds the subjects itself after the commit, so their jobs wait to take over.
+			 * Queues what a transaction's writes left to fold as fold jobs: each changed event joins the
+			 * change lists of the subjects it left and those it entered. An `eager` writer folds the
+			 * subjects of folds that own them itself after the commit, so their jobs wait to take over, and
+			 * returns them; other folds run only as their jobs, which wait for nothing.
 			 */
 			const queuePending = Effect.fn("FoldMarks.queuePending")(function* (
 				transaction: WriteTransaction,
@@ -601,74 +689,85 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						transaction,
 					);
 					const queued = (declaration: FoldDeclaration) => {
-						const subject = { userId, entityId: declaration.entityId };
-						const key = foldJobKey(subject);
+						const created: QueuedSubject = {
+							declaration,
+							replay: false,
+							changes: new Map(),
+							subject: { userId, entityId: declaration.entityId },
+						};
+						const key = foldJobKey(created);
 						const existing = subjects.get(key);
 						if (existing) {
 							return existing;
 						}
-						const created: QueuedSubject = {
-							subject,
-							declaration,
-							replay: false,
-							changes: new Map(),
-						};
 						subjects.set(key, created);
 						return created;
 					};
 					for (const mark of changed) {
-						const from = mark.before ? foldSubjectOf(mark.before, known) : undefined;
-						const to = mark.after ? foldSubjectOf(mark.after, known) : undefined;
-						if (from && mark.before) {
-							queued(from).changes.set(mark.eventId, foldImage(mark.before));
+						const from = mark.before ? foldSubjectsOf(mark.before, known) : [];
+						const to = mark.after ? foldSubjectsOf(mark.after, known) : [];
+						for (const declaration of from) {
+							if (mark.before) {
+								queued(declaration).changes.set(mark.eventId, foldImage(mark.before));
+							}
 						}
-						if (to && to.entityId !== from?.entityId) {
-							queued(to).changes.set(mark.eventId, null);
+						for (const declaration of to) {
+							if (
+								!from.some(
+									({ pluginId, entityId }) =>
+										pluginId === declaration.pluginId && entityId === declaration.entityId,
+								)
+							) {
+								queued(declaration).changes.set(mark.eventId, null);
+							}
 						}
 					}
 					for (const subject of replayed) {
-						const declaration = known.get(subject.entityId);
-						if (declaration) {
+						for (const declaration of known.get(subject.entityId) ?? []) {
 							queued(declaration).replay = true;
 						}
 					}
 					for (const subject of refolded) {
-						const declaration = known.get(subject.entityId);
-						if (declaration) {
+						for (const declaration of known.get(subject.entityId) ?? []) {
 							queued(declaration);
 						}
 					}
 					for (const { entity, subject } of contented) {
-						const declaration = known.get(subject.entityId);
-						if (declaration && readsChange(declaration, entity)) {
-							queued(declaration).replay = true;
+						for (const declaration of known.get(subject.entityId) ?? []) {
+							if (readsChange(declaration, entity)) {
+								queued(declaration).replay = true;
+							}
 						}
 					}
 				}
 				const queued = [...subjects.entries()]
 					.sort(([left], [right]) => compareCodeUnits(left, right))
 					.map(([, value]) => value);
+				const folded = eager ? queued.filter(({ declaration }) => ownsSubject(declaration)) : [];
 				yield* pend(queued);
-				yield* enqueue(
-					queued,
-					eager
-						? {
-								runAt: DateTime.toDate(DateTime.addDuration(yield* DateTime.now, EAGER_FOLD_GRACE)),
-							}
-						: {},
+				yield* enqueue(folded, {
+					runAt: DateTime.toDate(DateTime.addDuration(yield* DateTime.now, EAGER_FOLD_GRACE)),
+				});
+				yield* enqueue(queued.filter((entry) => !folded.includes(entry)));
+				return folded.map(
+					({ declaration: { pluginId }, subject: { userId, entityId } }): QueuedFold => ({
+						userId,
+						entityId,
+						pluginId,
+					}),
 				);
-				return queued.map(({ subject }): FoldSubject => subject);
 			});
 
 			/**
-			 * Replays the subjects that may read the entity, its own and those of its events, whose folds
-			 * read a property the change changed.
+			 * Replays the folded subjects that may read the entity, itself and the subjects its events may
+			 * belong to, the entities and sessions they share, whose folds read a property the change
+			 * changed.
 			 */
 			const entityChanged = Effect.fn("FoldMarks.entityChanged")(function* (
 				transaction: WriteTransaction,
 				entity: ChangedEntity,
 			) {
-				if (entity.entitySchemaPluginId === null || entity.properties.length === 0) {
+				if (entity.properties.length === 0) {
 					return;
 				}
 				const entityId = entity.id;
@@ -679,7 +778,8 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 						where v.kind = 'subject' and v.subject_entity_id = ${entityId}
 						union
 						select distinct v.user_id, v.subject_entity_id
-						from event e join derived_value v on v.user_id = e.user_id and v.kind = 'event' and v.target_id = e.id
+						from event e join derived_value v on v.subject_entity_id in (e.entity_id, e.session_entity_id)
+							and v.user_id = e.user_id and v.kind = 'subject'
 						where e.entity_id = ${entityId} or e.session_entity_id = ${entityId}`,
 						"objects",
 					),
@@ -717,12 +817,12 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				for (const { from, into } of input.references) {
 					yield* session.run((db) =>
 						db.execute(sql`
-							insert into derived_value (user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value)
-							select user_id, 'absorbed', target_id, ${into}, plugin_id, plugin_revision_id,
+							insert into derived_value (user_id, kind, target_id, subject_entity_id, plugin_id, value)
+							select user_id, 'absorbed', target_id, ${into}, plugin_id,
 								jsonb_build_object('value', value, 'ids', ${JSON.stringify(ids)}::jsonb)
 							from derived_value
 							where user_id = ${input.userId} and kind = 'subject' and subject_entity_id = ${from}
-							on conflict (user_id, kind, target_id) do update set value = excluded.value,
+							on conflict (user_id, plugin_id, kind, target_id) do update set value = excluded.value,
 								subject_entity_id = excluded.subject_entity_id
 						`),
 					);
@@ -734,14 +834,69 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			});
 
 			/**
-			 * Rebuilds plugins' folds for users: their subjects replay and read as pending until they fold
-			 * again, and each rebuild is recorded until it has queued every subject it discovers. The
-			 * subjects' entities are locked before their rows, each in ID order, as writers lock them.
+			 * Records the user's fold signatures of the plugins and returns those that changed; a plugin
+			 * without a recorded signature had nothing that folds.
 			 */
-			const queueRebuilds = Effect.fn("FoldMarks.queueRebuilds")(function* (
+			const recordSignatures = Effect.fn("FoldMarks.recordSignatures")(function* (
+				userCatalog: UserCatalog,
+				pluginIds: ReadonlyArray<PluginId>,
+			) {
+				if (pluginIds.length === 0) {
+					return [];
+				}
+				const scripts = userCatalog.folds.flatMap((fold) =>
+					foldRuns(fold) && pluginIds.includes(PluginId.make(fold.pluginId))
+						? [{ slug: fold.scriptSlug, revisionId: fold.pluginRevisionId }]
+						: [],
+				);
+				const hashes =
+					scripts.length > 0
+						? yield* session.run((db) =>
+								db.execute<{ slug: string; revisionId: string; contentHash: string }>(
+									sql`select s.slug, s.plugin_revision_id as "revisionId", s.content_hash as "contentHash"
+									from sandbox_script s join jsonb_to_recordset(${JSON.stringify(scripts)}::jsonb)
+										as f(slug text, "revisionId" text)
+										on s.plugin_revision_id = f."revisionId" and s.slug = f.slug`,
+									"objects",
+								),
+							)
+						: [];
+				const scriptHashes = new Map(
+					hashes.map((row) => [identityTupleKey(row.revisionId, row.slug), row.contentHash]),
+				);
+				const changed = yield* session.run((db) =>
+					db.execute<{ pluginId: string }>(
+						sql`with computed as (
+							select * from jsonb_to_recordset(${JSON.stringify(
+								pluginIds.map((pluginId) => ({
+									pluginId,
+									signature: foldSignature(userCatalog, pluginId, scriptHashes),
+								})),
+							)}::jsonb) as c("pluginId" text, signature jsonb)
+						), recorded as (
+							insert into derived_fold_signature as d (user_id, plugin_id, signature)
+							select ${userCatalog.userId}, c."pluginId", c.signature from computed c order by 2
+							on conflict (user_id, plugin_id) do update set signature = excluded.signature
+							where d.signature is distinct from excluded.signature
+						)
+						select c."pluginId" from computed c
+						left join derived_fold_signature d on d.user_id = ${userCatalog.userId} and d.plugin_id = c."pluginId"
+						where coalesce(d.signature, ${JSON.stringify(EMPTY_FOLD_SIGNATURE)}::jsonb) is distinct from c.signature
+						order by 1`,
+						"objects",
+					),
+				);
+				return changed.map(({ pluginId }) => PluginId.make(pluginId));
+			});
+
+			/**
+			 * Starts rebuilds of plugins' folds for users: their subjects replay and read as pending until
+			 * they fold again, and each rebuild is recorded until it has queued every subject it discovers.
+			 * The subjects' entities are locked before their rows, each in ID order, as writers lock them.
+			 */
+			const startRebuilds = Effect.fn("FoldMarks.startRebuilds")(function* (
 				rebuilds: ReadonlyArray<Rebuild>,
 			) {
-				yield* requireTransaction;
 				if (rebuilds.length === 0) {
 					return;
 				}
@@ -756,11 +911,12 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				yield* session.run((db) =>
 					db.execute(sql`update derived_value v set status = 'pending', replay = true,
 						revision = v.revision + 1
-					from (select d.user_id, d.kind, d.target_id from derived_value d
+					from (select d.user_id, d.plugin_id, d.kind, d.target_id from derived_value d
 						join ${input} r on d.user_id = r."userId" and d.plugin_id = r."pluginId"
 						where d.kind = 'subject'
-						order by d.user_id, d.target_id for update of d) s
-					where v.user_id = s.user_id and v.kind = s.kind and v.target_id = s.target_id`),
+						order by d.user_id, d.plugin_id, d.target_id for update of d) s
+					where v.user_id = s.user_id and v.plugin_id = s.plugin_id and v.kind = s.kind
+						and v.target_id = s.target_id`),
 				);
 				yield* session.run((db) =>
 					db.execute(sql`insert into derived_rebuild (user_id, plugin_id, status)
@@ -777,6 +933,21 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				for (const userId of new Set(rebuilds.map((rebuild) => rebuild.userId))) {
 					yield* publishUpdated(userId);
 				}
+			});
+
+			const queueRebuilds = Effect.fn("FoldMarks.queueRebuilds")(function* (
+				rebuilds: ReadonlyArray<Rebuild>,
+			) {
+				yield* requireTransaction;
+				for (const [userId, pluginIds] of Object.entries(
+					Arr.groupBy(rebuilds, (rebuild) => rebuild.userId),
+				)) {
+					yield* recordSignatures(
+						yield* catalog.forUser(userId),
+						pluginIds.map((rebuild) => rebuild.pluginId),
+					);
+				}
+				yield* startRebuilds(rebuilds);
 			});
 
 			/**
@@ -806,10 +977,9 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				userId: UserId,
 			) {
 				yield* requireTransaction;
-				const definitions = yield* catalog.forUser(userId);
 				const pluginIds = new Set(
-					definitions.entitySchemas.flatMap((schema) =>
-						schema.isEffective && schema.fold && schema.pluginId !== null ? [schema.pluginId] : [],
+					(yield* catalog.forUser(userId)).folds.flatMap(({ pluginId, isEffective }) =>
+						isEffective ? [pluginId] : [],
 					),
 				);
 				yield* queueRebuilds(
@@ -818,42 +988,49 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 			});
 
 			/**
-			 * Replays the plugin's folds for the user when the active revision's fold signature differs from
-			 * that of a revision the user's values were folded under, or when the user has no folded values
-			 * and the active revision folds. Either way the values then claim the active revision, so a
-			 * repeated call finds nothing to do. A disabled user's folds cannot run, so the check skips one;
-			 * enabling the user rebuilds them.
+			 * Rebuilds the user's folds of the plugin and of the plugins whose folds name its schemas when
+			 * their fold signature differs from the recorded one, recording it. A fold a missing dependency
+			 * or schema leaves dormant drops out of the signature, so its rebuild deletes its outputs and
+			 * the dependency's return replays it. A disabled user's folds cannot run, so the check skips
+			 * one; enabling the user rebuilds them.
 			 */
 			const queueRevisionReplay = Effect.fn("FoldMarks.queueRevisionReplay")(function* (input: {
 				readonly userId: UserId;
 				readonly pluginId: PluginId;
 			}) {
 				yield* requireTransaction;
-				const [row] = yield* session.run((db) =>
-					db.execute<{ replay: boolean; revisionId: null | string }>(
-						sql`with active as (select p.active_revision_id as id from plugin p join "user" u on u.id = ${input.userId}
-							where p.id = ${input.pluginId} and u.disabled_at is null),
-						folded as (select distinct plugin_revision_id as id from derived_value
-							where user_id = ${input.userId} and plugin_id = ${input.pluginId} and kind = 'subject')
-						select (select id from active) as "revisionId",
-							case when exists (select 1 from folded)
-								then exists (select 1 from folded, active
-									where ${foldSignatureSql("folded.id")} is distinct from ${foldSignatureSql("active.id")})
-								else (select ${foldSignatureSql("active.id")} <> '[[], []]'::jsonb from active)
-							end as replay`,
+				const userCatalog = yield* catalog.forUser(input.userId);
+				if (userCatalog.plugins.some(({ isAccountDisabled }) => isAccountDisabled)) {
+					return;
+				}
+				const [plugin] = yield* session.run((db) =>
+					db.execute<{ isSystem: boolean; packageId: PluginPackageId }>(
+						sql`select package_id as "packageId", owner_user_id is null as "isSystem"
+						from plugin where id = ${input.pluginId}`,
 						"objects",
 					),
 				);
-				if (!row?.revisionId) {
+				if (!plugin) {
 					return;
 				}
-				if (row.replay) {
-					yield* queueRebuilds([input]);
-				}
-				yield* session.run((db) =>
-					db.execute(sql`update derived_value set plugin_revision_id = ${row.revisionId}
-						where user_id = ${input.userId} and plugin_id = ${input.pluginId}
-							and plugin_revision_id <> ${row.revisionId}`),
+				const reference: PluginPackageReference = {
+					packageId: plugin.packageId,
+					scope: plugin.isSystem ? "system" : "user",
+				};
+				const checked = new Set([
+					...userCatalog.plugins.flatMap(({ pluginId }) =>
+						pluginId === input.pluginId ? [pluginId] : [],
+					),
+					...userCatalog.folds.flatMap((fold) =>
+						foldNamesPackage(fold, reference) ? [fold.pluginId] : [],
+					),
+				]);
+				const changed = yield* recordSignatures(
+					userCatalog,
+					[...checked].sort().map((pluginId) => PluginId.make(pluginId)),
+				);
+				yield* startRebuilds(changed.map((pluginId) => ({ pluginId, userId: input.userId }))).pipe(
+					Effect.catchTag("SchemaError", Effect.die),
 				);
 			});
 
@@ -887,6 +1064,7 @@ export class FoldMarks extends Context.Service<FoldMarks>()(
 				queueUserRebuilds,
 				queueRevisionReplay,
 				queueRevisionReplays,
+				markRelationshipSources,
 			};
 		}),
 	},

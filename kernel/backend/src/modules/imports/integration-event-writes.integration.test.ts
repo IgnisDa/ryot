@@ -345,6 +345,7 @@ layer(testLayer)((test) => {
 													{
 														resource: "event",
 														operation: "create",
+														owner: { kind: "self" },
 														eventSchemaSlug: progress,
 														entitySchemaSlug: "subject",
 													},

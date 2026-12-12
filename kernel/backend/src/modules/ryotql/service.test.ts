@@ -109,6 +109,7 @@ class RecordedStatements extends Context.Service<
 
 const emptyCatalog = (userId: string): UserCatalog => ({
 	userId,
+	folds: [],
 	plugins: [],
 	savedViews: [],
 	eventSchemas: [],
@@ -150,6 +151,7 @@ const makeServiceLayer = (
 						...emptyCatalog(""),
 						sections: {
 							hooks: [],
+							folds: [],
 							scripts: [],
 							workflows: [],
 							signalSchemas: [],

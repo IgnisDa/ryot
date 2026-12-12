@@ -5,6 +5,7 @@ import {
 	ClientPagePreparationError,
 	type ClientRendererDefinition,
 } from "@ryot-io/contract/modules/pages/schemas";
+import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	identityTupleKey,
@@ -186,8 +187,22 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 			return yield* Effect.void;
 		});
 	const resolveClosure = Effect.fnUntraced(function* (root: PluginPackageReference) {
+		const cycle = findDependencyCycle(
+			root,
+			(key) => catalog.get(key)?.manifest.dependencies ?? null,
+		);
+		if (cycle) {
+			return yield* new ClientPagePreparationError({
+				reason: {
+					code: "dependency-cycle",
+					pluginIds: cycle.flatMap((reference) => {
+						const plugin = catalog.get(pluginPackageKey(reference));
+						return plugin ? [PluginId.make(plugin.id)] : [];
+					}),
+				},
+			});
+		}
 		const closure = new Map<string, GraphPlugin>();
-		const visiting: GraphPlugin[] = [];
 		const visit = (
 			reference: PluginPackageReference,
 		): Effect.Effect<void, ClientPagePreparationError> =>
@@ -197,24 +212,13 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 					return yield* Effect.void;
 				}
 				const { plugin } = yield* readyPlugin(reference);
-				const cycleStart = visiting.findIndex(({ id }) => id === plugin.id);
-				if (cycleStart !== -1) {
-					return yield* new ClientPagePreparationError({
-						reason: {
-							code: "dependency-cycle",
-							pluginIds: [...visiting.slice(cycleStart), plugin].map(({ id }) => PluginId.make(id)),
-						},
-					});
-				}
 				if (closure.has(plugin.id)) {
 					return yield* Effect.void;
 				}
-				visiting.push(plugin);
 				yield* validateImports(plugin.id, plugin.manifest.dependencies ?? {}, plugin.clientImports);
 				for (const dependency of dependencies(plugin.manifest.dependencies ?? {})) {
 					yield* visit(dependency);
 				}
-				visiting.pop();
 				closure.set(plugin.id, plugin);
 				return yield* Effect.void;
 			});

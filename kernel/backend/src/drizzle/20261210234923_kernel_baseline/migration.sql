@@ -280,7 +280,6 @@ CREATE TABLE "definition_entity_schema" (
 	"icon" text NOT NULL,
 	"refresh_interval_days" integer,
 	"occurs_at_properties" text[],
-	"fold" jsonb,
 	"browse" jsonb,
 	"editor" jsonb,
 	"merge_identity_properties" text[] NOT NULL,
@@ -422,8 +421,16 @@ CREATE TABLE "derived_change" (
 	"before" jsonb,
 	"version" integer DEFAULT 0 NOT NULL,
 	"user_id" text,
+	"plugin_id" text,
 	"subject_entity_id" text,
-	CONSTRAINT "derived_change_pkey" PRIMARY KEY("subject_entity_id","user_id","event_id")
+	CONSTRAINT "derived_change_pkey" PRIMARY KEY("subject_entity_id","user_id","plugin_id","event_id")
+);
+--> statement-breakpoint
+CREATE TABLE "derived_fold_signature" (
+	"signature" jsonb NOT NULL,
+	"user_id" text,
+	"plugin_id" text,
+	CONSTRAINT "derived_fold_signature_pkey" PRIMARY KEY("user_id","plugin_id")
 );
 --> statement-breakpoint
 CREATE TABLE "derived_rebuild" (
@@ -443,7 +450,7 @@ CREATE TABLE "derived_rollup" (
 	"dimension3" text,
 	"dimension4" text,
 	"rollup" text,
-	"target_id" text,
+	"row_key" text,
 	"measure1" double precision,
 	"measure2" double precision,
 	"measure3" double precision,
@@ -477,9 +484,9 @@ CREATE TABLE "derived_rollup" (
 	"measure31" double precision,
 	"measure32" double precision,
 	"user_id" text,
-	"plugin_id" text NOT NULL,
-	"subject_entity_id" text NOT NULL,
-	CONSTRAINT "derived_rollup_pkey" PRIMARY KEY("user_id","target_id","rollup")
+	"plugin_id" text,
+	"subject_entity_id" text,
+	CONSTRAINT "derived_rollup_pkey" PRIMARY KEY("user_id","plugin_id","rollup","subject_entity_id","row_key")
 );
 --> statement-breakpoint
 CREATE TABLE "derived_value" (
@@ -488,7 +495,6 @@ CREATE TABLE "derived_value" (
 	"refresh_at" timestamp(3) with time zone,
 	"target_schema_slug" text,
 	"target_id" text,
-	"plugin_revision_id" text NOT NULL,
 	"refresh_on" date,
 	"revision" integer DEFAULT 0 NOT NULL,
 	"replay" boolean DEFAULT false NOT NULL,
@@ -498,9 +504,9 @@ CREATE TABLE "derived_value" (
 	"kind" text,
 	"status" text DEFAULT 'ready' NOT NULL,
 	"user_id" text,
-	"plugin_id" text NOT NULL,
+	"plugin_id" text,
 	"subject_entity_id" text NOT NULL,
-	CONSTRAINT "derived_value_pkey" PRIMARY KEY("user_id","kind","target_id"),
+	CONSTRAINT "derived_value_pkey" PRIMARY KEY("user_id","plugin_id","kind","target_id"),
 	CONSTRAINT "derived_value_kind_check" CHECK ("kind" in ('subject', 'event', 'relationship', 'absorbed')),
 	CONSTRAINT "derived_value_status_check" CHECK ("status" in ('ready', 'pending', 'failed'))
 );
@@ -1131,6 +1137,7 @@ CREATE TABLE "plugin_revision" (
 	"queries" jsonb,
 	"package_id" text NOT NULL,
 	"hooks" jsonb NOT NULL,
+	"folds" jsonb NOT NULL,
 	"crons" jsonb NOT NULL,
 	"memberships" jsonb,
 	"dependencies" jsonb,
@@ -1153,7 +1160,7 @@ CREATE TABLE "plugin_revision" (
 	"integration_providers" jsonb NOT NULL,
 	CONSTRAINT "plugin_revision_plugin_content_unique" UNIQUE("plugin_id","content_hash"),
 	CONSTRAINT "plugin_revision_id_plugin_unique" UNIQUE("id","plugin_id"),
-	CONSTRAINT "plugin_revision_manifest_sections_check" CHECK ("name" is not distinct from ("manifest" -> 'metadata' -> 'name') and "icon" is not distinct from ("manifest" -> 'metadata' ->> 'icon') and "description" is not distinct from ("manifest" -> 'metadata' -> 'description') and "version" is not distinct from ("manifest" -> 'metadata' ->> 'version') and "package_id" is not distinct from ("manifest" -> 'metadata' ->> 'packageId') and "client" is not distinct from ("manifest" -> 'client') and "hooks" is not distinct from ("manifest" -> 'hooks') and "crons" is not distinct from ("manifest" -> 'crons') and "scripts" is not distinct from ("manifest" -> 'scripts') and "workflows" is not distinct from ("manifest" -> 'workflows') and "providers" is not distinct from ("manifest" -> 'providers') and "oauth_providers" is not distinct from ("manifest" -> 'oauthProviders') and "operations" is not distinct from ("manifest" -> 'operations') and "config_schema" is not distinct from ("manifest" -> 'configSchema') and "signal_schemas" is not distinct from ("manifest" -> 'signalSchemas') and "entity_schemas" is not distinct from ("manifest" -> 'entitySchemas') and "user_bootstrap" is not distinct from ("manifest" -> 'userBootstrap') and "memberships" is not distinct from ("manifest" -> 'memberships') and "user_settings_schema" is not distinct from ("manifest" -> 'userSettingsSchema') and "http_rate_limits" is not distinct from ("manifest" -> 'httpRateLimits') and "relationship_schemas" is not distinct from ("manifest" -> 'relationshipSchemas') and "integration_providers" is not distinct from ("manifest" -> 'integrationProviders'))
+	CONSTRAINT "plugin_revision_manifest_sections_check" CHECK ("name" is not distinct from ("manifest" -> 'metadata' -> 'name') and "icon" is not distinct from ("manifest" -> 'metadata' ->> 'icon') and "description" is not distinct from ("manifest" -> 'metadata' -> 'description') and "version" is not distinct from ("manifest" -> 'metadata' ->> 'version') and "package_id" is not distinct from ("manifest" -> 'metadata' ->> 'packageId') and "client" is not distinct from ("manifest" -> 'client') and "hooks" is not distinct from ("manifest" -> 'hooks') and "folds" is not distinct from ("manifest" -> 'folds') and "crons" is not distinct from ("manifest" -> 'crons') and "scripts" is not distinct from ("manifest" -> 'scripts') and "workflows" is not distinct from ("manifest" -> 'workflows') and "providers" is not distinct from ("manifest" -> 'providers') and "oauth_providers" is not distinct from ("manifest" -> 'oauthProviders') and "operations" is not distinct from ("manifest" -> 'operations') and "config_schema" is not distinct from ("manifest" -> 'configSchema') and "signal_schemas" is not distinct from ("manifest" -> 'signalSchemas') and "entity_schemas" is not distinct from ("manifest" -> 'entitySchemas') and "user_bootstrap" is not distinct from ("manifest" -> 'userBootstrap') and "memberships" is not distinct from ("manifest" -> 'memberships') and "user_settings_schema" is not distinct from ("manifest" -> 'userSettingsSchema') and "http_rate_limits" is not distinct from ("manifest" -> 'httpRateLimits') and "relationship_schemas" is not distinct from ("manifest" -> 'relationshipSchemas') and "integration_providers" is not distinct from ("manifest" -> 'integrationProviders'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision_catalog" (
@@ -1358,6 +1365,7 @@ CREATE TABLE "script_run" (
 	"queued_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"kind" text NOT NULL,
 	"skip_reason" jsonb,
+	"target_owners" jsonb DEFAULT '[]' NOT NULL,
 	"failure_kind" text,
 	"sandbox_script_id" text,
 	"history_payload_truncated" boolean DEFAULT false NOT NULL,
@@ -1765,7 +1773,10 @@ ALTER TABLE "definition_saved_view" ADD CONSTRAINT "definition_saved_view_bGBIhU
 ALTER TABLE "definition_signal_schedule" ADD CONSTRAINT "definition_signal_schedule_RGT3p54KQeok_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "definition_signal_schema" ADD CONSTRAINT "definition_signal_schema_kHnAff4N3xqs_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_change" ADD CONSTRAINT "derived_change_subject_entity_id_entity_id_fkey" FOREIGN KEY ("subject_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_fold_signature" ADD CONSTRAINT "derived_fold_signature_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "derived_fold_signature" ADD CONSTRAINT "derived_fold_signature_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_rebuild" ADD CONSTRAINT "derived_rebuild_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "derived_rollup" ADD CONSTRAINT "derived_rollup_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint

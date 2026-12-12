@@ -17,13 +17,13 @@ import { Folds } from "./service";
  * Folds a job's subjects. A job of several subjects that fails queues each subject alone, so one
  * subject's failure stays its own; a job that wrote derived state publishes the refresh hint.
  */
-const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, entityIds }, job) =>
+const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, pluginId, entityIds }, job) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const marks = yield* FoldMarks.make;
 		const folds = yield* Folds;
 		const mutations = yield* EventMutations;
-		const fold = mutations.fold({ userId, entityIds, lane: "background" });
+		const fold = mutations.fold({ userId, pluginId, entityIds, lane: "background" });
 		const subjects = entityIds.map((entityId) => ({ userId, entityId }));
 		const written = yield* entityIds.length > 1
 			? fold.pipe(
@@ -31,7 +31,10 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, entityIds }, j
 						session
 							.transaction(
 								Effect.flatMap(marks.route({ subjects, sources: [] }), (resolved) =>
-									marks.enqueue(resolved, { size: 1 }),
+									marks.enqueue(
+										resolved.filter(({ declaration }) => declaration.pluginId === pluginId),
+										{ size: 1 },
+									),
 								),
 							)
 							.pipe(Effect.as(true)),
@@ -40,7 +43,7 @@ const FoldJobLive = registerSandboxJobHandler(FoldJob, ({ userId, entityIds }, j
 			: fold.pipe(
 					Effect.tapError(() =>
 						job.attempt >= FoldJob.maxAttempts
-							? session.transaction(folds.failed(userId, entityIds)).pipe(Effect.ignore)
+							? session.transaction(folds.failed(userId, pluginId, entityIds)).pipe(Effect.ignore)
 							: Effect.void,
 					),
 				);
@@ -69,9 +72,10 @@ const FoldRebuildJobLive = registerJobHandler(FoldRebuildJob, (payload, job) =>
 );
 
 /**
- * Runs the revision replay check for each ready installation of the plugin, a page at a time and each
- * user in its own transaction, skipping one that stopped being ready or whose plugin activated another
- * revision since the job started; that activation queues its own job.
+ * Runs the revision replay check of the plugin and of its dependents for each ready installation of
+ * the plugin, a page at a time and each user in its own transaction, skipping one that stopped being
+ * ready or whose plugin activated another revision since the job started; that activation queues its
+ * own job.
  */
 const FoldRevisionReplayJobLive = registerJobHandler(FoldRevisionReplayJob, ({ pluginId }) =>
 	Effect.gen(function* () {

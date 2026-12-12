@@ -88,21 +88,21 @@ const seed = Effect.gen(function* () {
 		from generate_series(1, ${LINKS}) g
 		union all select 'foreign-link', 'other', 'foreign', 'foreign-list', 'listed', 'keyed'`);
 	yield* run(sql`insert into derived_value
-			(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value, status)
+			(user_id, kind, target_id, subject_entity_id, plugin_id, value, status)
 		select 'owner', 'subject', 'subject-' || lpad(g::text, 5, '0'), 'subject-' || lpad(g::text, 5, '0'),
-			'keyed', 'revision', '{}'::jsonb,
+			'keyed', '{}'::jsonb,
 			case when g = 7 then 'failed' when g in (3, 5) then 'pending' else 'ready' end
 		from generate_series(1, ${LINKS}) g
-		union all select 'other', 'subject', 'foreign', 'foreign', 'keyed', 'revision', '{}'::jsonb, 'pending'`);
+		union all select 'other', 'subject', 'foreign', 'foreign', 'keyed', '{}'::jsonb, 'pending'`);
 	yield* run(sql`insert into derived_value
-			(user_id, kind, target_id, subject_entity_id, plugin_id, plugin_revision_id, value,
+			(user_id, kind, target_id, subject_entity_id, plugin_id, value,
 				target_schema_slug, filter_key, sort_at)
 		select 'owner', 'relationship', 'link-' || lpad(g::text, 5, '0'), 'subject-' || lpad(g::text, 5, '0'),
-			'keyed', 'revision', jsonb_build_object('rank', g), 'listed',
+			'keyed', jsonb_build_object('rank', g), 'listed',
 			(array['open', 'closed', 'paused'])[g % 3 + 1],
 			case when g % 50 = 0 then null else timestamptz '2026-01-01T00:00:00Z' + make_interval(mins => g / 2) end
 		from generate_series(1, ${LINKS}) g
-		union all select 'other', 'relationship', 'foreign-link', 'foreign', 'keyed', 'revision', '{}'::jsonb,
+		union all select 'other', 'relationship', 'foreign-link', 'foreign', 'keyed', '{}'::jsonb,
 			'listed', 'open', timestamptz '2027-01-01T00:00:00Z'`);
 	yield* run(sql`insert into derived_rebuild (user_id, plugin_id, status) values
 		('owner', 'keyed', 'pending'), ('other', 'keyed', 'failed')`);

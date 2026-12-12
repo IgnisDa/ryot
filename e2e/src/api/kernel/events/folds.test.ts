@@ -23,19 +23,9 @@ describe("Interactive folds", () => {
 					name: "Failing fold",
 					requiredPluginConfigKeys: [],
 				},
-				source: `
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
-export default defineFold({
-  slug: "fold", name: "Failing fold", value: Schema.Null, events: ["entry"], subject: { item: [] },
-  load: () => Effect.die("Cannot derive state"),
-  replay: () => Effect.die("Cannot derive state"),
-  update: () => Effect.die("Cannot derive state"),
-});`,
 				entitySchemas: [
 					{
 						...testPluginEntitySchema({ slug: "item" }),
-						fold: { scriptSlug: "fold", entityProperties: [], eventSchemaSlugs: ["entry"] },
 						eventSchemas: [
 							{
 								slug: "entry",
@@ -53,6 +43,17 @@ export default defineFold({
 						],
 					},
 				],
+				source: `
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineFold } from "@ryot-io/plugin-backend-sdk/folds";
+export default defineFold({
+  slug: "fold", name: "Failing fold", value: Schema.Null,
+  events: [{ owner: { kind: "self" }, eventSchemaSlug: "entry" }],
+  subjects: [{ owner: { kind: "self" }, entitySchemaSlug: "item", entityProperties: [] }],
+  load: () => Effect.die("Cannot derive state"),
+  replay: () => Effect.die("Cannot derive state"),
+  update: () => Effect.die("Cannot derive state"),
+});`,
 			});
 			const entity = yield* createEntity(client, {
 				name: "Item",

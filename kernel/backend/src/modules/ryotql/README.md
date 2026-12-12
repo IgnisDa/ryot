@@ -243,8 +243,8 @@ Canonical `contentGeneration` advances only when entity `name` or canonical `pro
 
 `relationshipProjection` reads the user's stored relationship projections: `value`, `relationshipSchemaSlug`, `relationshipSchemaPluginId` (the folding plugin), `subjectEntityId` (the relationship's source), and the declared keys as `filterKey` (text) and `sortKey` (date), null when the schema declares none or the value omits them. Filtering by plugin, schema and filter key and ordering by `sortKey` and `subjectEntityId` descending serves a page from `derived_value_key_idx` with at most an incremental sort. `foldBacklog` lists the user's subjects whose fold is `pending` or `failed`, keyed by `pluginId` and `entityId`, plus one row with a null `entityId` for each plugin rebuild that has not queued every subject yet.
 
-`rollup` reads the user's fold rollup rows, keyed by `eventId` and `rollup` (the declared slug), with
-the folding plugin as `pluginId`, `subjectEntityId`, the declared values in `dimension1` to
+`rollup` reads the user's fold rollup rows, keyed by the folding plugin as `pluginId`, `rollup` (the
+declared slug), `subjectEntityId` and the fold's `rowKey`, with the declared values in `dimension1` to
 `dimension4` (text) and `measure1` to `measure32` (number) in declaration order, `at` for a timed row
 and `day`, its reporting day at UTC midnight in the owner's reporting time zone, both null when
 undated. Filtering by plugin, rollup and a `day` range reads `derived_rollup_day_idx`.

@@ -31,7 +31,7 @@ export default defineAutomation({
   run: () => Effect.succeed({}),
   trigger: {
     inputProjection: { signal: { properties: [] } },
-    targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
+    targets: [{ owner: { kind: "self" }, operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
   },
 });
 `;

@@ -15,6 +15,7 @@ const ManifestJson = Schema.fromJsonString(Schema.Unknown);
 const emptyManifest = (packageId: PluginPackageId): PluginManifest => ({
 	crons: [],
 	hooks: [],
+	folds: [],
 	scripts: [],
 	workflows: [],
 	providers: [],

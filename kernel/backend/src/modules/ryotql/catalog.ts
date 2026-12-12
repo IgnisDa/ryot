@@ -457,11 +457,13 @@ const eventSource: CatalogSource = (context) => {
 			${value ? sql`, p.value as projection_value` : sql``}
 			${status ? sql`, case when d.slug is null then 'none' else ${derivedStatus("p", "f")} end as projection_status` : sql``}
 			from ${context.source} e
-			left join derived_value p on p.user_id = e.user_id and p.kind = 'event' and p.target_id = e.id
+			left join derived_value p on p.user_id = e.user_id and p.plugin_id = e.event_schema_plugin_id
+				and p.kind = 'event' and p.target_id = e.id
 			${
 				status
 					? sql`left join lateral (select f.status from derived_value f
-					where f.user_id = e.user_id and f.kind = 'subject' and f.target_id in
+					where f.user_id = e.user_id and f.plugin_id = e.event_schema_plugin_id
+						and f.kind = 'subject' and f.target_id in
 						(coalesce(p.subject_entity_id, e.entity_id), coalesce(p.subject_entity_id, e.session_entity_id))
 					order by f.status = 'failed' desc limit 1) f on true
 				left join entity subject on subject.id = e.entity_id
@@ -561,7 +563,7 @@ const rollup: TableBinding<"rollup"> = {
 		at: column("at"),
 		day: column("day"),
 		rollup: column("rollup"),
-		eventId: column("target_id"),
+		rowKey: column("row_key"),
 		measure1: column("measure1"),
 		measure2: column("measure2"),
 		measure3: column("measure3"),
@@ -639,6 +641,7 @@ const relationshipSource: CatalogSource = (context) => {
 		ctes: noCtes,
 		from: context.source,
 		join: sql`left join derived_value ${projection} on ${projection}.user_id = ${relationship}.user_id
+			and ${projection}.plugin_id = ${relationship}.relationship_schema_plugin_id
 			and ${projection}.kind = 'relationship' and ${projection}.target_id = ${relationship}.id${
 				context.userId === null ? sql`` : sql` and ${projection}.user_id = ${context.userId}`
 			}`,
@@ -679,6 +682,7 @@ const relationship: TableBinding<"relationship"> = {
 			joined: "value",
 			resolve: ({ sqlAlias }) =>
 				sql`(select p.value from derived_value p where p.user_id = ${sql.raw(sqlAlias)}.user_id
+				and p.plugin_id = ${sql.raw(sqlAlias)}.relationship_schema_plugin_id
 				and p.kind = 'relationship' and p.target_id = ${sql.raw(sqlAlias)}.id)`,
 		},
 		projectionStatus: {
@@ -688,8 +692,10 @@ const relationship: TableBinding<"relationship"> = {
 					and d.slug = ${sql.raw(sqlAlias)}.relationship_schema_slug and d.is_effective and d.projection is not null)
 				then (select ${derivedStatus("p", "f")} from (select 1) one
 					left join derived_value p on p.user_id = ${sql.raw(sqlAlias)}.user_id
+						and p.plugin_id = ${sql.raw(sqlAlias)}.relationship_schema_plugin_id
 						and p.kind = 'relationship' and p.target_id = ${sql.raw(sqlAlias)}.id
-					left join derived_value f on f.user_id = ${sql.raw(sqlAlias)}.user_id and f.kind = 'subject'
+					left join derived_value f on f.user_id = ${sql.raw(sqlAlias)}.user_id
+						and f.plugin_id = ${sql.raw(sqlAlias)}.relationship_schema_plugin_id and f.kind = 'subject'
 						and f.target_id = ${sql.raw(sqlAlias)}.source_entity_id)
 				else 'none' end`,
 		},
@@ -716,12 +722,10 @@ const plugin: TableBinding<"plugin"> = {
 		contentHash: pluginActiveRevisionField("revision.content_hash"),
 		hasClient: pluginActiveRevisionField("revision.client IS NOT NULL"),
 		environmentConfigRevisionId: column("environment_config_revision_id"),
+		needsUpdate: { resolve: ({ sqlAlias }) => pluginNeedsUpdate(sqlAlias) },
 		configSchema: pluginActiveRevisionField("revision.client_config_schema"),
 		userSettingsSchema: pluginActiveRevisionField("revision.user_settings_schema"),
 		clientCollectionPages: pluginActiveRevisionField("revision.client -> 'collectionPages'"),
-		needsUpdate: {
-			resolve: ({ sqlAlias }) => pluginNeedsUpdate(sql.raw(`${sqlAlias}.rebuild_failed_release`)),
-		},
 		scope: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(`CASE WHEN ${sqlAlias}.owner_user_id IS NULL THEN 'system' ELSE 'user' END`),

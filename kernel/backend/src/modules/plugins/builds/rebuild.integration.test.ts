@@ -184,8 +184,8 @@ const activeRevisions = Effect.gen(function* () {
 			.select({
 				packageId: tables.plugin.packageId,
 				builtRelease: tables.plugin.builtRelease,
+				needsUpdate: pluginNeedsUpdate("plugin"),
 				contentHash: tables.pluginRevision.contentHash,
-				needsUpdate: pluginNeedsUpdate(tables.plugin.rebuildFailedRelease),
 			})
 			.from(tables.plugin)
 			.innerJoin(

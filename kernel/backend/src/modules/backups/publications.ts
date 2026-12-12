@@ -1,5 +1,6 @@
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginDependencyClosure } from "@ryot-io/contract/modules/plugins/dependencies";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -26,7 +27,6 @@ import {
 	type CapturedClientPageComposition,
 	clientPageArtifactHashes,
 	composeClientPage,
-	pluginDependencyClosure,
 } from "#modules/pages/preparation/composition";
 
 import type { ValidatedArchiveBinary } from "./archive/archive";

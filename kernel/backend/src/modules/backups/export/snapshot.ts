@@ -116,13 +116,13 @@ type ExportCursors = {
 	views: string | undefined;
 	entities: string | undefined;
 	reminders: string | undefined;
-	foldValues: string | undefined;
 	dependencies: string | undefined;
 	integrations: string | undefined;
 	relationships: string | undefined;
 	subscriptions: string | undefined;
 	publications: undefined | PublicationId;
 	calendar: undefined | { slug: string; pluginId: string };
+	foldValues: undefined | { entityId: string; pluginId: string };
 	viewOverrides: undefined | { slug: string; pluginId: null | string };
 };
 
@@ -597,6 +597,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					limit: exportPageSize,
 					after: cursors.foldValues,
 				});
+				const lastFoldValue = storedFoldValues.at(-1);
 				const foldValueRecords = storedFoldValues.flatMap((row) => {
 					const pluginKey = pluginKeyById.get(row.pluginId);
 					return pluginKey === undefined
@@ -1064,10 +1065,12 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						viewOverrides: storedOverrides.at(-1) ?? cursors.viewOverrides,
 						dependencies: dependencyRows.at(-1)?.id ?? cursors.dependencies,
 						publications: storedPublications.at(-1)?.id ?? cursors.publications,
-						foldValues: storedFoldValues.at(-1)?.entityId ?? cursors.foldValues,
 						integrations: storedIntegrations.at(-1)?.id ?? cursors.integrations,
 						relationships: storedRelationships.at(-1)?.id ?? cursors.relationships,
 						subscriptions: storedSubscriptions.at(-1)?.id ?? cursors.subscriptions,
+						foldValues: lastFoldValue
+							? { entityId: lastFoldValue.entityId, pluginId: lastFoldValue.pluginId }
+							: cursors.foldValues,
 					} satisfies ExportCursors,
 					privatePlugins: yield* Effect.forEach(includeMetadata ? privatePlugins : [], (plugin) =>
 						Effect.gen(function* () {

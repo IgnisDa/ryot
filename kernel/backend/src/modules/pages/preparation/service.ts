@@ -8,6 +8,7 @@ import {
 	type ClientRendererDefinition,
 	type PreparedClientPage,
 } from "@ryot-io/contract/modules/pages/schemas";
+import { pluginDependencyClosure } from "@ryot-io/contract/modules/plugins/dependencies";
 import {
 	builtinSavedViewReference,
 	pluginPackageKey,
@@ -35,7 +36,6 @@ import {
 	capturedPluginClosure,
 	clientPageArtifactHashes,
 	clientPagePluginRevisions,
-	pluginDependencyClosure,
 } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
 import { generateClientDocument, generateClientDocumentWithAccess } from "./document";

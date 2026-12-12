@@ -134,6 +134,7 @@ const routesLayer = (entitlements: Entitlements) =>
 						forUser: (userId) =>
 							Effect.succeed({
 								userId,
+								folds: [],
 								plugins: [],
 								savedViews: [],
 								eventSchemas: [],

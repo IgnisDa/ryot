@@ -454,7 +454,10 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 			);
 			const listFoldValues = Effect.fn("BackupExportRepository.listFoldValues")(function* (
 				userId: UserId,
-				page: { readonly limit: number; readonly after: string | undefined },
+				page: {
+					readonly limit: number;
+					readonly after: undefined | { readonly entityId: string; readonly pluginId: string };
+				},
 			) {
 				return yield* session.run((db) =>
 					db
@@ -484,10 +487,10 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								),
 								page.after === undefined
 									? undefined
-									: gt(schema.derivedValue.subjectEntityId, page.after),
+									: sql`(${schema.derivedValue.subjectEntityId}, ${schema.derivedValue.pluginId}) > (${page.after.entityId}, ${page.after.pluginId})`,
 							),
 						)
-						.orderBy(asc(schema.derivedValue.subjectEntityId))
+						.orderBy(asc(schema.derivedValue.subjectEntityId), asc(schema.derivedValue.pluginId))
 						.limit(page.limit),
 				);
 			});

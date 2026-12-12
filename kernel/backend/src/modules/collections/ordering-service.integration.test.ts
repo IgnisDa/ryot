@@ -439,7 +439,7 @@ layer(orderingLayer())((test) => {
 				assert(firstCreated);
 				const initialRank = rankOf(firstCreated.properties);
 				const updatedRevision = yield* orderRevision(fixture.collectionId);
-				const updatedRows = yield* relationships.updateRelationshipsById([
+				const updatedRows = yield* relationships.updateRelationshipsById(new WriteTransaction(), [
 					{
 						id: firstCreated.id,
 						targetEntityId: firstCreated.targetEntityId,

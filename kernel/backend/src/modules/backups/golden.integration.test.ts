@@ -70,6 +70,7 @@ const localTempDir = `/tmp/ryot-backup-golden-${crypto.randomUUID()}`;
 const readingManifest: PluginManifest = {
 	crons: [],
 	hooks: [],
+	folds: [],
 	scripts: [],
 	workflows: [],
 	providers: [],

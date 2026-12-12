@@ -101,22 +101,6 @@ const trackerManifest = (
 				},
 			},
 		},
-		hooks: [
-			{
-				name: "Guard",
-				slug: "guard",
-				stage: "before",
-				scriptSlug: "guard",
-				targets: [
-					{
-						resource: "event",
-						operation: "create",
-						eventSchemaSlug: "changed",
-						entitySchemaSlug: "fixture-entity",
-					},
-				],
-			},
-		],
 		operations: [
 			{
 				slug: "task",
@@ -128,6 +112,23 @@ const trackerManifest = (
 				output: { type: "object" },
 				description: "Track an item",
 				hints: { idempotent: false, destructive: false },
+			},
+		],
+		hooks: [
+			{
+				name: "Guard",
+				slug: "guard",
+				stage: "before",
+				scriptSlug: "guard",
+				targets: [
+					{
+						resource: "event",
+						operation: "create",
+						owner: { kind: "self" },
+						eventSchemaSlug: "changed",
+						entitySchemaSlug: "fixture-entity",
+					},
+				],
 			},
 		],
 		scripts: [

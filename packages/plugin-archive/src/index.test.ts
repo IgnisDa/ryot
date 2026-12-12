@@ -61,6 +61,7 @@ const fixture = {
 	compiledScripts: [],
 	manifest: {
 		hooks: [],
+		folds: [],
 		crons: [],
 		scripts: [],
 		providers: [],

@@ -3,6 +3,7 @@ import { type SQL, sql } from "drizzle-orm";
 export const pluginRevisionSections = (manifest: SQL) => ({
 	manifest: sql`${manifest}`.as("manifest"),
 	hooks: sql`${manifest} -> 'hooks'`.as("hooks"),
+	folds: sql`${manifest} -> 'folds'`.as("folds"),
 	crons: sql`${manifest} -> 'crons'`.as("crons"),
 	client: sql`${manifest} -> 'client'`.as("client"),
 	queries: sql`${manifest} -> 'queries'`.as("queries"),
