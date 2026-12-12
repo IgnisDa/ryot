@@ -169,7 +169,9 @@ plugins' policies, and then discarded: nothing is written, no notification is se
 scheduled. The draft's own policies don't run. The result has the `status`, and either the
 `reason` the run failed or was refused, or what it returned: an action's `logs` and `output` with
 `changes`, a count of the items each part of the change set would write by schema, or a query's
-`response`, one page of each of its result sets. A dry run that succeeds can still be refused
+`response`, one page of each of its result sets. Every result also has `timing`: `totalMs` for the
+whole call and, for a completed query, `pageMs` for reading that page, which agents add up across
+pages to measure how fast a screen loads. A dry run that succeeds can still be refused
 when the action runs for real, by checks that need the data locked, such as a newer change to the
 same item.
 

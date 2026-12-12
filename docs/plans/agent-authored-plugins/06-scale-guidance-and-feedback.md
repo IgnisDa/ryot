@@ -473,3 +473,22 @@ full-screen preview records its current layout.
 
 After P6, the episode progress replay is re-run against Ryo on Sonnet, with real APIs and no
 workarounds, as before. Ryo builds the screen without the gaps listed in the motivation.
+
+### Acceptance follow-ups
+
+The replay after P6 built a correct episode board end to end. It also found four gaps, now fixed:
+
+- **Transcripts page by message.** Each user or assistant message is one row. Tool-call results
+  project only the fields the UI shows, so a conversation of any length opens. A recipe reads one
+  call's full result.
+- **Usage per provider request.** `assistant_usage` records input, output, cache read and write, and
+  reasoning tokens for every round and every compaction. The context measurement comes from the
+  newest round. The assistant eval reports usage; the data is not backed up.
+- **Native Anthropic API.** `SERVER_ASSISTANT_API` (`openai-compatible` or `anthropic`) and the
+  provider's `api` select it. It uses adaptive thinking and cache breakpoints on the system message,
+  the previous turn and the last message.
+  - Rounds keep thinking, text and tool calls in model order.
+  - Reasoning is replayed only while its system prompt, tools, model and captures are unchanged.
+  - Compaction asks for its summary in the round's own request.
+- **`plugin_try` timings.** Results carry `timing: { pageMs, totalMs }`, measured on the host
+  clock.

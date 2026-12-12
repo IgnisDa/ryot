@@ -68,6 +68,9 @@ Write code the build and the person can rely on:
   [computed query](/plugins/authoring/backend#computed-queries), instead of loading every row into a
   screen.
 - Page long lists with `useRyotInfiniteQuery`; see [Paging](/plugins/reference/queries#paging).
+- To make a screen load faster, time its queries with `plugin_try`. Each call reads one page and
+  reports `timing.pageMs`; pass each `nextCursor` as `after` to read every page the screen loads,
+  and add up their `pageMs` before and after a change.
 - Keep only per-device preferences, such as a sort order, in
   [device storage](/plugins/authoring/screens#device-storage). It is not a cache for the person's
   data, which always comes from queries.

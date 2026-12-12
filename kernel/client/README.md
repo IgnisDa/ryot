@@ -624,7 +624,7 @@ thinking. A sprite that leaves working or thinking for idle hops for a moment. R
 the poses without animation. `assistantActivityRecipe` feeds the sidebar row's mood and the
 activity-tray entries for conversations awaiting approval or an answer.
 
-The transcript pages turns newest first and renders `projectAssistantTurn` output: the prompt, step
+The transcript pages messages newest first and renders `projectAssistantTranscript` output: the prompt, step
 groups, Markdown replies, approvals, plugin drafts, messages sent mid-turn, a marker where earlier
 context was summarized, the latest plan as a checklist and question cards, then the turn's queued
 messages. Kernel tools are labeled here; capability
