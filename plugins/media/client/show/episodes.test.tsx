@@ -635,7 +635,7 @@ describe("show episode orders", () => {
 	);
 
 	it.live(
-		"falls back to aired order and forgets a stored order the show no longer offers",
+		"shows aired order for a stored order the show no longer offers until another is picked",
 		() =>
 			Effect.gen(function* () {
 				const storage = createTestDeviceStorage([[STORAGE_ENTRY, "order-gone"]]);
@@ -651,8 +651,12 @@ describe("show episode orders", () => {
 				expect(orderTrigger(view.container).getAttribute("aria-label")).toBe(
 					"Episode order: Aired order",
 				);
+				expect(storage.entries.get(STORAGE_ENTRY)).toBe("order-gone");
+
+				yield* selectOrder(view.container, "DVD Order");
+
 				yield* Effect.promise(() =>
-					waitFor(() => expect(storage.entries.has(STORAGE_ENTRY)).toBe(false)),
+					waitFor(() => expect(storage.entries.get(STORAGE_ENTRY)).toBe("order-dvd")),
 				);
 				view.unmount();
 			}),

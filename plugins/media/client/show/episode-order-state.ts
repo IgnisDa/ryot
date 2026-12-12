@@ -2,17 +2,10 @@ import type { ShowEpisodeOrder } from "../../shared/show-episode-order";
 
 export const showEpisodeOrderStorageKey = (showEntityId: string) => `episode-order:${showEntityId}`;
 
-/**
- * The order a stored id picks. No stored id is aired order; an id the show no longer offers also
- * falls back to aired order and is `stale`, so the caller can forget it.
- */
 export const resolveShowEpisodeOrder = (
 	orders: readonly ShowEpisodeOrder[],
 	storedId: null | string,
-) => {
-	const order = storedId === null ? null : (orders.find((o) => o.externalId === storedId) ?? null);
-	return { order, stale: storedId !== null && order === null };
-};
+) => (storedId === null ? null : (orders.find((o) => o.externalId === storedId) ?? null));
 
 /**
  * The slice of a group's episode ids one page requests. The cursor is the offset of the page's

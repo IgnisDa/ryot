@@ -17,15 +17,12 @@ const dvdOrder: ShowEpisodeOrder = {
 
 describe("show episode order state", () => {
 	it("resolves a stored order the show still offers", () => {
-		expect(resolveShowEpisodeOrder([dvdOrder], "order-dvd")).toEqual({
-			stale: false,
-			order: dvdOrder,
-		});
+		expect(resolveShowEpisodeOrder([dvdOrder], "order-dvd")).toEqual(dvdOrder);
 	});
 
-	it("falls back to aired order without a stored id, and marks an unknown one stale", () => {
-		expect(resolveShowEpisodeOrder([dvdOrder], null)).toEqual({ order: null, stale: false });
-		expect(resolveShowEpisodeOrder([dvdOrder], "order-gone")).toEqual({ order: null, stale: true });
+	it("falls back to aired order without a stored id or for one the show no longer offers", () => {
+		expect(resolveShowEpisodeOrder([dvdOrder], null)).toBeNull();
+		expect(resolveShowEpisodeOrder([dvdOrder], "order-gone")).toBeNull();
 	});
 
 	it("pages a group's ids by offset until they run out", () => {

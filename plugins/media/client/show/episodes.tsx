@@ -15,7 +15,7 @@ import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -211,6 +211,38 @@ const metaLabel = (text: MediaText, parts: readonly (string | undefined)[]) => {
 	}
 	return second === undefined ? first : text("show.meta", { first, second });
 };
+
+export function ShowEpisodesTab(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly safeAreaTop: number;
+	readonly logger: MediaActivityLogger;
+	readonly summary: undefined | { readonly isCustom: boolean; readonly nextUp: null | ShowEpisode };
+}) {
+	const text = useMediaMessages();
+	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
+	const storage = useDeviceStorage({
+		schema: Schema.String,
+		pluginId: identity.pluginId,
+		key: showEpisodeOrderStorageKey(props.entityId),
+	});
+	if (storage.status === "loading") {
+		return (
+			<MediaStatusMessage title={text("episodes.loading")} detail={text("show.order-restoring")} />
+		);
+	}
+	return (
+		<ShowEpisodesWithOrder
+			storage={storage}
+			logger={props.logger}
+			compact={props.compact}
+			entityId={props.entityId}
+			safeAreaTop={props.safeAreaTop}
+			nextUp={props.summary?.nextUp ?? null}
+			editable={props.summary?.isCustom === true}
+		/>
+	);
+}
 
 function ShowAddSeasonAction(props: {
 	readonly entityId: string;
@@ -458,6 +490,78 @@ function ShowEpisodes(props: {
 	);
 }
 
+function ShowEpisodesWithOrder(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly editable: boolean;
+	readonly safeAreaTop: number;
+	readonly nextUp: null | ShowEpisode;
+	readonly logger: MediaActivityLogger;
+	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
+}) {
+	const { storage } = props;
+	const text = useMediaMessages();
+	const [selectedId, setSelectedId] = useState<null | string>(null);
+	const result = useRyotInfiniteQuery(
+		showSeasonsQuery,
+		{ entityId: props.entityId },
+		{
+			initialPageParam: null,
+			getPageInput: (input, after: null | string) => ({ ...input, after }),
+			getNextPageParam: (page) => (page === null ? null : nextPageCursor(page.seasons)),
+		},
+	);
+	const first = result.pages[0];
+	const state = mapShowSeasons({
+		...result,
+		data:
+			first === undefined || first === null
+				? first
+				: {
+						...first,
+						seasons: {
+							...first.seasons,
+							items: result.pages.flatMap((page) => page?.seasons.items ?? []),
+						},
+					},
+	});
+	const order =
+		state.status === "ready" ? resolveShowEpisodeOrder(state.episodeOrders, storage.value) : null;
+	let pagination: ReactNode = null;
+	if (result.isError && result.errorOperation === "append") {
+		pagination = <MediaStatusMessage {...showSeasonsError(text)} onRetry={result.retry} />;
+	} else if (result.hasNextPage) {
+		pagination = (
+			<LoadMoreButton
+				disabled={result.isFetching}
+				onClick={result.fetchNextPage}
+				label={text("episodes.seasons-load-more")}
+				isFetchingNextPage={result.isFetchingNextPage}
+			/>
+		);
+	}
+	return (
+		<>
+			{result.errorOperation === "refresh" ? <MediaRefreshStatus result={result} /> : null}
+			<ShowEpisodes
+				order={order}
+				state={state}
+				logger={props.logger}
+				nextUp={props.nextUp}
+				selectedId={selectedId}
+				compact={props.compact}
+				pagination={pagination}
+				onSelect={setSelectedId}
+				refresh={result.refetch}
+				editable={props.editable}
+				entityId={props.entityId}
+				safeAreaTop={props.safeAreaTop}
+				onSelectOrder={(orderId) => (orderId === null ? storage.remove() : storage.set(orderId))}
+			/>
+		</>
+	);
+}
+
 function ShowSeasonHeader(props: {
 	readonly compact: boolean;
 	readonly editable: boolean;
@@ -519,123 +623,5 @@ function ShowSeasonHeader(props: {
 				</p>
 			)}
 		</div>
-	);
-}
-
-const persistOrder = (write: Promise<void>) => {
-	Effect.runFork(Effect.ignoreCause(Effect.promise(() => write)));
-};
-
-/** Resolves the device's stored episode order before the seasons query runs. */
-export function ShowEpisodesTab(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly safeAreaTop: number;
-	readonly logger: MediaActivityLogger;
-	readonly summary: undefined | { readonly isCustom: boolean; readonly nextUp: null | ShowEpisode };
-}) {
-	const text = useMediaMessages();
-	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
-	const storage = useDeviceStorage({
-		schema: Schema.String,
-		pluginId: identity.pluginId,
-		key: showEpisodeOrderStorageKey(props.entityId),
-	});
-	if (storage.status === "loading") {
-		return (
-			<MediaStatusMessage title={text("episodes.loading")} detail={text("show.order-restoring")} />
-		);
-	}
-	return (
-		<ShowEpisodesWithOrder
-			storage={storage}
-			logger={props.logger}
-			compact={props.compact}
-			entityId={props.entityId}
-			safeAreaTop={props.safeAreaTop}
-			nextUp={props.summary?.nextUp ?? null}
-			editable={props.summary?.isCustom === true}
-		/>
-	);
-}
-
-function ShowEpisodesWithOrder(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly editable: boolean;
-	readonly safeAreaTop: number;
-	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
-	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
-}) {
-	const { storage } = props;
-	const text = useMediaMessages();
-	const [selectedId, setSelectedId] = useState<null | string>(null);
-	const result = useRyotInfiniteQuery(
-		showSeasonsQuery,
-		{ entityId: props.entityId },
-		{
-			initialPageParam: null,
-			getPageInput: (input, after: null | string) => ({ ...input, after }),
-			getNextPageParam: (page) => (page === null ? null : nextPageCursor(page.seasons)),
-		},
-	);
-	const first = result.pages[0];
-	const state = mapShowSeasons({
-		...result,
-		data:
-			first === undefined || first === null
-				? first
-				: {
-						...first,
-						seasons: {
-							...first.seasons,
-							items: result.pages.flatMap((page) => page?.seasons.items ?? []),
-						},
-					},
-	});
-	const resolved =
-		state.status === "ready" ? resolveShowEpisodeOrder(state.episodeOrders, storage.value) : null;
-	const stale = resolved?.stale === true;
-	const { remove } = storage;
-	useEffect(() => {
-		if (stale) {
-			persistOrder(remove());
-		}
-	}, [stale, remove]);
-	let pagination: ReactNode = null;
-	if (result.isError && result.errorOperation === "append") {
-		pagination = <MediaStatusMessage {...showSeasonsError(text)} onRetry={result.retry} />;
-	} else if (result.hasNextPage) {
-		pagination = (
-			<LoadMoreButton
-				disabled={result.isFetching}
-				onClick={result.fetchNextPage}
-				label={text("episodes.seasons-load-more")}
-				isFetchingNextPage={result.isFetchingNextPage}
-			/>
-		);
-	}
-	return (
-		<>
-			{result.errorOperation === "refresh" ? <MediaRefreshStatus result={result} /> : null}
-			<ShowEpisodes
-				state={state}
-				logger={props.logger}
-				nextUp={props.nextUp}
-				selectedId={selectedId}
-				compact={props.compact}
-				pagination={pagination}
-				onSelect={setSelectedId}
-				refresh={result.refetch}
-				editable={props.editable}
-				entityId={props.entityId}
-				safeAreaTop={props.safeAreaTop}
-				order={resolved?.order ?? null}
-				onSelectOrder={(orderId) =>
-					persistOrder(orderId === null ? remove() : storage.set(orderId))
-				}
-			/>
-		</>
 	);
 }

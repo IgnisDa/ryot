@@ -1,6 +1,7 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { PluginId } from "@ryot-io/contract/schema/brands";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, getByRole, waitFor } from "@testing-library/dom";
@@ -10,8 +11,12 @@ import { act, type ReactNode, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import type { RyotClientAdapter } from "../client/adapter";
-import { asTransportError, ChangesConflict, RyotClientError } from "../client/errors";
-import { createTestDeviceStorage, createTestRyotClock } from "../testing";
+import { ChangesConflict, RyotClientError } from "../client/errors";
+import {
+	createTestDeviceStorage,
+	createTestRyotClock,
+	waitForMessagePortMacrotask,
+} from "../testing";
 import {
 	createRyotHostQuery,
 	createRyotMutation,
@@ -32,34 +37,81 @@ import type { RyotSubmission } from "./submission";
 import { useRyotSubmission } from "./submission-hook";
 
 const orderSchema = Schema.Struct({ order: Schema.Literals(["newest", "oldest"]) });
+const ORDER_ENTRY = '["fixture","order"]';
 
 type TestClock = ReturnType<typeof createTestRyotClock>;
 
-/** Sets the stored order to `newest`, recording each refusal in `failures`. */
-function RefusedOrderView(props: { readonly failures: RyotClientError[] }) {
+function LabelView(props: { readonly writes: readonly string[] }) {
 	const value = useDeviceStorage({
-		key: "order",
-		schema: orderSchema,
+		key: "label",
 		pluginId: PluginId.make("fixture"),
+		schema: Schema.String.check(Schema.isNonEmpty()),
 	});
+	const { writes } = props;
 	return value.status === "ready" ? (
 		<button
 			type="button"
-			onClick={() =>
-				void Effect.runPromise(
-					Effect.tryPromise({
-						catch: asTransportError,
-						try: () => value.set({ order: "newest" }),
-					}).pipe(Effect.catch((error) => Effect.sync(() => props.failures.push(error)))),
-				)
-			}
+			onClick={() => {
+				for (const next of writes) {
+					value.set(next);
+				}
+			}}
 		>
-			{value.value?.order ?? "unset"}
+			{`${value.value ?? "unset"}:${value.error?.reason ?? "none"}`}
 		</button>
 	) : (
 		<p>loading</p>
 	);
 }
+function OrderView(props: { readonly writes: ReadonlyArray<null | typeof orderSchema.Type> }) {
+	const value = useDeviceStorage({
+		key: "order",
+		schema: orderSchema,
+		pluginId: PluginId.make("fixture"),
+	});
+	const { writes } = props;
+	return value.status === "ready" ? (
+		<button
+			type="button"
+			onClick={() => {
+				for (const next of writes) {
+					if (next === null) {
+						value.remove();
+					} else {
+						value.set(next);
+					}
+				}
+			}}
+		>
+			{`${value.value?.order ?? "unset"}:${value.error?.reason ?? "none"}`}
+		</button>
+	) : (
+		<p>loading</p>
+	);
+}
+const createRefusingDeviceStorage = (initial: Iterable<readonly [string, JsonValue]>) => {
+	const storage = createTestDeviceStorage(initial);
+	const refusals: Array<(error: RyotClientError) => void> = [];
+	const accessDeviceStorage: NonNullable<RyotClientAdapter["accessDeviceStorage"]> = (request) =>
+		request.action === "get"
+			? storage.accessDeviceStorage(request)
+			: Effect.callback<never, RyotClientError>((resume) => {
+					refusals.push((error) => resume(Effect.fail(error)));
+				});
+	const refuse = (index: number, reason: RyotClientError["reason"]) =>
+		Effect.andThen(
+			Effect.sync(() => refusals[index]?.(new RyotClientError({ reason }))),
+			waitForMessagePortMacrotask,
+		);
+	return { refuse, accessDeviceStorage };
+};
+const clickButton = (container: HTMLElement) =>
+	Effect.promise(() =>
+		act(() => {
+			fireEvent.click(getByRole(container, "button"));
+			return Promise.resolve();
+		}),
+	);
 const roots: Root[] = [];
 const clocks: TestClock[] = [];
 const makeClock = (adapter: Partial<RyotClientAdapter> = {}) => {
@@ -771,63 +823,171 @@ describe("Effect-native React definitions", () => {
 		"reads and writes storage at the React boundary",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestDeviceStorage([['["fixture","order"]', { order: "oldest" }]]);
+				const storage = createTestDeviceStorage([[ORDER_ENTRY, { order: "oldest" }]]);
 				const clock = makeClock({ accessDeviceStorage: storage.accessDeviceStorage });
-				const schema = Schema.Struct({ order: Schema.Literals(["newest", "oldest"]) });
-				const View = () => {
-					const value = useDeviceStorage({
-						schema,
-						key: "order",
-						pluginId: PluginId.make("fixture"),
-					});
-					return value.status === "ready" ? (
-						<button type="button" onClick={() => void value.set({ order: "newest" })}>
-							{value.value?.order ?? "unset"}
-						</button>
-					) : (
-						<p>loading</p>
-					);
-				};
-				const { container } = render(<View />, clock);
-				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("oldest")));
+				const { container } = render(<OrderView writes={[{ order: "newest" }]} />, clock);
 				yield* Effect.promise(() =>
-					act(() => {
-						fireEvent.click(getByRole(container, "button"));
-						return Promise.resolve();
-					}),
+					waitFor(() => expect(container.textContent).toBe("oldest:none")),
 				);
-				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "newest" });
+				yield* clickButton(container);
+				expect(storage.entries.get(ORDER_ENTRY)).toEqual({ order: "newest" });
+				expect(container.textContent).toBe("newest:none");
 			}),
 		testTimeout,
 	);
 
 	it.live(
-		"restores the stored value when the host refuses a write",
+		"restores the replaced value and reports the error when the host refuses a set",
 		() =>
 			Effect.gen(function* () {
-				const storage = createTestDeviceStorage([['["fixture","order"]', { order: "oldest" }]]);
+				const storage = createTestDeviceStorage([[ORDER_ENTRY, { order: "oldest" }]]);
+				let refuse = true;
 				const clock = makeClock({
 					accessDeviceStorage: (request) =>
-						request.action === "set"
+						request.action === "set" && refuse
+							? Effect.fail(new RyotClientError({ reason: "quota" }))
+							: storage.accessDeviceStorage(request),
+				});
+				const { container } = render(<OrderView writes={[{ order: "newest" }]} />, clock);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("oldest:none")),
+				);
+				yield* clickButton(container);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("oldest:quota")),
+				);
+				expect(storage.entries.get(ORDER_ENTRY)).toEqual({ order: "oldest" });
+				refuse = false;
+				yield* clickButton(container);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("newest:none")),
+				);
+				expect(storage.entries.get(ORDER_ENTRY)).toEqual({ order: "newest" });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"restores the removed value and reports the error when the host refuses a remove",
+		() =>
+			Effect.gen(function* () {
+				const storage = createTestDeviceStorage([[ORDER_ENTRY, { order: "oldest" }]]);
+				const clock = makeClock({
+					accessDeviceStorage: (request) =>
+						request.action === "remove"
 							? Effect.fail(new RyotClientError({ reason: "transport" }))
 							: storage.accessDeviceStorage(request),
 				});
-				const failures: RyotClientError[] = [];
-				const { container } = render(<RefusedOrderView failures={failures} />, clock);
-				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("oldest")));
+				const { container } = render(<OrderView writes={[null]} />, clock);
 				yield* Effect.promise(() =>
-					act(() => {
-						fireEvent.click(getByRole(container, "button"));
-						return Promise.resolve();
-					}),
+					waitFor(() => expect(container.textContent).toBe("oldest:none")),
 				);
+				yield* clickButton(container);
 				yield* Effect.promise(() =>
-					waitFor(() => {
-						expect(failures).toHaveLength(1);
-						expect(container.textContent).toBe("oldest");
-					}),
+					waitFor(() => expect(container.textContent).toBe("oldest:transport")),
 				);
-				expect(storage.entries.get('["fixture","order"]')).toEqual({ order: "oldest" });
+				expect(storage.entries.get(ORDER_ENTRY)).toEqual({ order: "oldest" });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"restores the last stored value when a later write in the same handler is refused",
+		() =>
+			Effect.gen(function* () {
+				const storage = createTestDeviceStorage([[ORDER_ENTRY, { order: "oldest" }]]);
+				const clock = makeClock({
+					accessDeviceStorage: (request) =>
+						request.action === "remove"
+							? Effect.fail(new RyotClientError({ reason: "transport" }))
+							: storage.accessDeviceStorage(request),
+				});
+				const { container } = render(<OrderView writes={[{ order: "newest" }, null]} />, clock);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("oldest:none")),
+				);
+				yield* clickButton(container);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("newest:transport")),
+				);
+				expect(storage.entries.get(ORDER_ENTRY)).toEqual({ order: "newest" });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"restores the stored value only when the latest of two refused writes fails",
+		() =>
+			Effect.gen(function* () {
+				const storage = createRefusingDeviceStorage([[ORDER_ENTRY, { order: "oldest" }]]);
+				const clock = makeClock({ accessDeviceStorage: storage.accessDeviceStorage });
+				const { root, container } = render(<OrderView writes={[{ order: "newest" }]} />, clock);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("oldest:none")),
+				);
+				yield* clickButton(container);
+				expect(container.textContent).toBe("newest:none");
+				act(() =>
+					root.render(
+						<RyotProvider runtime={clock.runtime}>
+							<OrderView writes={[null]} />
+						</RyotProvider>,
+					),
+				);
+				yield* clickButton(container);
+				expect(container.textContent).toBe("unset:none");
+				yield* storage.refuse(0, "quota");
+				expect(container.textContent).toBe("unset:none");
+				yield* storage.refuse(1, "transport");
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("oldest:transport")),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps an in-flight write's rollback after a later value fails to encode",
+		() =>
+			Effect.gen(function* () {
+				const storage = createRefusingDeviceStorage([['["fixture","label"]', "kept"]]);
+				const clock = makeClock({ accessDeviceStorage: storage.accessDeviceStorage });
+				const { root, container } = render(<LabelView writes={["next"]} />, clock);
+				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("kept:none")));
+				yield* clickButton(container);
+				expect(container.textContent).toBe("next:none");
+				act(() =>
+					root.render(
+						<RyotProvider runtime={clock.runtime}>
+							<LabelView writes={[""]} />
+						</RyotProvider>,
+					),
+				);
+				yield* clickButton(container);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("next:invalid-input")),
+				);
+				yield* storage.refuse(0, "quota");
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("kept:quota")),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"reports a value the schema cannot encode as invalid input without writing it",
+		() =>
+			Effect.gen(function* () {
+				const storage = createTestDeviceStorage([['["fixture","label"]', "kept"]]);
+				const clock = makeClock({ accessDeviceStorage: storage.accessDeviceStorage });
+				const { container } = render(<LabelView writes={[""]} />, clock);
+				yield* Effect.promise(() => waitFor(() => expect(container.textContent).toBe("kept:none")));
+				yield* clickButton(container);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(container.textContent).toBe("kept:invalid-input")),
+				);
+				expect(storage.entries.get('["fixture","label"]')).toBe("kept");
 			}),
 		testTimeout,
 	);
