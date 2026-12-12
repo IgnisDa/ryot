@@ -251,12 +251,16 @@
 		"message": "{tool, select, read_docs {Read docs} execute {Ran a script} todo {Updated the plan} question {Asked a question} search {Looked up what it can do} read_result {Read earlier results} other {Ran a tool}}",
 		"description": "A finished assistant step. {tool} is the code of the tool used."
 	},
+	"client.assistant.step.plugin-checked": {
+		"message": "Checked a plugin before activating",
+		"description": "A finished assistant step that asked to activate a plugin and didn't activate it, because parts of it weren't tried yet or it needs approval first."
+	},
 	"client.assistant.step.plugin-done": {
-		"message": "{tool, select, plugin_read {Read a plugin} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin operation} plugin_activate {Activated a plugin} plugin_export {Exported a plugin} other {Ran a tool}}",
+		"message": "{tool, select, plugin_read {Read a plugin} plugin_create {Created a plugin} plugin_write {Wrote plugin files} plugin_edit {Edited a plugin draft} plugin_try {Tried a plugin draft} plugin_activate {Activated a plugin} plugin_export {Exported a plugin} other {Ran a tool}}",
 		"description": "A finished assistant step that worked on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.plugin-running": {
-		"message": "{tool, select, plugin_read {Reading a plugin…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin operation…} plugin_activate {Activating a plugin…} plugin_export {Exporting a plugin…} other {Running a tool…}}",
+		"message": "{tool, select, plugin_read {Reading a plugin…} plugin_create {Creating a plugin…} plugin_write {Writing plugin files…} plugin_edit {Editing a plugin draft…} plugin_try {Trying a plugin draft…} plugin_activate {Activating a plugin…} plugin_export {Exporting a plugin…} other {Running a tool…}}",
 		"description": "A running assistant step that works on a plugin. {tool} is the code of the tool used."
 	},
 	"client.assistant.step.reasoning": "Thought it through",
@@ -1614,6 +1618,10 @@
 	"plugin-review.type": {
 		"message": "{type, select, entity {New item type} event {New event type} relationship {New relationship type} other {New relationship type}}",
 		"description": "A data type a plugin adds, shown under its name. {type} is entity, event or relationship."
+	},
+	"plugin-review.untried": {
+		"message": "{count, plural, one {# new or changed action or data read wasn't tried first} other {# new or changed actions and data reads weren't tried first}}",
+		"description": "Shown in the review of a plugin an AI assistant built, when it asks to activate it without first trying some of the actions and data reads it added or changed. {count} is how many."
 	},
 	"client.plugins.version": {
 		"message": "v{version}",

@@ -1832,11 +1832,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			/**
 			 * Activates the caller's workspace build at `draftRevision` when it needs no approval or its
 			 * approver approved its review, retiring the stored rows it rewrites; an approver's review that
-			 * no longer covers it is stale. Otherwise the build waits as the plugin's pending activation.
-			 * The workspace's draft stays as it is.
+			 * no longer covers it is stale. Otherwise the build waits as the plugin's pending activation,
+			 * whose review counts its `untried` operations and queries. The workspace's draft stays as it
+			 * is.
 			 */
 			const activateDraft = Effect.fn("PluginInstallationService.activateDraft")(
-				(input: ActivationRequest & DraftActivationTarget) =>
+				(input: ActivationRequest & DraftActivationTarget & { readonly untried?: number }) =>
 					entitlements.require("pro").pipe(
 						Effect.andThen(
 							Effect.gen(function* () {
@@ -1870,13 +1871,16 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 											}
 											if (!approved) {
 												yield* stagePendingActivation({
-													review,
 													userId,
 													revision,
 													pluginId,
 													revisionId,
 													baseRevisionId,
 													source: "draft",
+													review:
+														input.untried === undefined
+															? review
+															: { ...review, untried: input.untried },
 												});
 												return { review, status: "pending" as const };
 											}

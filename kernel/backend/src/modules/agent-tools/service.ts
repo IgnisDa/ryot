@@ -277,6 +277,12 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					});
 				}
 				const decoded = yield* decodeToolInput(name, call.arguments);
+				if (decoded.name === "plugin_activate") {
+					const untried = yield* workspaces.activationUntried(account.user.id, decoded.input);
+					if (untried.length > 0) {
+						return { tool, untried, decoded, requiresApproval: false };
+					}
+				}
 				if (decoded.name === "plugin_activate" && account.authorization.writeAccess === "confirm") {
 					const review = yield* workspaces.review(account.user.id, decoded.input);
 					return review === null
@@ -762,6 +768,17 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				}
 				if (decoded.name === "plugin_export") {
 					return yield* completed(yield* exportPlugin(account, decoded.input));
+				}
+				if ("untried" in validated) {
+					yield* workspaces.answerUntried(account.user.id, decoded.input);
+					return yield* completed({
+						status: "untried",
+						untried: validated.untried,
+						pluginId: decoded.input.pluginId,
+						draftRevision: decoded.input.draftRevision,
+						instruction:
+							"These operations and queries are new or changed and no plugin_try of their current form completed. Try them, or call plugin_activate again with acknowledgeUntried: true to activate without trying them.",
+					});
 				}
 				if (approver || !("review" in validated)) {
 					return yield* completed(

@@ -69,8 +69,9 @@ export function ReviewedPlugin(props: {
 
 /**
  * Lists what activating a revision lets it do and the stored data it changes, naming referenced
- * plugins from `installations`. A review with an active version updates that revision. An `inset`
- * review sits inside a card, so its rows are divided rather than grouped in a box of their own.
+ * plugins from `installations`, below how many parts of a draft build its agent didn't try. A review
+ * with an active version updates that revision. An `inset` review sits inside a card, so its rows
+ * are divided rather than grouped in a box of their own.
  */
 export function ActivationReview(props: {
 	readonly inset?: true;
@@ -91,10 +92,15 @@ export function ActivationReview(props: {
 			)?.name,
 	});
 
-	const { impact, changes } = props.review;
+	const { impact, changes, untried } = props.review;
 	const isUpdate = props.review.activeVersion !== undefined;
 	return (
 		<div className="flex flex-col gap-4">
+			{untried === undefined ? null : (
+				<p className="text-body text-warning">
+					{t(kernelMessage("plugin-review.untried", { count: untried }))}
+				</p>
+			)}
 			{impact.length === 0 ? null : (
 				<ReviewSection
 					inset={props.inset}

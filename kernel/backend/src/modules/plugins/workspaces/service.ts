@@ -29,6 +29,8 @@ import {
 } from "@ryot-io/plugin-archive/source";
 import { buildError } from "@ryot-io/plugin-build/diagnostics";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Context, Effect, Layer, type Result, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -40,7 +42,7 @@ import {
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
-import type { PluginWorkspaceOrigin } from "#schema/tables/core";
+import type { PluginWorkspaceOrigin, PluginWorkspaceTrialKind } from "#schema/tables/core";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
 import { needsApproval } from "../authority/approval";
@@ -102,6 +104,55 @@ const checkSourceTree = (tree: PluginSourceTree) => {
 					},
 				}),
 			);
+};
+
+type DraftBuild = { readonly pluginId: string; readonly draftRevision: number };
+
+type TrialEntry = {
+	readonly name: string;
+	readonly signature: string;
+	readonly kind: PluginWorkspaceTrialKind;
+};
+
+type PluginWorkspaceSummary = Effect.Success<
+	ReturnType<PluginWorkspaceRepository["Service"]["summaries"]>
+>[number];
+
+const signedEntry = (entry: TrialEntry) =>
+	JSON.stringify([entry.kind, entry.name, entry.signature]);
+
+/**
+ * The operations a person runs and the declared queries of a revision, each signed by its manifest
+ * entry and the content of its script. Integration operations can't be dry-run, so they have none.
+ */
+const trialEntries = (
+	revision: Effect.Success<
+		ReturnType<PluginWorkspaceRepository["Service"]["revisionEntries"]>
+	>[number],
+): ReadonlyArray<TrialEntry> => {
+	const signed = (
+		kind: PluginWorkspaceTrialKind,
+		name: string,
+		entry: unknown,
+		scriptSlug: string | undefined,
+	): TrialEntry => ({
+		kind,
+		name,
+		signature: sha256Hex(
+			stableStringify({
+				entry,
+				script: scriptSlug === undefined ? null : (revision.scripts.get(scriptSlug) ?? null),
+			}),
+		),
+	});
+	return [
+		...revision.operations
+			.filter(({ auth }) => auth === "user")
+			.map((operation) => signed("operation", operation.slug, operation, operation.scriptSlug)),
+		...Object.entries(revision.queries ?? {}).map(([name, query]) =>
+			signed("query", name, query, query.kind === "script" ? query.scriptSlug : undefined),
+		),
+	];
 };
 
 /**
@@ -516,19 +567,106 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				);
 			});
 
-			/** What activating the build of `draftRevision` needs its owner to approve, or null for nothing. */
+			const untriedOf = Effect.fn(function* (
+				workspace: PluginWorkspaceSummary,
+				draftRevision: number,
+			) {
+				const built = workspace.builtRevisionId;
+				if (built === null || workspace.builtDraftRevision !== draftRevision) {
+					return [];
+				}
+				const active = workspace.activeRevisionId;
+				const revisions = yield* workspaces.revisionEntries(
+					workspace.pluginId,
+					active === null ? [built] : [built, active],
+				);
+				const signatures = (revisionId: null | string) =>
+					revisions.filter(({ id }) => id === revisionId).flatMap(trialEntries);
+				const settled = new Set(
+					[...signatures(active), ...(yield* workspaces.trials(workspace.pluginId))].map(
+						signedEntry,
+					),
+				);
+				return signatures(built)
+					.filter((entry) => !settled.has(signedEntry(entry)))
+					.map(({ kind, name }) => ({ kind, name }))
+					.sort(
+						(left, right) =>
+							compareCodeUnits(left.kind, right.kind) || compareCodeUnits(left.name, right.name),
+					);
+			});
+			const untried = (userId: UserId, input: DraftBuild) =>
+				Effect.flatMap(summary(userId, input.pluginId), (workspace) =>
+					untriedOf(workspace, input.draftRevision),
+				);
+
+			const activationUntried = Effect.fn("PluginWorkspaceService.activationUntried")(function* (
+				userId: UserId,
+				input: DraftBuild & { readonly acknowledgeUntried?: null | boolean | undefined },
+			) {
+				const workspace = yield* summary(userId, input.pluginId);
+				return input.acknowledgeUntried === true &&
+					workspace.untriedDraftRevision === input.draftRevision
+					? []
+					: yield* untriedOf(workspace, input.draftRevision);
+			});
+
+			const answerUntried = Effect.fn("PluginWorkspaceService.answerUntried")(function* (
+				userId: UserId,
+				input: DraftBuild,
+			) {
+				const workspace = yield* requireWorkspace(userId, input.pluginId, false);
+				yield* workspaces.recordUntriedAnswer(workspace.pluginId, input.draftRevision);
+			});
+
+			const recordTrial = Effect.fn("PluginWorkspaceService.recordTrial")(function* (
+				userId: UserId,
+				input: {
+					readonly name: string;
+					readonly pluginId: string;
+					readonly revisionId: string;
+					readonly kind: PluginWorkspaceTrialKind;
+				},
+			) {
+				const workspace = yield* summary(userId, input.pluginId);
+				const current = [workspace.builtRevisionId, workspace.activeRevisionId].filter(
+					(revisionId) => revisionId !== null,
+				);
+				const revisions = yield* workspaces.revisionEntries(workspace.pluginId, [
+					input.revisionId,
+					...current,
+				]);
+				const entry = revisions
+					.filter(({ id }) => id === input.revisionId)
+					.flatMap(trialEntries)
+					.find(({ kind, name }) => kind === input.kind && name === input.name);
+				if (entry) {
+					yield* workspaces.recordTrial(
+						{ ...entry, pluginId: workspace.pluginId },
+						revisions
+							.filter(({ id }) => current.includes(id))
+							.flatMap(trialEntries)
+							.map(({ signature }) => signature),
+					);
+				}
+			});
+
 			const review = Effect.fn("PluginWorkspaceService.review")(function* (
 				userId: UserId,
-				input: { readonly pluginId: string; readonly draftRevision: number },
+				input: DraftBuild,
 			) {
 				const reviewed = yield* installations.reviewDraft({ ...input, userId });
-				return needsApproval(reviewed) ? reviewed : null;
+				if (!needsApproval(reviewed)) {
+					return null;
+				}
+				const { length } = yield* untried(userId, input);
+				return length === 0 ? reviewed : { ...reviewed, untried: length };
 			});
 
 			/**
-			 * Activates the build of `draftRevision`, or leaves it pending, as
-			 * `PluginInstallationService.activateDraft` does. A retry with the same key answers the first
-			 * outcome.
+			 * Activates the build of `draftRevision`, or leaves it pending with how many of its operations
+			 * and queries are untried, as `PluginInstallationService.activateDraft` does. A retry with the
+			 * same key answers the first outcome.
 			 */
 			const activate = Effect.fn("PluginWorkspaceService.activate")(function* (
 				userId: UserId,
@@ -551,7 +689,12 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				if (replay) {
 					return replay.response;
 				}
-				const activated = yield* installations.activateDraft({ ...input, userId });
+				const { length } = yield* untried(userId, input);
+				const activated = yield* installations.activateDraft({
+					...input,
+					userId,
+					...(length === 0 ? {} : { untried: length }),
+				});
 				const draft = {
 					draftRevision: input.draftRevision,
 					pluginId: PluginId.make(input.pluginId),
@@ -631,6 +774,9 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				activate,
 				editFiles,
 				writeFiles,
+				recordTrial,
+				answerUntried,
+				activationUntried,
 				createFromTemplate,
 			};
 		}),

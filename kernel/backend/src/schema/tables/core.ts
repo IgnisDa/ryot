@@ -130,6 +130,7 @@ export const pluginRevision = snakeCase.table(
 	{
 		icon: text(),
 		version: text().notNull(),
+		agentInstructions: text(),
 		activatedAt: timestamptz(),
 		clientArtifactHash: text(),
 		pluginId: text().notNull(),
@@ -171,7 +172,7 @@ export const pluginRevision = snakeCase.table(
 	(table): PgTableExtraConfigValue[] => [
 		check(
 			"plugin_revision_manifest_sections_check",
-			sql`${table.name} is not distinct from (${table.manifest} -> 'metadata' -> 'name') and ${table.icon} is not distinct from (${table.manifest} -> 'metadata' ->> 'icon') and ${table.description} is not distinct from (${table.manifest} -> 'metadata' -> 'description') and ${table.version} is not distinct from (${table.manifest} -> 'metadata' ->> 'version') and ${table.packageId} is not distinct from (${table.manifest} -> 'metadata' ->> 'packageId') and ${table.client} is not distinct from (${table.manifest} -> 'client') and ${table.hooks} is not distinct from (${table.manifest} -> 'hooks') and ${table.folds} is not distinct from (${table.manifest} -> 'folds') and ${table.crons} is not distinct from (${table.manifest} -> 'crons') and ${table.scripts} is not distinct from (${table.manifest} -> 'scripts') and ${table.workflows} is not distinct from (${table.manifest} -> 'workflows') and ${table.providers} is not distinct from (${table.manifest} -> 'providers') and ${table.oauthProviders} is not distinct from (${table.manifest} -> 'oauthProviders') and ${table.operations} is not distinct from (${table.manifest} -> 'operations') and ${table.configSchema} is not distinct from (${table.manifest} -> 'configSchema') and ${table.signalSchemas} is not distinct from (${table.manifest} -> 'signalSchemas') and ${table.entitySchemas} is not distinct from (${table.manifest} -> 'entitySchemas') and ${table.userBootstrap} is not distinct from (${table.manifest} -> 'userBootstrap') and ${table.memberships} is not distinct from (${table.manifest} -> 'memberships') and ${table.userSettingsSchema} is not distinct from (${table.manifest} -> 'userSettingsSchema') and ${table.httpRateLimits} is not distinct from (${table.manifest} -> 'httpRateLimits') and ${table.relationshipSchemas} is not distinct from (${table.manifest} -> 'relationshipSchemas') and ${table.integrationProviders} is not distinct from (${table.manifest} -> 'integrationProviders')`,
+			sql`${table.name} is not distinct from (${table.manifest} -> 'metadata' -> 'name') and ${table.icon} is not distinct from (${table.manifest} -> 'metadata' ->> 'icon') and ${table.description} is not distinct from (${table.manifest} -> 'metadata' -> 'description') and ${table.version} is not distinct from (${table.manifest} -> 'metadata' ->> 'version') and ${table.packageId} is not distinct from (${table.manifest} -> 'metadata' ->> 'packageId') and ${table.client} is not distinct from (${table.manifest} -> 'client') and ${table.agentInstructions} is not distinct from (${table.manifest} ->> 'agentInstructions') and ${table.hooks} is not distinct from (${table.manifest} -> 'hooks') and ${table.folds} is not distinct from (${table.manifest} -> 'folds') and ${table.crons} is not distinct from (${table.manifest} -> 'crons') and ${table.scripts} is not distinct from (${table.manifest} -> 'scripts') and ${table.workflows} is not distinct from (${table.manifest} -> 'workflows') and ${table.providers} is not distinct from (${table.manifest} -> 'providers') and ${table.oauthProviders} is not distinct from (${table.manifest} -> 'oauthProviders') and ${table.operations} is not distinct from (${table.manifest} -> 'operations') and ${table.configSchema} is not distinct from (${table.manifest} -> 'configSchema') and ${table.signalSchemas} is not distinct from (${table.manifest} -> 'signalSchemas') and ${table.entitySchemas} is not distinct from (${table.manifest} -> 'entitySchemas') and ${table.userBootstrap} is not distinct from (${table.manifest} -> 'userBootstrap') and ${table.memberships} is not distinct from (${table.manifest} -> 'memberships') and ${table.userSettingsSchema} is not distinct from (${table.manifest} -> 'userSettingsSchema') and ${table.httpRateLimits} is not distinct from (${table.manifest} -> 'httpRateLimits') and ${table.relationshipSchemas} is not distinct from (${table.manifest} -> 'relationshipSchemas') and ${table.integrationProviders} is not distinct from (${table.manifest} -> 'integrationProviders')`,
 		),
 		unique("plugin_revision_plugin_content_unique").on(table.pluginId, table.contentHash),
 		unique("plugin_revision_id_plugin_unique").on(table.id, table.pluginId),
@@ -244,6 +245,8 @@ export const pluginPendingActivation = snakeCase.table(
 
 export type PluginWorkspaceOrigin = "user" | "assistant";
 
+export type PluginWorkspaceTrialKind = "query" | "operation";
+
 type PluginWorkspaceBuild = {
 	readonly draftRevision: number;
 	readonly status: "built" | "failed";
@@ -256,6 +259,7 @@ export const pluginWorkspace = snakeCase.table(
 		builtRevisionId: text(),
 		updatedAt: updatedAtColumn(),
 		builtDraftRevision: integer(),
+		untriedDraftRevision: integer(),
 		draftSourceHash: text().notNull(),
 		draftRevision: integer().notNull().default(1),
 		createdAt: timestamptz().defaultNow().notNull(),
@@ -296,6 +300,22 @@ export const pluginWorkspaceFile = snakeCase.table(
 			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
 	},
 	(table) => [primaryKey({ columns: [table.pluginId, table.path] })],
+);
+
+export const pluginWorkspaceTrial = snakeCase.table(
+	"plugin_workspace_trial",
+	{
+		name: text().notNull(),
+		signature: text().notNull(),
+		kind: text().$type<PluginWorkspaceTrialKind>().notNull(),
+		pluginId: text()
+			.notNull()
+			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check("plugin_workspace_trial_kind_check", sql`${table.kind} in ('operation', 'query')`),
+		primaryKey({ columns: [table.pluginId, table.kind, table.name, table.signature] }),
+	],
 );
 
 export const pluginInstallation = snakeCase.table(

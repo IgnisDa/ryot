@@ -210,3 +210,19 @@ it("shows nothing for a first install that needs no approval", () => {
 	const view = renderReview({ isUpdate: false, review: review({ impact: [], changes: [] }) });
 	expect(view.container.textContent).toBe("");
 });
+
+it("counts the parts of a draft build its agent didn't try, only when there are some", () => {
+	renderReview({
+		isUpdate: false,
+		review: review({
+			untried: 2,
+			impact: [],
+			changes: [{ auth: "user", reason: "added", kind: "operation", title: "Log tasting" }],
+		}),
+	});
+	expect(
+		screen.getByText("2 new or changed actions and data reads weren't tried first"),
+	).toBeTruthy();
+	renderReview({ isUpdate: false, review: review({ impact: [], changes: [] }) });
+	expect(screen.getAllByText(/weren't tried first/)).toHaveLength(1);
+});

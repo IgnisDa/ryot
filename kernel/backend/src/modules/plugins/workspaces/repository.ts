@@ -4,13 +4,23 @@ import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { pluginSourceHash, type PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { and, asc, eq, getTableColumns, inArray, ne, sql, type SQLWrapper } from "drizzle-orm";
+import {
+	and,
+	asc,
+	eq,
+	getTableColumns,
+	inArray,
+	ne,
+	notInArray,
+	sql,
+	type SQLWrapper,
+} from "drizzle-orm";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
-import type { PluginWorkspaceOrigin } from "#schema/tables/core";
+import type { PluginWorkspaceOrigin, PluginWorkspaceTrialKind } from "#schema/tables/core";
 
 type PluginWorkspaceBuildResult =
 	| { readonly status: "failed"; readonly diagnostics: ReadonlyArray<PluginDiagnostic> }
@@ -423,6 +433,100 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				},
 			);
 
+			const revisionEntries = Effect.fn("PluginWorkspaceRepository.revisionEntries")(function* (
+				pluginId: string,
+				revisionIds: ReadonlyArray<string>,
+			) {
+				const revisions = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.pluginRevision.id,
+							queries: schema.pluginRevision.queries,
+							operations: schema.pluginRevision.operations,
+						})
+						.from(schema.pluginRevision)
+						.where(
+							and(
+								eq(schema.pluginRevision.pluginId, pluginId),
+								inArray(schema.pluginRevision.id, [...revisionIds]),
+							),
+						),
+				);
+				const scripts = yield* database.run((db) =>
+					db
+						.select({
+							slug: schema.sandboxScript.slug,
+							contentHash: schema.sandboxScript.contentHash,
+							revisionId: schema.sandboxScript.pluginRevisionId,
+						})
+						.from(schema.sandboxScript)
+						.where(
+							inArray(
+								schema.sandboxScript.pluginRevisionId,
+								revisions.map(({ id }) => id),
+							),
+						),
+				);
+				return revisions.map(({ id, queries, operations }) => ({
+					id,
+					queries,
+					operations,
+					scripts: new Map(
+						scripts
+							.filter(({ revisionId }) => revisionId === id)
+							.map(({ slug, contentHash }) => [slug, contentHash]),
+					),
+				}));
+			});
+
+			const trials = Effect.fn("PluginWorkspaceRepository.trials")(function* (pluginId: string) {
+				return yield* database.run((db) =>
+					db
+						.select({
+							kind: schema.pluginWorkspaceTrial.kind,
+							name: schema.pluginWorkspaceTrial.name,
+							signature: schema.pluginWorkspaceTrial.signature,
+						})
+						.from(schema.pluginWorkspaceTrial)
+						.where(eq(schema.pluginWorkspaceTrial.pluginId, pluginId)),
+				);
+			});
+
+			const recordTrial = Effect.fn("PluginWorkspaceRepository.recordTrial")(function* (
+				input: {
+					readonly name: string;
+					readonly pluginId: string;
+					readonly signature: string;
+					readonly kind: PluginWorkspaceTrialKind;
+				},
+				kept: ReadonlyArray<string>,
+			) {
+				yield* database.run((db) =>
+					db.insert(schema.pluginWorkspaceTrial).values(input).onConflictDoNothing(),
+				);
+				yield* database.run((db) =>
+					db
+						.delete(schema.pluginWorkspaceTrial)
+						.where(
+							and(
+								eq(schema.pluginWorkspaceTrial.pluginId, input.pluginId),
+								notInArray(schema.pluginWorkspaceTrial.signature, [...kept]),
+							),
+						),
+				);
+			});
+
+			const recordUntriedAnswer = Effect.fn("PluginWorkspaceRepository.recordUntriedAnswer")(
+				function* (pluginId: string, draftRevision: number) {
+					yield* database.run((db) =>
+						db
+							.update(schema.pluginWorkspace)
+							.set({ untriedDraftRevision: draftRevision })
+							.where(eq(schema.pluginWorkspace.pluginId, pluginId)),
+					);
+				},
+			);
+
 			const remove = Effect.fn("PluginWorkspaceRepository.remove")(function* (pluginId: string) {
 				yield* database.run((db) =>
 					db.delete(schema.pluginWorkspace).where(eq(schema.pluginWorkspace.pluginId, pluginId)),
@@ -435,12 +539,16 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				create,
 				exists,
 				remove,
+				trials,
 				readTree,
 				summaries,
 				writeTree,
 				recordBuild,
+				recordTrial,
 				replaceBuilt,
 				createRestored,
+				revisionEntries,
+				recordUntriedAnswer,
 				adoptActivatedBuild,
 			};
 		}),

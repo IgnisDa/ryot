@@ -24,6 +24,7 @@ export const pluginRevisionSections = (manifest: SQL) => ({
 	packageId: sql`${manifest} -> 'metadata' ->> 'packageId'`.as("package_id"),
 	httpRateLimits: sql`${manifest} -> 'httpRateLimits'`.as("http_rate_limits"),
 	description: sql`${manifest} -> 'metadata' -> 'description'`.as("description"),
+	agentInstructions: sql`${manifest} ->> 'agentInstructions'`.as("agent_instructions"),
 	userSettingsSchema: sql`${manifest} -> 'userSettingsSchema'`.as("user_settings_schema"),
 	relationshipSchemas: sql`${manifest} -> 'relationshipSchemas'`.as("relationship_schemas"),
 	integrationProviders: sql`${manifest} -> 'integrationProviders'`.as("integration_providers"),

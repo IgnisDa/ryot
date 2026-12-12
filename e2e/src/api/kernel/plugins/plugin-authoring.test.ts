@@ -19,6 +19,7 @@ import { listEventsForEntity } from "~/fixtures/kernel/events";
 import {
 	callMcpTool,
 	callMcpToolSessionless,
+	callPluginActivate,
 	connectMcp,
 	mcpToolText,
 	mcpToolValue,
@@ -105,17 +106,17 @@ const downloadExport = (exported: typeof Exported.Type) =>
 		return new Uint8Array(yield* Effect.promise(() => download.arrayBuffer()));
 	});
 
-/** Activates a built draft revision, accepting the approval its activation asks for. */
 const activateWithApproval = (
 	headers: Record<string, string>,
 	pluginId: string,
 	draftRevision: number,
 ) =>
 	Effect.gen(function* () {
-		const activate = { name: "plugin_activate", arguments: { pluginId, draftRevision } };
-		const required = yield* Schema.decodeUnknownEffect(InputRequired)(
-			yield* callMcpToolSessionless(headers, activate),
-		);
+		const { response, tool: activate } = yield* callPluginActivate(headers, {
+			pluginId,
+			draftRevision,
+		});
+		const required = yield* Schema.decodeUnknownEffect(InputRequired)(response);
 		const keys = Object.keys(required.result.inputRequests);
 		expect(keys).toHaveLength(1);
 		const [key = ""] = keys;
@@ -236,62 +237,84 @@ const trackerItems = (client: Client, trackerId: string) =>
 	});
 
 describe("plugin authoring over MCP", () => {
-	it.live("creates, edits, tries, activates and exports a plugin with a confirm key", () =>
-		Effect.gen(function* () {
-			const { owner, headers } = yield* apiKey("confirm");
-			const call = (name: string, args: unknown) =>
-				callMcpToolSessionless(headers, { name, arguments: args }).pipe(
-					Effect.flatMap(mcpToolText),
+	it.live(
+		"creates, edits, tries, activates once told what went untried and exports a plugin with a confirm key",
+		() =>
+			Effect.gen(function* () {
+				const { owner, headers } = yield* apiKey("confirm");
+				const call = (name: string, args: unknown) =>
+					callMcpToolSessionless(headers, { name, arguments: args }).pipe(
+						Effect.flatMap(mcpToolText),
+					);
+				const created = yield* built(headers, "plugin_create", {
+					slug: "reading-log",
+					template: "tracker",
+					name: "Reading log",
+				});
+				const edited = yield* built(headers, "plugin_edit", {
+					pluginId: created.pluginId,
+					expectedDraftRevision: created.draftRevision,
+					edits: [descriptionEdit("Keep a log of your items.", "Keep a log of your reading.")],
+				});
+				expect(edited.draftRevision).toBeGreaterThan(created.draftRevision);
+
+				const tried = yield* call("plugin_try", {
+					operation: "log-item",
+					pluginId: edited.pluginId,
+					draftRevision: edited.draftRevision,
+					input: { itemId: "missing-item", loggedAt: "2026-01-01T00:00:00.000Z" },
+				});
+				expect(tried.isError, tried.text).toBe(false);
+				expect(yield* mcpToolValue(tried.text)).toMatchObject({
+					pluginId: edited.pluginId,
+					draftRevision: edited.draftRevision,
+				});
+				expect(
+					(yield* listInstalledPlugins(owner.client, { includeHidden: true })).some(
+						({ pluginId }) => pluginId === edited.pluginId,
+					),
+				).toBe(false);
+
+				const draft = { pluginId: edited.pluginId, draftRevision: edited.draftRevision };
+				const untried = (
+					entries: ReadonlyArray<{ readonly kind: string; readonly name: string }>,
+				) => objectContaining({ ...draft, untried: entries, status: "untried" });
+				expect(yield* toolResult(headers, "plugin_activate", draft)).toEqual(
+					untried([
+						{ name: "log-item", kind: "operation" },
+						{ kind: "query", name: "items" },
+					]),
 				);
-			const created = yield* built(headers, "plugin_create", {
-				slug: "reading-log",
-				template: "tracker",
-				name: "Reading log",
-			});
-			const edited = yield* built(headers, "plugin_edit", {
-				pluginId: created.pluginId,
-				expectedDraftRevision: created.draftRevision,
-				edits: [descriptionEdit("Keep a log of your items.", "Keep a log of your reading.")],
-			});
-			expect(edited.draftRevision).toBeGreaterThan(created.draftRevision);
+				expect(
+					yield* toolResult(headers, "plugin_try", { ...draft, query: "items" }),
+				).toMatchObject({ status: "completed" });
+				expect(yield* toolResult(headers, "plugin_activate", draft)).toEqual(
+					untried([{ name: "log-item", kind: "operation" }]),
+				);
 
-			const tried = yield* call("plugin_try", {
-				operation: "log-item",
-				pluginId: edited.pluginId,
-				draftRevision: edited.draftRevision,
-				input: { itemId: "missing-item", loggedAt: "2026-01-01T00:00:00.000Z" },
-			});
-			expect(tried.isError, tried.text).toBe(false);
-			expect(yield* mcpToolValue(tried.text)).toMatchObject({
-				pluginId: edited.pluginId,
-				draftRevision: edited.draftRevision,
-			});
-			expect(
-				(yield* listInstalledPlugins(owner.client, { includeHidden: true })).some(
-					({ pluginId }) => pluginId === edited.pluginId,
-				),
-			).toBe(false);
+				const { contentHash } = yield* activateWithApproval(
+					headers,
+					edited.pluginId,
+					edited.draftRevision,
+				);
+				const installation = (yield* listInstalledPlugins(owner.client, {
+					includeHidden: true,
+				})).find(({ pluginId }) => pluginId === edited.pluginId);
+				expect(installation).toMatchObject({ contentHash, scope: "user" });
 
-			const { contentHash } = yield* activateWithApproval(
-				headers,
-				edited.pluginId,
-				edited.draftRevision,
-			);
-			const installation = (yield* listInstalledPlugins(owner.client, {
-				includeHidden: true,
-			})).find(({ pluginId }) => pluginId === edited.pluginId);
-			expect(installation).toMatchObject({ contentHash, scope: "user" });
-
-			const exported = yield* exportPlugin(headers, { pluginId: edited.pluginId });
-			expect(exported).toMatchObject({
-				contentHash,
-				packageId: installation?.packageId,
-				fileName: `${installation?.packageId.replace("/", "-")}.zip`,
-			});
-			const archive = yield* readPluginArchive(yield* downloadExport(exported), WORKSPACE_VERSION);
-			expect(archive.cache).toBeUndefined();
-			expect(Object.keys(archive.source)).toContain("shared/messages/en.json");
-		}),
+				const exported = yield* exportPlugin(headers, { pluginId: edited.pluginId });
+				expect(exported).toMatchObject({
+					contentHash,
+					packageId: installation?.packageId,
+					fileName: `${installation?.packageId.replace("/", "-")}.zip`,
+				});
+				const archive = yield* readPluginArchive(
+					yield* downloadExport(exported),
+					WORKSPACE_VERSION,
+				);
+				expect(archive.cache).toBeUndefined();
+				expect(Object.keys(archive.source)).toContain("shared/messages/en.json");
+			}),
 	);
 
 	it.live("refuses the second of two edits made from the same draft revision as stale", () =>

@@ -85,7 +85,7 @@ import {
 	PluginSources,
 } from "#modules/plugins/sources/service";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
-import { ComputedQueries } from "#modules/ryotql/computed";
+import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
@@ -305,7 +305,10 @@ const draftOperationScript = (slug: string): PluginManifest["scripts"][number] =
 
 /**
  * Builds a plugin draft into a fixture package under the package ID its template identity names, or
- * fails with a compile diagnostic while the draft has a broken file.
+ * fails with a compile diagnostic while the draft has a broken file. Each file under
+ * `backend/operations/` declares an operation of its name, which people run unless the name starts
+ * with `integration-`; `shared/search.ts` declares the `search` document query and
+ * `backend/recent.sandbox.ts` the `recent` computed query. Each script compiles to its file's text.
  */
 const draftBuilderLayer = Layer.mergeAll(
 	pluginSourceBuilderLayer(({ tree }) => {

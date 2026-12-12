@@ -1125,6 +1125,7 @@ CREATE TABLE "plugin_pending_activation" (
 CREATE TABLE "plugin_revision" (
 	"icon" text,
 	"version" text NOT NULL,
+	"agent_instructions" text,
 	"activated_at" timestamp(3) with time zone,
 	"client_artifact_hash" text,
 	"plugin_id" text NOT NULL,
@@ -1160,7 +1161,7 @@ CREATE TABLE "plugin_revision" (
 	"integration_providers" jsonb NOT NULL,
 	CONSTRAINT "plugin_revision_plugin_content_unique" UNIQUE("plugin_id","content_hash"),
 	CONSTRAINT "plugin_revision_id_plugin_unique" UNIQUE("id","plugin_id"),
-	CONSTRAINT "plugin_revision_manifest_sections_check" CHECK ("name" is not distinct from ("manifest" -> 'metadata' -> 'name') and "icon" is not distinct from ("manifest" -> 'metadata' ->> 'icon') and "description" is not distinct from ("manifest" -> 'metadata' -> 'description') and "version" is not distinct from ("manifest" -> 'metadata' ->> 'version') and "package_id" is not distinct from ("manifest" -> 'metadata' ->> 'packageId') and "client" is not distinct from ("manifest" -> 'client') and "hooks" is not distinct from ("manifest" -> 'hooks') and "folds" is not distinct from ("manifest" -> 'folds') and "crons" is not distinct from ("manifest" -> 'crons') and "scripts" is not distinct from ("manifest" -> 'scripts') and "workflows" is not distinct from ("manifest" -> 'workflows') and "providers" is not distinct from ("manifest" -> 'providers') and "oauth_providers" is not distinct from ("manifest" -> 'oauthProviders') and "operations" is not distinct from ("manifest" -> 'operations') and "config_schema" is not distinct from ("manifest" -> 'configSchema') and "signal_schemas" is not distinct from ("manifest" -> 'signalSchemas') and "entity_schemas" is not distinct from ("manifest" -> 'entitySchemas') and "user_bootstrap" is not distinct from ("manifest" -> 'userBootstrap') and "memberships" is not distinct from ("manifest" -> 'memberships') and "user_settings_schema" is not distinct from ("manifest" -> 'userSettingsSchema') and "http_rate_limits" is not distinct from ("manifest" -> 'httpRateLimits') and "relationship_schemas" is not distinct from ("manifest" -> 'relationshipSchemas') and "integration_providers" is not distinct from ("manifest" -> 'integrationProviders'))
+	CONSTRAINT "plugin_revision_manifest_sections_check" CHECK ("name" is not distinct from ("manifest" -> 'metadata' -> 'name') and "icon" is not distinct from ("manifest" -> 'metadata' ->> 'icon') and "description" is not distinct from ("manifest" -> 'metadata' -> 'description') and "version" is not distinct from ("manifest" -> 'metadata' ->> 'version') and "package_id" is not distinct from ("manifest" -> 'metadata' ->> 'packageId') and "client" is not distinct from ("manifest" -> 'client') and "agent_instructions" is not distinct from ("manifest" ->> 'agentInstructions') and "hooks" is not distinct from ("manifest" -> 'hooks') and "folds" is not distinct from ("manifest" -> 'folds') and "crons" is not distinct from ("manifest" -> 'crons') and "scripts" is not distinct from ("manifest" -> 'scripts') and "workflows" is not distinct from ("manifest" -> 'workflows') and "providers" is not distinct from ("manifest" -> 'providers') and "oauth_providers" is not distinct from ("manifest" -> 'oauthProviders') and "operations" is not distinct from ("manifest" -> 'operations') and "config_schema" is not distinct from ("manifest" -> 'configSchema') and "signal_schemas" is not distinct from ("manifest" -> 'signalSchemas') and "entity_schemas" is not distinct from ("manifest" -> 'entitySchemas') and "user_bootstrap" is not distinct from ("manifest" -> 'userBootstrap') and "memberships" is not distinct from ("manifest" -> 'memberships') and "user_settings_schema" is not distinct from ("manifest" -> 'userSettingsSchema') and "http_rate_limits" is not distinct from ("manifest" -> 'httpRateLimits') and "relationship_schemas" is not distinct from ("manifest" -> 'relationshipSchemas') and "integration_providers" is not distinct from ("manifest" -> 'integrationProviders'))
 );
 --> statement-breakpoint
 CREATE TABLE "plugin_revision_catalog" (
@@ -1185,6 +1186,7 @@ CREATE TABLE "plugin_workspace" (
 	"built_revision_id" text,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"built_draft_revision" integer,
+	"untried_draft_revision" integer,
 	"draft_source_hash" text NOT NULL,
 	"draft_revision" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -1203,6 +1205,15 @@ CREATE TABLE "plugin_workspace_file" (
 	"contents" bytea NOT NULL,
 	"plugin_id" text,
 	CONSTRAINT "plugin_workspace_file_pkey" PRIMARY KEY("plugin_id","path")
+);
+--> statement-breakpoint
+CREATE TABLE "plugin_workspace_trial" (
+	"name" text,
+	"signature" text,
+	"kind" text,
+	"plugin_id" text,
+	CONSTRAINT "plugin_workspace_trial_pkey" PRIMARY KEY("plugin_id","kind","name","signature"),
+	CONSTRAINT "plugin_workspace_trial_kind_check" CHECK ("kind" in ('operation', 'query'))
 );
 --> statement-breakpoint
 CREATE TABLE "provider_rate_limit" (
@@ -1365,13 +1376,13 @@ CREATE TABLE "script_run" (
 	"queued_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"kind" text NOT NULL,
 	"skip_reason" jsonb,
-	"target_owners" jsonb DEFAULT '[]' NOT NULL,
 	"failure_kind" text,
 	"sandbox_script_id" text,
 	"history_payload_truncated" boolean DEFAULT false NOT NULL,
 	"plugin_id" text,
 	"status" text DEFAULT 'queued' NOT NULL,
 	"execution_user_id" text,
+	"target_owners" jsonb DEFAULT '[]' NOT NULL,
 	"trigger_id" text,
 	"plugin_revision_id" text,
 	"plugin_config_revision_id" text,
@@ -1863,6 +1874,7 @@ ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_owner_user_id_us
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_built_revision_fk" FOREIGN KEY ("built_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
 ALTER TABLE "plugin_workspace_file" ADD CONSTRAINT "plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "plugin_workspace_trial" ADD CONSTRAINT "plugin_workspace_trial_1vQ3TpcML6WS_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication_link" ADD CONSTRAINT "publication_link_publication_id_publication_id_fkey" FOREIGN KEY ("publication_id") REFERENCES "publication"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint

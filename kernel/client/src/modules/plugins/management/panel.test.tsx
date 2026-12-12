@@ -199,6 +199,26 @@ it("says which pending update rebuilds a plugin for this version of Ryot", () =>
 	expect(view.getAllByText("Rebuilt for this version of Ryot.")).toHaveLength(1);
 });
 
+it("says how many parts of a pending draft build went untried", () => {
+	const activation = pendingActivation({ source: "draft" });
+	const view = render(
+		<PluginManagementPanel
+			pending={false}
+			workspaces={[]}
+			installations={[]}
+			onAction={() => {}}
+			feedback={undefined}
+			onOpenArchive={() => {}}
+			publisher={lockedPublisher}
+			pendingActivations={[{ ...activation, review: { ...activation.review, untried: 2 } }]}
+		/>,
+		{ wrapper: wrapper },
+	);
+	expect(
+		view.getByText("2 new or changed actions and data reads weren't tried first"),
+	).toBeTruthy();
+});
+
 it("names the plugin a pending activation's approve and decline buttons act on", () => {
 	const activation = pendingActivation();
 	const actions: PluginManagementAction[] = [];

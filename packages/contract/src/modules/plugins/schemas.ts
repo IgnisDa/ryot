@@ -293,13 +293,15 @@ export type PluginRevisionClient = typeof PluginRevisionClient.Type;
  * What activating a candidate revision would change, and the catalogs that render its text. Impact
  * text naming a removed type or property resolves in `baseCatalogs`, the active revision's catalogs;
  * all other text resolves in `catalogs`, the candidate's. `activeVersion`, the version of the revision
- * it is reviewed against, is present only when the candidate updates one.
+ * it is reviewed against, is present only when the candidate updates one. `untried`, present only for
+ * a draft build, counts the operations and queries it adds or changes that no dry run tried.
  */
 export const PluginActivationReview = Schema.Struct({
 	metadata: PluginMetadata,
 	catalogs: PluginMessageCatalogs,
 	baseCatalogs: PluginMessageCatalogs,
 	activeVersion: Schema.optionalKey(Schema.String),
+	untried: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 	impact: Schema.Array(PluginDataImpact).check(
 		Schema.isMaxLength(PLUGIN_ACTIVATION_REVIEW_LIMITS.impact),
 	),
