@@ -1,4 +1,5 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
+import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import {
@@ -119,6 +120,26 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				}
 				for (const candidate of prepared) {
 					yield* asInvalidBackup(validatePluginManifestReferences(candidate.normalized.manifest));
+				}
+				const declared = new Map([
+					...(yield* plugins.listActiveSystemPlugins()).map(
+						({ manifest, packageId }) =>
+							[
+								pluginPackageKey({ packageId, scope: "system" }),
+								manifest.dependencies ?? {},
+							] as const,
+					),
+					...prepared.map(({ key, manifest }) => [key, manifest.dependencies ?? {}] as const),
+				]);
+				for (const { packageId } of prepared) {
+					if (
+						findDependencyCycle({ packageId, scope: "user" }, (key) => declared.get(key) ?? null)
+					) {
+						return yield* archiveError(
+							"invalid_entry",
+							"Backup private plugin dependencies form a cycle",
+						);
+					}
 				}
 				return prepared;
 			});

@@ -9,6 +9,7 @@ import { Effect, Layer, Stream } from "effect";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { NotificationAdmissionsLive } from "#modules/notifications/layer";
 import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
 import { relationshipChangeSetsLayer } from "#modules/relationships/lifecycle.test-support";
@@ -138,6 +139,7 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 				uploads,
 				retirements,
 				JobQueue.layer,
+				FoldMarks.layer,
 				entitlementsLayer(["pro"]),
 				PluginCatalogInvalidator.layer,
 				PluginPendingActivationRepository.layer,

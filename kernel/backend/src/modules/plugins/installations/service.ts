@@ -3,8 +3,10 @@ import {
 	PLUGIN_ACTIVATION_REVIEW_LIMITS,
 	type PluginActivationSource,
 } from "@ryot-io/contract/modules/plugins/authority";
+import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
+import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type PluginActivationApproval,
 	type PluginActivationReview,
@@ -42,6 +44,7 @@ import {
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { ServerRelease } from "#platform/build-info";
@@ -327,6 +330,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const publishers = yield* PluginPublishers;
 			const jobs = yield* JobQueue;
 			const notifications = yield* NotificationAdmissions;
+			const folds = yield* FoldMarks;
 			const kernelSourceCatalog = yield* loadKernelCatalog(SOURCE_LOCALE);
 			const assertPackageAvailable = Effect.fn("PluginInstallationService.assertPackageAvailable")(
 				function* (manifest: PluginManifest, pluginId?: PluginId) {
@@ -414,6 +418,27 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								});
 							}
 						}
+					}
+					const root = { scope: "user" as const, packageId: plugin.manifest.metadata.packageId };
+					const declared = new Map<string, PluginManifest["dependencies"]>();
+					for (const [scope, plugins] of [
+						["system", system],
+						["user", privatePlugins],
+					] as const) {
+						for (const { manifest, packageId } of plugins) {
+							declared.set(pluginPackageKey({ scope, packageId }), manifest.dependencies);
+						}
+					}
+					declared.set(pluginPackageKey(root), plugin.manifest.dependencies);
+					const cycle = findDependencyCycle(root, (key) =>
+						declared.has(key) ? (declared.get(key) ?? {}) : null,
+					);
+					if (cycle) {
+						return yield* new PluginValidationError({
+							issues: [
+								`Dependencies form a cycle: ${cycle.map(({ scope, packageId }) => `${scope}/${packageId}`).join(" -> ")}`,
+							],
+						});
 					}
 					return yield* Effect.void;
 				},
@@ -2097,7 +2122,10 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				if (!saved) {
 					return yield* new PluginNotFoundError({ reason: { pluginId, code: "plugin-not-found" } });
 				}
-				return { id: saved.id, pluginId: PluginId.make(plugin.id) };
+				if (isHidden !== state.isHidden) {
+					yield* folds.queueRevisionReplay({ userId, pluginId });
+				}
+				return { pluginId, id: saved.id };
 			});
 
 			const updateInstallationPrepared = Effect.fn(
@@ -2308,6 +2336,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 								}
 								yield* installations.remove(removed.result.id);
 								yield* repository.deactivate(current.id);
+								yield* folds.queueRevisionReplay({ userId, pluginId: removed.result.pluginId });
 								yield* pendingActivations.deleteForPlugin(current.id);
 								yield* workspaces.remove(current.id);
 								yield* invalidator.user(userId);

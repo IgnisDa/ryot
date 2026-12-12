@@ -81,6 +81,7 @@ const makeLayer = (input?: { readonly definitions?: DefinitionSnapshot }) => {
 				PluginRepository,
 				partialFake<PluginRepository["Service"]>({
 					lockIngestionForUser: () => Effect.void,
+					listActiveSystemPlugins: () => Effect.succeed([]),
 					listPortablePluginMetadata: () => Effect.succeed([]),
 					persist: () => Ref.update(persists, (count) => count + 1).pipe(Effect.as("plugin-id")),
 				}),
@@ -376,6 +377,53 @@ layer(makeLayer())((test) => {
 				]);
 				const error = yield* service.prepare([...prepared, ...prepared]).pipe(Effect.flip);
 				expect(error.message).toContain("duplicate private plugin identity");
+				expect(yield* (yield* FakeBackupRepository).persists).toBe(0);
+			});
+		},
+		testTimeout,
+	);
+});
+
+const dependentArchive = (
+	packageId: ReturnType<typeof testPluginPackageId>,
+	dependencyId: ReturnType<typeof testPluginPackageId>,
+) => {
+	const base = privateManifest();
+	const manifest = {
+		...base,
+		metadata: { ...base.metadata, packageId },
+		dependencies: { peer: { scope: "user" as const, packageId: dependencyId } },
+	};
+	return recordedAsBuilt(
+		withCatalogs({
+			manifest,
+			packageId,
+			compiledScripts: [],
+			source: fixturePluginSource.files,
+			version: manifest.metadata.version,
+			key: pluginPackageKey({ packageId, scope: "user" }),
+			contentHash: pluginContentHash(
+				fixturePluginSource.hash,
+				manifest,
+				manifestCatalogs(manifest),
+			),
+		}),
+	);
+};
+
+layer(makeLayer())((test) => {
+	test.effect(
+		"rejects private packages whose dependencies form a cycle before persistence",
+		() => {
+			const first = testPluginPackageId();
+			const second = testPluginPackageId();
+			return Effect.gen(function* () {
+				const service = yield* PluginBackupRestore;
+				const error = yield* service
+					.prepare([dependentArchive(first, second), dependentArchive(second, first)])
+					.pipe(Effect.flip);
+				expect(error).toMatchObject({ reason: "invalid_entry", _tag: "BackupArchiveError" });
+				expect(error.message).toContain("cycle");
 				expect(yield* (yield* FakeBackupRepository).persists).toBe(0);
 			});
 		},

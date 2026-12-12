@@ -59,3 +59,21 @@ it("rejects normalized configuration key collisions inside a package", () => {
 		]),
 	).toThrow(/Duplicate plugin config environment variable/);
 });
+
+it("rejects system plugins whose dependencies form a cycle", () => {
+	const left = systemPlugin("a");
+	const right = systemPlugin("b");
+	const dependingOn = (plugin: typeof left, target: typeof left) => ({
+		...plugin,
+		manifest: {
+			...plugin.manifest,
+			dependencies: {
+				next: { scope: "system" as const, packageId: target.manifest.metadata.packageId },
+			},
+		},
+	});
+	expect(() => validateSystemPluginDeployment([dependingOn(left, right), right])).not.toThrow();
+	expect(() =>
+		validateSystemPluginDeployment([dependingOn(left, right), dependingOn(right, left)]),
+	).toThrow(/dependencies form a cycle/);
+});

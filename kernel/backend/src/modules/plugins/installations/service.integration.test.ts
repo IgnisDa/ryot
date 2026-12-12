@@ -45,6 +45,7 @@ import {
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { FoldMarks } from "#modules/derived-values/marks";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import {
 	fixturePluginSource,
@@ -195,6 +196,7 @@ type Recordings = {
 	readonly removed: ReadonlyArray<string>;
 	readonly dispatched: ReadonlyArray<string>;
 	readonly queuedJobs: ReadonlyArray<string>;
+	readonly foldChecks: ReadonlyArray<string>;
 	readonly deactivated: ReadonlyArray<string>;
 	readonly invalidatedAll: ReadonlyArray<void>;
 	readonly deletedUploads: ReadonlyArray<string>;
@@ -236,6 +238,7 @@ const emptyRecordings: Recordings = {
 	persisted: [],
 	dispatched: [],
 	queuedJobs: [],
+	foldChecks: [],
 	deactivated: [],
 	readUploads: [],
 	healthUpdates: [],
@@ -382,6 +385,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 				created: read("created"),
 				updated: read("updated"),
 				persisted: read("persisted"),
+				foldChecks: read("foldChecks"),
 				dispatched: read("dispatched"),
 				queuedJobs: read("queuedJobs"),
 				deactivated: read("deactivated"),
@@ -716,6 +720,10 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 				}),
 				Layer.mock(JobQueue)({
 					enqueue: (kind) => record(recordings, "queuedJobs", kind.name).pipe(Effect.as(true)),
+				}),
+				Layer.mock(FoldMarks)({
+					queueRevisionReplay: (input) =>
+						record(recordings, "foldChecks", `${input.userId}:${input.pluginId}`),
 				}),
 				Layer.succeed(PluginInstallationLifecycleDispatcher, {
 					dispatch: (input) =>
@@ -2147,6 +2155,7 @@ layer(makeLayer({ installations: [exampleSystemInstallation] }))(
 						reason: { code: "system-plugin", pluginId: exampleSystemPlugin.id },
 					});
 					expect(yield* fake.invalidatedUsers).toEqual([userId]);
+					expect(yield* fake.foldChecks).toEqual([`${userId}:${exampleSystemPlugin.id}`]);
 				}),
 			testTimeout,
 		);
@@ -2262,6 +2271,7 @@ layer(makeLayer({ privatePlugins: [privatePlugin], installations: [privateInstal
 					expect(yield* fake.clearedPendingActivations).toEqual([privatePlugin.id]);
 					expect(yield* fake.removed).toEqual([privateInstallation.id]);
 					expect(yield* fake.invalidatedUsers).toEqual([userId]);
+					expect(yield* fake.foldChecks).toEqual([`${userId}:${privatePlugin.id}`]);
 				}),
 			testTimeout,
 		);

@@ -497,6 +497,55 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 	);
 
 	it.effect(
+		"refuses an activation whose dependencies would form a cycle",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const markReady = (id: string) =>
+					session.run((db) =>
+						db
+							.update(tables.pluginInstallation)
+							.set({ health: "ready" })
+							.where(eq(tables.pluginInstallation.id, id)),
+					);
+				const libraryId = testPluginPackageId();
+				const library = manifest(libraryId);
+				const installedLibrary = yield* installApproved(upload(library));
+				assert(installedLibrary.status === "active");
+				yield* markReady(installedLibrary.id);
+				const shelfId = testPluginPackageId();
+				const shelf = yield* installApproved(
+					upload(
+						manifest(shelfId, {
+							dependencies: { library: { scope: "user", packageId: libraryId } },
+						}),
+					),
+				);
+				assert(shelf.status === "active");
+				yield* markReady(shelf.id);
+
+				const cyclic = {
+					...library,
+					metadata: { ...library.metadata, version: "1.1.0" },
+					dependencies: { shelf: { packageId: shelfId, scope: "user" as const } },
+				};
+				expect(yield* Effect.flip(push(upload(cyclic)))).toMatchObject({
+					_tag: "PluginRequestError",
+					reason: {
+						code: "validation-failed",
+						diagnostics: [
+							{
+								message: `Dependencies form a cycle: user/${libraryId} -> user/${shelfId} -> user/${libraryId}`,
+							},
+						],
+					},
+				});
+				expect((yield* pluginState(libraryId)).plugin.status).toBe("active");
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"refuses a candidate with more changes than a review can show",
 		() =>
 			Effect.gen(function* () {

@@ -1,6 +1,7 @@
+import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { definitionOwner, pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import type { DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
 
 import { buildHttpRateLimitLookups } from "../catalog/http-rate-limits";
@@ -13,6 +14,18 @@ export const validateSystemPluginDeployment = (plugins: ReadonlyArray<Definition
 			throw new Error(`Duplicate package identity '${packageId}' in active system plugins`);
 		}
 		packageIds.add(packageId);
+		const cycle = findDependencyCycle({ packageId, scope: "system" }, (key) => {
+			const target = plugins.find(
+				({ manifest }) =>
+					pluginPackageKey({ scope: "system", packageId: manifest.metadata.packageId }) === key,
+			);
+			return target ? (target.manifest.dependencies ?? {}) : null;
+		});
+		if (cycle) {
+			throw new Error(
+				`System plugin dependencies form a cycle: ${cycle.map((reference) => reference.packageId).join(" -> ")}`,
+			);
+		}
 		const environmentKeys = new Set<string>();
 		for (const key of Object.keys(plugin.manifest.configSchema.fields)) {
 			const environmentKey = pluginConfigEnvironmentKey(packageId, key);
