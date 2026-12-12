@@ -581,6 +581,22 @@ document host and bridge lifecycle. A plugin draft preview keeps its identity an
 in the preview. Ryo shows each `plugin-preview` part as a card that opens the draft's root route
 embedded (`EmbeddedPluginDraftPreview`) or full screen.
 
+The embedded preview lays the draft out at phone width or the full width; compact layouts use phone
+width. With Ryot Pro, the embedded and full-screen previews offer Capture: the bridge asks the frame
+for an image of its visible viewport and accepts only a PNG within a size bound derived from
+`PLUGIN_CAPTURE_MAX_EDGE`, `pages/capture` fits it to `PLUGIN_CAPTURE_MAX_EDGE`,
+re-encodes it as a JPEG within `PLUGIN_CAPTURE_MAX_BYTES` and saves it at once as the draft's capture
+in that layout, then `PreviewCaptureSheet` shows it. The frame renders itself with
+`html-to-image`; its stylesheets load with `crossorigin` so their fonts are embedded, and images
+its policy cannot fetch draw as a gray placeholder. The iframe host hands its open bridge's capture
+to each new receiver, so a preview whose kept frame the shell reuses can still capture.
+
+When the provider's model accepts images, the sheet also offers Send to Ryo with an optional note.
+From Ryo's draft dialog it sends the capture to that conversation; from the full-screen preview it
+starts a new conversation and opens the panel on it through `AssistantPanelContext`. Ryo's
+transcript shows each sent capture's image, read by its capture ID, or that it is no longer
+available.
+
 ## Ryo
 
 `modules/assistant` owns the assistant panel, the `/assistant` routes and `/settings/assistant`

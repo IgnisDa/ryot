@@ -395,54 +395,53 @@ after both compilers succeed:
 
 ### Capture (D35)
 
-- A new bridge request and result pair, modelled on `dismiss-overlay`
-  (`packages/plugin-client-contract/src/bridge/lifecycle.ts`), is handled in
-  `packages/plugin-client-sdk/src/bridge/session.ts`.
-- The frame renders itself to an image with a DOM-to-image library loaded as a lazy chunk. Images
-  from other origins become placeholders.
-- The canvas and `toBlob` code in `packages/plugin-ui-sdk/src/report.tsx` is lifted into one shared
-  helper.
-- The parent caps the image (long edge about 1,600 px, a few hundred KB), re-encodes it and shows a
-  confirmation sheet with the image and an optional note.
-
-**Open question:** whether WebKit and iOS draw `foreignObject` to a canvas.
+- Pro users capture a draft's preview from Ryo's draft dialog or the full-screen preview. Settings
+  links to the full-screen preview.
+- The parent asks the frame over the bridge. The frame renders its visible viewport with
+  html-to-image, loaded as a lazy chunk; stylesheets load with `crossorigin` so fonts are embedded,
+  and images its policy cannot fetch draw as a gray placeholder.
+- The parent accepts only a bounded PNG, fits the long edge to `PLUGIN_CAPTURE_MAX_EDGE`, re-encodes
+  it as a JPEG within `PLUGIN_CAPTURE_MAX_BYTES` and saves it at once. The canvas code is one
+  helper in `@ryot-io/plugin-ui-sdk/canvas`, shared with report export.
+- A reused frame hands its capture to the new screen, and the capture sheet closes with its frame.
 
 ### Storage (D36)
 
-One table holds one row per workspace and layout, keeping the latest phone and full captures. It
-stores `revisionId`, `draftRevision` and `layout` as plain metadata and the image as `bytea`, with a
-byte cap in the endpoint schema. Rows cascade with the workspace and are not backed up.
+`plugin_workspace_capture` keeps one row per workspace and layout. A recapture replaces the row
+under a new id. The row stores the build's `revisionId` and `draftRevision`, the size read from the
+JPEG header and the bytes; rows cascade with the workspace and are not backed up.
+`PUT /plugins/workspaces/:pluginId/captures/:layout` refuses a capture of a stale build, and
+`GET /plugins/workspaces/captures/:captureId` returns the JPEG. Both are first-party and Pro only,
+and every capture read goes through one Pro-checked service method.
 
 ### Ryo (D37)
 
-- "Send to Ryo" adds a `preview-capture { pluginId, captureId, draftRevision, layout }` part to the
-  user message.
-- Sent from Settings or the full-screen preview, it starts a new conversation.
-- `assistantProviderPrompt` (`kernel/backend/src/modules/assistant/provider-model.ts`) turns only the
-  newest capture into an image user part (`Prompt.makePart("file", { mediaType, data })`), and only
-  if the model accepts images. Older captures become text placeholders.
-- Token estimates count a fixed cost per image, outside the characters-to-tokens ratio.
-- Compaction uses placeholders.
+- Send to Ryo sends a `preview-capture { pluginId, captureId, draftRevision, layout }` part with an
+  optional note, into the dialog's conversation or, from the full-screen preview, a new one.
+- Every capture is captioned; only the newest in the history is sent as an image, and only when the
+  provider accepts images. Images follow a round's tool results as a user message, because tool
+  messages cannot carry them.
+- Token estimates count 1,600 tokens per image outside the characters-to-tokens ratio, and subtract
+  it from measured input tokens. Compaction uses the captions.
+- A retried send replays before the capture is checked. Restore drops capture parts. A missing
+  capture reads "This capture is no longer available."
 
 ### MCP (D37)
 
-- A new read-only `plugin_capture` tool returns a draft's latest capture as JSON metadata plus an
-  image, through an extended `AgentToolOutcome`.
-- MCP emits an `ImageContent` block (`kernel/backend/src/modules/mcp/service.ts`).
-- On Ryo, the same tool's image appears as a `preview-capture` part, so there is one path.
+- `plugin_capture { pluginId, layout? }` returns the latest capture's layout, draft revisions, time,
+  size and `stale`, with the image. Without one, it tells the agent to ask the person to capture.
+- `AgentToolOutcome` carries an optional message part and image. MCP emits a text and an image
+  block; Ryo persists the part and reuses the newest-capture path.
 
 ### Image input (D38)
 
-- An `imageInput` column on `assistant_provider`, carried by `AssistantProviderMetadata` and the
-  configure body.
-- A boolean `SERVER_ASSISTANT_IMAGE_INPUT` setting.
-- The backup provider record carries it.
-- The capture button is hidden when the model does not accept images.
+`assistant_provider.image_input`, `SERVER_ASSISTANT_IMAGE_INPUT` and the backup provider record
+carry it. Without it, Send to Ryo is hidden and Ryo has no `plugin_capture`; Capture stays for MCP.
 
 ### Phone and full layouts
 
-A Phone/Full toggle on the preview overrides `compact`, narrows the container and reloads through
-the existing `key` (`kernel/client/src/modules/pages/runtime/embedded-preview.tsx`).
+Ryo's draft dialog has a Phone/Full toggle on desktop that narrows the preview and reloads it. The
+full-screen preview records its current layout.
 
 ## Deleted
 

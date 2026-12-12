@@ -122,8 +122,9 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
 `modules/plugins/workspaces` holds the schemas of a private plugin's authoring workspace that agent
 tools and first-party routes share: the `PluginDraftRevision` fence each draft write increments,
 `PluginWorkspaceDraft` and `PluginWorkspaceBuild` results, `PluginWorkspaceActivation` outcomes,
-the `PluginDraftIdentity` a draft preview names, and the `PluginTemplateName`s a workspace starts
-from.
+the `PluginDraftIdentity` a draft preview names, the `PluginTemplateName`s a workspace starts
+from, and preview captures: the `PluginCaptureLayout`, the `SavePluginCaptureBody` JPEG bounded by
+`PLUGIN_CAPTURE_MAX_BYTES` and `PLUGIN_CAPTURE_MAX_EDGE`, and the stored `PluginCapture`.
 
 ## Failure Contract
 
@@ -248,10 +249,10 @@ and gate writes. These wire shapes do not confer plugin ownership.
 `modules/assistant/contract` registers `AssistantGroup`: `renameConversation`, `deleteConversation`,
 `submit`, `interrupt`, `decide`, `answer`, `providerMetadata`, `configureProvider` and
 `deleteProvider`. Renaming, submission, interruption and deletion explicitly allow demos; services
-restrict their tools to read-only behavior. Approval and provider configuration are demo-protected. Submission without a conversation ID creates one titled from the message. It returns
+restrict their tools to read-only behavior. Approval and provider configuration are demo-protected. A submission carries text, a preview capture's plugin and capture IDs, or both. Submission without a conversation ID creates one titled from the message. It returns
 only the conversation and turn IDs and uses a caller request ID, unique per user, for replay. Decisions fence a tool-call
 revision. Provider key omission retains the stored key; deletion removes the entire user override.
 
 `modules/assistant/schemas` owns conversation/turn/message schemas, tool calls (agent tools from
-`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals and plugin-preview parts using `PluginDraftIdentity`. Shared bounded results live in `schema/tool-result.AgentToolResult`.
+`schema/agent-tool`, and the pinned `schema/capability` calls `execute` makes), approvals, plugin-preview parts using `PluginDraftIdentity`, and `preview-capture` parts naming a capture with its plugin, draft revision and layout. Shared bounded results live in `schema/tool-result.AgentToolResult`.
 Provider metadata reports key presence only. No key is part of a persisted-history read model.

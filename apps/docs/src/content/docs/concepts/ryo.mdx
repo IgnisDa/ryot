@@ -36,7 +36,8 @@ provider, you can start chatting straight away. Otherwise, or to use your own:
 1. Open **Settings → Ryo**.
 2. Enter your provider's **Base URL**, **Model** name and **API key**. Any OpenAI-compatible provider
    works, including a model running on your own computer.
-3. Optionally set the model's **Context window (tokens)** and **Maximum output (tokens)**.
+3. Optionally set the model's **Context window (tokens)** and **Maximum output (tokens)**, and turn
+   on **Model accepts images** if it does.
 4. Choose **Save provider**.
 
 </Steps>
@@ -104,6 +105,27 @@ The plugin then appears in the [workspace switcher](/concepts/sidebar) and in **
 To share its main screen, see
 [Share a plugin's screen](/concepts/sharing#share-a-plugins-screen). For how Ryo works with plugin
 drafts, see [Build plugins with an agent](/plugins/authoring/with-agents).
+
+### Show Ryo a preview
+
+When something in a preview looks wrong, show Ryo what you see:
+
+<Steps>
+
+1. In the preview, choose **Capture**. On a computer, the preview in the conversation lets you pick
+   **Phone** or **Full width** first to capture that layout.
+2. Optionally add a **Note**, then choose **Send to Ryo**. From a preview in the conversation, the
+   capture joins that conversation. From the full-screen preview, it starts a new one.
+
+</Steps>
+
+**Send to Ryo** appears only when your provider's model accepts images (**Model accepts images** in
+**Settings → Ryo**). Ryo sees only the newest capture in a conversation as an image; earlier ones
+are described in words. Capturing a layout again replaces its earlier capture, and the conversation
+then shows that the earlier capture is no longer available.
+
+With such a model, Ryo can also look at a draft's latest capture on its own, and asks you to capture
+the preview when it needs a newer one.
 
 ## Troubleshooting
 

@@ -85,6 +85,7 @@ The provider must offer an OpenAI-compatible Chat Completions API with streaming
 | `SERVER_ASSISTANT_API_KEY`           | Optional. The API key, if your provider needs one.                                                                       |
 | `SERVER_ASSISTANT_CONTEXT_WINDOW`    | Optional. The model's context window in tokens. Default: 496,000.                                                        |
 | `SERVER_ASSISTANT_MAX_OUTPUT_TOKENS` | Optional. The most tokens the model may write in one reply. Default: 32,000. It must be smaller than the context window. |
+| `SERVER_ASSISTANT_IMAGE_INPUT`       | Optional. Set to `true` if the model accepts images, such as captures of plugin previews. Default: `false`.              |
 
 Set the base URL and the model together, or neither. Before a conversation outgrows the context
 window, Ryo summarizes older messages. It also does this when the provider reports that a request
@@ -94,8 +95,8 @@ is too long.
 
 Each person can add a provider under **Settings → Ryo**; see
 [Connect an AI provider](/concepts/ryo#connect-an-ai-provider). Their provider replaces the server
-default completely, including its context window and output limit, so a personal provider without
-a key never borrows the server's key.
+default completely, including its context window, output limit and image input, so a personal
+provider without a key never borrows the server's key.
 
 ### Use a model running on your own network
 

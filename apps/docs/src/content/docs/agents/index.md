@@ -44,14 +44,18 @@ imports a screen can use, and each import has a topic with its signatures.
    `plugin_write` only for new or rewritten files.
 3. Every change builds the draft. Fix each diagnostic at the `draftRevision` the build returns,
    until it builds.
-4. Before activating, try every operation and declared query you added or changed with
+4. To check how a screen looks, when `plugin_capture` is available, look at the latest capture the
+   person took of the draft's preview. Only the person can capture it: when there is none, or it is
+   `stale` and the change you're checking came after it, ask them to open the preview in Ryot and
+   select **Capture**.
+5. Before activating, try every operation and declared query you added or changed with
    `plugin_try`. A dry run reads real data and writes nothing.
-5. Activate the build with `plugin_activate`. If it answers `untried`, it names the operations and
+6. Activate the build with `plugin_activate`. If it answers `untried`, it names the operations and
    queries no dry run completed for. Try them, or call again with `acknowledgeUntried: true` when
    you can't, such as for an operation that needs input only the person has. When the activation
    needs the person's approval, the review they see, in the chat or later in Ryot, says how many
    went untried. If it waits for approval, tell the person to review it in Ryot.
-6. To share a plugin, get a link with `plugin_export` and give it to the person. Once it expires,
+7. To share a plugin, get a link with `plugin_export` and give it to the person. Once it expires,
    **Settings → Plugins** exports a fresh one.
 
 Write code the build and the person can rely on:

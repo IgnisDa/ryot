@@ -15,8 +15,8 @@ and reference with `read_docs`, as `plugins/<page>` topics such as `plugins/with
 use, and each import has a topic with its signatures.
 
 Building plugins needs [Ryot Pro](/self-hosting/pro-key). Read-only and demo access can only read
-plugins with `plugin_read` and export them with `plugin_export`; every other plugin tool is hidden
-from them.
+plugins with `plugin_read`, export them with `plugin_export` and see their preview captures with
+`plugin_capture`; every other plugin tool is hidden from them.
 
 ## Workspaces and drafts
 
@@ -57,6 +57,7 @@ and nothing it declares takes effect.
 | `plugin_try`      | Dry-runs one of the draft's actions or queries on real data, writing nothing. |
 | `plugin_activate` | Switches the plugin to the draft's build, or asks the person to approve it.   |
 | `plugin_export`   | Returns a short-lived link that downloads the plugin's source to share.       |
+| `plugin_capture`  | Shows the latest capture the person took of the draft's preview.              |
 
 Drafts need no approval to create or change. Activation needs it only when the build can do more
 than the active plugin or changes stored data.
@@ -136,6 +137,11 @@ draft's own data types, but actions and other changes are refused. Try actions w
 instead. [Device storage](/plugins/authoring/screens#device-storage) is the exception: a preview reads
 and writes the same values on this device as the active plugin, so keep anything that matters on
 the server.
+
+To show an agent what a screen looks like, the person chooses **Capture** in the preview. Ryot keeps
+the latest capture of each layout, phone or full width. `plugin_capture` returns the newest capture,
+or the one for `layout`, as an image with the `draftRevision` it shows; `stale` is true once the
+draft has changed since. Ryo has `plugin_capture` only when its model accepts images.
 
 ## Try actions and queries
 
