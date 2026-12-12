@@ -137,7 +137,6 @@ export default function AggregatePresentation() {
       <MetricGrid
         compact={compact}
         variant="panel"
-        comparisonLabel={text("")}
         metrics={[
           {
             key: "recorded",
@@ -274,8 +273,8 @@ Ryot keeps scroll position and focus as people move back and forth, so do not re
 
 ## Device storage
 
-`useDeviceStorage` keeps a small value on this device, such as a chosen sort order or an unsent
-draft. The frame has no `localStorage`, so the hook goes through Ryot:
+`useDeviceStorage` keeps a per-device preference, such as a chosen sort order. It is not a cache for
+data. The frame has no `localStorage`, so the hook goes through Ryot:
 
 ```tsx
 const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
@@ -287,8 +286,9 @@ const order = useDeviceStorage({
 ```
 
 Once `order.status` is `"ready"`, `order.value` holds the stored value and `order.set` and
-`order.remove` change it. `value` is `null` until something is stored, or when the stored value no
-longer matches the schema. Values are kept per server, user and plugin, are never synced to other
+`order.remove` change it. They return nothing and update `value` straight away. If the write fails,
+`value` goes back to what it was and `order.error` holds the reason until the next write. `value` is
+`null` until something is stored, or when the stored value no longer matches the schema. Values are kept per server, user and plugin, are never synced to other
 devices, and are removed when the person signs out. Each value can be up to 64 KiB of JSON and each
 plugin up to 1 MiB in total; a write past that fails. Draft previews read and write the same values
 as the active plugin. Keep anything that matters on the server through an action instead.
@@ -297,11 +297,16 @@ as the active plugin. Keep anything that matters on the server through an action
 
 | Need                               | Use                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------- |
-| Remember something on this device  | `useDeviceStorage`. See [Device storage](#device-storage).                  |
+| Keep a preference on this device   | `useDeviceStorage`. See [Device storage](#device-storage).                  |
 | Read the user's plugin preferences | `usePluginUserSettings`, for fields in your manifest's `userSettingsSchema` |
 | Upload a file                      | `client.uploads.uploadTemporary` or `uploadPermanent`                       |
 | Show items in a list or grid       | `defineEntityPresentation` and `EntityResults`                              |
 | Suggest prompts to Ryo             | `client.assistantStarters` in the manifest                                  |
+
+To load a file shipped with your client, such as a sound, use `HttpClient` from
+`@ryot-io/plugin-client-sdk/plugin` instead of `fetch`, and run the effect with
+`useRyotSchedule().run`, which provides the client. A screen can request only client files;
+read data through queries and actions.
 
 The [client SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-client-sdk/README.md)
 and [UI SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-ui-sdk/README.md) READMEs

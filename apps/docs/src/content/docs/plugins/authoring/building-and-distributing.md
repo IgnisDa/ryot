@@ -18,8 +18,8 @@ bun run build
 ```
 
 This runs `ryot plugin build`, which checks your messages, manifest, code, data types and queries,
-then writes the archive to `dist/<publisher>/<name>.zip`. The archive contains your source files,
-without tests or fixtures. Building the same source twice gives the same archive.
+lints your code, then writes the archive to `dist/<publisher>/<name>.zip`. The archive contains your
+source files, without tests or fixtures. Building the same source twice gives the same archive.
 
 When someone installs or updates your plugin, their Ryot server builds it again from those source
 files, with the same checks. If the build fails there, Ryot lists each problem with its file, line

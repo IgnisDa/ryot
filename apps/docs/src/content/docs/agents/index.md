@@ -56,9 +56,9 @@ imports a screen can use, and each import has a topic with its signatures.
 
 Write code the build and the person can rely on:
 
-- Fix type and lint problems at their cause. Never add suppression comments such as
-  `eslint-disable`, `@ts-ignore` or `@ts-expect-error`.
-- Await every promise, or handle its rejection where you start it.
+- Every build lints the sources, and fails on comments that suppress a check, such as
+  `eslint-disable`, `@ts-ignore` or `@ts-expect-error`. Fix type and lint problems at their cause.
+- Await every promise, or handle its rejection where you start it. `void` does not handle it.
 - Read screen data with `client.data.queryDeclared` and the manifest's declared queries, because a
   shared screen shows only their data. Aggregate in the query, or in a
   [computed query](/plugins/authoring/backend#computed-queries), instead of loading every row into a

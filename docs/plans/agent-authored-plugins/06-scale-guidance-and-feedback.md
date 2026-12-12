@@ -343,45 +343,53 @@ query returns its script's logs to the draft's owner.
 
 ### UI SDK defaults (D32)
 
-- **`SegmentedControl`.** The option default becomes `min-w-8 px-3 whitespace-nowrap`
-  (`pointer-coarse:min-w-10`). The roughly 20 redundant `optionClassName="px-3"` are removed;
-  `optionClassName` stays only for real overrides (`w-12` for the energy unit, `px-2` in tight
-  `fill` rows). The `w-8` test is replaced.
-- **`DisclosureTrigger`.** A required `variant: "row" | "inline"`: `row` is `w-full justify-between`
-  and `inline` is today's behaviour. All 11 callers and `disclosure.test.tsx` are updated.
+- **`SegmentedControl`.** Options are `whitespace-nowrap`, `flex-1` when `fill` and `shrink-0`
+  otherwise. The replaceable default is `min-w-8 px-3 pointer-coarse:min-w-10`, so
+  `optionClassName` remains only for real overrides (`w-12` for the energy unit, `px-2` in tight
+  `fill` rows).
+- **`DisclosureTrigger`** takes a required `variant: "row" | "inline"`.
 - **`SwitchRow`** replaces `Switch`:
-  `SwitchRow({ title, description?, leading?, checked, onChange, disabled? })`. It renders `Row` as a
-  `<label>`, so the accessible name is the visible title. The `Switch` export is removed, the 9 uses
-  and the tests that query switches by name are updated, and `switch-row.test.tsx` is added. It
-  absorbs the 4 hand-built rows: `preferences-form.tsx:66`, `customize-row.tsx:57`,
-  `channels-view.tsx:193` and `calendar.tsx:378`.
-- `SearchField` no longer depends on its container's height (`search-field.tsx`).
-- `MetricGrid` no longer forces `comparisonLabel` (`metric-tile.tsx`).
+  `SwitchRow({ title, description?, leading?, checked, onChange, disabled? })`. It shares a private
+  `RowLayout` with `Row`, rendered as a `<label>`; the switch is labelled by the title and described
+  by the description. Every toggle uses it, including the former hand-built rows. Drag handles,
+  delete and clear buttons sit beside the row, never inside the label. Customize rows are 56px.
+- **`SearchField`** sets its own height from a `density` that shares `TextField`'s heights.
+- **`MetricGrid`**'s `comparisonLabel` is optional; without it the badge shows only the signed
+  change.
 
 ### Device storage (D33)
 
-`useDeviceStorage` (`packages/plugin-client-sdk/src/queries/device-storage.ts`) makes `set` and
-`remove` fire-and-forget, with rollback and an `error` field on the hook. Callers are updated, for
-example the media episodes screen. The docs say it holds per-device preferences, not a data cache.
+`useDeviceStorage`'s `set` and `remove` return nothing: the value updates at once and persists in
+the background. A refused write restores the last stored value and sets `error`; only the latest
+write's failure counts, and a new write clears `error`. A value the schema cannot encode is not
+written and reports `invalid-input`. The docs say it holds per-device preferences, not a data
+cache. A stored media episode order the show no longer offers reads as no selection.
+
+### HTTP in plugin clients
+
+`@ryot-io/plugin-client-sdk/plugin` exports `HttpClient`, `HttpClientResponse` and
+`HttpClientError`, and the plugin runtime provides a fetch-backed `HttpClient`, so scheduled work
+can request the client's own files (the frame's policy allows only those). Fitness loads its
+workout sounds this way. Backend scripts never see it.
 
 ### Build lint (D34)
 
-oxlint is bundled into the server and compiler image and runs on plugin sources (client, backend and
-shared) in `@ryot-io/plugin-build`, which the CLI and the server share. It uses the rules first-party
-plugins use (`.oxlintrc.json`), including `react/rules-of-hooks`, `react-hooks/exhaustive-deps` and
-`typescript/no-floating-promises`. Suppression comments are rejected: `eslint-disable`,
-`oxlint-disable`, `@ts-ignore` and `@ts-expect-error`. Findings are build diagnostics.
+`@ryot-io/plugin-build` lints non-test sources in `backend/`, `client/`, `manifest/` and `shared/`
+after both compilers succeed:
 
-First-party hits to fix:
-
-- `plugins/fixture/client/entries/home.tsx:28`
-- `plugins/fitness/client/workout-editor/sounds.ts:28`
-- `plugins/media/backend/providers/book/openlibrary/shared.ts:278`
-- `plugins/media/shared/creator-recipes.ts:203,211`
-- `plugins/media/shared/group-recipes.ts:266`
-- `void` expressions in `plugins/media/client/media/primitives.tsx:206` and `ownership.tsx:313`
-
-**Open question:** how oxlint is distributed and invoked inside the server image.
+- **Suppressions.** Any comment line carrying `eslint-disable`, `oxlint-disable`, `@ts-ignore`,
+  `@ts-expect-error` or `@ts-nocheck` fails the build with a `lint` diagnostic.
+- **Rules.** `packages/plugin-build/plugin-lint.json` holds the plugin rules (hooks, floating and
+  misused promises, exhaustive switches, correctness); the root `.oxlintrc.json` extends it. Plugin
+  builds also reject `void` expressions.
+- **Type environment.** Sources are staged with the client compiler's options, ambient
+  declarations, allowed packages and dependency staging, all shared from one place, and linted
+  with type-aware oxlint.
+- **Limits.** The `PluginSourceLinter` port runs at most two lints at a time, with a sanitized
+  environment, bounded threads and Go memory, and the client compiler's timeout. A timeout is a
+  `lint-timeout` diagnostic; a linter that cannot run is `PluginBuildUnavailable`.
+- **Distribution.** `oxlint` and `oxlint-tsgolint` are plugin-build dependencies, installed into the
+  server image with it; the image's compiler smoke run requires the lint to catch a finding.
 
 ## P6: Preview captures for Ryo and MCP
 

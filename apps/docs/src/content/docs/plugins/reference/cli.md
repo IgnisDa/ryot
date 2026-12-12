@@ -46,10 +46,20 @@ A build stops at the first failing step and leaves any existing archive untouche
    `client/entries/`, then compiles `client/` and the `shared/` sources it reaches into a client
    artifact, type-checking imports of other plugins against each dependency's source (see
    [Dependency resolution](#dependency-resolution)).
-6. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.
-7. **Definitions.** Validates the plugin's definitions, declared queries, saved views and controls
+6. **Lint.** Rejects any comment that suppresses a check (`eslint-disable`, `oxlint-disable`,
+   `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`), then runs type-aware
+   [oxlint](https://oxc.rs/docs/guide/usage/linter) over the `.ts` and `.tsx` sources in
+   `manifest/`, `backend/`, `shared/` and `client/`, with the client compiler's TypeScript options,
+   the SDK types and each dependency's sources. It reports the rules of hooks and missing effect
+   dependencies, unhandled or misused promises (including `void` ones), `await` on values that are
+   not promises, non-exhaustive `switch` statements over unions, components defined inside other
+   components, unused variables not named with a leading `_`, and oxlint's correctness rules. Each
+   finding is a `lint` diagnostic named after its rule, such as `react-hooks/exhaustive-deps`. A lint
+   that takes longer than 90 seconds fails with `lint-timeout`.
+7. **Full manifest.** Validates the manifest together with its derived entries and `scripts`.
+8. **Definitions.** Validates the plugin's definitions, declared queries, saved views and controls
    with the ingestion validator against the kernel baseline and the declared dependency closure.
-8. **Archive.** Writes the archive.
+9. **Archive.** Writes the archive.
 
 Source discovery skips test files (any file whose name contains `.test.`), test support files
 (`.test-support.`), anything under a `fixtures/` or `test-fixtures/` directory, and
