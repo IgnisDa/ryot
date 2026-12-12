@@ -19,8 +19,8 @@ const definition = defineFold({
 	slug: "fold",
 	name: "Fold",
 	value: Value,
-	events: ["progress"],
-	subject: { book: [] },
+	events: [{ owner: { kind: "self" }, eventSchemaSlug: "progress" }],
+	subjects: [{ entityProperties: [], owner: { kind: "self" }, entitySchemaSlug: "book" }],
 	load: (run) =>
 		Effect.sync(() => {
 			loads.push(run);

@@ -461,7 +461,7 @@ export default defineOperation({
 const policySource = (label: string) => `
 import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { position: 0, targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
+export default defineAutomationPolicy({ name: "Whiskey policy", slug: "policy", trigger: { position: 0, targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"] } } }, run: ({ automation, items }) => Effect.succeed({ items: items.map(({ itemIdentity, payload }) => {
   const itemAutomation = { ...automation, payload };
   return {
     itemIdentity,
@@ -487,7 +487,7 @@ const offlineIntegrationProvider = {
 const afterSource = (label: string) => `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-export default defineAutomation({ name: "Whiskey after hook", slug: "after", integrationProviders: [${sourceLiteral(offlineIntegrationProvider)}], trigger: { targets: [{ resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
+export default defineAutomation({ name: "Whiskey after hook", slug: "after", integrationProviders: [${sourceLiteral(offlineIntegrationProvider)}], trigger: { targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", eventSchemaSlug: "tasted", entitySchemaSlug: "bottle" }], inputProjection: { event: { properties: ["note"], compareProperties: [] } } }, run: ({ automation }) => Effect.sync(() => {
   const payload = automation.payload;
   if (payload.resource !== "event" || payload.operation !== "create") return {};
   return { changes: { signals: [{ schemaSlug: "tasted", discriminator: payload.after.id, subjectEntityId: payload.after.entityId, properties: { label: ${JSON.stringify(label)} } }] } };
@@ -497,7 +497,7 @@ export default defineAutomation({ name: "Whiskey after hook", slug: "after", int
 const formatterSource = `
 import { defineAutomation } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", trigger: { targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "tasted" }], inputProjection: { signal: { properties: ["label"] } } }, run: ({ automation }) => Effect.succeed(automation.payload.resource === "signal" ? { changes: { notifications: [{ key: "e2e.tasting" }] } } : {}) });
+export default defineAutomation({ name: "Whiskey formatter", slug: "formatter", trigger: { targets: [{ owner: { kind: "self" }, operation: "emit", resource: "signal", signalSchemaSlug: "tasted" }], inputProjection: { signal: { properties: ["label"] } } }, run: ({ automation }) => Effect.succeed(automation.payload.resource === "signal" ? { changes: { notifications: [{ key: "e2e.tasting" }] } } : {}) });
 `;
 
 const clientRecipeSource = `
@@ -724,44 +724,6 @@ const namespacePackage = (input: {
 				},
 			},
 		},
-		hooks: [
-			{
-				position: 0,
-				slug: "policy",
-				stage: "before",
-				scriptSlug: "policy",
-				name: "Whiskey policy",
-				targets: [
-					{
-						resource: "event",
-						operation: "create",
-						eventSchemaSlug: "tasted",
-						entitySchemaSlug: "bottle",
-					},
-				],
-			},
-			{
-				slug: "after",
-				stage: "after",
-				scriptSlug: "after",
-				name: "Whiskey after hook",
-				targets: [
-					{
-						resource: "event",
-						operation: "create",
-						eventSchemaSlug: "tasted",
-						entitySchemaSlug: "bottle",
-					},
-				],
-			},
-			{
-				stage: "after",
-				slug: "formatter",
-				scriptSlug: "formatter",
-				name: "Whiskey formatter",
-				targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "tasted" }],
-			},
-		],
 		importSources: [
 			{
 				slug: "kernel-write",
@@ -792,6 +754,53 @@ const namespacePackage = (input: {
 				name: manifestText("Import"),
 				description: manifestText("Offline import"),
 				inputSchema: { fields: {}, unknownKeys: "strict" },
+			},
+		],
+		hooks: [
+			{
+				position: 0,
+				slug: "policy",
+				stage: "before",
+				scriptSlug: "policy",
+				name: "Whiskey policy",
+				targets: [
+					{
+						resource: "event",
+						operation: "create",
+						owner: { kind: "self" },
+						eventSchemaSlug: "tasted",
+						entitySchemaSlug: "bottle",
+					},
+				],
+			},
+			{
+				slug: "after",
+				stage: "after",
+				scriptSlug: "after",
+				name: "Whiskey after hook",
+				targets: [
+					{
+						resource: "event",
+						operation: "create",
+						owner: { kind: "self" },
+						eventSchemaSlug: "tasted",
+						entitySchemaSlug: "bottle",
+					},
+				],
+			},
+			{
+				stage: "after",
+				slug: "formatter",
+				scriptSlug: "formatter",
+				name: "Whiskey formatter",
+				targets: [
+					{
+						operation: "emit",
+						resource: "signal",
+						owner: { kind: "self" },
+						signalSchemaSlug: "tasted",
+					},
+				],
 			},
 		],
 		operations: [

@@ -297,6 +297,7 @@ export const executeRecipe = <Success, Parameters extends AuthoredAppSchema>(
 
 const derivedValueKey = [
 	tables.derivedValue.userId,
+	tables.derivedValue.pluginId,
 	tables.derivedValue.kind,
 	tables.derivedValue.targetId,
 ];
@@ -311,12 +312,7 @@ export const storeLibrarySummary = (
 ) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
-		const row = {
-			userId: user,
-			pluginId: mediaPluginId,
-			subjectEntityId: entityId,
-			pluginRevisionId: "media-revision",
-		};
+		const row = { userId: user, pluginId: mediaPluginId, subjectEntityId: entityId };
 		const { sortAt, filterKey } = projectionKeyValues(libraryKeys, value);
 		const keys = {
 			filterKey,
@@ -366,7 +362,6 @@ export const markLibrarySummary = (
 					targetId: entityId,
 					pluginId: mediaPluginId,
 					subjectEntityId: entityId,
-					pluginRevisionId: "media-revision",
 				})
 				.onConflictDoUpdate({ set: { status }, target: derivedValueKey }),
 		);
@@ -457,8 +452,8 @@ export const storeConsumptionRollups = (input: {
 						consumptionRollupRow(row.contribution, row),
 					);
 					return {
+						rowKey: row.eventId,
 						userId: input.userId,
-						targetId: row.eventId,
 						pluginId: input.pluginId,
 						rollup: consumptionRollup.slug,
 						subjectEntityId: row.subjectEntityId,

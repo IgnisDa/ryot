@@ -807,8 +807,8 @@ Shows without a completion anchor have no next-up; earlier gaps are skipped.
 
 ### The fold
 
-Every media schema declares `fold: { scriptSlug: "fold.media-history", eventSchemaSlugs,
-entityProperties }` over its history schemas. `entityProperties` names what the fold reads: a title's
+`fold.media-history` folds every library member schema over its history event schemas, declaring
+`entityProperties` per subject. `entityProperties` names what the fold reads: a title's
 `publishDate` and `publishYear`, and for a Show or Podcast its `productionStatus` and its episodes'
 `airingAt`, `publishDate` and `episodeNumber`. An episode with a parent session belongs to the parent's
 fold, and a sessionless special to its own.

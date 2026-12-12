@@ -50,6 +50,7 @@ export const fixtureManifest = (packageId = fixturePackageId) =>
 		httpRateLimits: [],
 		ryotRelease: WORKSPACE_VERSION,
 		crons: [] as PluginManifest["crons"],
+		folds: [] as PluginManifest["folds"],
 		workflows: [] as PluginManifest["workflows"],
 		providers: [] as PluginManifest["providers"],
 		operations: [] as PluginManifest["operations"],
@@ -83,18 +84,6 @@ export const fixtureManifest = (packageId = fixturePackageId) =>
 				notificationHookSlug: "fixture.automation",
 			},
 		],
-		hooks: [
-			{
-				stage: "after",
-				slug: "fixture.automation",
-				name: "Fixture automation",
-				scriptSlug: "fixture.automation",
-				targets: [
-					{ resource: "entity", operation: "create", entitySchemaSlug: "fixture-entity" },
-					{ operation: "emit", resource: "signal", signalSchemaSlug: "fixture.signal" },
-				],
-			},
-		] as PluginManifest["hooks"],
 		scripts: [
 			{
 				...emptySandboxExecutionMetadata,
@@ -109,6 +98,28 @@ export const fixtureManifest = (packageId = fixturePackageId) =>
 				},
 			},
 		],
+		hooks: [
+			{
+				stage: "after",
+				slug: "fixture.automation",
+				name: "Fixture automation",
+				scriptSlug: "fixture.automation",
+				targets: [
+					{
+						resource: "entity",
+						operation: "create",
+						owner: { kind: "self" },
+						entitySchemaSlug: "fixture-entity",
+					},
+					{
+						operation: "emit",
+						resource: "signal",
+						owner: { kind: "self" },
+						signalSchemaSlug: "fixture.signal",
+					},
+				],
+			},
+		] as PluginManifest["hooks"],
 		entitySchemas: [
 			{
 				icon: "box",

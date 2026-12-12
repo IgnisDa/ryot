@@ -6,7 +6,7 @@ import {
 	type FoldRun,
 	readFoldSubjects,
 } from "@ryot-io/plugin-backend-sdk/folds";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Array, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { foldSubjectRows, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
 import { exerciseKindSchema } from "../shared/exercise-kinds";
@@ -25,6 +25,8 @@ import {
 	replayExerciseRecords,
 	updateExerciseRecords,
 } from "./exercise-records";
+
+const owner = { kind: "self" } as const;
 
 const SetProperties = Schema.Struct({
 	exerciseKind: exerciseKindSchema,
@@ -93,10 +95,19 @@ export default defineFold({
 	value: ExerciseRecordsValue,
 	name: "Fold exercise records",
 	slug: "fold.exercise-records",
-	events: exerciseFoldEventSchemaSlugs,
-	subject: { exercise: [{ properties: ["startedAt"], entitySchemaSlug: "workout" }] },
+	events: Array.map(exerciseFoldEventSchemaSlugs, (eventSchemaSlug) => ({
+		owner,
+		eventSchemaSlug,
+	})),
 	replay: ({ subjectEntityId }, _host, sets) =>
 		Effect.succeed(replayed(sets.get(subjectEntityId) ?? [])),
+	subjects: [
+		{
+			owner,
+			entitySchemaSlug: "exercise",
+			entityProperties: [{ owner, properties: ["startedAt"], entitySchemaSlug: "workout" }],
+		},
+	],
 	update: ({ value, changes, subjectEntityId }, host) =>
 		Effect.gen(function* () {
 			const { added, retracted } = foldChangeImages(changes);

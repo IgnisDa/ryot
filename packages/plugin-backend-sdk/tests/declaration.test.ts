@@ -102,7 +102,14 @@ describe("declarationFragment", () => {
 			run: () => Effect.succeed({ items: [] }),
 			trigger: {
 				inputProjection: { entity: { properties: [] } },
-				targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "record" }],
+				targets: [
+					{
+						resource: "entity",
+						operation: "create",
+						owner: { kind: "self" },
+						entitySchemaSlug: "record",
+					},
+				],
 			},
 		});
 		expect(declarationFragment(policy)).toEqual({
@@ -111,7 +118,14 @@ describe("declarationFragment", () => {
 			kind: "automation",
 			automationType: "policy",
 			trigger: {
-				targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "record" }],
+				targets: [
+					{
+						resource: "entity",
+						operation: "create",
+						owner: { kind: "self" },
+						entitySchemaSlug: "record",
+					},
+				],
 			},
 		});
 	});

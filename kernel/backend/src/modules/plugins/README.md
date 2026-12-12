@@ -192,8 +192,11 @@ after the pass so the queue retries it. Turning a plugin back on, restoring a ba
 pending activation, and declining one that is not a rebuild queue the job again when the plugin's
 `built_release` is then not `ServerRelease`. The
 `plugin` catalog's computed `needsUpdate` field (`pluginNeedsUpdate`) is true while
-`rebuild_failed_release` is set and no rebuild job is queued or running, which the plugin settings
-panel shows.
+`rebuild_failed_release` is set and no rebuild job is queued or running, or while a hook target or
+fold of the active revision names a schema or entity property that its dependency's active revision
+no longer declares, which leaves that fold dormant (see
+[folds](../derived-values/README.md#revisions-and-replays)); the plugin settings panel shows it. A
+dependency that is hidden, uninstalled or inactive counts toward none of this.
 
 ## Plugin artifacts and revision identity
 
@@ -334,7 +337,9 @@ providers; schedules; reactions (hook stages and targets, fold inputs); operatio
 joins with their target entity schema; entity, event, relationship and signal schema slugs; providers, import sources, integration
 providers with their lot, and bootstrap entries; dependencies and imported exports; and host
 capabilities. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
-candidate has that the base lacks. A base wildcard origin covers the concrete origins it allows.
+candidate has that the base lacks. A reaction on kernel schemas is named by the kernel's definition
+text; one on a dependency's schemas names that dependency, its schema kind and operation, so one
+change covers every schema of that kind. A base wildcard origin covers the concrete origins it allows.
 Every added operation counts, as does an operation whose `auth` changes; a schema property, a hook
 slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code, so nothing is stored;
 a first installation or an active revision this release cannot read is an empty base.
@@ -383,7 +388,10 @@ always answers `build-unavailable` and activation retirements that always fail.
 The built packages share one candidate validation: manifest policy, script entries, effective
 definitions, references, schema evolution against an update target (refusing only what
 `diffSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
-evolution check against the active revision inside their transaction. Inspect also checks dependencies and
+evolution check against the active revision inside their transaction. Every activation path checks
+dependencies: each is available with the exports the candidate imports, and none leads back to it
+(`findDependencyCycle`, which `validateSystemPluginDeployment`, page composition and backup restore
+share; restore refuses an archive whose private plugins and the active system plugins form a cycle). Inspect also checks dependencies and
 returns the manifest summary and an activation review (see [Authority](#authority)) without persisting anything. It reads the temporary upload without
 claiming it, so the same token can then install or update; install, update and push claim and delete it.
 

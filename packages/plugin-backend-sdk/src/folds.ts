@@ -59,8 +59,8 @@ type FoldedSubject<Value> = {
 };
 
 /**
- * A fold. `subject`, `events` and `rollups` are what the build declares on each subject's entity
- * schema. `load` reads once, for the whole run, what its subjects' handlers share. `value` decodes
+ * A fold. `subjects`, `events` and `rollups` are what the build declares as the manifest's `folds`,
+ * one entry per subject. `load` reads once, for the whole run, what its subjects' handlers share. `value` decodes
  * what each subject returned last time and the values it absorbed; one that does not decode fails the
  * run. A subject without a value, or whose changes are null, replays; any other updates from its
  * changes.
@@ -101,7 +101,7 @@ export const defineFold = <Value extends Schema.Codec<unknown, unknown>, Loaded,
 		slug: definition.slug,
 		name: definition.name,
 		events: definition.events,
-		subject: definition.subject,
+		subjects: definition.subjects,
 		definitionType: SANDBOX_SCRIPT_DEFINITION,
 		manifest: { kind: "fold", slug: definition.slug, name: definition.name },
 		...(definition.rollups === undefined ? {} : { rollups: definition.rollups }),
@@ -202,8 +202,8 @@ export const foldChangeImages = (changes: ReadonlyArray<FoldEventChange>) => ({
 });
 
 /**
- * An event output's `rollups` entry for one row of `declaration`: each declared dimension and measure
- * by name, and the bucket that places the row on a reporting day.
+ * A row key's entry in a result's `rollups` for one row of `declaration`: each declared dimension and
+ * measure by name, and the bucket that places the row on a reporting day.
  */
 export const foldRollupRow = <const Declaration extends PluginFoldRollup>(
 	declaration: Declaration,

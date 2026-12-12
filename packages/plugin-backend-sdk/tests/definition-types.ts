@@ -48,10 +48,17 @@ const automation = defineAutomation({
 	name: "Typed automation",
 	run: () => Effect.fail({ _tag: "AutomationFailure" as const }),
 	trigger: {
-		targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }],
 		inputProjection: {
 			entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
 		},
+		targets: [
+			{
+				resource: "entity",
+				operation: "create",
+				owner: { kind: "self" },
+				entitySchemaSlug: "item",
+			},
+		],
 	},
 });
 const policy = defineAutomationPolicy({
@@ -60,7 +67,14 @@ const policy = defineAutomationPolicy({
 	run: () => Effect.fail({ _tag: "PolicyFailure" as const }),
 	trigger: {
 		inputProjection: { entity: { properties: [] } },
-		targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }],
+		targets: [
+			{
+				resource: "entity",
+				operation: "create",
+				owner: { kind: "self" },
+				entitySchemaSlug: "item",
+			},
+		],
 	},
 });
 

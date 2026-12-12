@@ -14,13 +14,17 @@ import {
 	upgradePluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
-import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
+import {
+	type DeclaredDefinitionOwner,
+	identityTupleKey,
+} from "@ryot-io/contract/modules/plugins/references";
 import { PluginConflictError } from "@ryot-io/contract/modules/plugins/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
 import { PluginId, PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
@@ -56,6 +60,33 @@ const assertReference = (kind: string, slug: string, available: ReadonlySet<stri
 	available.has(slug)
 		? Effect.void
 		: Effect.fail(fail(`${kind} references missing definition: ${slug}`));
+
+const ownedSchemaSlugs = (definitions: {
+	readonly relationshipSchemas: ReadonlyArray<{ readonly slug: string }>;
+	readonly entitySchemas: ReadonlyArray<{
+		readonly slug: string;
+		readonly propertiesSchema: { readonly fields: object };
+		readonly eventSchemas: ReadonlyArray<{ readonly slug: string }>;
+	}>;
+}) => ({
+	entities: new Set(definitions.entitySchemas.map(({ slug }) => slug)),
+	relationships: new Set(definitions.relationshipSchemas.map(({ slug }) => slug)),
+	eventSlugs: new Set(
+		definitions.entitySchemas.flatMap(({ eventSchemas }) => eventSchemas.map(({ slug }) => slug)),
+	),
+	events: new Set(
+		definitions.entitySchemas.flatMap((entitySchema) =>
+			entitySchema.eventSchemas.map(({ slug }) => identityTupleKey(entitySchema.slug, slug)),
+		),
+	),
+	properties: new Set(
+		definitions.entitySchemas.flatMap(({ slug, propertiesSchema }) =>
+			Object.keys(propertiesSchema.fields).map((property) => identityTupleKey(slug, property)),
+		),
+	),
+});
+
+const kernelSchemaSlugs = ownedSchemaSlugs(kernelDefinitionSource());
 
 const assertAutomationScript = (
 	kind: string,
@@ -435,11 +466,6 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 			}
 		}
 
-		const eventSchemaSlugs = new Set(
-			manifest.entitySchemas.flatMap((entitySchema) =>
-				entitySchema.eventSchemas.map(({ slug }) => identityTupleKey(entitySchema.slug, slug)),
-			),
-		);
 		const assertProjection = Effect.fnUntraced(function* (
 			kind: string,
 			projection: PluginProjection,
@@ -458,71 +484,69 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 			}
 			return undefined;
 		});
-		const declaredEventSlugs = new Set(
-			manifest.entitySchemas.flatMap((schema) => schema.eventSchemas.map(({ slug }) => slug)),
-		);
-		const projectedEventSlugs = new Set(
-			manifest.entitySchemas.flatMap((schema) =>
-				schema.eventSchemas.flatMap(({ slug, projection }) => (projection ? [slug] : [])),
-			),
-		);
-		const rollupDeclarations = new Map<string, string>();
+		const ownSchemaSlugs = ownedSchemaSlugs(manifest);
+		const schemaSlugsOf = (owner: DeclaredDefinitionOwner) => {
+			if (owner.kind === "package") {
+				return null;
+			}
+			return owner.kind === "kernel" ? kernelSchemaSlugs : ownSchemaSlugs;
+		};
 		for (const entity of manifest.entitySchemas) {
 			for (const event of entity.eventSchemas) {
 				if (event.projection) {
 					yield* assertProjection("Event projection", event.projection, event.propertiesSchema);
 				}
 			}
-			if (entity.fold) {
-				yield* assertReference("Entity fold", entity.fold.scriptSlug, scriptSlugs);
-				const script = manifest.scripts.find(({ slug }) => slug === entity.fold?.scriptSlug);
-				if (script?.kind !== "fold") {
-					return yield* fail("Entity fold must be a fold definition");
-				}
-				if (
-					script.capabilities.some(
-						(capability) => !POLICY_SAFE_SANDBOX_CAPABILITIES.some((safe) => safe === capability),
-					) ||
-					script.executableDependencies.length > 0
-				) {
+		}
+		const rollupDeclarations = new Map<string, string>();
+		for (const fold of manifest.folds) {
+			const { subject } = fold;
+			const script = manifest.scripts.find(({ slug }) => slug === fold.scriptSlug);
+			if (script?.kind !== "fold") {
+				return yield* fail(`Fold ${fold.scriptSlug} must be a fold definition`);
+			}
+			if (
+				script.capabilities.some(
+					(capability) => !POLICY_SAFE_SANDBOX_CAPABILITIES.some((safe) => safe === capability),
+				) ||
+				script.executableDependencies.length > 0
+			) {
+				return yield* fail(
+					`Fold ${fold.scriptSlug} must use only read-only host capabilities and cannot call other scripts`,
+				);
+			}
+			const subjectSchemas = schemaSlugsOf(subject.owner);
+			if (subjectSchemas && !subjectSchemas.entities.has(subject.entitySchemaSlug)) {
+				return yield* fail(
+					`Fold ${fold.scriptSlug} subject ${subject.entitySchemaSlug} is not declared`,
+				);
+			}
+			for (const { owner, eventSchemaSlug } of fold.events) {
+				if (schemaSlugsOf(owner)?.eventSlugs.has(eventSchemaSlug) === false) {
 					return yield* fail(
-						"Entity fold must use only read-only host capabilities and cannot call other scripts",
+						`Fold ${fold.scriptSlug} input schema ${eventSchemaSlug} is not declared`,
 					);
 				}
-				for (const slug of entity.fold.eventSchemaSlugs) {
-					if (!declaredEventSlugs.has(slug)) {
-						return yield* fail(`Entity fold input schema ${slug} is not declared`);
-					}
-				}
-				const rollups = entity.fold.rollups ?? [];
-				if (
-					rollups.length > 0 &&
-					!entity.fold.eventSchemaSlugs.some((slug) => projectedEventSlugs.has(slug))
-				) {
+			}
+			for (const rollup of fold.rollups ?? []) {
+				const declaration = stableStringify({ rollup, scriptSlug: fold.scriptSlug });
+				if ((rollupDeclarations.get(rollup.slug) ?? declaration) !== declaration) {
 					return yield* fail(
-						`Entity fold of ${entity.slug} declares rollups but folds no event schema with a projection`,
+						`Rollup ${rollup.slug} must be declared identically, with the same script, by every fold that declares it`,
 					);
 				}
-				for (const rollup of rollups) {
-					const declaration = stableStringify({ rollup, scriptSlug: entity.fold.scriptSlug });
-					if ((rollupDeclarations.get(rollup.slug) ?? declaration) !== declaration) {
-						return yield* fail(
-							`Rollup ${rollup.slug} must be declared identically, with the same script, by every fold that declares it`,
-						);
-					}
-					rollupDeclarations.set(rollup.slug, declaration);
-				}
-				for (const read of entity.fold.entityProperties) {
-					const fields = manifest.entitySchemas.find(({ slug }) => slug === read.entitySchemaSlug)
-						?.propertiesSchema.fields;
-					const missing = read.properties.find(
-						(property) => fields === undefined || !Object.hasOwn(fields, property),
+				rollupDeclarations.set(rollup.slug, declaration);
+			}
+			for (const read of fold.entityProperties) {
+				const properties = schemaSlugsOf(read.owner)?.properties;
+				const missing = read.properties.find(
+					(property) =>
+						properties?.has(identityTupleKey(read.entitySchemaSlug, property)) === false,
+				);
+				if (missing !== undefined) {
+					return yield* fail(
+						`Fold ${fold.scriptSlug} reads ${read.entitySchemaSlug} property ${missing}, which is not declared`,
 					);
-					if (missing !== undefined) {
-						return yield* fail(
-							`Entity fold reads ${read.entitySchemaSlug} property ${missing}, which is not declared`,
-						);
-					}
 				}
 			}
 		}
@@ -561,24 +585,26 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 			yield* assertReference("Automation hook", hook.scriptSlug, scriptSlugs);
 			yield* assertAutomationScript("Automation hook", hook.scriptSlug, manifest.scripts);
 			for (const target of hook.targets) {
-				if ("owner" in target) {
-					if (hook.stage !== "after" || hook.executionScope === "global") {
-						return yield* fail("Kernel collection observers require user-scoped after hooks");
-					}
+				const owned = schemaSlugsOf(target.owner);
+				if (owned === null) {
 					continue;
 				}
 				if (target.resource === "entity" || target.resource === "provider-entity-import") {
-					yield* assertReference("Automation hook", target.entitySchemaSlug, entities);
+					yield* assertReference("Automation hook", target.entitySchemaSlug, owned.entities);
 				}
 				if (target.resource === "event") {
 					yield* assertReference(
 						"Automation hook",
 						identityTupleKey(target.entitySchemaSlug, target.eventSchemaSlug),
-						eventSchemaSlugs,
+						owned.events,
 					);
 				}
 				if (target.resource === "relationship") {
-					yield* assertReference("Automation hook", target.relationshipSchemaSlug, relationships);
+					yield* assertReference(
+						"Automation hook",
+						target.relationshipSchemaSlug,
+						owned.relationships,
+					);
 				}
 				if (target.resource === "signal") {
 					yield* assertReference("Automation hook", target.signalSchemaSlug, signals);

@@ -1,6 +1,11 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
-import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
+import {
+	type DeclaredDefinitionOwner,
+	declaredOwnerPluginId,
+	pluginPackageKey,
+	type PluginPackageReference,
+} from "@ryot-io/contract/modules/plugins/references";
 import { resolvePluginDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm";
@@ -23,8 +28,37 @@ export type CatalogSignalSchema = Owner & Effective & SignalSchemaRow;
 
 export type CatalogRelationshipSchema = Owner & Effective & RelationshipSchemaRow;
 
+export type CatalogFold = Effective &
+	PluginManifest["folds"][number] & {
+		readonly pluginId: string;
+		readonly pluginRevisionId: string;
+		readonly unresolved: null | "schema" | "dependency";
+		readonly packagePluginIds: ReadonlyMap<string, string>;
+	};
+
+export const foldOwnerPluginId = (
+	fold: Pick<CatalogFold, "pluginId" | "packagePluginIds">,
+	owner: DeclaredDefinitionOwner,
+) =>
+	declaredOwnerPluginId(fold.pluginId, owner, (reference) =>
+		fold.packagePluginIds.get(pluginPackageKey(reference)),
+	);
+
+export const foldOwnedRows = <
+	Row extends { readonly slug: string; readonly pluginId: null | string },
+>(
+	fold: Pick<CatalogFold, "pluginId" | "packagePluginIds">,
+	rows: ReadonlyArray<Row>,
+	owner: DeclaredDefinitionOwner,
+	slug: string,
+) => {
+	const pluginId = foldOwnerPluginId(fold, owner);
+	return rows.filter((row) => row.pluginId === pluginId && row.slug === slug);
+};
+
 export type UserCatalog = DefinitionCatalogRows & {
 	readonly userId: string;
+	readonly folds: ReadonlyArray<CatalogFold>;
 	readonly plugins: ReadonlyArray<UserPlugin>;
 };
 export type CatalogCalendarSource = Effective &
@@ -101,6 +135,7 @@ type GlobalPlugin = {
 type RevisionSections = Pick<
 	typeof schema.pluginRevision.$inferSelect,
 	| "hooks"
+	| "folds"
 	| "client"
 	| "scripts"
 	| "queries"
@@ -160,6 +195,7 @@ const emptyRevision: RevisionCatalog = {
 	relationshipSchemas: [],
 	sections: {
 		hooks: [],
+		folds: [],
 		scripts: [],
 		workflows: [],
 		signalSchemas: [],
@@ -194,6 +230,30 @@ export const pluginOwner = (plugin: Pick<UserPlugin, "scope" | "pluginId" | "pac
 	pluginScope: plugin.scope,
 	packageId: plugin.packageId,
 });
+
+const unresolvedFold = (
+	fold: Omit<CatalogFold, "unresolved">,
+	entitySchemas: ReadonlyArray<CatalogEntitySchema>,
+	eventSchemas: ReadonlyArray<CatalogEventSchema>,
+): CatalogFold["unresolved"] => {
+	const owners = [fold.subject, ...fold.events, ...fold.entityProperties].map(({ owner }) => owner);
+	if (owners.some((owner) => foldOwnerPluginId(fold, owner) === undefined)) {
+		return "dependency";
+	}
+	const declared =
+		foldOwnedRows(fold, entitySchemas, fold.subject.owner, fold.subject.entitySchemaSlug).length >
+			0 &&
+		fold.events.every(
+			({ owner, eventSchemaSlug }) =>
+				foldOwnedRows(fold, eventSchemas, owner, eventSchemaSlug).length > 0,
+		) &&
+		fold.entityProperties.every(({ owner, properties, entitySchemaSlug }) =>
+			foldOwnedRows(fold, entitySchemas, owner, entitySchemaSlug).some(({ propertiesSchema }) =>
+				properties.every((property) => Object.hasOwn(propertiesSchema.fields, property)),
+			),
+		);
+	return declared ? null : "schema";
+};
 
 const resolveUserCatalog = (
 	userId: string,
@@ -284,7 +344,29 @@ const resolveUserCatalog = (
 			Object.assign({}, row, pluginOwner(plugin), { isEffective: plugin.isDefinitionEffective }),
 		),
 	);
+	const folds = listed.flatMap((plugin) =>
+		revisionOf(plugin).sections.folds.map((fold): CatalogFold => {
+			const resolved = Object.assign({}, fold, {
+				pluginId: plugin.pluginId,
+				pluginRevisionId: plugin.activeRevisionId,
+				isEffective: plugin.isDefinitionEffective,
+				packagePluginIds: new Map(
+					[fold.subject, ...fold.events, ...fold.entityProperties].flatMap(({ owner }) => {
+						if (owner.kind !== "package") {
+							return [];
+						}
+						const dependency = listed.find(isReadyPackage(owner));
+						return dependency ? [[pluginPackageKey(owner), dependency.pluginId] as const] : [];
+					}),
+				),
+			});
+			return Object.assign(resolved, {
+				unresolved: unresolvedFold(resolved, entitySchemas, eventSchemas),
+			});
+		}),
+	);
 	return {
+		folds,
 		userId,
 		plugins,
 		savedViews,
@@ -433,6 +515,7 @@ export class DefinitionCatalog extends Context.Service<DefinitionCatalog>()(
 								.select({
 									id: schema.pluginRevision.id,
 									hooks: schema.pluginRevision.hooks,
+									folds: schema.pluginRevision.folds,
 									client: schema.pluginRevision.client,
 									queries: schema.pluginRevision.queries,
 									scripts: schema.pluginRevision.scripts,

@@ -1,7 +1,7 @@
 import {
 	AuthoredPluginManifest,
 	DERIVED_MANIFEST_KEYS,
-	PluginEntityFold,
+	PluginFoldDeclaration,
 	PluginHook,
 	PluginImportSource,
 	PluginIntegrationProvider,
@@ -12,7 +12,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginScriptQueryResult } from "@ryot-io/contract/modules/plugins/query-rows";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { Effect, Schema } from "effect";
 
 import { buildError, pluginBuildFailure } from "./diagnostics";
@@ -39,13 +38,7 @@ const DefinitionFragment = Schema.Union([
 		entitlement: Schema.optional(JsonValue),
 		result: Schema.Record(Schema.String, PluginOperationJsonSchema),
 	}),
-	Schema.Struct({
-		...Identity,
-		kind: Schema.Literal("fold"),
-		rollups: PluginEntityFold.fields.rollups,
-		events: PluginEntityFold.fields.eventSchemaSlugs,
-		subject: Schema.Record(Schema.String, PluginEntityFold.fields.entityProperties),
-	}),
+	Schema.Struct({ ...Identity, ...PluginFoldDeclaration.fields, kind: Schema.Literal("fold") }),
 	Schema.Struct({
 		...Identity,
 		importSources: Declarations,
@@ -170,6 +163,17 @@ const hookOf = (entry: string, definition: Definition) => {
 	}).pipe(Effect.map((hook) => [hook]));
 };
 
+const foldsOf = (definition: Definition) =>
+	definition.kind === "fold"
+		? definition.subjects.map(({ entityProperties, ...subject }) => ({
+				subject,
+				entityProperties,
+				events: definition.events,
+				scriptSlug: definition.slug,
+				...(definition.rollups === undefined ? {} : { rollups: definition.rollups }),
+			}))
+		: [];
+
 const integrationProvidersOf = (entry: string, definition: Definition) => {
 	if (definition.kind !== "workflow" && definition.kind !== "automation") {
 		return Effect.succeed([]);
@@ -188,7 +192,7 @@ const integrationProvidersOf = (entry: string, definition: Definition) => {
  * The declared manifest: the authored manifest (the declaration of `manifest/plugin.ts`) with the
  * entries its definitions declare: operations that declare `public`, queries by their slug,
  * providers, the hooks of automations and policies, workflows with the import sources and
- * integration providers they run, and each fold's declaration on its subjects' entity schemas. A
+ * integration providers they run, and a fold entry for each subject of each fold. A
  * definition whose entry is one of `scripts` must declare that script's slug, and a query's slug
  * cannot name an authored query.
  */
@@ -246,23 +250,6 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 				}).pipe(Effect.map((provider) => [provider]))
 			: Effect.succeed([]),
 	);
-	const entitySchemas = yield* Effect.try({
-		catch: (error) =>
-			declareError(
-				"invalid-fold",
-				error instanceof Error ? error.message : String(error),
-				manifest.entry,
-			),
-		try: () =>
-			declareFolds(
-				authored.entitySchemas,
-				definitions.flatMap(({ definition }) =>
-					definition.kind === "fold"
-						? [{ ...definition, manifest: { slug: definition.slug } }]
-						: [],
-				),
-			),
-	});
 	const derivedQueries = yield* derive(queryOf);
 	const conflict = derivedQueries.find(({ name }) => Object.hasOwn(authored.queries ?? {}, name));
 	if (conflict !== undefined) {
@@ -280,11 +267,11 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 		...authored,
 		providers,
 		importSources,
-		entitySchemas,
 		...(Object.keys(queries).length === 0 ? {} : { queries }),
 		hooks: yield* derive(hookOf),
 		operations: yield* derive(operationOf),
 		integrationProviders: yield* derive(integrationProvidersOf),
+		folds: definitions.flatMap(({ definition }) => foldsOf(definition)),
 		workflows: workflows.map(({ definition: { slug } }) => ({ slug, scriptSlug: slug })),
 	};
 });

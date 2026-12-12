@@ -112,7 +112,9 @@ const dependentManifest = (entitySchemaSlug: string): PluginManifest => {
 				name: "Created",
 				slug: "dependent.created",
 				scriptSlug: "fixture.automation",
-				targets: [{ entitySchemaSlug, resource: "entity", operation: "create" }],
+				targets: [
+					{ entitySchemaSlug, resource: "entity", operation: "create", owner: { kind: "self" } },
+				],
 			},
 		],
 	};
@@ -711,7 +713,14 @@ layer(makeLayer({ initialInstalled: [installedExample] }))((test) => {
 							name: "Item created",
 							slug: "fixture.item-created",
 							scriptSlug: "fixture.automation",
-							targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }],
+							targets: [
+								{
+									resource: "entity",
+									operation: "create",
+									owner: { kind: "self" },
+									entitySchemaSlug: "item",
+								},
+							],
 						},
 					],
 				});
@@ -1310,7 +1319,12 @@ layer(makeLayer())((test) => {
 								scriptSlug: "missing",
 								slug: "fixture.missing",
 								targets: [
-									{ resource: "entity", operation: "create", entitySchemaSlug: "fixture-entity" },
+									{
+										resource: "entity",
+										operation: "create",
+										owner: { kind: "self" },
+										entitySchemaSlug: "fixture-entity",
+									},
 								],
 							},
 						],

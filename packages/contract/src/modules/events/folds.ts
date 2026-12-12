@@ -15,6 +15,7 @@ export const FOLD_LIMITS = {
 	rollupMeasures: 32,
 	rollupDimensions: 4,
 	valueBytes: 262_144,
+	rollupKeyLength: 512,
 	requestEntities: 100,
 	inputBytes: 1_048_576,
 	rollupDimensionLength: 512,
@@ -88,7 +89,7 @@ export const FoldRollupBucket = Schema.NullOr(
 export type FoldRollupBucket = typeof FoldRollupBucket.Type;
 
 /**
- * One event's row of a declared rollup, keyed by the declaration's dimension and measure names.
+ * One row of a declared rollup, keyed by the declaration's dimension and measure names.
  * `rollupDimensionLength` counts UTF-16 code units.
  */
 export const FoldRollupRow = strictStruct({
@@ -109,26 +110,32 @@ export const foldRollupSlots = (declaration: PluginFoldRollup, row: FoldRollupRo
 	dimensions: declaration.dimensions.map(({ name }) => row.dimensions[name] ?? null),
 });
 
+export const FoldRollups = Schema.Record(
+	Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(FOLD_LIMITS.rollupKeyLength)),
+	Schema.Record(Schema.String, FoldRollupRow),
+);
+export type FoldRollups = typeof FoldRollups.Type;
+
 /** What a fold derived for one subject, and when to fold it again with no change. */
 export const FoldResult = strictStruct({
 	value: JsonValue,
+	rollups: Schema.optionalKey(FoldRollups),
 	refresh: Schema.optionalKey(FoldRefresh),
 	changes: Schema.Array(EventChange).check(Schema.isMaxLength(FOLD_LIMITS.changes)),
+	events: Schema.Array(
+		strictStruct({ eventId: EventId, properties: Schema.Record(Schema.String, JsonValue) }),
+	),
 	relationships: Schema.Array(
 		strictStruct({
 			relationshipId: RelationshipId,
 			properties: Schema.Record(Schema.String, JsonValue),
 		}),
 	),
-	events: Schema.Array(
-		strictStruct({
-			eventId: EventId,
-			properties: Schema.Record(Schema.String, JsonValue),
-			rollups: Schema.optionalKey(Schema.Record(Schema.String, FoldRollupRow)),
-		}),
-	),
 });
 export type FoldResult = typeof FoldResult.Type;
+
+export const writesOnlySubjectState = (result: FoldResult) =>
+	result.events.length === 0 && result.relationships.length === 0 && result.changes.length === 0;
 
 export const FoldSubjectOutput = strictStruct({ ...FoldResult.fields, subjectEntityId: EntityId });
 export type FoldSubjectOutput = typeof FoldSubjectOutput.Type;

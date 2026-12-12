@@ -152,7 +152,10 @@ const settle = Effect.fnUntraced(function* (
 			value: null,
 			relationships: [],
 			changes: output.changes,
-			events: output.contributions,
+			events: output.contributions.map(({ eventId, properties }) => ({ eventId, properties })),
+			rollups: Object.fromEntries(
+				output.contributions.map(({ eventId, rollups }) => [eventId, rollups]),
+			),
 		});
 		const contributions = new Map(mode === "full" ? [] : current.contributions);
 		const rollups = new Map(mode === "full" ? [] : current.rollups);
@@ -164,7 +167,7 @@ const settle = Effect.fnUntraced(function* (
 		}
 		for (const { eventId, properties, rollups: rows } of output.contributions) {
 			contributions.set(eventId, properties);
-			rollups.set(eventId, rows ?? {});
+			rollups.set(eventId, rows);
 		}
 		const next = applyHistoryChanges(current.history, output.changes, subject.entitySchemaSlug);
 		changes = yield* imagesBetween(current.history, next);

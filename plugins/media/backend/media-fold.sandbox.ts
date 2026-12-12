@@ -36,6 +36,8 @@ import { MediaSandboxError } from "./lib/failures";
 
 const episodicKinds = [showEpisodicKindConfig, podcastEpisodicKindConfig];
 
+const owner = { kind: "self" } as const;
+
 /**
  * What the history fold reads of each library member: a title's release date, and for a show or
  * podcast its production status and its episodes' releases and numbers.
@@ -44,18 +46,23 @@ const subjectProperties = (slug: (typeof mediaLibraryMemberEntitySchemaSlugs)[nu
 	const episodic = episodicKinds.find(({ parentSchemaSlug }) => parentSchemaSlug === slug);
 	if (episodic) {
 		return [
-			{ entitySchemaSlug: slug, properties: ["productionStatus", "publishDate", "publishYear"] },
 			{
+				owner,
+				entitySchemaSlug: slug,
+				properties: ["productionStatus", "publishDate", "publishYear"],
+			},
+			{
+				owner,
 				entitySchemaSlug: episodic.episodeSchemaSlug,
 				properties: ["airingAt", "episodeNumber", "publishDate"],
 			},
 		] as const;
 	}
 	if (builtinMediaEntitySchemaSlugs.some((title) => title === slug)) {
-		return [{ entitySchemaSlug: slug, properties: ["publishDate", "publishYear"] }] as const;
+		return [{ owner, entitySchemaSlug: slug, properties: ["publishDate", "publishYear"] }] as const;
 	}
 	return episodicKinds.some(({ episodeSchemaSlug }) => episodeSchemaSlug === slug)
-		? ([{ entitySchemaSlug: slug, properties: ["publishDate"] }] as const)
+		? ([{ owner, entitySchemaSlug: slug, properties: ["publishDate"] }] as const)
 		: [];
 };
 
@@ -263,11 +270,20 @@ const foldSubject = (
 			...(refresh === undefined ? {} : { refresh }),
 			value: derived.value,
 			changes: derived.changes,
-			events: derived.contributions,
 			relationships: (run.links[subjectEntityId] ?? []).map(({ id }) => ({
 				properties,
 				relationshipId: id,
 			})),
+			events: derived.contributions.map(({ eventId, properties: projected }) => ({
+				eventId,
+				properties: projected,
+			})),
+			rollups: Object.fromEntries([
+				...(input.changes ?? []).flatMap(({ after, before }) =>
+					before && !after ? [[before.id, {}] as const] : [],
+				),
+				...derived.contributions.map(({ eventId, rollups }) => [eventId, rollups] as const),
+			]),
 		} satisfies FoldValueResult<MediaFoldValue>;
 	});
 
@@ -278,9 +294,11 @@ export default defineFold({
 	slug: "fold.media-history",
 	name: "Fold media history",
 	rollups: [consumptionRollup],
-	events: mediaFoldEventSchemaSlugs,
 	replay: (subject, host, run) => foldSubject({ ...subject, changes: null }, host, run),
-	subject: Object.fromEntries(
-		mediaLibraryMemberEntitySchemaSlugs.map((slug) => [slug, subjectProperties(slug)]),
-	),
+	events: Array.map(mediaFoldEventSchemaSlugs, (eventSchemaSlug) => ({ owner, eventSchemaSlug })),
+	subjects: Array.map(mediaLibraryMemberEntitySchemaSlugs, (entitySchemaSlug) => ({
+		owner,
+		entitySchemaSlug,
+		entityProperties: subjectProperties(entitySchemaSlug),
+	})),
 });

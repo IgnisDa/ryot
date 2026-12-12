@@ -41,7 +41,6 @@ layer(mediaDatabaseLayer("media_watch_days"), { excludeTestServices: true })((te
 							kind: "event" as const,
 							pluginId: mediaPluginId,
 							subjectEntityId: "podcast",
-							pluginRevisionId: "media-revision",
 							value: {
 								contribution: {
 									titleCompletions: 0,

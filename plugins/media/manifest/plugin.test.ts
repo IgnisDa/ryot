@@ -7,7 +7,6 @@ import {
 	pluginNetworkAccess,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { AuthoredEntityBrowserAddAction } from "@ryot-io/contract/modules/saved-views/schemas";
-import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -15,7 +14,6 @@ import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema } from "effect";
 
-import mediaHistoryFold from "../backend/media-fold.sandbox";
 import googleBooksProvider from "../backend/providers/book/google-books/provider.sandbox";
 import igdbProvider from "../backend/providers/video-game/igdb/provider.sandbox";
 import monitoringTargetsDefinition from "../backend/workflows/media-monitoring-targets.sandbox";
@@ -855,8 +853,8 @@ it("derives missing publish years only for API media creates and updates", () =>
 		scriptSlug: "media.custom-publish-year",
 		name: "Derive custom media publish year",
 		targets: builtinMediaEntitySchemaSlugs.flatMap((entitySchemaSlug) => [
-			{ entitySchemaSlug, resource: "entity", operation: "create" },
-			{ entitySchemaSlug, resource: "entity", operation: "update" },
+			{ entitySchemaSlug, resource: "entity", operation: "create", owner: { kind: "self" } },
+			{ entitySchemaSlug, resource: "entity", operation: "update", owner: { kind: "self" } },
 		]),
 	});
 });
@@ -946,10 +944,10 @@ it("declares ownership sync only for integrations that import ownership", () => 
 	).toEqual(["komga", "plex_yank", "audiobookshelf"]);
 });
 
-it("observes only explicit kernel collection targets in user-scoped after hooks", () => {
+it("reacts to kernel collection data only in user-scoped after hooks", () => {
 	const observers = declaredManifest.hooks.flatMap((hook) =>
 		hook.targets.flatMap((target) =>
-			"owner" in target
+			target.owner.kind !== "self"
 				? [
 						{
 							target,
@@ -1023,16 +1021,23 @@ it("binds deterministic episodic sessions at policy position 200", () => {
 	);
 });
 
+const owner = { kind: "self" };
 const historyFold = (
+	entitySchemaSlug: string,
 	...entityProperties: ReadonlyArray<{
 		readonly entitySchemaSlug: string;
 		readonly properties: ReadonlyArray<string>;
 	}>
 ) => ({
-	entityProperties,
 	rollups: [consumptionRollup],
 	scriptSlug: "fold.media-history",
-	eventSchemaSlugs: mediaFoldEventSchemaSlugs,
+	subject: { owner, entitySchemaSlug },
+	events: mediaFoldEventSchemaSlugs.map((eventSchemaSlug) => ({ owner, eventSchemaSlug })),
+	entityProperties: entityProperties.map((read) => ({
+		owner,
+		properties: read.properties,
+		entitySchemaSlug: read.entitySchemaSlug,
+	})),
 });
 const episodeReads = (entitySchemaSlug: string) => ({
 	entitySchemaSlug,
@@ -1042,26 +1047,27 @@ const titleReads = (entitySchemaSlug: string, ...status: ReadonlyArray<string>) 
 	entitySchemaSlug,
 	properties: [...status, "publishDate", "publishYear"],
 });
-const declaredSchemas = declareFolds(mediaPlugin.entitySchemas, [mediaHistoryFold]);
 
 it("folds media history on every library member schema, replaying on what the fold reads and rolling up consumption", () => {
 	const folds = new Map(
-		declaredSchemas.flatMap((schema) =>
-			schema.fold === undefined ? [] : [[schema.slug, schema.fold] as const],
-		),
+		declaredManifest.folds.map((fold) => [fold.subject.entitySchemaSlug, fold] as const),
 	);
 	expect([...folds.keys()].sort()).toEqual([...mediaLibraryMemberEntitySchemaSlugs].sort());
 	expect(folds.get("show")).toEqual<unknown>(
-		historyFold(titleReads("show", "productionStatus"), episodeReads("show-episode")),
+		historyFold("show", titleReads("show", "productionStatus"), episodeReads("show-episode")),
 	);
 	expect(folds.get("podcast")).toEqual<unknown>(
-		historyFold(titleReads("podcast", "productionStatus"), episodeReads("podcast-episode")),
+		historyFold(
+			"podcast",
+			titleReads("podcast", "productionStatus"),
+			episodeReads("podcast-episode"),
+		),
 	);
-	expect(folds.get("book")).toEqual<unknown>(historyFold(titleReads("book")));
+	expect(folds.get("book")).toEqual<unknown>(historyFold("book", titleReads("book")));
 	expect(folds.get("show-episode")).toEqual<unknown>(
-		historyFold({ properties: ["publishDate"], entitySchemaSlug: "show-episode" }),
+		historyFold("show-episode", { properties: ["publishDate"], entitySchemaSlug: "show-episode" }),
 	);
-	expect(folds.get("person")).toEqual<unknown>(historyFold());
+	expect(folds.get("person")).toEqual<unknown>(historyFold("person"));
 });
 
 it("replays each library member on every release property its schema declares", () => {
@@ -1071,16 +1077,19 @@ it("replays each library member on every release property its schema declares", 
 			Object.keys(propertiesSchema.fields),
 		]),
 	);
-	for (const schema of declaredSchemas) {
-		const reads = schema.fold?.entityProperties ?? [];
-		for (const { properties, entitySchemaSlug } of reads) {
+	for (const { subject, entityProperties } of declaredManifest.folds) {
+		for (const { properties, entitySchemaSlug } of entityProperties) {
 			expect(fields.get(entitySchemaSlug)).toEqual<unknown>(arrayContaining([...properties]));
 		}
-		const own = reads.find(({ entitySchemaSlug }) => entitySchemaSlug === schema.slug);
-		const releases = ["publishDate", "publishYear"].filter((property) =>
-			fields.get(schema.slug)?.includes(property),
+		const own = entityProperties.find(
+			({ entitySchemaSlug }) => entitySchemaSlug === subject.entitySchemaSlug,
 		);
-		expect(own?.properties ?? [], schema.slug).toEqual<unknown>(arrayContaining(releases));
+		const releases = ["publishDate", "publishYear"].filter((property) =>
+			fields.get(subject.entitySchemaSlug)?.includes(property),
+		);
+		expect(own?.properties ?? [], subject.entitySchemaSlug).toEqual<unknown>(
+			arrayContaining(releases),
+		);
 	}
 });
 

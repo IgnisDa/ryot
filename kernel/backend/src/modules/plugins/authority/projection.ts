@@ -5,8 +5,13 @@ import {
 	pluginNetworkAccess,
 	type PluginOperationAuth,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type {
+	AuthoredSchemaText,
+	ManifestText,
+} from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { KERNEL_NAMESPACE, type LocalMessage, stampNamespace } from "@ryot-io/i18n/message";
 import type { PluginClientImport } from "@ryot-io/plugin-client-contract";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -52,6 +57,33 @@ const membershipJoins = [
 	["collection-add", "kernelCollectionAdd"],
 ] as const;
 
+type Named<Name> = { readonly name: Name; readonly slug: string };
+
+const schemaNames = <Name, Text>(
+	source: {
+		readonly relationshipSchemas: ReadonlyArray<Named<Name>>;
+		readonly entitySchemas: ReadonlyArray<
+			Named<Name> & { readonly eventSchemas: ReadonlyArray<Named<Name>> }
+		>;
+	},
+	text: (name: Name) => Text,
+) => ({
+	entities: new Map(source.entitySchemas.map(({ slug, name }) => [slug, text(name)])),
+	relationships: new Map(source.relationshipSchemas.map(({ slug, name }) => [slug, text(name)])),
+	events: new Map(
+		source.entitySchemas.flatMap((entity) =>
+			entity.eventSchemas.map(({ slug, name }) => [
+				stableStringify([entity.slug, slug]),
+				text(name),
+			]),
+		),
+	),
+});
+
+const kernelNames = schemaNames(kernelDefinitionSource(), (name: LocalMessage) =>
+	stampNamespace(KERNEL_NAMESPACE, name),
+);
+
 const sortedUnique = (values: Iterable<string>) => [...new Set(values)].sort(compareCodeUnits);
 
 const item = (key: ReadonlyArray<string>, change: PluginAuthorityChange): PluginAuthorityItem => ({
@@ -73,20 +105,10 @@ export const pluginAuthority = (
 	clientImports: ReadonlyArray<PluginClientImport>,
 ): PluginAuthority => {
 	const fallback = manifest.metadata.name;
-	const named = (names: ReadonlyMap<string, ManifestText>, key: string) =>
-		names.get(key) ?? fallback;
-	const entities = new Map(manifest.entitySchemas.map(({ slug, name }) => [slug, name]));
-	const events = new Map(
-		manifest.entitySchemas.flatMap((entity) =>
-			entity.eventSchemas.map(({ slug, name }) => [stableStringify([entity.slug, slug]), name]),
-		),
-	);
-	const eventsBySlug = new Map(
-		manifest.entitySchemas.flatMap(({ eventSchemas }) =>
-			eventSchemas.map(({ slug, name }) => [slug, name]),
-		),
-	);
-	const relationships = new Map(manifest.relationshipSchemas.map(({ slug, name }) => [slug, name]));
+	const named = <Text extends AuthoredSchemaText>(texts: ReadonlyMap<string, Text>, key: string) =>
+		texts.get(key) ?? fallback;
+	const names = schemaNames(manifest, (name) => name);
+	const entities = names.entities;
 	const signals = new Map(manifest.signalSchemas.map(({ slug, name }) => [slug, name]));
 	const importSources = new Map(manifest.importSources.map(({ slug, name }) => [slug, name]));
 	const integrations = new Map(manifest.integrationProviders.map(({ slug, name }) => [slug, name]));
@@ -216,46 +238,6 @@ export const pluginAuthority = (
 		reactions: canonicalItems([
 			...manifest.hooks.flatMap(({ stage, targets }) =>
 				targets.map((target) => {
-					if ("owner" in target) {
-						return item([stage, "collection-event", target.operation, target.eventSchemaSlug], {
-							stage,
-							kind: "reaction",
-							target: {
-								operation: target.operation,
-								resource: "collection-event",
-								event: target.eventSchemaSlug,
-							},
-						});
-					}
-					if (target.resource === "event") {
-						return item(
-							[stage, "event", target.operation, target.entitySchemaSlug, target.eventSchemaSlug],
-							{
-								stage,
-								kind: "reaction",
-								target: {
-									resource: "event",
-									operation: target.operation,
-									entity: named(entities, target.entitySchemaSlug),
-									event: named(
-										events,
-										stableStringify([target.entitySchemaSlug, target.eventSchemaSlug]),
-									),
-								},
-							},
-						);
-					}
-					if (target.resource === "entity") {
-						return item([stage, "entity", target.operation, target.entitySchemaSlug], {
-							stage,
-							kind: "reaction",
-							target: {
-								resource: "entity",
-								operation: target.operation,
-								entity: named(entities, target.entitySchemaSlug),
-							},
-						});
-					}
 					if (target.resource === "signal") {
 						return item([stage, "signal", target.signalSchemaSlug], {
 							stage,
@@ -263,36 +245,102 @@ export const pluginAuthority = (
 							target: { resource: "signal", signal: named(signals, target.signalSchemaSlug) },
 						});
 					}
-					if (target.resource === "relationship") {
-						return item([stage, "relationship", target.operation, target.relationshipSchemaSlug], {
+					if (target.resource === "provider-entity-import") {
+						return item([stage, "provider-entity-import", target.entitySchemaSlug], {
+							stage,
+							kind: "reaction",
+							target: {
+								resource: "provider-entity-import",
+								entity: named(names.entities, target.entitySchemaSlug),
+							},
+						});
+					}
+					if (target.owner.kind === "package") {
+						const { scope, packageId } = target.owner;
+						return item(
+							[stage, "dependency", scope, packageId, target.resource, target.operation],
+							{
+								stage,
+								kind: "reaction",
+								target: {
+									type: target.resource,
+									resource: "dependency",
+									operation: target.operation,
+									dependency: { scope, packageId },
+								},
+							},
+						);
+					}
+					const owned = target.owner.kind === "kernel" ? kernelNames : names;
+					const owner = target.owner.kind === "kernel" ? ["kernel"] : [];
+					if (target.resource === "event") {
+						return item(
+							[
+								stage,
+								...owner,
+								"event",
+								target.operation,
+								target.entitySchemaSlug,
+								target.eventSchemaSlug,
+							],
+							{
+								stage,
+								kind: "reaction",
+								target: {
+									resource: "event",
+									operation: target.operation,
+									entity: named(owned.entities, target.entitySchemaSlug),
+									event: named(
+										owned.events,
+										stableStringify([target.entitySchemaSlug, target.eventSchemaSlug]),
+									),
+								},
+							},
+						);
+					}
+					if (target.resource === "entity") {
+						return item([stage, ...owner, "entity", target.operation, target.entitySchemaSlug], {
+							stage,
+							kind: "reaction",
+							target: {
+								resource: "entity",
+								operation: target.operation,
+								entity: named(owned.entities, target.entitySchemaSlug),
+							},
+						});
+					}
+					return item(
+						[stage, ...owner, "relationship", target.operation, target.relationshipSchemaSlug],
+						{
 							stage,
 							kind: "reaction",
 							target: {
 								resource: "relationship",
 								operation: target.operation,
-								relationship: named(relationships, target.relationshipSchemaSlug),
+								relationship: named(owned.relationships, target.relationshipSchemaSlug),
 							},
-						});
-					}
-					return item([stage, "provider-entity-import", target.entitySchemaSlug], {
-						stage,
-						kind: "reaction",
-						target: {
-							resource: "provider-entity-import",
-							entity: named(entities, target.entitySchemaSlug),
 						},
-					});
+					);
 				}),
 			),
-			...manifest.entitySchemas.flatMap(({ slug, name, fold }) =>
-				(fold?.eventSchemaSlugs ?? []).map((event) =>
-					item(["fold", slug, event], {
-						subject: name,
+			...manifest.folds.map(({ subject: { owner, entitySchemaSlug } }) => {
+				if (owner.kind === "package") {
+					const { scope, packageId } = owner;
+					return item(["fold", "dependency", scope, packageId], {
 						kind: "fold-input",
-						event: named(eventsBySlug, event),
-					}),
-				),
-			),
+						subject: { dependency: { scope, packageId } },
+					});
+				}
+				return owner.kind === "kernel"
+					? item(["fold", "kernel", entitySchemaSlug], {
+							kind: "fold-input",
+							subject: { entity: named(kernelNames.entities, entitySchemaSlug) },
+						})
+					: item(["fold", entitySchemaSlug], {
+							kind: "fold-input",
+							subject: { entity: named(entities, entitySchemaSlug) },
+						});
+			}),
 		]),
 	};
 };

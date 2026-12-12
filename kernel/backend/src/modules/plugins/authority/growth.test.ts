@@ -266,10 +266,12 @@ it("counts new schedule values, reaction targets and fold inputs", () => {
 					schedule: { tier: "infrequent" },
 				},
 			],
-			entitySchemas: [
+			folds: [
 				{
-					...entity,
-					fold: { entityProperties: [], scriptSlug: "script.fold", eventSchemaSlugs: ["changed"] },
+					entityProperties: [],
+					scriptSlug: "script.fold",
+					events: [{ owner: { kind: "self" }, eventSchemaSlug: "changed" }],
+					subject: { owner: { kind: "self" }, entitySchemaSlug: entity.slug },
 				},
 			],
 			hooks: [
@@ -277,7 +279,12 @@ it("counts new schedule values, reaction targets and fold inputs", () => {
 					...hook,
 					targets: [
 						...hook.targets,
-						{ resource: "entity", operation: "update", entitySchemaSlug: "fixture-entity" },
+						{
+							resource: "entity",
+							operation: "update",
+							owner: { kind: "self" },
+							entitySchemaSlug: "fixture-entity",
+						},
 					],
 				},
 			],
@@ -289,7 +296,79 @@ it("counts new schedule values, reaction targets and fold inputs", () => {
 			kind: "reaction",
 			target: { resource: "entity", entity: entityName, operation: "update" },
 		},
-		{ kind: "fold-input", subject: entityName, event: { key: "test.changed" } },
+		{ kind: "fold-input", subject: { entity: entityName } },
+	]);
+});
+
+const fold = (owner: PluginManifest["folds"][number]["subject"]["owner"], slug: string) => ({
+	entityProperties: [],
+	scriptSlug: "script.fold",
+	subject: { owner, entitySchemaSlug: slug },
+	events: [{ owner, eventSchemaSlug: "changed" }] as const,
+});
+
+it("names folds of kernel subjects by kernel names and of dependency subjects by the dependency", () => {
+	const base = manifest({ dependencies: { library: dependency } });
+	expect(
+		growth(base, {
+			...base,
+			folds: [
+				fold({ kind: "kernel" }, "collection"),
+				fold({ kind: "package", ...dependency }, "book"),
+				fold({ kind: "package", ...dependency }, "shelf"),
+			],
+		}),
+	).toEqual([
+		{ kind: "fold-input", subject: { dependency } },
+		{
+			kind: "fold-input",
+			subject: { entity: { namespace: "kernel", key: "definition.entity-schema.collection" } },
+		},
+	]);
+});
+
+const reaction = (owner: PluginManifest["hooks"][number]["targets"][number]["owner"]) =>
+	({
+		owner,
+		operation: "update",
+		resource: "relationship",
+		relationshipSchemaSlug: "member-of",
+	}) as const;
+
+it("names reactions on kernel data by kernel names and on dependency data by the dependency", () => {
+	const base = manifest({ dependencies: { library: dependency } });
+	const [hook] = base.hooks;
+	assert(hook !== undefined);
+	expect(
+		growth(base, {
+			...base,
+			hooks: [
+				{
+					...hook,
+					targets: [
+						...hook.targets,
+						reaction({ kind: "kernel" }),
+						reaction({ kind: "package", ...dependency }),
+						{ ...reaction({ kind: "package", ...dependency }), relationshipSchemaSlug: "shelf" },
+					],
+				},
+			],
+		}),
+	).toEqual([
+		{
+			stage: "after",
+			kind: "reaction",
+			target: { dependency, operation: "update", type: "relationship", resource: "dependency" },
+		},
+		{
+			stage: "after",
+			kind: "reaction",
+			target: {
+				operation: "update",
+				resource: "relationship",
+				relationship: { namespace: "kernel", key: "definition.relationship-schema.member-of" },
+			},
+		},
 	]);
 });
 

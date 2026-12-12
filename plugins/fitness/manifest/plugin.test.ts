@@ -2,14 +2,12 @@ import { expect } from "bun:test";
 
 import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
-import { declareFolds } from "@ryot-io/definitions/plugin-folds";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import exerciseRecordsFold from "../backend/exercise-records.sandbox";
 import hevyDefinition from "../backend/imports/hevy.sandbox";
 import openScaleDefinition from "../backend/imports/open-scale.sandbox";
 import settingsDefinition from "../backend/imports/settings.sandbox";
@@ -430,6 +428,7 @@ it("binds the combined set policy and folds workout records on exercises", () =>
 		(["create", "update"] as const).map((operation) => ({
 			operation,
 			resource: "event",
+			owner: { kind: "self" },
 			entitySchemaSlug: "exercise",
 			eventSchemaSlug: "workout-set",
 		})),
@@ -439,19 +438,23 @@ it("binds the combined set policy and folds workout records on exercises", () =>
 		stage: "before",
 		scriptSlug: "fitness.workout-set",
 	});
-	expect(
-		declareFolds(fitnessPlugin.entitySchemas, [exerciseRecordsFold]).find(
-			({ slug }) => slug === "exercise",
-		),
-	).toMatchObject({
-		fold: {
-			eventSchemaSlugs: ["workout-set"],
+	expect(declaredManifest.folds).toEqual([
+		{
 			scriptSlug: "fold.exercise-records",
-			entityProperties: [{ properties: ["startedAt"], entitySchemaSlug: "workout" }],
+			subject: { owner: { kind: "self" }, entitySchemaSlug: "exercise" },
+			events: [{ owner: { kind: "self" }, eventSchemaSlug: "workout-set" }],
+			entityProperties: [
+				{ owner: { kind: "self" }, properties: ["startedAt"], entitySchemaSlug: "workout" },
+			],
 		},
-	});
+	]);
 	expect(notificationHook?.targets).toEqual([
-		{ operation: "emit", resource: "signal", signalSchemaSlug: "workout.created" },
+		{
+			operation: "emit",
+			resource: "signal",
+			owner: { kind: "self" },
+			signalSchemaSlug: "workout.created",
+		},
 	]);
 });
 

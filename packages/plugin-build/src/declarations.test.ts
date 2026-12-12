@@ -71,17 +71,30 @@ const privateOperation = defineOperation({
 const foldResult = { value: 0, events: [], changes: [], relationships: [] };
 
 const fold = defineFold({
-	events: ["logged"],
 	slug: "fold.records",
 	name: "Fold records",
 	value: Schema.Finite,
 	load: () => Effect.void,
 	replay: () => Effect.succeed(foldResult),
 	update: () => Effect.succeed(foldResult),
-	subject: { record: [{ properties: ["title"], entitySchemaSlug: "record" }] },
+	events: [{ owner: { kind: "self" }, eventSchemaSlug: "logged" }],
+	subjects: [
+		{
+			owner: { kind: "self" },
+			entitySchemaSlug: "record",
+			entityProperties: [
+				{ properties: ["title"], owner: { kind: "self" }, entitySchemaSlug: "record" },
+			],
+		},
+	],
 });
 
-const target = { resource: "entity", operation: "create", entitySchemaSlug: "record" } as const;
+const target = {
+	resource: "entity",
+	operation: "create",
+	owner: { kind: "self" },
+	entitySchemaSlug: "record",
+} as const;
 
 const retry = {
 	maxAttempts: 3,
@@ -224,11 +237,16 @@ describe("assembleDeclaredManifest", () => {
 					scriptSlug: "policy",
 				},
 			]);
-			expect(declared.entitySchemas[0]?.fold).toEqual({
-				scriptSlug: "fold.records",
-				eventSchemaSlugs: ["logged"],
-				entityProperties: [{ properties: ["title"], entitySchemaSlug: "record" }],
-			});
+			expect(declared.folds).toEqual([
+				{
+					scriptSlug: "fold.records",
+					subject: { owner: { kind: "self" }, entitySchemaSlug: "record" },
+					events: [{ owner: { kind: "self" }, eventSchemaSlug: "logged" }],
+					entityProperties: [
+						{ properties: ["title"], owner: { kind: "self" }, entitySchemaSlug: "record" },
+					],
+				},
+			]);
 			expect(declared.workflows).toEqual([{ slug: "root", scriptSlug: "root" }]);
 			expect(declared.queries).toMatchObject({
 				totals: {
@@ -329,7 +347,7 @@ describe("assembleDeclaredManifest", () => {
 			}),
 	);
 
-	it.effect("rejects a fragment that is not a definition and a fold without its subject", () =>
+	it.effect("rejects a fragment that is not a definition", () =>
 		Effect.gen(function* () {
 			const notDefinition = yield* Effect.flip(
 				assemble(authored, [{ fragment: { kind: "manifest" }, entry: "backend/main.sandbox.ts" }]),
@@ -337,10 +355,6 @@ describe("assembleDeclaredManifest", () => {
 			expect(notDefinition.diagnostics).toMatchObject([
 				{ code: "invalid-definition", file: "backend/main.sandbox.ts" },
 			]);
-			const orphan = yield* Effect.flip(assemble({ ...authored, entitySchemas: [] }));
-			expect(orphan.diagnostics[0]?.message).toContain(
-				"Fold fold.records declares subject record, which is not an entity schema of the plugin",
-			);
 		}),
 	);
 });

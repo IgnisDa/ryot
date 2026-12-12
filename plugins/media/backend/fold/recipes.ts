@@ -36,7 +36,7 @@ import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
-import { mediaFoldEventSchemaSlugs, mediaFolds } from "../../shared/media-schema-slugs";
+import { mediaFoldEvents, mediaFolds } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { ProgressCompletion } from "./events";
 
@@ -84,8 +84,8 @@ export const mediaFoldSubjectsRecipe = (() => {
 							count(event, {
 								where: foldSubjectEventPredicate(event, {
 									folds: mediaFolds,
+									events: mediaFoldEvents,
 									subjects: [column(subject, "id")],
-									eventSchemaSlugs: mediaFoldEventSchemaSlugs,
 								}),
 							}),
 							literal(0),
@@ -157,7 +157,7 @@ export const mediaFoldEventsRecipe = (() => {
 				where: and(
 					foldSubjectEventPredicate(event, {
 						folds: mediaFolds,
-						eventSchemaSlugs: mediaFoldEventSchemaSlugs,
+						events: mediaFoldEvents,
 						subjects: inputParameters.list("subjectEntityIds"),
 					}),
 					inputParameters.whenSet(

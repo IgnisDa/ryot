@@ -14,9 +14,16 @@ export type WorkoutSetMeasurements = Schema.Schema.Type<typeof WorkoutSetMeasure
 
 export const exerciseFoldEventSchemaSlugs = ["workout-set"] as const;
 
+const self = { kind: "self" } as const;
+
+export const exerciseFoldEvents = exerciseFoldEventSchemaSlugs.map((eventSchemaSlug) => ({
+	owner: self,
+	eventSchemaSlug,
+}));
+
 /** The exercise fold over its workout sets. */
 export const fitnessFolds = [
-	{ entitySchemaSlug: "exercise", eventSchemaSlugs: exerciseFoldEventSchemaSlugs },
+	{ events: exerciseFoldEvents, subject: { owner: self, entitySchemaSlug: "exercise" } },
 ];
 
 export const personalBestTypes = [

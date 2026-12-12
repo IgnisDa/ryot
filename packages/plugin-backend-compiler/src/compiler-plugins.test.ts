@@ -198,7 +198,7 @@ export default defineAutomation({
 	slug: "automation",
 	trigger: {
 		targets: [
-			{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" },
+			{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" },
 		],
 		inputProjection: { event: { compareProperties: [], properties: [] } },
 	},

@@ -6,7 +6,7 @@ import { fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Cause, Effect, Exit, Option } from "effect";
+import { Array, Cause, Effect, Exit, Option } from "effect";
 
 import { PluginValidationError, validatePluginManifestReferences } from "./validation";
 
@@ -23,10 +23,14 @@ const phase = {
 	choices: { kind: "static" as const, values: [{ value: "early" }, { value: "late" }] },
 };
 
+const self = { kind: "self" } as const;
+
 const lastAt = { description: "Last", type: "datetime" as const, label: { key: "test.last" } };
 
 const manifestWithFold = (input: {
 	readonly projected?: true;
+	readonly subject?: string;
+	readonly scriptSlug?: string;
 	readonly rollups?: ReadonlyArray<PluginFoldRollup>;
 	readonly eventSchemaSlugs?: readonly [string, ...string[]];
 	readonly keys?: { readonly sort: string; readonly filter: string };
@@ -52,6 +56,22 @@ const manifestWithFold = (input: {
 	return {
 		...fixture,
 		scripts: [...fixture.scripts, fold],
+		entitySchemas: [
+			{
+				...entity,
+				eventSchemas: entity.eventSchemas.map((event) =>
+					input.projected
+						? {
+								...event,
+								projection: {
+									propertiesSchema: { fields: { score }, unknownKeys: "strict" as const },
+								},
+							}
+						: event,
+				),
+			},
+			...entities,
+		],
 		relationshipSchemas: [
 			{
 				slug: "link",
@@ -69,29 +89,23 @@ const manifestWithFold = (input: {
 				},
 			},
 		],
-		entitySchemas: [
+		folds: [
 			{
-				...entity,
-				eventSchemas: entity.eventSchemas.map((event) =>
-					input.projected
-						? {
-								...event,
-								projection: {
-									propertiesSchema: { fields: { score }, unknownKeys: "strict" as const },
-								},
-							}
-						: event,
-				),
-				fold: {
-					scriptSlug: fold.slug,
-					eventSchemaSlugs: input.eventSchemaSlugs ?? ["changed"],
-					entityProperties: input.entityProperties ?? [
-						{ properties: ["kind"], entitySchemaSlug: entity.slug },
-					],
-					...(input.rollups ? { rollups: input.rollups } : {}),
-				},
+				scriptSlug: input.scriptSlug ?? fold.slug,
+				subject: { owner: self, entitySchemaSlug: input.subject ?? entity.slug },
+				events: Array.map(input.eventSchemaSlugs ?? (["changed"] as const), (eventSchemaSlug) => ({
+					owner: self,
+					eventSchemaSlug,
+				})),
+				entityProperties: (
+					input.entityProperties ?? [{ properties: ["kind"], entitySchemaSlug: entity.slug }]
+				).map(({ properties, entitySchemaSlug }) => ({
+					properties,
+					owner: self,
+					entitySchemaSlug,
+				})),
+				...(input.rollups ? { rollups: input.rollups } : {}),
 			},
-			...entities,
 		],
 	};
 };
@@ -107,7 +121,7 @@ const manifestIssues = (manifest: Parameters<typeof validatePluginManifestRefere
 	Effect.map(Effect.exit(validatePluginManifestReferences(manifest)), issuesOf);
 
 it.effect(
-	"validates entity folds and projection output schemas",
+	"validates folds and projection output schemas",
 	() =>
 		Effect.gen(function* () {
 			yield* validatePluginManifestReferences(manifestWithFold({}));
@@ -116,22 +130,28 @@ it.effect(
 					Effect.exit(validatePluginManifestReferences(manifestWithFold(input))),
 					issuesOf,
 				);
+			expect(yield* issues({ scriptSlug: "fixture.automation" })).toEqual([
+				"Fold fixture.automation must be a fold definition",
+			]);
+			expect(yield* issues({ subject: "missing" })).toEqual([
+				"Fold fixture.fold subject missing is not declared",
+			]);
 			expect(yield* issues({ capabilities: ["httpCall"] })).toEqual([
-				"Entity fold must use only read-only host capabilities and cannot call other scripts",
+				"Fold fixture.fold must use only read-only host capabilities and cannot call other scripts",
 			]);
 			expect(yield* issues({ eventSchemaSlugs: ["missing"] })).toEqual([
-				"Entity fold input schema missing is not declared",
+				"Fold fixture.fold input schema missing is not declared",
 			]);
 			expect(
 				yield* issues({
 					entityProperties: [{ properties: ["kind", "size"], entitySchemaSlug: "fixture-entity" }],
 				}),
-			).toEqual(["Entity fold reads fixture-entity property size, which is not declared"]);
+			).toEqual(["Fold fixture.fold reads fixture-entity property size, which is not declared"]);
 			expect(
 				yield* issues({
 					entityProperties: [{ properties: ["kind"], entitySchemaSlug: "missing" }],
 				}),
-			).toEqual(["Entity fold reads missing property kind, which is not declared"]);
+			).toEqual(["Fold fixture.fold reads missing property kind, which is not declared"]);
 			expect(yield* issues({ fields: { note: score } })).toEqual([
 				"Relationship projection requires a strict, non-empty output schema disjoint from source properties with at most 20 fields",
 			]);
@@ -165,7 +185,7 @@ it.effect(
 );
 
 it.effect(
-	"accepts fold rollups declared identically by every fold over a projected event schema",
+	"accepts fold rollups declared identically by every fold that declares them",
 	() =>
 		Effect.gen(function* () {
 			const rollup: PluginFoldRollup = {
@@ -176,29 +196,24 @@ it.effect(
 			const withTwoFolds = (second: PluginFoldRollup) => {
 				const manifest = manifestWithFold({ projected: true, rollups: [rollup] });
 				const [entity, ...entities] = manifest.entitySchemas;
+				const [fold] = manifest.folds;
 				assert(entity);
+				assert(fold);
 				return {
 					...manifest,
-					entitySchemas: [
-						entity,
+					entitySchemas: [entity, { ...entity, slug: "fixture-other" }, ...entities],
+					folds: [
+						fold,
 						{
-							...entity,
-							slug: "fixture-other",
-							fold: {
-								rollups: [second],
-								entityProperties: [],
-								scriptSlug: "fixture.fold",
-								eventSchemaSlugs: ["changed"] as const,
-							},
+							...fold,
+							rollups: [second],
+							entityProperties: [],
+							subject: { owner: self, entitySchemaSlug: "fixture-other" },
 						},
-						...entities,
 					],
 				};
 			};
 			yield* validatePluginManifestReferences(withTwoFolds(rollup));
-			expect(yield* manifestIssues(manifestWithFold({ rollups: [rollup] }))).toEqual([
-				"Entity fold of fixture-entity declares rollups but folds no event schema with a projection",
-			]);
 			const mismatch = [
 				"Rollup activity must be declared identically, with the same script, by every fold that declares it",
 			];

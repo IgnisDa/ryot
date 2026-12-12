@@ -20,10 +20,9 @@ export const DefinitionOwner = Schema.Union([
 ]);
 export type DefinitionOwner = typeof DefinitionOwner.Type;
 
-export const AuthoredDefinitionOwner = Schema.Union([
-	KernelDefinitionOwner,
-	strictStruct({ kind: Schema.Literal("self") }),
-]);
+export const SelfDefinitionOwner = strictStruct({ kind: Schema.Literal("self") });
+
+export const AuthoredDefinitionOwner = Schema.Union([KernelDefinitionOwner, SelfDefinitionOwner]);
 export type AuthoredDefinitionOwner = typeof AuthoredDefinitionOwner.Type;
 
 export const AuthoredEntitySchemaReference = strictStruct({
@@ -38,12 +37,24 @@ export const PluginPackageReference = strictStruct({
 });
 export type PluginPackageReference = typeof PluginPackageReference.Type;
 
+const PackageDefinitionOwner = strictStruct({
+	kind: Schema.Literal("package"),
+	...PluginPackageReference.fields,
+});
+
 export const PluginIdentityReference = Schema.Union([
-	strictStruct({ kind: Schema.Literal("self") }),
+	SelfDefinitionOwner,
 	strictStruct({ pluginId: PluginId, kind: Schema.Literal("local") }),
-	strictStruct({ kind: Schema.Literal("package"), ...PluginPackageReference.fields }),
+	PackageDefinitionOwner,
 ]);
 export type PluginIdentityReference = typeof PluginIdentityReference.Type;
+
+export const DeclaredDefinitionOwner = Schema.Union([
+	SelfDefinitionOwner,
+	KernelDefinitionOwner,
+	PackageDefinitionOwner,
+]);
+export type DeclaredDefinitionOwner = typeof DeclaredDefinitionOwner.Type;
 
 export const QueryOwnerReference = Schema.Union([PluginIdentityReference, KernelDefinitionOwner]);
 export type QueryOwnerReference = typeof QueryOwnerReference.Type;
@@ -121,6 +132,17 @@ export const resolveSelfReference =
 	(pluginId: string) =>
 	(reference: PluginIdentityReference): PluginIdentityReference =>
 		reference.kind === "self" ? { kind: "local", pluginId: PluginId.make(pluginId) } : reference;
+
+export const declaredOwnerPluginId = <Id>(
+	pluginId: Id,
+	owner: DeclaredDefinitionOwner,
+	packages: (reference: PluginPackageReference) => Id | undefined,
+) => {
+	if (owner.kind === "self") {
+		return pluginId;
+	}
+	return owner.kind === "kernel" ? null : packages(owner);
+};
 
 export const definitionOwnerPluginId = (owner: DefinitionOwner): null | PluginId =>
 	owner.kind === "plugin" ? owner.pluginId : null;

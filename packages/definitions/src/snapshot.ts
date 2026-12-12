@@ -5,7 +5,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	PluginEntityEditor,
-	PluginEntityFold,
 	PluginEntityUserStatePolicy,
 	PluginProjectionKeys,
 	PluginRelationshipRetention,
@@ -76,7 +75,6 @@ const EntitySchemaDefinition = Schema.Struct({
 	icon: Schema.String,
 	slug: Schema.String,
 	propertiesSchema: AppSchema,
-	fold: Schema.optional(PluginEntityFold),
 	editor: Schema.optional(PluginEntityEditor),
 	browse: Schema.optional(EntitySchemaBrowse),
 	refreshIntervalDays: Schema.optional(Schema.Int),

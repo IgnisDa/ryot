@@ -132,7 +132,7 @@ export const declarationFragment = (defaultExport: unknown): JsonObject => {
 				...identity,
 				...optionalJson(defaultExport, "rollups"),
 				events: jsonValue(defaultExport["events"], "events"),
-				subject: jsonValue(defaultExport["subject"], "subject"),
+				subjects: jsonValue(defaultExport["subjects"], "subjects"),
 			};
 		case "automation": {
 			const authoredTrigger = defaultExport["trigger"];

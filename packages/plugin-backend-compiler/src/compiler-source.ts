@@ -424,7 +424,7 @@ const requiredDefinitionProperties: Record<SandboxManifest["kind"], ReadonlyArra
 	"assistant-program": ["slug", "name", "input", "output", "run"],
 	query: ["slug", "name", "title", "description", "contract", "run"],
 	provider: ["slug", "name", "entitySchema", "information", "operations"],
-	fold: ["slug", "name", "subject", "events", "value", "load", "replay", "update"],
+	fold: ["slug", "name", "subjects", "events", "value", "load", "replay", "update"],
 };
 
 type DefinitionInspection = {

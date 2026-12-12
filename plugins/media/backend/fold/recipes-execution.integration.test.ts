@@ -63,7 +63,6 @@ const seed = Effect.gen(function* () {
 				pluginId: mediaPluginId,
 				subjectEntityId: "show",
 				targetId: "show-progress",
-				pluginRevisionId: "media-revision",
 				value: { contribution: {}, completion: { revision: 0, silent: true, subject: "show" } },
 			}),
 	);

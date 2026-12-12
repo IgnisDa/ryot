@@ -37,7 +37,7 @@ import { projectionNumber } from "./entity-selections";
 import { type ExerciseKind, exerciseKindSchema } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
 import {
-	exerciseFoldEventSchemaSlugs,
+	exerciseFoldEvents,
 	fitnessFolds,
 	type PersonalBest,
 	personalBestTypes,
@@ -131,7 +131,7 @@ const recordRows = <Selection extends typeof recordSelection>(
 			foldSubjectEventPredicate(event, {
 				folds: fitnessFolds,
 				subjects: exerciseIds,
-				eventSchemaSlugs: exerciseFoldEventSchemaSlugs,
+				events: exerciseFoldEvents,
 			}),
 			eq(column(exercise, "entitySchemaSlug"), literal("exercise")),
 			eq(column(workout, "entitySchemaSlug"), literal("workout")),
@@ -168,8 +168,8 @@ export const workoutRecordCountsRecipe = (() => {
 						count(event, {
 							where: foldSubjectEventPredicate(event, {
 								folds: fitnessFolds,
+								events: exerciseFoldEvents,
 								subjects: [column(exercise, "id")],
-								eventSchemaSlugs: exerciseFoldEventSchemaSlugs,
 							}),
 						}),
 						Schema.Int,

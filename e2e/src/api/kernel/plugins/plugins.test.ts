@@ -153,7 +153,7 @@ export default defineAutomation({
   name: "E2E Lifecycle Event Automation",
   slug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(automationSlug)},
   trigger: {
-    targets: [{ resource: "event", operation: "create", eventSchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(eventSlug)}, entitySchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(schemaSlug)} }],
+    targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", eventSchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(eventSlug)}, entitySchemaSlug: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(schemaSlug)} }],
     inputProjection: { event: { properties: ["note"], compareProperties: [] } },
   },
   run: ({ automation }) => Effect.sync(() => {
@@ -220,6 +220,7 @@ export default defineAutomation({
 								{
 									resource: "event",
 									operation: "create",
+									owner: { kind: "self" },
 									eventSchemaSlug: eventSlug,
 									entitySchemaSlug: schemaSlug,
 								},

@@ -377,7 +377,6 @@ const storeHistory = (user: MediaUser, prefix: string, timeZone: TimeZone) =>
 						kind: "event" as const,
 						targetId: event.eventId,
 						pluginId: mediaPluginId,
-						pluginRevisionId: "media-revision",
 						subjectEntityId: event.subjectEntityId,
 						value: { contribution: event.contribution },
 					})),

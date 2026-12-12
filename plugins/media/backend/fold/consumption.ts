@@ -59,7 +59,9 @@ export const consumptionContributions = Effect.fn("consumptionContributions")(fu
 		rows.push({ event, group: groupOf(event) });
 		byEntity.set(event.entityId, rows);
 	}
-	const contributions: Array<FoldResult["events"][number]> = [];
+	const contributions: Array<
+		FoldResult["events"][number] & { readonly rollups: NonNullable<FoldResult["rollups"]>[string] }
+	> = [];
 	for (const rows of byEntity.values()) {
 		rows.sort(
 			(left, right) =>

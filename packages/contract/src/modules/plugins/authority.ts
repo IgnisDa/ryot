@@ -23,27 +23,28 @@ const LifecycleOperation = Schema.Literals(["create", "delete", "update"]);
 
 const PluginReactionTarget = Schema.Union([
 	strictStruct({
-		entity: ManifestText,
+		entity: AuthoredSchemaText,
 		operation: LifecycleOperation,
 		resource: Schema.Literal("entity"),
 	}),
 	strictStruct({
-		event: ManifestText,
-		entity: ManifestText,
+		event: AuthoredSchemaText,
+		entity: AuthoredSchemaText,
 		operation: LifecycleOperation,
 		resource: Schema.Literal("event"),
 	}),
 	strictStruct({
-		relationship: ManifestText,
 		operation: LifecycleOperation,
+		relationship: AuthoredSchemaText,
 		resource: Schema.Literal("relationship"),
 	}),
 	strictStruct({ entity: ManifestText, resource: Schema.Literal("provider-entity-import") }),
 	strictStruct({ signal: ManifestText, resource: Schema.Literal("signal") }),
 	strictStruct({
 		operation: LifecycleOperation,
-		resource: Schema.Literal("collection-event"),
-		event: Schema.Literals(["review", "add-entity-to-collection", "remove-entity-from-collection"]),
+		dependency: PluginPackageReference,
+		resource: Schema.Literal("dependency"),
+		type: Schema.Literals(["entity", "event", "relationship"]),
 	}),
 ]);
 
@@ -68,7 +69,12 @@ export const PluginAuthorityChange = Schema.Union([
 	change("infrequent-schedule", {}),
 	change("signal-schedule", { signal: ManifestText }),
 	change("reaction", { target: PluginReactionTarget, stage: Schema.Literals(["before", "after"]) }),
-	change("fold-input", { event: ManifestText, subject: ManifestText }),
+	change("fold-input", {
+		subject: Schema.Union([
+			strictStruct({ entity: AuthoredSchemaText }),
+			strictStruct({ dependency: PluginPackageReference }),
+		]),
+	}),
 	change("operation", {
 		title: Schema.String,
 		auth: PluginOperationAuth,

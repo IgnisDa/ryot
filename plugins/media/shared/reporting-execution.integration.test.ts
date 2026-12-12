@@ -152,8 +152,8 @@ const seed = Effect.gen(function* () {
 							userId: "report-owner",
 							occurredAt: new Date(at),
 							id: `${entityId}-${index}`,
+							eventSchemaPluginId: "report-plugin",
 							eventSchemaSlug: entityId === "compared" ? "complete" : "occurrence",
-							eventSchemaPluginId: entityId === "compared" ? "report-plugin" : null,
 						})),
 					),
 				);
@@ -167,7 +167,6 @@ const seed = Effect.gen(function* () {
 							pluginId: "report-plugin",
 							subjectEntityId: entityId,
 							targetId: `${entityId}-${index}`,
-							pluginRevisionId: "report-revision",
 							value: { contribution: contribution(at) },
 						})),
 					),

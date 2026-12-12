@@ -71,9 +71,12 @@ import {
 import {
 	AuthoredEventSchemaReference,
 	AuthoredRelationshipSchemaReference,
-	KernelDefinitionOwner,
+	DeclaredDefinitionOwner,
+	identityTupleKey,
 	type PluginIdentityReference,
+	pluginPackageKey,
 	PluginPackageReference,
+	SelfDefinitionOwner,
 } from "./references";
 
 export const comparePluginRoutePaths = (left: string, right: string) => {
@@ -480,7 +483,7 @@ export const PluginEntityEditor = strictStruct({
 
 export type PluginEntityEditor = Schema.Schema.Type<typeof PluginEntityEditor>;
 
-const reservedRollupNames = ["at", "day", "rollup", "eventId", "pluginId", "subjectEntityId"];
+const reservedRollupNames = ["at", "day", "rollup", "rowKey", "pluginId", "subjectEntityId"];
 
 const PluginFoldRollupName = Schema.String.pipe(
 	Schema.check(
@@ -493,8 +496,8 @@ const PluginFoldRollupName = Schema.String.pipe(
 );
 
 /**
- * Per-event rows a fold stores for aggregation. The order of `dimensions` and `measures` fixes the
- * stored slot of each name, so reordering them changes what stored rows mean.
+ * Rows a fold stores per subject and row key for aggregation. The order of `dimensions` and `measures`
+ * fixes the stored slot of each name, so reordering them changes what stored rows mean.
  */
 export const PluginFoldRollup = strictStruct({
 	slug: pluginManifestSlug,
@@ -516,16 +519,26 @@ export const PluginFoldRollup = strictStruct({
 
 export type PluginFoldRollup = Schema.Schema.Type<typeof PluginFoldRollup>;
 
+const PluginFoldSubject = strictStruct({
+	owner: DeclaredDefinitionOwner,
+	entitySchemaSlug: pluginManifestSlug,
+});
+
 /**
- * `entityProperties` names the properties of the plugin's entities that the fold reads: of its
- * subjects, and of the entities and sessions its events are on. A change to one replays the subjects
- * that read it; any other content change leaves their values as they are.
+ * A fold of one subject entity schema. `events` routes the owner-qualified event schemas' changes to
+ * its subjects. `entityProperties` names the entity properties the fold reads: of its subjects, and of
+ * the entities and sessions its events are on. A change to one replays the subjects that read it; any
+ * other content change leaves their values as they are.
  */
-export const PluginEntityFold = strictStruct({
+export const PluginFold = strictStruct({
+	subject: PluginFoldSubject,
 	scriptSlug: Schema.NonEmptyString,
-	eventSchemaSlugs: Schema.NonEmptyArray(pluginManifestSlug),
+	events: Schema.NonEmptyArray(
+		strictStruct({ owner: DeclaredDefinitionOwner, eventSchemaSlug: pluginManifestSlug }),
+	),
 	entityProperties: Schema.Array(
 		strictStruct({
+			owner: DeclaredDefinitionOwner,
 			entitySchemaSlug: pluginManifestSlug,
 			properties: Schema.NonEmptyArray(Schema.NonEmptyString),
 		}),
@@ -542,15 +555,21 @@ export const PluginEntityFold = strictStruct({
 	),
 });
 
-export type PluginEntityFold = Schema.Schema.Type<typeof PluginEntityFold>;
+export type PluginFold = Schema.Schema.Type<typeof PluginFold>;
 
-/** What a fold definition declares, which the build writes onto each subject's entity schema. */
-export type PluginFoldDeclaration = Pick<PluginEntityFold, "rollups"> & {
-	/** The event schemas whose changes route to the subject's fold. */
-	readonly events: PluginEntityFold["eventSchemaSlugs"];
-	/** Each subject entity schema the fold folds, and the entity properties its subjects read. */
-	readonly subject: Readonly<Record<string, PluginEntityFold["entityProperties"]>>;
-};
+/** What a fold definition declares; the build writes one `folds` entry per subject. */
+export const PluginFoldDeclaration = strictStruct({
+	events: PluginFold.fields.events,
+	rollups: PluginFold.fields.rollups,
+	subjects: Schema.NonEmptyArray(
+		strictStruct({
+			...PluginFoldSubject.fields,
+			entityProperties: PluginFold.fields.entityProperties,
+		}),
+	),
+});
+
+export type PluginFoldDeclaration = Schema.Schema.Type<typeof PluginFoldDeclaration>;
 
 const PluginEntitySchemaFields = {
 	name: ManifestText,
@@ -566,13 +585,7 @@ const PluginEntitySchemaFields = {
 	refreshIntervalDays: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
 };
 
-/** An entity schema as authored; the build adds the `fold` a fold definition declares for it. */
-const AuthoredPluginEntitySchema = strictStruct(PluginEntitySchemaFields);
-
-export const PluginEntitySchema = strictStruct({
-	...PluginEntitySchemaFields,
-	fold: Schema.optional(PluginEntityFold),
-});
+export const PluginEntitySchema = strictStruct(PluginEntitySchemaFields);
 
 export type PluginEntitySchema = Schema.Schema.Type<typeof PluginEntitySchema>;
 
@@ -1113,49 +1126,38 @@ const PluginLifecycleOperation = Schema.Literals(["create", "delete", "update"])
 
 type PluginLifecycleOperation = Schema.Schema.Type<typeof PluginLifecycleOperation>;
 
-const PluginLocalHookTarget = Schema.Union([
+export const PluginHookTarget = Schema.Union([
 	strictStruct({
+		owner: DeclaredDefinitionOwner,
 		resource: Schema.Literal("entity"),
 		operation: PluginLifecycleOperation,
 		entitySchemaSlug: pluginManifestSlug,
 	}),
 	strictStruct({
+		owner: DeclaredDefinitionOwner,
 		resource: Schema.Literal("event"),
 		operation: PluginLifecycleOperation,
 		eventSchemaSlug: pluginManifestSlug,
 		entitySchemaSlug: pluginManifestSlug,
 	}),
 	strictStruct({
+		owner: DeclaredDefinitionOwner,
 		operation: PluginLifecycleOperation,
 		resource: Schema.Literal("relationship"),
 		relationshipSchemaSlug: pluginManifestSlug,
 	}),
 	strictStruct({
+		owner: SelfDefinitionOwner,
 		entitySchemaSlug: pluginManifestSlug,
 		operation: Schema.Literal("complete"),
 		resource: Schema.Literal("provider-entity-import"),
 	}),
 	strictStruct({
+		owner: SelfDefinitionOwner,
 		operation: Schema.Literal("emit"),
 		resource: Schema.Literal("signal"),
 		signalSchemaSlug: pluginManifestSlug,
 	}),
-]);
-const KernelCollectionEventHookTarget = strictStruct({
-	owner: KernelDefinitionOwner,
-	resource: Schema.Literal("event"),
-	operation: PluginLifecycleOperation,
-	entitySchemaSlug: Schema.Literal("collection"),
-	eventSchemaSlug: Schema.Literals([
-		"review",
-		"add-entity-to-collection",
-		"remove-entity-from-collection",
-	]),
-});
-type KernelCollectionEventHookTarget = typeof KernelCollectionEventHookTarget.Type;
-export const PluginHookTarget = Schema.Union([
-	...PluginLocalHookTarget.members,
-	KernelCollectionEventHookTarget,
 ]);
 export type PluginHookTarget = typeof PluginHookTarget.Type;
 const hookFields = {
@@ -1172,7 +1174,6 @@ export const PluginBeforeHook = strictStruct({
 	...hookFields,
 	stage: Schema.Literal("before"),
 	batchFrequency: Schema.optional(Schema.Literals(["item", "once-per-subject"])),
-	targets: Schema.Array(PluginLocalHookTarget).pipe(Schema.check(Schema.isMinLength(1))),
 	position: Schema.optional(
 		Schema.Finite.pipe(Schema.check(Schema.makeFilter((n) => Number.isSafeInteger(n)))),
 	),
@@ -1181,11 +1182,14 @@ export const PluginBeforeHook = strictStruct({
 		Schema.makeFilter(
 			(hook) =>
 				(hook.targets.every(
-					(target) => target.resource !== "signal" && target.resource !== "provider-entity-import",
+					(target) =>
+						target.owner.kind === "self" &&
+						target.resource !== "signal" &&
+						target.resource !== "provider-entity-import",
 				) &&
 					(hook.batchFrequency === undefined ||
 						hook.targets.every((target) => target.resource === "event"))) ||
-				"Before hooks require mutation targets; batch frequency requires only event targets",
+				"Before hooks require mutation targets on their own data; batch frequency requires only event targets",
 		),
 	),
 );
@@ -1202,9 +1206,9 @@ export const PluginHook = Schema.Union([
 		Schema.check(
 			Schema.makeFilter(
 				(hook) =>
-					!hook.targets.some((target) => "owner" in target) ||
-					hook.executionScope !== "global" ||
-					"Kernel collection observers require user execution scope",
+					hook.targets.every((target) => target.owner.kind === "self") ||
+					hook.executionScope === "user" ||
+					"Hooks on kernel or dependency data require user execution scope",
 			),
 			Schema.makeFilter((hook) =>
 				hook.batchMaxItems !== undefined && hook.frequency !== "batch"
@@ -1262,9 +1266,9 @@ const PluginManifestAuthoredFields = {
 	client: Schema.optional(PluginClientEntry),
 	httpOrigins: Schema.optional(PluginHttpOrigins),
 	signalSchemas: Schema.Array(PluginSignalSchema),
+	entitySchemas: Schema.Array(PluginEntitySchema),
 	userBootstrap: Schema.Array(PluginUserBootstrap),
 	dependencies: Schema.optional(PluginDependencies),
-	entitySchemas: Schema.Array(AuthoredPluginEntitySchema),
 	relationshipSchemas: Schema.Array(PluginRelationshipSchema),
 	memberships: Schema.optional(Schema.Array(PluginMembership)),
 	userSettingsSchema: Schema.optional(PluginUserSettingsSchema),
@@ -1289,6 +1293,7 @@ const PluginManifestRelease = Schema.String.check(
  */
 const PluginManifestDerivedFields = {
 	hooks: Schema.Array(PluginHook),
+	folds: Schema.Array(PluginFold),
 	ryotRelease: PluginManifestRelease,
 	scripts: Schema.Array(PluginScript),
 	workflows: Schema.Array(PluginWorkflow),
@@ -1303,7 +1308,6 @@ export const DERIVED_MANIFEST_KEYS = Object.keys(PluginManifestDerivedFields);
 const PluginManifestFields = strictStruct({
 	...PluginManifestAuthoredFields,
 	...PluginManifestDerivedFields,
-	entitySchemas: Schema.Array(PluginEntitySchema),
 	queries: Schema.optional(Schema.Record(Schema.NonEmptyString, PluginQuery)),
 });
 
@@ -1313,10 +1317,7 @@ const hasValidHookTargets = (manifest: typeof PluginManifestFields.Type) => {
 	}
 	for (const hook of manifest.hooks) {
 		for (const target of hook.targets) {
-			if ("owner" in target) {
-				if (hook.stage !== "after") {
-					return false;
-				}
+			if (target.owner.kind !== "self") {
 				continue;
 			}
 			switch (target.resource) {
@@ -1363,8 +1364,28 @@ const hasValidHookTargets = (manifest: typeof PluginManifestFields.Type) => {
 	);
 };
 
+/** Each fold's subject has no other fold, and a subject of the plugin's own is one of its entity schemas. */
+const hasValidFoldSubjects = (manifest: typeof PluginManifestFields.Type) => {
+	const subjects = manifest.folds.map(({ subject: { owner, entitySchemaSlug } }) =>
+		identityTupleKey(
+			owner.kind,
+			owner.kind === "package" ? pluginPackageKey(owner) : null,
+			entitySchemaSlug,
+		),
+	);
+	return (
+		new Set(subjects).size === subjects.length &&
+		manifest.folds.every(
+			({ subject }) =>
+				subject.owner.kind !== "self" ||
+				manifest.entitySchemas.some(({ slug }) => slug === subject.entitySchemaSlug),
+		)
+	);
+};
+
 const authoredPackageReferences = (
 	manifest: Pick<typeof PluginManifestFields.Type, "queries"> &
+		Partial<Pick<typeof PluginManifestFields.Type, "hooks" | "folds">> &
 		Pick<
 			typeof AuthoredPluginManifestFields.Type,
 			"savedViews" | "entitySchemas" | "calendarSources" | "signalSchedules"
@@ -1390,6 +1411,17 @@ const authoredPackageReferences = (
 	];
 	for (const document of documents) {
 		pluginIdentityReferences(document).forEach(collect);
+	}
+	const owners = [
+		...(manifest.hooks ?? []).flatMap(({ targets }) => targets.map(({ owner }) => owner)),
+		...(manifest.folds ?? []).flatMap(({ events, subject, entityProperties }) =>
+			[subject, ...events, ...entityProperties].map(({ owner }) => owner),
+		),
+	];
+	for (const owner of owners) {
+		if (owner.kind === "package") {
+			references.push(owner);
+		}
 	}
 	for (const { browse } of manifest.entitySchemas) {
 		for (const field of browse?.fields ?? []) {
@@ -1688,6 +1720,7 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 	if (
 		!hasValidAuthoredPluginManifestReferences(manifest) ||
 		!hasValidHookTargets(manifest) ||
+		!hasValidFoldSubjects(manifest) ||
 		!hasValidIntegrationProviderConnections(manifest)
 	) {
 		return false;
@@ -1733,6 +1766,13 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 			(query) =>
 				query.kind === "script" &&
 				manifest.scripts.find(({ slug }) => slug === query.scriptSlug)?.kind !== "query",
+		)
+	) {
+		return false;
+	}
+	if (
+		manifest.folds.some(
+			(fold) => manifest.scripts.find(({ slug }) => slug === fold.scriptSlug)?.kind !== "fold",
 		)
 	) {
 		return false;

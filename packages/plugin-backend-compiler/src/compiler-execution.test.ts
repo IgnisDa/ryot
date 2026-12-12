@@ -102,7 +102,7 @@ import { readArtifact } from "@ryot-io/plugin-backend-sdk/filesystem";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 
 const allowed: AutomationPolicyResult = { action: "allow" };
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const helpers = {
     nested: {
       pure: () => Effect.succeed(allowed),
@@ -143,7 +143,7 @@ import { defineAutomationPolicy } from "@ryot-io/plugin-backend-sdk/automation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { helpers } from "./helpers";
 
-export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
+export default defineAutomationPolicy({ slug: "pure-policy", name: "Pure policy", trigger: { targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: "item", eventSchemaSlug: "progress" }], inputProjection: { event: { properties: [] } } }, run: ({ items }) => {
   const { nested } = helpers;
   return nested.pure().pipe(Effect.map((decision) => ({
     items: items.map(({ itemIdentity }) => ({ itemIdentity, decision })),

@@ -15,7 +15,7 @@ import {
 	definePlugin,
 	manifestTexts,
 	PLUGIN_DEPENDENCY_LIMITS,
-	PluginEntityFold,
+	PluginFold,
 	PluginManifest,
 	pluginNetworkAccess,
 	PluginOperation,
@@ -116,6 +116,7 @@ const authoredManifest = definePlugin({
 });
 
 const derived = {
+	folds: [],
 	ryotRelease: "11.0.0",
 	workflows: [{ slug: "refresh.workflow", scriptSlug: "workflow.test" }],
 	providers: [
@@ -132,7 +133,14 @@ const derived = {
 			slug: "test.notify",
 			name: "Test notification",
 			scriptSlug: "automation.test",
-			targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "test.signal" }],
+			targets: [
+				{
+					operation: "emit",
+					resource: "signal",
+					owner: { kind: "self" },
+					signalSchemaSlug: "test.signal",
+				},
+			],
 		},
 	],
 	integrationProviders: [
@@ -450,6 +458,7 @@ describe("definePlugin", () => {
 								{
 									resource: "event",
 									operation: "create",
+									owner: { kind: "self" },
 									eventSchemaSlug: "review",
 									entitySchemaSlug: "collection",
 								},
@@ -463,6 +472,7 @@ describe("definePlugin", () => {
 							targets: [
 								{
 									operation: "create",
+									owner: { kind: "self" },
 									resource: "relationship",
 									relationshipSchemaSlug: "member-of",
 								},
@@ -2798,13 +2808,69 @@ const rollup = {
 	measures: [{ name: "amount", type: "number" }],
 };
 
+const self = { kind: "self" } as const;
+
+const fold = {
+	entityProperties: [],
+	scriptSlug: "fold.test",
+	events: [{ owner: self, eventSchemaSlug: "changed" }],
+	subject: { owner: self, entitySchemaSlug: "entity.test" },
+};
+
 const decodeRollups = (rollups: ReadonlyArray<unknown>) =>
-	Schema.decodeUnknownResult(PluginEntityFold)({
-		rollups,
-		scriptSlug: "fold",
-		entityProperties: [],
-		eventSchemaSlugs: ["changed"],
+	Schema.decodeUnknownResult(PluginFold)({ ...fold, rollups })._tag;
+
+const foldScript = {
+	...emptySandboxExecutionMetadata,
+	kind: "fold",
+	name: "Test fold",
+	slug: "fold.test",
+	entry: "scripts/fold.sandbox.ts",
+} as const;
+
+const decodeFolds = (folds: ReadonlyArray<unknown>, fields: Record<string, unknown> = {}) =>
+	Schema.decodeUnknownResult(PluginManifest)({
+		...manifest,
+		folds,
+		scripts: [...manifest.scripts, foldScript],
+		...fields,
 	})._tag;
+
+describe("manifest folds", () => {
+	it("accepts one fold per subject of the plugin's own entity schemas", () => {
+		expect(decodeFolds([fold])).toBe("Success");
+	});
+
+	it("rejects a second fold of a subject, a missing own subject and a script that is not a fold", () => {
+		expect(decodeFolds([fold, fold])).toBe("Failure");
+		expect(decodeFolds([{ ...fold, subject: { owner: self, entitySchemaSlug: "missing" } }])).toBe(
+			"Failure",
+		);
+		expect(decodeFolds([{ ...fold, scriptSlug: "operation.test" }])).toBe("Failure");
+	});
+
+	it("requires a dependency named by a subject, event or entity property owner to be declared", () => {
+		const dependency = { kind: "package", scope: "system", packageId: "ryot/media" } as const;
+		const foreign = [
+			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "book" } },
+			{ ...fold, events: [{ owner: dependency, eventSchemaSlug: "progress" }] },
+			{
+				...fold,
+				entityProperties: [
+					{ owner: dependency, entitySchemaSlug: "book", properties: ["publishYear"] },
+				],
+			},
+		];
+		for (const declared of foreign) {
+			expect(decodeFolds([declared])).toBe("Failure");
+			expect(
+				decodeFolds([declared], {
+					dependencies: { media: { scope: "system", packageId: "ryot/media" } },
+				}),
+			).toBe("Success");
+		}
+	});
+});
 
 describe("fold rollups", () => {
 	it("accepts distinct camelCase names within the slot limits", () => {
