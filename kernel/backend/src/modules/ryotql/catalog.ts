@@ -1135,6 +1135,7 @@ const assistantInbox: TableBinding<"assistantInbox"> = {
 		capture: column("capture"),
 		createdAt: column("created_at"),
 		deliveredAt: column("delivered_at"),
+		conversationId: column("conversation_id"),
 	},
 };
 const assistantMessage: TableBinding<"assistantMessage"> = {
@@ -1143,6 +1144,7 @@ const assistantMessage: TableBinding<"assistantMessage"> = {
 	fields: {
 		id: column("id"),
 		role: column("role"),
+		round: column("round"),
 		parts: column("parts"),
 		turnId: column("turn_id"),
 		sequence: column("sequence"),
@@ -1166,6 +1168,26 @@ const assistantToolCall: TableBinding<"assistantToolCall"> = {
 		decidedAt: column("decided_at"),
 		completedAt: column("completed_at"),
 		conversationId: column("conversation_id"),
+	},
+};
+const assistantUsage: TableBinding<"assistantUsage"> = {
+	relation: "assistant_usage",
+	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
+	fields: {
+		id: column("id"),
+		model: column("model"),
+		round: column("round"),
+		images: column("images"),
+		turnId: column("turn_id"),
+		purpose: column("purpose"),
+		createdAt: column("created_at"),
+		inputTokens: column("input_tokens"),
+		outputTokens: column("output_tokens"),
+		conversationId: column("conversation_id"),
+		reasoningTokens: column("reasoning_tokens"),
+		cacheReadTokens: column("cache_read_tokens"),
+		promptCharacters: column("prompt_characters"),
+		cacheWriteTokens: column("cache_write_tokens"),
 	},
 };
 const savedView: TableBinding<"savedView"> = {
@@ -1676,6 +1698,7 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	assistantTurn,
 	calendarSource,
 	assistantInbox,
+	assistantUsage,
 	oauthConnection,
 	migrationReport,
 	sandboxProvider,

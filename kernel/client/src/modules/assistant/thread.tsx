@@ -4,7 +4,6 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	paginationItems,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
@@ -22,9 +21,8 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import {
-	type AssistantTranscriptTurn,
 	isActiveAssistantTurn,
-	projectAssistantTurn,
+	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Link } from "@tanstack/react-router";
@@ -76,9 +74,9 @@ export function AssistantConversation(props: {
 			getPageInput: (input, after: string | undefined) => ({ ...input, after }),
 			getNextPageParam: (page, param, pages) =>
 				nextPageCursor(
-					page.turns,
+					page.messages,
 					param,
-					pages.map((item) => item.turns),
+					pages.map((item) => item.messages),
 				),
 		},
 	);
@@ -89,21 +87,8 @@ export function AssistantConversation(props: {
 	const [deleting, setDeleting] = useState(false);
 	const menuTrigger = useRef<HTMLButtonElement>(null);
 	const conversation = transcript.pages[0]?.conversation;
-	const { turns, latest } = useMemo((): {
-		readonly turns: readonly AssistantTranscriptTurn[];
-		readonly latest: undefined | AssistantTranscriptTurn;
-	} => {
-		const newestFirst = paginationItems(
-			transcript.pages,
-			(page) => page.turns.items,
-			(turn) => turn.id,
-		);
-		const ordered: AssistantTranscriptTurn[] = [];
-		for (let index = newestFirst.length - 1; index >= 0; index -= 1) {
-			ordered.push(projectAssistantTurn(newestFirst[index]));
-		}
-		return { turns: ordered, latest: ordered[ordered.length - 1] };
-	}, [transcript.pages]);
+	const turns = useMemo(() => projectAssistantTranscript(transcript.pages), [transcript.pages]);
+	const latest = turns.at(-1);
 	const active = latest !== undefined && isActiveAssistantTurn(latest.status);
 
 	if (transcript.isSuccess && conversation === undefined) {

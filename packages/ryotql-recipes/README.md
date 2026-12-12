@@ -131,15 +131,22 @@ the persisted `definition` JSON column.
 with stable ID ordering. `assistantActivityRecipe` lists conversations that are working or waiting
 for a decision or an answer.
 `assistantConversationRecipe` takes `{ conversationId }`; its named results are `conversation` and
-`turns`. Turns page newest first (ten per page) and include up to 100 of their messages and calls
-each, and up to 20 undelivered queued messages with their captures.
-Call rows carry the current approval revision, immutable descriptor/input pin and bounded result.
-`projectAssistantTurn` turns one turn row into the ordered transcript entries clients render: replies,
-grouped steps, approvals placed after the step that requested them, plugin previews, sent preview
-captures, user messages delivered mid-turn, compaction markers, the latest `todo` plan and `question` cards with their
-answer state, plus the turn's queued messages. A turn whose
-messages or calls exceed one include page is marked `partial`. Exported decoded types are
-`AssistantConversationList` and `AssistantConversationDetail`.
+`messages`. `conversation` includes up to 20 undelivered queued messages with their turn and capture.
+`messages` pages the conversation's user and assistant messages newest first (40 per page), so each
+row holds at most one model response. Each row includes its turn's status, failure, times and opening
+message sequence; an assistant message that made tool calls also includes that round's tool calls,
+its capability calls with their pinned call and current approval revision, and the plugin previews
+its tool results produced. Tool calls carry only the result fields the transcript shows (`status`,
+`error`, `interrupted`, `declined` and question `answers`), never a result body.
+`assistantToolResultRecipe` takes `{ toolCallId }` and reads that call's bounded result, or `null`.
+`assistantUsageRecipe` takes `{ conversationId }` and sums the tokens of its recorded provider
+requests.
+`projectAssistantTranscript` groups loaded pages into turns of the ordered transcript entries clients
+render: replies, grouped steps, approvals placed after the step that requested them, plugin previews,
+sent preview captures, user messages delivered mid-turn, compaction markers, the latest `todo` plan
+and `question` cards with their answer state, plus the turn's queued messages. A turn whose opening
+message is not loaded yet is marked `partial`. Exported decoded types are `AssistantConversationList`
+and `AssistantConversationDetail`.
 
 ## Entity presentation data
 

@@ -14,7 +14,7 @@ import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { generateId } from "better-auth";
-import { and, asc, eq, inArray, type InferInsertModel, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, type InferInsertModel, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { chunksOf } from "effect/Array";
 
@@ -28,8 +28,12 @@ import {
 	assistantToolCall as calls,
 	assistantToolOutput as outputs,
 	assistantTurn as turns,
+	assistantUsage as usage,
 } from "#schema/tables/assistant";
 
+import { measuredTextTokens } from "./context";
+
+export const roundMessageId = (turnId: string, round: number) => `${turnId}:round:${round}:text`;
 const activeStatuses: readonly AssistantTurnStatus[] = [
 	"queued",
 	"running",
@@ -149,6 +153,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				userId: UserId,
 				conversationId: string,
 				turnId: string,
+				round: number,
 				role: typeof messages.$inferInsert.role,
 				parts: readonly AssistantMessagePart[],
 				id: string = generateId(),
@@ -174,6 +179,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						.values({
 							id,
 							role,
+							round,
 							userId,
 							turnId,
 							conversationId,
@@ -386,6 +392,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					userId,
 					conversationId,
 					row.id,
+					row.round,
 					"user",
 					userParts(input.text, input.capture === undefined ? [] : [input.capture]),
 				);
@@ -448,7 +455,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						: [],
 				);
 				if (results.length > 0) {
-					yield* appendMessage(userId, conversationId, turnId, "tool", results);
+					yield* appendMessage(userId, conversationId, turnId, turn.round, "tool", results);
 				}
 				const updated = yield* bumpTurn(turnId, { status: "interrupted" });
 				const undelivered = yield* takeInbox(turnId);
@@ -477,6 +484,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						userId,
 						conversationId,
 						next.id,
+						next.round,
 						"user",
 						userParts(
 							text,
@@ -535,6 +543,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						userId,
 						conversationId,
 						turnId,
+						turn.round,
 						"user",
 						userParts(item.text, item.capture === null ? [] : [item.capture]),
 					);
@@ -564,12 +573,12 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					completed: true,
 				};
 			});
-			const setRoundText = Effect.fn("AssistantRepository.setRoundText")(function* (
+			const setRoundParts = Effect.fn("AssistantRepository.setRoundParts")(function* (
 				userId: UserId,
 				conversationId: string,
 				turnId: string,
 				round: number,
-				text: string,
+				parts: readonly AssistantMessagePart[],
 			) {
 				yield* lockConversation(userId, conversationId);
 				const state = yield* loadTurn(userId, turnId);
@@ -582,29 +591,20 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				if (state.turn.status !== "running" || state.turn.round !== round - 1) {
 					return yield* fail("turn-not-active");
 				}
-				const id = `${turnId}:round:${round}:text`;
+				const id = roundMessageId(turnId, round);
 				const stored = state.messages.some((message) => message.id === id);
-				if (text === "") {
+				if (parts.length === 0) {
 					if (!stored) {
 						return state.turn;
 					}
 					yield* session.run((db) => db.delete(messages).where(eq(messages.id, id)));
 				} else if (stored) {
+					const validated = yield* Schema.decodeEffect(Schema.Array(AssistantMessagePart))(parts);
 					yield* session.run((db) =>
-						db
-							.update(messages)
-							.set({ parts: [{ text, kind: "text" }] })
-							.where(eq(messages.id, id)),
+						db.update(messages).set({ parts: validated }).where(eq(messages.id, id)),
 					);
 				} else {
-					yield* appendMessage(
-						userId,
-						conversationId,
-						turnId,
-						"assistant",
-						[{ text, kind: "text" }],
-						id,
-					);
+					yield* appendMessage(userId, conversationId, turnId, round, "assistant", parts, id);
 				}
 				return yield* bumpTurn(turnId, {});
 			});
@@ -614,11 +614,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				conversationId: string,
 				turnId: string,
 				expectedRevision: number,
-				input: {
-					text: string;
-					calls: readonly AssistantToolCall[];
-					parts?: readonly AssistantMessagePart[];
-				},
+				input: readonly AssistantToolCall[],
 			) {
 				const turn = yield* lockTurn(userId, conversationId, turnId, expectedRevision);
 				if (turn.status !== "running") {
@@ -630,7 +626,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				if (pending.some((call) => call.result === null)) {
 					return yield* fail("turn-not-active");
 				}
-				const toolCalls = yield* Schema.decodeEffect(Schema.Array(AssistantToolCall))(input.calls);
+				const toolCalls = yield* Schema.decodeEffect(Schema.Array(AssistantToolCall))(input);
 				const round = turn.round + 1;
 				if (toolCalls.length > 0) {
 					yield* session.run((db) =>
@@ -649,11 +645,32 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 							),
 					);
 				}
-				yield* appendMessage(userId, conversationId, turnId, "assistant", [
-					...(input.text ? [{ text: input.text, kind: "text" as const }] : []),
-					...toolCalls.map((call) => ({ call, kind: "tool-call" as const })),
-					...(input.parts ?? []),
-				]);
+				const id = roundMessageId(turnId, round);
+				const [streamed] = yield* session.run((db) =>
+					db.select({ parts: messages.parts }).from(messages).where(eq(messages.id, id)),
+				);
+				const byId = new Map(toolCalls.map((call) => [call.id, call]));
+				const filled = (streamed?.parts ?? []).flatMap((part): AssistantMessagePart[] => {
+					if (part.kind !== "tool-call-slot") {
+						return [part];
+					}
+					const call = byId.get(part.toolCallId);
+					return call === undefined ? [] : [{ call, kind: "tool-call" }];
+				});
+				const placed = new Set(
+					filled.flatMap((part) => (part.kind === "tool-call" ? [part.call.id] : [])),
+				);
+				const parts = [
+					...filled,
+					...toolCalls
+						.filter((call) => !placed.has(call.id))
+						.map((call) => ({ call, kind: "tool-call" as const })),
+				];
+				if (streamed !== undefined) {
+					yield* session.run((db) => db.update(messages).set({ parts }).where(eq(messages.id, id)));
+				} else if (parts.length > 0) {
+					yield* appendMessage(userId, conversationId, turnId, round, "assistant", parts, id);
+				}
 				const updated = yield* bumpTurn(turnId, {
 					round,
 					status: pendingStatus(toolCalls.map((call) => ({ call, result: null, decision: null }))),
@@ -714,7 +731,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						.where(eq(calls.id, call.id))
 						.returning(),
 				);
-				yield* appendMessage(userId, input.conversationId, input.turnId, "user", [
+				yield* appendMessage(userId, input.conversationId, input.turnId, turn.round, "user", [
 					{
 						kind: "approval",
 						toolCallId: call.call.id,
@@ -776,7 +793,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						.set({ result, completedAt: sql`now()`, revision: call.revision + 1 })
 						.where(eq(calls.id, call.id)),
 				);
-				yield* appendMessage(userId, input.conversationId, input.turnId, "tool", [
+				yield* appendMessage(userId, input.conversationId, input.turnId, turn.round, "tool", [
 					{ result, kind: "tool-result", toolCallId: call.call.id },
 				]);
 				yield* refreshStatus(input.turnId);
@@ -845,7 +862,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 							.where(inArray(calls.id, unsettled)),
 					);
 				}
-				yield* appendMessage(userId, conversationId, turnId, "tool", [
+				yield* appendMessage(userId, conversationId, turnId, call.round, "tool", [
 					{ result: validated, kind: "tool-result", toolCallId: call.call.id },
 					...parts,
 				]);
@@ -938,17 +955,11 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				);
 				return row?.text ?? null;
 			});
-			const recordPromptUsage = Effect.fn("AssistantRepository.recordPromptUsage")(function* (
+			const recordUsage = Effect.fn("AssistantRepository.recordUsage")(function* (
 				userId: UserId,
-				conversationId: string,
-				usage: { readonly tokens: number; readonly characters: number },
+				input: Omit<typeof usage.$inferInsert, "id" | "userId" | "createdAt">,
 			) {
-				yield* session.run((db) =>
-					db
-						.update(conversations)
-						.set({ promptTokens: usage.tokens, promptCharacters: usage.characters })
-						.where(and(eq(conversations.id, conversationId), eq(conversations.userId, userId))),
-				);
+				yield* session.run((db) => db.insert(usage).values({ ...input, userId, id: generateId() }));
 			});
 			const appendTurnMessage = Effect.fn("AssistantRepository.appendTurnMessage")(function* (
 				userId: UserId,
@@ -972,6 +983,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					userId,
 					conversationId,
 					turnId,
+					turn.round,
 					message.role,
 					message.parts,
 					message.id,
@@ -1007,19 +1019,26 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						.where(eq(calls.turnId, turnId))
 						.orderBy(asc(calls.round), asc(calls.position)),
 				);
-				const [conversation] = yield* session.run((db) =>
+				const [measured] = yield* session.run((db) =>
 					db
 						.select({
-							promptTokens: conversations.promptTokens,
-							promptCharacters: conversations.promptCharacters,
+							images: usage.images,
+							inputTokens: usage.inputTokens,
+							characters: usage.promptCharacters,
 						})
-						.from(conversations)
-						.where(eq(conversations.id, turn.conversationId)),
+						.from(usage)
+						.where(and(eq(usage.conversationId, turn.conversationId), eq(usage.purpose, "round")))
+						.orderBy(desc(usage.createdAt), desc(usage.round))
+						.limit(1),
 				);
+				const tokens =
+					measured === undefined
+						? null
+						: measuredTextTokens(measured.inputTokens, measured.images ?? 0);
 				const measurement =
-					conversation?.promptTokens != null && conversation.promptCharacters != null
-						? { tokens: conversation.promptTokens, characters: conversation.promptCharacters }
-						: null;
+					tokens === null || measured?.characters == null
+						? null
+						: { tokens, characters: measured.characters };
 				return { turn, measurement, calls: toolCalls, messages: history };
 			});
 			const recoverableTurns = session.run((db) =>
@@ -1040,13 +1059,13 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				transition,
 				readOutput,
 				recordRound,
+				recordUsage,
 				deliverInbox,
-				setRoundText,
 				recordResult,
+				setRoundParts,
 				reserveSequence,
 				recoverableTurns,
 				appendTurnMessage,
-				recordPromptUsage,
 				renameConversation,
 				deleteConversation,
 				recordCapabilityCall,

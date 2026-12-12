@@ -45,7 +45,7 @@ export const transcriptQuery = createRyotQuery<
 	client.data.query(
 		assistantConversationRecipe,
 		{ conversationId: input.conversationId },
-		{ pages: { turns: { limit: 10, after: input.after } } },
+		{ pages: { messages: { after: input.after } } },
 	),
 );
 export const providerQuery = createRyotHostQuery<

@@ -1,10 +1,12 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 
 import type {
 	AssistantMessagePart,
 	AssistantToolCall,
+	AssistantTurnStatus,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import {
+	AssistantConversationId,
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
@@ -14,17 +16,17 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { CapabilityId } from "@ryot-io/contract/schema/capability";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 
-import {
-	type AssistantCallRecord,
-	type AssistantTurnRecord,
-	projectAssistantTurn,
-} from "./assistant";
+import { type AssistantConversationDetail, projectAssistantTranscript } from "./assistant";
 
-const turnId = AssistantTurnId.make("turn");
-const pageInfo = { limit: 400, hasMore: false };
-const ok = (value: JsonValue): AgentToolResult => ({ value, truncated: false });
+type CallState = MessageRecord["calls"]["items"][number];
+type ApprovalRecord = MessageRecord["approvals"]["items"][number];
+type MessageRecord = AssistantConversationDetail["messages"]["items"][number];
+
+const loaded = <Item>(items: readonly Item[]) => ({
+	items,
+	pageInfo: { limit: 100, hasMore: false },
+});
 const tool = (
 	id: string,
 	name: "search" | "execute" | "plugin_activate",
@@ -37,35 +39,6 @@ const tool = (
 	modelCallId: `model-${id}`,
 	id: AssistantToolCallId.make(id),
 });
-const record = (
-	call: AssistantToolCall,
-	result: null | AgentToolResult,
-	decision: AssistantCallRecord["decision"] = null,
-): AssistantCallRecord => ({ call, result, turnId, decision, revision: 1, id: call.id });
-const message = (
-	id: string,
-	role: "user" | "tool" | "assistant",
-	parts: readonly AssistantMessagePart[],
-) => ({ role, parts, sequence: 0, id: AssistantMessageId.make(id) });
-const turn = (
-	status: AssistantTurnRecord["status"],
-	messages: AssistantTurnRecord["messages"]["items"],
-	calls: readonly AssistantCallRecord[],
-): AssistantTurnRecord => ({
-	status,
-	round: 1,
-	id: turnId,
-	revision: 1,
-	failure: null,
-	completedAt: null,
-	requestId: "request",
-	text: "Delete my old page",
-	calls: { pageInfo, items: calls },
-	createdAt: "2026-11-13T10:00:00.000Z",
-	messages: { pageInfo, items: messages },
-	queued: { pageInfo, items: [{ id: "queued", capture: null, text: "Also add sleep" }] },
-});
-
 const local = (id: string, name: "todo" | "question", input: JsonValue): AssistantToolCall => ({
 	tool: name,
 	kind: "tool",
@@ -74,7 +47,18 @@ const local = (id: string, name: "todo" | "question", input: JsonValue): Assista
 	modelCallId: `model-${id}`,
 	id: AssistantToolCallId.make(id),
 });
-
+const state = (call: AssistantToolCall, outcome: Partial<CallState> = {}): CallState => ({
+	id: call.id,
+	error: null,
+	revision: 1,
+	status: null,
+	answers: null,
+	settled: true,
+	decision: null,
+	declined: null,
+	interrupted: null,
+	...outcome,
+});
 const capture = (captureId: string) => ({
 	draftRevision: 2,
 	layout: "full" as const,
@@ -83,49 +67,127 @@ const capture = (captureId: string) => ({
 	captureId: PluginCaptureId.make(captureId),
 });
 
-describe("projectAssistantTurn", () => {
+let sequence = 0;
+const openings = new Map<string, number>();
+const message = (
+	id: string,
+	role: "user" | "assistant",
+	parts: readonly AssistantMessagePart[],
+	input: {
+		readonly turn?: string;
+		readonly calls?: readonly CallState[];
+		readonly status?: AssistantTurnStatus;
+		readonly approvals?: readonly ApprovalRecord[];
+		readonly previews?: MessageRecord["previews"]["items"];
+	} = {},
+): MessageRecord => {
+	sequence += 1;
+	const turnId = input.turn ?? "turn";
+	if (!openings.has(turnId)) {
+		openings.set(turnId, sequence);
+	}
+	return {
+		role,
+		parts,
+		sequence,
+		id: AssistantMessageId.make(id),
+		calls: loaded(input.calls ?? []),
+		turnId: AssistantTurnId.make(turnId),
+		previews: loaded(input.previews ?? []),
+		approvals: loaded(input.approvals ?? []),
+		turn: loaded([
+			{
+				failure: null,
+				completedAt: null,
+				status: input.status ?? "running",
+				createdAt: "2026-11-13T10:00:00.000Z",
+				opening: openings.get(turnId) ?? sequence,
+			},
+		]),
+	};
+};
+const page = (
+	messages: readonly MessageRecord[],
+	hasMore = false,
+	queued: NonNullable<AssistantConversationDetail["conversation"]>["queued"]["items"] = [],
+): AssistantConversationDetail => ({
+	messages: {
+		items: messages.toReversed(),
+		pageInfo: { hasMore, limit: 40, nextCursor: hasMore ? "cursor" : null },
+	},
+	conversation: {
+		revision: 1,
+		title: "Pages",
+		status: "working",
+		queued: loaded(queued),
+		createdAt: "2026-11-13T10:00:00.000Z",
+		updatedAt: "2026-11-13T10:00:00.000Z",
+		id: AssistantConversationId.make("conversation"),
+	},
+});
+const only = (pages: readonly AssistantConversationDetail[]) => {
+	const [turn, ...rest] = projectAssistantTranscript(pages);
+	expect(rest).toEqual([]);
+	if (turn === undefined) {
+		throw new Error("Expected one turn");
+	}
+	return turn;
+};
+
+describe("projectAssistantTranscript", () => {
+	beforeEach(() => openings.clear());
+
 	it("groups consecutive steps, orders replies, and places writes after the step that requested them", () => {
 		const search = tool("search", "search");
 		const execute = tool("execute", "execute");
-		const write = {
-			hostCallIndex: 0,
-			parentId: execute.id,
-			requiresApproval: true,
-			kind: "capability" as const,
-			arguments: { savedViewId: "view" },
+		const write: ApprovalRecord = {
+			revision: 1,
+			settled: false,
+			decision: null,
 			id: AssistantToolCallId.make("execute:write:0"),
-			capability: {
-				input: { type: "object" },
-				title: "Delete saved view",
-				output: { type: "object" },
-				source: { kind: "kernel" as const },
-				description: "Delete a custom saved view",
-				id: CapabilityId.make("kernel:saved-views.delete"),
-				hints: { readOnly: false, idempotent: false, destructive: true },
+			call: {
+				hostCallIndex: 0,
+				kind: "capability",
+				parentId: execute.id,
+				requiresApproval: true,
+				arguments: { savedViewId: "view" },
+				id: AssistantToolCallId.make("execute:write:0"),
+				capability: {
+					input: { type: "object" },
+					title: "Delete saved view",
+					output: { type: "object" },
+					source: { kind: "kernel" },
+					description: "Delete a custom saved view",
+					id: CapabilityId.make("kernel:saved-views.delete"),
+					hints: { readOnly: false, idempotent: false, destructive: true },
+				},
 			},
 		};
-		const projected = projectAssistantTurn(
-			turn(
-				"awaiting-approval",
-				[
-					message("prompt", "user", [{ kind: "text", text: "Delete my old page" }]),
-					message("round-1", "assistant", [
+		const status = "awaiting-approval";
+		const turn = only([
+			page([
+				message("prompt", "user", [{ kind: "text", text: "Delete my old page" }], { status }),
+				message(
+					"round-1",
+					"assistant",
+					[
 						{ kind: "text", text: "Looking for the page." },
-						{ kind: "reasoning", field: "reasoning", text: "Find pages first" },
+						{ replay: null, kind: "reasoning", text: "Find pages first" },
 						{ call: search, kind: "tool-call" },
-					]),
-					message("result-1", "tool", [
-						{ kind: "tool-result", toolCallId: search.id, result: ok({ items: [] }) },
-					]),
-					message("round-2-text", "assistant", [{ text: "  ", kind: "text" }]),
-					message("round-2", "assistant", [{ call: execute, kind: "tool-call" }]),
-				],
-				[record(search, ok({ items: [] })), record(execute, null), record(write, null)],
-			),
-		);
-		expect(projected.prompt).toBe("Delete my old page");
-		expect(projected.entries.map((entry) => entry.kind)).toEqual(["reply", "steps", "approval"]);
-		const [, steps, approval] = projected.entries;
+					],
+					{ status, calls: [state(search)] },
+				),
+				message("round-2-text", "assistant", [{ text: "  ", kind: "text" }], { status }),
+				message("round-2", "assistant", [{ call: execute, kind: "tool-call" }], {
+					status,
+					approvals: [write],
+					calls: [state(execute, { settled: false })],
+				}),
+			]),
+		]);
+		expect(turn).toMatchObject({ status, partial: false, prompt: "Delete my old page" });
+		expect(turn.entries.map((entry) => entry.kind)).toEqual(["reply", "steps", "approval"]);
+		const [, steps, approval] = turn.entries;
 		expect(steps).toMatchObject({
 			kind: "steps",
 			steps: [
@@ -134,47 +196,51 @@ describe("projectAssistantTurn", () => {
 				{ kind: "tool", tool: "execute", status: "running" },
 			],
 		});
-		expect(approval).toMatchObject({ state: "pending", call: { id: write.id } });
+		expect(approval).toMatchObject({ state: "pending", call: { id: write.id, turnId: "turn" } });
 	});
 
-	it("derives step and approval outcomes from results, decisions and the turn status", () => {
+	it("derives step and approval outcomes from projected results, decisions and the turn status", () => {
 		const failed = tool("failed", "search");
 		const declined = tool("declined", "plugin_activate", true);
 		const unfinished = tool("unfinished", "search");
 		const checked = tool("checked", "plugin_activate");
 		const activate = tool("activate", "plugin_activate", true);
-		const projected = projectAssistantTurn(
-			turn(
-				"interrupted",
-				[
-					message("round", "assistant", [
-						{ call: failed, kind: "tool-call" },
-						{ call: declined, kind: "tool-call" },
-						{ call: unfinished, kind: "tool-call" },
-						{ call: checked, kind: "tool-call" },
-						{ call: activate, kind: "tool-call" },
-					]),
-					message("preview", "tool", [
-						{
-							draftRevision: 3,
-							kind: "plugin-preview",
-							pluginId: PluginId.make("plugin"),
-							revisionId: PluginRevisionId.make("revision"),
-						},
-					]),
-				],
-				[
-					record(failed, ok({ error: "tool-failed" })),
-					record(declined, ok({ declined: true }), "decline"),
-					record(unfinished, ok({ interrupted: true })),
-					record(checked, ok({ untried: [], status: "untried" })),
-					record(activate, null),
-				],
-			),
-		);
-		expect(projected.entries).toMatchObject([
+		const turn = only([
+			page([
+				message(
+					"round",
+					"assistant",
+					[failed, declined, unfinished, checked, activate].map((call) => ({
+						call,
+						kind: "tool-call" as const,
+					})),
+					{
+						status: "interrupted",
+						calls: [
+							state(failed, { error: "tool-failed" }),
+							state(declined, { declined: true, decision: "decline" }),
+							state(unfinished, { interrupted: true }),
+							state(checked, { status: "untried" }),
+							state(activate, { settled: false }),
+						],
+						previews: [
+							{
+								id: AssistantMessageId.make("preview"),
+								part: {
+									draftRevision: 3,
+									kind: "plugin-preview",
+									pluginId: PluginId.make("plugin"),
+									revisionId: PluginRevisionId.make("revision"),
+								},
+							},
+						],
+					},
+				),
+			]),
+		]);
+		expect(turn.entries).toMatchObject([
 			{ kind: "steps", steps: [{ status: "failed", resultStatus: null }] },
-			{ kind: "approval", state: "declined" },
+			{ kind: "approval", state: "declined", call: { call: declined } },
 			{
 				kind: "steps",
 				steps: [
@@ -184,19 +250,78 @@ describe("projectAssistantTurn", () => {
 			},
 			{ kind: "approval", state: "expired" },
 			{
+				id: "preview",
 				kind: "plugin-preview",
 				identity: { draftRevision: 3, pluginId: "plugin", revisionId: "revision" },
 			},
 		]);
 	});
 
-	it("marks turns whose messages or calls exceed one page as partial", () => {
-		const projected = projectAssistantTurn({
-			...turn("completed", [], []),
-			calls: { items: [], pageInfo: { limit: 400, hasMore: true } },
+	it("joins a turn split across pages and marks it partial until its opening message loads", () => {
+		const turn = "split";
+		const first = message("first-prompt", "user", [{ kind: "text", text: "First" }], {
+			status: "completed",
+			turn: `${turn}-first`,
 		});
-		expect(projected.partial).toBe(true);
-		expect(projected.entries).toEqual([]);
+		const prompt = message("prompt", "user", [{ kind: "text", text: "Second" }], { turn });
+		const reply = message("reply", "assistant", [{ kind: "text", text: "Working." }], { turn });
+		const steer = message("steer", "user", [{ kind: "text", text: "Faster" }], { turn });
+		const complete = message("next", "user", [{ kind: "text", text: "Third" }], {
+			turn: `${turn}-third`,
+		});
+		const older = page([first, prompt]);
+		expect(projectAssistantTranscript([page([reply, steer, complete], true)])).toMatchObject([
+			{
+				prompt: "",
+				partial: true,
+				entries: [
+					{ kind: "reply", text: "Working." },
+					{ kind: "steer", text: "Faster" },
+				],
+			},
+			{ entries: [], partial: false, prompt: "Third" },
+		]);
+		const turns = projectAssistantTranscript([page([reply, steer, complete], true), older]);
+		expect(turns.map(({ id, partial, prompt: text }) => ({ id, text, partial }))).toEqual([
+			{ text: "First", partial: false, id: AssistantTurnId.make(`${turn}-first`) },
+			{ partial: false, text: "Second", id: AssistantTurnId.make(turn) },
+			{ text: "Third", partial: false, id: AssistantTurnId.make(`${turn}-third`) },
+		]);
+		expect(turns[1]?.entries.map((entry) => entry.kind)).toEqual(["reply", "steer"]);
+	});
+
+	it("projects a round's reasoning, text and tool calls in stream order and skips unrecorded slots", () => {
+		const search = tool("search", "search");
+		const turn = only([
+			page([
+				message("prompt", "user", [{ kind: "text", text: "Find it" }]),
+				message(
+					"round",
+					"assistant",
+					[
+						{ replay: null, kind: "reasoning", text: "Look first" },
+						{ kind: "text", text: "check X" },
+						{ call: search, kind: "tool-call" },
+						{ replay: null, kind: "reasoning", text: "Then answer" },
+						{ kind: "text", text: "and Y" },
+						{ kind: "tool-call-slot", toolCallId: AssistantToolCallId.make("unrecorded") },
+					],
+					{ calls: [state(search)] },
+				),
+			]),
+		]);
+		expect(turn.entries).toMatchObject([
+			{ kind: "steps", steps: [{ kind: "reasoning", text: "Look first" }] },
+			{ kind: "reply", text: "check X" },
+			{
+				kind: "steps",
+				steps: [
+					{ kind: "tool", tool: "search" },
+					{ kind: "reasoning", text: "Then answer" },
+				],
+			},
+			{ kind: "reply", text: "and Y" },
+		]);
 	});
 
 	it("shows only the latest plan and question answers by state", () => {
@@ -209,69 +334,66 @@ describe("projectAssistantTurn", () => {
 			call,
 			kind: "tool-call",
 		}));
-		const project = (status: AssistantTurnRecord["status"], answer: null | AgentToolResult) =>
-			projectAssistantTurn(
-				turn(
-					status,
-					[message("calls", "assistant", parts)],
-					[
-						record(firstPlan, ok({ updated: true })),
-						record(latestPlan, ok({ updated: true })),
-						record(asked, answer),
-					],
-				),
-			).entries.map((entry) => {
+		const project = (status: AssistantTurnStatus, answer: Partial<CallState>) =>
+			only([
+				page([
+					message("calls", "assistant", parts, {
+						status,
+						calls: [state(firstPlan), state(latestPlan), state(asked, answer)],
+					}),
+				]),
+			]).entries.map((entry) => {
 				if (entry.kind !== "question") {
 					return entry;
 				}
 				const { call: _call, ...shown } = entry;
 				return shown;
 			});
-		expect(project("awaiting-input", null)).toEqual([
+		expect(project("awaiting-input", { settled: false })).toEqual([
 			{ items, id: "plan-2", kind: "todo" },
 			{ questions, id: "ask", answers: null, kind: "question", state: "pending" },
 		]);
 		expect(
-			project("completed", ok({ answers: [{ answer: "Grid", question: "Which layout?" }] }))[1],
+			project("completed", { answers: [{ answer: "Grid", question: "Which layout?" }] })[1],
 		).toEqual({ questions, id: "ask", kind: "question", answers: ["Grid"], state: "answered" });
-		expect(project("interrupted", ok({ interrupted: true }))[1]).toMatchObject({
+		expect(project("interrupted", { interrupted: true })[1]).toMatchObject({
 			answers: null,
 			state: "expired",
 		});
 	});
 
-	it("shows messages delivered mid-turn after the prompt and lists queued ones", () => {
-		const projected = projectAssistantTurn(
-			turn(
-				"running",
+	it("shows messages delivered mid-turn after the prompt and lists queued ones under their turn", () => {
+		const queued = [
+			{ id: "queued", capture: null, text: "Also add sleep", turnId: AssistantTurnId.make("turn") },
+		];
+		const turn = only([
+			page(
 				[
 					message("prompt", "user", [{ kind: "text", text: "Build a page" }]),
 					message("reply", "assistant", [{ kind: "text", text: "Starting." }]),
 					message("steer", "user", [{ kind: "text", text: "Use a dark theme" }]),
 					message("next", "user", [{ text: "Continue.", kind: "instruction" }]),
 				],
-				[],
+				false,
+				queued,
 			),
-		);
-		expect(projected.entries).toEqual([
+		]);
+		expect(turn.prompt).toBe("Build a page");
+		expect(turn.entries).toEqual([
 			{ id: "reply:0", kind: "reply", text: "Starting." },
 			{ id: "steer:0", kind: "steer", text: "Use a dark theme" },
 		]);
-		expect(projected.queued).toEqual([{ id: "queued", capture: null, text: "Also add sleep" }]);
+		expect(turn.queued).toEqual(queued);
 	});
 
 	it("shows captures sent with the prompt or alone, and a later message as a steer", () => {
-		const projected = projectAssistantTurn(
-			turn(
-				"running",
-				[
-					message("prompt", "user", [capture("first")]),
-					message("steer", "user", [{ kind: "text", text: "And this" }, capture("second")]),
-				],
-				[],
-			),
-		);
-		expect(projected.entries).toEqual([
+		const turn = only([
+			page([
+				message("prompt", "user", [capture("first")]),
+				message("steer", "user", [{ kind: "text", text: "And this" }, capture("second")]),
+			]),
+		]);
+		expect(turn.entries).toEqual([
 			{ id: "prompt:0", kind: "capture", capture: capture("first") },
 			{ id: "steer:0", kind: "steer", text: "And this" },
 			{ id: "steer:1", kind: "capture", capture: capture("second") },
@@ -279,16 +401,12 @@ describe("projectAssistantTurn", () => {
 	});
 
 	it("keeps the first steer of a turn whose restored prompt lost its capture", () => {
-		const projected = projectAssistantTurn(
-			turn(
-				"running",
-				[
-					message("prompt", "user", []),
-					message("steer", "user", [{ kind: "text", text: "And this" }]),
-				],
-				[],
-			),
-		);
-		expect(projected.entries).toEqual([{ id: "steer:0", kind: "steer", text: "And this" }]);
+		const turn = only([
+			page([
+				message("prompt", "user", []),
+				message("steer", "user", [{ kind: "text", text: "And this" }]),
+			]),
+		]);
+		expect(turn.entries).toEqual([{ id: "steer:0", kind: "steer", text: "And this" }]);
 	});
 });

@@ -1,6 +1,8 @@
 import {
 	assistantConversationRecipe,
 	assistantConversationsRecipe,
+	assistantToolResultRecipe,
+	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -62,7 +64,12 @@ it.live(
 			});
 			yield* client.call((api) =>
 				api.assistant.configureProvider({
-					payload: { model: "local", imageInput: false, baseUrl: `${provider.url}/v1` },
+					payload: {
+						model: "local",
+						imageInput: false,
+						api: "openai-compatible",
+						baseUrl: `${provider.url}/v1`,
+					},
 				}),
 			);
 			const browser = yield* Playwright.Browser;
@@ -86,14 +93,29 @@ it.live(
 			const complete = yield* pollUntil(
 				"recap completion",
 				detail.pipe(
-					Effect.map((value) =>
-						value.turns.items.every((turn) => turn.status === "completed") ? value : null,
-					),
+					Effect.map((value) => {
+						const turns = projectAssistantTranscript([value]);
+						return turns.every((turn) => turn.status === "completed") ? turns : null;
+					}),
 				),
 			);
-			const calls = complete.turns.items.flatMap((turn) => turn.calls.items);
-			expect(calls.map((call) => call.decision)).toEqual([null, null, null]);
-			expect(stableStringify(calls[1]?.result)).toContain('"status":"failed"');
+			const entries = complete.flatMap((turn) => turn.entries);
+			expect(entries.filter((entry) => entry.kind === "approval")).toEqual([]);
+			const tools = entries.flatMap((entry) =>
+				entry.kind === "steps" ? entry.steps.filter((step) => step.kind === "tool") : [],
+			);
+			expect(tools.map((step) => step.tool)).toEqual([
+				"plugin_create",
+				"plugin_edit",
+				"plugin_edit",
+			]);
+			const failed = tools[1];
+			assert(failed !== undefined, "The broken edit is a tool step");
+			expect(
+				stableStringify(
+					yield* executeRyotQLRecipe(client, assistantToolResultRecipe, { toolCallId: failed.id }),
+				),
+			).toContain('"status":"failed"');
 			expect(stableStringify(provider.requests[2]?.body)).toContain(
 				String.raw`\"status\":\"failed\"`,
 			);

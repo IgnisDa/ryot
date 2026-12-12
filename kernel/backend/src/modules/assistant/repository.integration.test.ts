@@ -133,11 +133,14 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				id: AssistantToolCallId.make("approval-call"),
 				arguments: { draftRevision: 1, pluginId: "plugin" },
 			};
+			const streamed = yield* session.transaction(
+				repository.setRoundParts(owner, conversationId, queued.id, 1, [
+					{ kind: "text", text: "Confirm this call" },
+					{ toolCallId: call.id, kind: "tool-call-slot" },
+				]),
+			);
 			const paused = yield* session.transaction(
-				repository.recordRound(owner, conversationId, queued.id, running.revision, {
-					calls: [call],
-					text: "Confirm this call",
-				}),
+				repository.recordRound(owner, conversationId, queued.id, streamed.revision, [call]),
 			);
 			assert(paused);
 			expect(paused.status).toBe("awaiting-approval");
@@ -185,6 +188,10 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 			assert(final);
 			expect(final.turn.status).toBe("completed");
 			expect(final.messages.map((message) => message.sequence)).toEqual([1, 2, 3, 4]);
+			expect(final.messages[1]?.parts).toEqual([
+				{ kind: "text", text: "Confirm this call" },
+				{ call, kind: "tool-call" },
+			]);
 			expect(final.messages[3]?.parts).toEqual([
 				{ kind: "tool-result", toolCallId: call.id, result: { value: "done", truncated: false } },
 			]);
@@ -202,7 +209,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				repository.transition(owner, conversationId, queued.id, queued.revision, "running"),
 			);
 			const unchanged = yield* session.transaction(
-				repository.setRoundText(owner, conversationId, queued.id, 1, ""),
+				repository.setRoundParts(owner, conversationId, queued.id, 1, []),
 			);
 			expect(unchanged.revision).toBe(running.revision);
 			const call: AssistantToolCall = {
@@ -214,10 +221,7 @@ layer(AssistantRepository.layer.pipe(Layer.provideMerge(database)))((test) => {
 				arguments: { draftRevision: 1, pluginId: "plugin" },
 			};
 			yield* session.transaction(
-				repository.recordRound(owner, conversationId, queued.id, running.revision, {
-					text: "",
-					calls: [call],
-				}),
+				repository.recordRound(owner, conversationId, queued.id, running.revision, [call]),
 			);
 			const { turn, awaitingDecision } = yield* session.transaction(
 				repository.interrupt(owner, conversationId, queued.id),

@@ -2,6 +2,7 @@ import {
 	AssistantApprovalDecision,
 	AssistantConversationStatus,
 	AssistantMessagePart,
+	AssistantPluginPreviewPart,
 	AssistantPreviewCapturePart,
 	AssistantQuestionInput,
 	AssistantTodoInput,
@@ -17,37 +18,50 @@ import {
 	AssistantToolCallId,
 	AssistantTurnId,
 } from "@ryot-io/contract/schema/brands";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { JsonValue } from "@ryot-io/contract/schema/json";
 import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
 	ascending,
+	castBoolean,
+	castText,
 	column,
+	countAll,
 	defineRecipe,
 	descending,
 	eq,
+	first,
 	inArray,
+	isNotNull,
 	isNull,
+	jsonArrayExists,
+	jsonArrayFirst,
+	jsonElement,
+	jsonPath,
 	literal,
 	type Recipe,
+	selectedAggregate,
 	selectedField,
 	selectedInclude,
 	selectedOptionalRow,
 	selectedRows,
+	sumOf,
 	table,
 } from "@ryot-io/ryotql";
 import { parameters } from "@ryot-io/ryotql/authoring";
-import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";
 
 const conversation = table("assistantConversation", "conversation");
 const message = table("assistantMessage", "message");
+const toolMessage = table("assistantMessage", "toolMessage");
+const opening = table("assistantMessage", "opening");
 const turn = table("assistantTurn", "turn");
 const call = table("assistantToolCall", "call");
 const inbox = table("assistantInbox", "inbox");
+const usage = table("assistantUsage", "usage");
 const conversationSelection = {
 	title: selectedField(column(conversation, "title"), Schema.String),
 	revision: selectedField(column(conversation, "revision"), Schema.Int),
@@ -102,6 +116,31 @@ const detail = parameters({
 		},
 	},
 });
+const element = jsonElement();
+const partOfKind = (kind: AssistantMessagePart["kind"]) =>
+	eq(castText(jsonPath(element, "kind")), literal(kind));
+const pluginPreview = jsonArrayFirst(column(toolMessage, "parts"), {
+	select: element,
+	orderBy: [ascending(literal(0))],
+	where: partOfKind("plugin-preview"),
+});
+const roundOf = (from: typeof call) =>
+	and(
+		eq(column(from, "turnId"), column(message, "turnId")),
+		eq(column(from, "round"), column(message, "round")),
+		jsonArrayExists(column(message, "parts"), partOfKind("tool-call")),
+	);
+const callsOfKind = (kind: AssistantToolCall["kind"]) =>
+	and(roundOf(call), eq(castText(jsonPath(column(call, "call"), "kind")), literal(kind)));
+const resultValue = (field: string) => jsonPath(column(call, "result"), "value", field);
+const callSelection = {
+	id: selectedField(column(call, "id"), AssistantToolCallId),
+	revision: selectedField(column(call, "revision"), Schema.Int),
+	settled: selectedField(isNotNull(column(call, "result")), Schema.Boolean),
+	decision: selectedField(column(call, "decision"), Schema.NullOr(AssistantApprovalDecision)),
+};
+const callOrder = [ascending(column(call, "position")), ascending(column(call, "id"))] as const;
+
 export const assistantConversationRecipe = defineRecipe({
 	parameters: detail.schema,
 	queries: {
@@ -109,70 +148,97 @@ export const assistantConversationRecipe = defineRecipe({
 			selection: conversationSelection,
 			orderBy: [ascending(column(conversation, "id"))],
 			where: eq(column(conversation, "id"), detail.value("conversationId")),
-		}),
-		turns: selectedRows(turn, {
-			limit: 10,
-			where: eq(column(turn, "conversationId"), detail.value("conversationId")),
-			orderBy: [descending(column(turn, "createdAt")), descending(column(turn, "id"))],
-			selection: {
-				id: selectedField(column(turn, "id"), AssistantTurnId),
-				round: selectedField(column(turn, "round"), Schema.Int),
-				text: selectedField(column(turn, "text"), Schema.String),
-				revision: selectedField(column(turn, "revision"), Schema.Int),
-				requestId: selectedField(column(turn, "requestId"), Schema.String),
-				status: selectedField(column(turn, "status"), AssistantTurnStatus),
-				createdAt: selectedField(column(turn, "createdAt"), IsoDateString),
-				failure: selectedField(column(turn, "failure"), Schema.NullOr(AssistantTurnFailure)),
-				completedAt: selectedField(column(turn, "completedAt"), Schema.NullOr(IsoDateString)),
-			},
 			include: {
 				queued: selectedInclude(inbox, {
 					limit: 20,
 					orderBy: [ascending(column(inbox, "createdAt")), ascending(column(inbox, "id"))],
 					where: and(
-						eq(column(inbox, "turnId"), column(turn, "id")),
+						eq(column(inbox, "conversationId"), column(conversation, "id")),
 						isNull(column(inbox, "deliveredAt")),
 					),
 					selection: {
 						id: selectedField(column(inbox, "id"), Schema.String),
 						text: selectedField(column(inbox, "text"), Schema.String),
+						turnId: selectedField(column(inbox, "turnId"), AssistantTurnId),
 						capture: selectedField(
 							column(inbox, "capture"),
 							Schema.NullOr(AssistantPreviewCapturePart),
 						),
 					},
 				}),
-				messages: selectedInclude(message, {
+			},
+		}),
+		messages: selectedRows(message, {
+			limit: 40,
+			orderBy: [descending(column(message, "sequence")), descending(column(message, "id"))],
+			where: and(
+				eq(column(message, "conversationId"), detail.value("conversationId")),
+				inArray(column(message, "role"), [literal("user"), literal("assistant")]),
+			),
+			selection: {
+				id: selectedField(column(message, "id"), AssistantMessageId),
+				sequence: selectedField(column(message, "sequence"), Schema.Int),
+				turnId: selectedField(column(message, "turnId"), AssistantTurnId),
+				parts: selectedField(column(message, "parts"), Schema.Array(AssistantMessagePart)),
+				role: selectedField(column(message, "role"), Schema.Literals(["user", "assistant"])),
+			},
+			include: {
+				approvals: selectedInclude(call, {
 					limit: 100,
-					where: eq(column(message, "turnId"), column(turn, "id")),
-					orderBy: [ascending(column(message, "sequence")), ascending(column(message, "id"))],
+					orderBy: [...callOrder],
+					where: callsOfKind("capability"),
 					selection: {
-						id: selectedField(column(message, "id"), AssistantMessageId),
-						sequence: selectedField(column(message, "sequence"), Schema.Int),
-						parts: selectedField(column(message, "parts"), Schema.Array(AssistantMessagePart)),
-						role: selectedField(
-							column(message, "role"),
-							Schema.Literals(["user", "assistant", "tool"]),
-						),
+						...callSelection,
+						call: selectedField(column(call, "call"), AssistantToolCall),
+					},
+				}),
+				previews: selectedInclude(toolMessage, {
+					limit: 100,
+					where: and(roundOf(toolMessage), isNotNull(pluginPreview)),
+					orderBy: [
+						ascending(column(toolMessage, "sequence")),
+						ascending(column(toolMessage, "id")),
+					],
+					selection: {
+						part: selectedField(pluginPreview, AssistantPluginPreviewPart),
+						id: selectedField(column(toolMessage, "id"), AssistantMessageId),
 					},
 				}),
 				calls: selectedInclude(call, {
 					limit: 100,
-					where: eq(column(call, "turnId"), column(turn, "id")),
-					orderBy: [
-						ascending(column(call, "round")),
-						ascending(column(call, "position")),
-						ascending(column(call, "id")),
-					],
+					orderBy: [...callOrder],
+					where: callsOfKind("tool"),
 					selection: {
-						id: selectedField(column(call, "id"), AssistantToolCallId),
-						call: selectedField(column(call, "call"), AssistantToolCall),
-						revision: selectedField(column(call, "revision"), Schema.Int),
-						turnId: selectedField(column(call, "turnId"), AssistantTurnId),
-						result: selectedField(column(call, "result"), Schema.NullOr(AgentToolResult)),
-						decision: selectedField(
-							column(call, "decision"),
-							Schema.NullOr(AssistantApprovalDecision),
+						...callSelection,
+						answers: selectedField(resultValue("answers"), Schema.NullOr(JsonValue)),
+						error: selectedField(castText(resultValue("error")), Schema.NullOr(Schema.String)),
+						status: selectedField(castText(resultValue("status")), Schema.NullOr(Schema.String)),
+						declined: selectedField(
+							castBoolean(resultValue("declined")),
+							Schema.NullOr(Schema.Boolean),
+						),
+						interrupted: selectedField(
+							castBoolean(resultValue("interrupted")),
+							Schema.NullOr(Schema.Boolean),
+						),
+					},
+				}),
+				turn: selectedInclude(turn, {
+					limit: 1,
+					orderBy: [ascending(column(turn, "id"))],
+					where: eq(column(turn, "id"), column(message, "turnId")),
+					selection: {
+						status: selectedField(column(turn, "status"), AssistantTurnStatus),
+						createdAt: selectedField(column(turn, "createdAt"), IsoDateString),
+						failure: selectedField(column(turn, "failure"), Schema.NullOr(AssistantTurnFailure)),
+						completedAt: selectedField(column(turn, "completedAt"), Schema.NullOr(IsoDateString)),
+						opening: selectedField(
+							first(opening, {
+								select: column(opening, "sequence"),
+								orderBy: [ascending(column(opening, "sequence"))],
+								where: eq(column(opening, "turnId"), column(turn, "id")),
+							}),
+							Schema.Int,
 						),
 					},
 				}),
@@ -180,13 +246,53 @@ export const assistantConversationRecipe = defineRecipe({
 		}),
 	},
 });
-export type AssistantCallRecord = AssistantTurnRecord["calls"]["items"][number];
-export type AssistantApprovalState = "pending" | "expired" | "approved" | "declined";
-export type AssistantTurnRecord = AssistantConversationDetail["turns"]["items"][number];
-export type AssistantConversationList = Recipe.Success<typeof assistantConversationsRecipe>;
 
+const toolResult = parameters({
+	fields: {
+		toolCallId: {
+			type: "string",
+			description: "Tool call ID",
+			validation: { required: true },
+			label: kernelMessage("recipe.parameter.id"),
+		},
+	},
+});
+export const assistantToolResultRecipe = defineRecipe({
+	parameters: toolResult.schema,
+	map: ({ result }) => Result.succeed(result?.value ?? null),
+	queries: {
+		result: selectedOptionalRow(call, {
+			orderBy: [ascending(column(call, "id"))],
+			where: eq(column(call, "id"), toolResult.value("toolCallId")),
+			selection: { value: selectedField(column(call, "result"), Schema.NullOr(AgentToolResult)) },
+		}),
+	},
+});
+
+export type AssistantApprovalState = "pending" | "expired" | "approved" | "declined";
+export const assistantUsageRecipe = defineRecipe({
+	parameters: detail.schema,
+	queries: {
+		usage: selectedAggregate(usage, {
+			where: eq(column(usage, "conversationId"), detail.value("conversationId")),
+			measures: {
+				requests: countAll,
+				inputTokens: sumOf(column(usage, "inputTokens")),
+				outputTokens: sumOf(column(usage, "outputTokens")),
+				cacheReadTokens: sumOf(column(usage, "cacheReadTokens")),
+				reasoningTokens: sumOf(column(usage, "reasoningTokens")),
+				cacheWriteTokens: sumOf(column(usage, "cacheWriteTokens")),
+			},
+		}),
+	},
+});
+
+export type AssistantConversationList = Recipe.Success<typeof assistantConversationsRecipe>;
 export type AssistantConversationDetail = Recipe.Success<typeof assistantConversationRecipe>;
 export type AssistantStepStatus = "done" | "failed" | "running" | "declined" | "interrupted";
+export type AssistantCallRecord = {
+	readonly turnId: AssistantTurnId;
+} & AssistantMessageRecord["approvals"]["items"][number];
 export type AssistantTranscriptStep =
 	| { readonly id: string; readonly text: string; readonly kind: "reasoning" }
 	| {
@@ -201,12 +307,12 @@ export type AssistantTranscriptTurn = {
 	readonly prompt: string;
 	readonly partial: boolean;
 	readonly createdAt: string;
+	readonly id: AssistantTurnId;
 	readonly completedAt: null | string;
-	readonly id: AssistantTurnRecord["id"];
-	readonly status: AssistantTurnRecord["status"];
-	readonly failure: AssistantTurnRecord["failure"];
+	readonly status: AssistantTurnStatus;
+	readonly failure: null | AssistantTurnFailure;
+	readonly queued: readonly AssistantQueuedMessage[];
 	readonly entries: readonly AssistantTranscriptEntry[];
-	readonly queued: AssistantTurnRecord["queued"]["items"];
 };
 export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly kind: "compaction" }
@@ -234,45 +340,39 @@ export type AssistantTranscriptEntry =
 			readonly state: "pending" | "expired" | "answered";
 			readonly questions: AssistantQuestionInput["questions"];
 	  };
+type AssistantCallState = AssistantMessageRecord["calls"]["items"][number];
+type AssistantMessageRecord = AssistantConversationDetail["messages"]["items"][number];
+type AssistantQueuedMessage = NonNullable<
+	AssistantConversationDetail["conversation"]
+>["queued"]["items"][number];
 
-const activeTurnStatuses: ReadonlySet<AssistantTurnRecord["status"]> = new Set([
+const activeTurnStatuses: ReadonlySet<AssistantTurnStatus> = new Set([
 	"queued",
 	"running",
 	"awaiting-input",
 	"awaiting-approval",
 ]);
-export const isActiveAssistantTurn = (status: AssistantTurnRecord["status"]) =>
+export const isActiveAssistantTurn = (status: AssistantTurnStatus) =>
 	activeTurnStatuses.has(status);
 
-const resultValue = (result: AgentToolResult) =>
-	!result.truncated && isObjectRecord(result.value) ? result.value : null;
+const isQuestionAnswers = Schema.is(Schema.Array(Schema.Struct({ answer: Schema.String })));
 
-const QuestionAnswers = Schema.Struct({
-	answers: Schema.Array(Schema.Struct({ answer: Schema.String })),
-});
-
-const stepStatus = (record: AssistantCallRecord, active: boolean): AssistantStepStatus => {
-	if (record.result === null) {
+const stepStatus = (state: AssistantCallState, active: boolean): AssistantStepStatus => {
+	if (!state.settled) {
 		return active ? "running" : "interrupted";
 	}
-	const value = resultValue(record.result);
-	if (value?.["interrupted"] === true) {
+	if (state.interrupted === true) {
 		return "interrupted";
 	}
-	if (value?.["declined"] === true) {
+	if (state.declined === true) {
 		return "declined";
 	}
-	return typeof value?.["error"] === "string" ? "failed" : "done";
-};
-
-const resultStatus = (record: AssistantCallRecord) => {
-	const status = record.result === null ? undefined : resultValue(record.result)?.["status"];
-	return typeof status === "string" ? status : null;
+	return state.error === null ? "done" : "failed";
 };
 
 const approvalState = (
 	record: AssistantCallRecord,
-	status: AssistantTurnRecord["status"],
+	status: AssistantTurnStatus,
 ): AssistantApprovalState => {
 	if (record.decision === "approve") {
 		return "approved";
@@ -280,13 +380,17 @@ const approvalState = (
 	if (record.decision === "decline") {
 		return "declined";
 	}
-	return record.result === null && status === "awaiting-approval" ? "pending" : "expired";
+	return !record.settled && status === "awaiting-approval" ? "pending" : "expired";
 };
 
-export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTranscriptTurn => {
-	const active = isActiveAssistantTurn(record.status);
-	const calls = new Map(record.calls.items.map((item) => [item.id, item]));
-	const latestTodo = record.messages.items
+const projectTurn = (
+	id: AssistantTurnId,
+	messages: readonly AssistantMessageRecord[],
+	progress: AssistantMessageRecord["turn"]["items"][number],
+	queued: readonly AssistantQueuedMessage[],
+): AssistantTranscriptTurn => {
+	const active = isActiveAssistantTurn(progress.status);
+	const latestTodo = messages
 		.flatMap((item) =>
 			item.parts.flatMap((part) =>
 				part.kind === "tool-call" && part.call.kind === "tool" && part.call.tool === "todo"
@@ -298,116 +402,161 @@ export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTran
 	const entries: AssistantTranscriptEntry[] = [];
 	let steps: AssistantTranscriptStep[] = [];
 	const closeSteps = () => {
-		const first = steps[0];
-		if (first !== undefined) {
-			entries.push({ steps, kind: "steps", id: `steps:${first.id}` });
+		const [opener] = steps;
+		if (opener !== undefined) {
+			entries.push({ steps, kind: "steps", id: `steps:${opener.id}` });
 			steps = [];
 		}
 	};
-	const pushApproval = (item: AssistantCallRecord) => {
+	const pushApproval = (record: AssistantCallRecord) => {
 		closeSteps();
 		entries.push({
-			call: item,
-			id: item.id,
+			call: record,
+			id: record.id,
 			kind: "approval",
-			state: approvalState(item, record.status),
+			state: approvalState(record, progress.status),
 		});
 	};
-	let prompted = false;
-	for (const item of record.messages.items) {
+	let prompt = "";
+	for (const item of messages) {
 		if (item.role === "user") {
 			for (const [index, part] of item.parts.entries()) {
-				const id = `${item.id}:${index}`;
-				if (part.kind === "text" && prompted) {
+				const entryId = `${item.id}:${index}`;
+				if (part.kind === "text" && item.sequence === progress.opening) {
+					prompt = part.text;
+				} else if (part.kind === "text") {
 					closeSteps();
-					entries.push({ id, kind: "steer", text: part.text });
+					entries.push({ id: entryId, kind: "steer", text: part.text });
 				} else if (part.kind === "preview-capture") {
 					closeSteps();
-					entries.push({ id, capture: part, kind: "capture" });
+					entries.push({ id: entryId, capture: part, kind: "capture" });
 				}
 			}
-			prompted = true;
 			continue;
 		}
+		const states = new Map(item.calls.items.map((state) => [state.id, state]));
 		item.parts.forEach((part, index) => {
-			const id = `${item.id}:${index}`;
+			const entryId = `${item.id}:${index}`;
 			if (part.kind === "text" && part.text.trim() !== "") {
 				closeSteps();
-				entries.push({ id, kind: "reply", text: part.text });
+				entries.push({ id: entryId, kind: "reply", text: part.text });
 			} else if (part.kind === "reasoning" && part.text.trim() !== "") {
-				steps.push({ id, text: part.text, kind: "reasoning" });
+				steps.push({ id: entryId, text: part.text, kind: "reasoning" });
 			} else if (part.kind === "compaction") {
 				closeSteps();
-				entries.push({ id, kind: "compaction" });
+				entries.push({ id: entryId, kind: "compaction" });
 			} else if (part.kind === "plugin-preview") {
 				const { kind: _kind, ...identity } = part;
 				closeSteps();
-				entries.push({ id, identity, kind: "plugin-preview" });
-			} else if (part.kind === "tool-call") {
-				const stored = calls.get(part.call.id);
-				if (stored === undefined || part.call.kind !== "tool") {
+				entries.push({ identity, id: entryId, kind: "plugin-preview" });
+			} else if (part.kind === "tool-call" && part.call.kind === "tool") {
+				const state = states.get(part.call.id);
+				if (state === undefined) {
 					return;
 				}
 				const { tool, arguments: input } = part.call;
+				const record: AssistantCallRecord = {
+					id: state.id,
+					call: part.call,
+					turnId: item.turnId,
+					settled: state.settled,
+					revision: state.revision,
+					decision: state.decision,
+				};
 				if (tool === "todo" && Schema.is(AssistantTodoInput)(input)) {
-					if (stored.id === latestTodo) {
+					if (state.id === latestTodo) {
 						closeSteps();
-						entries.push({ kind: "todo", id: stored.id, items: input.items });
+						entries.push({ kind: "todo", id: state.id, items: input.items });
 					}
 					return;
 				}
 				if (tool === "question" && Schema.is(AssistantQuestionInput)(input)) {
-					const value = stored.result?.truncated === false ? stored.result.value : null;
-					const answers = Schema.is(QuestionAnswers)(value)
-						? value.answers.map(({ answer }) => answer)
+					const answers = isQuestionAnswers(state.answers)
+						? state.answers.map(({ answer }) => answer)
 						: null;
-					let state: "pending" | "expired" | "answered" = "expired";
+					let questionState: "pending" | "expired" | "answered" = "expired";
 					if (answers !== null) {
-						state = "answered";
-					} else if (stored.result === null && record.status === "awaiting-input") {
-						state = "pending";
+						questionState = "answered";
+					} else if (!state.settled && progress.status === "awaiting-input") {
+						questionState = "pending";
 					}
 					closeSteps();
 					entries.push({
-						state,
 						answers,
-						call: stored,
-						id: stored.id,
+						call: record,
+						id: state.id,
 						kind: "question",
+						state: questionState,
 						questions: input.questions,
 					});
 					return;
 				}
 				if (part.call.requiresApproval) {
-					pushApproval(stored);
+					pushApproval(record);
 				} else {
 					steps.push({
+						tool,
 						kind: "tool",
-						id: stored.id,
-						tool: part.call.tool,
-						arguments: part.call.arguments,
-						status: stepStatus(stored, active),
-						resultStatus: resultStatus(stored),
+						id: state.id,
+						arguments: input,
+						resultStatus: state.status,
+						status: stepStatus(state, active),
 					});
 				}
-				for (const child of record.calls.items) {
-					if (child.call.kind === "capability" && child.call.parentId === stored.id) {
-						pushApproval(child);
+				for (const child of item.approvals.items) {
+					if (child.call.kind === "capability" && child.call.parentId === state.id) {
+						pushApproval({ ...child, turnId: item.turnId });
 					}
 				}
 			}
 		});
+		for (const preview of item.previews.items) {
+			const { kind: _kind, ...identity } = preview.part;
+			closeSteps();
+			entries.push({ identity, id: preview.id, kind: "plugin-preview" });
+		}
 	}
 	closeSteps();
 	return {
+		id,
+		prompt,
+		queued,
 		entries,
-		id: record.id,
-		prompt: record.text,
-		status: record.status,
-		failure: record.failure,
-		createdAt: record.createdAt,
-		queued: record.queued.items,
-		completedAt: record.completedAt,
-		partial: record.messages.pageInfo.hasMore || record.calls.pageInfo.hasMore,
+		status: progress.status,
+		failure: progress.failure,
+		createdAt: progress.createdAt,
+		completedAt: progress.completedAt,
+		partial: messages[0]?.sequence !== progress.opening,
 	};
+};
+
+export const projectAssistantTranscript = (
+	pages: readonly AssistantConversationDetail[],
+): readonly AssistantTranscriptTurn[] => {
+	const loaded = new Map(
+		pages.flatMap((page) => page.messages.items).map((item) => [item.id, item] as const),
+	);
+	const turns = new Map<AssistantTurnId, AssistantMessageRecord[]>();
+	for (const item of [...loaded.values()].sort((left, right) => left.sequence - right.sequence)) {
+		const messages = turns.get(item.turnId);
+		if (messages === undefined) {
+			turns.set(item.turnId, [item]);
+		} else {
+			messages.push(item);
+		}
+	}
+	const queued = pages[0]?.conversation?.queued.items ?? [];
+	return [...turns.entries()].flatMap(([turnId, messages]) => {
+		const progress = messages.at(-1)?.turn.items[0];
+		return progress === undefined
+			? []
+			: [
+					projectTurn(
+						turnId,
+						messages,
+						progress,
+						queued.filter((item) => item.turnId === turnId),
+					),
+				];
+	});
 };
