@@ -1,9 +1,12 @@
 export { loadStylesheet } from "./stylesheets";
 export { createUuid } from "@ryot-io/ts-utils/uuid";
 export { AnalyticsReport } from "./analytics/export";
+export * as HttpClient from "effect/http/HttpClient";
 export { systemRegion } from "@ryot-io/i18n/formatters";
 export { usePageContext } from "./bootstrap/page-context";
+export * as HttpClientError from "effect/http/HttpClientError";
 export { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
+export * as HttpClientResponse from "effect/http/HttpClientResponse";
 export type { EntityBrowserLayout } from "@ryot-io/contract/modules/saved-views/schemas";
 export { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
 export { periodCaption, usePeriodCaption, reportingRangeOptions } from "./analytics/reporting";

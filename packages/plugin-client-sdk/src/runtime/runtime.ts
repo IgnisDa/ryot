@@ -1,5 +1,7 @@
 import * as Context from "effect/Context";
 import { SecureRandom } from "effect/crypto";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 
@@ -21,7 +23,13 @@ export type RyotPluginRuntime = ManagedRuntime.ManagedRuntime<
 	never
 >;
 
-type ScheduleLayer = Layer.Layer<RyotScheduleService, never, SecureRandom.SecureRandom>;
+type ScheduleLayer = Layer.Layer<
+	RyotScheduleService,
+	never,
+	HttpClient.HttpClient | SecureRandom.SecureRandom
+>;
+
+const browserServices = Layer.mergeAll(SecureRandom.layerWebCrypto, FetchHttpClient.layer);
 
 export class RyotClientService extends Context.Service<RyotClientService, RyotClient>()(
 	"@ryot-io/plugin-client-sdk/runtime/runtime/RyotClientService",
@@ -47,9 +55,7 @@ export const makeRyotPluginLayer = (
 
 export const makeRyotRuntime = (client: RyotClient): RyotRuntime =>
 	ManagedRuntime.make(
-		makeRyotLayer(client, RyotScheduleService.layer).pipe(
-			Layer.provide(SecureRandom.layerWebCrypto),
-		),
+		makeRyotLayer(client, RyotScheduleService.layer).pipe(Layer.provide(browserServices)),
 	);
 
 export const makeRyotPluginRuntime = (
@@ -58,6 +64,6 @@ export const makeRyotPluginRuntime = (
 ): RyotPluginRuntime =>
 	ManagedRuntime.make(
 		makeRyotPluginLayer(client, navigation, RyotScheduleService.layer).pipe(
-			Layer.provide(SecureRandom.layerWebCrypto),
+			Layer.provide(browserServices),
 		),
 	);

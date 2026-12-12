@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import { OperationRejected, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type { PluginDeviceRequest } from "@ryot-io/plugin-client-sdk/plugin";
 import { RyotScheduleService } from "@ryot-io/plugin-client-sdk/schedule";
+import { testHttpClientLayer } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect, Schema, SecureRandom } from "@ryot-io/plugin-kit/effect";
 import { EntityId, PluginId, PluginPackageId } from "@ryot-io/plugin-kit/schema";
 import { objectContaining } from "@ryot-io/testing/matchers";
@@ -489,7 +490,7 @@ describe("workout editor controller", () => {
 
 	layer(
 		RyotScheduleService.layer.pipe(
-			Layer.provide(SecureRandom.layerWebCrypto),
+			Layer.provide(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer)),
 			Layer.provideMerge(TestClock.layer()),
 		),
 	)((test) => {

@@ -48,6 +48,8 @@ import * as Clock from "effect/Clock";
 import { SecureRandom } from "effect/crypto";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Result from "effect/Result";
@@ -162,6 +164,22 @@ const inertNavigation = (): PluginRouterNavigation => {
 	};
 };
 
+export const testHttpClientLayer = Layer.succeed(
+	HttpClient.HttpClient,
+	HttpClient.make((request) =>
+		Effect.fail(
+			new HttpClientError.HttpClientError({
+				reason: new HttpClientError.TransportError({
+					request,
+					description: "Tests have no network",
+				}),
+			}),
+		),
+	),
+);
+
+const testRuntimeServices = Layer.mergeAll(SecureRandom.layerWebCrypto, testHttpClientLayer);
+
 /**
  * A `RyotSchedule` backed by a `TestClock`, plus the runtime `RyotProvider` needs. Pass `navigation`
  * to drive a mounted `PluginRouter`. Pass `bootstrap` explicitly to bootstrapped pages that
@@ -176,7 +194,7 @@ export const createTestRyotClock = (
 		// Keep the test clock in the output so clock adjustments reach the same harness-owned instance.
 		Layer.provideMerge(
 			makeRyotPluginLayer(client, navigation, RyotScheduleService.layer),
-			Layer.merge(TestClock.layer({ warningDelay: "1 hour" }), SecureRandom.layerWebCrypto),
+			Layer.merge(TestClock.layer({ warningDelay: "1 hour" }), testRuntimeServices),
 		),
 	);
 	const clock = runtime.runSync(Clock.Clock);
@@ -186,7 +204,7 @@ export const createTestRyotClock = (
 				bootstrapClient,
 				bootstrapNavigation,
 				Layer.provide(RyotScheduleService.layer, Layer.succeed(Clock.Clock, clock)),
-			).pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+			).pipe(Layer.provide(testRuntimeServices)),
 		),
 	);
 	return {

@@ -1,3 +1,4 @@
+import { HttpClient, HttpClientResponse } from "@ryot-io/plugin-client-sdk/plugin";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 class WorkoutSoundError extends Schema.TaggedError<
@@ -25,14 +26,12 @@ type SoundContext = Pick<
 	"state" | "close" | "resume" | "suspend" | "decodeAudioData"
 > & { createBufferSource: () => SoundSource };
 
-// oxlint-disable-next-line effecttsgo/async-function -- Browser asset-fetch boundary; the plugin Effect surface does not expose HttpClient.
-const loadSound = async (source: string) => {
-	const response = await fetch(source);
-	if (!response.ok) {
-		throw new Error(`Sound request failed: ${response.status}`);
-	}
-	return response.arrayBuffer();
-};
+const loadSound = (source: string) =>
+	HttpClient.get(source).pipe(
+		Effect.flatMap(HttpClientResponse.filterStatusOk),
+		Effect.flatMap((response) => response.arrayBuffer),
+		Effect.mapError(soundError),
+	);
 
 export const createWorkoutEditorSounds = (
 	createContext: () => SoundContext = () => {
@@ -52,8 +51,6 @@ export const createWorkoutEditorSounds = (
 			},
 		};
 	},
-	load: (source: string) => Effect.Effect<ArrayBuffer, WorkoutSoundError> = (source) =>
-		Effect.tryPromise({ catch: soundError, try: () => loadSound(source) }),
 ) => {
 	const buffers = new Map<WorkoutEditorSound, AudioBuffer>();
 	const sources = new Set<SoundSource>();
@@ -104,7 +101,7 @@ export const createWorkoutEditorSounds = (
 				}
 				let buffer = buffers.get(sound);
 				if (buffer === undefined) {
-					const data = yield* load(soundSources[sound]);
+					const data = yield* loadSound(soundSources[sound]);
 					buffer = yield* Effect.tryPromise({
 						catch: soundError,
 						try: () => current.decodeAudioData(data),

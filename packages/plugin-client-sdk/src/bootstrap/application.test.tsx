@@ -39,6 +39,7 @@ import {
 	mountPluginPage,
 	startTestPluginBridge,
 	testBridgeLocale,
+	testHttpClientLayer,
 	waitForMessagePortMacrotask,
 } from "../testing";
 import { createClientBootstrap } from "./application";
@@ -383,7 +384,10 @@ describe("bootstrapClientPlugin", () => {
 						Layer.mergeAll(
 							RyotClientService.layer(client),
 							RyotNavigationService.layer(navigation),
-							Layer.provide(RyotScheduleService.layer, SecureRandom.layerWebCrypto),
+							Layer.provide(
+								RyotScheduleService.layer,
+								Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer),
+							),
 							Layer.effectDiscard(
 								Effect.addFinalizer(() =>
 									Effect.sync(() => {

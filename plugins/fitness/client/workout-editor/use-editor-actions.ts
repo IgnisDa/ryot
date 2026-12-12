@@ -1,5 +1,5 @@
 import { isEntitlementRequired, isOperationRejected } from "@ryot-io/plugin-client-sdk";
-import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
+import { createUuid, type HttpClient } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	formatError,
 	type Text,
@@ -111,7 +111,9 @@ export function useEditorActions(input: {
 			: undefined;
 	const muted = editorDraft?.localPreferences?.muteSounds ?? context?.settings.muteSounds ?? false;
 
-	const run = (effect: Effect.Effect<unknown, unknown, SecureRandom.SecureRandom>) =>
+	const run = (
+		effect: Effect.Effect<unknown, unknown, HttpClient.HttpClient | SecureRandom.SecureRandom>,
+	) =>
 		schedule.run(
 			effect.pipe(
 				Effect.match({

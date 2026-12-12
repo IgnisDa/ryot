@@ -102,8 +102,7 @@ RyotQL, schemas and messages also come from `@ryot-io/plugin-kit`. Interruption 
 bridge cancel message. Other capability requests have no per-request cancel message; interruption
 still removes their local pending completion.
 React query/mutation definitions return Effects that Atom runs directly;
-`mutateEffect` composes mutations as Effects. Device storage hook methods return Promises at the React
-integration boundary.
+`mutateEffect` composes mutations as Effects.
 
 `operations.invoke` encodes `input` through the required `inputSchema` and decodes the operation's
 `output`; an input that does not encode fails with `invalid-input`. It resolves the output.
@@ -158,9 +157,12 @@ pass the bound by one value. Draft preview frames use the same
 values as the active plugin. Plugins in
 one frame share a realm and cannot be isolated from each other, so the ID check is only against the
 frame's own contributors. Device keys encode `[server, user, localPluginId, key]` as a canonical tuple.
-`useDeviceStorage({ pluginId, key, schema })` reads once per local ID and key,
-treats an undecodable or unreadable value as `null`, and updates its value before persisting a `set`
-or `remove`; a `set` the kernel refuses restores the value it replaced. `createTestDeviceStorage` from `./testing` supplies a Map-backed adapter capability.
+`useDeviceStorage({ pluginId, key, schema })` holds per-device preferences, not a data cache. It
+reads once per local ID and key and treats an undecodable or unreadable value as `null`. Its `set`
+and `remove` return nothing: each updates `value` at once and persists on a forked Effect. A write
+the kernel refuses restores the value it replaced and sets `error` to the `RyotClientError`; a value
+the schema cannot encode is not written and sets `error` with `invalid-input`. The next write clears
+`error`. `createTestDeviceStorage` from `./testing` supplies a Map-backed adapter capability.
 
 `userSettings(pluginId)` reads the current user's settings for that plugin's own installation, with
 schema defaults applied; a plugin without an installation or settings schema reads `{}`. The ID must
@@ -505,13 +507,21 @@ Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SI
 completed, which ends selection mode. `addToCollectionAction` and `removeFromCollectionAction` open
 the kernel collection members screen.
 
+## HTTP requests
+
+`./plugin` exports `HttpClient`, `HttpClientResponse` and `HttpClientError`. Plugin client effects
+yield `HttpClient` rather than calling `fetch`, and run on `RyotSchedule.run`, whose runtime
+provides the browser `fetch` client; `createTestRyotClock` and `testHttpClientLayer` from
+`./testing` provide one whose requests fail. The frame's content security policy allows requests
+only to client artifacts, so it reads bundled assets; data goes through `RyotClient`.
+
 ## Scheduling
 
 `RyotSchedule` supplies clock reads, delayed callbacks, and scoped refresh Effects from the
 provider's Effect runtime. `after` returns cancellation and `run` returns interruption; disposal
 interrupts pending work. Callback defects reach the plugin fatal path. `run` work may require
-`SecureRandom` (exported from `./effect`) for identifiers; the live runtimes provide Web Crypto, and
-`makeRyotPluginLayer` leaves it to the caller.
+`SecureRandom` for identifiers and `HttpClient` for requests; the live runtimes provide Web Crypto
+and `fetch`, and `makeRyotPluginLayer` leaves both to the caller.
 
 Tests use `createTestRyotClock` and advance time rather than faking timers. Bootstrapped page tests
 pass the harness's `bootstrap` to `mountPluginPage`; pages own their runtime/schedule scopes while

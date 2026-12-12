@@ -64,7 +64,7 @@ const createEditorSession = (
 				(current.draft.localPreferences?.muteSounds ??
 					current.context?.settings.muteSounds ??
 					false);
-			yield* players.play("timer-completed", muted);
+			schedule.run(Effect.asVoid(players.play("timer-completed", muted)), noop);
 			yield* client.device({ kind: "impact", action: "haptic" }).pipe(Effect.ignore);
 		});
 	const controller = createWorkoutEditorController(formatters, {

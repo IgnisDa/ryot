@@ -6,10 +6,13 @@ import { Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { RyotScheduleService } from "../schedule";
-import { advanceRyotSchedule } from "../testing";
+import { advanceRyotSchedule, testHttpClientLayer } from "../testing";
 import { createSettleTracker } from "./settle";
 
-const scheduleLayer = Layer.provide(RyotScheduleService.layer, SecureRandom.layerWebCrypto);
+const scheduleLayer = Layer.provide(
+	RyotScheduleService.layer,
+	Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer),
+);
 
 describe("createSettleTracker", () => {
 	layer(scheduleLayer)((test) => {

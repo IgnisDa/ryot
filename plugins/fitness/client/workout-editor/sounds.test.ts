@@ -1,13 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
 import { Deferred, Effect, Fiber } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { createWorkoutEditorSounds } from "./sounds";
 
 type SoundContext = ReturnType<CreateContext>;
 type SoundSource = ReturnType<SoundContext["createBufferSource"]>;
-type WorkoutEditorSounds = ReturnType<typeof createWorkoutEditorSounds>;
-type LoadSound = NonNullable<Parameters<typeof createWorkoutEditorSounds>[1]>;
 type CreateContext = NonNullable<Parameters<typeof createWorkoutEditorSounds>[0]>;
 
 const createFakeContext = (
@@ -93,10 +92,25 @@ const createFakeContext = (
 	};
 };
 
-const createSounds = (createContext: CreateContext, loadedSources: string[]): WorkoutEditorSounds =>
-	createWorkoutEditorSounds(createContext, (source) => {
-		loadedSources.push(source);
-		return Effect.succeed(new ArrayBuffer(1));
+const createSounds = (
+	createContext: CreateContext,
+	respond: (url: string) => Effect.Effect<Response>,
+) => {
+	const sounds = createWorkoutEditorSounds(createContext);
+	const client = HttpClient.make((request, url) =>
+		respond(url.href).pipe(Effect.map((response) => HttpClientResponse.fromWeb(request, response))),
+	);
+	return {
+		...sounds,
+		play: (...args: Parameters<typeof sounds.play>) =>
+			sounds.play(...args).pipe(Effect.provideService(HttpClient.HttpClient, client)),
+	};
+};
+
+const createRecordedSounds = (createContext: CreateContext, loadedSources: string[]) =>
+	createSounds(createContext, (url) => {
+		loadedSources.push(url);
+		return Effect.succeed(new Response(new ArrayBuffer(1)));
 	});
 
 describe("workout editor sounds", () => {
@@ -106,7 +120,7 @@ describe("workout editor sounds", () => {
 				const fake = createFakeContext();
 				const loadedSources: string[] = [];
 				let contextCreations = 0;
-				const sounds = createSounds(() => {
+				const sounds = createRecordedSounds(() => {
 					contextCreations += 1;
 					return fake.context;
 				}, loadedSources);
@@ -125,7 +139,7 @@ describe("workout editor sounds", () => {
 				const fake = createFakeContext();
 				const loadedSources: string[] = [];
 				let contextCreations = 0;
-				const sounds = createSounds(() => {
+				const sounds = createRecordedSounds(() => {
 					contextCreations += 1;
 					return fake.context;
 				}, loadedSources);
@@ -144,7 +158,7 @@ describe("workout editor sounds", () => {
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const fake = createFakeContext();
-				const sounds = createSounds(() => fake.context, []);
+				const sounds = createRecordedSounds(() => fake.context, []);
 
 				expect(yield* sounds.play("check", false)).toBe(true);
 				expect(yield* sounds.play("add-set", false)).toBe(true);
@@ -165,7 +179,7 @@ describe("workout editor sounds", () => {
 			Effect.gen(function* () {
 				const fake = createFakeContext();
 				const loadedSources: string[] = [];
-				const sounds = createSounds(() => fake.context, loadedSources);
+				const sounds = createRecordedSounds(() => fake.context, loadedSources);
 
 				expect(yield* sounds.play("delete-set", true)).toBe(false);
 				expect(loadedSources).toHaveLength(0);
@@ -190,7 +204,7 @@ describe("workout editor sounds", () => {
 					return Promise.resolve();
 				});
 				const loadedSources: string[] = [];
-				const sounds = createSounds(() => fake.context, loadedSources);
+				const sounds = createRecordedSounds(() => fake.context, loadedSources);
 
 				expect(yield* sounds.play("check", false)).toBe(false);
 				expect(yield* sounds.play("check", false)).toBe(true);
@@ -206,7 +220,7 @@ describe("workout editor sounds", () => {
 				const fake = createFakeContext();
 				const loadedSources: string[] = [];
 				let contextCreations = 0;
-				const sounds = createSounds(() => {
+				const sounds = createRecordedSounds(() => {
 					contextCreations += 1;
 					return fake.context;
 				}, loadedSources);
@@ -224,18 +238,35 @@ describe("workout editor sounds", () => {
 			}),
 		));
 
+	it("does not play a sound whose request fails", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const fake = createFakeContext();
+				const sounds = createSounds(
+					() => fake.context,
+					() => Effect.succeed(new Response(null, { status: 404 })),
+				);
+
+				expect(yield* sounds.play("check", false)).toBe(false);
+				expect(fake.record.decodeCalls).toBe(0);
+				expect(fake.record.startCalls).toBe(0);
+			}),
+		));
+
 	it("does not start a source when loading completes after dispose", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const started = yield* Deferred.make<void>();
 				const release = yield* Deferred.make<ArrayBuffer>();
 				const fake = createFakeContext();
-				const load: LoadSound = () =>
-					Effect.gen(function* () {
-						yield* Deferred.succeed(started, undefined);
-						return yield* Deferred.await(release);
-					});
-				const sounds = createWorkoutEditorSounds(() => fake.context, load);
+				const sounds = createSounds(
+					() => fake.context,
+					() =>
+						Effect.gen(function* () {
+							yield* Deferred.succeed(started, undefined);
+							return new Response(yield* Deferred.await(release));
+						}),
+				);
 				const playing = yield* Effect.forkChild(sounds.play("check", false), {
 					startImmediately: true,
 				});

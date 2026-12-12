@@ -7,13 +7,16 @@ import { SecureRandom } from "effect/crypto";
 
 import type { EntityUpdate } from "../client/adapter";
 import { RyotScheduleService } from "../schedule";
-import { advanceRyotSchedule } from "../testing";
+import { advanceRyotSchedule, testHttpClientLayer } from "../testing";
 import { createEntityRefresh } from "./entity-refresh";
 import { createSettleTracker } from "./settle";
 
 const populated = (entityId: string): EntityUpdate => ({ entityId, reason: "populated" });
 
-const scheduleLayer = Layer.provide(RyotScheduleService.layer, SecureRandom.layerWebCrypto);
+const scheduleLayer = Layer.provide(
+	RyotScheduleService.layer,
+	Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer),
+);
 
 describe("createEntityRefresh", () => {
 	layer(scheduleLayer)((test) => {

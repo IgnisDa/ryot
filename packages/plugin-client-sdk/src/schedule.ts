@@ -5,6 +5,7 @@ import type { SecureRandom } from "effect/crypto";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import type * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 
 // Deep `effect/*` imports only: the plugin bundler replaces the bare `effect` barrel with a
@@ -15,7 +16,7 @@ export type RyotSchedule = {
 	readonly now: () => number;
 	readonly after: (delayMs: number, run: () => void) => () => void;
 	readonly run: (
-		work: Effect.Effect<void, never, SecureRandom.SecureRandom>,
+		work: Effect.Effect<void, never, HttpClient.HttpClient | SecureRandom.SecureRandom>,
 		onExit: () => void,
 	) => () => void;
 };
@@ -31,7 +32,7 @@ export class RyotScheduleService extends Context.Service<RyotScheduleService, Ry
 			// Captured so forked sleeps run on this layer's clock. A bare `Effect.runFork` would fork
 			// on the global runtime and silently use the live clock, defeating `TestClock`.
 			const runCallback = Effect.runCallbackWith(
-				yield* Effect.context<SecureRandom.SecureRandom>(),
+				yield* Effect.context<HttpClient.HttpClient | SecureRandom.SecureRandom>(),
 			);
 			return {
 				now: () => clock.currentTimeMillisUnsafe(),
