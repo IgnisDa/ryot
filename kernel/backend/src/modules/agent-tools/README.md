@@ -18,6 +18,7 @@ rules.
 | `plugin_try`      | none       | Dry-runs one operation or query of a plugin draft's build without writing      |
 | `plugin_activate` | activation | Activates a plugin draft's build, or leaves it waiting for approval in Ryot    |
 | `plugin_export`   | none       | Returns a short-lived link that downloads a private plugin's source archive    |
+| `plugin_capture`  | none       | Returns the latest capture of a plugin draft's preview as JSON and an image    |
 
 Drafts stay private until activated, so they need no approval; activating needs approval only for
 `confirm` write access, when the build grows the plugin's authority or changes stored data. Demo
@@ -29,7 +30,9 @@ confirms writes for `confirm`. Credentials are resolved at each service call:
 `listTrusted`/`validateTrusted`/`callTrusted` reload the persisted account for durable assistant
 turns. Results use the shared bounded `AgentToolResult` envelope from
 `@ryot-io/contract/schema/tool-result`; `truncateJsonResult` in `platform/tool-result.ts` bounds
-the UTF-8 serialization of the whole envelope (default 65,536 bytes, minimum 64).
+the UTF-8 serialization of the whole envelope (default 65,536 bytes, minimum 64). An outcome may also
+carry a message part, which Ryo persists beside the result, and an image, which MCP returns as an
+image block.
 
 ## Capability catalog
 
@@ -142,7 +145,7 @@ a built draft's staged `revisionId`, its warnings and its `changes`, the authori
 growth over the active revision (all of it for a plugin never activated); or a failed build's
 diagnostics as an ordinary result. A successful build whose client has a screen at its root route
 (a `/` route or a not-found page) also returns its `PluginDraftIdentity` as the outcome's
-`preview`. The create, draft and build steps derive the idempotency keys
+`plugin-preview` part. The create, draft and build steps derive the idempotency keys
 `<key>:create`, `<key>:draft` and `<key>:build` from the caller's key, so a retried call replays its
 draft revision and build. `plugin_read` reads through `PluginSources` (see
 [Readable sources](../plugins/README.md#readable-sources)). Without a `pluginId` it lists the user's workspaces as
@@ -196,6 +199,15 @@ under `FRONTEND_URL` and `/api`, valid for `PLUGIN_EXPORT_TICKET_TTL`. An inacti
 `draftRevision`, or a draft revision that is stale or whose build failed, answers
 `{ pluginId, status, instruction }` (with the current `draftRevision` for drafts) as an ordinary
 result. It reveals nothing `plugin_read` does not, so every credential sees it.
+
+`plugin_capture` reads `{ pluginId, layout? }` through `PluginWorkspaceService.latestCapture`, under
+the Pro requirement captures have: the user's newest capture of the workspace's preview in `layout`,
+or in either layout without one. It answers `{ layout, draftRevision, currentDraftRevision,
+capturedAt, width, height, stale }`, where `stale` is true when the draft moved past the captured
+draft revision, with the JPEG as the outcome's image and a `preview-capture` part naming the capture.
+Without a capture it fails with `capture-missing`, which tells the model to ask the person to capture
+the preview in Ryot. Captures exist only once a person captures a preview, so the tool never opens
+one itself.
 
 `AgentDocs` serves the `execute` topic and a `plugins/<slug>` topic for each page of the docs site's
 plugin authoring guide and reference (`plugins/reference` for the reference index), then the client

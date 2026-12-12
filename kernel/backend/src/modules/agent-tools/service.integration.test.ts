@@ -84,6 +84,7 @@ import {
 	pluginExportPath,
 	PluginSources,
 } from "#modules/plugins/sources/service";
+import { jpegOf } from "#modules/plugins/workspaces/jpeg.test-support";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -680,6 +681,7 @@ layer(registryLayer)("agent tools", (test) => {
 					"plugin_try",
 					"plugin_activate",
 					"plugin_export",
+					"plugin_capture",
 				]);
 				expect((yield* registry.list(headers(owner, true))).map(({ name }) => name)).toEqual([
 					"search",
@@ -687,6 +689,7 @@ layer(registryLayer)("agent tools", (test) => {
 					"read_docs",
 					"plugin_read",
 					"plugin_export",
+					"plugin_capture",
 				]);
 				assertExitFails(
 					yield* Effect.exit(registry.list(PlatformHeaders.empty)),
@@ -1130,7 +1133,14 @@ layer(registryLayer)("agent tools", (test) => {
 				const registry = yield* AgentToolsService;
 				expect(
 					(yield* registry.list(headers(owner, false, "none"))).map(({ name }) => name),
-				).toEqual(["search", "execute", "read_docs", "plugin_read", "plugin_export"]);
+				).toEqual([
+					"search",
+					"execute",
+					"read_docs",
+					"plugin_read",
+					"plugin_export",
+					"plugin_capture",
+				]);
 				expect(yield* execute(calls, { _tag: "decline", reason: "read-only" })).toEqual([
 					{ error: "This connection is read-only." },
 				]);
@@ -1192,7 +1202,7 @@ layer(registryLayer)("agent tools", (test) => {
 				assert(isObjectRecord(created) && typeof created["pluginId"] === "string");
 				const { pluginId } = created;
 				assert(isObjectRecord(created["build"]));
-				const preview: unknown = createdOutcome.preview;
+				const preview: unknown = createdOutcome.part;
 				expect(preview).toEqual({
 					pluginId,
 					draftRevision: 1,
@@ -1251,7 +1261,7 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(editedDraft).toEqual(
 					objectContaining({ draftRevision: 3, build: objectContaining({ status: "built" }) }),
 				);
-				expect(edited.preview).toBeUndefined();
+				expect(edited.part).toBeUndefined();
 				assertExitFails(
 					yield* Effect.exit(
 						invoke("plugin_edit", {
@@ -1289,6 +1299,100 @@ layer(registryLayer)("agent tools", (test) => {
 						files: arrayContaining([{ lines: 3, path: "shared/notes.ts" }]),
 					}),
 				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"returns a draft's newest preview capture with its image, marked stale once the draft changes",
+		() =>
+			Effect.gen(function* () {
+				const workspaces = yield* PluginWorkspaceService;
+				const created = value(
+					(yield* call(
+						"plugin_create",
+						{ name: "Notes", slug: "captured", template: "blank" },
+						null,
+					)).result,
+				);
+				assert(isObjectRecord(created) && typeof created["pluginId"] === "string");
+				assert(
+					isObjectRecord(created["build"]) && typeof created["build"]["revisionId"] === "string",
+				);
+				const pluginId = created["pluginId"];
+				const revisionId = created["build"]["revisionId"];
+				const capture = (args: Record<string, JsonValue>, userId = owner) =>
+					call("plugin_capture", { pluginId, ...args }, null, userId, false, "none");
+				assertExitFails(
+					yield* Effect.exit(capture({})),
+					badRequest(kernelMessage("error.agent-tools.capture-missing")),
+				);
+				const save = (layout: "full" | "phone", image: Uint8Array) =>
+					workspaces.saveCapture({
+						image,
+						layout,
+						pluginId,
+						revisionId,
+						userId: owner,
+						draftRevision: 1,
+						firstParty: true,
+					});
+				const phone = jpegOf(390, 844);
+				const phoneCapture = yield* save("phone", phone);
+				const full = jpegOf(1200, 800);
+				const fullCapture = yield* save("full", full);
+
+				expect(yield* capture({})).toEqual({
+					image: { data: full, mimeType: "image/jpeg" },
+					part: {
+						layout: "full",
+						draftRevision: 1,
+						kind: "preview-capture",
+						captureId: fullCapture.captureId,
+						pluginId: PluginId.make(pluginId),
+					},
+					result: {
+						truncated: false,
+						value: {
+							width: 1200,
+							height: 800,
+							stale: false,
+							layout: "full",
+							draftRevision: 1,
+							currentDraftRevision: 1,
+							capturedAt: fullCapture.capturedAt,
+						},
+					},
+				});
+				expect((yield* capture({ layout: "phone" })).image).toEqual({
+					data: phone,
+					mimeType: "image/jpeg",
+				});
+				assertExitFails(
+					yield* Effect.exit(capture({}, recipient)),
+					new PluginNotFoundError({
+						reason: { code: "plugin-not-found", pluginId: PluginId.make(pluginId) },
+					}),
+				);
+
+				yield* call(
+					"plugin_write",
+					{
+						pluginId,
+						expectedDraftRevision: 1,
+						files: [{ path: "shared/notes.ts", text: "export const a = 1;\n" }],
+					},
+					null,
+				);
+				expect(value((yield* capture({ layout: "phone" })).result)).toEqual({
+					width: 390,
+					height: 844,
+					stale: true,
+					layout: "phone",
+					draftRevision: 1,
+					currentDraftRevision: 2,
+					capturedAt: phoneCapture.capturedAt,
+				});
 			}),
 		testTimeout,
 	);

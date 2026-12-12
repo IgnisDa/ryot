@@ -57,16 +57,27 @@ export const connectMcp = (headers: Record<string, string>) =>
 const ToolResult = Schema.Struct({
 	result: Schema.Struct({
 		isError: Schema.optional(Schema.Boolean),
-		content: Schema.Array(Schema.Struct({ text: Schema.String, type: Schema.Literal("text") })),
+		content: Schema.Array(
+			Schema.Union([
+				Schema.Struct({ text: Schema.String, type: Schema.Literal("text") }),
+				Schema.Struct({
+					data: Schema.String,
+					mimeType: Schema.String,
+					type: Schema.Literal("image"),
+				}),
+			]),
+		),
 	}),
 });
 
-/** The text of an MCP tool result, and whether the tool failed. */
 export const mcpToolText = (body: unknown) =>
 	Schema.decodeUnknownEffect(ToolResult)(body).pipe(
 		Effect.map(({ result }) => ({
 			isError: result.isError === true,
-			text: result.content[0]?.text ?? "",
+			text: result.content.flatMap((part) => (part.type === "text" ? [part.text] : []))[0] ?? "",
+			images: result.content.flatMap((part) =>
+				part.type === "image" ? [{ data: part.data, mimeType: part.mimeType }] : [],
+			),
 		})),
 	);
 

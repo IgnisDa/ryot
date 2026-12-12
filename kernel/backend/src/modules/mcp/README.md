@@ -11,7 +11,8 @@ registry authenticates calls again. Each connection registers the fixed
 [agent tools](../agent-tools/README.md) once, with the tool list and annotations the credential's write access allows;
 installed plugins never change the tool list. `initialize` returns the shared `AgentGuidance` as the
 server's `instructions`, the same text Ryo's system prompt carries. Calls retain the registry's bounded
-result envelope. Demo filtering and operation admission/lifecycle restrictions remain
+result envelope as a text block, followed by an image block when the tool returns an image
+(`plugin_capture`). Demo filtering and operation admission/lifecycle restrictions remain
 registry/service responsibilities.
 
 Write access comes from the credential (see the auth README); the endpoint has no connection-level

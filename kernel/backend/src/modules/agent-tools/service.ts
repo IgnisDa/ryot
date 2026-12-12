@@ -16,6 +16,7 @@ import {
 	DiscoveryInput,
 	ExecuteInput,
 	PluginActivateInput,
+	PluginCaptureInput,
 	PluginCreateInput,
 	PluginEditInput,
 	PluginExportInput,
@@ -25,6 +26,7 @@ import {
 	ReadDocsInput,
 } from "@ryot-io/contract/schema/agent-tool";
 import {
+	PluginCaptureId,
 	PluginId,
 	pluginPackageSegments,
 	PluginRevisionId,
@@ -90,10 +92,14 @@ import { encodeRyotQLResponse } from "./kernel-capabilities";
 import { searchCapabilities } from "./search";
 
 export type AgentToolOutcome = {
+	readonly part?: AgentToolPart;
 	readonly result: AgentToolResult;
-	readonly preview?: AgentToolPreview;
+	readonly image?: { readonly data: Uint8Array; readonly mimeType: string };
 };
-type AgentToolPreview = Extract<AssistantMessagePart, { readonly kind: "plugin-preview" }>;
+type AgentToolPart = Extract<
+	AssistantMessagePart,
+	{ readonly kind: "plugin-preview" | "preview-capture" }
+>;
 type AgentToolCall = {
 	readonly name: string;
 	readonly byteBudget?: number;
@@ -156,6 +162,11 @@ const decodeToolInput = (name: AgentToolName, value: JsonValue) => {
 	if (name === "plugin_export") {
 		return decode(PluginExportInput, value).pipe(
 			Effect.map((input) => ({ input, name: "plugin_export" as const })),
+		);
+	}
+	if (name === "plugin_capture") {
+		return decode(PluginCaptureInput, value).pipe(
+			Effect.map((input) => ({ input, name: "plugin_capture" as const })),
 		);
 	}
 	return decode(PluginActivateInput, value).pipe(
@@ -691,12 +702,12 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				}
 				const validated = yield* validateForAccount(account, invocation);
 				const { decoded } = validated;
-				const completed = (value: unknown, preview?: AgentToolPreview) =>
+				const completed = (value: unknown, shown: Omit<AgentToolOutcome, "result"> = {}) =>
 					Schema.decodeUnknownEffect(JsonValue)(value).pipe(
 						Effect.orDie,
 						Effect.map((json): AgentToolOutcome => ({
+							...shown,
 							result: truncateJsonResult(json, byteBudget),
-							...(preview === undefined ? {} : { preview }),
 						})),
 					);
 				const builtDraft = Effect.fnUntraced(function* (
@@ -719,8 +730,8 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					return yield* completed(
 						draft,
 						plugin !== null && rootRouteResolves(plugin.manifest.client)
-							? { ...preview, kind: "plugin-preview" }
-							: undefined,
+							? { part: { ...preview, kind: "plugin-preview" } }
+							: {},
 					);
 				});
 				if (decoded.name === "search") {
@@ -768,6 +779,38 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 				}
 				if (decoded.name === "plugin_export") {
 					return yield* completed(yield* exportPlugin(account, decoded.input));
+				}
+				if (decoded.name === "plugin_capture") {
+					const { layout, pluginId } = decoded.input;
+					const latest = yield* workspaces.latestCapture(account.user.id, {
+						pluginId,
+						layout: layout ?? null,
+					});
+					const { capture } = latest;
+					if (capture === null) {
+						return yield* badRequest(kernelMessage("error.agent-tools.capture-missing"));
+					}
+					return yield* completed(
+						{
+							width: capture.width,
+							height: capture.height,
+							layout: capture.layout,
+							draftRevision: capture.draftRevision,
+							currentDraftRevision: latest.draftRevision,
+							capturedAt: capture.createdAt.toISOString(),
+							stale: capture.draftRevision < latest.draftRevision,
+						},
+						{
+							image: { data: capture.contents, mimeType: "image/jpeg" },
+							part: {
+								layout: capture.layout,
+								kind: "preview-capture",
+								pluginId: PluginId.make(pluginId),
+								draftRevision: capture.draftRevision,
+								captureId: PluginCaptureId.make(capture.id),
+							},
+						},
+					);
 				}
 				if ("untried" in validated) {
 					yield* workspaces.answerUntried(account.user.id, decoded.input);

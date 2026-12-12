@@ -277,7 +277,12 @@ export const makeMcpTransport = Effect.fn("makeMcpTransport")(function* (
 									return new McpSchema.InputRequired({ requestState, inputRequests: pending });
 								}
 								return new McpSchema.CallToolResult({
-									content: [{ type: "text", text: yield* encodeJsonOrDie(outcome.result) }],
+									content: [
+										{ type: "text", text: yield* encodeJsonOrDie(outcome.result) },
+										...(outcome.image === undefined
+											? []
+											: [{ ...outcome.image, type: "image" as const }]),
+									],
 								});
 							}).pipe(
 								Effect.catch((error) =>

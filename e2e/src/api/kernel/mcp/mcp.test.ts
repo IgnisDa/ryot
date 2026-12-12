@@ -10,8 +10,10 @@ import {
 	OAuthConsentDetailsRequest,
 	OAuthTokenResponse,
 } from "@ryot-io/contract/oauth";
+import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { getConnectedApps } from "~/fixtures/kernel/account";
 import {
@@ -20,7 +22,14 @@ import {
 	createTestUser,
 	prepareOAuth,
 } from "~/fixtures/kernel/auth";
-import { connectMcp, mcpResultBody, mcpRpc, postJson } from "~/fixtures/kernel/mcp";
+import {
+	callMcpTool,
+	connectMcp,
+	mcpResultBody,
+	mcpRpc,
+	mcpToolValue,
+	postJson,
+} from "~/fixtures/kernel/mcp";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -47,6 +56,15 @@ const CallResult = Schema.Struct({
 	}),
 });
 
+const CreatedDraft = Schema.Struct({
+	pluginId: PluginId,
+	build: Schema.Struct({ revisionId: PluginRevisionId }),
+});
+const capturedJpeg = new Uint8Array([
+	0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x03, 0x4c, 0x01, 0x86, 0x03, 0x01, 0x22, 0x00, 0x02,
+	0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xd9,
+]);
+
 const describeData = (
 	headers: Record<string, string>,
 	session: string,
@@ -65,6 +83,7 @@ const describeData = (
 				? []
 				: ["plugin_create", "plugin_write", "plugin_edit", "plugin_try", "plugin_activate"]),
 			"plugin_export",
+			"plugin_capture",
 		]);
 		expect(tools.result.tools.find(({ name }) => name === "search")?.annotations.readOnlyHint).toBe(
 			true,
@@ -132,6 +151,72 @@ describe("MCP Streamable HTTP", () => {
 					{},
 				);
 				expect(wrongAudience.status).toBe(401);
+			}),
+	);
+
+	it.live(
+		"returns a plugin draft's latest preview capture with its image, marked stale once the draft changes",
+		() =>
+			Effect.gen(function* () {
+				const owner = yield* createAuthenticatedClient();
+				const { key } = yield* owner.client.call((c) =>
+					c.account.createApiKey({
+						payload: { name: "MCP", expiresInDays: null, writeAccess: "unattended" },
+					}),
+				);
+				const headers = { "x-api-key": key };
+				const session = yield* connectMcp(headers);
+				const created = yield* callMcpTool(headers, session, "plugin_create", {
+					slug: "reading-log",
+					template: "tracker",
+					name: "Reading log",
+				});
+				const draft = yield* Schema.decodeUnknownEffect(CreatedDraft)(
+					yield* mcpToolValue(created.text),
+				);
+				const capture = callMcpTool(headers, session, "plugin_capture", {
+					pluginId: draft.pluginId,
+				});
+				expect(yield* capture).toEqual({
+					images: [],
+					isError: true,
+					text: "No capture of this draft yet. Ask the person to open its preview in Ryot and select Capture.",
+				});
+				const saved = yield* owner.client.call((c) =>
+					c.plugins.saveCapture({
+						params: { layout: "phone", pluginId: draft.pluginId },
+						payload: { draftRevision: 1, image: capturedJpeg, revisionId: draft.build.revisionId },
+					}),
+				);
+				const fresh = yield* capture;
+				expect(fresh.images).toEqual([
+					{ mimeType: "image/jpeg", data: Base64.encode(capturedJpeg) },
+				]);
+				const described = {
+					width: 390,
+					height: 844,
+					layout: "phone",
+					draftRevision: 1,
+					capturedAt: saved.capturedAt,
+				};
+				expect(yield* mcpToolValue(fresh.text)).toEqual({
+					...described,
+					stale: false,
+					currentDraftRevision: 1,
+				});
+				const written = yield* callMcpTool(headers, session, "plugin_write", {
+					expectedDraftRevision: 1,
+					pluginId: draft.pluginId,
+					files: [{ path: "shared/notes.ts", text: "export const notes = 1;\n" }],
+				});
+				expect(written.isError, written.text).toBe(false);
+				const stale = yield* capture;
+				expect(stale.images).toHaveLength(1);
+				expect(yield* mcpToolValue(stale.text)).toEqual({
+					...described,
+					stale: true,
+					currentDraftRevision: 2,
+				});
 			}),
 	);
 

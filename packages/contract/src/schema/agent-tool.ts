@@ -2,7 +2,11 @@ import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
 import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
-import { PluginDraftRevision, PluginTemplateName } from "../modules/plugins/workspaces";
+import {
+	PluginCaptureLayout,
+	PluginDraftRevision,
+	PluginTemplateName,
+} from "../modules/plugins/workspaces";
 import { QueryPage } from "../modules/ryotql/request";
 import { PluginPackageSegment } from "./brands";
 import { CapabilityHints, readHints, writeHints } from "./capability";
@@ -22,6 +26,7 @@ export const AgentToolName = Schema.Literals([
 	"plugin_try",
 	"plugin_activate",
 	"plugin_export",
+	"plugin_capture",
 ]);
 export type AgentToolName = typeof AgentToolName.Type;
 
@@ -122,6 +127,11 @@ export const PluginExportInput = strictStruct({
 	draftRevision: optionalInput(PluginDraftRevision),
 });
 export type PluginExportInput = typeof PluginExportInput.Type;
+export const PluginCaptureInput = strictStruct({
+	pluginId: Schema.NonEmptyString,
+	layout: optionalInput(PluginCaptureLayout),
+});
+export type PluginCaptureInput = typeof PluginCaptureInput.Type;
 
 const ModelPluginTryInput = strictStruct({
 	...pluginTryFields,
@@ -218,6 +228,15 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		input: toAgentJsonSchema(DiscoveryInput),
 		description:
 			'Find Ryot capabilities: data schemas and queries, collections, saved views and installed plugin operations and queries. Without a query it lists namespaces, with any instructions each plugin gives agents. Detail "names" returns IDs, "summary" (default) adds descriptions and hints, "full" adds the TypeScript input and output types used by execute.',
+	},
+	plugin_capture: {
+		hints: readHints,
+		approval: "none",
+		name: "plugin_capture",
+		title: "See a plugin preview",
+		input: toAgentJsonSchema(PluginCaptureInput),
+		description:
+			'See how a plugin draft\'s screen looks: the latest capture the person took of its preview in Ryot, as an image. layout is "phone" or "full"; without it, the newest capture of either. Returns the image with its layout, the draftRevision it shows, the draft\'s currentDraftRevision, when it was captured and its width and height in pixels; stale is true when the draft changed since.',
 	},
 	plugin_export: {
 		hints: readHints,

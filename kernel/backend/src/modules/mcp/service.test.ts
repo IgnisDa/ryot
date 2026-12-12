@@ -223,6 +223,7 @@ it.live(
 				"plugin_try",
 				"plugin_activate",
 				"plugin_export",
+				"plugin_capture",
 			]);
 			expect(tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: false,
@@ -270,6 +271,30 @@ it.live(
 	testTimeout,
 );
 
+it.live("follows a tool's text result with the image it returns", () =>
+	Effect.gen(function* () {
+		const image = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+		const { request } = yield* makeHarness(() =>
+			Effect.succeed({
+				image: { data: image, mimeType: "image/jpeg" },
+				result: { truncated: false, value: { layout: "phone" } },
+			}),
+		);
+		const session = yield* initialize(request, "alice");
+		const response = yield* request("tools/call", "alice", session, {
+			name: "plugin_capture",
+			arguments: { pluginId: "plugin" },
+		});
+		const called = yield* Schema.decodeEffect(
+			Schema.fromJsonString(Schema.Struct({ result: Schema.Struct({ content: Schema.Unknown }) })),
+		)(frameJson(yield* Effect.promise(() => response.text())));
+		expect(called.result.content).toEqual([
+			{ type: "text", text: stableStringify({ truncated: false, value: { layout: "phone" } }) },
+			{ type: "image", data: "/9j/2Q==", mimeType: "image/jpeg" },
+		]);
+	}).pipe(Effect.scoped),
+);
+
 it.live("sends the agent guidance as the server's instructions", () =>
 	Effect.gen(function* () {
 		const { request } = yield* makeHarness();
@@ -301,6 +326,7 @@ it.live(
 				"read_docs",
 				"plugin_read",
 				"plugin_export",
+				"plugin_capture",
 			]);
 			expect(listed.result.tools.find(({ name }) => name === "execute")?.annotations).toEqual({
 				readOnlyHint: true,
@@ -315,6 +341,7 @@ it.live(
 				"read_docs",
 				"plugin_read",
 				"plugin_export",
+				"plugin_capture",
 			]);
 		}).pipe(Effect.scoped),
 );
