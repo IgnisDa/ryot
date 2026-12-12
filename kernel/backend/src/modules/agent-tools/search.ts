@@ -1,13 +1,16 @@
 import type { DiscoveryInput } from "@ryot-io/contract/schema/agent-tool";
 import type { Capability } from "@ryot-io/contract/schema/capability";
 import { stableStringify } from "@ryot-io/ts-utils/json";
+import { Effect } from "effect";
 
 import { capabilitySignature } from "./declarations";
-import { discover, discoveryInstruction } from "./discovery";
+import { discover } from "./discovery";
 
-export const searchCapabilities = (
+type Namespace = { readonly namespace: string; readonly instructions?: string };
+
+export const searchCapabilities = <Listed extends Namespace, E, R>(
 	capabilities: readonly Capability[],
-	namespaces: readonly unknown[],
+	namespaces: Effect.Effect<readonly Listed[], E, R>,
 	input: DiscoveryInput,
 ) => {
 	const found = discover(
@@ -20,10 +23,10 @@ export const searchCapabilities = (
 		input,
 	);
 	if (found === null) {
-		return { namespaces, instruction: discoveryInstruction };
+		return Effect.map(namespaces, (listed) => ({ namespaces: listed }));
 	}
 	const detail = input.detail ?? "summary";
-	return {
+	const result = {
 		total: found.total,
 		capabilities: found.selected.map((capability) =>
 			detail === "names"
@@ -47,4 +50,12 @@ export const searchCapabilities = (
 					),
 		),
 	};
+	const { namespace } = input;
+	if (namespace == null) {
+		return Effect.succeed(result);
+	}
+	return Effect.map(namespaces, (listed) => {
+		const instructions = listed.find((entry) => entry.namespace === namespace)?.instructions;
+		return instructions === undefined ? result : { instructions, ...result };
+	});
 };

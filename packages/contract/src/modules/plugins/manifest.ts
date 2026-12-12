@@ -356,8 +356,6 @@ export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 	Schema.isMaxLength(PLUGIN_ASSISTANT_STARTERS_MAX),
 );
 
-const PLUGIN_ASSISTANT_INSTRUCTIONS_MAX_LENGTH = 2_000;
-
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
@@ -366,9 +364,6 @@ export const PluginClientEntry = strictStruct({
 	assistantStarters: Schema.optional(PluginAssistantStarters),
 	collectionPages: Schema.optional(PluginClientCollectionPages),
 	routes: Schema.optional(Schema.Record(Schema.String, pluginManifestSlug)),
-	assistantInstructions: Schema.optional(
-		Schema.NonEmptyString.check(Schema.isMaxLength(PLUGIN_ASSISTANT_INSTRUCTIONS_MAX_LENGTH)),
-	),
 	analyticsSections: Schema.optional(
 		Schema.Record(
 			pluginManifestSlug,
@@ -1257,6 +1252,8 @@ export type PluginScriptQuery = Schema.Schema.Type<typeof PluginScriptQuery>;
 
 const PluginQuery = Schema.Union([PluginDocumentQuery, PluginScriptQuery]);
 
+const PLUGIN_AGENT_INSTRUCTIONS_MAX_LENGTH = 2_000;
+
 const PluginManifestAuthoredFields = {
 	metadata: PluginMetadata,
 	crons: Schema.Array(PluginCron),
@@ -1276,6 +1273,9 @@ const PluginManifestAuthoredFields = {
 	calendarSources: Schema.optional(Schema.Array(PluginCalendarSource)),
 	signalSchedules: Schema.optional(Schema.Array(PluginSignalSchedule)),
 	queries: Schema.optional(Schema.Record(Schema.NonEmptyString, PluginDocumentQuery)),
+	agentInstructions: Schema.optional(
+		Schema.NonEmptyString.check(Schema.isMaxLength(PLUGIN_AGENT_INSTRUCTIONS_MAX_LENGTH)),
+	),
 };
 
 const AuthoredPluginManifestFields = strictStruct(PluginManifestAuthoredFields);

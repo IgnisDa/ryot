@@ -500,7 +500,13 @@ const computedSections: Pick<PluginManifest, "queries" | "scripts" | "operations
 	},
 };
 
-const registryPackage = (name: string, sections = registrySections): NormalizedPlugin => {
+const registryPackage = (
+	name: string,
+	sections: Pick<
+		PluginManifest,
+		"queries" | "scripts" | "operations" | "agentInstructions"
+	> = registrySections,
+): NormalizedPlugin => {
 	const fixture = fixtureManifest(PluginPackageId.make(`testing/${name}`));
 	const manifest: PluginManifest = { ...fixture, hooks: [], signalSchemas: [], ...sections };
 	return {
@@ -857,6 +863,91 @@ layer(registryLayer)("agent tools", (test) => {
 							},
 						},
 					},
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"lists every namespace with capabilities and each usable plugin with instructions, and answers a namespace with its instructions",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const guided = { ...registrySections, agentInstructions: "Dates are local." };
+				const instructionsOnly = {
+					scripts: [],
+					operations: [],
+					agentInstructions: "Notes are plain text.",
+				};
+				yield* installRevisionPackage(registryPackage("guided", guided), owner);
+				yield* installRevisionPackage(registryPackage("plain"), owner);
+				yield* installRevisionPackage(registryPackage("notes", instructionsOnly), owner);
+				for (const [name, state] of [
+					["hidden", { isHidden: true }],
+					["unready", { health: "needs-configuration" }],
+				] as const) {
+					const { installation } = yield* installRevisionPackage(
+						registryPackage(name, guided),
+						owner,
+					);
+					yield* session.run((db) =>
+						db
+							.update(tables.pluginInstallation)
+							.set(state)
+							.where(eq(tables.pluginInstallation.id, installation.id)),
+					);
+				}
+				const listing = value((yield* call("search", {}, approvingGate)).result);
+				expect(listing).toMatchObject({
+					namespaces: arrayContaining([
+						{
+							writes: 1,
+							capabilities: 2,
+							namespace: "testing/guided",
+							instructions: "Dates are local.",
+							description: "Operations and declared queries of the testing/guided plugin",
+						},
+						{
+							writes: 0,
+							capabilities: 0,
+							namespace: "testing/notes",
+							instructions: "Notes are plain text.",
+							description: "Operations and declared queries of the testing/notes plugin",
+						},
+						{
+							writes: 1,
+							capabilities: 2,
+							namespace: "testing/plain",
+							description: "Operations and declared queries of the testing/plain plugin",
+						},
+					]),
+				});
+				for (const namespace of ["testing/hidden", "testing/unready"]) {
+					expect(listing).not.toMatchObject({
+						namespaces: arrayContaining([objectContaining({ namespace })]),
+					});
+				}
+				expect(
+					value(
+						(yield* call(
+							"search",
+							{ query: "names", detail: "names", namespace: "testing/guided" },
+							approvingGate,
+						)).result,
+					),
+				).toEqual({
+					total: 1,
+					instructions: "Dates are local.",
+					capabilities: ["testing/guided:queries/search"],
+				});
+				expect(
+					value(
+						(yield* call("search", { detail: "names", namespace: "testing/plain" }, approvingGate))
+							.result,
+					),
+				).toEqual({
+					total: 2,
+					capabilities: ["testing/plain:operations/write", "testing/plain:queries/search"],
 				});
 			}),
 		testTimeout,

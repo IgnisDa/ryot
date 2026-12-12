@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { expect } from "~/support/effect-test";
 
 import type { Client } from "./auth";
-import { callMcpToolSessionless, mcpToolText, mcpToolValue } from "./mcp";
+import { callMcpToolSessionless, callPluginActivate, mcpToolText, mcpToolValue } from "./mcp";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
 
@@ -48,13 +48,11 @@ const pluginTools = (client: Client) =>
 			);
 		const activate = (draft: typeof Draft.Type) =>
 			Effect.gen(function* () {
-				const tool = {
-					name: "plugin_activate",
-					arguments: { pluginId: draft.pluginId, draftRevision: draft.draftRevision },
-				};
-				const approval = yield* Schema.decodeUnknownEffect(ActivationApproval)(
-					yield* callMcpToolSessionless(headers, tool),
-				);
+				const { tool, response } = yield* callPluginActivate(headers, {
+					pluginId: draft.pluginId,
+					draftRevision: draft.draftRevision,
+				});
+				const approval = yield* Schema.decodeUnknownEffect(ActivationApproval)(response);
 				const activated = yield* mcpToolText(
 					yield* callMcpToolSessionless(headers, tool, {
 						requestState: approval.result.requestState,

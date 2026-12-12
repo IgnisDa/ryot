@@ -190,6 +190,7 @@ export type AssistantTranscriptStep =
 			readonly arguments: JsonValue;
 			readonly tool: AssistantToolName;
 			readonly status: AssistantStepStatus;
+			readonly resultStatus: null | string;
 	  };
 export type AssistantTranscriptTurn = {
 	readonly prompt: string;
@@ -256,6 +257,11 @@ const stepStatus = (record: AssistantCallRecord, active: boolean): AssistantStep
 		return "declined";
 	}
 	return typeof value?.["error"] === "string" ? "failed" : "done";
+};
+
+const resultStatus = (record: AssistantCallRecord) => {
+	const status = record.result === null ? undefined : resultValue(record.result)?.["status"];
+	return typeof status === "string" ? status : null;
 };
 
 const approvalState = (
@@ -373,6 +379,7 @@ export const projectAssistantTurn = (record: AssistantTurnRecord): AssistantTran
 						tool: part.call.tool,
 						arguments: part.call.arguments,
 						status: stepStatus(stored, active),
+						resultStatus: resultStatus(stored),
 					});
 				}
 				for (const child of record.calls.items) {

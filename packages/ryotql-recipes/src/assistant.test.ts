@@ -132,6 +132,7 @@ describe("projectAssistantTurn", () => {
 		const failed = tool("failed", "search");
 		const declined = tool("declined", "plugin_activate", true);
 		const unfinished = tool("unfinished", "search");
+		const checked = tool("checked", "plugin_activate");
 		const activate = tool("activate", "plugin_activate", true);
 		const projected = projectAssistantTurn(
 			turn(
@@ -141,6 +142,7 @@ describe("projectAssistantTurn", () => {
 						{ call: failed, kind: "tool-call" },
 						{ call: declined, kind: "tool-call" },
 						{ call: unfinished, kind: "tool-call" },
+						{ call: checked, kind: "tool-call" },
 						{ call: activate, kind: "tool-call" },
 					]),
 					message("preview", "tool", [
@@ -156,14 +158,21 @@ describe("projectAssistantTurn", () => {
 					record(failed, ok({ error: "tool-failed" })),
 					record(declined, ok({ declined: true }), "decline"),
 					record(unfinished, ok({ interrupted: true })),
+					record(checked, ok({ untried: [], status: "untried" })),
 					record(activate, null),
 				],
 			),
 		);
 		expect(projected.entries).toMatchObject([
-			{ kind: "steps", steps: [{ status: "failed" }] },
+			{ kind: "steps", steps: [{ status: "failed", resultStatus: null }] },
 			{ kind: "approval", state: "declined" },
-			{ kind: "steps", steps: [{ status: "interrupted" }] },
+			{
+				kind: "steps",
+				steps: [
+					{ resultStatus: null, status: "interrupted" },
+					{ status: "done", resultStatus: "untried" },
+				],
+			},
 			{ kind: "approval", state: "expired" },
 			{
 				kind: "plugin-preview",
