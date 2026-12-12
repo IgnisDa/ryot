@@ -65,19 +65,14 @@ const icuSource = (message: CompiledMessage) =>
 		.join("");
 
 /**
- * The `manifest/plugin.ts` of a fixture manifest: its authored part, without the entries and folds
- * the build derives from definitions.
+ * The `manifest/plugin.ts` of a fixture manifest: its authored part, without the entries the build
+ * derives from definitions.
  */
-const pluginManifestModule = (
-	manifest: Readonly<Record<string, unknown>> & { readonly entitySchemas: ReadonlyArray<object> },
-) => {
+const pluginManifestModule = (manifest: Readonly<Record<string, unknown>>) => {
 	const derived = new Set(DERIVED_MANIFEST_KEYS);
-	const authored = {
-		...Object.fromEntries(Object.entries(manifest).filter(([key]) => !derived.has(key))),
-		entitySchemas: manifest.entitySchemas.map((schema) =>
-			Object.fromEntries(Object.entries(schema).filter(([key]) => key !== "fold")),
-		),
-	};
+	const authored = Object.fromEntries(
+		Object.entries(manifest).filter(([key]) => !derived.has(key)),
+	);
 	return `export default ${JSON.stringify(authored, null, "\t")};\n`;
 };
 

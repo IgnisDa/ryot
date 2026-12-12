@@ -59,7 +59,7 @@ const automationScript = (
 
 /** What starts an automation besides its input projection: its targets and causation sources. */
 type AutomationTrigger = {
-	readonly targets: ReadonlyArray<Record<string, string>>;
+	readonly targets: ReadonlyArray<Record<string, unknown>>;
 	readonly causationSources?: ReadonlyArray<"api" | "automation">;
 };
 
@@ -216,6 +216,7 @@ describe("automation recursion budgets", () => {
 			const recursionSignal = {
 				operation: "emit",
 				resource: "signal",
+				owner: { kind: "self" },
 				signalSchemaSlug: "recursion",
 			};
 			const plugin = yield* Effect.acquireRelease(
@@ -279,6 +280,7 @@ describe("automation recursion budgets", () => {
 										entitySchemaSlug,
 										resource: "event",
 										operation: "create",
+										owner: { kind: "self" },
 										eventSchemaSlug: seedEventSchemaSlug,
 									},
 								],
@@ -500,6 +502,7 @@ describe("automation recursion budgets", () => {
 						entitySchemaSlug,
 						resource: "event",
 						operation: "create",
+						owner: { kind: "self" },
 						eventSchemaSlug: childEventSchemaSlug,
 					},
 				],
@@ -526,6 +529,7 @@ describe("automation recursion budgets", () => {
 										entitySchemaSlug,
 										resource: "event",
 										operation: "create",
+										owner: { kind: "self" },
 										eventSchemaSlug: seedEventSchemaSlug,
 									},
 								],

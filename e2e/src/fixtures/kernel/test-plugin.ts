@@ -246,6 +246,7 @@ export const findTestEntitySchema = (client: Client, reference: EntitySchemaRefe
 };
 
 export const testPluginManifest = (input: TestPluginManifestInput): TestPluginManifest => ({
+	folds: [],
 	queries: {},
 	crons: input.crons ?? [],
 	hooks: input.hooks ?? [],

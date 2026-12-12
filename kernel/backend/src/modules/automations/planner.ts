@@ -5,7 +5,6 @@ import {
 	AutomationTrigger,
 	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-io/contract/modules/automations/lifecycle";
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { AutomationHookSlug, PluginId, type UserId } from "@ryot-io/contract/schema/brands";
 import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
@@ -34,7 +33,11 @@ import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 
 import type { BatchHookPin } from "./batch-hook-pin";
-import { AutomationPlannerResolver, matchesTarget } from "./planner-resolver";
+import {
+	AutomationPlannerResolver,
+	matchesBatchHookPin,
+	runTargetOwners,
+} from "./planner-resolver";
 import { recordQueuedRuns, toAutomationRun } from "./queued-runs";
 import { ScriptRunJob } from "./run-job";
 import { AutomationTriggerRepository } from "./trigger-repository";
@@ -164,19 +167,13 @@ export const LifecyclePlannerLive = Layer.effect(
 						.filter(
 							(candidate) =>
 								candidate.references.scopeUserId === trigger.scopeUserId &&
-								candidate.payload.hook.targets.some(
-									(target) =>
-										trigger.payload !== null &&
-										matchesTarget(
-											definitionOwner(candidate.references.pluginId),
-											target,
-											trigger.payload,
-										),
-								),
+								trigger.payload !== null &&
+								matchesBatchHookPin(candidate, trigger.payload),
 						)
-						.map(({ references, payload: pinned }) => ({
+						.map(({ references, targetOwners, payload: pinned }) => ({
 							hook: pinned.hook,
 							executionUserId: references.scopeUserId,
+							targetOwners: runTargetOwners(targetOwners),
 							script: {
 								slug: pinned.scriptSlug,
 								id: references.sandboxScriptId,
@@ -195,7 +192,7 @@ export const LifecyclePlannerLive = Layer.effect(
 			const policies = new Map<string, AutomationRetryPolicy>();
 			const planned = yield* Effect.forEach(
 				matches,
-				({ hook, plugin, script, executionUserId }) => {
+				({ hook, plugin, script, targetOwners, executionUserId }) => {
 					const identity = {
 						executionUserId,
 						triggerId: trigger.id,
@@ -212,6 +209,7 @@ export const LifecyclePlannerLive = Layer.effect(
 						{
 							...identity,
 							queuedAt,
+							targetOwners,
 							startedAt: null,
 							status: "queued",
 							finishedAt: null,
@@ -369,7 +367,8 @@ export const LifecyclePlannerLive = Layer.effect(
 					(trigger) => ({ trigger, scopeUserId }),
 				),
 			);
-			const maxItems = candidates.reduce((globalMaxItems, { payload, references }) => {
+			const maxItems = candidates.reduce((globalMaxItems, candidate) => {
+				const { payload, references } = candidate;
 				const { hook } = payload;
 				if (
 					hook.stage !== "after" ||
@@ -381,11 +380,8 @@ export const LifecyclePlannerLive = Layer.effect(
 				const matchesCommittedItem = changeTriggers.some(
 					({ trigger, scopeUserId }) =>
 						scopeUserId === references.scopeUserId &&
-						hook.targets.some(
-							(target) =>
-								trigger.payload !== null &&
-								matchesTarget(definitionOwner(references.pluginId), target, trigger.payload),
-						),
+						trigger.payload !== null &&
+						matchesBatchHookPin(candidate, trigger.payload),
 				);
 				return matchesCommittedItem ? Math.min(globalMaxItems, hook.batchMaxItems) : globalMaxItems;
 			}, contents.maxItems);

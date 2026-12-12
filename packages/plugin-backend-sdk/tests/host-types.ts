@@ -131,6 +131,7 @@ defineAutomationPolicy({
 			{
 				resource: "event",
 				operation: "create",
+				owner: { kind: "self" },
 				entitySchemaSlug: "item",
 				eventSchemaSlug: "progress",
 			},

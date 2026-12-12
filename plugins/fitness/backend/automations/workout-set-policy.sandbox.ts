@@ -87,12 +87,6 @@ export default defineAutomationPolicy({
 	run: (input) => decideEachPolicyItem(input, (item) => Effect.succeed(validate(item))),
 	trigger: {
 		position: 110,
-		targets: (["create", "update"] as const).map((operation) => ({
-			operation,
-			resource: "event" as const,
-			entitySchemaSlug: "exercise",
-			eventSchemaSlug: "workout-set",
-		})),
 		inputProjection: {
 			event: {
 				entityProperties: ["kind"],
@@ -100,5 +94,12 @@ export default defineAutomationPolicy({
 				properties: ["confirmedAt", "distance", "duration", "exerciseKind", "reps", "weight"],
 			},
 		},
+		targets: (["create", "update"] as const).map((operation) => ({
+			operation,
+			resource: "event" as const,
+			entitySchemaSlug: "exercise",
+			eventSchemaSlug: "workout-set",
+			owner: { kind: "self" as const },
+		})),
 	},
 });

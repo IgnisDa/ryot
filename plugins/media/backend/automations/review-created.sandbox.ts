@@ -3,7 +3,7 @@ import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { entityReadRecipe } from "@ryot-io/plugin-kit/ryotql";
 
-import { eventTarget, kernelCollectionEventTarget, reviewableEntitySchemaSlugs } from "./triggers";
+import { eventTarget, reviewableEntitySchemaSlugs } from "./triggers";
 
 export default defineAutomation({
 	name: "Review created",
@@ -14,7 +14,7 @@ export default defineAutomation({
 		inputProjection: { event: { properties: [], compareProperties: [] } },
 		targets: [
 			...reviewableEntitySchemaSlugs.map((slug) => eventTarget(`${slug}:review`)),
-			kernelCollectionEventTarget("review"),
+			eventTarget("collection:review", { kind: "kernel" }),
 		],
 	},
 	run: ({ automation }, host) => {

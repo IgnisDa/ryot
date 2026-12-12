@@ -72,6 +72,7 @@ it.effect(
 					{
 						resource: "event",
 						operation: "create",
+						owner: { kind: "self" },
 						entitySchemaSlug: "workout",
 						eventSchemaSlug: "workout-completed",
 					},

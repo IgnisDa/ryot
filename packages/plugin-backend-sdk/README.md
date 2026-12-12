@@ -197,12 +197,12 @@ Runtime authorization is detailed in
 A retry of a whole operation is covered by the key its caller passes to `operations.invoke`, which replays
 the original result.
 
-Folds use `defineFold({ slug, name, subject, events, rollups?, value, load, replay, update })` from
+Folds use `defineFold({ slug, name, subjects, events, rollups?, value, load, replay, update })` from
 `@ryot-io/plugin-backend-sdk/folds`, which also exports `FoldInput`, `FoldOutput`,
-`FoldSubjectInput`, `FoldResult`, `FoldEventChange`, `FoldEventImage` and `FOLD_LIMITS`. `subject`
-maps each folded entity schema to the entity properties its subjects read, `events` names the event
-schemas routed to the fold, and `rollups` declares its rollup rows; `ryot plugin build` writes these
-onto each subject's entity schema as its `fold`, where RyotQL reads the rollups. A run lists several
+`FoldSubjectInput`, `FoldResult`, `FoldEventChange`, `FoldEventImage` and `FOLD_LIMITS`. `subjects`
+lists each folded entity schema with the entity properties its subjects read, `events` names the
+event schemas routed to the fold, each schema qualified by its owner, and `rollups` declares its
+rollup rows; `ryot plugin build` writes one manifest `folds` entry per subject. A run lists several
 subjects; `defineFold` builds the run from per-subject handlers, decoding stored and absorbed values
 strictly with `value`. `load` runs once per run with its
 subject IDs and the decoded subjects that replay, and its result reaches every handler.

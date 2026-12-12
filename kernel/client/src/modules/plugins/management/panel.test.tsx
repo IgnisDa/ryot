@@ -135,7 +135,7 @@ it("says whether an incompatible plugin needs a rebuild or a newer Ryot", () => 
 	).toBeDefined();
 });
 
-it("marks a plugin that couldn't be updated for this version of Ryot", () => {
+it("marks a plugin that needs a newer version", () => {
 	const installations = [
 		managedInstallation({
 			health: "ready",
@@ -172,7 +172,7 @@ it("marks a plugin that couldn't be updated for this version of Ryot", () => {
 	expect(within(stale).getByText("Needs updating")).toBeDefined();
 	expect(
 		within(stale).getByText(
-			"This plugin couldn't be updated for this version of Ryot, so it keeps running as it was. Update it here with a version of the plugin that works with this version of Ryot.",
+			"This plugin needs a newer version to work with this version of Ryot or with the plugins it uses, and parts of it may not run until then. Update it here with a newer version of the plugin.",
 		),
 	).toBeDefined();
 	expect(within(current).queryByText("Needs updating")).toBeNull();

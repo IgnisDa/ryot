@@ -314,6 +314,7 @@ export default defineAutomation({
   name: ${sourceLiteral(input.name)},
   slug: ${sourceLiteral(input.slug)},
   trigger: {
+    executionScope: "user",
     targets: [{ resource: "event", operation: "create", owner: { kind: "kernel" }, entitySchemaSlug: "collection", eventSchemaSlug: "review" }],
     inputProjection: { event: { properties: [], compareProperties: [] } },
   },

@@ -34,6 +34,7 @@ export default defineAutomation({
 			entitySchemaSlug,
 			resource: "entity" as const,
 			operation: "update" as const,
+			owner: { kind: "self" as const },
 		})),
 		inputProjection: {
 			entity: {

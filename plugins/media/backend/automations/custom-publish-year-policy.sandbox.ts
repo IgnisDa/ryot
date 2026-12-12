@@ -45,6 +45,7 @@ export default defineAutomationPolicy({
 				operation,
 				entitySchemaSlug,
 				resource: "entity" as const,
+				owner: { kind: "self" as const },
 			})),
 		),
 	},

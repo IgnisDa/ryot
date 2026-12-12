@@ -126,6 +126,7 @@ const seedRun = (
 					scriptSlug: "kernel.notify",
 					queuedAt: now.toISOString(),
 					pluginId: pin?.pluginId ?? null,
+					targetOwners: [pin?.pluginId ?? null],
 					artifactsExpireAt: "2026-09-16T00:00:00.000Z",
 					pluginRevisionId: pin?.pluginRevisionId ?? null,
 					pluginConfigRevisionId: pin?.pluginConfigRevisionId ?? null,

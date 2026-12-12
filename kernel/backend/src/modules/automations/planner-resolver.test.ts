@@ -1,20 +1,22 @@
 import { describe, expect } from "bun:test";
 
 import { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { PluginId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
 import { triggerFixture } from "./lifecycle.test-support";
-import { matchesTarget } from "./planner-resolver";
+import { type HookDependencyPlugin, hookTargetOwner, matchesTarget } from "./planner-resolver";
 
 const matches = (
-	owner: Parameters<typeof matchesTarget>[0],
+	pluginId: null | PluginId,
 	target: Parameters<typeof matchesTarget>[1],
 	trigger: AutomationTrigger,
-) => trigger.payload !== null && matchesTarget(owner, target, trigger.payload);
+	plugins: ReadonlyArray<HookDependencyPlugin> = [],
+) =>
+	trigger.payload !== null &&
+	matchesTarget(hookTargetOwner(pluginId, target, plugins), target, trigger.payload);
 
 const first = PluginId.make("owner-a");
 const second = PluginId.make("owner-b");
@@ -39,13 +41,14 @@ const eventChange = (pluginId: null | PluginId, entitySchemaSlug = "bottle") => 
 const eventTarget = {
 	resource: "event",
 	operation: "create",
+	owner: { kind: "self" },
 	eventSchemaSlug: "tasted",
 	entitySchemaSlug: "bottle",
 } as const;
 
 describe("owner-qualified hook matching", () => {
 	it.effect(
-		"matches explicit kernel collection observers without treating equal plugin names as kernel ownership",
+		"matches kernel targets without treating equal plugin names as kernel ownership",
 		() =>
 			Effect.gen(function* () {
 				const target = {
@@ -64,7 +67,7 @@ describe("owner-qualified hook matching", () => {
 						after: { ...payload.after, eventSchemaSlug: target.eventSchemaSlug },
 					},
 				});
-				expect(matches(definitionOwner(first), target, kernel)).toBe(true);
+				expect(matches(first, target, kernel)).toBe(true);
 				const plugin = yield* Schema.decodeUnknownEffect(AutomationTrigger)({
 					...kernel,
 					payload: {
@@ -77,11 +80,11 @@ describe("owner-qualified hook matching", () => {
 						},
 					},
 				});
-				expect(matches(definitionOwner(first), target, plugin)).toBe(false);
-				const { owner: _owner, ...local } = target;
-				expect(matches(definitionOwner(first), local, plugin)).toBe(true);
-				expect(matches(definitionOwner(second), local, plugin)).toBe(false);
-				expect(matches(definitionOwner(first), local, kernel)).toBe(false);
+				expect(matches(first, target, plugin)).toBe(false);
+				const local = { ...target, owner: { kind: "self" } } as const;
+				expect(matches(first, local, plugin)).toBe(true);
+				expect(matches(second, local, plugin)).toBe(false);
+				expect(matches(first, local, kernel)).toBe(false);
 			}),
 		testTimeout,
 	);
@@ -89,11 +92,12 @@ describe("owner-qualified hook matching", () => {
 		const target = {
 			operation: "emit",
 			resource: "signal",
+			owner: { kind: "self" },
 			signalSchemaSlug: "fixture.signal",
 		} as const;
-		expect(matches(definitionOwner(first), target, triggerFixture("signal", first))).toBe(true);
-		expect(matches(definitionOwner(second), target, triggerFixture("signal", first))).toBe(false);
-		expect(matches(definitionOwner(null), target, triggerFixture("signal", first))).toBe(false);
+		expect(matches(first, target, triggerFixture("signal", first))).toBe(true);
+		expect(matches(second, target, triggerFixture("signal", first))).toBe(false);
+		expect(matches(null, target, triggerFixture("signal", first))).toBe(false);
 	});
 	it.effect(
 		"requires the stored event owner and parent entity schema",
@@ -104,15 +108,11 @@ describe("owner-qualified hook matching", () => {
 					payload: eventChange(first),
 					kind: { resource: "event", category: "change", operation: "create" },
 				});
-				expect(matches(definitionOwner(first), eventTarget, trigger)).toBe(true);
-				expect(matches(definitionOwner(second), eventTarget, trigger)).toBe(false);
-				expect(
-					matches(
-						definitionOwner(first),
-						{ ...eventTarget, entitySchemaSlug: "distillery" },
-						trigger,
-					),
-				).toBe(false);
+				expect(matches(first, eventTarget, trigger)).toBe(true);
+				expect(matches(second, eventTarget, trigger)).toBe(false);
+				expect(matches(first, { ...eventTarget, entitySchemaSlug: "distillery" }, trigger)).toBe(
+					false,
+				);
 			}),
 		testTimeout,
 	);
@@ -130,8 +130,67 @@ describe("owner-qualified hook matching", () => {
 						items: [eventChange(first), eventChange(second, "distillery")],
 					},
 				});
-				expect(matches(definitionOwner(first), eventTarget, trigger)).toBe(true);
-				expect(matches(definitionOwner(second), eventTarget, trigger)).toBe(false);
+				expect(matches(first, eventTarget, trigger)).toBe(true);
+				expect(matches(second, eventTarget, trigger)).toBe(false);
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"matches a dependency's data only through the user's plugin with that package",
+		() =>
+			Effect.gen(function* () {
+				const dependency = {
+					scope: "user",
+					packageId: PluginPackageId.make("test/library"),
+				} as const;
+				const target = { ...eventTarget, owner: { kind: "package", ...dependency } } as const;
+				const trigger = yield* Schema.decodeUnknownEffect(AutomationTrigger)({
+					...triggerFixture(),
+					payload: eventChange(second),
+					kind: { resource: "event", category: "change", operation: "create" },
+				});
+				const library = { ...dependency, id: second };
+				expect(matches(first, target, trigger, [library])).toBe(true);
+				expect(matches(first, target, trigger)).toBe(false);
+				expect(matches(first, target, trigger, [{ ...library, scope: "system" }])).toBe(false);
+				expect(matches(first, target, trigger, [{ ...library, id: first }])).toBe(false);
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"matches kernel collection membership updates",
+		() =>
+			Effect.gen(function* () {
+				const membership = {
+					id: "membership",
+					sourceEntityId: "member",
+					targetEntityId: "collection",
+					properties: { notes: "first" },
+					relationshipSchemaPluginId: null,
+					relationshipSchemaSlug: "member-of",
+					createdAt: "2026-10-13T00:00:00.000Z",
+					updatedAt: "2026-10-13T00:00:00.000Z",
+				};
+				const trigger = yield* Schema.decodeEffect(AutomationTrigger)({
+					...triggerFixture(),
+					kind: { category: "change", operation: "update", resource: "relationship" },
+					payload: {
+						category: "change",
+						before: membership,
+						operation: "update",
+						resource: "relationship",
+						after: { ...membership, properties: { notes: "second" } },
+					},
+				});
+				const target = {
+					operation: "update",
+					resource: "relationship",
+					owner: { kind: "kernel" },
+					relationshipSchemaSlug: "member-of",
+				} as const;
+				expect(matches(first, target, trigger)).toBe(true);
+				expect(matches(first, { ...target, operation: "create" }, trigger)).toBe(false);
+				expect(matches(first, { ...target, owner: { kind: "self" } }, trigger)).toBe(false);
 			}),
 		testTimeout,
 	);

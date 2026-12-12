@@ -37,6 +37,7 @@ const run = AutomationPluginAfterRun.make({
 	id: AutomationRunId.make("run"),
 	pluginId: PluginId.make("plugin"),
 	executionUserId: UserId.make("owner"),
+	targetOwners: [PluginId.make("plugin")],
 	hookSlug: AutomationHookSlug.make("hook"),
 	artifactsExpireAt: "2026-09-22T00:00:00.000Z",
 	sandboxScriptId: SandboxScriptId.make("script-old"),
@@ -52,18 +53,9 @@ const afterScript = {
 	inputProjection: { signal: { properties: ["nested"] } },
 } as const;
 it.effect(
-	"replays captured kernel collection observer targets without changing plugin write ownership",
+	"replays only the batch items its targets' owners own without changing plugin write ownership",
 	() =>
 		Effect.gen(function* () {
-			const target = {
-				resource: "event",
-				operation: "create",
-				owner: { kind: "kernel" },
-				eventSchemaSlug: "review",
-				entitySchemaSlug: "collection",
-			} as const;
-			const capturedTargets = [target];
-			const { owner: _owner, ...localTarget } = target;
 			const item = {
 				resource: "event",
 				category: "change",
@@ -108,13 +100,11 @@ it.effect(
 				inputProjection: { event: { properties: [], compareProperties: [] } },
 			};
 			const retained = yield* prepareAutomationInvocation(
-				run,
+				{ ...run, targetOwners: [null] },
 				batch,
 				run.id,
 				script,
 				accountUserId,
-				undefined,
-				capturedTargets,
 			);
 			expect(retained).toMatchObject({
 				subject: { pluginId: run.pluginId, pluginRevisionId: run.pluginRevisionId },
@@ -134,15 +124,7 @@ it.effect(
 					},
 				},
 			});
-			const current = yield* prepareAutomationInvocation(
-				run,
-				batch,
-				run.id,
-				script,
-				accountUserId,
-				undefined,
-				[localTarget],
-			);
+			const current = yield* prepareAutomationInvocation(run, batch, run.id, script, accountUserId);
 			expect(current).toMatchObject({
 				subject: { pluginId: run.pluginId },
 				input: {
@@ -155,13 +137,11 @@ it.effect(
 			});
 			expect(
 				yield* prepareAutomationInvocation(
-					run,
+					{ ...run, targetOwners: [null] },
 					batch,
 					run.id,
 					script,
 					accountUserId,
-					undefined,
-					capturedTargets,
 				),
 			).toEqual(retained);
 		}),

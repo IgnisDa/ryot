@@ -1428,7 +1428,7 @@
 	"client.plugins.panel.export": "Export",
 	"client.plugins.panel.hide": "Hide",
 	"client.plugins.panel.intro": "Plugins add workspaces, views, and data types to Ryot. A package name doesn't prove who published it.",
-	"client.plugins.panel.needs-update": "This plugin couldn't be updated for this version of Ryot, so it keeps running as it was. Update it here with a version of the plugin that works with this version of Ryot.",
+	"client.plugins.panel.needs-update": "This plugin needs a newer version to work with this version of Ryot or with the plugins it uses, and parts of it may not run until then. Update it here with a newer version of the plugin.",
 	"client.plugins.panel.none": "No plugins installed.",
 	"client.plugins.panel.not-completed": "Not completed",
 	"client.plugins.panel.package": "Manage",
@@ -1510,14 +1510,14 @@
 	"plugin-review.capability.verify-managed-assets": "Checks the files it stores",
 	"plugin-review.changes": "What it can do",
 	"plugin-review.changes-update": "What's new in this version",
-	"plugin-review.collection-event.add": "Adding to collections",
-	"plugin-review.collection-event.remove": "Removing from collections",
-	"plugin-review.collection-event.review": "Reviews",
 	"plugin-review.empty": "Nothing here needs your approval.",
 	"plugin-review.entered-servers": "Servers you enter in its settings",
 	"plugin-review.entered-servers-detail": "Can send your data to them",
 	"plugin-review.entered-servers-for": "Can send your data to servers you enter here",
-	"plugin-review.fold-input": "Updates item values from it",
+	"plugin-review.fold-input": {
+		"message": "{owner, select, dependency {Keeps derived data about your items in it} self {Keeps derived data about each one} other {Keeps derived data about each one}}",
+		"description": "Explains that a plugin's code keeps values it derives about items. With {owner} self, the items are of the type shown as the row's title; with {owner} dependency, they are in the other plugin it uses, whose name is the row's title."
+	},
 	"plugin-review.impact": "Changes to your data",
 	"plugin-review.impact.collection-memberships-removed": {
 		"message": "{count, plural, one {Removes # entry from your collections} other {Removes # entries from your collections}}",
@@ -1591,6 +1591,10 @@
 	"plugin-review.reaction": {
 		"message": "{stage, select, before {Runs before one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} after {Runs after one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} other {Runs after one is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}}}",
 		"description": "Explains when a plugin's code runs. {stage} is before or after; {operation} is create, update or delete of the record shown as the row's title."
+	},
+	"plugin-review.reaction-dependency": {
+		"message": "{type, select, entity {Runs after an item in it is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} event {Runs after an event in it is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} relationship {Runs after a link in it is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}} other {Runs after a link in it is {operation, select, create {added} update {changed} delete {deleted} other {deleted}}}}",
+		"description": "Explains when a plugin's code runs for data in another plugin it uses, whose name is the row's title. {type} is entity, event or relationship; {operation} is create, update or delete."
 	},
 	"plugin-review.reaction-import": {
 		"message": "{stage, select, before {Runs before one is imported} after {Runs after one is imported} other {Runs after one is imported}}",

@@ -13,8 +13,18 @@ export default defineAutomation({
 			entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
 		},
 		targets: [
-			{ resource: "entity", operation: "create", entitySchemaSlug: "fixture-entity" },
-			{ operation: "emit", resource: "signal", signalSchemaSlug: "fixture.signal" },
+			{
+				resource: "entity",
+				operation: "create",
+				owner: { kind: "self" },
+				entitySchemaSlug: "fixture-entity",
+			},
+			{
+				operation: "emit",
+				resource: "signal",
+				owner: { kind: "self" },
+				signalSchemaSlug: "fixture.signal",
+			},
 		],
 	},
 });

@@ -2,6 +2,7 @@ import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 
 export type BatchHookPin = {
+	readonly targetOwners: ReadonlyArray<null | string | undefined>;
 	readonly payload: {
 		readonly hook: PluginHook;
 		readonly scriptSlug: string;

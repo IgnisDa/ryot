@@ -43,15 +43,6 @@ const capabilities: Record<SandboxHostCapability, Message> = {
 	),
 };
 
-const collectionEvents: Record<
-	Extract<Reaction["target"], { readonly resource: "collection-event" }>["event"],
-	Message
-> = {
-	review: kernelMessage("plugin-review.collection-event.review"),
-	"add-entity-to-collection": kernelMessage("plugin-review.collection-event.add"),
-	"remove-entity-from-collection": kernelMessage("plugin-review.collection-event.remove"),
-};
-
 const membershipJoins: Record<
 	Extract<PluginAuthorityChange, { readonly kind: "membership-join" }>["join"],
 	Message
@@ -96,7 +87,7 @@ export const activationReviewRows = (text: {
 	const { list, render } = text;
 	const authored = (namespace: string, value: AuthoredSchemaText) =>
 		render("namespace" in value ? value : stampNamespace(namespace, value));
-	const candidate = (value: ManifestText) => authored(REVIEW_NAMESPACE, value);
+	const candidate = (value: AuthoredSchemaText) => authored(REVIEW_NAMESPACE, value);
 	const base = (value: ManifestText) => authored(REVIEW_BASE_NAMESPACE, value);
 	const namedIn = (name: string, parent: string) =>
 		render(kernelMessage("plugin-review.named-in", { name, parent }));
@@ -107,9 +98,9 @@ export const activationReviewRows = (text: {
 		Match.discriminatorsExhaustive("resource")({
 			entity: (target) => candidate(target.entity),
 			signal: (target) => candidate(target.signal),
+			dependency: (target) => pluginName(target.dependency),
 			relationship: (target) => candidate(target.relationship),
 			"provider-entity-import": (target) => candidate(target.entity),
-			"collection-event": (target) => render(collectionEvents[target.event]),
 			event: (target) => namedIn(candidate(target.event), candidate(target.entity)),
 		}),
 	);
@@ -120,6 +111,14 @@ export const activationReviewRows = (text: {
 		}
 		if (target.resource === "provider-entity-import") {
 			return render(kernelMessage("plugin-review.reaction-import", { stage }));
+		}
+		if (target.resource === "dependency") {
+			return render(
+				kernelMessage("plugin-review.reaction-dependency", {
+					type: target.type,
+					operation: target.operation,
+				}),
+			);
 		}
 		return render(kernelMessage("plugin-review.reaction", { stage, operation: target.operation }));
 	};
@@ -170,11 +169,6 @@ export const activationReviewRows = (text: {
 			}),
 			"plugin-dependency": ({ reference }) =>
 				row(pluginName(reference), kernelMessage("plugin-review.plugin-dependency")),
-			"fold-input": ({ event, subject }) =>
-				row(
-					namedIn(candidate(event), candidate(subject)),
-					kernelMessage("plugin-review.fold-input"),
-				),
 			"membership-create": ({ entity, target }) =>
 				row(
 					namedIn(candidate(entity), candidate(target)),
@@ -212,6 +206,16 @@ export const activationReviewRows = (text: {
 					kernelMessage("plugin-review.site"),
 				);
 			},
+			"fold-input": ({ subject }) =>
+				"entity" in subject
+					? row(
+							candidate(subject.entity),
+							kernelMessage("plugin-review.fold-input", { owner: "self" }),
+						)
+					: row(
+							pluginName(subject.dependency),
+							kernelMessage("plugin-review.fold-input", { owner: "dependency" }),
+						),
 		}),
 	);
 

@@ -34,6 +34,7 @@ const run = () => Effect.succeed({});
 const progressTarget = {
 	resource: "event",
 	operation: "create",
+	owner: { kind: "self" },
 	entitySchemaSlug: "item",
 	eventSchemaSlug: "progress",
 } as const;
@@ -254,7 +255,12 @@ describe("signal notifications", () => {
 	});
 	it("targets the emit of exactly the signals it formats", () => {
 		expect(notifications.targets).toEqual([
-			{ operation: "emit", resource: "signal", signalSchemaSlug: "count.changed" },
+			{
+				operation: "emit",
+				resource: "signal",
+				owner: { kind: "self" },
+				signalSchemaSlug: "count.changed",
+			},
 		]);
 	});
 	it.effect(

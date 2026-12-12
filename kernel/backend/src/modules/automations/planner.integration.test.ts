@@ -192,6 +192,7 @@ const eventTarget = (eventSchemaSlug: string): PluginHookTarget => ({
 	eventSchemaSlug,
 	resource: "event",
 	operation: "create",
+	owner: { kind: "self" },
 	entitySchemaSlug: "fixture-entity",
 });
 const entityBatchTrigger = (id: string, items: ReadonlyArray<ReturnType<typeof entityChange>>) =>
@@ -225,6 +226,7 @@ const hookPackage = (
 	const targets = (["create", "update", "delete"] as const).map((operation) => ({
 		operation,
 		resource: "entity" as const,
+		owner: { kind: "self" as const },
 		entitySchemaSlug: "fixture-entity",
 	}));
 	return {
@@ -313,6 +315,7 @@ const eventPolicyPackage = (
 									resource: "event" as const,
 									eventSchemaSlug: "changed",
 									operation: "create" as const,
+									owner: { kind: "self" as const },
 									entitySchemaSlug: "fixture-entity",
 								},
 							],
@@ -735,7 +738,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 		"planner harness",
 		(test) => {
 			test.effect(
-				"pins explicit kernel collection observers without admitting same-name plugin events",
+				"pins kernel targets without admitting same-name plugin events",
 				() =>
 					Effect.gen(function* () {
 						const source = hookPackage();
@@ -748,7 +751,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							entitySchemaSlug: "collection",
 							eventSchemaSlug: "add-entity-to-collection",
 						} as const;
-						const { owner: _owner, ...localTarget } = target;
+						const localTarget = { ...target, owner: { kind: "self" } } as const;
 						const candidate = {
 							...source,
 							manifest: {
@@ -771,9 +774,9 @@ describe("LifecyclePlanner PostgreSQL", () => {
 									...source.manifest.hooks,
 									{
 										targets: [target],
-										name: "Kernel observer",
 										stage: "after" as const,
 										frequency: "batch" as const,
+										name: "Kernel collection hook",
 										executionScope: "user" as const,
 										scriptSlug: "fixture.automation",
 										slug: "fixture.collection-observer",
@@ -924,6 +927,7 @@ describe("LifecyclePlanner PostgreSQL", () => {
 							resource: "event" as const,
 							eventSchemaSlug: "changed",
 							operation: "create" as const,
+							owner: { kind: "self" as const },
 							entitySchemaSlug: "fixture-entity",
 						};
 						const installed = yield* installRevisionPackage({
@@ -943,11 +947,13 @@ describe("LifecyclePlanner PostgreSQL", () => {
 											target,
 											{
 												operation: "delete",
+												owner: { kind: "self" },
 												resource: "relationship",
 												relationshipSchemaSlug: "fixture-link",
 											},
 											{
 												operation: "complete",
+												owner: { kind: "self" },
 												resource: "provider-entity-import",
 												entitySchemaSlug: "fixture-entity",
 											},
@@ -2078,6 +2084,42 @@ const planAfterHook = Effect.fn(function* (id: string) {
 	return { run, installed };
 });
 
+const installLibraryObserver = Effect.fn(function* () {
+	const libraryPackageId = testPluginPackageId();
+	const library = yield* installRevisionPackage(
+		revisionPackage("library", "v1", "fixture-entity", libraryPackageId),
+	);
+	const value = hookPackage("v1", testPluginPackageId());
+	const target = {
+		resource: "entity",
+		operation: "create",
+		entitySchemaSlug: "fixture-entity",
+		owner: { kind: "package", scope: "system", packageId: libraryPackageId },
+	} as const;
+	const observe = (slug: string, frequency: "item" | "batch") => ({
+		slug,
+		frequency,
+		name: slug,
+		targets: [target],
+		stage: "after" as const,
+		executionScope: "user" as const,
+		scriptSlug: "fixture.automation",
+	});
+	const observer = yield* installRevisionPackage({
+		...value,
+		manifest: {
+			...value.manifest,
+			dependencies: { library: { scope: "system", packageId: libraryPackageId } },
+			hooks: [
+				...value.manifest.hooks.filter(({ slug }) => slug === "fixture.notify"),
+				observe("fixture.observe-item", "item"),
+				observe("fixture.observe-batch", "batch"),
+			],
+		},
+	});
+	return { library, observer };
+});
+
 const payloadFor = (runId: AutomationRunId) => ({
 	runId,
 	externalIdempotency: DEFAULT_AUTOMATION_RETRY_POLICY.externalIdempotency,
@@ -2228,6 +2270,52 @@ describe("automation preparation", () => {
 						status: "failed",
 						failureKind: "invalid-output",
 					});
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"keeps a run's planned owners and skips item and batch runs once their dependency is hidden",
+			() =>
+				Effect.gen(function* () {
+					const sandbox = yield* ScriptedSandbox;
+					const planner = yield* LifecyclePlanner;
+					const { library } = yield* installLibraryObserver();
+					const item = yield* nested(
+						planner.plan({
+							transaction: new WriteTransaction(),
+							trigger: yield* entityTrigger(library.pluginId, "library-item"),
+						}),
+					);
+					const batch = yield* nested(
+						planner.plan({
+							transaction: new WriteTransaction(),
+							trigger: yield* entityBatchTrigger("library-batch", [
+								entityChange(library.pluginId, "library-entity"),
+							]),
+						}),
+					);
+					const runs = [...item.runs, ...batch.runs];
+					expect(
+						runs.map(({ hookSlug, targetOwners }) => ({ hookSlug, targetOwners })),
+					).toEqual<unknown>([
+						{ hookSlug: "fixture.observe-item", targetOwners: [library.pluginId] },
+						{ targetOwners: [library.pluginId], hookSlug: "fixture.observe-batch" },
+					]);
+					yield* (yield* DatabaseSession).run((db) =>
+						db
+							.update(tables.pluginInstallation)
+							.set({ isHidden: true })
+							.where(eq(tables.pluginInstallation.id, library.installation.id)),
+					);
+					const before = yield* sandbox.executions;
+					for (const run of runs) {
+						yield* runScriptRunJob(payloadFor(run.id), { id: run.id, attempt: 1, final: false });
+						expect(yield* (yield* ScriptRunRepository).findById(run.id)).toMatchObject({
+							status: "skipped",
+							skipReason: { code: "owner-unavailable" },
+						});
+					}
+					expect(yield* sandbox.executions).toEqual(before);
 				}),
 			testTimeout,
 		);
@@ -2462,7 +2550,12 @@ describe("LifecyclePolicies PostgreSQL", () => {
 						(yield* LifecyclePolicies).run({
 							request: policyRequestFixture("entity", []),
 							policy: policyFixture(0, [
-								{ resource: "entity", operation: "create", entitySchemaSlug: "record" },
+								{
+									resource: "entity",
+									operation: "create",
+									owner: { kind: "self" },
+									entitySchemaSlug: "record",
+								},
 							]),
 						}),
 					);

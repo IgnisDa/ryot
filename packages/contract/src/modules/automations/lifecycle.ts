@@ -557,8 +557,11 @@ const AutomationRunTiming = strictStruct({
 	executionMs: automationDurationMs,
 });
 type AutomationRunTiming = typeof AutomationRunTiming.Type;
-export const AutomationRunSkipReason = strictStruct({ code: Schema.Literal("user-disabled") });
+export const AutomationRunSkipReason = strictStruct({
+	code: Schema.Literals(["user-disabled", "owner-unavailable"]),
+});
 export type AutomationRunSkipReason = typeof AutomationRunSkipReason.Type;
+const AutomationRunTargetOwners = Schema.Array(Schema.NullOr(PluginId));
 const runFields = {
 	id: AutomationRunId,
 	scriptSlug: nonEmpty,
@@ -572,6 +575,7 @@ const runFields = {
 	executionUserId: Schema.NullOr(UserId),
 	startedAt: Schema.NullOr(IsoUtcString),
 	finishedAt: Schema.NullOr(IsoUtcString),
+	targetOwners: AutomationRunTargetOwners,
 	sandboxScriptId: Schema.NullOr(SandboxScriptId),
 	skipReason: Schema.NullOr(AutomationRunSkipReason),
 };
@@ -625,6 +629,7 @@ export const ScriptRun = strictStruct({
 	executionUserId: Schema.NullOr(UserId),
 	startedAt: Schema.NullOr(IsoUtcString),
 	finishedAt: Schema.NullOr(IsoUtcString),
+	targetOwners: AutomationRunTargetOwners,
 	timing: Schema.NullOr(AutomationRunTiming),
 	hookSlug: Schema.NullOr(AutomationHookSlug),
 	triggerId: Schema.NullOr(AutomationTriggerId),

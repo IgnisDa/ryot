@@ -9,7 +9,6 @@ import {
 	DEFAULT_POLICY_HOOK_POSITION,
 	type PluginBeforeHook,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { SandboxScriptManifest } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	type EntityId,
@@ -37,7 +36,7 @@ import { DatabaseSession } from "#platform/db/session";
 import type { WriteTransaction } from "#platform/db/write-transaction";
 
 import { projectAutomationPolicyInput } from "./input-projection";
-import { AutomationPlannerResolver, matchesTarget } from "./planner-resolver";
+import { AutomationPlannerResolver, hookTargetOwner, matchesTarget } from "./planner-resolver";
 
 class PolicyCallFailed extends Schema.TaggedError<
 	PolicyCallFailed,
@@ -139,10 +138,13 @@ export const LifecyclePoliciesLive = Layer.effect(
 			if (manifest.kind !== "automation" || manifest.automationType !== "policy") {
 				return yield* fail("has an incompatible script declaration");
 			}
-			const owner = definitionOwner(policy.pluginId);
 			const subjects = new Set<string>();
 			const selected = request.items.filter((item) => {
-				if (!hook.targets.some((target) => matchesTarget(owner, target, item.request))) {
+				if (
+					!hook.targets.some((target) =>
+						matchesTarget(hookTargetOwner(policy.pluginId, target, []), target, item.request),
+					)
+				) {
 					return false;
 				}
 				if (item.request.resource !== "event" || hook.batchFrequency !== "once-per-subject") {

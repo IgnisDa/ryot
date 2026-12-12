@@ -87,6 +87,7 @@ describe("lifecycle payload boundaries", () => {
 					triggerId: "trigger-1",
 					hookSlug: "item.policy",
 					executionUserId: "user-1",
+					targetOwners: ["plugin-1"],
 					sandboxScriptId: "script-1",
 					scriptContentHash: "hash-1",
 					artifactsExpireAt: timestamp,

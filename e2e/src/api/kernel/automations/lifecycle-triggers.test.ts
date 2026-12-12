@@ -14,6 +14,7 @@ import {
 	type AutomationTriggerFilter,
 	type Client,
 	createAuthenticatedClient,
+	createCollection,
 	createEntity,
 	createRelationship,
 	type InstalledTestPlugin,
@@ -62,6 +63,7 @@ const slugs = {
 	successScript: `lifecycle-success-script-${suffix}`,
 	policyAfterHook: `lifecycle-policy-after-${suffix}`,
 	relationshipHook: `lifecycle-relationship-hook-${suffix}`,
+	membershipUpdateHook: `lifecycle-membership-update-hook-${suffix}`,
 } as const;
 
 const entries = {
@@ -134,7 +136,7 @@ export default defineAutomationPolicy({
   slug: ${JSON.stringify(slugs.policyScript)},
   name: "E2E lifecycle policy",
   trigger: {
-    targets: [{ resource: "event", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)}, eventSchemaSlug: ${JSON.stringify(slugs.policyEvent)} }],
+    targets: [{ owner: { kind: "self" }, resource: "event", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)}, eventSchemaSlug: ${JSON.stringify(slugs.policyEvent)} }],
     inputProjection: { event: { properties: ["marker"] } },
   },
   run: ({ automation, items }) => Effect.forEach(items, ({ itemIdentity, payload }) => Effect.gen(function* () {
@@ -155,7 +157,7 @@ export default defineAutomation({
   slug: ${JSON.stringify(input.slug)},
   name: ${JSON.stringify(input.name)},
   trigger: {
-    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)} }],
+    targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(slugs.entity)} }],
     inputProjection: {
       entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
       event: { properties: [], compareProperties: [] },
@@ -259,6 +261,7 @@ const installLifecyclePlugin = () =>
 					{
 						resource: "event",
 						operation: "create",
+						owner: { kind: "self" },
 						entitySchemaSlug: slugs.entity,
 						eventSchemaSlug: slugs.policyEvent,
 					},
@@ -269,7 +272,14 @@ const installLifecyclePlugin = () =>
 				slug: slugs.entityHook,
 				scriptSlug: slugs.successScript,
 				name: "E2E entity snapshot hook",
-				targets: [{ resource: "entity", operation: "create", entitySchemaSlug: slugs.entity }],
+				targets: [
+					{
+						resource: "entity",
+						operation: "create",
+						owner: { kind: "self" },
+						entitySchemaSlug: slugs.entity,
+					},
+				],
 			},
 			{
 				stage: "after",
@@ -280,6 +290,7 @@ const installLifecyclePlugin = () =>
 					{
 						resource: "event",
 						operation: "create",
+						owner: { kind: "self" },
 						entitySchemaSlug: slugs.entity,
 						eventSchemaSlug: slugs.policyEvent,
 					},
@@ -293,8 +304,24 @@ const installLifecyclePlugin = () =>
 				targets: [
 					{
 						operation: "create",
+						owner: { kind: "self" },
 						resource: "relationship",
 						relationshipSchemaSlug: slugs.relationship,
+					},
+				],
+			},
+			{
+				stage: "after",
+				executionScope: "user",
+				scriptSlug: slugs.successScript,
+				slug: slugs.membershipUpdateHook,
+				name: "E2E collection membership update hook",
+				targets: [
+					{
+						operation: "update",
+						resource: "relationship",
+						owner: { kind: "kernel" },
+						relationshipSchemaSlug: "member-of",
 					},
 				],
 			},
@@ -307,6 +334,7 @@ const installLifecyclePlugin = () =>
 					{
 						resource: "event",
 						operation: "create",
+						owner: { kind: "self" },
 						entitySchemaSlug: slugs.entity,
 						eventSchemaSlug: slugs.asyncEvent,
 					},
@@ -634,6 +662,35 @@ describe("automation lifecycle triggers", () => {
 					relationshipSchemaSlug: RelationshipSchemaSlug.make(slugs.relationship),
 				},
 			});
+		}),
+	);
+
+	it.live("runs a kernel membership hook when a membership's properties change", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const member = yield* createFixtureEntity(client, "membership-member");
+			const collection = yield* createCollection(client, {
+				fields: [{ type: "text", label: "Notes", required: false }],
+			});
+			const membership = (properties: Record<string, string>) =>
+				client.call((c) =>
+					c.collections.createMembership({
+						payload: { properties, entityId: member.id, collectionId: collection.id },
+					}),
+				);
+			const { memberOf } = yield* membership({ notes: "First" });
+			yield* membership({ notes: "Second" });
+
+			const changes = yield* listAutomationTriggers({
+				sourceRecord: { id: memberOf.id, resource: "relationship" },
+			});
+			expect(changes.map(({ payload }) => payload?.operation)).toEqual(["update"]);
+			expect(
+				yield* listAutomationRuns({
+					hookSlug: AutomationHookSlug.make(slugs.membershipUpdateHook),
+					triggerId: requirePresent(changes[0], "Membership update trigger is missing").id,
+				}),
+			).toHaveLength(1);
 		}),
 	);
 

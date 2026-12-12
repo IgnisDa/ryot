@@ -65,7 +65,7 @@ export default defineAutomation({
   slug: ${JSON.stringify(slug)},
 ${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
     causationSources: ["api"],
-    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
   run: ({ automation }, host) => Effect.gen(function* () {
@@ -95,7 +95,7 @@ export default defineAutomation({
   slug: ${JSON.stringify(slug)},
 ${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
     causationSources: ["api"],
-    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
   run: (_input, host) =>
@@ -112,7 +112,7 @@ export default defineAutomation({
   slug: ${JSON.stringify(slug)},
 ${retry === undefined ? "" : `  retry: ${JSON.stringify(retry)},\n`}  trigger: {
     causationSources: ["api"],
-    targets: [{ resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
+    targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: ${JSON.stringify(RETRY_TARGET_SLUG)} }],
     inputProjection: { entity: { properties: [], compareProperties: [], parentEntityProperties: [] } },
   },
   run: () => Effect.fail(new Error("E2E terminal business failure")),

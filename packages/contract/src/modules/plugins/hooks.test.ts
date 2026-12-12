@@ -4,6 +4,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
+import { PluginPackageId } from "../../schema/brands";
 import { DEFAULT_AUTOMATION_RETRY_POLICY } from "../automations/lifecycle";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES, SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
 import { PluginManifest } from "./manifest";
@@ -11,6 +12,7 @@ import { PluginManifest } from "./manifest";
 const target = {
 	resource: "event",
 	operation: "create",
+	owner: { kind: "self" },
 	entitySchemaSlug: "item",
 	eventSchemaSlug: "progress",
 } as const;
@@ -100,6 +102,7 @@ const authored = {
 } as const;
 const manifest = {
 	...authored,
+	folds: [],
 	hooks: [hook],
 	workflows: [],
 	providers: [],
@@ -124,9 +127,15 @@ describe("lifecycle hook declarations", () => {
 							metadata: { inheritedProperties: ["part"] },
 							targets: [
 								target,
-								{ resource: "entity", operation: "update", entitySchemaSlug: "item" },
+								{
+									resource: "entity",
+									operation: "update",
+									owner: { kind: "self" },
+									entitySchemaSlug: "item",
+								},
 								{
 									operation: "delete",
+									owner: { kind: "self" },
 									resource: "relationship",
 									relationshipSchemaSlug: "contains",
 								},
@@ -155,8 +164,22 @@ describe("lifecycle hook declarations", () => {
 					[{ ...target, eventSchemaSlug: "absent" }],
 					[{ ...target, entitySchemaSlug: "absent" }],
 					[{ ...target, operation: "emit" }],
-					[{ resource: "entity", operation: "create", entitySchemaSlug: "absent" }],
-					[{ operation: "update", resource: "relationship", relationshipSchemaSlug: "absent" }],
+					[
+						{
+							resource: "entity",
+							operation: "create",
+							owner: { kind: "self" },
+							entitySchemaSlug: "absent",
+						},
+					],
+					[
+						{
+							operation: "update",
+							owner: { kind: "self" },
+							resource: "relationship",
+							relationshipSchemaSlug: "absent",
+						},
+					],
 				]) {
 					yield* Effect.flip(
 						Schema.decodeUnknownEffect(PluginManifest)({
@@ -193,9 +216,19 @@ describe("lifecycle hook declarations", () => {
 		() =>
 			Effect.gen(function* () {
 				const targets = [
-					{ resource: "entity", operation: "update", entitySchemaSlug: "collection" },
+					{
+						resource: "entity",
+						operation: "update",
+						owner: { kind: "self" },
+						entitySchemaSlug: "collection",
+					},
 					{ ...target, eventSchemaSlug: "review", entitySchemaSlug: "collection" },
-					{ operation: "create", resource: "relationship", relationshipSchemaSlug: "member-of" },
+					{
+						operation: "create",
+						owner: { kind: "self" },
+						resource: "relationship",
+						relationshipSchemaSlug: "member-of",
+					},
 				];
 				const collection = {
 					icon: "box",
@@ -227,7 +260,12 @@ describe("lifecycle hook declarations", () => {
 					{ ...target, entitySchemaSlug: "absent" },
 					{ ...target, eventSchemaSlug: "absent" },
 					{ ...target, entitySchemaSlug: "item", eventSchemaSlug: "review" },
-					{ operation: "create", resource: "relationship", relationshipSchemaSlug: "absent" },
+					{
+						operation: "create",
+						owner: { kind: "self" },
+						resource: "relationship",
+						relationshipSchemaSlug: "absent",
+					},
 				]) {
 					yield* Effect.flip(
 						Schema.decodeUnknownEffect(PluginManifest)({
@@ -235,6 +273,77 @@ describe("lifecycle hook declarations", () => {
 							hooks: [{ ...hook, targets: [invalidTarget] }],
 						}),
 					);
+				}
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"lets user after hooks react to kernel data and declared dependencies' data",
+		() =>
+			Effect.gen(function* () {
+				const dependency = {
+					scope: "system",
+					packageId: PluginPackageId.make("test/library"),
+				} as const;
+				const after = {
+					...manifest,
+					dependencies: { library: dependency },
+					scripts: [
+						{ ...script, automationType: "automation", inputProjection: afterInputProjection },
+					],
+				};
+				const foreign = [
+					{
+						operation: "update",
+						resource: "relationship",
+						owner: { kind: "kernel" },
+						relationshipSchemaSlug: "member-of",
+					},
+					{
+						resource: "entity",
+						operation: "create",
+						entitySchemaSlug: "book",
+						owner: { kind: "package", ...dependency },
+					},
+				] as const;
+				const accepted = yield* Schema.decodeUnknownEffect(PluginManifest)({
+					...after,
+					hooks: [{ ...hook, stage: "after", targets: foreign, executionScope: "user" }],
+				});
+				expect(accepted.hooks[0]?.targets).toEqual(foreign);
+				for (const candidate of [
+					{
+						...after,
+						dependencies: undefined,
+						hooks: [{ ...hook, stage: "after", targets: foreign, executionScope: "user" }],
+					},
+					{ ...after, hooks: [{ ...hook, stage: "after", targets: foreign }] },
+					{
+						...after,
+						hooks: [{ ...hook, stage: "after", targets: foreign, executionScope: "global" }],
+					},
+					{ ...manifest, dependencies: after.dependencies, hooks: [{ ...hook, targets: foreign }] },
+					{
+						...after,
+						hooks: [
+							{
+								...hook,
+								stage: "after",
+								executionScope: "user",
+								targets: [
+									{
+										operation: "emit",
+										resource: "signal",
+										owner: { kind: "kernel" },
+										signalSchemaSlug: "reminder.due",
+									},
+								],
+							},
+						],
+					},
+				]) {
+					yield* Effect.flip(Schema.decodeUnknownEffect(PluginManifest)(candidate));
 				}
 			}),
 		testTimeout,
@@ -366,7 +475,16 @@ describe("lifecycle hook declarations", () => {
 					})).hooks,
 				).toHaveLength(1);
 				for (const change of [
-					{ targets: [{ resource: "entity", operation: "create", entitySchemaSlug: "item" }] },
+					{
+						targets: [
+							{
+								resource: "entity",
+								operation: "create",
+								owner: { kind: "self" },
+								entitySchemaSlug: "item",
+							},
+						],
+					},
 					{ causationSources: [] },
 					{ causationSources: ["provider_refresh"] },
 				]) {
@@ -411,18 +529,25 @@ describe("lifecycle hook declarations", () => {
 				const nonBatchable = [
 					{
 						...after,
-						hooks: [
-							{
-								...after.hooks[0],
-								targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "changed" }],
-							},
-						],
 						scripts: [
 							{
 								...script,
 								capabilities: [],
 								automationType: "automation",
 								inputProjection: { signal: { properties: [] } },
+							},
+						],
+						hooks: [
+							{
+								...after.hooks[0],
+								targets: [
+									{
+										operation: "emit",
+										resource: "signal",
+										owner: { kind: "self" },
+										signalSchemaSlug: "changed",
+									},
+								],
 							},
 						],
 						signalSchemas: [
@@ -451,6 +576,7 @@ describe("lifecycle hook declarations", () => {
 								targets: [
 									{
 										operation: "complete",
+										owner: { kind: "self" },
 										entitySchemaSlug: "item",
 										resource: "provider-entity-import",
 									},
@@ -628,7 +754,14 @@ describe("lifecycle hook declarations", () => {
 					...hook,
 					stage: "after",
 					slug: "item.notify",
-					targets: [{ operation: "emit", resource: "signal", signalSchemaSlug: "changed" }],
+					targets: [
+						{
+							operation: "emit",
+							resource: "signal",
+							owner: { kind: "self" },
+							signalSchemaSlug: "changed",
+						},
+					],
 				};
 				const candidate = {
 					...manifest,
@@ -680,6 +813,7 @@ describe("lifecycle hook declarations", () => {
 							targets: [
 								{
 									operation: "complete",
+									owner: { kind: "self" },
 									entitySchemaSlug: "item",
 									resource: "provider-entity-import",
 								},

@@ -10,9 +10,8 @@ import type {
 	PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import {
-	type DefinitionOwner,
-	definitionOwner,
-	definitionOwnerPluginId,
+	declaredOwnerPluginId,
+	type PluginPackageReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
 import { PluginId, type UserId } from "@ryot-io/contract/schema/brands";
@@ -39,6 +38,12 @@ const plannedScriptFields = {
 	contentHash: tables.sandboxScript.contentHash,
 };
 
+export type HookDependencyPlugin = {
+	readonly id: string;
+	readonly packageId: string;
+	readonly scope: PluginPackageReference["scope"];
+};
+
 type PlannedAutomationScript = {
 	[Field in keyof typeof plannedScriptFields]: (typeof tables.sandboxScript.$inferSelect)[Field];
 };
@@ -49,8 +54,7 @@ type TransactionCatalogMemo = {
 	readonly catalogs: Map<null | UserId, ReadonlyArray<PlannerPlugin>>;
 };
 
-type PlannerPlugin = {
-	readonly id: string;
+type PlannerPlugin = HookDependencyPlugin & {
 	readonly pluginRevisionId: string;
 	readonly hooks: PluginManifest["hooks"];
 	readonly scripts: PluginManifest["scripts"];
@@ -61,9 +65,13 @@ type PlannerPlugin = {
 const scriptKey = (pluginRevisionId: string, slug: string) =>
 	JSON.stringify([pluginRevisionId, slug]);
 
-type SelectedHook = { hook: PluginHook; plugin: PlannerPlugin };
 type ItemPayload = Exclude<MatchedPayload, { operation: "batch" }>;
 type MatchedPayload = AutomationRequestPayload | AutomationTriggerPayload;
+type SelectedHook = {
+	hook: PluginHook;
+	plugin: PlannerPlugin;
+	targetOwners: ReadonlyArray<null | string | undefined>;
+};
 
 const targetSnapshot = (payload: ItemPayload) => {
 	if (payload.category === "request") {
@@ -92,16 +100,54 @@ export const automationPayloadPluginId = (payload: ItemPayload) => {
 	return undefined;
 };
 
+export const hookTargetOwner = (
+	pluginId: null | string,
+	target: PluginHookTarget,
+	plugins: ReadonlyArray<HookDependencyPlugin>,
+) =>
+	declaredOwnerPluginId(
+		pluginId,
+		target.owner,
+		(owner) =>
+			plugins.find(({ scope, packageId }) => packageId === owner.packageId && scope === owner.scope)
+				?.id,
+	);
+
+export const runTargetOwners = (owners: ReadonlyArray<null | string | undefined>) =>
+	[...new Set(owners)].flatMap((owner) =>
+		owner === undefined ? [] : [owner === null ? null : PluginId.make(owner)],
+	);
+
+export const executablePlugins = Effect.fn(function* (
+	catalogs: DefinitionCatalog["Service"],
+	userId: null | UserId,
+	scope?: WriteTransaction,
+) {
+	return userId === null
+		? (yield* catalogs.globalPlugins())
+				.filter(({ isExecutable }) => isExecutable)
+				.map(({ pluginId, packageId, activeRevisionId, configRevisionId }) => ({
+					pluginId,
+					packageId,
+					activeRevisionId,
+					configRevisionId,
+					scope: "system" as const,
+				}))
+		: (yield* catalogs.userPlugins(userId, scope)).filter(
+				({ isExecutable, isAccountDisabled }) => isExecutable && !isAccountDisabled,
+			);
+});
+
 const matchesItem = (
-	owner: DefinitionOwner,
+	owner: null | string | undefined,
 	target: PluginHookTarget,
 	payload: ItemPayload,
 ): boolean => {
-	const targetOwner = "owner" in target ? target.owner : owner;
 	if (
+		owner === undefined ||
 		target.resource !== payload.resource ||
 		target.operation !== payload.operation ||
-		automationPayloadPluginId(payload) !== definitionOwnerPluginId(targetOwner)
+		automationPayloadPluginId(payload) !== owner
 	) {
 		return false;
 	}
@@ -111,7 +157,7 @@ const matchesItem = (
 			return (
 				"eventSchemaSlug" in snapshot &&
 				"entitySchemaPluginId" in snapshot &&
-				snapshot.entitySchemaPluginId === definitionOwnerPluginId(targetOwner) &&
+				snapshot.entitySchemaPluginId === owner &&
 				snapshot.eventSchemaSlug === target.eventSchemaSlug &&
 				snapshot.entitySchemaSlug === target.entitySchemaSlug
 			);
@@ -135,7 +181,7 @@ const matchesItem = (
 };
 
 export const matchesTarget = (
-	owner: DefinitionOwner,
+	owner: null | string | undefined,
 	target: PluginHookTarget,
 	payload: MatchedPayload,
 ): boolean =>
@@ -143,16 +189,22 @@ export const matchesTarget = (
 		? payload.items.some((item) => matchesItem(owner, target, item))
 		: matchesItem(owner, target, payload);
 
-/** A hook that an owner-qualified target makes a kernel collection observer must be a user after hook. */
-const checkObserverAuthority = (plugin: PlannerPlugin, hook: PluginHook) =>
-	hook.targets.some((target) => "owner" in target) &&
-	(hook.stage === "before" || hook.executionScope === "global")
-		? Effect.fail(
-				new DbError({
-					message: `Invalid kernel collection observer authority ${plugin.id}/${hook.slug}`,
-				}),
-			)
-		: Effect.void;
+const hookTargetOwners = (
+	plugin: PlannerPlugin,
+	hook: PluginHook,
+	available: ReadonlyArray<PlannerPlugin>,
+) => hook.targets.map((target) => hookTargetOwner(plugin.id, target, available));
+
+const matchesHook = (
+	hook: PluginHook,
+	targetOwners: ReadonlyArray<null | string | undefined>,
+	payload: MatchedPayload,
+) => hook.targets.some((target, index) => matchesTarget(targetOwners[index], target, payload));
+
+export const matchesBatchHookPin = (
+	{ targetOwners, payload: { hook } }: BatchHookPin,
+	payload: MatchedPayload,
+) => matchesHook(hook, targetOwners, payload);
 
 const checkHookScript = (plugin: PlannerPlugin, hook: PluginHook) => {
 	const declaration = plugin.scripts.find(({ slug }) => slug === hook.scriptSlug);
@@ -238,12 +290,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 				userId: null | UserId,
 				transaction: WriteTransaction,
 			): Effect.fn.Return<ReadonlyArray<PlannerPlugin>, DbError> {
-				const plugins =
-					userId === null
-						? (yield* catalogs.globalPlugins()).filter(({ isExecutable }) => isExecutable)
-						: (yield* catalogs.userPlugins(userId, transaction)).filter(
-								({ isExecutable, isAccountDisabled }) => isExecutable && !isAccountDisabled,
-							);
+				const plugins = yield* executablePlugins(catalogs, userId, transaction);
 				const revisionOf = yield* catalogs.revisions(
 					plugins.map(({ activeRevisionId }) => activeRevisionId),
 				);
@@ -252,6 +299,8 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					.map((plugin) =>
 						Object.assign({}, revisionOf(plugin.activeRevisionId).sections, {
 							id: plugin.pluginId,
+							scope: plugin.scope,
+							packageId: plugin.packageId,
 							pluginRevisionId: plugin.activeRevisionId,
 							pluginConfigRevisionId: plugin.configRevisionId,
 						}),
@@ -332,10 +381,11 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 								memo.scripts.set(scriptKey(script.pluginRevisionId, script.slug), script);
 							}
 						}
-						return yield* Effect.forEach(selected, ({ hook, plugin }) => {
+						return yield* Effect.forEach(selected, (entry) => {
+							const { hook, plugin } = entry;
 							const script = memo.scripts.get(scriptKey(plugin.pluginRevisionId, hook.scriptSlug));
 							return script?.metadata.kind === "automation"
-								? Effect.succeed({ hook, plugin, script })
+								? Effect.succeed({ ...entry, script })
 								: Effect.fail(
 										new DbError({ message: `Missing automation script ${plugin.id}/${hook.slug}` }),
 									);
@@ -354,6 +404,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					plugin: null | PlannerPlugin;
 					executionUserId: null | UserId;
 					script: PlannedAutomationScript;
+					targetOwners: ReadonlyArray<null | PluginId>;
 				}> = [];
 				const signal = trigger.payload?.resource === "signal" ? trigger.payload : null;
 				const preferences =
@@ -402,7 +453,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 				const selected: SelectedHook[] = [];
 				for (const plugin of available) {
 					for (const hook of plugin.hooks) {
-						yield* checkObserverAuthority(plugin, hook);
+						const targetOwners = hookTargetOwners(plugin, hook, available);
 						if (
 							hook.stage !== "after" ||
 							payload === null ||
@@ -411,9 +462,7 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 							((hook.frequency ?? "item") === "batch") !== isBatch ||
 							(hook.executionScope === "user" && executionUserId === null) ||
 							(hook.executionScope === "global" && executionUserId !== null) ||
-							!hook.targets.some((target) =>
-								matchesTarget(definitionOwner(plugin.id), target, payload),
-							)
+							!matchesHook(hook, targetOwners, payload)
 						) {
 							continue;
 						}
@@ -433,16 +482,19 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 							continue;
 						}
 						yield* checkHookScript(plugin, hook);
-						selected.push({ hook, plugin });
+						selected.push({ hook, plugin, targetOwners });
 					}
 				}
 				result.push(
-					...(yield* materialize(selected, transaction)).map(({ hook, plugin, script }) => ({
-						hook,
-						plugin,
-						script,
-						executionUserId,
-					})),
+					...(yield* materialize(selected, transaction)).map(
+						({ hook, plugin, script, targetOwners }) => ({
+							hook,
+							plugin,
+							script,
+							executionUserId,
+							targetOwners: runTargetOwners(targetOwners),
+						}),
+					),
 				);
 				if (
 					kernelSignal?.catalogState === "active" &&
@@ -465,14 +517,23 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 					if (script?.metadata.kind !== "automation" || targets === undefined) {
 						return yield* new DbError({ message: "Kernel notification script is unavailable" });
 					}
-					if (!targets.some((target) => matchesTarget(definitionOwner(null), target, signal))) {
+					const hook = {
+						slug,
+						targets,
+						scriptSlug: slug,
+						stage: "after" as const,
+						name: kernelSignal.slug,
+					};
+					const targetOwners = targets.map((target) => hookTargetOwner(null, target, []));
+					if (!matchesHook(hook, targetOwners, signal)) {
 						return result;
 					}
 					result.push({
+						hook,
 						script,
 						plugin: null,
 						executionUserId,
-						hook: { slug, targets, stage: "after", scriptSlug: slug, name: kernelSignal.slug },
+						targetOwners: runTargetOwners(targetOwners),
 					});
 				}
 				return result;
@@ -485,21 +546,17 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 				const selected: SelectedHook[] = [];
 				for (const plugin of available) {
 					for (const hook of plugin.hooks) {
-						yield* checkObserverAuthority(plugin, hook);
+						const targetOwners = hookTargetOwners(plugin, hook, available);
 						if (
 							hook.stage !== "before" ||
 							(hook.causationSources &&
 								!hook.causationSources.includes(request.causation.source)) ||
-							!hook.targets.some((target) =>
-								request.items.some((item) =>
-									matchesTarget(definitionOwner(plugin.id), target, item.request),
-								),
-							)
+							!request.items.some((item) => matchesHook(hook, targetOwners, item.request))
 						) {
 							continue;
 						}
 						yield* checkHookScript(plugin, hook);
-						selected.push({ hook, plugin });
+						selected.push({ hook, plugin, targetOwners });
 					}
 				}
 				return yield* materialize(selected, transaction);
@@ -530,11 +587,16 @@ export class AutomationPlannerResolver extends Context.Service<AutomationPlanner
 								message: `Invalid batch hook script ${plugin.id}/${hook.slug}`,
 							});
 						}
-						selected.push({ hook, plugin });
+						selected.push({
+							hook,
+							plugin,
+							targetOwners: hookTargetOwners(plugin, hook, available),
+						});
 					}
 				}
 				return (yield* materialize(selected, input.transaction)).map(
-					({ hook, plugin, script }): BatchHookPin => ({
+					({ hook, plugin, script, targetOwners }): BatchHookPin => ({
+						targetOwners,
 						payload: { hook, scriptSlug: script.slug, scriptContentHash: script.contentHash },
 						references: {
 							scopeUserId: input.userId,

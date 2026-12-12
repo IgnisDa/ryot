@@ -7,7 +7,7 @@ import {
 	stringSetting,
 } from "../integrations/provider-settings";
 import { pushCollectionEntityToArr } from "../lib/integration-push";
-import { kernelCollectionEventTarget, singleAttempt } from "./triggers";
+import { eventTarget, singleAttempt } from "./triggers";
 
 export default defineAutomation({
 	name: "sonarr push",
@@ -15,7 +15,7 @@ export default defineAutomation({
 	slug: "media.sonarr-push",
 	trigger: {
 		executionScope: "user",
-		targets: [kernelCollectionEventTarget("add-entity-to-collection")],
+		targets: [eventTarget("collection:add-entity-to-collection", { kind: "kernel" })],
 		inputProjection: {
 			event: { compareProperties: [], properties: ["entitySchemaSlug", "entityId"] },
 		},

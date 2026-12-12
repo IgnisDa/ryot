@@ -12,6 +12,7 @@ export default defineAutomation({
 				resource: "event" as const,
 				entitySchemaSlug: "workout",
 				operation: "create" as const,
+				owner: { kind: "self" as const },
 				eventSchemaSlug: "workout-completed",
 			},
 		],

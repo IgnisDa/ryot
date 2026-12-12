@@ -77,6 +77,7 @@ export default defineAutomationPolicy({
 			operation,
 			resource: "event" as const,
 			entitySchemaSlug: "exercise",
+			owner: { kind: "self" as const },
 			eventSchemaSlug: "workout-exercise",
 		})),
 	},

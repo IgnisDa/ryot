@@ -1,26 +1,20 @@
+import type { AutomationTrigger } from "@ryot-io/plugin-backend-sdk/automation";
+
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 
-/** The create of `eventSchemaSlug` events on `entitySchemaSlug`, from a `entity:event` slug pair. */
-export const eventTarget = (qualifiedSlug: string) => {
+export const eventTarget = (
+	qualifiedSlug: string,
+	owner: AutomationTrigger["targets"][number]["owner"] = { kind: "self" },
+) => {
 	const separator = qualifiedSlug.indexOf(":");
 	return {
+		owner,
 		resource: "event" as const,
 		operation: "create" as const,
 		entitySchemaSlug: qualifiedSlug.slice(0, separator),
 		eventSchemaSlug: qualifiedSlug.slice(separator + 1),
 	};
 };
-
-/** The create of a kernel collection event, such as a review or an entity added to a collection. */
-export const kernelCollectionEventTarget = (
-	eventSchemaSlug: "review" | "add-entity-to-collection" | "remove-entity-from-collection",
-) => ({
-	eventSchemaSlug,
-	resource: "event" as const,
-	operation: "create" as const,
-	owner: { kind: "kernel" as const },
-	entitySchemaSlug: "collection" as const,
-});
 
 /** Media entity schemas that consumption events are logged on, with their episodes. */
 export const consumedEntitySchemaSlugs = [
@@ -97,6 +91,7 @@ export const relationshipTargets = (slugs: ReadonlyArray<string>) =>
 		(["create", "update", "delete"] as const).map((operation) => ({
 			operation,
 			relationshipSchemaSlug,
+			owner: { kind: "self" as const },
 			resource: "relationship" as const,
 		})),
 	);

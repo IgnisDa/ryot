@@ -203,6 +203,7 @@ export const signalNotification = <
 		signalSchemaSlug,
 		operation: "emit" as const,
 		resource: "signal" as const,
+		owner: { kind: "self" as const },
 	})),
 });
 

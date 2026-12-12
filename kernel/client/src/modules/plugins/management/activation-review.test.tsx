@@ -128,9 +128,23 @@ it("describes each new kind of access by what it lets the plugin do, without its
 					},
 				},
 				{
-					stage: "before",
+					stage: "after",
 					kind: "reaction",
-					target: { event: "review", operation: "delete", resource: "collection-event" },
+					target: {
+						operation: "update",
+						resource: "relationship",
+						relationship: { namespace: "kernel", key: "definition.relationship-schema.member-of" },
+					},
+				},
+				{
+					stage: "after",
+					kind: "reaction",
+					target: {
+						type: "entity",
+						operation: "delete",
+						resource: "dependency",
+						dependency: { scope: "user", packageId: PluginPackageId.make("test/whiskey") },
+					},
 				},
 				{ reason: "access", kind: "operation", auth: "integration", title: "Log tasting" },
 				{ lot: "sink", kind: "integration", name: { key: "type.bottle" } },
@@ -145,6 +159,13 @@ it("describes each new kind of access by what it lets the plugin do, without its
 					kind: "plugin-export",
 					reference: { scope: "system", packageId: PluginPackageId.make("test/whiskey") },
 				},
+				{ kind: "fold-input", subject: { entity: { key: "type.bottle" } } },
+				{
+					kind: "fold-input",
+					subject: {
+						dependency: { scope: "user", packageId: PluginPackageId.make("test/whiskey") },
+					},
+				},
 			],
 		}),
 	});
@@ -157,20 +178,23 @@ it("describes each new kind of access by what it lets the plugin do, without its
 		"Runs on a schedule your server sets",
 		"Tasting · Bottle",
 		"Runs after one is added",
-		"Reviews",
-		"Runs before one is deleted",
+		"In collection",
+		"Runs after one is changed",
+		"Runs after an item in it is deleted",
 		"Log tasting",
 		"Apps you connect can now run it",
 		"New webhook integration",
 		"Uses your connected accounts",
 		"Reads your preferences for it",
-		"Whiskey",
 		"Uses its data",
 		"Another plugin",
 		"Uses parts of its screens",
+		"Keeps derived data about each one",
+		"Keeps derived data about your items in it",
 	]) {
 		expect(changes.getByText(text)).toBeTruthy();
 	}
+	expect(changes.getAllByText("Whiskey")).toHaveLength(3);
 	expect(view.container.textContent).not.toContain("test/whiskey");
 	expect(view.container.textContent.toLowerCase()).not.toContain("signal");
 	expect(screen.queryByRole("heading", { name: "Changes to your data" })).toBeNull();
