@@ -23,7 +23,12 @@ it.live("previews a plugin draft Ryo built in the conversation and full screen",
 		);
 		yield* client.call((api) =>
 			api.assistant.configureProvider({
-				payload: { model: "local", imageInput: false, baseUrl: `${provider.url}/v1` },
+				payload: {
+					model: "local",
+					imageInput: false,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
 			}),
 		);
 		const browser = yield* Playwright.Browser;

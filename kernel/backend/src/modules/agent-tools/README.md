@@ -167,7 +167,9 @@ under the `agent` page budget. A draft revision that is not the latest build fai
 result is `{ pluginId, draftRevision, status }` with an operation's `logs`, `output` and `changes`
 summary or a query's `response` when it completed, or the failure `reason` when the run, its query
 or its changes were refused, with the `logs` of a script that ran, so the model can repair the
-draft. A completed run records its trial
+draft. Every result carries `timing`, measured with `Effect.timed` on the host clock: `totalMs` for
+the whole call and, for a completed query, `pageMs` for its `executeForUser` page of every named
+query. A completed run records its trial
 through `PluginWorkspaceService.recordTrial` (see [Trials](../plugins/README.md#trials)).
 
 `plugin_activate` activates the build of `{ pluginId, draftRevision }` through

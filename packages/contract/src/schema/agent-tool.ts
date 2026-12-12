@@ -274,15 +274,6 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		description:
 			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair.',
 	},
-	plugin_try: {
-		approval: "none",
-		hints: writeHints,
-		name: "plugin_try",
-		title: "Try a plugin operation or query",
-		input: toAgentJsonSchema(ModelPluginTryInput),
-		description:
-			"Dry-run an operation or a declared query of a plugin draft's build at draftRevision against the person's real data, without writing anything. Give exactly one of operation, with its input (default {}), or query, with its arguments and pages. An operation's outbound HTTP calls still happen, to the origins the draft declares; host calls that store values are refused. Returns an operation's output, a summary of the changes it would write by part and schema, and its logs; a query's response; or why the run failed or was refused, with the logs of a script that ran.",
-	},
 	plugin_activate: {
 		hints: writeHints,
 		approval: "activation",
@@ -291,6 +282,15 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		input: toAgentJsonSchema(PluginActivateInput),
 		description:
 			"Activate the build of a plugin draft at draftRevision, making it the plugin the person runs. While operations or queries the build adds or changes have no completed plugin_try of their current form, it first returns them as untried and activates nothing; only a call after that answer, with acknowledgeUntried true, activates without trying them. When the build adds authority over the active plugin or changes stored data, the person approves it first; without a way to ask, the activation waits for the person's approval in Ryot. Returns the active content hash, the untried operations and queries, or the pending review with an instruction.",
+	},
+	plugin_try: {
+		approval: "none",
+		hints: writeHints,
+		name: "plugin_try",
+		title: "Try a plugin operation or query",
+		input: toAgentJsonSchema(ModelPluginTryInput),
+		description:
+			"Dry-run an operation or a declared query of a plugin draft's build at draftRevision against the person's real data, without writing anything. Give exactly one of operation, with its input (default {}), or query, with its arguments and pages. An operation's outbound HTTP calls still happen, to the origins the draft declares; host calls that store values are refused. Returns an operation's output, a summary of the changes it would write by part and schema, and its logs; a query's response; or why the run failed or was refused, with the logs of a script that ran. Every result has timing in milliseconds: totalMs for the whole call and, for a completed query, pageMs for reading this page of its result sets.",
 	},
 	plugin_read: {
 		hints: readHints,

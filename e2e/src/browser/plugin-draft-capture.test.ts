@@ -81,7 +81,12 @@ it.live("captures a plugin draft's preview and replaces the capture on recapture
 		);
 		yield* client.call((api) =>
 			api.assistant.configureProvider({
-				payload: { model: "local", imageInput: false, baseUrl: `${provider.url}/v1` },
+				payload: {
+					model: "local",
+					imageInput: false,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
 			}),
 		);
 		const browser = yield* Playwright.Browser;
@@ -151,7 +156,12 @@ it.live("sends captures to Ryo from the draft dialog and from the full-screen pr
 		);
 		yield* client.call((api) =>
 			api.assistant.configureProvider({
-				payload: { model: "local", imageInput: true, baseUrl: `${provider.url}/v1` },
+				payload: {
+					model: "local",
+					imageInput: true,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
 			}),
 		);
 		const lastImages = () => sentImages(provider.requests.at(-1)?.body);

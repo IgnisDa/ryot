@@ -40,7 +40,7 @@ import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { generateId } from "better-auth";
-import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
+import { Context, DateTime, Duration, Effect, Layer, Option, Schema } from "effect";
 import type { Headers as PlatformHeaders } from "effect/http";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
@@ -546,8 +546,15 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 						account.authorization.accessClass,
 					)
 					.pipe(
-						Effect.flatMap(encodeRyotQLResponse),
-						Effect.map((response) => ({ response, revisionId, status: "completed" as const })),
+						Effect.timed,
+						Effect.flatMap(([page, executed]) =>
+							Effect.map(encodeRyotQLResponse(executed), (response) => ({
+								response,
+								revisionId,
+								status: "completed" as const,
+								pageMs: Math.round(Duration.toMillis(page)),
+							})),
+						),
 						Effect.catchTags({
 							RyotQLBadRequest: (error) =>
 								Effect.succeed({ error, logs: undefined, status: "failed" as const }),
@@ -557,7 +564,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					);
 			});
 			// A dry run that failed or was refused is the call's result, so the model can repair the draft.
-			const tryPlugin = Effect.fn("AgentToolsService.tryPlugin")(function* (
+			const tryOnce = Effect.fn("AgentToolsService.tryOnce")(function* (
 				account: AgentAccount,
 				input: PluginTryInput,
 			) {
@@ -575,7 +582,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 						};
 					}
 					yield* recordTrial("query", input.query, tried.revisionId);
-					return { ...draft, status: tried.status, response: tried.response };
+					return { ...draft, pageMs: tried.pageMs, status: tried.status, response: tried.response };
 				}
 				const tried = yield* operations.tryDraft({
 					...draft,
@@ -594,6 +601,18 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 					status: tried.status,
 					reason: yield* messages.errorForModel(tried.error),
 				};
+			});
+			const tryPlugin = Effect.fn("AgentToolsService.tryPlugin")(function* (
+				account: AgentAccount,
+				input: PluginTryInput,
+			) {
+				const [total, tried] = yield* Effect.timed(tryOnce(account, input));
+				const totalMs = Math.round(Duration.toMillis(total));
+				if ("pageMs" in tried) {
+					const { pageMs, ...result } = tried;
+					return { ...result, timing: { pageMs, totalMs } };
+				}
+				return { ...tried, timing: { totalMs } };
 			});
 			// A revision that can't be exported is the call's result, so the model can build the draft or export the active plugin.
 			const exportPlugin = Effect.fn("AgentToolsService.exportPlugin")(function* (

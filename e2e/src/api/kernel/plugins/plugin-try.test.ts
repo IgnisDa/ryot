@@ -14,6 +14,10 @@ const Draft = Schema.Struct({
 	build: Schema.Struct({ status: Schema.String }),
 });
 const FailedTry = Schema.Struct({ reason: Schema.String, status: Schema.Literal("failed") });
+const TimedTry = Schema.Struct({ timing: Schema.Struct({ totalMs: Schema.Finite }) });
+const TimedQueryTry = Schema.Struct({
+	timing: Schema.Struct({ pageMs: Schema.Finite, totalMs: Schema.Finite }),
+});
 
 const manifestSource = (
 	origin: string,
@@ -287,10 +291,9 @@ describe("plugin_try", () => {
 				output: { name: episode },
 				changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
 			});
-			expect(yield* tryOperation("count-episodes", {})).toMatchObject({
-				status: "completed",
-				output: { count: 0 },
-			});
+			const counted = yield* tryOperation("count-episodes", {});
+			expect(counted).toMatchObject({ status: "completed", output: { count: 0 } });
+			yield* Schema.decodeUnknownEffect(TimedTry)(counted);
 			const entity = table("entity", "entity");
 			const named = yield* executeRyotQL(owner.client, {
 				source: {
@@ -324,10 +327,12 @@ describe("plugin_try", () => {
 
 			const tryQuery = (query: string, draftRevision = draft.draftRevision) =>
 				call("plugin_try", { query, draftRevision, pluginId: draft.pluginId });
-			expect(yield* mcpToolValue((yield* tryQuery("items")).text)).toMatchObject({
+			const items = yield* mcpToolValue((yield* tryQuery("items")).text);
+			expect(items).toMatchObject({
 				status: "completed",
 				response: { data: { items: { items: [] } } },
 			});
+			yield* Schema.decodeUnknownEffect(TimedQueryTry)(items);
 			expect(yield* mcpToolValue((yield* tryQuery("letters")).text)).toMatchObject({
 				status: "completed",
 				response: {

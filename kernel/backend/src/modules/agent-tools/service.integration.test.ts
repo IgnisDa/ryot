@@ -56,6 +56,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { eq, sql } from "drizzle-orm";
 import { Clock, Context, DateTime, Duration, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { Headers as PlatformHeaders } from "effect/http";
+import { TestClock } from "effect/testing";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
@@ -200,36 +201,41 @@ const servicesLayer = Layer.unwrap(
 				invokeTrusted: (input) =>
 					recordIn(input, { committed, result: { accepted: input.payload } }),
 				tryDraft: (input) =>
-					Effect.flatMap(builtRevisionId(input.pluginId), (revisionId) =>
-						recordIn(
-							input,
-							input.operationSlug === "cache"
-								? ({
-										revisionId,
-										status: "failed",
-										logs: ["caching"],
-										error: new PluginInvocationError({
-											reason: {
-												code: "runtime-failed",
-												diagnostics: [
-													{
-														phase: "execute",
-														severity: "error",
-														code: "sandbox-runtime-error",
-														message: "setCachedValue is not available to dry runs",
-													},
-												],
-											},
-										}),
-									} as const)
-								: ({
-										revisionId,
-										logs: ["logged"],
-										status: "completed",
-										output: input.payload,
-										changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
-									} as const),
+					Effect.flatMap(
+						Effect.andThen(
+							TestClock.adjust(Duration.nanos(25_400_000n)),
+							builtRevisionId(input.pluginId),
 						),
+						(revisionId) =>
+							recordIn(
+								input,
+								input.operationSlug === "cache"
+									? ({
+											revisionId,
+											status: "failed",
+											logs: ["caching"],
+											error: new PluginInvocationError({
+												reason: {
+													code: "runtime-failed",
+													diagnostics: [
+														{
+															phase: "execute",
+															severity: "error",
+															code: "sandbox-runtime-error",
+															message: "setCachedValue is not available to dry runs",
+														},
+													],
+												},
+											}),
+										} as const)
+									: ({
+											revisionId,
+											logs: ["logged"],
+											status: "completed",
+											output: input.payload,
+											changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
+										} as const),
+							),
 					),
 			}),
 			Layer.mock(SavedViewsService)({}),
@@ -1415,6 +1421,7 @@ layer(registryLayer)("agent tools", (test) => {
 					...draft,
 					logs: ["logged"],
 					status: "completed",
+					timing: { totalMs: 25 },
 					output: { itemId: "item" },
 					changes: { status: "valid", counts: [{ count: 1, part: "entity" }] },
 				});
@@ -1428,6 +1435,7 @@ layer(registryLayer)("agent tools", (test) => {
 					...draft,
 					status: "failed",
 					logs: ["caching"],
+					timing: { totalMs: 25 },
 					reason: stringContaining("setCachedValue is not available to dry runs"),
 				});
 			}),
@@ -1453,11 +1461,13 @@ layer(registryLayer)("agent tools", (test) => {
 				).toEqual({
 					...draft,
 					status: "completed",
+					timing: { pageMs: 0, totalMs: 0 },
 					response: objectContaining({ data: { items: objectContaining({ items: [] }) } }),
 				});
 				expect(yield* invoke({ query: "recent", arguments: { prefix: "Recent" } })).toEqual({
 					...draft,
 					status: "completed",
+					timing: { pageMs: 0, totalMs: 0 },
 					response: objectContaining({
 						data: { items: objectContaining({ items: [{ value: "Recent" }] }) },
 					}),
@@ -1466,12 +1476,14 @@ layer(registryLayer)("agent tools", (test) => {
 					...draft,
 					status: "failed",
 					reason: anyOf(String),
+					timing: { totalMs: 0 },
 					logs: ["reading recent"],
 				});
 				expect(yield* invoke({ query: "missing" })).toEqual({
 					...draft,
 					status: "failed",
 					reason: anyOf(String),
+					timing: { totalMs: 0 },
 				});
 				assertExitFails(
 					yield* Effect.exit(invoke({ query: "search" }, draft.draftRevision - 1)),
