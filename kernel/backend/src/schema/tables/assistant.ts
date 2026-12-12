@@ -3,9 +3,11 @@ import type {
 	AssistantMessage,
 	AssistantMessagePart,
 	AssistantPreviewCapturePart,
+	AssistantProviderApi,
 	AssistantToolCall,
 	AssistantTurnFailure,
 	AssistantTurnStatus,
+	AssistantUsagePurpose,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { sql } from "drizzle-orm";
@@ -32,8 +34,6 @@ export const assistantConversation = snakeCase.table(
 	{
 		id: text().primaryKey(),
 		title: text().notNull(),
-		promptTokens: integer(),
-		promptCharacters: integer(),
 		updatedAt: updatedAtColumn(),
 		revision: integer().notNull().default(1),
 		nextSequence: integer().notNull().default(1),
@@ -82,6 +82,7 @@ export const assistantMessage = snakeCase.table(
 		id: text().primaryKey(),
 		turnId: text().notNull(),
 		userId: text().notNull(),
+		round: integer().notNull(),
 		sequence: integer().notNull(),
 		conversationId: text().notNull(),
 		createdAt: timestamptz().notNull().defaultNow(),
@@ -162,16 +163,49 @@ export const assistantToolOutput = snakeCase.table(
 		}).onDelete("cascade"),
 	],
 );
-export const assistantProvider = snakeCase.table("assistant_provider", {
-	model: text().notNull(),
-	contextWindow: integer(),
-	baseUrl: text().notNull(),
-	maxOutputTokens: integer(),
-	updatedAt: updatedAtColumn(),
-	imageInput: boolean().notNull().default(false),
-	createdAt: timestamptz().notNull().defaultNow(),
-	encryptedApiKey: jsonb().$type<SubkeyCiphertext>(),
-	userId: text()
-		.primaryKey()
-		.references(() => user.id, { onDelete: "cascade" }),
-});
+export const assistantUsage = snakeCase.table(
+	"assistant_usage",
+	{
+		images: integer(),
+		id: text().primaryKey(),
+		model: text().notNull(),
+		outputTokens: integer(),
+		turnId: text().notNull(),
+		userId: text().notNull(),
+		round: integer().notNull(),
+		cacheReadTokens: integer(),
+		reasoningTokens: integer(),
+		cacheWriteTokens: integer(),
+		promptCharacters: integer(),
+		conversationId: text().notNull(),
+		inputTokens: integer().notNull(),
+		createdAt: timestamptz().notNull().defaultNow(),
+		purpose: text().$type<AssistantUsagePurpose>().notNull(),
+	},
+	(t) => [
+		index("assistant_usage_conversation_created_idx").on(t.conversationId, t.createdAt),
+		check("assistant_usage_purpose", sql`${t.purpose} in ('round', 'summary')`),
+		foreignKey({
+			columns: [t.turnId, t.conversationId, t.userId],
+			foreignColumns: [assistantTurn.id, assistantTurn.conversationId, assistantTurn.userId],
+		}).onDelete("cascade"),
+	],
+);
+export const assistantProvider = snakeCase.table(
+	"assistant_provider",
+	{
+		model: text().notNull(),
+		contextWindow: integer(),
+		baseUrl: text().notNull(),
+		maxOutputTokens: integer(),
+		updatedAt: updatedAtColumn(),
+		imageInput: boolean().notNull().default(false),
+		createdAt: timestamptz().notNull().defaultNow(),
+		encryptedApiKey: jsonb().$type<SubkeyCiphertext>(),
+		api: text().$type<AssistantProviderApi>().notNull(),
+		userId: text()
+			.primaryKey()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(t) => [check("assistant_provider_api", sql`${t.api} in ('openai-compatible', 'anthropic')`)],
+);

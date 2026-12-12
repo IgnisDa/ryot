@@ -2549,6 +2549,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							{
 								userId,
 								createdAt,
+								api: record.api,
 								model: record.model,
 								encryptedApiKey: null,
 								baseUrl: record.baseUrl,
@@ -2648,6 +2649,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									role: "tool",
 									conversationId,
 									id: yield* newUuid,
+									round: record.round,
 									parts: [
 										{
 											kind: "tool-result",
@@ -2661,7 +2663,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						return yield* Effect.void;
 					}
 					const kept = record.parts.filter(
-						(part) => part.kind !== "plugin-preview" && part.kind !== "preview-capture",
+						(part) =>
+							part.kind !== "plugin-preview" &&
+							part.kind !== "preview-capture" &&
+							part.kind !== "tool-call-slot",
 					);
 					const parts = yield* Effect.forEach(kept, (part) =>
 						Effect.gen(function* () {
@@ -2687,6 +2692,10 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
 								};
 							}
+							// Restored history drops captures, so reasoning can't be replayed as it was made.
+							if (part.kind === "reasoning") {
+								return { ...part, replay: null };
+							}
 							return part;
 						}),
 					);
@@ -2698,6 +2707,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							createdAt,
 							conversationId,
 							role: record.role,
+							round: record.round,
 							sequence: record.sequence,
 							id: AssistantMessageId.make(id),
 						},

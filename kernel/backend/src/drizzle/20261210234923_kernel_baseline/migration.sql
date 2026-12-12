@@ -42,8 +42,6 @@ CREATE TABLE "apikey" (
 CREATE TABLE "assistant_conversation" (
 	"id" text PRIMARY KEY,
 	"title" text NOT NULL,
-	"prompt_tokens" integer,
-	"prompt_characters" integer,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"revision" integer DEFAULT 1 NOT NULL,
 	"next_sequence" integer DEFAULT 1 NOT NULL,
@@ -60,8 +58,8 @@ CREATE TABLE "assistant_inbox" (
 	"delivered_at" timestamp(3) with time zone,
 	"request_id" text NOT NULL,
 	"conversation_id" text NOT NULL,
-	"capture" jsonb,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"capture" jsonb,
 	CONSTRAINT "assistant_inbox_user_id_request_id_unique" UNIQUE("user_id","request_id")
 );
 --> statement-breakpoint
@@ -69,6 +67,7 @@ CREATE TABLE "assistant_message" (
 	"id" text PRIMARY KEY,
 	"turn_id" text NOT NULL,
 	"user_id" text NOT NULL,
+	"round" integer NOT NULL,
 	"sequence" integer NOT NULL,
 	"conversation_id" text NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -86,7 +85,9 @@ CREATE TABLE "assistant_provider" (
 	"image_input" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"encrypted_api_key" jsonb,
-	"user_id" text PRIMARY KEY
+	"api" text NOT NULL,
+	"user_id" text PRIMARY KEY,
+	CONSTRAINT "assistant_provider_api" CHECK ("api" in ('openai-compatible', 'anthropic'))
 );
 --> statement-breakpoint
 CREATE TABLE "assistant_tool_call" (
@@ -130,6 +131,25 @@ CREATE TABLE "assistant_turn" (
 	CONSTRAINT "assistant_turn_user_id_request_id_unique" UNIQUE("user_id","request_id"),
 	CONSTRAINT "assistant_turn_id_conversation_id_user_id_unique" UNIQUE("id","conversation_id","user_id"),
 	CONSTRAINT "assistant_turn_status" CHECK ("status" in ('queued', 'running', 'awaiting-approval', 'awaiting-input', 'completed', 'failed', 'interrupted'))
+);
+--> statement-breakpoint
+CREATE TABLE "assistant_usage" (
+	"images" integer,
+	"id" text PRIMARY KEY,
+	"model" text NOT NULL,
+	"output_tokens" integer,
+	"turn_id" text NOT NULL,
+	"user_id" text NOT NULL,
+	"round" integer NOT NULL,
+	"cache_read_tokens" integer,
+	"reasoning_tokens" integer,
+	"cache_write_tokens" integer,
+	"prompt_characters" integer,
+	"conversation_id" text NOT NULL,
+	"input_tokens" integer NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"purpose" text NOT NULL,
+	CONSTRAINT "assistant_usage_purpose" CHECK ("purpose" in ('round', 'summary'))
 );
 --> statement-breakpoint
 CREATE TABLE "automation_trigger" (
@@ -1601,6 +1621,7 @@ CREATE INDEX "assistant_message_turn_sequence_idx" ON "assistant_message" ("turn
 CREATE INDEX "assistant_tool_output_turn_idx" ON "assistant_tool_output" ("turn_id");--> statement-breakpoint
 CREATE INDEX "assistant_turn_conversation_created_idx" ON "assistant_turn" ("conversation_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "assistant_turn_active_unique" ON "assistant_turn" ("conversation_id") WHERE "status" in ('queued', 'running', 'awaiting-approval', 'awaiting-input');--> statement-breakpoint
+CREATE INDEX "assistant_usage_conversation_created_idx" ON "assistant_usage" ("conversation_id","created_at");--> statement-breakpoint
 CREATE INDEX "automation_trigger_root_idx" ON "automation_trigger" ("root_execution_id");--> statement-breakpoint
 CREATE INDEX "automation_trigger_parent_run_idx" ON "automation_trigger" ("parent_run_id");--> statement-breakpoint
 CREATE INDEX "automation_trigger_parent_trigger_idx" ON "automation_trigger" ("parent_trigger_id");--> statement-breakpoint
@@ -1779,6 +1800,7 @@ ALTER TABLE "assistant_provider" ADD CONSTRAINT "assistant_provider_user_id_user
 ALTER TABLE "assistant_tool_call" ADD CONSTRAINT "assistant_tool_call_kwOjAAwu8Gpn_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_tool_output" ADD CONSTRAINT "assistant_tool_output_RBIfuTAFHrJc_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_turn" ADD CONSTRAINT "assistant_turn_dX1hPmBw1nmZ_fkey" FOREIGN KEY ("conversation_id","user_id") REFERENCES "assistant_conversation"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "assistant_usage" ADD CONSTRAINT "assistant_usage_H76WFcRv5Mmt_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "automation_trigger" ADD CONSTRAINT "automation_trigger_scope_user_id_user_id_fkey" FOREIGN KEY ("scope_user_id") REFERENCES "user"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "automation_trigger_recipient" ADD CONSTRAINT "automation_trigger_recipient_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "automation_trigger_recipient" ADD CONSTRAINT "automation_trigger_recipient_79FlgkqvTsH0_fkey" FOREIGN KEY ("trigger_id") REFERENCES "automation_trigger"("id") ON DELETE CASCADE;--> statement-breakpoint

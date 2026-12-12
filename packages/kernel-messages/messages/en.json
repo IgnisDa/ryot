@@ -187,7 +187,10 @@
 		"message": "Chatting with {name} requires Ryot Pro.",
 		"description": "{name} is the assistant's name. Ryot Pro is a product name."
 	},
+	"client.assistant.provider.api": "API",
+	"client.assistant.provider.api-anthropic": "Anthropic",
 	"client.assistant.provider.api-key": "API key",
+	"client.assistant.provider.api-openai-compatible": "OpenAI-compatible",
 	"client.assistant.provider.base-url": "Base URL",
 	"client.assistant.provider.context-window": "Context window (tokens)",
 	"client.assistant.provider.demo-disabled": "Provider changes are unavailable in the demo.",
@@ -197,7 +200,7 @@
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.provider.intro": {
-		"message": "Connect an OpenAI-compatible provider to use {name}. Your provider may charge for usage.",
+		"message": "Connect a provider to use {name}. Your provider may charge for usage.",
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.provider.key-help": "Leave the key empty to keep your saved key. Removing your provider restores the server default, if available.",

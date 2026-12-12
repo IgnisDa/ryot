@@ -34,6 +34,7 @@ export class AssistantProviderRepository extends Context.Service<AssistantProvid
 					userId: UserId,
 					input: Pick<
 						typeof assistantProvider.$inferInsert,
+						| "api"
 						| "model"
 						| "baseUrl"
 						| "imageInput"

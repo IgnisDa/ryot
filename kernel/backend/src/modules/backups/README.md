@@ -289,15 +289,16 @@ Text, tool names, pinned capabilities, opaque arguments and opaque results retai
 values. Only typed conversation, turn, message, call (including a capability call's parent and a
 retained result's `outputId`) references change identity. A capability
 call's parent must be a model tool call in the same turn. A stored output shares its call's ID and
-turn and is restored under the restored call ID. Queued mid-turn messages and prompt-size
-measurements are not exported.
+turn and is restored under the restored call ID. Queued mid-turn messages and provider usage are
+not exported.
 
 Queued, running, awaiting-approval and awaiting-input turns become interrupted history. Every unfinished call gains
 an inert `{ interrupted: true }` result, including approved and undecided calls; existing decisions
 and completed results remain intact. No assistant workflows, wakes or execution authority are
-created. Plugin draft previews and preview captures are dropped from messages.
+created. Plugin draft previews, preview captures and unrecorded tool-call slots are dropped from
+messages, and reasoning keeps its text without replay data.
 
-Only user provider URL, model, context window, output limit and image input configuration is exported. Key presence is recorded and
+Only user provider API, URL, model, context window, output limit and image input configuration is exported. Key presence is recorded and
 `/assistant/provider/apiKey` appears in manifest redactions when applicable; plaintext, ciphertext,
 encryption attribution and instance provider configuration never enter the archive. Backups offer
 no secret-inclusive option. Restored user overrides have no key: re-enter it in Settings → Ryo

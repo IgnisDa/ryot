@@ -811,6 +811,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 					const [row] = yield* session.run((db) =>
 						db
 							.select({
+								api: assistantTables.assistantProvider.api,
 								model: assistantTables.assistantProvider.model,
 								baseUrl: assistantTables.assistantProvider.baseUrl,
 								createdAt: assistantTables.assistantProvider.createdAt,

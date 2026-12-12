@@ -4,6 +4,7 @@ import { BunServices } from "@effect/platform-bun";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
 import {
+	AssistantToolCallId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
@@ -372,13 +373,24 @@ layer(testLayer)((test) => {
 							}),
 						db.insert(tables.assistantMessage).values({
 							turnId,
+							round: 1,
 							sequence: 1,
 							userId: owner,
 							conversationId,
 							role: "assistant",
 							id: "preview-message",
 							parts: [
+								{
+									kind: "reasoning",
+									text: "Build first.",
+									replay: {
+										capture: null,
+										binding: "binding",
+										block: { signature: "signed", format: "anthropic" },
+									},
+								},
 								{ kind: "text", text: "Built it." },
+								{ kind: "tool-call-slot", toolCallId: AssistantToolCallId.make("unrecorded") },
 								{
 									draftRevision: 1,
 									kind: "plugin-preview",
@@ -417,6 +429,7 @@ layer(testLayer)((test) => {
 							.values({
 								userId: owner,
 								model: "vision",
+								api: "anthropic",
 								imageInput: true,
 								baseUrl: "https://provider.test/v1",
 							}),
@@ -514,23 +527,35 @@ layer(testLayer)((test) => {
 				expect(
 					yield* session.run((db) =>
 						db
-							.select({ parts: tables.assistantMessage.parts })
+							.select({
+								round: tables.assistantMessage.round,
+								parts: tables.assistantMessage.parts,
+							})
 							.from(tables.assistantMessage)
 							.where(eq(tables.assistantMessage.userId, recipient)),
 					),
-				).toEqual([{ parts: [{ kind: "text", text: "Built it." }] }]);
+				).toEqual([
+					{
+						round: 1,
+						parts: [
+							{ replay: null, kind: "reasoning", text: "Build first." },
+							{ kind: "text", text: "Built it." },
+						],
+					},
+				]);
 
 				expect(
 					yield* session.run((db) =>
 						db
 							.select({
+								api: tables.assistantProvider.api,
 								model: tables.assistantProvider.model,
 								imageInput: tables.assistantProvider.imageInput,
 							})
 							.from(tables.assistantProvider)
 							.where(eq(tables.assistantProvider.userId, recipient)),
 					),
-				).toEqual([{ model: "vision", imageInput: true }]);
+				).toEqual([{ model: "vision", api: "anthropic", imageInput: true }]);
 				expect(
 					yield* session.run((db) =>
 						db

@@ -2,6 +2,7 @@ import {
 	AssistantApprovalDecision,
 	AssistantConversation,
 	AssistantMessage,
+	AssistantProviderApi,
 	AssistantToolCall,
 	AssistantTurn,
 } from "@ryot-io/contract/modules/assistant/schemas";
@@ -60,6 +61,7 @@ export const ArchiveAssistantRecord = Schema.Union([
 		createdAt: DataRecordTimestamp,
 	}),
 	strictStruct({
+		api: AssistantProviderApi,
 		hasApiKey: Schema.Boolean,
 		imageInput: Schema.Boolean,
 		model: Schema.NonEmptyString,

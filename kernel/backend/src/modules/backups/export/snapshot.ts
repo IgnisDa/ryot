@@ -2085,12 +2085,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						);
 						assistantHasMore = rows.length > 0;
 						for (const row of rows) {
-							const {
-								userId: _userId,
-								promptTokens: _promptTokens,
-								promptCharacters: _promptCharacters,
-								...data
-							} = row;
+							const { userId: _userId, ...data } = row;
 							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
 								kind: "conversation",
 								...data,
