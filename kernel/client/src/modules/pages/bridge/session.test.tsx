@@ -15,6 +15,7 @@ import {
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
 import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 // oxlint-disable unicorn/require-post-message-target-origin -- MessagePort takes a transfer list, not an origin
 import {
 	CLIENT_API_VERSION,
@@ -64,6 +65,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Fiber } from "effect";
+import { TestClock } from "effect/testing";
 
 import {
 	bridgeCatalogNamespaces,
@@ -560,6 +562,100 @@ describe("bridge page screens", () => {
 				);
 				pluginPort.postMessage({ flushed: true, type: "flush-result", requestId: "flush-2" });
 				expect(yield* Fiber.join(retry)).toBe(true);
+			}),
+		testTimeout,
+	);
+	it.live(
+		"correlates capture results, accepts only PNG images and keeps only kernel failure reasons",
+		() =>
+			Effect.gen(function* () {
+				const { init, session, received, pluginPort } = yield* connect();
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toContainEqual(at(home, 0))));
+				const captured = yield* Effect.forkChild(session.requestCapture(), {
+					startImmediately: true,
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(received).toContainEqual({ type: "capture", requestId: "capture-1" }),
+					),
+				);
+				pluginPort.postMessage({
+					outcome: "success",
+					requestId: "wrong",
+					type: "capture-result",
+					image: new Blob(["other"], { type: "image/png" }),
+				});
+				pluginPort.postMessage({
+					outcome: "success",
+					requestId: "capture-1",
+					type: "capture-result",
+					image: new Blob(["capture"], { type: "image/png" }),
+				});
+				const image = yield* Fiber.join(captured);
+				expect(yield* Effect.promise(() => image.text())).toBe("capture");
+				const notPng = yield* Effect.forkChild(Effect.flip(session.requestCapture()), {
+					startImmediately: true,
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(received).toContainEqual({ type: "capture", requestId: "capture-2" }),
+					),
+				);
+				pluginPort.postMessage({
+					outcome: "success",
+					requestId: "capture-2",
+					type: "capture-result",
+					image: new Blob(["capture"], { type: "image/svg+xml" }),
+				});
+				expect((yield* Fiber.join(notPng)).reason).toEqual(
+					kernelMessage("error.plugins.capture-failed"),
+				);
+				const reason = kernelMessage("client.pages.capture.save-failed");
+				for (const [requestId, sent, expected] of [
+					["capture-3", reason, reason],
+					[
+						"capture-4",
+						{ namespace: "fixture", key: "capture.failed" },
+						kernelMessage("error.plugins.capture-failed"),
+					],
+				] as const) {
+					const failed = yield* Effect.forkChild(Effect.flip(session.requestCapture()), {
+						startImmediately: true,
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(received).toContainEqual({ requestId, type: "capture" })),
+					);
+					pluginPort.postMessage({
+						requestId,
+						reason: sent,
+						outcome: "failure",
+						type: "capture-result",
+					});
+					expect((yield* Fiber.join(failed)).reason).toEqual(expected);
+				}
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"fails a capture the frame never answers",
+		() =>
+			Effect.gen(function* () {
+				const { init, session, received, pluginPort } = yield* connect();
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toContainEqual(at(home, 0))));
+				const failed = yield* Effect.forkChild(Effect.flip(session.requestCapture()), {
+					startImmediately: true,
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(received).toContainEqual({ type: "capture", requestId: "capture-1" }),
+					),
+				);
+				yield* TestClock.adjust("30 seconds");
+				expect((yield* Fiber.join(failed)).reason).toEqual(
+					kernelMessage("error.plugins.capture-failed"),
+				);
 			}),
 		testTimeout,
 	);

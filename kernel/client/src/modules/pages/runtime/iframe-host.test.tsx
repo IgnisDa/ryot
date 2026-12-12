@@ -47,6 +47,7 @@ import {
 	frameBootstrapProof,
 	offerFramePort,
 } from "#/modules/pages/bridge/session.test-support";
+import type { PreviewCapture } from "#/modules/pages/capture/service";
 import { PageIframeHost } from "#/modules/pages/runtime/iframe-host";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
@@ -96,6 +97,7 @@ function mount(
 		readonly onQuery?: (request: PluginRyotQLRequest) => void;
 		readonly subscribeResume?: (resumed: () => void) => () => void;
 		readonly onCheckFreshness?: () => Effect.Effect<boolean, Error>;
+		readonly onCaptureReady?: (capture: undefined | PreviewCapture) => void;
 		readonly onLoadDocument?: () => Effect.Effect<ClientCompositionDocument, Error>;
 		readonly onPickEntity?: (
 			request: PluginBridgePickEntityScreen,
@@ -141,6 +143,7 @@ function mount(
 			request: ManageRemindersRequest,
 		) => Effect.Effect<ManageRemindersOutcome>;
 	} = {};
+	let onCaptureReady = options.onCaptureReady;
 	const operations: PluginOperationRequest[] = [];
 	const backgroundRequests: string[] = [];
 	const onPickEntity =
@@ -184,6 +187,7 @@ function mount(
 		active,
 		location,
 		onLoadDocument,
+		onCaptureReady,
 		backInterceptors,
 		mutationCompleted,
 		chromeLeading: null,
@@ -315,6 +319,10 @@ function mount(
 			view.rerender(
 				withCatalog(<PageIframeHost {...props(home, 0, 0, true, "page-1", handler)} />),
 			),
+		setCaptureReady: (next: (capture: undefined | PreviewCapture) => void) => {
+			onCaptureReady = next;
+			view.rerender(withCatalog(<PageIframeHost {...props(home, 0)} />));
+		},
 		move: (location: PluginLogicalLocation, index: number, freshnessCheckRevision = 0) =>
 			view.rerender(
 				withCatalog(<PageIframeHost {...props(location, index, freshnessCheckRevision)} />),
@@ -385,6 +393,32 @@ describe("PageIframeHost", () => {
 					stale.close();
 					otherOrigin.close();
 				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"hands the open bridge's capture to a replaced capture receiver",
+		() =>
+			Effect.gen(function* () {
+				const first: (undefined | PreviewCapture)[] = [];
+				const second: (undefined | PreviewCapture)[] = [];
+				const view = mount({ onCaptureReady: (capture) => first.push(capture) });
+				const frame = yield* Effect.promise(() =>
+					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
+				);
+				const bridge = yield* connectFrame(frame);
+				bridge.port.postMessage(bridge.ready);
+				yield* Effect.promise(() => waitFor(() => expect(first).toHaveLength(1)));
+				const [capture] = first;
+				expect(capture).toBeDefined();
+
+				view.setCaptureReady((next) => second.push(next));
+				expect(second).toEqual([capture]);
+
+				view.unmount();
+				expect(first).toEqual([capture]);
+				expect(second).toEqual([capture, undefined]);
 			}),
 		testTimeout,
 	);

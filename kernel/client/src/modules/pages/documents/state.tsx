@@ -28,10 +28,13 @@ import {
 	useState,
 } from "react";
 
+import type { PreviewCapture } from "#/modules/pages/capture/service";
+
 export type ClientPageDocument = {
 	readonly title: Text;
 	readonly inert?: boolean;
 	readonly prepared: PreparedClientPage;
+	readonly onCaptureReady?: (capture: undefined | PreviewCapture) => void;
 	readonly onPickEntity?: (
 		request: PluginBridgePickEntityScreen,
 	) => Effect.Effect<PickEntityOutcome>;
@@ -100,6 +103,7 @@ export function useClientPageDocument(document: ClientPageDocument) {
 			title: document.title,
 			inert: document.inert,
 			prepared: document.prepared,
+			onCaptureReady: document.onCaptureReady,
 			onPickEntity: (request) => latest.current.onPickEntity?.(request) ?? cancelled,
 			onEditCollection: (request) => latest.current.onEditCollection?.(request) ?? cancelled,
 			onSharePublication: (request) => latest.current.onSharePublication?.(request) ?? closed,
@@ -110,7 +114,7 @@ export function useClientPageDocument(document: ClientPageDocument) {
 			onChangeCollectionMembers: (request) =>
 				latest.current.onChangeCollectionMembers?.(request) ?? cancelled,
 		}),
-		[document.inert, document.prepared, document.title],
+		[document.inert, document.prepared, document.title, document.onCaptureReady],
 	);
 	useLayoutEffect(() => publish(published), [publish, published]);
 }

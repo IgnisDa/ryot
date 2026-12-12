@@ -7,6 +7,7 @@ import {
 	PluginPackageId,
 	PublicationId,
 } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -15,8 +16,11 @@ import {
 	CLIENT_COMPILER_VERSION,
 	type ClientCompositionMetadata,
 	type ClientPageContext,
+	PluginBridgeCaptureResult,
 	type PluginBridgeInit,
 } from "@ryot-io/plugin-client-contract";
+import { CanvasImageError } from "@ryot-io/plugin-ui-sdk/canvas";
+import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -26,6 +30,7 @@ import { createElement, Fragment } from "react";
 import { ChangesConflict, OperationRejected, RyotClientError } from "../client/errors";
 import { createPluginNavigationStore } from "../navigation/store";
 import { testBridgeLocale, waitForMessagePortMacrotask } from "../testing";
+import type { RenderCapture } from "./capture";
 import { createPluginRuntime } from "./session";
 
 const rejection = { namespace: "fixture", key: "operation.rejected" };
@@ -78,7 +83,7 @@ const runtimePage: ClientPageContext = {
 		},
 	],
 };
-const openRuntime = (page: ClientPageContext = runtimePage) =>
+const openRuntime = (page: ClientPageContext = runtimePage, renderCapture?: RenderCapture) =>
 	Effect.gen(function* () {
 		const channel = new MessageChannel();
 		channels.push(channel);
@@ -98,6 +103,7 @@ const openRuntime = (page: ClientPageContext = runtimePage) =>
 			undefined,
 			undefined,
 			() => navigation.replaceDocument(() => ({ params: {}, element: createElement(Fragment) })),
+			renderCapture,
 		);
 		channel.port1.postMessage({
 			index: 0,
@@ -655,6 +661,46 @@ describe("plugin Effect request engine", () => {
 				yield* waitForMessagePortMacrotask;
 				runtime.dispose();
 				expect(yield* Fiber.join(disposed)).toMatchObject({ failure: { reason: "disposed" } });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"answers capture requests with the rendered image or the failure reason",
+		() =>
+			Effect.gen(function* () {
+				const renders: Effect.Effect<Blob, CanvasImageError>[] = [
+					Effect.succeed(new Blob(["capture"], { type: "image/png" })),
+					Effect.fail(new CanvasImageError({ cause: "unavailable" })),
+				];
+				const { channel } = yield* openRuntime(
+					runtimePage,
+					Effect.suspend(() => renders.shift() ?? Effect.never),
+				);
+				const nextResult = Effect.callback<PluginBridgeCaptureResult>((resume) => {
+					const receive = ({ data }: MessageEvent<unknown>) => {
+						const result = Schema.decodeUnknownResult(PluginBridgeCaptureResult)(data);
+						if (Result.isSuccess(result)) {
+							resume(Effect.succeed(result.success));
+						}
+					};
+					channel.port1.addEventListener("message", receive);
+					return Effect.sync(() => channel.port1.removeEventListener("message", receive));
+				});
+				const captured = yield* Effect.forkChild(nextResult, { startImmediately: true });
+				channel.port1.postMessage({ type: "capture", requestId: "capture-1" });
+				const success = yield* Fiber.join(captured);
+				assert(success.outcome === "success");
+				expect(success.requestId).toBe("capture-1");
+				expect(yield* Effect.promise(() => success.image.text())).toBe("capture");
+				const failed = yield* Effect.forkChild(nextResult, { startImmediately: true });
+				channel.port1.postMessage({ type: "capture", requestId: "capture-2" });
+				expect(yield* Fiber.join(failed)).toEqual({
+					outcome: "failure",
+					requestId: "capture-2",
+					type: "capture-result",
+					reason: kernelMessage("error.plugins.capture-failed"),
+				});
 			}),
 		testTimeout,
 	);

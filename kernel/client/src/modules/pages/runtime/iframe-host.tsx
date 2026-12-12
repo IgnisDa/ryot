@@ -44,6 +44,7 @@ import {
 	type PluginBridgeSession,
 	servedCatalogRegistry,
 } from "#/modules/pages/bridge/session";
+import type { PreviewCapture } from "#/modules/pages/capture/service";
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
@@ -88,6 +89,7 @@ export function PageIframeHost(
 		readonly servedCatalogs?: Parameters<typeof servedCatalogRegistry>[1];
 		readonly onLoadDocument: () => Effect.Effect<ClientCompositionDocument, Error>;
 		readonly onFlushReady: (flush: undefined | (() => Effect.Effect<boolean>)) => void;
+		readonly onCaptureReady?: undefined | ((capture: undefined | PreviewCapture) => void);
 		readonly onQuery: (request: PluginRyotQLRequest) => Effect.Effect<PluginRyotQLOutcome>;
 		readonly onInvokeOperation: (
 			request: PluginOperationRequest,
@@ -125,6 +127,7 @@ export function PageIframeHost(
 	const closeBridge = () => {
 		latest.current.onReleaseResources();
 		latest.current.onFlushReady(undefined);
+		latest.current.onCaptureReady?.(undefined);
 		bridge.current?.close();
 		bridge.current = undefined;
 		latest.current.onScreenState(null);
@@ -311,6 +314,13 @@ export function PageIframeHost(
 	useEffect(() => {
 		bridge.current?.sendViewport(props.viewport);
 	}, [props.viewport]);
+
+	const { onCaptureReady } = props;
+	useEffect(() => {
+		if (frameStatus === "ready" && bridge.current !== undefined) {
+			onCaptureReady?.(bridge.current.requestCapture);
+		}
+	}, [frameStatus, onCaptureReady]);
 
 	useEffect(() => {
 		const hint = () => {

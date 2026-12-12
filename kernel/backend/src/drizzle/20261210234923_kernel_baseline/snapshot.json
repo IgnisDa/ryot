@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "4ffc9776-8a93-4870-972c-470a621884e8",
+	"id": "ebb993d7-43be-434e-a964-f0f39aaa42d6",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1092,6 +1092,20 @@
 				"n|rel|public.plugin_workspace",
 				"n|type|public.plugin_workspace",
 				"n|rel|public.plugin_workspace_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "plugin_workspace_capture"],
+			"writes": [
+				"s|tbl|public.plugin_workspace_capture",
+				"n|tbl|public.plugin_workspace_capture",
+				"e|tbl|public.plugin_workspace_capture",
+				"n|rel|public.plugin_workspace_capture",
+				"n|type|public.plugin_workspace_capture",
+				"n|rel|public.plugin_workspace_capture_pkey",
+				"n|rel|public.plugin_workspace_capture_id_key"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -6732,6 +6746,25 @@
 		},
 		{
 			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "plugin_workspace_capture"],
+			"writes": [
+				"s|fk|public.plugin_workspace_capture.plugin_workspace_capture_g3hzMIPLkraq_fkey",
+				"n|fk|public.plugin_workspace_capture.plugin_workspace_capture_g3hzMIPLkraq_fkey",
+				"e|fk|public.plugin_workspace_capture.plugin_workspace_capture_g3hzMIPLkraq_fkey",
+				"n|con|public.plugin_workspace_capture.plugin_workspace_capture_g3hzMIPLkraq_fkey"
+			],
+			"reads": [
+				"n|tbl|public.plugin_workspace_capture",
+				"n|sch|public",
+				"n|tbl|public.plugin_workspace",
+				"n|sch|public",
+				"n|col|public.plugin_workspace_capture.plugin_id",
+				"n|col|public.plugin_workspace.plugin_id",
+				"e|uniqueness|public.plugin_workspace.plugin_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "plugin_workspace_file"],
 			"writes": [
 				"s|fk|public.plugin_workspace_file.plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey",
@@ -7862,6 +7895,12 @@
 		},
 		{
 			"schema": "public",
+			"name": "plugin_workspace_capture",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
 			"name": "plugin_workspace_file",
 			"isRlsEnabled": false,
 			"entityType": "tables"
@@ -8611,6 +8650,19 @@
 		{
 			"schema": "public",
 			"table": "assistant_inbox",
+			"name": "capture",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_inbox",
 			"name": "created_at",
 			"type": "timestamp(3) with time zone",
 			"typeSchema": null,
@@ -8786,6 +8838,19 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_provider",
+			"name": "image_input",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -18997,6 +19062,123 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "width",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "height",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "contents",
+			"type": "bytea",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "revision_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "draft_revision",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "created_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "layout",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "plugin_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "plugin_workspace_file",
 			"name": "path",
 			"type": "text",
@@ -28066,6 +28248,19 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "plugin_workspace_capture_g3hzMIPLkraq_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin_workspace",
+			"columnsTo": ["plugin_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "plugin_workspace_file",
 			"name": "plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey",
 			"nameExplicit": false,
@@ -28765,6 +28960,14 @@
 			"table": "plugin_source_file",
 			"name": "plugin_source_file_pkey",
 			"columns": ["source_hash", "path"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "plugin_workspace_capture_pkey",
+			"columns": ["plugin_id", "layout"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -29806,6 +30009,15 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "plugin_workspace_capture_id_key",
+			"nameExplicit": false,
+			"columns": ["id"],
+			"nullsNotDistinct": false,
+			"entityType": "uniques"
+		},
+		{
+			"schema": "public",
 			"table": "publication_link",
 			"name": "publication_link_token_hash_key",
 			"nameExplicit": false,
@@ -30223,6 +30435,13 @@
 			"table": "plugin_workspace",
 			"name": "plugin_workspace_built_check",
 			"value": "(\"built_revision_id\" is null) = (\"built_draft_revision\" is null) and \"built_draft_revision\" <= \"draft_revision\"",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "plugin_workspace_capture",
+			"name": "plugin_workspace_capture_layout_check",
+			"value": "\"layout\" in ('phone', 'full')",
 			"entityType": "checks"
 		},
 		{

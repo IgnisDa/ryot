@@ -28,7 +28,11 @@ import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assistant/activity";
-import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
+import {
+	AssistantPanel,
+	AssistantPanelContext,
+	useAssistantPanel,
+} from "#/modules/assistant/panel";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
 import { CollectionEditor } from "#/modules/collections/collection-editor";
@@ -437,7 +441,9 @@ export function AuthenticatedShell(props: {
 											/>
 										)}
 										<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-											{props.children}
+											<AssistantPanelContext value={assistantPanel.show}>
+												{props.children}
+											</AssistantPanelContext>
 										</div>
 										<ReturnShortcutBar
 											scope={scope}

@@ -1,6 +1,7 @@
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
 import type { PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
+import { PLUGIN_CAPTURE_MAX_EDGE } from "@ryot-io/contract/modules/plugins/workspaces";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-io/i18n/catalog";
 import { textDirection } from "@ryot-io/i18n/locale";
@@ -41,6 +42,8 @@ import {
 	type PluginBridgeBackgroundOperationRequest,
 	type PluginBridgeBackgroundOperationSettled,
 	type PluginBridgeCalendarSourceVisibilityRequest,
+	type PluginBridgeCapture,
+	type PluginBridgeCaptureResult,
 	PluginBridgeClientMessage,
 	type PluginBridgeCollectionRequest,
 	type PluginBridgeDeviceStorageRequest,
@@ -101,10 +104,18 @@ import type {
 	BackgroundSubmissionReservation,
 } from "#/modules/background-submissions/service";
 import type { WatchEntities } from "#/modules/entity-watches/service";
+import {
+	type PreviewCapture,
+	PreviewCaptureError,
+	previewCaptureFailed,
+} from "#/modules/pages/capture/service";
 import type { PageScreenReadiness } from "#/modules/shell/page-presentation";
 
 const HANDSHAKE_TIMEOUT_MS = 15_000;
 const OVERLAY_DISMISS_TIMEOUT_MS = 1_000;
+const CAPTURE_TIMEOUT = "30 seconds";
+// Twice the RGBA pixels of a square at the largest capture edge, above any PNG of a capture.
+const CAPTURE_SOURCE_MAX_BYTES = 2 * 4 * PLUGIN_CAPTURE_MAX_EDGE ** 2;
 
 export type PluginBridgeLocaleState = Omit<PluginBridgeLocale, "type">;
 
@@ -183,6 +194,7 @@ export const bridgeLocaleState = (
 export type PluginBridgeSession = {
 	readonly close: () => void;
 	readonly sendPageRefresh: () => void;
+	readonly requestCapture: PreviewCapture;
 	readonly requestOverlayDismiss: () => boolean;
 	readonly requestFlush: () => Effect.Effect<boolean>;
 	readonly sendTheme: (theme: PluginThemeSnapshot) => void;
@@ -375,6 +387,8 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	const flushes = new Map<string, (flushed: boolean) => void>();
 	let nextFlushId = 0;
 	let needsFlush = false;
+	const captures = new Map<string, (outcome: Effect.Effect<Blob, PreviewCaptureError>) => void>();
+	let nextCaptureId = 0;
 	let interest: undefined | EntityWatchSubscription;
 	let overlayCount = 0;
 	let nextOverlayRequestId = 0;
@@ -391,6 +405,10 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			complete(false);
 		}
 		flushes.clear();
+		for (const complete of captures.values()) {
+			complete(Effect.fail(previewCaptureFailed()));
+		}
+		captures.clear();
 		try {
 			interest?.dispose();
 		} catch {
@@ -536,6 +554,50 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 				flushes.delete(requestId);
 			});
 		}).pipe(Effect.timeoutOption("5 seconds"), Effect.map(Option.getOrElse(() => false)));
+	}
+
+	function requestCapture(): Effect.Effect<Blob, PreviewCaptureError> {
+		return Effect.callback<Blob, PreviewCaptureError>((resume) => {
+			if (state !== "active") {
+				resume(Effect.fail(previewCaptureFailed()));
+				return Effect.void;
+			}
+			const requestId = `capture-${++nextCaptureId}`;
+			captures.set(requestId, resume);
+			post({ requestId, type: "capture" } satisfies PluginBridgeCapture);
+			return Effect.sync(() => {
+				captures.delete(requestId);
+			});
+		}).pipe(
+			Effect.timeoutOrElse({
+				duration: CAPTURE_TIMEOUT,
+				orElse: () => Effect.fail(previewCaptureFailed()),
+			}),
+		);
+	}
+
+	function handleCaptureResult(result: PluginBridgeCaptureResult) {
+		const complete = captures.get(result.requestId);
+		captures.delete(result.requestId);
+		if (result.outcome === "success") {
+			complete?.(
+				result.image.type === "image/png" && result.image.size <= CAPTURE_SOURCE_MAX_BYTES
+					? Effect.succeed(result.image)
+					: Effect.fail(previewCaptureFailed()),
+			);
+			return;
+		}
+		const namespaces =
+			currentPage === undefined
+				? new Set([KERNEL_NAMESPACE])
+				: bridgeCatalogNamespaces(currentPage.contributors);
+		complete?.(
+			Effect.fail(
+				isDisplayTextAllowed(result.reason, namespaces)
+					? new PreviewCaptureError({ reason: result.reason })
+					: previewCaptureFailed(),
+			),
+		);
 	}
 
 	function sendShortcut(shortcut: PageShortcutKey) {
@@ -1075,6 +1137,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							runRequest(request.requestId, "account", () => options.onAccount()),
 						),
 						Match.when({ type: "enrichment-request" }, (request) => handleEnrichment(request)),
+						Match.when({ type: "capture-result" }, (result) => handleCaptureResult(result)),
 						Match.when({ type: "change-collection-members-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("change-collection-members-screen", requestId),
 						),
@@ -1143,6 +1206,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		sendLocation,
 		sendDocument,
 		sendViewport,
+		requestCapture,
 		sendPageRefresh,
 		requestOverlayDismiss,
 	};

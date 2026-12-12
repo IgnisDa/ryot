@@ -106,6 +106,8 @@ export const makeUploadsApi = (overrides: Partial<UploadsApi["Service"]> = {}) =
 export const makePluginsApi = (overrides: Partial<PluginsApi["Service"]> = {}) =>
 	Layer.succeed(PluginsApi, {
 		invoke: unused,
+		capture: unused,
+		saveCapture: unused,
 		revisionClient: unused,
 		saveUserSettings: unused,
 		resetUserSettings: unused,

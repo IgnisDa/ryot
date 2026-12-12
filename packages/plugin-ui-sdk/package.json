@@ -36,6 +36,10 @@
 			"types": "./src/schema-form/index.tsx",
 			"default": "./src/schema-form/index.tsx"
 		},
+		"./canvas": {
+			"types": "./src/canvas.ts",
+			"default": "./src/canvas.ts"
+		},
 		"./charts": {
 			"types": "./src/charts.tsx",
 			"default": "./src/charts.tsx"

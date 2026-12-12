@@ -648,6 +648,25 @@ an activation of that draft revision acknowledging them gets none; an acknowledg
 answer gets the list. Draft reviews, and the review of a draft build left pending, carry the count
 as `untried`.
 
+### Captures
+
+`plugin_workspace_capture`, written only by `PluginWorkspaceRepository`, keeps a workspace's latest
+capture of its build's preview in each layout (`phone` or `full`): a JPEG with its pixel size and the
+revision and draft revision it shows, kept as plain values. `PUT
+/plugins/workspaces/:pluginId/captures/:layout` saves one from a first-party app with Pro
+(`PluginFirstPartyAppRequired` and `entitlement-required` otherwise). The image is at most
+`PLUGIN_CAPTURE_MAX_BYTES`; one that is not a JPEG whose frame header (`workspaces/jpeg.ts`) declares
+a size with a long edge of at most `PLUGIN_CAPTURE_MAX_EDGE` pixels answers `validation-failed`.
+Under the draft write fence and the workspace's row lock, a revision and draft revision that are not
+the workspace's build answer `draft-revision-stale` with the current draft revision. Saving replaces
+the layout's row under a new ID, so a capture's ID always names the same image, and `GET
+/plugins/workspaces/captures/:captureId` returns it to its owner until a newer capture replaces it
+(`capture-not-found`). `ownedCapture` is the one read of a capture by ID, for its owner with Pro;
+that route and the assistant build on it. `latestCapture` reads the owner's newest capture of a workspace, in one
+layout or either, with the draft's current draft revision, for the agents'
+[`plugin_capture`](../agent-tools/README.md#drafts-and-documentation). Captures cascade with the
+workspace and are not backed up.
+
 ## Activation approval
 
 Each install, package update, push and rebuild stages its candidate as an inactive revision, reviews

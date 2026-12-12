@@ -211,7 +211,8 @@ each workspace through the plugin backup port at draft revision 1. Every restore
 without a record gets a workspace from its active source. A draft whose source matches its plugin's
 active revision is marked built from that revision. Every other draft queues a
 `plugin-workspace-build` job that builds it after the restore commits and skips a draft that has
-moved on. A plugin draft whose plugin is not active makes a destination account unclean.
+moved on. A plugin draft whose plugin is not active makes a destination account unclean. Workspace
+preview captures are not exported.
 
 Client page compositions are derived from restored compiled artifacts and current runtime state. The archive contains custom views and only non-default built-in state overrides (or a selected built-in home), not copies of built-in content. Built-ins use exact owner plus local slug; custom views have their own namespace. Homes use tagged custom, kernel, or plugin references. The archive format version remains 1.
 
@@ -294,9 +295,9 @@ measurements are not exported.
 Queued, running, awaiting-approval and awaiting-input turns become interrupted history. Every unfinished call gains
 an inert `{ interrupted: true }` result, including approved and undecided calls; existing decisions
 and completed results remain intact. No assistant workflows, wakes or execution authority are
-created. Plugin previews become explicit unavailable text.
+created. Plugin draft previews and preview captures are dropped from messages.
 
-Only user provider URL, model, context window and output limit configuration is exported. Key presence is recorded and
+Only user provider URL, model, context window, output limit and image input configuration is exported. Key presence is recorded and
 `/assistant/provider/apiKey` appears in manifest redactions when applicable; plaintext, ciphertext,
 encryption attribution and instance provider configuration never enter the archive. Backups offer
 no secret-inclusive option. Restored user overrides have no key: re-enter it in Settings → Ryo

@@ -283,7 +283,7 @@ const queuedBuilds = (userId: UserId) =>
 
 layer(testLayer)((test) => {
 	test.effect(
-		"round-trips drafts, plugin route publications and assistant history without draft previews, building restored drafts after commit",
+		"round-trips drafts, plugin route publications, assistant history and provider without draft previews or captures, building restored drafts after commit",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -410,6 +410,29 @@ layer(testLayer)((test) => {
 						},
 					]),
 				);
+				yield* session.run((db) =>
+					Effect.all([
+						db
+							.insert(tables.assistantProvider)
+							.values({
+								userId: owner,
+								model: "vision",
+								imageInput: true,
+								baseUrl: "https://provider.test/v1",
+							}),
+						db
+							.insert(tables.pluginWorkspaceCapture)
+							.values({
+								width: 1,
+								height: 1,
+								layout: "full",
+								draftRevision: 1,
+								revisionId: activeRevisionId,
+								pluginId: unchanged.pluginId,
+								contents: Buffer.from("capture"),
+							}),
+					]),
+				);
 				yield* exportOwner();
 
 				const fs = yield* FileSystem.FileSystem;
@@ -496,6 +519,26 @@ layer(testLayer)((test) => {
 							.where(eq(tables.assistantMessage.userId, recipient)),
 					),
 				).toEqual([{ parts: [{ kind: "text", text: "Built it." }] }]);
+
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({
+								model: tables.assistantProvider.model,
+								imageInput: tables.assistantProvider.imageInput,
+							})
+							.from(tables.assistantProvider)
+							.where(eq(tables.assistantProvider.userId, recipient)),
+					),
+				).toEqual([{ model: "vision", imageInput: true }]);
+				expect(
+					yield* session.run((db) =>
+						db
+							.select({ id: tables.pluginWorkspaceCapture.id })
+							.from(tables.pluginWorkspaceCapture)
+							.where(eq(tables.pluginWorkspaceCapture.pluginId, restoredUnchanged.pluginId)),
+					),
+				).toEqual([]);
 
 				const builds = yield* queuedBuilds(recipient);
 				expect(builds.map(({ pluginId }) => pluginId).sort()).toEqual(

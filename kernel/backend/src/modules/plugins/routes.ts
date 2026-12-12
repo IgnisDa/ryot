@@ -181,6 +181,36 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 					.pipe(dieOnDbError);
 			}),
 		)
+		.handle("saveCapture", ({ params, payload }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const service = yield* PluginWorkspaceService;
+				return yield* service
+					.saveCapture({
+						...payload,
+						userId: user.id,
+						layout: params.layout,
+						pluginId: params.pluginId,
+						firstParty: isFirstPartyCredential(authorization.credential),
+					})
+					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("capture", ({ params }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const authorization = yield* AuthorizationContext;
+				const service = yield* PluginWorkspaceService;
+				return yield* service
+					.captureImage({
+						userId: user.id,
+						captureId: params.captureId,
+						firstParty: isFirstPartyCredential(authorization.credential),
+					})
+					.pipe(dieOnDbError);
+			}),
+		)
 		.handle("uninstall", ({ params }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;

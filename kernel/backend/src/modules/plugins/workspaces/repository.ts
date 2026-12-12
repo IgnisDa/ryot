@@ -1,5 +1,6 @@
 import { DbError } from "@ryot-io/contract/errors";
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/workspaces";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { pluginSourceHash, type PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -7,6 +8,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import {
 	and,
 	asc,
+	desc,
 	eq,
 	getTableColumns,
 	inArray,
@@ -527,6 +529,103 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				},
 			);
 
+			const putCapture = Effect.fn("PluginWorkspaceRepository.putCapture")(function* (input: {
+				readonly width: number;
+				readonly height: number;
+				readonly pluginId: string;
+				readonly revisionId: string;
+				readonly contents: Uint8Array;
+				readonly draftRevision: number;
+				readonly layout: PluginCaptureLayout;
+			}) {
+				const [row] = yield* database.run((db) =>
+					db
+						.insert(schema.pluginWorkspaceCapture)
+						.values({ ...input, contents: Buffer.from(input.contents) })
+						.onConflictDoUpdate({
+							target: [
+								schema.pluginWorkspaceCapture.pluginId,
+								schema.pluginWorkspaceCapture.layout,
+							],
+							set: {
+								id: sql`excluded.id`,
+								width: sql`excluded.width`,
+								height: sql`excluded.height`,
+								contents: sql`excluded.contents`,
+								createdAt: sql`excluded.created_at`,
+								revisionId: sql`excluded.revision_id`,
+								draftRevision: sql`excluded.draft_revision`,
+							},
+						})
+						.returning({
+							id: schema.pluginWorkspaceCapture.id,
+							createdAt: schema.pluginWorkspaceCapture.createdAt,
+						}),
+				);
+				if (!row) {
+					return yield* new DbError({ message: "Plugin workspace capture upsert returned no row" });
+				}
+				return row;
+			});
+
+			const capture = Effect.fn("PluginWorkspaceRepository.capture")(function* (input: {
+				readonly captureId: string;
+				readonly ownerUserId: string;
+			}) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							layout: schema.pluginWorkspaceCapture.layout,
+							contents: schema.pluginWorkspaceCapture.contents,
+							pluginId: schema.pluginWorkspaceCapture.pluginId,
+							draftRevision: schema.pluginWorkspaceCapture.draftRevision,
+						})
+						.from(schema.pluginWorkspaceCapture)
+						.innerJoin(
+							schema.pluginWorkspace,
+							eq(schema.pluginWorkspace.pluginId, schema.pluginWorkspaceCapture.pluginId),
+						)
+						.where(
+							and(
+								eq(schema.pluginWorkspaceCapture.id, input.captureId),
+								eq(schema.pluginWorkspace.ownerUserId, input.ownerUserId),
+							),
+						)
+						.limit(1),
+				);
+				return row ? { ...row, contents: new Uint8Array(row.contents) } : null;
+			});
+
+			const latestCapture = Effect.fn("PluginWorkspaceRepository.latestCapture")(function* (input: {
+				readonly pluginId: string;
+				readonly layout: null | PluginCaptureLayout;
+			}) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.pluginWorkspaceCapture.id,
+							width: schema.pluginWorkspaceCapture.width,
+							height: schema.pluginWorkspaceCapture.height,
+							layout: schema.pluginWorkspaceCapture.layout,
+							contents: schema.pluginWorkspaceCapture.contents,
+							createdAt: schema.pluginWorkspaceCapture.createdAt,
+							draftRevision: schema.pluginWorkspaceCapture.draftRevision,
+						})
+						.from(schema.pluginWorkspaceCapture)
+						.where(
+							and(
+								eq(schema.pluginWorkspaceCapture.pluginId, input.pluginId),
+								input.layout === null
+									? undefined
+									: eq(schema.pluginWorkspaceCapture.layout, input.layout),
+							),
+						)
+						.orderBy(desc(schema.pluginWorkspaceCapture.createdAt))
+						.limit(1),
+				);
+				return row ? { ...row, contents: new Uint8Array(row.contents) } : null;
+			});
+
 			const remove = Effect.fn("PluginWorkspaceRepository.remove")(function* (pluginId: string) {
 				yield* database.run((db) =>
 					db.delete(schema.pluginWorkspace).where(eq(schema.pluginWorkspace.pluginId, pluginId)),
@@ -540,12 +639,15 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				exists,
 				remove,
 				trials,
+				capture,
 				readTree,
 				summaries,
 				writeTree,
+				putCapture,
 				recordBuild,
 				recordTrial,
 				replaceBuilt,
+				latestCapture,
 				createRestored,
 				revisionEntries,
 				recordUntriedAnswer,

@@ -3,7 +3,12 @@ import { exceedsJsonBytes, jsonByteLength } from "@ryot-io/ts-utils/json";
 import { Schema } from "effect";
 
 import { contractErrorFields } from "../../errors";
-import { PluginId, PluginPackageId, PluginPackageSegment } from "../../schema/brands";
+import {
+	PluginCaptureId,
+	PluginId,
+	PluginPackageId,
+	PluginPackageSegment,
+} from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CommitConflictCode, CommittedChanges } from "../changes/change-set";
@@ -214,6 +219,7 @@ const PluginNotFoundReason = Schema.Union([
 		code: Schema.Literal("operation-scope-not-found"),
 	}),
 	Schema.Struct({ code: Schema.Literal("pending-activation-not-found") }),
+	Schema.Struct({ captureId: PluginCaptureId, code: Schema.Literal("capture-not-found") }),
 ]);
 
 const PluginInvocationFailureReason = Schema.Union([

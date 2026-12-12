@@ -30,6 +30,9 @@ Heavy or optional surfaces remain on subpaths:
 | `./tint`        | Best-effort image tint extraction                                 |
 | `./markdown`    | Safe Markdown content, documents and spoiler-free plain preview   |
 
+`./canvas` (canvas creation and release, image decoding and encoding) serves the kernel and the
+client SDK; plugin sources cannot import it.
+
 Do not re-export these from the root barrel. Components draw their own control icons (chevrons,
 checks, close, clear, search, remove, steppers, drag handles and paging). Callers pass icons only as
 content, such as an empty state's or a chip's `ReactNode`; `ScreenFrame`'s `titleIcon` names an

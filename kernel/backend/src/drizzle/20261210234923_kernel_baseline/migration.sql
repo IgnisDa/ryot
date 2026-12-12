@@ -60,6 +60,7 @@ CREATE TABLE "assistant_inbox" (
 	"delivered_at" timestamp(3) with time zone,
 	"request_id" text NOT NULL,
 	"conversation_id" text NOT NULL,
+	"capture" jsonb,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "assistant_inbox_user_id_request_id_unique" UNIQUE("user_id","request_id")
 );
@@ -82,6 +83,7 @@ CREATE TABLE "assistant_provider" (
 	"base_url" text NOT NULL,
 	"max_output_tokens" integer,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"image_input" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"encrypted_api_key" jsonb,
 	"user_id" text PRIMARY KEY
@@ -1199,6 +1201,20 @@ CREATE TABLE "plugin_workspace" (
 	CONSTRAINT "plugin_workspace_built_check" CHECK (("built_revision_id" is null) = ("built_draft_revision" is null) and "built_draft_revision" <= "draft_revision")
 );
 --> statement-breakpoint
+CREATE TABLE "plugin_workspace_capture" (
+	"width" integer NOT NULL,
+	"height" integer NOT NULL,
+	"contents" bytea NOT NULL,
+	"revision_id" text NOT NULL,
+	"draft_revision" integer NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"layout" text,
+	"id" text NOT NULL UNIQUE,
+	"plugin_id" text,
+	CONSTRAINT "plugin_workspace_capture_pkey" PRIMARY KEY("plugin_id","layout"),
+	CONSTRAINT "plugin_workspace_capture_layout_check" CHECK ("layout" in ('phone', 'full'))
+);
+--> statement-breakpoint
 CREATE TABLE "plugin_workspace_file" (
 	"path" text,
 	"is_text" boolean NOT NULL,
@@ -1873,6 +1889,7 @@ ALTER TABLE "plugin_source_file" ADD CONSTRAINT "plugin_source_file_source_hash_
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_owner_user_id_user_id_fkey" FOREIGN KEY ("owner_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace" ADD CONSTRAINT "plugin_workspace_built_revision_fk" FOREIGN KEY ("built_revision_id","plugin_id") REFERENCES "plugin_revision"("id","plugin_id");--> statement-breakpoint
+ALTER TABLE "plugin_workspace_capture" ADD CONSTRAINT "plugin_workspace_capture_g3hzMIPLkraq_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace_file" ADD CONSTRAINT "plugin_workspace_file_plugin_id_plugin_workspace_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_workspace_trial" ADD CONSTRAINT "plugin_workspace_trial_1vQ3TpcML6WS_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin_workspace"("plugin_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint

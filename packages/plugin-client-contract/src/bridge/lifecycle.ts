@@ -18,6 +18,7 @@ import {
 	PluginNavigationTarget,
 } from "../navigation";
 import { RyotClientPlainErrorReason } from "./capabilities";
+import { PluginFileSource } from "./files";
 
 export const CLIENT_BRIDGE_MAX_PENDING_REQUESTS = 64;
 export const CLIENT_BRIDGE_BOOTSTRAP = "ryot-client-bootstrap";
@@ -128,6 +129,26 @@ export const PluginBridgeDismissOverlayResult = strictStruct({
 export type PluginBridgeDismissOverlayResult = Schema.Schema.Type<
 	typeof PluginBridgeDismissOverlayResult
 >;
+
+export const PluginBridgeCapture = strictStruct({
+	requestId: Schema.String,
+	type: Schema.Literal("capture"),
+});
+
+export type PluginBridgeCapture = Schema.Schema.Type<typeof PluginBridgeCapture>;
+
+const captureResultFields = { requestId: Schema.String, type: Schema.Literal("capture-result") };
+
+export const PluginBridgeCaptureResult = Schema.Union([
+	strictStruct({
+		...captureResultFields,
+		image: PluginFileSource,
+		outcome: Schema.Literal("success"),
+	}),
+	strictStruct({ ...captureResultFields, reason: Message, outcome: Schema.Literal("failure") }),
+]);
+
+export type PluginBridgeCaptureResult = Schema.Schema.Type<typeof PluginBridgeCaptureResult>;
 
 export const PluginBridgeOpenDrawer = strictStruct({ type: Schema.Literal("open-drawer") });
 

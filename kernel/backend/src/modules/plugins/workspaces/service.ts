@@ -1,4 +1,4 @@
-import { badRequest, DbError } from "@ryot-io/contract/errors";
+import { badRequest, DbError, validationFailed } from "@ryot-io/contract/errors";
 import {
 	limitPluginDiagnostics,
 	type PluginActivationApproval,
@@ -8,12 +8,16 @@ import {
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import {
+	PLUGIN_CAPTURE_MAX_EDGE,
+	type PluginCapture,
+	type PluginCaptureLayout,
 	type PluginTemplateName,
 	PluginWorkspaceActivation,
 	PluginWorkspaceBuild,
 	PluginWorkspaceDraft,
 } from "@ryot-io/contract/modules/plugins/workspaces";
 import {
+	PluginCaptureId,
 	PluginId,
 	type PluginPackageId,
 	pluginPackageIdFromSegments,
@@ -54,6 +58,7 @@ import { PluginIngestionLock } from "../packages/ingestion-lock";
 import { structurePluginFailure } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
 import { PluginPublishers } from "../publishers/service";
+import { jpegDimensions } from "./jpeg";
 import { PluginWorkspaceRepository } from "./repository";
 import { renderPluginTemplate } from "./templates";
 
@@ -61,6 +66,13 @@ type DraftRevision = { readonly pluginId: string; readonly expectedDraftRevision
 
 /** Who writes a draft: a person, or an assistant acting for them. */
 type PluginWorkspaceActor = { readonly userId: UserId; readonly kind: PluginWorkspaceOrigin };
+
+const requireFirstParty = (firstParty: boolean) =>
+	firstParty
+		? Effect.void
+		: Effect.fail(
+				new PluginFirstPartyAppRequired({ reason: { code: "first-party-app-required" } }),
+			);
 
 const keyReused = () =>
 	new PluginRequestError({
@@ -158,7 +170,8 @@ const trialEntries = (
 /**
  * Authors private plugins in their workspaces: creates a plugin with its draft from a tree or a
  * template, changes the draft under its draft revision fence, builds a draft revision into a staged
- * plugin revision, activates a build, and discards a plugin that was never activated.
+ * plugin revision, activates a build, keeps the latest capture of a build's preview in each layout, and
+ * discards a plugin that was never activated.
  */
 export class PluginWorkspaceService extends Context.Service<PluginWorkspaceService>()(
 	"@ryot-io/kernel-backend/modules/plugins/workspaces/service/PluginWorkspaceService",
@@ -727,11 +740,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				},
 				idempotencyKey?: string,
 			) {
-				if (!input.firstParty) {
-					return yield* new PluginFirstPartyAppRequired({
-						reason: { code: "first-party-app-required" },
-					});
-				}
+				yield* requireFirstParty(input.firstParty);
 				const write = Effect.gen(function* () {
 					const row = yield* requireRevision(
 						input.userId,
@@ -764,6 +773,97 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				);
 			});
 
+			const saveCapture = Effect.fn("PluginWorkspaceService.saveCapture")(function* (input: {
+				readonly userId: UserId;
+				readonly pluginId: string;
+				readonly image: Uint8Array;
+				readonly revisionId: string;
+				readonly firstParty: boolean;
+				readonly draftRevision: number;
+				readonly layout: PluginCaptureLayout;
+			}) {
+				yield* requireFirstParty(input.firstParty);
+				yield* requirePro;
+				const dimensions = jpegDimensions(input.image);
+				if (
+					dimensions === null ||
+					Math.max(dimensions.width, dimensions.height) > PLUGIN_CAPTURE_MAX_EDGE
+				) {
+					return yield* validationFailed([{ path: ["image"], issue: "invalid-value" }]);
+				}
+				return yield* session.transaction(
+					Effect.gen(function* () {
+						yield* fence(input.userId, false);
+						const row = yield* requireWorkspace(input.userId, input.pluginId, true);
+						const pluginId = PluginId.make(row.pluginId);
+						if (
+							row.builtRevisionId !== input.revisionId ||
+							row.builtDraftRevision !== input.draftRevision
+						) {
+							return yield* new PluginConflictError({
+								reason: {
+									pluginId,
+									code: "draft-revision-stale",
+									draftRevision: row.draftRevision,
+								},
+							});
+						}
+						const saved = yield* workspaces.putCapture({
+							pluginId,
+							...dimensions,
+							layout: input.layout,
+							contents: input.image,
+							revisionId: input.revisionId,
+							draftRevision: input.draftRevision,
+						});
+						const capture: PluginCapture = {
+							...dimensions,
+							layout: input.layout,
+							draftRevision: input.draftRevision,
+							captureId: PluginCaptureId.make(saved.id),
+							capturedAt: saved.createdAt.toISOString(),
+						};
+						return capture;
+					}),
+				);
+			});
+
+			const ownedCapture = Effect.fn("PluginWorkspaceService.ownedCapture")(function* (
+				userId: UserId,
+				captureId: string,
+			) {
+				yield* requirePro;
+				return yield* workspaces.capture({ captureId, ownerUserId: userId });
+			});
+
+			const captureImage = Effect.fn("PluginWorkspaceService.captureImage")(function* (input: {
+				readonly userId: UserId;
+				readonly firstParty: boolean;
+				readonly captureId: PluginCaptureId;
+			}) {
+				yield* requireFirstParty(input.firstParty);
+				const capture = yield* ownedCapture(input.userId, input.captureId);
+				if (capture === null) {
+					return yield* new PluginNotFoundError({
+						reason: { code: "capture-not-found", captureId: input.captureId },
+					});
+				}
+				return capture.contents;
+			});
+
+			const latestCapture = Effect.fn("PluginWorkspaceService.latestCapture")(function* (
+				userId: UserId,
+				input: { readonly pluginId: string; readonly layout: null | PluginCaptureLayout },
+			) {
+				yield* requirePro;
+				const row = yield* requireWorkspace(userId, input.pluginId, false);
+				const capture = yield* workspaces.latestCapture({
+					layout: input.layout,
+					pluginId: row.pluginId,
+				});
+				return { capture, draftRevision: row.draftRevision };
+			});
+
 			return {
 				list,
 				build,
@@ -774,7 +874,11 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				activate,
 				editFiles,
 				writeFiles,
+				saveCapture,
 				recordTrial,
+				captureImage,
+				ownedCapture,
+				latestCapture,
 				answerUntried,
 				activationUntried,
 				createFromTemplate,

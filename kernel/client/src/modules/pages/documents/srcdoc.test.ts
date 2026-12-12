@@ -61,7 +61,9 @@ it("renders the import map, preload plan, metadata, descriptor, and bootstrap", 
 		`<script type="importmap" id="ryot-client-importmap">{"imports":{"@ryot-io/plugin-client-sdk":"${asset("runtime.js")}"}}</script>`,
 	);
 	expect(html).toContain(`<link rel="modulepreload" href="${asset("module.js")}" />`);
-	expect(html).toContain(`<link rel="stylesheet" href="${asset("page.css")}" />`);
+	expect(html).toContain(
+		`<link rel="stylesheet" href="${asset("page.css")}" crossorigin="anonymous" />`,
+	);
 	expect(html).toContain(
 		`<link rel="preload" href="${asset("font.woff2")}" as="font" type="font/woff2" crossorigin="anonymous" />`,
 	);

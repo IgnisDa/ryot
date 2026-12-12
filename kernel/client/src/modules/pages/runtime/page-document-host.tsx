@@ -188,6 +188,7 @@ export function PageDocumentHost(props: {
 			backInterceptors={props.backInterceptors}
 			chromeTriggerRef={props.chrome.triggerRef}
 			mutationCompleted={ryot.mutationCompleted}
+			onCaptureReady={props.document.onCaptureReady}
 			onKernelShortcut={props.chrome.onKernelShortcut}
 			documentKey={documentOwner(props.document.prepared)}
 			freshnessCheckRevision={props.freshnessCheckRevision}

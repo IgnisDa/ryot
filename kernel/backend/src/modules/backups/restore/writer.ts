@@ -2552,6 +2552,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								model: record.model,
 								encryptedApiKey: null,
 								baseUrl: record.baseUrl,
+								imageInput: record.imageInput,
 								contextWindow: record.contextWindow,
 								updatedAt: parseDate(record.updatedAt),
 								maxOutputTokens: record.maxOutputTokens,
@@ -2659,7 +2660,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						}
 						return yield* Effect.void;
 					}
-					const kept = record.parts.filter((part) => part.kind !== "plugin-preview");
+					const kept = record.parts.filter(
+						(part) => part.kind !== "plugin-preview" && part.kind !== "preview-capture",
+					);
 					const parts = yield* Effect.forEach(kept, (part) =>
 						Effect.gen(function* () {
 							if (part.kind === "tool-call") {

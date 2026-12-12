@@ -45,7 +45,9 @@ export const renderClientDocument = (
 		...document.modulepreloads.map(
 			(href) => `<link rel="modulepreload" href="${escapeHtml(href)}" />`,
 		),
-		...document.stylesheets.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}" />`),
+		...document.stylesheets.map(
+			(href) => `<link rel="stylesheet" href="${escapeHtml(href)}" crossorigin="anonymous" />`,
+		),
 		...document.preloads.map(
 			({ as, href, type }) =>
 				`<link rel="preload" href="${escapeHtml(href)}" as="${as}" type="${escapeHtml(type)}"${as === "image" ? "" : ' crossorigin="anonymous"'} />`,

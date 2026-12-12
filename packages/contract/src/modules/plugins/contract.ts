@@ -13,6 +13,7 @@ import {
 import { BadRequest, SubmissionExpired, ValidationFailed } from "../../errors";
 import { MutationPolicy } from "../../http-annotations";
 import {
+	PluginCaptureId,
 	PluginId,
 	type PluginPackageId,
 	PluginPackageSegment,
@@ -50,7 +51,12 @@ import {
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
 } from "./schemas";
-import { PluginDraftRevision } from "./workspaces";
+import {
+	PluginCapture,
+	PluginCaptureLayout,
+	PluginDraftRevision,
+	SavePluginCaptureBody,
+} from "./workspaces";
 
 export const PLUGIN_CATALOG_CONNECTED_EVENT = "connected";
 export const PLUGIN_CATALOG_INVALIDATED_EVENT = "catalog-invalidated";
@@ -261,6 +267,35 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		}).annotate(
 			OpenApi.Description,
 			"Discards the caller's draft of a private plugin that was never activated, from a first-party app, with the plugin and any activation pending for it. Answers `draft-revision-stale` when the draft changed since the given draft revision, and `plugin-activated` once the plugin has been activated. A retry with the same idempotency key succeeds after the draft is gone.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.put("saveCapture", "/plugins/workspaces/:pluginId/captures/:layout", {
+			success: PluginCapture,
+			payload: SavePluginCaptureBody,
+			params: { pluginId: PluginId, layout: PluginCaptureLayout },
+			error: [
+				ValidationFailed.pipe(HttpApiSchema.status(400)),
+				PluginFirstPartyAppRequired.pipe(HttpApiSchema.status(403)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+				PluginConflictError.pipe(HttpApiSchema.status(409)),
+			],
+		}).annotate(
+			OpenApi.Description,
+			"Replaces the caller's capture of a private plugin draft's preview in a layout with a JPEG, from a first-party app with Ryot Pro, and returns it under a new capture ID. Answers `draft-revision-stale` unless the revision and draft revision are the workspace's build.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.get("capture", "/plugins/workspaces/captures/:captureId", {
+			params: { captureId: PluginCaptureId },
+			success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/jpeg" })),
+			error: [
+				PluginFirstPartyAppRequired.pipe(HttpApiSchema.status(403)),
+				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
+			],
+		}).annotate(
+			OpenApi.Description,
+			"Returns the JPEG of one of the caller's plugin draft captures, from a first-party app with Ryot Pro. A replaced capture answers `capture-not-found`.",
 		),
 	)
 	.add(

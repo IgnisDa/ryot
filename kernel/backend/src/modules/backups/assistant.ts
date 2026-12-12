@@ -61,6 +61,7 @@ export const ArchiveAssistantRecord = Schema.Union([
 	}),
 	strictStruct({
 		hasApiKey: Schema.Boolean,
+		imageInput: Schema.Boolean,
 		model: Schema.NonEmptyString,
 		createdAt: DataRecordTimestamp,
 		updatedAt: DataRecordTimestamp,

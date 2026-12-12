@@ -147,6 +147,7 @@ const failureDetails: Record<
 	"changes-conflict": kernelMessage("client.plugins.error.changes-conflict"),
 	"rebuild-required": kernelMessage("client.plugins.error.rebuild-required"),
 	"publisher-locked": kernelMessage("client.plugins.error.publisher-locked"),
+	"capture-not-found": kernelMessage("client.plugins.error.capture-not-found"),
 	"build-unavailable": kernelMessage("client.plugins.error.build-unavailable"),
 	"validation-failed": kernelMessage("client.plugins.error.validation-failed"),
 	"already-installed": kernelMessage("client.plugins.error.already-installed"),

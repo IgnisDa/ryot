@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
-import { PluginId, PluginPackageId, PluginRevisionId } from "../../schema/brands";
+import { PluginCaptureId, PluginId, PluginPackageId, PluginRevisionId } from "../../schema/brands";
+import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { PluginAuthorityChange } from "./authority";
 import { PluginActivationApproval, PluginDiagnostic } from "./schemas";
 
@@ -68,3 +69,27 @@ export type PluginWorkspaceActivation = typeof PluginWorkspaceActivation.Type;
 /** The templates a workspace can start from. */
 export const PluginTemplateName = Schema.Literals(["blank", "tracker", "screen", "provider"]);
 export type PluginTemplateName = typeof PluginTemplateName.Type;
+
+export const PluginCaptureLayout = Schema.Literals(["phone", "full"]);
+export type PluginCaptureLayout = typeof PluginCaptureLayout.Type;
+
+export const PLUGIN_CAPTURE_MAX_BYTES = 512 * 1024;
+
+export const PLUGIN_CAPTURE_MAX_EDGE = 1600;
+
+export const SavePluginCaptureBody = strictStruct({
+	revisionId: PluginRevisionId,
+	draftRevision: PluginDraftRevision,
+	image: Schema.Uint8ArrayFromBase64.check(Schema.isMaxLength(PLUGIN_CAPTURE_MAX_BYTES)),
+});
+export type SavePluginCaptureBody = typeof SavePluginCaptureBody.Type;
+
+export const PluginCapture = strictStruct({
+	width: Schema.Int,
+	height: Schema.Int,
+	capturedAt: IsoUtcString,
+	captureId: PluginCaptureId,
+	layout: PluginCaptureLayout,
+	draftRevision: PluginDraftRevision,
+});
+export type PluginCapture = typeof PluginCapture.Type;

@@ -17,7 +17,9 @@ describe("lazy presentation stylesheets", () => {
 				const first = loadStylesheet(href);
 				const second = loadStylesheet(href);
 				expect(second).toBe(first);
-				const links = document.querySelectorAll(`link[rel="stylesheet"][href="${href}"]`);
+				const links = document.querySelectorAll(
+					`link[rel="stylesheet"][crossorigin="anonymous"][href="${href}"]`,
+				);
 				expect(links).toHaveLength(1);
 				links[0]?.dispatchEvent(new Event("load"));
 				yield* Effect.map(

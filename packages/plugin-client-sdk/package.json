@@ -89,6 +89,7 @@
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"effect": "4.2.1",
+		"html-to-image": "1.11.13",
 		"react": "19.3.1",
 		"react-dom": "19.3.1"
 	},

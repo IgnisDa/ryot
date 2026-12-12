@@ -815,6 +815,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								baseUrl: assistantTables.assistantProvider.baseUrl,
 								createdAt: assistantTables.assistantProvider.createdAt,
 								updatedAt: assistantTables.assistantProvider.updatedAt,
+								imageInput: assistantTables.assistantProvider.imageInput,
 								contextWindow: assistantTables.assistantProvider.contextWindow,
 								maxOutputTokens: assistantTables.assistantProvider.maxOutputTokens,
 								hasApiKey: sql<boolean>`${assistantTables.assistantProvider.encryptedApiKey} is not null`,

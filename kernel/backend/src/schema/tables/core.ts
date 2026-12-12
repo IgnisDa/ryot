@@ -10,6 +10,7 @@ import type {
 	PluginDiagnostic,
 	PluginInstallationIncompatibilityReason,
 } from "@ryot-io/contract/modules/plugins/schemas";
+import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/workspaces";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
@@ -315,6 +316,30 @@ export const pluginWorkspaceTrial = snakeCase.table(
 	(table) => [
 		check("plugin_workspace_trial_kind_check", sql`${table.kind} in ('operation', 'query')`),
 		primaryKey({ columns: [table.pluginId, table.kind, table.name, table.signature] }),
+	],
+);
+
+export const pluginWorkspaceCapture = snakeCase.table(
+	"plugin_workspace_capture",
+	{
+		width: integer().notNull(),
+		height: integer().notNull(),
+		contents: bytea().notNull(),
+		revisionId: text().notNull(),
+		draftRevision: integer().notNull(),
+		createdAt: timestamptz().defaultNow().notNull(),
+		layout: text().$type<PluginCaptureLayout>().notNull(),
+		id: text()
+			.notNull()
+			.unique()
+			.$defaultFn(() => generateId()),
+		pluginId: text()
+			.notNull()
+			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+	},
+	(table) => [
+		check("plugin_workspace_capture_layout_check", sql`${table.layout} in ('phone', 'full')`),
+		primaryKey({ columns: [table.pluginId, table.layout] }),
 	],
 );
 

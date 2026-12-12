@@ -13,6 +13,8 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { canvasBlob, createCanvas, decodeImage } from "./canvas";
+
 export type ReportBlock = TextBlock | ChartBlock | TableBlock | LegendBlock;
 export type ReportSnapshot = {
 	readonly title: Text;
@@ -278,17 +280,7 @@ export const reportSvg = (
 const imageError = (cause: unknown) =>
 	cause instanceof ReportExportError ? cause : new ReportExportError({ reason: "render-failed" });
 export const renderReportPng = Effect.fn("renderReportPng")(function* (snapshot: ReportSnapshot) {
-	const surface = yield* Effect.try({
-		catch: imageError,
-		try: () => {
-			const canvas = document.createElement("canvas");
-			const context = canvas.getContext("2d");
-			if (!context) {
-				throw new Error("Image rendering is unavailable");
-			}
-			return { canvas, context };
-		},
-	});
+	const surface = yield* createCanvas.pipe(Effect.mapError(imageError));
 	const report = yield* Effect.try({
 		catch: imageError,
 		try: () =>
@@ -297,16 +289,9 @@ export const renderReportPng = Effect.fn("renderReportPng")(function* (snapshot:
 				return surface.context.measureText(value).width;
 			}),
 	});
-	const url = yield* Effect.acquireRelease(
-		Effect.try({
-			catch: imageError,
-			try: () => URL.createObjectURL(new Blob([report.svg], { type: "image/svg+xml" })),
-		}),
-		(objectUrl) => Effect.sync(() => URL.revokeObjectURL(objectUrl)),
+	const image = yield* decodeImage(new Blob([report.svg], { type: "image/svg+xml" })).pipe(
+		Effect.mapError(imageError),
 	);
-	const image = new Image();
-	image.src = url;
-	yield* Effect.tryPromise({ catch: imageError, try: () => image.decode() });
 	yield* Effect.try({
 		catch: imageError,
 		try: () => {
@@ -315,19 +300,5 @@ export const renderReportPng = Effect.fn("renderReportPng")(function* (snapshot:
 			surface.context.drawImage(image, 0, 0);
 		},
 	});
-	return yield* Effect.callback<Blob, ReportExportError>((resume) => {
-		try {
-			surface.canvas.toBlob(
-				(blob) =>
-					resume(
-						blob === null
-							? Effect.fail(imageError(new Error("PNG encoding failed")))
-							: Effect.succeed(blob),
-					),
-				"image/png",
-			);
-		} catch (cause) {
-			resume(Effect.fail(imageError(cause)));
-		}
-	});
+	return yield* canvasBlob(surface.canvas, "image/png").pipe(Effect.mapError(imageError));
 }, Effect.scoped);

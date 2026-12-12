@@ -52,6 +52,7 @@ export const loadStylesheet = (href: string): Promise<void> => {
 	stylesheetPromisesByUrl.set(href, loaded);
 	if (!existing) {
 		link.rel = "stylesheet";
+		link.crossOrigin = "anonymous";
 		link.href = href;
 		document.head.append(link);
 	}

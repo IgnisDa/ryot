@@ -70,6 +70,8 @@ dependencies are private implementation details; plugin sources cannot import th
 
 Base UI and Motion are private UI SDK dependencies included in the shared runtime. The SDK
 exports the styled controls and motion primitives through its existing approved entry points.
+`html-to-image` is a private client SDK dependency that the runtime emits as a lazy chunk,
+loaded only when the host asks a frame for a preview capture.
 
 `@ryot-io/i18n` is likewise private to the SDK. Plugins render messages through the client SDK's
 `useMessages` and `useT`, and build them with the neutral `@ryot-io/plugin-kit/messages` entry. The

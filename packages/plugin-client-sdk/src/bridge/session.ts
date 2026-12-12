@@ -8,6 +8,7 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntityId, type PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	type AddToCollectionRequest,
 	type ChangeCollectionMembersRequest,
@@ -26,6 +27,7 @@ import {
 	type PluginBridgeBackgroundOperationRequest,
 	type PluginBridgeBackgroundOperationSettled,
 	type PluginBridgeCalendarSourceVisibilityRequest,
+	type PluginBridgeCaptureResult,
 	type PluginBridgeChangeCollectionMembersScreen,
 	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
@@ -92,6 +94,7 @@ import { ChangesConflict, OperationRejected, RyotClientError } from "../client/e
 import type { RyotNavigationTarget } from "../client/navigation-target";
 import { createPluginLocaleStore } from "../i18n/locale-store";
 import type { PluginNavigationController, PluginNavigationSnapshot } from "../navigation/store";
+import { type RenderCapture, renderVisibleViewport } from "./capture";
 import { decodeFromHost, isUnknownHostMessage } from "./receive";
 
 type PluginRuntimeState = "ready" | "active" | "failed" | "closing" | "disposed";
@@ -157,6 +160,7 @@ export const createPluginRuntime = (
 	onActive?: () => void,
 	onTerminal?: () => void,
 	onDocument?: (documentKey: string, page: undefined | ClientPageContext) => void,
+	renderCapture: RenderCapture = renderVisibleViewport,
 ) => {
 	let hasLocation = false;
 	let contributors = init.page?.contributors ?? [];
@@ -896,6 +900,35 @@ export const createPluginRuntime = (
 				case "locale":
 					locale.update(message);
 					return;
+				case "capture": {
+					const { requestId } = message;
+					Effect.runFork(
+						renderCapture.pipe(
+							Effect.matchCause({
+								onSuccess: (image): PluginBridgeCaptureResult => ({
+									image,
+									requestId,
+									outcome: "success",
+									type: "capture-result",
+								}),
+								onFailure: (): PluginBridgeCaptureResult => ({
+									requestId,
+									outcome: "failure",
+									type: "capture-result",
+									reason: kernelMessage("error.plugins.capture-failed"),
+								}),
+							}),
+							Effect.tap((result) =>
+								Effect.sync(() => {
+									if (state === "active") {
+										post(result);
+									}
+								}),
+							),
+						),
+					);
+					return;
+				}
 				case "document":
 					contributors = message.page?.contributors ?? [];
 					resetDocument();
