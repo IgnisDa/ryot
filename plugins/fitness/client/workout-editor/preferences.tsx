@@ -102,7 +102,6 @@ export function UnitsAndDefaultsSheet(props: {
 						{fields.includes("weight") ? (
 							<SegmentedControl
 								fill
-								optionClassName="px-3"
 								value={display.weightUnit}
 								label={text("client.prefs.weight-unit")}
 								onChange={(weightUnit) => props.onDisplay({ ...display, weightUnit })}
@@ -123,7 +122,6 @@ export function UnitsAndDefaultsSheet(props: {
 						{fields.includes("distance") ? (
 							<SegmentedControl
 								fill
-								optionClassName="px-3"
 								value={display.distanceUnit}
 								label={text("client.prefs.distance-unit")}
 								onChange={(distanceUnit) => props.onDisplay({ ...display, distanceUnit })}
@@ -144,7 +142,6 @@ export function UnitsAndDefaultsSheet(props: {
 						{fields.includes("duration") ? (
 							<SegmentedControl
 								fill
-								optionClassName="px-3"
 								value={display.durationUnit}
 								label={text("property.duration-unit")}
 								onChange={(durationUnit) => props.onDisplay({ ...display, durationUnit })}

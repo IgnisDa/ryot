@@ -175,7 +175,6 @@ export function ReminderManager(props: {
 				<SegmentedControl
 					value={tab}
 					onChange={setTab}
-					optionClassName="px-3"
 					label={t(kernelMessage("client.reminders.view"))}
 					options={[
 						{
@@ -357,6 +356,7 @@ export function ReminderManager(props: {
 											)}
 											{row.processingAt !== null ? (
 												<DisclosureTrigger
+													variant="inline"
 													className={clsx(buttonClassName("ghost", "sm"), "ml-auto")}
 												>
 													{t(kernelMessage("client.reminders.channel-outcomes"))}

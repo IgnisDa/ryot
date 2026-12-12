@@ -11,7 +11,7 @@ function Help(props: { readonly disabled?: boolean }) {
 	const [open, setOpen] = useState(false);
 	return (
 		<Disclosure open={open} onOpenChange={setOpen} disabled={props.disabled ?? false}>
-			<DisclosureTrigger>{testText("How to export")}</DisclosureTrigger>
+			<DisclosureTrigger variant="row">{testText("How to export")}</DisclosureTrigger>
 			<DisclosurePanel>{testText("Open settings")}</DisclosurePanel>
 		</Disclosure>
 	);

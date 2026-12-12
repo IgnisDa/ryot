@@ -90,7 +90,6 @@ export function WorkoutSummarySection(props: {
 				<h2 className={headingClass}>{text("client.workouts.period", { period })}</h2>
 				<SegmentedControl
 					value={period}
-					optionClassName="px-3"
 					options={props.periods}
 					onChange={props.onPeriodChange}
 					label={text("client.workouts.summary.period-label")}

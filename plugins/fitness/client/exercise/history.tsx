@@ -205,7 +205,6 @@ function ProgressChart(props: {
 					{metrics.length > 1 ? (
 						<SegmentedControl
 							value={metric.key}
-							optionClassName="px-3"
 							onChange={setMetricKey}
 							label={text("client.measurements.column-metric")}
 							options={metrics.map((entry) => ({
@@ -222,7 +221,6 @@ function ProgressChart(props: {
 					<SegmentedControl
 						value={range}
 						onChange={setRange}
-						optionClassName="px-3"
 						label={text("client.exercise.history.range")}
 						options={seriesRanges.map((entry) => ({
 							value: entry,

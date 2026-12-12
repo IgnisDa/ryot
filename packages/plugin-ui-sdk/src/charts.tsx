@@ -1313,7 +1313,6 @@ function ChartToolbar(props: {
 			<div className="min-w-0">{props.children}</div>
 			<SegmentedControl
 				value={props.view}
-				optionClassName="px-2.5"
 				onChange={props.onViewChange}
 				label={t(kernelMessage("ui.chart.display", { chart: props.ariaLabel }))}
 				options={[

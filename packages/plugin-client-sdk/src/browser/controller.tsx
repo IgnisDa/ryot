@@ -495,7 +495,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			}
 			actions={
 				<>
-					{canSearch && searchField("h-9 w-60")}
+					{canSearch && searchField("w-60")}
 					<SegmentedControl
 						value={layout}
 						options={layouts}
@@ -524,7 +524,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						>
 							<AppIcon size="lg" name="chevron-left" />
 						</ScreenBarButton>
-						{searchField("h-9.5 flex-1", true)}
+						{searchField("flex-1", true)}
 					</>
 				) : undefined
 			}

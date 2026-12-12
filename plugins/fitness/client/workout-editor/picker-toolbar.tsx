@@ -111,7 +111,6 @@ export function PickerToolbar({
 	return (
 		<div className="sticky -top-3 z-10 -mx-5 grid gap-2.5 bg-raised px-5 pt-3 pb-2">
 			<SearchField
-				className="h-9"
 				value={props.search}
 				inputRef={searchRef}
 				onChange={props.onSearch}

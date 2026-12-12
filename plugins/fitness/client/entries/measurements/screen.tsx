@@ -165,7 +165,6 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 				value={range}
 				onChange={select}
 				options={options}
-				optionClassName="px-3"
 				label={text("client.measurements.time-range")}
 			/>
 			<Button

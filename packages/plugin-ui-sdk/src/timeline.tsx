@@ -97,7 +97,10 @@ export function TimelineEntry(props: {
 					open={props.expand.expanded}
 					onOpenChange={props.expand.onToggle}
 				>
-					<DisclosureTrigger className={clsx(buttonClassName("link"), "justify-self-start")}>
+					<DisclosureTrigger
+						variant="inline"
+						className={clsx(buttonClassName("link"), "justify-self-start")}
+					>
 						{props.expand.label}
 					</DisclosureTrigger>
 					<DisclosurePanel>{props.expand.content}</DisclosurePanel>

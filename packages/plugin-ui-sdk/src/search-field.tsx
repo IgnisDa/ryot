@@ -9,6 +9,7 @@ import { useFieldEscape } from "./field-escape";
 import { AppIcon } from "./icon";
 import { useShortcut } from "./shortcut";
 import { ShortcutHint } from "./shortcut-hint";
+import { fieldHeight } from "./text-field";
 
 type SearchFieldProps = {
 	readonly label: Text;
@@ -19,6 +20,7 @@ type SearchFieldProps = {
 	readonly onSubmit?: () => void;
 	readonly shortcut?: HotkeyChord;
 	readonly onChange: (value: string) => void;
+	readonly density?: keyof typeof fieldHeight;
 	readonly inputRef?: RefObject<null | HTMLInputElement>;
 };
 
@@ -32,6 +34,7 @@ export function SearchField({
 	autoFocus,
 	className,
 	placeholder,
+	density = "default",
 }: SearchFieldProps) {
 	const t = useT();
 	const fallbackRef = useRef<HTMLInputElement>(null);
@@ -68,7 +71,10 @@ export function SearchField({
 						onSubmit();
 					}
 				}}
-				className="h-full w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-body"
+				className={clsx(
+					fieldHeight[density],
+					"w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-body",
+				)}
 			/>
 			{value === "" && shortcut !== undefined && (
 				<ShortcutHint shortcut={shortcut} className="absolute top-1/2 right-2.5 -translate-y-1/2" />

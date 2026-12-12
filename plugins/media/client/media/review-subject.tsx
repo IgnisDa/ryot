@@ -60,7 +60,6 @@ export function ReviewSubjectPicker(props: {
 			<SegmentedControl
 				fill
 				value={draft.mode}
-				optionClassName="px-3"
 				label={text("review.of-label")}
 				options={reviewSubjectModes(text, logger)}
 				onChange={(mode) => props.onChange(modeDraft(mode, draft, logger, context))}
@@ -122,7 +121,6 @@ function PositionChoice(props: {
 			{logger.units.length > 1 ? (
 				<SegmentedControl
 					value={unit}
-					optionClassName="px-3"
 					label={text("property.unit")}
 					onChange={(next) =>
 						props.onChange({

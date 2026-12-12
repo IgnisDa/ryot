@@ -44,12 +44,14 @@ export function DisclosureTrigger(props: {
 	readonly label?: Text;
 	readonly className?: string;
 	readonly children?: ReactNode;
+	readonly variant: "row" | "inline";
 }) {
 	return (
 		<Collapsible.Trigger
 			aria-label={props.label}
 			className={clsx(
 				"group flex items-center gap-2 text-left disabled:cursor-default",
+				props.variant === "row" && "w-full justify-between",
 				props.className,
 			)}
 		>

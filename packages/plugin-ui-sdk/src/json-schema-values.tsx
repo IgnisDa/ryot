@@ -111,7 +111,10 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 	return (
 		<Disclosure defaultOpen={props.depth <= OPEN_DEPTH} className="col-span-2 grid min-w-0 gap-1.5">
 			<Header>
-				<DisclosureTrigger className="max-w-full gap-1 rounded-sm text-text-subtle hover:text-text">
+				<DisclosureTrigger
+					variant="inline"
+					className="max-w-full gap-1 rounded-sm text-text-subtle hover:text-text"
+				>
 					<span className="min-w-0 break-words">{props.label}</span>{" "}
 					<span className="shrink-0 text-label">
 						{t(

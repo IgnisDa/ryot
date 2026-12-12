@@ -62,7 +62,8 @@ describe("SegmentedControl", () => {
 		const grid = screen.getByRole("radio", { name: "Grid view" });
 		expect(group.classList.contains("w-full")).toBe(false);
 		expect(grid.classList.contains("flex-1")).toBe(false);
-		expect(grid.classList.contains("w-8")).toBe(true);
+		expect(grid.classList.contains("shrink-0")).toBe(true);
+		expect(grid.classList.contains("min-w-8")).toBe(true);
 
 		rerender(
 			<SegmentedControl
@@ -70,13 +71,28 @@ describe("SegmentedControl", () => {
 				value="grid"
 				options={options}
 				onChange={() => {}}
-				optionClassName="px-3"
 				label={testText("Layout")}
 			/>,
 		);
 		expect(group.classList.contains("w-full")).toBe(true);
 		expect(grid.classList.contains("flex-1")).toBe(true);
-		expect(grid.classList.contains("px-3")).toBe(true);
-		expect(grid.classList.contains("w-8")).toBe(false);
+		expect(grid.classList.contains("shrink-0")).toBe(false);
+		expect(grid.classList.contains("min-w-8")).toBe(true);
+	});
+
+	it("replaces the default option sizing with an override", () => {
+		render(
+			<SegmentedControl
+				value="grid"
+				options={options}
+				onChange={() => {}}
+				optionClassName="w-12"
+				label={testText("Layout")}
+			/>,
+		);
+		const grid = screen.getByRole("radio", { name: "Grid view" });
+		expect(grid.classList.contains("w-12")).toBe(true);
+		expect(grid.classList.contains("min-w-8")).toBe(false);
+		expect(grid.classList.contains("px-3")).toBe(false);
 	});
 });

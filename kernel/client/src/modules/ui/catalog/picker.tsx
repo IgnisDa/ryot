@@ -84,7 +84,7 @@ export function CatalogPicker<Source>(props: {
 		<div className="flex flex-col gap-4">
 			<SearchField
 				value={query}
-				className="h-8"
+				density="compact"
 				onChange={setQuery}
 				onSubmit={chooseOnly}
 				label={props.copy.searchLabel}

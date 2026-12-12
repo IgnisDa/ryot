@@ -62,7 +62,6 @@ export function MetricsTable(props: {
 				<h2 className={sectionHeadingClass}>{text("client.measurements.all-metrics")}</h2>
 				<SegmentedControl
 					value={sort}
-					optionClassName="px-3"
 					onChange={onSortChange}
 					options={sortOptions(text)}
 					label={text("client.measurements.sort-label")}

@@ -53,7 +53,6 @@ export default function AnalyticsPage() {
 		active !== undefined && sections.length > 1 ? (
 			<div className="max-w-full min-w-0 overflow-x-auto">
 				<SegmentedControl
-					optionClassName="px-3"
 					value={analyticsSectionKey(active)}
 					label={t(kernelMessage("renderer.analytics.sections"))}
 					onChange={(key) => ryot.navigation.pageSearch.push({ section: key })}

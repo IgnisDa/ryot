@@ -294,7 +294,10 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 	return (
 		<section aria-label={label}>
 			<Disclosure className="grid gap-3" defaultOpen={props.initiallyOpen}>
-				<DisclosureTrigger className="min-h-9 w-full rounded-md px-1 hover:bg-hover pointer-coarse:min-h-11">
+				<DisclosureTrigger
+					variant="row"
+					className="min-h-9 rounded-md px-1 hover:bg-hover pointer-coarse:min-h-11"
+				>
 					<span className="shrink-0 text-label font-semibold text-text">{label}</span>
 					<span className="min-w-0 flex-1 truncate text-right text-micro text-text-subtle">
 						{monthDetail(text, props.rows, props.render)}

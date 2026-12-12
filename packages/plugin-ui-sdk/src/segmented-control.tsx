@@ -44,9 +44,9 @@ export function SegmentedControl<T extends string>({
 			renderOption={(option, selected) => ({
 				content: option.content,
 				className: clsx(
-					"flex items-center justify-center gap-1.5 rounded-sm text-label font-medium transition-colors duration-100 motion-reduce:transition-none",
-					fill === true && "flex-1",
-					optionClassName ?? (fill === true ? undefined : "w-8 pointer-coarse:w-10"),
+					"flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm text-label font-medium transition-colors duration-100 motion-reduce:transition-none",
+					fill === true ? "flex-1" : "shrink-0",
+					optionClassName ?? "min-w-8 px-3 pointer-coarse:min-w-10",
 					selected
 						? "bg-raised text-text shadow-sm ring-1 ring-border"
 						: "text-text-muted hover:text-text disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-text-muted",

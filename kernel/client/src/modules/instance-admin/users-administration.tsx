@@ -198,7 +198,7 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 			<SearchField
 				value={search}
 				onChange={setSearch}
-				className="mt-6 h-9 max-w-md"
+				className="mt-6 max-w-md"
 				onSubmit={() => setQuery(search.trim())}
 				label={t(kernelMessage("client.instance-admin.users.search-label"))}
 				placeholder={t(kernelMessage("client.instance-admin.users.search-placeholder"))}

@@ -154,7 +154,7 @@ export function AssistantApproval(props: {
 					) : null}
 					<div className="flex flex-wrap items-center gap-2">
 						{review === undefined ? (
-							<DisclosureTrigger className={buttonClassName("ghost", "sm")}>
+							<DisclosureTrigger variant="inline" className={buttonClassName("ghost", "sm")}>
 								{t(
 									raw
 										? kernelMessage("client.assistant.approval.hide-raw")

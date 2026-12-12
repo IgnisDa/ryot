@@ -169,7 +169,10 @@ export function SetSheet(props: {
 								{text("client.sheet.clear-rpe")}
 							</Button>
 						)}
-						<DisclosureTrigger className="text-label font-semibold text-accent-text">
+						<DisclosureTrigger
+							variant="inline"
+							className="text-label font-semibold text-accent-text"
+						>
 							{text("client.sheet.what-is-rpe")}
 						</DisclosureTrigger>
 					</div>

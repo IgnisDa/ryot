@@ -4,9 +4,11 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { type ComponentProps, type ReactNode, useId } from "react";
 
+export const fieldHeight = { compact: "h-8", default: "h-9 pointer-coarse:h-11" } as const;
+
 type FieldProps = {
 	readonly invalid?: boolean | undefined;
-	readonly density?: "compact" | "default" | undefined;
+	readonly density?: undefined | keyof typeof fieldHeight;
 };
 
 const focusRing =
@@ -33,27 +35,12 @@ type FieldControl = {
 	readonly "aria-describedby": string | undefined;
 };
 
-export function FieldMessage({ className, ...props }: ComponentProps<"p">) {
+export function FieldMessage({ className, ...props }: ComponentProps<"span">) {
 	return (
-		<p role="alert" className={clsx("text-label font-medium text-danger", className)} {...props} />
-	);
-}
-
-export function TextField({
-	invalid,
-	density,
-	className,
-	...props
-}: FieldProps & ComponentProps<"input">) {
-	return (
-		<input
+		<span
+			role="alert"
+			className={clsx("block text-label font-medium text-danger", className)}
 			{...props}
-			aria-invalid={invalid}
-			className={fieldClassName(
-				{ invalid, density },
-				{ compact: "h-8 px-2.5", default: "h-9 px-3 pointer-coarse:h-11" },
-				className,
-			)}
 		/>
 	);
 }
@@ -71,6 +58,28 @@ export function TextArea({
 			className={fieldClassName(
 				{ invalid, density },
 				{ default: "min-h-20 px-3 py-2", compact: "min-h-16 px-2.5 py-1.5" },
+				className,
+			)}
+		/>
+	);
+}
+
+export function TextField({
+	invalid,
+	density,
+	className,
+	...props
+}: FieldProps & ComponentProps<"input">) {
+	return (
+		<input
+			{...props}
+			aria-invalid={invalid}
+			className={fieldClassName(
+				{ invalid, density },
+				{
+					default: clsx(fieldHeight.default, "px-3"),
+					compact: clsx(fieldHeight.compact, "px-2.5"),
+				},
 				className,
 			)}
 		/>

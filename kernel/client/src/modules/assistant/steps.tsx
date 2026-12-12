@@ -56,7 +56,7 @@ export function AssistantSteps(props: {
 			open={props.live || expanded}
 			className="rounded-lg border border-border-card bg-surface text-label"
 		>
-			<DisclosureTrigger className="w-full px-3 py-2 text-text-muted">
+			<DisclosureTrigger variant="row" className="px-3 py-2 text-text-muted">
 				<AppIcon
 					size="sm"
 					name={props.live ? "loader-circle" : "check"}

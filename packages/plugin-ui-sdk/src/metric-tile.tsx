@@ -77,7 +77,7 @@ export function MetricGrid(props: {
 	readonly compact: boolean;
 	readonly className?: string;
 	/** Trailing context for change badges, such as "vs previous period". */
-	readonly comparisonLabel: Text;
+	readonly comparisonLabel?: Text;
 	readonly metrics: readonly Metric[];
 	readonly variant: "tiles" | "panel" | "plain";
 }) {
@@ -222,14 +222,20 @@ export const metricDeltaDisplay = (
 const deltaDisplay = (
 	t: (message: Message) => Text,
 	format: MetricFormat,
-	props: { readonly unit: MetricUnit; readonly delta: MetricDelta; readonly comparisonLabel: Text },
+	props: {
+		readonly unit: MetricUnit;
+		readonly delta: MetricDelta;
+		readonly comparisonLabel: Text | undefined;
+	},
 ) => {
-	const { delta } = props;
+	const { delta, comparisonLabel } = props;
 	const display = metricDeltaDisplay(t, format, delta);
 	if (delta.kind === "unavailable") {
-		return { ...display, comparison: "" };
+		return { ...display, comparison: undefined };
 	}
-	const bucketed = props.unit.kind === "rating" && props.unit.scale === "three-point";
+	if (props.unit.kind === "rating" && props.unit.scale === "three-point") {
+		return { ...display, comparison: comparisonLabel };
+	}
 	const signed = t(
 		kernelMessage("ui.metric.signed-change", {
 			sign: delta.absolute > 0 ? "positive" : "negative",
@@ -238,20 +244,21 @@ const deltaDisplay = (
 	);
 	return {
 		...display,
-		comparison: bucketed
-			? props.comparisonLabel
-			: t(
-					kernelMessage("ui.metric.change-comparison", {
-						change: signed,
-						comparison: props.comparisonLabel,
-					}),
-				),
+		comparison:
+			comparisonLabel === undefined
+				? signed
+				: t(
+						kernelMessage("ui.metric.change-comparison", {
+							change: signed,
+							comparison: comparisonLabel,
+						}),
+					),
 	};
 };
 function DeltaBadge(props: {
 	readonly unit: MetricUnit;
 	readonly delta: MetricDelta;
-	readonly comparisonLabel: Text;
+	readonly comparisonLabel: Text | undefined;
 }) {
 	const { text, tone, comparison } = deltaDisplay(useT(), useMetricFormat(), props);
 	if (tone === null) {
@@ -262,7 +269,9 @@ function DeltaBadge(props: {
 			<Badge size="sm" variant={tone} className="tabular-nums">
 				{text}
 			</Badge>
-			<span className="truncate text-micro text-text-subtle">{comparison}</span>
+			{comparison === undefined ? null : (
+				<span className="truncate text-micro text-text-subtle">{comparison}</span>
+			)}
 		</span>
 	);
 }

@@ -155,7 +155,10 @@ export function ActivityDetailFields(props: {
 			{visible.map((key) => fields[key])}
 			{hidden.length === 0 ? null : (
 				<Disclosure open={details} onOpenChange={setDetails} className="flex flex-col gap-3">
-					<DisclosureTrigger className={clsx(buttonClassName("link"), "self-start")}>
+					<DisclosureTrigger
+						variant="inline"
+						className={clsx(buttonClassName("link"), "self-start")}
+					>
 						{details ? text("log.details-hide") : text("log.details-show")}
 					</DisclosureTrigger>
 					<DisclosurePanel className="flex flex-col gap-3">

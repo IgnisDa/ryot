@@ -240,6 +240,7 @@ export function WorkoutListRow(props: { readonly card: WorkoutCard }) {
 							</span>
 						</span>
 						<DisclosureTrigger
+							variant="inline"
 							className="size-7 justify-center rounded-md bg-surface-2 text-text-muted"
 							label={text(open ? "client.workouts.collapse" : "client.workouts.expand", {
 								name: card.name,

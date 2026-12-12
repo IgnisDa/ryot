@@ -119,4 +119,15 @@ describe("SearchField", () => {
 		expect(defaultAllowed).toBe(true);
 		expect(document.activeElement).not.toBe(input);
 	});
+
+	it("sizes its own input by density rather than by its container", () => {
+		const view = render(<SearchField value="" onChange={() => {}} label={testText("Search")} />);
+		expect(screen.getByRole("searchbox").classList.contains("h-9")).toBe(true);
+
+		view.rerender(
+			<SearchField value="" density="compact" onChange={() => {}} label={testText("Search")} />,
+		);
+		expect(screen.getByRole("searchbox").classList.contains("h-8")).toBe(true);
+		expect(screen.getByRole("searchbox").classList.contains("h-9")).toBe(false);
+	});
 });

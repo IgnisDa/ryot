@@ -70,7 +70,7 @@ function ImportExportHelp(props: { readonly help: NonNullable<ImportWizardSource
 	const helpLabel = t(kernelMessage("client.imports.input.help"));
 	return (
 		<Disclosure className="flex flex-col gap-2 border-y border-border py-3">
-			<DisclosureTrigger label={helpLabel} className="justify-between">
+			<DisclosureTrigger variant="row" label={helpLabel}>
 				<span className="min-w-0 flex-1 text-body font-medium text-text">{helpLabel}</span>
 			</DisclosureTrigger>
 			<DisclosurePanel>

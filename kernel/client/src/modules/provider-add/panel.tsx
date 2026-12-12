@@ -770,8 +770,9 @@ function ProviderSearchForm(
 								onOpenChange={setAdvancedOptionsOpen}
 							>
 								<DisclosureTrigger
+									variant="row"
 									label={t(kernelMessage("client.provider-add.advanced"))}
-									className="justify-between rounded-lg border border-border bg-surface-2 px-3 py-2.5"
+									className="rounded-lg border border-border bg-surface-2 px-3 py-2.5"
 								>
 									<span className="flex items-center gap-2">
 										<AppIcon name="sliders-horizontal" className="text-text-muted" />

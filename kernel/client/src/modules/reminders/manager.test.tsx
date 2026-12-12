@@ -28,7 +28,7 @@ const remindersQueries = (
 	documents: ReturnType<typeof mountReminderTestScreen>["queryDocuments"],
 ) => documents.filter((document) => "reminders" in bindTestRequest(document).queries);
 
-const waitForReadiness = () => screen.findByRole("switch", { name: /reminder notifications$/ });
+const waitForReadiness = () => screen.findByRole("switch", { name: "Reminder notifications" });
 
 it.live(
 	"filters the reminder views and replaces a needs-scheduling source without a time",
@@ -359,7 +359,7 @@ it.live(
 						"channels" in bindTestRequest(document).queries &&
 						"subscriptions" in bindTestRequest(document).queries,
 				).length;
-				fireEvent.click(screen.getByRole("switch", { name: "Turn on reminder notifications" }));
+				fireEvent.click(screen.getByRole("switch", { name: "Reminder notifications" }));
 				yield* Effect.promise(() => waitFor(() => expect(activations).toHaveLength(1)));
 				expect(activations[0]).toEqual({ params: { ruleId: subscriptionId } });
 				expect(installations).toEqual([]);

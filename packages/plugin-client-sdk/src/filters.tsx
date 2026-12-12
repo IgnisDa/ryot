@@ -659,7 +659,6 @@ function FilterRulesPanel({
 			{state.rows.length >= 2 && (
 				<SegmentedControl
 					value={state.match}
-					optionClassName="px-3"
 					onChange={(match) => commit({ ...state, match })}
 					label={t(kernelMessage("sdk.filters.match-rules"))}
 					options={(["all", "any"] as const).map((match) => {

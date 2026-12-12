@@ -159,7 +159,7 @@ function Recommendations(props: {
 						shortcut="/"
 						value={draft}
 						onChange={setDraft}
-						className="h-9 sm:w-72"
+						className="sm:w-72"
 						onSubmit={() => commit(draft)}
 						label={text("recommendations.search")}
 					/>

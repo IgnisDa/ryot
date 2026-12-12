@@ -627,7 +627,7 @@ export default function Home() {
   const [outcome, setOutcome] = useState("idle");
   return <PluginScreenFrame title="External links">
     <button onClick={() => {
-      void Effect.runPromise(client.links.open({ url: ${yield* encodeJsonString(destination)} }).pipe(
+      Effect.runFork(client.links.open({ url: ${yield* encodeJsonString(destination)} }).pipe(
         Effect.match({ onSuccess: (value) => setOutcome(value.outcome), onFailure: (error) => setOutcome(error.reason) }),
       ));
     }}>Open external link</button>
