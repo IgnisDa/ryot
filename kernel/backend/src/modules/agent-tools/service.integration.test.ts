@@ -578,6 +578,37 @@ const value = (result: AgentToolResult) => {
 	assert(!result.truncated);
 	return result.value;
 };
+const untriedActivation = (
+	at: { readonly pluginId: string; readonly draftRevision: number },
+	entries: ReadonlyArray<{ readonly kind: string; readonly name: string }>,
+) => ({
+	...at,
+	untried: entries,
+	status: "untried",
+	instruction:
+		"These operations and queries are new or changed and no plugin_try of their current form completed. Try them, or call plugin_activate again with acknowledgeUntried: true to activate without trying them.",
+});
+
+const writeDraft = (slug: string, files: Readonly<Record<string, string>>) =>
+	Effect.gen(function* () {
+		const created = value(
+			(yield* call("plugin_create", { slug, name: "Notes", template: "blank" }, null)).result,
+		);
+		assert(isObjectRecord(created) && typeof created["pluginId"] === "string");
+		const written = value(
+			(yield* call(
+				"plugin_write",
+				{
+					expectedDraftRevision: 1,
+					pluginId: created["pluginId"],
+					files: Object.entries(files).map(([path, text]) => ({ path, text })),
+				},
+				null,
+			)).result,
+		);
+		assert(isObjectRecord(written) && typeof written["draftRevision"] === "number");
+		return { pluginId: created["pluginId"], draftRevision: written["draftRevision"] };
+	});
 /** Capability calls run under the trusted account, which exists once the user is bootstrapped. */
 const bootstrapped = Effect.flatMap(DatabaseSession, (session) =>
 	session.run((db) => db.update(tables.user).set({ bootstrapCompletedAt: sql`now()` })),
@@ -822,53 +853,6 @@ layer(registryLayer)("agent tools", (test) => {
 	);
 
 	test.effect(
-		"lists a computed query without controls, typed by its declared rows, and runs it",
-		() =>
-			Effect.gen(function* () {
-				const gate = approvingGate;
-				yield* installRevisionPackage(registryPackage("computed-owner", computedSections), owner);
-				const full = value(
-					(yield* call("search", { limit: 1, detail: "full", query: "seen recently" }, gate))
-						.result,
-				);
-				expect(full).toMatchObject({
-					capabilities: [
-						{
-							readOnly: true,
-							description: "Values seen recently",
-							id: "testing/computed-owner:queries/recent",
-							types: stringMatching(
-								/^export type Input = \{ readonly "pages"\?: \{ readonly "items"\?: \{ readonly "after"\?: string, readonly "limit"\?: number \} \}, readonly "arguments"\?: \{ readonly "prefix"\?: string \| null \}[^]*readonly "items": globalThis\.ReadonlyArray<\{ readonly "value": string \}>/,
-							),
-						},
-					],
-				});
-				yield* bootstrapped;
-				const [outcome] = yield* execute(
-					[
-						{
-							id: "testing/computed-owner:queries/recent",
-							input: { arguments: { prefix: "Item" }, pages: { items: { limit: 1 } } },
-						},
-					],
-					{ _tag: "approve" },
-				);
-				expect(outcome).toMatchObject({
-					value: {
-						data: {
-							items: {
-								type: "rows",
-								items: [{ value: "Item" }],
-								pageInfo: { limit: 1, hasMore: false, nextCursor: null },
-							},
-						},
-					},
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"lists every namespace with capabilities and each usable plugin with instructions, and answers a namespace with its instructions",
 		() =>
 			Effect.gen(function* () {
@@ -948,6 +932,53 @@ layer(registryLayer)("agent tools", (test) => {
 				).toEqual({
 					total: 2,
 					capabilities: ["testing/plain:operations/write", "testing/plain:queries/search"],
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"lists a computed query without controls, typed by its declared rows, and runs it",
+		() =>
+			Effect.gen(function* () {
+				const gate = approvingGate;
+				yield* installRevisionPackage(registryPackage("computed-owner", computedSections), owner);
+				const full = value(
+					(yield* call("search", { limit: 1, detail: "full", query: "seen recently" }, gate))
+						.result,
+				);
+				expect(full).toMatchObject({
+					capabilities: [
+						{
+							readOnly: true,
+							description: "Values seen recently",
+							id: "testing/computed-owner:queries/recent",
+							types: stringMatching(
+								/^export type Input = \{ readonly "pages"\?: \{ readonly "items"\?: \{ readonly "after"\?: string, readonly "limit"\?: number \} \}, readonly "arguments"\?: \{ readonly "prefix"\?: string \| null \}[^]*readonly "items": globalThis\.ReadonlyArray<\{ readonly "value": string \}>/,
+							),
+						},
+					],
+				});
+				yield* bootstrapped;
+				const [outcome] = yield* execute(
+					[
+						{
+							id: "testing/computed-owner:queries/recent",
+							input: { arguments: { prefix: "Item" }, pages: { items: { limit: 1 } } },
+						},
+					],
+					{ _tag: "approve" },
+				);
+				expect(outcome).toMatchObject({
+					value: {
+						data: {
+							items: {
+								type: "rows",
+								items: [{ value: "Item" }],
+								pageInfo: { limit: 1, hasMore: false, nextCursor: null },
+							},
+						},
+					},
 				});
 			}),
 		testTimeout,
@@ -1292,6 +1323,175 @@ layer(registryLayer)("agent tools", (test) => {
 					logs: ["caching"],
 					reason: stringContaining("setCachedValue is not available to dry runs"),
 				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"dry-runs a draft's document and computed queries and refuses a stale build",
+		() =>
+			Effect.gen(function* () {
+				yield* bootstrapped;
+				const draft = yield* writeDraft("queried", {
+					[draftSearchFile]: "search",
+					[draftRecentFile]: "recent",
+				});
+				const invoke = (args: Record<string, JsonValue>, draftRevision = draft.draftRevision) =>
+					call("plugin_try", { ...args, draftRevision, pluginId: draft.pluginId }, null).pipe(
+						Effect.map(({ result }): unknown => value(result)),
+					);
+
+				expect(
+					yield* invoke({ query: "search", operation: null, arguments: { prefix: "Missing" } }),
+				).toEqual({
+					...draft,
+					status: "completed",
+					response: objectContaining({ data: { items: objectContaining({ items: [] }) } }),
+				});
+				expect(yield* invoke({ query: "recent", arguments: { prefix: "Recent" } })).toEqual({
+					...draft,
+					status: "completed",
+					response: objectContaining({
+						data: { items: objectContaining({ items: [{ value: "Recent" }] }) },
+					}),
+				});
+				expect(yield* invoke({ query: "recent", arguments: { prefix: "Fail" } })).toEqual({
+					...draft,
+					status: "failed",
+					reason: anyOf(String),
+					logs: ["reading recent"],
+				});
+				expect(yield* invoke({ query: "missing" })).toEqual({
+					...draft,
+					status: "failed",
+					reason: anyOf(String),
+				});
+				assertExitFails(
+					yield* Effect.exit(invoke({ query: "search" }, draft.draftRevision - 1)),
+					new PluginConflictError({
+						reason: {
+							code: "draft-revision-stale",
+							draftRevision: draft.draftRevision,
+							pluginId: PluginId.make(draft.pluginId),
+						},
+					}),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"asks once to try what a build adds or changes before activating it, and goes ahead when acknowledged after that answer",
+		() =>
+			Effect.gen(function* () {
+				yield* bootstrapped;
+				const registry = yield* AgentToolsService;
+				const workspaces = yield* PluginWorkspaceService;
+				const session = yield* DatabaseSession;
+				const invoke = (name: string, args: JsonValue) =>
+					call(name, args, approvingGate).pipe(Effect.map(({ result }): unknown => value(result)));
+				const draft = yield* writeDraft("gated", {
+					[draftSearchFile]: "search",
+					[draftRecentFile]: "recent",
+					[draftOperationFile("log")]: "log",
+					[draftOperationFile("integration-sync")]: "sync",
+				});
+				const edit = (
+					from: { readonly pluginId: string; readonly draftRevision: number },
+					path: string,
+					text: string,
+				) =>
+					invoke("plugin_edit", {
+						pluginId: from.pluginId,
+						edits: [{ path, text }],
+						expectedDraftRevision: from.draftRevision,
+					}).pipe(
+						Effect.map((edited) => {
+							assert(isObjectRecord(edited) && typeof edited["draftRevision"] === "number");
+							return { pluginId: from.pluginId, draftRevision: edited["draftRevision"] };
+						}),
+					);
+
+				expect(yield* invoke("plugin_activate", draft)).toEqual(
+					untriedActivation(draft, [
+						{ name: "log", kind: "operation" },
+						{ kind: "query", name: "recent" },
+						{ kind: "query", name: "search" },
+					]),
+				);
+				expect(
+					yield* registry.validateTrusted(owner, { arguments: draft, name: "plugin_activate" }),
+				).toEqual({ requiresApproval: false, tool: agentTools.plugin_activate });
+				const acknowledged = yield* registry.validateTrusted(owner, {
+					name: "plugin_activate",
+					arguments: { ...draft, acknowledgeUntried: true },
+				});
+				assert("review" in acknowledged);
+				expect(acknowledged.review.untried).toBe(3);
+				expect(
+					yield* call(
+						"plugin_activate",
+						{ ...draft, acknowledgeUntried: true },
+						null,
+						owner,
+						false,
+						"unattended",
+					).pipe(Effect.map(({ result }): unknown => value(result))),
+				).toEqual(objectContaining({ ...draft, status: "pending" }));
+				const [pending] = yield* session.run((db) =>
+					db
+						.select({ review: tables.pluginPendingActivation.review })
+						.from(tables.pluginPendingActivation)
+						.where(eq(tables.pluginPendingActivation.pluginId, draft.pluginId)),
+				);
+				expect(pending?.review.untried).toBe(3);
+
+				yield* invoke("plugin_try", { ...draft, operation: "log" });
+				yield* invoke("plugin_try", { ...draft, query: "search" });
+				yield* invoke("plugin_try", { ...draft, query: "missing" });
+				expect(yield* invoke("plugin_activate", draft)).toEqual(
+					untriedActivation(draft, [{ kind: "query", name: "recent" }]),
+				);
+				yield* invoke("plugin_try", { ...draft, query: "recent", arguments: { prefix: "A" } });
+
+				const rebuilt = yield* edit(draft, "shared/notes.ts", "export const notes = 1;\n");
+				const { builtRevisionId: rebuiltRevisionId } = yield* workspaces.summary(
+					owner,
+					draft.pluginId,
+				);
+				assert(rebuiltRevisionId !== null);
+				expect(yield* invoke("plugin_activate", rebuilt)).toEqual(
+					objectContaining({ ...rebuilt, status: "active" }),
+				);
+				const changed = yield* edit(rebuilt, draftOperationFile("log"), "log changed");
+				expect(yield* invoke("plugin_activate", { ...changed, acknowledgeUntried: true })).toEqual(
+					untriedActivation(changed, [{ name: "log", kind: "operation" }]),
+				);
+				expect(
+					value(
+						(yield* registry.callTrusted(owner, {
+							confirm: null,
+							arguments: changed,
+							name: "plugin_activate",
+							idempotencyKey: "ryo-untried",
+						})).result,
+					),
+				).toEqual(untriedActivation(changed, [{ name: "log", kind: "operation" }]));
+				expect(yield* invoke("plugin_activate", { ...changed, acknowledgeUntried: true })).toEqual(
+					objectContaining({ ...changed, status: "active" }),
+				);
+
+				const again = yield* edit(changed, draftOperationFile("log"), "log again");
+				yield* invoke("plugin_try", { ...again, operation: "log" });
+				yield* workspaces.recordTrial(owner, {
+					name: "log",
+					kind: "operation",
+					pluginId: draft.pluginId,
+					revisionId: rebuiltRevisionId,
+				});
+				expect(yield* invoke("plugin_activate", again)).toEqual(
+					objectContaining({ ...again, status: "active" }),
+				);
 			}),
 		testTimeout,
 	);

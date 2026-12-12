@@ -44,6 +44,8 @@ declared documents, never binding an entity-source parameter; a ten-second limit
 read demo readers may not make fails with `DemoOperationProtected`, as that read does. The script must
 return exactly the declared query names, each an array of rows its row schema decodes without
 excess properties (checked per revision); any other output fails with `computed-output-invalid`.
+A script that fails answers `execution-failed`, with the script's `logs` only for a draft's query,
+which only its owner runs.
 
 `computed-page.ts` pages the rows with the same budget split and `page-cut.ts` cut as documents, or,
 for a publication snapshot (`captureDeclared`), with the share of the snapshot's budget the document

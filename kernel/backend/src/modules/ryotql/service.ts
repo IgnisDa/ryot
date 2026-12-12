@@ -194,8 +194,13 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					.pipe(
 						Effect.catchTags({
 							ComputedQueryUnavailable: () => Effect.fail(sourceUnavailable(run.sourceKind)),
-							ComputedQueryFailed: () =>
-								Effect.fail(new RyotQLInternalError({ reason: { code: "execution-failed" } })),
+							ComputedQueryFailed: ({ logs }) =>
+								Effect.fail(
+									new RyotQLInternalError({
+										reason: { code: "execution-failed" },
+										...(pin.draft ? { logs } : {}),
+									}),
+								),
 						}),
 					);
 				const schemas = (yield* computedRowSchemas(pin.revisionId)).get(declaration.scriptSlug);

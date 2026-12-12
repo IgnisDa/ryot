@@ -19,6 +19,7 @@ const manifestSource = (
 	origin: string,
 ) => `import { definePlugin } from "@ryot-io/plugin-kit/manifest";
 
+import { itemsRecipe } from "../shared/items-recipe";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 
@@ -38,6 +39,14 @@ export default definePlugin({
 	relationshipSchemas: [],
 	httpOrigins: [${JSON.stringify(origin)}],
 	configSchema: { fields: {}, unknownKeys: "strict" },
+	queries: {
+		items: {
+			kind: "document",
+			title: "List items",
+			document: itemsRecipe({ kind: "self" }).document,
+			description: "Every item with when it was last logged.",
+		},
+	},
 	metadata: {
 		version: "0.1.0",
 		icon: "clipboard-list",
@@ -136,8 +145,23 @@ export default defineOperation({
 });
 `;
 
+const lettersSource = `import { defineQuery } from "@ryot-io/plugin-backend-sdk/query";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineQueryContract } from "@ryot-io/plugin-kit/ryotql";
+
+export default defineQuery({
+	slug: "letters",
+	name: "Letters",
+	title: "Letters",
+	description: "Lists the first letters",
+	contract: defineQueryContract({ result: { letters: Schema.Struct({ value: Schema.String }) } }),
+	run: () => Effect.succeed({ letters: ["a", "b", "c"].map((value) => ({ value })) }),
+});
+`;
+
 const files = (origin: string) => [
 	{ path: "manifest/plugin.ts", text: manifestSource(origin) },
+	{ text: lettersSource, path: "backend/queries/letters.sandbox.ts" },
 	{ text: JSON.stringify(messages), path: "shared/messages/en.json" },
 	{
 		path: "backend/operations/create-episode.sandbox.ts",
@@ -212,7 +236,7 @@ const episodesRecipe = defineRecipe({
 ];
 
 describe("plugin_try", () => {
-	it.live("dry-runs a built draft's operations against real data without writing", () =>
+	it.live("dry-runs a built draft's operations and queries against real data without writing", () =>
 		Effect.gen(function* () {
 			const declared = yield* startFakeHttpServerScoped(() => Response.json({ ok: true }));
 			const undeclared = yield* startFakeHttpServerScoped(() => Response.json({ ok: true }));
@@ -296,6 +320,27 @@ describe("plugin_try", () => {
 				draftRevision: created.draftRevision,
 			});
 			expect(stale.isError).toBe(true);
+
+			const tryQuery = (query: string, draftRevision = draft.draftRevision) =>
+				call("plugin_try", { query, draftRevision, pluginId: draft.pluginId });
+			expect(yield* mcpToolValue((yield* tryQuery("items")).text)).toMatchObject({
+				status: "completed",
+				response: { data: { items: { items: [] } } },
+			});
+			expect(yield* mcpToolValue((yield* tryQuery("letters")).text)).toMatchObject({
+				status: "completed",
+				response: {
+					data: { letters: { items: [{ value: "a" }, { value: "b" }, { value: "c" }] } },
+				},
+			});
+			expect((yield* tryQuery("letters", created.draftRevision)).isError).toBe(true);
+			const both = yield* call("plugin_try", {
+				query: "items",
+				pluginId: draft.pluginId,
+				operation: "count-episodes",
+				draftRevision: draft.draftRevision,
+			});
+			expect(both.isError).toBe(true);
 		}),
 	);
 });

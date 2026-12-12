@@ -7,6 +7,7 @@ import {
 	PluginConflictError,
 } from "@ryot-io/contract/modules/plugins/schemas";
 import type { PluginWorkspaceDraft } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AuthorizationContext, WriteAccess } from "@ryot-io/contract/oauth";
 import {
 	type AgentToolDescriptor,
@@ -23,7 +24,12 @@ import {
 	PluginWriteInput,
 	ReadDocsInput,
 } from "@ryot-io/contract/schema/agent-tool";
-import { PluginId, pluginPackageSegments, type UserId } from "@ryot-io/contract/schema/brands";
+import {
+	PluginId,
+	pluginPackageSegments,
+	PluginRevisionId,
+	type UserId,
+} from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
@@ -44,6 +50,7 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { OperationsService } from "#modules/plugins/operations/service";
 import { PluginSources } from "#modules/plugins/sources/service";
 import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { RyotQLService } from "#modules/ryotql/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 import { AppConfig } from "#platform/config/service";
@@ -79,6 +86,7 @@ import {
 	readPendingWrite,
 	removePendingWrite,
 } from "./execution";
+import { encodeRyotQLResponse } from "./kernel-capabilities";
 import { searchCapabilities } from "./search";
 
 export type AgentToolOutcome = {
@@ -242,6 +250,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const operations = yield* OperationsService;
 			const docs = yield* AgentDocs;
+			const ryotql = yield* RyotQLService;
 			const compiler = yield* SandboxCompiler;
 			const engine = yield* WorkflowEngine;
 			const session = yield* DatabaseSession;
@@ -478,16 +487,83 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 						idempotencyKey,
 					),
 			);
+			const tryQuery = Effect.fn("AgentToolsService.tryQuery")(function* (
+				account: AgentAccount,
+				input: PluginTryInput & { readonly query: string },
+			) {
+				const workspace = yield* workspaces.summary(account.user.id, input.pluginId);
+				const pluginId = PluginId.make(workspace.pluginId);
+				const revisionId = workspace.builtRevisionId;
+				if (revisionId === null || workspace.builtDraftRevision !== input.draftRevision) {
+					return yield* new PluginConflictError({
+						reason: {
+							pluginId,
+							code: "draft-revision-stale",
+							draftRevision: workspace.draftRevision,
+						},
+					});
+				}
+				const request: ExecutionRequest = {
+					...(input.pages == null ? {} : { pages: input.pages }),
+					...(input.arguments == null ? {} : { arguments: input.arguments }),
+					source: {
+						pluginId,
+						kind: "plugin-draft",
+						draftRevision: input.draftRevision,
+						revisionId: PluginRevisionId.make(revisionId),
+						source: {
+							scope: "user",
+							kind: "plugin",
+							query: input.query,
+							packageId: workspace.packageId,
+						},
+					},
+				};
+				return yield* ryotql
+					.executeForUser(
+						account.user.id,
+						account.user.preferences.contentLanguage,
+						"plugin",
+						request,
+						"agent",
+						account.authorization.accessClass,
+					)
+					.pipe(
+						Effect.flatMap(encodeRyotQLResponse),
+						Effect.map((response) => ({ response, revisionId, status: "completed" as const })),
+						Effect.catchTags({
+							RyotQLBadRequest: (error) =>
+								Effect.succeed({ error, logs: undefined, status: "failed" as const }),
+							RyotQLInternalError: (error) =>
+								Effect.succeed({ error, logs: error.logs, status: "failed" as const }),
+						}),
+					);
+			});
 			// A dry run that failed or was refused is the call's result, so the model can repair the draft.
 			const tryPlugin = Effect.fn("AgentToolsService.tryPlugin")(function* (
 				account: AgentAccount,
 				input: PluginTryInput,
 			) {
 				const draft = { pluginId: input.pluginId, draftRevision: input.draftRevision };
+				const recordTrial = (kind: "query" | "operation", name: string, revisionId: string) =>
+					workspaces.recordTrial(account.user.id, { kind, name, revisionId, ...draft });
+				if (input.query != null) {
+					const tried = yield* tryQuery(account, { ...input, query: input.query });
+					if (tried.status === "failed") {
+						return {
+							...draft,
+							status: tried.status,
+							...(tried.logs === undefined ? {} : { logs: tried.logs }),
+							reason: yield* messages.errorForModel(tried.error),
+						};
+					}
+					yield* recordTrial("query", input.query, tried.revisionId);
+					return { ...draft, status: tried.status, response: tried.response };
+				}
 				const tried = yield* operations.tryDraft({
 					...draft,
-					payload: input.input,
 					userId: account.user.id,
+					payload: input.input ?? {},
 					operationSlug: input.operation,
 				});
 				if (tried.status === "completed") {

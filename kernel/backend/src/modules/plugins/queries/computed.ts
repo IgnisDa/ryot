@@ -78,7 +78,7 @@ export const ComputedQueriesLive = Layer.effect(
 					Effect.catchTag("SandboxRunError", () => Effect.succeed(null)),
 					Effect.catch((error) =>
 						Effect.logError("Computed query could not pin its script", error).pipe(
-							Effect.andThen(Effect.fail(new ComputedQueryFailed())),
+							Effect.andThen(Effect.fail(new ComputedQueryFailed({ logs: [] }))),
 						),
 					),
 				);
@@ -102,7 +102,7 @@ export const ComputedQueriesLive = Layer.effect(
 				}
 				if (result.error) {
 					yield* Effect.logWarning("Computed query script failed", result.error);
-					return yield* new ComputedQueryFailed();
+					return yield* new ComputedQueryFailed({ logs: result.logs });
 				}
 				return result.output;
 			}),

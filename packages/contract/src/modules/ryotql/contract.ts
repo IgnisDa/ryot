@@ -44,10 +44,12 @@ export class RyotQLBadRequest extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("RyotQLBadRequest", { reason: RyotQLBadRequestReason }) {}
 
+/** A query that failed to run; a computed query of a draft build its owner ran carries its script's `logs`. */
 export class RyotQLInternalError extends Schema.TaggedError<
 	RyotQLInternalError,
 	{ readonly brand: unique symbol }
 >()("RyotQLInternalError", {
+	logs: Schema.optionalKey(Schema.Array(Schema.String)),
 	reason: Schema.Struct({ code: Schema.Literals(["execution-failed", "computed-output-invalid"]) }),
 }) {}
 

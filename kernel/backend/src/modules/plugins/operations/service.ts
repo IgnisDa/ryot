@@ -549,7 +549,8 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			 * Dry-runs an operation of the owner's workspace build at `draftRevision`: the build's script
 			 * runs under the draft configuration as a dry run, and its changes are validated instead of
 			 * committed. A build that is no longer the workspace's is stale, including one rebuilt while the
-			 * run was in flight; a draft configuration that does not resolve fails the run.
+			 * run was in flight; a draft configuration that does not resolve fails the run. A run that
+			 * reached the build answers the `revisionId` it pinned.
 			 */
 			const tryDraft = Effect.fn("OperationsService.tryDraft")(function* (input: {
 				readonly userId: UserId;
@@ -639,7 +640,12 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				);
 				if (run.error) {
 					yield* requireCurrentDraft;
-					return { logs: run.logs, status: "failed", error: runFailure(run.error) } as const;
+					return {
+						revisionId,
+						logs: run.logs,
+						status: "failed",
+						error: runFailure(run.error),
+					} as const;
 				}
 				const validated = yield* changes
 					.validate({
@@ -655,9 +661,15 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					const error = validated.failure;
 					return error instanceof DbError
 						? yield* error
-						: ({ logs: run.logs, status: "failed", error: changesFailure(error) } as const);
+						: ({
+								revisionId,
+								logs: run.logs,
+								status: "failed",
+								error: changesFailure(error),
+							} as const);
 				}
 				return {
+					revisionId,
 					logs: run.logs,
 					status: "completed",
 					output: run.output.output,

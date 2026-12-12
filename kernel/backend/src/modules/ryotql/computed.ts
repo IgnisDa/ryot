@@ -19,15 +19,15 @@ export type ComputedQueryRun = {
 		  };
 };
 
-export class ComputedQueryFailed extends Schema.TaggedError<
-	ComputedQueryFailed,
-	{ readonly brand: unique symbol }
->()("ComputedQueryFailed", {}) {}
-
 export class ComputedQueryUnavailable extends Schema.TaggedError<
 	ComputedQueryUnavailable,
 	{ readonly brand: unique symbol }
 >()("ComputedQueryUnavailable", {}) {}
+
+export class ComputedQueryFailed extends Schema.TaggedError<
+	ComputedQueryFailed,
+	{ readonly brand: unique symbol }
+>()("ComputedQueryFailed", { logs: Schema.Array(Schema.String) }) {}
 
 /**
  * Runs the `query` script of a computed declared query and returns its undecoded output; a run whose

@@ -157,6 +157,7 @@ const makeServiceLayer = (
 							signalSchemas: [],
 							client: undefined,
 							queries: undefined,
+							agentInstructions: null,
 							oauthProviders: undefined,
 							configSchema: { fields: {} },
 							userSettingsSchema: undefined,
