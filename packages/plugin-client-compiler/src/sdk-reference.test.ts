@@ -1,13 +1,9 @@
 import { expect } from "bun:test";
 
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, FileSystem } from "effect";
+import { Effect } from "effect";
 
-import { resolveClientPluginCompilerDependencies } from "./dependencies";
-import { compileClientPluginModule } from "./module";
 import { generateClientSdkReference } from "./sdk-reference";
 
 it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
@@ -19,7 +15,7 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				const names = topics.map(({ topic }) => topic);
 				const reference = topics.map(({ content }) => content).join("\n");
 				expect(names[0]).toBe("client-sdk");
-				expect(topics[0]?.content).toContain("## Screen presentation guidance");
+				expect(topics[0]?.content).toContain("plugins/screens");
 				expect(topics[0]?.content).toContain("## Supported author imports");
 				expect(names).toContain("@ryot-io/plugin-client-sdk/react");
 				expect(reference).toContain("createRyotQuery:");
@@ -35,6 +31,12 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				expect(reference).toContain('variant: "tiles" | "panel" | "plain"');
 				expect(reference).toContain("QueryStatusProps:");
 				expect(reference).toContain("\nonRetry: () => void;");
+				expect(reference).toContain(
+					"/**\n * Publishes the active screen's title: a message the host renders, or user-authored text.\n */\nusePluginTitle: (",
+				);
+				expect(reference).toContain(
+					"/**\n * A message from the document's own catalogs or user-authored text; the host shows it too.\n */\ntitle: ",
+				);
 				expect(reference).not.toContain("__@queryTypeId@");
 				for (const path of ["bootstrap", "runtime", "testing", "schedule"]) {
 					expect(names).not.toContain(`@ryot-io/plugin-client-sdk/${path}`);
@@ -45,38 +47,6 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				expect(reference).not.toContain("../Users/");
 				expect(reference).not.toContain("../home/");
 				expect(yield* generateClientSdkReference()).toEqual(topics);
-			}),
-		{ timeout: 180_000 },
-	);
-
-	test.effect(
-		"compiles the source-owned screen presentation examples",
-		() =>
-			Effect.gen(function* () {
-				const fs = yield* FileSystem.FileSystem;
-				const dependencies = yield* resolveClientPluginCompilerDependencies;
-				const guidance = yield* fs.readFileString(
-					`${dependencies.uiSdkRoot}/../assistant-reference.md`,
-				);
-				let count = 0;
-				for (const match of guidance.matchAll(/```tsx\n([\s\S]*?)\n```/g)) {
-					const source = match[1];
-					if (source === undefined) {
-						continue;
-					}
-					const entry = "client/page.tsx";
-					const result = yield* compileClientPluginModule({
-						catalog: {},
-						kind: "plugin",
-						publicExports: { page: { entry, kind: "page" } },
-						files: { [entry]: new TextEncoder().encode(source) },
-						packageId: PluginPackageId.make("reference/examples"),
-						clientDeclarationHash: clientDeclarationHash({ homeView: null }),
-					});
-					expect(result.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
-					count++;
-				}
-				expect(count).toBeGreaterThan(0);
 			}),
 		{ timeout: 180_000 },
 	);

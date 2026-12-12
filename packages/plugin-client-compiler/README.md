@@ -195,8 +195,9 @@ Tailwind, authored CSS and an SVG, and checks the emitted artifact references.
 `./sdk-reference` exports `generateClientSdkReference()`, an Effect requiring `FileSystem`. It
 resolves only Plugin Kit and client/UI SDK entrypoints admitted by the compiler dependency registry and uses the
 same TypeScript project settings and public export resolution as authored compilation. The output
-contains a `client-sdk` topic, with the supported imports and the UI SDK's
-`assistant-reference.md` screen presentation guidance, then sorted exports, signatures and component
-props per import. It contains no timestamps or machine paths.
+contains a `client-sdk` topic, with the supported imports and a pointer to the `plugins/screens`
+docs topic for presentation guidance, then sorted exports, signatures and component props per
+import. Each export and SDK-declared member carries its declaration's doc comment as `/** … */`,
+without JSDoc tags. It contains no timestamps or machine paths.
 Server builds package this generated Markdown for the assistant; unbundled development generates
 from current SDK sources. No generated API inventory is maintained in source control.

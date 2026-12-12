@@ -4,13 +4,19 @@ import {
 	typeScriptRequest,
 	withTypeScriptProject,
 } from "@ryot-io/typescript-compiler";
-import { Effect, FileSystem } from "effect";
+import { Effect } from "effect";
 import {
 	isExportDeclaration,
 	isExportSpecifier,
 	isImportDeclaration,
 } from "typescript/unstable/ast";
-import { NodeBuilderFlags, SignatureKind, SymbolFlags, type Type } from "typescript/unstable/async";
+import {
+	NodeBuilderFlags,
+	SignatureKind,
+	type Symbol as TypeScriptSymbol,
+	SymbolFlags,
+	type Type,
+} from "typescript/unstable/async";
 
 import {
 	CLIENT_DEPENDENCY_SPECIFIERS,
@@ -27,7 +33,6 @@ const sdkPackage = (specifier: string) =>
 type ClientSdkReferenceTopic = { readonly topic: string; readonly content: string };
 
 export const generateClientSdkReference = Effect.fn("generateClientSdkReference")(function* () {
-	const fs = yield* FileSystem.FileSystem;
 	const dependencies = yield* resolveClientPluginCompilerDependencies;
 	const specifiers = sortBy(
 		CLIENT_DEPENDENCY_SPECIFIERS.filter(sdkPackage),
@@ -77,6 +82,14 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 							NodeBuilderFlags.NoTruncation | (expand ? NodeBuilderFlags.InTypeAlias : 0),
 						),
 					).pipe(Effect.map((text) => text.replaceAll(/import\("[^"]+"\)\./g, "")));
+				const documentation = Effect.fnUntraced(function* (symbol: TypeScriptSymbol) {
+					const comment = (yield* typeScriptRequest(() =>
+						checker.getDocumentationCommentOfSymbol(symbol),
+					)).trim();
+					return comment
+						? ["/**", ...comment.split("\n").map((line) => ` * ${line}`.trimEnd()), " */"]
+						: [];
+				});
 				const properties = Effect.fnUntraced(function* (type: Type) {
 					const members = yield* typeScriptRequest(() => checker.getPropertiesOfType(type));
 					return yield* Effect.forEach(
@@ -98,7 +111,10 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 										message: `SDK member has no type: ${member.name}`,
 									});
 								}
-								return `${member.name}${member.flags & SymbolFlags.Optional ? "?" : ""}: ${yield* format(value)};`;
+								return [
+									...(yield* documentation(member)),
+									`${member.name}${member.flags & SymbolFlags.Optional ? "?" : ""}: ${yield* format(value)};`,
+								].join("\n");
 							}),
 						{ concurrency: 8 },
 					);
@@ -146,7 +162,10 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 												new Error(`SDK export has no type: ${exported.name}`),
 											);
 										}
-										const lines = [`${exported.name}: ${yield* format(type, isType)}`];
+										const lines = [
+											...(yield* documentation(symbol)),
+											`${exported.name}: ${yield* format(type, isType)}`,
+										];
 										if (isType) {
 											lines.push(...(yield* properties(type)));
 										}
@@ -175,14 +194,12 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 				);
 			}),
 	);
-	const guidance = yield* fs.readFileString(`${dependencies.uiSdkRoot}/../assistant-reference.md`);
 	const clientSdk: ClientSdkReferenceTopic = {
 		topic: "client-sdk",
 		content:
 			[
 				"# Client SDK",
-				"Only the supported import list grants author import access; referenced implementation types do not grant additional imports. Inherited platform props use their standard React types. Read an import's topic for its signatures.",
-				guidance,
+				"Only the supported import list grants author import access; referenced implementation types do not grant additional imports. Inherited platform props use their standard React types. Read an import's topic for its signatures, and the plugins/screens topic for how screens read and present data.",
 				"## Supported author imports",
 				sortBy(
 					CLIENT_DEPENDENCY_SPECIFIERS.filter((specifier) => !isKernelClientModule(specifier)),
