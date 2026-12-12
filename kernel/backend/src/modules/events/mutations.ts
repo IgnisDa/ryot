@@ -1057,11 +1057,14 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					const { value, queued } = yield* commit(work, mode === "eager", preparation);
 					if (mode === "eager") {
 						yield* Effect.forEach(
-							Object.values(Arr.groupBy(queued, ({ userId }) => userId)),
+							Object.values(
+								Arr.groupBy(queued, ({ userId, pluginId }): string => `${userId}:${pluginId}`),
+							),
 							(subjects) =>
 								fold({
 									lane: "interactive",
 									userId: subjects[0].userId,
+									pluginId: subjects[0].pluginId,
 									entityIds: subjects.map(({ entityId }) => entityId),
 								}).pipe(
 									Effect.catchCause((cause) =>

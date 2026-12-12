@@ -213,7 +213,15 @@ const harnessPolicy = (policy: Policy): LifecyclePolicy => {
 	const pluginId = PluginId.make(policy.plugin ?? "plugin");
 	const fixture = policyFixture(
 		policy.position,
-		[{ eventSchemaSlug, entitySchemaSlug, resource: "event", operation: "create" }],
+		[
+			{
+				eventSchemaSlug,
+				entitySchemaSlug,
+				resource: "event",
+				operation: "create",
+				owner: { kind: "self" },
+			},
+		],
 		userId,
 	);
 	return {
@@ -243,6 +251,7 @@ const hookRun = (trigger: AutomationTrigger, slug: string) => {
 		triggerId: trigger.id,
 		artifactsExpireAt: now,
 		executionUserId: userId,
+		targetOwners: [pluginId],
 		sandboxScriptId: "script",
 		scriptContentHash: "hash",
 		pluginRevisionId: "revision",
@@ -704,7 +713,7 @@ const recordingFolds = (calls: Array<string>) =>
 		queue: (_transaction, eager) =>
 			Effect.sync(() => {
 				calls.push(eager ? "queue eagerly" : "queue");
-				return [{ userId, entityId }];
+				return [{ userId, entityId, pluginId: PluginId.make("folding") }];
 			}),
 	});
 

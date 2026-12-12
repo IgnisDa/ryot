@@ -444,6 +444,7 @@ describe("Relationships lifecycle owner", () => {
 											targets: [
 												{
 													operation: "create",
+													owner: { kind: "self" },
 													resource: "relationship",
 													relationshipSchemaSlug: target.slug,
 												},
@@ -457,6 +458,7 @@ describe("Relationships lifecycle owner", () => {
 											targets: [
 												{
 													operation: "create",
+													owner: { kind: "self" },
 													resource: "relationship",
 													relationshipSchemaSlug: target.slug,
 												},
@@ -601,6 +603,7 @@ describe("Relationships lifecycle owner", () => {
 						const targets = [
 							{
 								operation: "create" as const,
+								owner: { kind: "self" as const },
 								resource: "relationship" as const,
 								relationshipSchemaSlug: policyInput.relationshipSchemaSlug,
 							},
@@ -660,7 +663,7 @@ describe("Relationships lifecycle owner", () => {
 								yield* changeSetsWith({
 									policies: decidingPolicies((yield* LifecyclePolicies).match, () =>
 										repository
-											.updateRelationshipsById([
+											.updateRelationshipsById(new WriteTransaction(), [
 												{
 													id: created.id,
 													properties: { rank: 9 },
@@ -859,10 +862,12 @@ describe("Relationships lifecycle owner", () => {
 											{
 												resource: "entity",
 												operation: "create",
+												owner: { kind: "self" },
 												entitySchemaSlug: "group-fixture",
 											},
 											{
 												operation: "create",
+												owner: { kind: "self" },
 												resource: "relationship",
 												relationshipSchemaSlug: groupRelationshipSchemaSlug,
 											},
@@ -1029,6 +1034,7 @@ describe("Relationships lifecycle owner", () => {
 											targets: [
 												{
 													operation: "create",
+													owner: { kind: "self" },
 													resource: "relationship",
 													relationshipSchemaSlug: privateSchemaSlug,
 												},
@@ -1202,7 +1208,7 @@ describe("Relationships lifecycle owner", () => {
 							input: baseInput,
 							command: command("prepared-stale"),
 						});
-						yield* repository.updateRelationshipsById([
+						yield* repository.updateRelationshipsById(new WriteTransaction(), [
 							{ id: created.id, properties: { rank: 9 }, targetEntityId: created.targetEntityId },
 						]);
 						expect(yield* persistPrepared(stale).pipe(Effect.flip)).toMatchObject({

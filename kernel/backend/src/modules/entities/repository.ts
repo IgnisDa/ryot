@@ -1062,20 +1062,36 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 			});
 
 			const deleteByIds = Effect.fn("EntitiesRepository.deleteByIds")(function* (
+				transaction: WriteTransaction,
 				ids: readonly [EntityId, ...EntityId[]],
 			) {
+				const deleted = sql`array[${sql.join(
+					ids.map((id) => sql`${id}`),
+					sql`, `,
+				)}]::text[]`;
 				yield* session.run((db) =>
 					db
 						.select({ id: schema.entity.id })
 						.from(schema.entity)
 						.where(
-							sql`exists (select 1 from ${schema.relationship} member where member.target_entity_id = ${schema.entity.id} and member.source_entity_id = any(array[${sql.join(
-								ids.map((id) => sql`${id}`),
-								sql`, `,
-							)}]::text[]) and ${sql.raw(kernelMembership("member"))})`,
+							sql`exists (select 1 from ${schema.relationship} member where member.target_entity_id = ${schema.entity.id} and member.source_entity_id = any(${deleted}) and ${sql.raw(kernelMembership("member"))})`,
 						)
 						.orderBy(sql`${schema.entity.id} collate "C"`)
 						.for("no key update"),
+				);
+				yield* folds.markRelationshipSources(
+					transaction,
+					yield* session.run((db) =>
+						db
+							.selectDistinct({
+								userId: schema.relationship.userId,
+								sourceEntityId: schema.relationship.sourceEntityId,
+							})
+							.from(schema.relationship)
+							.where(
+								sql`${schema.relationship.targetEntityId} = any(${deleted}) and ${schema.relationship.sourceEntityId} <> all(${deleted})`,
+							),
+					),
 				);
 				const rows = yield* Effect.forEach(chunksOf(ids, STATEMENT_CHUNK_SIZE), (chunk) =>
 					session.run((db) =>

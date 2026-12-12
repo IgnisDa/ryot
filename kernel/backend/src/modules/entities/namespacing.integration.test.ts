@@ -1033,16 +1033,6 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 						manifest: {
 							...newer.manifest,
 							scripts: [...newer.manifest.scripts, { ...policy.metadata, entry: policy.entry }],
-							hooks: [
-								...newer.manifest.hooks,
-								{
-									name: "Guard",
-									stage: "before",
-									slug: "whiskey.guard",
-									scriptSlug: policy.slug,
-									targets: [{ resource: "entity", operation: "update", entitySchemaSlug: bottle }],
-								},
-							],
 							entitySchemas: Array.from(newer.manifest.entitySchemas, (definition) => ({
 								...definition,
 								propertiesSchema: {
@@ -1052,6 +1042,23 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 									},
 								},
 							})),
+							hooks: [
+								...newer.manifest.hooks,
+								{
+									name: "Guard",
+									stage: "before",
+									slug: "whiskey.guard",
+									scriptSlug: policy.slug,
+									targets: [
+										{
+											resource: "entity",
+											operation: "update",
+											owner: { kind: "self" },
+											entitySchemaSlug: bottle,
+										},
+									],
+								},
+							],
 						},
 					},
 					firstUser,

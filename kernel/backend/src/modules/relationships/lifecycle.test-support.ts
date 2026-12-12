@@ -194,6 +194,7 @@ export const installPolicyFixture = Effect.fn(function* (
 								executionScope: owner === null ? ("global" as const) : ("user" as const),
 								targets: (["create", "update", "delete"] as const).map((operation) => ({
 									operation,
+									owner: { kind: "self" as const },
 									resource: "relationship" as const,
 									relationshipSchemaSlug: schema.slug,
 								})),
@@ -205,7 +206,12 @@ export const installPolicyFixture = Effect.fn(function* (
 						slug: `policy-${operation}`,
 						name: `Policy ${operation}`,
 						targets: [
-							{ operation, resource: "relationship" as const, relationshipSchemaSlug: schema.slug },
+							{
+								operation,
+								owner: { kind: "self" as const },
+								resource: "relationship" as const,
+								relationshipSchemaSlug: schema.slug,
+							},
 						],
 					})),
 				],

@@ -4,7 +4,12 @@ import { BunCrypto } from "@effect/platform-bun";
 import { DbError } from "@ryot-io/contract/errors";
 import { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { EntityId, EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import {
+	EntityId,
+	EntitySchemaSlug,
+	EventSchemaSlug,
+	PluginId,
+} from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -81,15 +86,19 @@ layer(Layer.provideMerge(eventGroupWorkflowLayer, BunCrypto.layerSecureRandom))(
 				const mutations = yield* EventMutations.make.pipe(
 					Effect.provideService(Folds, {
 						...unfoldedFolds,
-						queue: () =>
-							Effect.succeed([
-								{ userId: fixture.userId, entityId: EntityId.make(fixture.subjectId) },
-							]),
 						fold: () =>
 							Effect.gen(function* () {
 								folded.push(yield* session.isTransactionActive);
 								return folded.length === 1 ? true : yield* new DbError({ message: "Fold failed" });
 							}),
+						queue: () =>
+							Effect.succeed([
+								{
+									userId: fixture.userId,
+									entityId: EntityId.make(fixture.subjectId),
+									pluginId: PluginId.make(fixture.installed.pluginId),
+								},
+							]),
 					}),
 				);
 				const rename = (name: string) =>

@@ -118,49 +118,6 @@ const editorPackage = (options: { readonly policy?: boolean } = {}) => {
 				{ ...declaration("item", itemProperties), editor: itemEditor },
 				{ ...declaration("part", titleProperties), editor: partEditor },
 			],
-			hooks: [
-				...source.manifest.hooks.map((hook) =>
-					Object.assign({}, hook, {
-						targets: [
-							{ resource: "entity", operation: "create", entitySchemaSlug: "item" },
-							{ resource: "entity", operation: "update", entitySchemaSlug: "item" },
-							{
-								operation: "create",
-								resource: "relationship",
-								relationshipSchemaSlug: "item-part",
-							},
-							{
-								operation: "delete",
-								resource: "relationship",
-								relationshipSchemaSlug: "item-part",
-							},
-							{
-								operation: "delete",
-								resource: "relationship",
-								relationshipSchemaSlug: "item-child",
-							},
-							{ operation: "emit", resource: "signal", signalSchemaSlug: "editor.signal" },
-						] as const,
-					}),
-				),
-				...(options.policy
-					? [
-							{
-								name: "Policy",
-								slug: "editor-policy",
-								scriptSlug: policy.slug,
-								stage: "before" as const,
-								targets: [
-									{
-										entitySchemaSlug: "item",
-										resource: "entity" as const,
-										operation: "update" as const,
-									},
-								],
-							},
-						]
-					: []),
-			],
 			relationshipSchemas: [
 				{
 					slug: "item-part",
@@ -204,6 +161,68 @@ const editorPackage = (options: { readonly policy?: boolean } = {}) => {
 					propertiesSchema: { fields: {} },
 					name: { key: "test.loose-links" },
 				},
+			],
+			hooks: [
+				...source.manifest.hooks.map((hook) =>
+					Object.assign({}, hook, {
+						targets: [
+							{
+								resource: "entity",
+								operation: "create",
+								owner: { kind: "self" },
+								entitySchemaSlug: "item",
+							},
+							{
+								resource: "entity",
+								operation: "update",
+								owner: { kind: "self" },
+								entitySchemaSlug: "item",
+							},
+							{
+								operation: "create",
+								owner: { kind: "self" },
+								resource: "relationship",
+								relationshipSchemaSlug: "item-part",
+							},
+							{
+								operation: "delete",
+								owner: { kind: "self" },
+								resource: "relationship",
+								relationshipSchemaSlug: "item-part",
+							},
+							{
+								operation: "delete",
+								owner: { kind: "self" },
+								resource: "relationship",
+								relationshipSchemaSlug: "item-child",
+							},
+							{
+								operation: "emit",
+								resource: "signal",
+								owner: { kind: "self" },
+								signalSchemaSlug: "editor.signal",
+							},
+						] as const,
+					}),
+				),
+				...(options.policy
+					? [
+							{
+								name: "Policy",
+								slug: "editor-policy",
+								scriptSlug: policy.slug,
+								stage: "before" as const,
+								targets: [
+									{
+										entitySchemaSlug: "item",
+										resource: "entity" as const,
+										operation: "update" as const,
+										owner: { kind: "self" as const },
+									},
+								],
+							},
+						]
+					: []),
 			],
 		},
 	};

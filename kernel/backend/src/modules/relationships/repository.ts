@@ -231,18 +231,6 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const folds = yield* FoldMarks.make;
-			const markSources = (
-				transaction: WriteTransaction,
-				rows: ReadonlyArray<{ readonly userId: null | string; readonly sourceEntityId: string }>,
-			) =>
-				folds.markRefolds(
-					transaction,
-					rows.flatMap((row) =>
-						row.userId === null
-							? []
-							: [{ userId: UserId.make(row.userId), entityId: EntityId.make(row.sourceEntityId) }],
-					),
-				);
 			const collectionOrder = makeCollectionOrderPersistence(session);
 			const findRelationship = Effect.fn("RelationshipsRepository.findRelationship")(function* (
 				input: RelationshipIdentityInput,
@@ -363,7 +351,7 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 			const createRelationships = Effect.fn("RelationshipsRepository.createRelationships")(
 				function* (transaction: WriteTransaction, inputs: ReadonlyArray<CreateRelationshipInput>) {
 					const inserted = yield* insertMany(yield* collectionOrder.prepareCreates(inputs));
-					yield* markSources(transaction, inserted);
+					yield* folds.markRelationshipSources(transaction, inserted);
 					const saved = new Map(
 						inserted.map((row) => [storedRelationshipKey(row), toSavedRelationship(row)]),
 					);
@@ -395,6 +383,7 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 
 			const updateRelationshipsById = Effect.fn("RelationshipsRepository.updateRelationshipsById")(
 				function* (
+					transaction: WriteTransaction,
 					updates: ReadonlyArray<{
 						id: RelationshipId;
 						targetEntityId: EntityId;
@@ -426,9 +415,10 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 										chunk.map(({ id }) => id),
 									),
 								)
-								.returning(relationshipSnapshotSelection),
+								.returning(ownedRelationshipSelection),
 						),
 					);
+					yield* folds.markRelationshipSources(transaction, rows.flat());
 					return new Map(
 						rows
 							.flat()
@@ -441,15 +431,16 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 			);
 
 			const deleteRelationshipsById = Effect.fn("RelationshipsRepository.deleteRelationshipsById")(
-				function* (ids: ReadonlyArray<RelationshipId>) {
+				function* (transaction: WriteTransaction, ids: ReadonlyArray<RelationshipId>) {
 					const rows = yield* Effect.forEach(chunksOf(ids, STATEMENT_CHUNK_SIZE), (chunk) =>
 						session.run((db) =>
 							db
 								.delete(schema.relationship)
 								.where(inArray(schema.relationship.id, chunk))
-								.returning(relationshipSnapshotSelection),
+								.returning(ownedRelationshipSelection),
 						),
 					);
+					yield* folds.markRelationshipSources(transaction, rows.flat());
 					return new Map(
 						rows.flat().map((row) => [RelationshipId.make(row.id), toRelationship(row)]),
 					);

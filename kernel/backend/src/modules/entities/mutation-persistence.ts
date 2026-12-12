@@ -215,7 +215,7 @@ export const makePersistMutation = <E, R, Result>({
 		);
 		if (firstDelete) {
 			yield* requests.cancelForEntities([firstDelete, ...otherDeletes]);
-			yield* repository.deleteByIds([firstDelete, ...otherDeletes]);
+			yield* repository.deleteByIds(transaction, [firstDelete, ...otherDeletes]);
 		}
 		const creates = writes.flatMap(({ item, before }) =>
 			item.input.operation === "create" && before === null ? [item.input] : [],

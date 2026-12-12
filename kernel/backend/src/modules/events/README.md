@@ -10,13 +10,18 @@ An event schema declares `projection: { propertiesSchema }` to receive a derived
 schema must be strict, non-empty, contain at most 20 fields, and have no field names in common with
 the source event schema.
 
-An entity schema declares `fold: { scriptSlug, eventSchemaSlugs, entityProperties }`, and its entities
-are the fold's subjects. An event of a listed slug, owned by the same plugin, belongs to its session
-entity when the session's schema folds that slug, and otherwise to its own entity. `entityProperties`
-lists `{ entitySchemaSlug, properties }` for the properties of the plugin's entities the fold reads: of
-its subjects and of the entities and sessions its events are on. Validation requires each to be a
-declared property of a declared schema. The script must be owned by that plugin; validation limits it
-to read-only host capabilities and disallows workflow dependencies.
+A manifest's `folds` section declares each fold as `{ subject, scriptSlug, events, entityProperties,
+rollups? }`, at most one per subject entity schema; the subject schema's entities are the fold's
+subjects. `subject`, each `events` entry and each `entityProperties` entry name their schema with an
+owner (`self`, `kernel` or a declared package dependency). For each plugin, an event of a listed
+schema belongs to its session entity when the session's schema has that plugin's fold of the
+schema, and otherwise to its own entity.
+`entityProperties` lists the properties of entities the fold reads: of its subjects and of the
+entities and sessions its events are on. Validation requires each own schema and property to be
+declared. The script must be a fold of that plugin; validation limits it to read-only host
+capabilities and disallows workflow dependencies. A fold whose subject another owner defines runs
+only in the background and writes only its subject value and rollup rows; the derived-values
+[README](../derived-values/README.md) describes scheduling and storage.
 
 ## Event IDs and ordering
 

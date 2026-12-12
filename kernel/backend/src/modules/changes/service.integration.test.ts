@@ -346,6 +346,7 @@ const guardedPackage = (
 			resource: "event" as const,
 			eventSchemaSlug: "changed",
 			entitySchemaSlug: "record",
+			owner: { kind: "self" as const },
 		})),
 		batchFrequency,
 	);
@@ -357,10 +358,16 @@ layer(testLayer(false))((test) => {
 			Effect.gen(function* () {
 				const input = yield* fixture(
 					policyPackage({ entity: { properties: ["name"] }, event: { properties: ["value"] } }, [
-						{ resource: "entity", operation: "create", entitySchemaSlug: "record" },
+						{
+							resource: "entity",
+							operation: "create",
+							owner: { kind: "self" },
+							entitySchemaSlug: "record",
+						},
 						{
 							resource: "event",
 							operation: "create",
+							owner: { kind: "self" },
 							eventSchemaSlug: "changed",
 							entitySchemaSlug: "record",
 						},
@@ -1997,6 +2004,7 @@ layer(testLayer(false))((test) => {
 									...notify.targets,
 									{
 										operation: "complete",
+										owner: { kind: "self" },
 										entitySchemaSlug: "record",
 										resource: "provider-entity-import",
 									},
@@ -2571,7 +2579,12 @@ layer(testLayer(false))((test) => {
 			Effect.gen(function* () {
 				const input = yield* fixture(
 					policyPackage({ entity: { properties: ["name"] } }, [
-						{ resource: "entity", operation: "create", entitySchemaSlug: "record" },
+						{
+							resource: "entity",
+							operation: "create",
+							owner: { kind: "self" },
+							entitySchemaSlug: "record",
+						},
 					]),
 				);
 				const { match } = yield* LifecyclePolicies;
@@ -3425,6 +3438,7 @@ layer(ScriptChangesLayer.pipe(Layer.provideMerge(testLayer(false))))((test) => {
 							{
 								resource: "event",
 								operation: "create",
+								owner: { kind: "self" },
 								eventSchemaSlug: "changed",
 								entitySchemaSlug: "record",
 							},

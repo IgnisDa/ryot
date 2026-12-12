@@ -152,6 +152,7 @@ const installGlobalHooks = Effect.fn(function* () {
 						targets: [
 							{
 								operation: "create" as const,
+								owner: { kind: "self" as const },
 								resource: "relationship" as const,
 								relationshipSchemaSlug: schema.slug,
 							},

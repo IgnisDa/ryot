@@ -37,7 +37,7 @@ describe("RelationshipsRepository PostgreSQL", () => {
 						.transaction(
 							Effect.gen(function* () {
 								yield* repository.lockRelationshipMutations([baseInput]);
-								yield* repository.updateRelationshipsById([
+								yield* repository.updateRelationshipsById(new WriteTransaction(), [
 									{
 										id: created.id,
 										properties: { rank: 5 },
@@ -52,12 +52,14 @@ describe("RelationshipsRepository PostgreSQL", () => {
 						)
 						.pipe(Effect.catchTag("DbError", () => Effect.void));
 					expect(yield* repository.findRelationship(baseInput)).toEqual(found);
-					const updated = yield* repository.updateRelationshipsById([
+					const updated = yield* repository.updateRelationshipsById(new WriteTransaction(), [
 						{ id: found.id, properties: { rank: 7 }, targetEntityId: found.targetEntityId },
 					]);
 					expect(updated.get(found.id)?.properties).toEqual({ rank: 7 });
 					expect(
-						(yield* repository.deleteRelationshipsById([found.id])).get(found.id),
+						(yield* repository.deleteRelationshipsById(new WriteTransaction(), [found.id])).get(
+							found.id,
+						),
 					).toMatchObject({ id: found.id, properties: { rank: 7 } });
 					expect(yield* repository.findRelationship(baseInput)).toBeNull();
 				}),

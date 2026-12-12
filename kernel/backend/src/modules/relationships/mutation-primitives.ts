@@ -468,11 +468,13 @@ export const makeRelationshipMutationPrimitives = ({
 			)
 			.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
 		const deleted = yield* repository.deleteRelationshipsById(
+			transaction,
 			written.flatMap(({ row, request }) =>
 				request.operation === "delete" && row ? [row.id] : [],
 			),
 		);
 		const updated = yield* repository.updateRelationshipsById(
+			transaction,
 			written.flatMap(({ row, request, mutation }) =>
 				request.operation === "update" && row
 					? [

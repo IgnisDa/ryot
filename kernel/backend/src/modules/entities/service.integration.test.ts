@@ -416,6 +416,7 @@ const entitiesLayer = (options: TestOptions = {}) =>
 													resource: "event",
 													operation: "delete",
 													entitySchemaSlug: slug,
+													owner: { kind: "self" },
 													eventSchemaSlug: before.eventSchemaSlug,
 												},
 											]),
@@ -424,7 +425,12 @@ const entitiesLayer = (options: TestOptions = {}) =>
 									return request.resource === "entity"
 										? (options.policies ?? []).map((_, index) =>
 												policyFixture(index, [
-													{ resource: "entity", operation: "create", entitySchemaSlug: slug },
+													{
+														resource: "entity",
+														operation: "create",
+														entitySchemaSlug: slug,
+														owner: { kind: "self" },
+													},
 												]),
 											)
 										: [];

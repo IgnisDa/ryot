@@ -1564,7 +1564,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 						yield* requests.cancelForEntities(ids);
 						yield* attachments.removeEntities(ids);
 						yield* eventsRepository.releaseEntityEventReferences(transaction, ids);
-						deleted += yield* repository.deleteByIds(ids);
+						deleted += yield* repository.deleteByIds(transaction, ids);
 					}
 					return deleted;
 				},

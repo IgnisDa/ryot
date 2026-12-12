@@ -195,6 +195,7 @@ const deleteTargets = [
 		resource: "event" as const,
 		entitySchemaSlug: "record",
 		operation: "delete" as const,
+		owner: { kind: "self" as const },
 	},
 ];
 
@@ -411,6 +412,7 @@ const lifecycleDatabaseLayer = (
 													eventSchemaSlug,
 													resource: "event",
 													operation: "update",
+													owner: { kind: "self" },
 													entitySchemaSlug: "record",
 												},
 											]),
