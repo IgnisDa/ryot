@@ -3,6 +3,7 @@ import type {
 	ProviderDetailsInput,
 	ProviderDetailsRelatedEntity,
 	ProviderSearchInput,
+	ProviderTranslateInput,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
@@ -218,3 +219,38 @@ export const malMediaDetails = <Properties>(
 			},
 		};
 	});
+
+const malAlternativeTitleKey = (language: string): null | "en" | "ja" => {
+	const locale = new Intl.Locale(language);
+	const script = locale.maximize().script;
+	if (locale.language === "en" && script === "Latn") {
+		return "en";
+	}
+	if (locale.language === "ja" && script === "Jpan") {
+		return "ja";
+	}
+	return null;
+};
+
+export const translateMalMedia = (
+	host: MyAnimeListHost,
+	input: ProviderTranslateInput,
+	kind: "anime" | "manga",
+) => {
+	const titleKey = malAlternativeTitleKey(input.language);
+	if (!titleKey) {
+		return Effect.succeed({});
+	}
+	return Effect.gen(function* () {
+		const clientId = yield* getMalClientId(host);
+		const payload = yield* malGet(
+			host,
+			clientId,
+			`/${kind}/${encodeURIComponent(input.externalId)}`,
+			new URLSearchParams({ fields: "alternative_titles" }),
+			`${kind} translation`,
+		);
+		const name = stringValue(asRecord(asRecord(payload)?.["alternative_titles"])?.[titleKey]);
+		return name ? { name } : {};
+	});
+};

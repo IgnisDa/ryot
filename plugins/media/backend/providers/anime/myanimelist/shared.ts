@@ -2,7 +2,12 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { numberValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 
-import { malMediaDetails, parsePublishDate, searchMal } from "../../../lib/vendors/myanimelist";
+import {
+	malMediaDetails,
+	parsePublishDate,
+	searchMal,
+	translateMalMedia,
+} from "../../../lib/vendors/myanimelist";
 
 export const search = defineProviderOperation("search", (input, host) =>
 	searchMal(host, input, { path: "anime" }),
@@ -34,4 +39,8 @@ export const details = defineProviderOperation("details", (input, host) =>
 			};
 		},
 	),
+);
+
+export const translate = defineProviderOperation("translate", (input, host) =>
+	translateMalMedia(host, input, "anime"),
 );

@@ -275,4 +275,72 @@ describe("anime.myanimelist sandbox script", () => {
 			),
 		);
 	});
+
+	it("translates to the English or Japanese title MAL lists", () => {
+		const urls: string[] = [];
+		const host = makeHost((_method, url) => {
+			urls.push(url);
+			return httpSuccess({
+				id: 1,
+				title: "Sousou no Frieren",
+				alternative_titles: {
+					synonyms: [],
+					ja: "葬送のフリーレン",
+					en: "Frieren: Beyond Journey's End",
+				},
+			});
+		});
+		const translate = (language: string) =>
+			runSandboxTestScript(
+				providerTestOperation("translate", provider.operations.translate),
+				{ language, name: "Anime", properties: {}, externalId: "1", entitySchemaSlug: "anime" },
+				host,
+				execution,
+			);
+		return Effect.runPromise(
+			Effect.all([translate("en-US"), translate("ja"), translate("fr")]).pipe(
+				Effect.map((results) => {
+					expect(results).toEqual([
+						{ name: "Frieren: Beyond Journey's End" },
+						{ name: "葬送のフリーレン" },
+						{},
+					]);
+					expect(urls).toEqual([
+						"https://api.myanimelist.net/v2/anime/1?fields=alternative_titles",
+						"https://api.myanimelist.net/v2/anime/1?fields=alternative_titles",
+					]);
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("keeps the main title when MAL has no English title", () => {
+		const host = makeHost(() =>
+			httpSuccess({
+				id: 1,
+				title: "Ojamajo Carnival!!",
+				alternative_titles: { en: "", synonyms: [], ja: "おジャ魔女カーニバル!!" },
+			}),
+		);
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("translate", provider.operations.translate),
+				{
+					name: "Anime",
+					language: "en",
+					properties: {},
+					externalId: "1",
+					entitySchemaSlug: "anime",
+				},
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result).toEqual({});
+					return undefined;
+				}),
+			),
+		);
+	});
 });

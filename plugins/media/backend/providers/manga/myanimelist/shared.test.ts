@@ -82,4 +82,38 @@ describe("manga.myanimelist sandbox script", () => {
 			),
 		);
 	});
+
+	it("translates from the manga's alternative titles", () => {
+		const urls: string[] = [];
+		const host = makeHost((_method, url) => {
+			urls.push(url);
+			return httpSuccess({
+				id: 2,
+				title: "Berserk",
+				alternative_titles: { ja: "ベルセルク", synonyms: [], en: "Berserk" },
+			});
+		});
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("translate", provider.operations.translate),
+				{
+					language: "ja",
+					properties: {},
+					externalId: "2",
+					name: "Berserk",
+					entitySchemaSlug: "manga",
+				},
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result).toEqual({ name: "ベルセルク" });
+					expect(urls).toEqual([
+						"https://api.myanimelist.net/v2/manga/2?fields=alternative_titles",
+					]);
+					return undefined;
+				}),
+			),
+		);
+	});
 });
