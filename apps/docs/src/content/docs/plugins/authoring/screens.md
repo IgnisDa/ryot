@@ -96,15 +96,65 @@ const plants = useRyotQuery(plantsQuery);
 read. `QueryStatus` from the UI SDK shows loading and error states and calls its children with the
 data once it has loaded.
 
-Queries refresh automatically after your plugin's actions change data. A page can hold fewer rows than its
-limit, so follow `hasMore` rather than counting rows; see [Paging](/plugins/reference/queries#paging).
-For long lists, use `useRyotInfiniteQuery` and show a load-more state from `isFetchingNextPage`. A screen
-you share reads its data through declared queries instead, and a read that needs code runs as a
+Queries refresh automatically after your plugin's actions change data. A page can hold fewer rows
+than its limit, so follow `hasMore` rather than counting rows; see
+[Paging](/plugins/reference/queries#paging). For long lists, use `useRyotInfiniteQuery` with
+`LoadMoreButton`, and show its loading state from `isFetchingNextPage`. A screen you share reads its
+data through declared queries instead, and a read that needs code runs as a
 [computed query](/plugins/authoring/backend#computed-queries); both go through
 `client.data.queryDeclared`, as in
 [Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
 Operations change data or call another service, so read through a query unless the read needs an
 outside service.
+
+## Present data
+
+Import charts, tables, Markdown, icons, sync marks and schema forms from their UI SDK subpaths, such
+as `@ryot-io/plugin-ui-sdk/charts`, never from the libraries behind them.
+
+- Choose a `MetricUnit` with `countUnit`, `durationUnit`, `measureUnit` or `percentUnit`, and pass
+  the same unit to figures and chart axes.
+- Charts draw the aggregates you give them, so select and aggregate data in declared queries.
+  Reporting charts take an explicit reporting time zone.
+- A missing value is `null`, never zero.
+- Use `EntityArtWell` for missing artwork, and the presentation helpers for item cards instead of
+  rebuilding a plugin's fields.
+- In a snapshot of a shared screen, turn off load more, filters and links to details.
+
+A compact summary of figures and a ranked list:
+
+```tsx
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import { countUnit, MetricGrid } from "@ryot-io/plugin-ui-sdk";
+import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
+
+export default function AggregatePresentation() {
+  const { compact } = useRyotViewport();
+  const text = useDisplayText();
+  return (
+    <main className="space-y-4 p-4">
+      <MetricGrid
+        compact={compact}
+        variant="panel"
+        comparisonLabel={text("")}
+        metrics={[
+          {
+            key: "recorded",
+            label: text("Recorded"),
+            value: 12,
+            unit: countUnit((count) => (count === 1 ? "item" : "items")),
+          },
+        ]}
+      />
+      <RankedBarList
+        rows={[{ key: "recorded", label: text("Recorded"), value: 12 }]}
+        formatValue={(row) => String(row.value)}
+      />
+    </main>
+  );
+}
+```
 
 ## Run an action
 
@@ -245,13 +295,13 @@ as the active plugin. Keep anything that matters on the server through an action
 
 ## Other capabilities
 
-| Need                               | Use                                                                           |
-| ---------------------------------- | ----------------------------------------------------------------------------- |
-| Remember something on this device  | `useDeviceStorage`. See [Device storage](#device-storage).                    |
-| Read the user's plugin preferences | `usePluginUserSettings`, for fields in your manifest's `userSettingsSchema`   |
-| Upload a file                      | `client.uploads.uploadTemporary` or `uploadPermanent`                         |
-| Show items in a list or grid       | `defineEntityPresentation` and `EntityResults`                                |
-| Suggest prompts to Ryo             | `client.assistantStarters` and `client.assistantInstructions` in the manifest |
+| Need                               | Use                                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------- |
+| Remember something on this device  | `useDeviceStorage`. See [Device storage](#device-storage).                  |
+| Read the user's plugin preferences | `usePluginUserSettings`, for fields in your manifest's `userSettingsSchema` |
+| Upload a file                      | `client.uploads.uploadTemporary` or `uploadPermanent`                       |
+| Show items in a list or grid       | `defineEntityPresentation` and `EntityResults`                              |
+| Suggest prompts to Ryo             | `client.assistantStarters` in the manifest                                  |
 
 The [client SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-client-sdk/README.md)
 and [UI SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-ui-sdk/README.md) READMEs

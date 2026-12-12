@@ -8,11 +8,11 @@ sidebar:
 
 Ryo and AI apps [connected over MCP](/concepts/mcp) can build private plugins for the account they
 work in, with the same source, build and checks as a plugin you write yourself. Nothing runs on the
-agent's side: the source lives on the server, and the server builds it. Agents read this
-guide and the rest of the plugin authoring guide and reference with `read_docs`, as
-`plugins/<page>` topics such as `plugins/with-agents`, `plugins/manifest` and `plugins/reference`.
-The `client-sdk` topic lists the imports a screen can use, with guidance on presenting data, and
-each import has a topic with its signatures.
+agent's side: the source lives on the server, and the server builds it. Ryot gives every agent the
+same guidance before it starts. Agents read this guide and the rest of the plugin authoring guide
+and reference with `read_docs`, as `plugins/<page>` topics such as `plugins/with-agents`,
+`plugins/manifest` and `plugins/reference`. The `client-sdk` topic lists the imports a screen can
+use, and each import has a topic with its signatures.
 
 Building plugins needs [Ryot Pro](/self-hosting/pro-key). Read-only and demo access can only read
 plugins with `plugin_read` and export them with `plugin_export`; every other plugin tool is hidden
@@ -48,15 +48,15 @@ and nothing it declares takes effect.
 
 ## The tools
 
-| Tool              | What it does                                                                |
-| ----------------- | --------------------------------------------------------------------------- |
-| `plugin_read`     | Lists drafts and installed system plugins, summarizes one, or reads a file. |
-| `plugin_create`   | Creates a plugin from a template and builds it.                             |
-| `plugin_write`    | Creates or replaces whole files, then builds the draft.                     |
-| `plugin_edit`     | Changes files with text edits, then builds the draft.                       |
-| `plugin_try`      | Dry-runs one of the draft's actions against real data, writing nothing.     |
-| `plugin_activate` | Switches the plugin to the draft's build, or asks the person to approve it. |
-| `plugin_export`   | Returns a short-lived link that downloads the plugin's source to share.     |
+| Tool              | What it does                                                                  |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `plugin_read`     | Lists drafts and installed system plugins, summarizes one, or reads a file.   |
+| `plugin_create`   | Creates a plugin from a template and builds it.                               |
+| `plugin_write`    | Creates or replaces whole files, then builds the draft.                       |
+| `plugin_edit`     | Changes files with text edits, then builds the draft.                         |
+| `plugin_try`      | Dry-runs one of the draft's actions or queries on real data, writing nothing. |
+| `plugin_activate` | Switches the plugin to the draft's build, or asks the person to approve it.   |
+| `plugin_export`   | Returns a short-lived link that downloads the plugin's source to share.       |
 
 Drafts need no approval to create or change. Activation needs it only when the build can do more
 than the active plugin or changes stored data.
@@ -134,14 +134,20 @@ instead. [Device storage](/plugins/authoring/screens#device-storage) is the exce
 and writes the same values on this device as the active plugin, so keep anything that matters on
 the server.
 
-## Try an action
+## Try actions and queries
 
-`plugin_try` runs one action of the build at `draftRevision` with its `input`, as the person would
-run it. `operation` is the action's slug, and only `auth: "user"` actions can be tried.
+`plugin_try` runs one action or one declared query of the build at `draftRevision`, as the person
+would run it. Give exactly one of them:
+
+- `operation`, the action's slug, with its `input` (`{}` when omitted). Only `auth: "user"` actions
+  can be tried.
+- `query`, the name of one of the draft's own declared queries, document or computed, with its
+  `arguments` and `pages`, as `client.data.queryDeclared` sends them.
+
 `draftRevision` must be that of the draft's latest successful build; otherwise the call fails with
 `draft-revision-stale`.
 
-A dry run reads the person's real data, including the draft's own data types, and uses the
+A dry run reads the person's real data, including the draft's own data types. An action uses the
 configuration the person entered for the plugin, or none for a plugin that was never activated. Its
 outbound HTTP calls happen, but only to origins that both the draft and the plugin's active version
 allow, so a plugin that was never activated reaches none, and an origin the draft adds is refused
@@ -149,19 +155,32 @@ until the person approves it by activating the draft. Host calls that store valu
 or act elsewhere, such as `setCachedValue` or `claimPersistentValue`, are refused with
 "`<capability>` is not available to dry runs".
 
-The changes the action returns are checked as if Ryot were saving them, including the active
+The changes an action returns are checked as if Ryot were saving them, including the active
 plugins' policies, and then discarded: nothing is written, no notification is sent and nothing is
-scheduled. The draft's own policies don't run. The result has the `status`, the action's `logs`,
-and either its `output` with `changes`, a count of the items each part of the change set would write
-by schema, or the `reason` it failed or was refused. A dry run that succeeds can still be refused
+scheduled. The draft's own policies don't run. The result has the `status`, and either the
+`reason` the run failed or was refused, or what it returned: an action's `logs` and `output` with
+`changes`, a count of the items each part of the change set would write by schema, or a query's
+`response`, one page of each of its result sets. A dry run that succeeds can still be refused
 when the action runs for real, by checks that need the data locked, such as a newer change to the
 same item.
+
+A completed dry run marks that action or query as tried. It stays tried through later builds until
+its manifest entry or its script's code changes, or a Ryot upgrade rebuilds its scripts.
 
 ## Activate a plugin
 
 `plugin_activate` takes the `pluginId` and the `draftRevision` of the draft's latest successful
 build, and makes that build the plugin the person runs. A plugin activated for the first time is installed and
 finishes setting up in the background, as after an install.
+
+First it checks that every action and declared query the build adds or changes over the active
+plugin was [tried](#try-actions-and-queries). If any wasn't, the call returns `status: "untried"`
+with `untried`, each as `{ kind, name }` with `kind` `operation` or `query`, and activates nothing.
+Try them, then call again. An agent that can't try one, such as an action whose input only the
+person knows, calls again with `acknowledgeUntried: true` after that answer; acknowledging before it
+still returns `untried`. Any review the person approves, in the chat or later in Ryot, then says how
+many went untried, without naming them. `auth: "integration"` actions can't be tried, so they
+never count.
 
 It takes effect straight away when the build's `changes` are empty and activating it changes none
 of the person's stored data. Otherwise the person approves the full review first: everything the

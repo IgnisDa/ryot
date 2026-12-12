@@ -116,7 +116,7 @@ Manifest display text accepts only `ManifestText`, a key without arguments. Pass
   differ, and installation repeats the check.
 
 Model-facing text stays English: operation and query titles and descriptions,
-`client.assistantInstructions`, cron and bootstrap descriptions, and hook and script names.
+`agentInstructions`, cron and bootstrap descriptions, and hook and script names.
 
 ## Backend rejections
 

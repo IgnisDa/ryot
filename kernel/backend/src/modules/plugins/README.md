@@ -626,6 +626,28 @@ written. Only the policies of the user's effective plugins run; the draft's own 
 build rebuilt while the run was in flight answers `draft-revision-stale` too. `ChangeSets.commit`
 refuses a dry-run principal as its writer.
 
+### Trials
+
+`plugin_workspace_trial`, written only by `PluginWorkspaceRepository`, keeps a row per workspace,
+kind (`operation` or `query`), name and signature that a completed dry run tried. An entry's
+signature is the SHA-256 of its manifest entry (`operations[]`, or `queries[name]`) with the content
+hash of its compiled script, if it has one. A recording never replaces another, so a dry run that
+finishes late against an older build can't undo a newer one's. Each recording then drops the
+signatures neither the workspace's build nor its active revision declares, which keeps the rows
+bounded by those two revisions; reverting an entry to a form only an older build had makes it
+untried again. Rows outlive builds, so a rebuild that leaves an entry and its script alone keeps it
+tried, and the collector never waits on them; they cascade with the workspace and are not backed
+up. Compiled scripts bundle the backend SDK, so a Ryot upgrade that rebuilds them changes their
+content hashes and resets their trials.
+
+`PluginWorkspaceService.activationUntried` lists the build's `user`-auth operations and declared
+queries whose signature differs from the active revision's (or that it lacks) and from every trial's.
+Integration operations can't be dry-run, so they never count. Once `answerUntried` records that an
+activation of the build at a draft revision answered that list (`plugin_workspace.untried_draft_revision`),
+an activation of that draft revision acknowledging them gets none; an acknowledgement before that
+answer gets the list. Draft reviews, and the review of a draft build left pending, carry the count
+as `untried`.
+
 ## Activation approval
 
 Each install, package update, push and rebuild stages its candidate as an inactive revision, reviews

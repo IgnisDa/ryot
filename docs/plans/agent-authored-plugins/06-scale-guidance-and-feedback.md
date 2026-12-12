@@ -292,49 +292,52 @@ Plugin RyotQL reads stay user-wide: the user accepts cross-plugin reads as an in
 
 ### Guidance module (D28)
 
-`kernel/backend/src/modules/agent-tools/guidance.ts` returns the shared text, generated from a new
-canonical docs page for agents in `apps/docs`.
-
-- `kernel/backend/tooling/plugin-docs.ts` becomes an agent docs generator. It also writes
-  `agent-guidance.generated.ts`, the `execute` topic and screen guidance. Generated files are
-  gitignored and built by `build` from the Turbo inputs.
-- Ryo's prompt (`assistant/turn-runtime.ts`) is the shared text plus a small Ryo-only section: its
-  role, `todo`, `question` and `read_result`, and replies.
-- MCP sends the same shared text as `instructions` (`mcp/service.ts`, through
-  `McpServer.layerHttp`).
-- Plugins' agent instructions reach both Ryo and MCP through the `search` namespace listing.
-  `client.assistantInstructions` in the manifest becomes a top-level `agentInstructions`, and the
-  installed-plugins section leaves Ryo's prompt.
+- The shared guidance is the docs page `apps/docs/src/content/docs/agents/index.md`; `agents/execute.md`
+  is the `execute` topic. `kernel/backend/tooling/agent-docs.ts` (formerly `plugin-docs.ts`) writes
+  `agent-guidance.generated.ts` and `agent-docs.generated.ts` during `build`; both are gitignored and
+  Turbo builds them before `check` and tests. CI runs the kernel-backend tests when those docs change.
+- The `AgentGuidance` service (`agent-tools/guidance.ts`) serves the text. Ryo's prompt is a role line,
+  the shared guidance, a Ryo-only "Working in the chat" section and replies. MCP sends the same text as
+  `instructions`.
+- Tool descriptions state behaviour only, and generic `instruction` strings are gone; instructions that
+  carry data stay. Screen presentation guidance lives in the `plugins/screens` topic.
+- A plugin's top-level manifest `agentInstructions` (stored on `plugin_revision`) reaches Ryo and MCP
+  through `search`: the listing with no query or namespace names every namespace with capabilities
+  and every ready plugin with instructions, and a `namespace` search returns that plugin's
+  instructions. Ryo's installed-plugins section is gone.
 
 ### SDK reference (D29)
 
-The SDK reference served to agents includes doc comments; `plugin-client-compiler/src/sdk-reference.ts`
-strips them today.
+`plugin-client-compiler/src/sdk-reference.ts` writes each export's and SDK member's doc comment, read
+with `getDocumentationCommentOfSymbol`. JSDoc tags are left out.
 
 ### `plugin_try` runs queries (D30)
 
-`PluginTryInput` (`packages/contract/src/schema/agent-tool.ts`) gains `query`, `arguments` and `page`
-beside `operation`; exactly one of `operation` and `query` is required. The input stays flat, with no
-top-level `anyOf`. Queries run through the `plugin-draft` source with the inner kind `plugin`.
+`PluginTryInput` is one flat object with `operation`/`input` or `query`/`arguments`/`pages`; a filter
+requires exactly one target, so its JSON schema has no top-level `anyOf`. A query runs through the
+`plugin-draft` source with the inner kind `plugin` under the agent page budget; a failing computed
+query returns its script's logs to the draft's owner.
 
 ### Tried state (D31)
 
-- A new table, `plugin_workspace_trial`, keyed by plugin and cascading with the workspace, records
-  `revisionId`, `kind` and `name`. `PluginWorkspaceRepository` and its service write it from
-  `AgentToolsService.tryPlugin`.
-- `tryDraft` returns the revision ID it pinned.
-- Tried means a completed run.
-- Changed means the manifest entry or the script `contentHash` differs from the active revision's,
-  or the query's `revision.queries[name]` differs. An entry missing from the active revision is new.
+- `plugin_workspace_trial` keeps the signatures completed dry runs tried, keyed by plugin, kind, name
+  and signature. A signature hashes the manifest entry and its script's `contentHash`. Signatures that
+  neither the build nor the active revision declares are pruned, so reverting an entry makes it
+  untried again, and a Ryot upgrade that rebuilds scripts resets trials.
+- Untried means a user operation or declared query the build adds or changes over the active revision
+  whose current signature no completed dry run tried. Integration operations can't be dry-run and
+  never count.
 
 ### Activation (D31)
 
-- `activatePlugin` and `validateForAccount` (`agent-tools/service.ts`) return
-  `{ status: "untried", untried, instruction }` once.
-- Calling again with `acknowledgeUntried: true` goes ahead.
-- Draft reviews (`kernel/backend/src/modules/plugins/workspaces/service.ts`) gain an informational
-  `untried` field, shown in `kernel/client/src/modules/plugins/management/activation-review.tsx`. It
-  is not part of `PluginActivationApproval`.
+- `validateForAccount` gates activation once for Ryo and MCP: it answers
+  `{ status: "untried", untried, instruction }` and records the draft revision it answered for.
+  `acknowledgeUntried: true` is honoured only for that revision.
+- Reviews carry an informational `untried` count, never names, in the chat, the MCP confirmation and
+  pending activations in Settings › Plugins. It is not part of `PluginActivationApproval`.
+- Ryo's transcript labels an activation call that did not activate "Checked a plugin before
+  activating". A call that now needs an approval it was not asked for returns `changed` and asks the
+  model to call again.
 
 ## P5: UI SDK defaults, device storage and build lint
 

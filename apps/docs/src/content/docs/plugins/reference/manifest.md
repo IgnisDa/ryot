@@ -71,7 +71,8 @@ export default definePlugin({
 | `queries`              | No       | Named RyotQL documents callers can run, plus derived computed queries       | [Declared queries](/plugins/reference/queries#declared-queries)                |
 | `calendarSources`      | No       | Dated occurrences listed by the kernel calendar                             | [Calendar sources](#calendar-sources)                                          |
 | `signalSchedules`      | No       | Signals emitted when dated rows fall due                                    | [Signal schedules](#signal-schedules)                                          |
-| `client`               | No       | Client exports, routes, entity registrations and assistant hints            | [Client entry](#client-entry)                                                  |
+| `client`               | No       | Client exports, routes, entity registrations and assistant starters         | [Client entry](#client-entry)                                                  |
+| `agentInstructions`    | No       | Domain guidance for agents                                                  | [Agent instructions](#agent-instructions)                                      |
 
 ### Reference rules
 
@@ -139,16 +140,15 @@ to each user-owned link, such as a library item's status.
 | `presentation`      | Grid and list entity presentations                                                                       |
 | `analytics-section` | `client.analyticsSections`                                                                               |
 
-| Field                    | Rule                                                                                                                                                                                                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `routes`                 | Map URL patterns to `page` exports                                                                                                                                                                                                                          |
-| `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                                                           |
-| `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline.                                         |
-| `homeView`               | A plugin-owned saved view slug, or `null`                                                                                                                                                                                                                   |
-| `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                                                             |
-| `analyticsSections`      | Named sections with `name`, `icon`, `sortOrder` and an `analytics-section` export                                                                                                                                                                           |
-| `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                                                                |
-| `assistantInstructions`  | Up to 2,000 characters of domain guidance added to Ryo's system prompt while the plugin is installed, ready and visible, such as units, vocabulary and which capabilities answer common requests. Keep it factual; the kernel adds it under the package ID. |
+| Field                    | Rule                                                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routes`                 | Map URL patterns to `page` exports                                                                                                                                                                                  |
+| `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                   |
+| `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline. |
+| `homeView`               | A plugin-owned saved view slug, or `null`                                                                                                                                                                           |
+| `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
+| `analyticsSections`      | Named sections with `name`, `icon`, `sortOrder` and an `analytics-section` export                                                                                                                                   |
+| `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
 
 A `client` entry must declare at least one export.
 
@@ -158,6 +158,14 @@ A `client` entry must declare at least one export.
 names a `label`, `icon`, owned `entitySchemaSlugs` and a declared `route` containing a
 `$collectionId` segment. The action appears only on collections that contain members of those
 schemas, and opens the route with the collection's ID in that segment.
+
+## Agent instructions
+
+`agentInstructions` is up to 2,000 characters of domain guidance for agents, such as units,
+vocabulary and which capabilities answer common requests. Keep it factual. Ryo and MCP agents
+receive it with the plugin's entry when they list namespaces with `search`, and when they search
+the plugin's namespace. A plugin that offers agents no operations or queries is listed for its
+instructions only while it is installed, ready and visible.
 
 ## Saved views
 
