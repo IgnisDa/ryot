@@ -43,8 +43,14 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 				options: [{ id: "friend", name: "Maya", retired: false }],
 			},
 		] as const;
-		const payload = { ...a, fields, answers };
+		const payload = {
+			...a,
+			fields,
+			answers,
+			followUp: { days: 14, fieldId: "company", optionId: "friend" },
+		};
 		const saved = yield* apps.updateNotes({ payload });
+		expect(saved.nextDate).toBe("2026-11-15");
 		expect(saved.answers).toEqual(answers);
 		assertTaggedError(yield* Effect.flip(apps.updateNotes({ payload })), "ApplicationConflict");
 		assertTaggedError(
@@ -68,6 +74,7 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		);
 		expect(matches.entries).toHaveLength(1);
 		expect(matches.entries[0]?.event?.target.id).not.toBe(a.target.id);
+		expect(matches.entries[0]?.event?.nextDate).toBe("2026-11-15");
 		expect(matches.entries[0]?.event?.answers).toEqual(answers);
 	}),
 );

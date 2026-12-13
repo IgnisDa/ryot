@@ -9,11 +9,18 @@ export const HistoryTarget = strictStruct({
 	kind: Schema.Literals(["item", "event"]),
 });
 export type HistoryTarget = typeof HistoryTarget.Type;
+export const FollowUp = strictStruct({
+	fieldId: Schema.NonEmptyString,
+	optionId: Schema.NonEmptyString,
+	days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
+});
 export const PersonalNotes = strictStruct({
 	revision: Schema.Int,
 	target: HistoryTarget,
 	answers: TrackerAnswers,
 	recordRevision: Schema.Int,
+	followUp: Schema.optionalKey(Schema.NullOr(FollowUp)),
+	nextDate: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
 });
 export type PersonalNotes = typeof PersonalNotes.Type;

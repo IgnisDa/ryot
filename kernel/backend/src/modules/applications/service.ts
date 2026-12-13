@@ -138,6 +138,20 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						) {
 							return yield* unavailable();
 						}
+						const followUp = input.followUp ?? null;
+						if (
+							followUp &&
+							(input.target.kind !== "event" ||
+								!input.fields.some(
+									(f) =>
+										!f.retired &&
+										f.id === followUp.fieldId &&
+										(f.kind === "choice" || f.kind === "multiple") &&
+										f.options.some((o) => o.id === followUp.optionId),
+								))
+						) {
+							return yield* unavailable();
+						}
 						const revision = old.revision + 1;
 						const common = {
 							scope,
@@ -147,13 +161,18 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							fields: input.fields,
 							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
 						};
-						yield* repository.saveNote({ ...common, target: "", answers: {} });
+						yield* repository.saveNote({ ...common, followUp, target: "", answers: {} });
 						yield* repository.saveNote({
 							...common,
+							followUp: null,
 							answers: input.answers,
 							target: input.target.kind + ":" + input.target.id,
 						});
-						return { ...input, revision };
+						const saved = yield* repository.notes(user.id, row, input.target.kind);
+						if (!saved) {
+							return yield* unavailable();
+						}
+						return saved;
 					}),
 				);
 			const listTrackers = (user: CurrentUserValue) => repository.list(user.id);

@@ -1,3 +1,4 @@
+import { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import {
 	ApplicationPagePreferences,
 	ApplicationSelection,
@@ -788,6 +789,7 @@ export const ArchiveTrackerRecord = Schema.Union([
 		occurredAt: IsoUtcString,
 		kind: Schema.Literal("note"),
 		scope: Schema.NonEmptyString,
+		followUp: Schema.NullOr(FollowUp),
 		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
 	}),
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),

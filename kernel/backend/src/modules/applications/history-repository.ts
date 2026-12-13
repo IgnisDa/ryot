@@ -7,7 +7,7 @@ import type {
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
@@ -59,7 +59,7 @@ select 't:'||e.id,x.name,to_jsonb(t.definition->>'entryName'),'personal',false,
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 '/trackers/'||t.id,null,null,null,null,0,0,
-(select jsonb_agg(jsonb_build_object('label',f->>'name','value',e.answers->>(f->>'id')))
+(select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (e.answers->(f->>'id')) ? (opt->>'id')),'') else e.answers->>(f->>'id') end))
 from jsonb_array_elements(t.definition->'fields') f where e.answers ? (f->>'id'))
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
@@ -69,23 +69,20 @@ select 'n:'||n.target,n.title,null,'detached',false,
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 null,null,null,null,null,0,0,
-(select jsonb_agg(jsonb_build_object('label',f->>'name','value',n.answers->>(f->>'id')))
+(select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (n.answers->(f->>'id')) ? (opt->>'id')),'') else n.answers->>(f->>'id') end))
 from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id'))
 from history_notes n where n.user_id=${userId} and n.target<>'' and n.answers<>'{}'::jsonb
 and not exists(select 1 from event e where e.user_id=n.user_id and (n.target='event:'||e.id or n.target='item:'||e.entity_id))`;
 
 export const historyRepository = (session: DatabaseSession["Service"]) => {
-	const notes = Effect.fnUntraced(function* (
-		userId: UserId,
-		row: Occurrence,
-		kind: HistoryTarget["kind"],
-	) {
-		const id = kind === "item" ? row.itemId : row.eventId;
-		const scope = kind === "item" ? row.itemScope : row.eventScope;
-		if (!id || !scope || (row.source === "calculated" && kind === "event")) {
-			return null;
-		}
-		const key = kind + ":" + id;
+	const loadNotes = Effect.fnUntraced(function* (userId: UserId, records: readonly Occurrence[]) {
+		const scopes = records.flatMap((row) =>
+			[row.eventScope, row.itemScope].filter((v) => v !== null),
+		);
+		const targets = [
+			"",
+			...records.flatMap((row) => ["event:" + row.eventId, "item:" + row.itemId]),
+		];
 		const rows = yield* session.run((db) =>
 			db
 				.select()
@@ -93,19 +90,55 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 				.where(
 					and(
 						eq(historyNotes.userId, userId),
-						eq(historyNotes.scope, scope),
-						sql`${historyNotes.target} in ('',${key})`,
+						inArray(historyNotes.scope, scopes),
+						inArray(historyNotes.target, targets),
 					),
 				),
 		);
-		const current = rows.find((n) => n.target === "");
-		return {
-			target: { id, kind },
-			fields: current?.fields ?? [],
-			revision: current?.revision ?? 0,
-			answers: rows.find((n) => n.target === key)?.answers ?? {},
-			recordRevision: kind === "item" ? row.itemRevision : row.eventRevision,
-		} satisfies PersonalNotes;
+		const dates = new Map<string, string>();
+		if (rows.some((r) => r.target === "" && r.followUp)) {
+			const results = yield* session.run((db) =>
+				db.execute<{ date: string; scope: string }>(
+					sql`
+ select def.scope,(max(case when r."dateOnly" then left(r."occurredAt",10)::date else (r."occurredAt"::timestamptz at time zone (u.preferences->>'reportingTimeZone'))::date end)+(def.follow_up->>'days')::int)::text as date
+ from history_notes def join history_notes a on a.scope=def.scope and a.user_id=def.user_id
+ join "user" u on u.id=def.user_id
+ join (${occurrences(userId)}) r on a.target='event:'||r."eventId" and r."eventScope"=def.scope
+ where def.user_id=${userId} and def.target='' and def.follow_up is not null and r."occurredAt" is not null and r.source<>'calculated'
+ and (a.answers->(def.follow_up->>'fieldId')) ? (def.follow_up->>'optionId')
+ group by def.scope,def.follow_up`,
+					"objects",
+				),
+			);
+			for (const result of results) {
+				dates.set(result.scope, result.date);
+			}
+		}
+		return (row: Occurrence, kind: HistoryTarget["kind"]) => {
+			const id = kind === "item" ? row.itemId : row.eventId;
+			const scope = kind === "item" ? row.itemScope : row.eventScope;
+			if (!id || !scope || (row.source === "calculated" && kind === "event")) {
+				return null;
+			}
+			const key = kind + ":" + id;
+			const current = rows.find((n) => n.scope === scope && n.target === "");
+			return {
+				target: { id, kind },
+				fields: current?.fields ?? [],
+				revision: current?.revision ?? 0,
+				nextDate: dates.get(scope) ?? null,
+				followUp: current?.followUp ?? null,
+				recordRevision: kind === "item" ? row.itemRevision : row.eventRevision,
+				answers: rows.find((n) => n.scope === scope && n.target === key)?.answers ?? {},
+			} satisfies PersonalNotes;
+		};
+	});
+	const notes = Effect.fnUntraced(function* (
+		userId: UserId,
+		row: Occurrence,
+		kind: HistoryTarget["kind"],
+	) {
+		return (yield* loadNotes(userId, [row]))(row, kind);
 	});
 	const targetRow = Effect.fnUntraced(function* (userId: UserId, target: HistoryTarget) {
 		const [row] = yield* session.run((db) =>
@@ -127,6 +160,7 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 						title: note.title,
 						fields: note.fields,
 						answers: note.answers,
+						followUp: note.followUp,
 						revision: note.revision,
 						occurredAt: note.occurredAt,
 					},
@@ -155,22 +189,24 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 				"objects",
 			),
 		);
-		const entries = yield* Effect.forEach(rows.slice(0, 30), (row) =>
-			Effect.gen(function* () {
-				return {
-					key: row.key,
-					href: row.href,
-					title: row.title,
-					source: row.source,
-					dateOnly: row.dateOnly,
-					occurredAt: row.occurredAt,
-					details: row.details ?? [],
-					item: yield* notes(userId, row, "item"),
-					event: yield* notes(userId, row, "event"),
-					label: row.label ?? kernelMessage("client.home.history"),
-				} satisfies HistoryRow;
-			}),
-		);
+		const forRow = yield* loadNotes(userId, rows);
+		const entries = rows
+			.slice(0, 30)
+			.map(
+				(row) =>
+					({
+						key: row.key,
+						href: row.href,
+						title: row.title,
+						source: row.source,
+						dateOnly: row.dateOnly,
+						item: forRow(row, "item"),
+						occurredAt: row.occurredAt,
+						details: row.details ?? [],
+						event: forRow(row, "event"),
+						label: row.label ?? kernelMessage("client.home.history"),
+					}) satisfies HistoryRow,
+			);
 		const last = rows[29];
 		return { entries, nextCursor: rows.length > 30 && last ? last.sortTime + last.key : null };
 	});

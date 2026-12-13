@@ -2105,17 +2105,20 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							break;
 						}
 						yield* spools.trackers.append(
-							rows.map(({ scope, title, target, fields, answers, revision, occurredAt }) => ({
-								scope,
-								title,
-								target,
-								fields,
-								answers,
-								revision,
-								kind: "note" as const,
-								id: scope + "|" + target,
-								occurredAt: occurredAt.toISOString(),
-							})),
+							rows.map(
+								({ scope, title, target, fields, answers, revision, followUp, occurredAt }) => ({
+									scope,
+									title,
+									target,
+									fields,
+									answers,
+									followUp,
+									revision,
+									kind: "note" as const,
+									id: scope + "|" + target,
+									occurredAt: occurredAt.toISOString(),
+								}),
+							),
 						);
 						afterNote = last.scope + "|" + last.target;
 					}

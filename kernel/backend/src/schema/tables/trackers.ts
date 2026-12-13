@@ -1,3 +1,4 @@
+import type { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import type {
 	TrackerAnswers,
 	TrackerDefinition,
@@ -109,6 +110,7 @@ export const historyNotes = snakeCase.table(
 		target: text().notNull(),
 		revision: integer().notNull(),
 		occurredAt: timestamptz().notNull(),
+		followUp: jsonb().$type<typeof FollowUp.Type>(),
 		answers: jsonb().$type<TrackerAnswers>().notNull(),
 		fields: jsonb().$type<readonly TrackerField[]>().notNull(),
 	},

@@ -1,0 +1,37 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "bde40a2c-5e95-44bb-a7e9-c1d07f1cb5e7",
+	"prevIds": ["48cb1cd2-2a49-4ca6-9711-5682f41079fd"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "history_notes", "follow_up"],
+			"writes": [
+				"s|col|public.history_notes.follow_up",
+				"n|col|public.history_notes.follow_up",
+				"e|col|public.history_notes.follow_up"
+			],
+			"reads": ["n|tbl|public.history_notes", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "follow_up",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

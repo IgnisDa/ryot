@@ -4040,6 +4040,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 											fields,
 											answers,
 											revision,
+											followUp: value.followUp,
 											occurredAt: parseDate(value.occurredAt),
 										});
 									} else if (value.kind === "definition") {
