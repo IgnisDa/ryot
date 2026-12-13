@@ -17,7 +17,7 @@ import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
 it.live(
-	"logs measurements through All Measurements and refreshes summaries, trends, and the log",
+	"logs readings from the Measurements page and refreshes summaries, trends, and the log",
 	() =>
 		Effect.gen(function* () {
 			const { email, client, password } = yield* createAuthenticatedClient();
@@ -33,7 +33,7 @@ it.live(
 			yield* signInThroughHostedOAuth(page, email, password);
 			yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(view)}`);
 			const frame = page.locator("iframe").contentFrame();
-			yield* frame.getByRole("heading", { level: 1, name: "All measurements" }).waitFor();
+			yield* frame.getByRole("heading", { level: 1, name: "Measurements" }).waitFor();
 			yield* frame.getByRole("button", { exact: true, name: "Log measurement" }).click();
 			const dialog = frame.getByRole("dialog", { name: "Log measurement" });
 			const fillReading = Effect.gen(function* () {

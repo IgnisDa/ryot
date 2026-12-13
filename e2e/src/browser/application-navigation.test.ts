@@ -75,6 +75,36 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 				.map((row) => row.slug)
 				.sort(),
 		).toEqual(["all-books", "all-measurements", "all-movies", "all-workouts"]);
+		yield* page.goto(`${getFrontendUrl()}/trackers`);
+		const shown = page.getByRole("region", { name: "Shown trackers" });
+		const actions = shown.getByRole("button", { name: /^Options for / });
+		yield* actions.first().waitFor();
+		expect(yield* actions.count).toBe(4);
+		yield* page.getByRole("button", { name: "Show Exercises" }).click();
+		yield* shown.getByRole("button", { name: "Options for Exercises" }).waitFor();
+		expect(yield* actions.count).toBe(5);
+		const movies = shown.getByRole("button", { name: "Options for Movies" });
+		yield* movies.click();
+		yield* page.getByRole("menuitem", { name: "Pin to Home" }).click();
+		yield* shown.getByText("On Home", { exact: true }).waitFor();
+		yield* movies.click();
+		yield* page.getByRole("menuitem", { exact: true, name: "Edit" }).click();
+		yield* page.getByRole("button", { name: "Add field" }).click();
+		yield* page.getByRole("menuitem", { exact: true, name: "Text" }).click();
+		yield* page.getByLabel("Field name").fill("Recommended by");
+		yield* page.getByRole("button", { name: "Save changes" }).click();
+		yield* page.getByText("Changes saved.", { exact: true }).waitFor();
+		const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: "/home" });
+		const record = phone.getByRole("link", { name: "Record in Movies" });
+		yield* record.waitFor();
+		yield* record.click();
+		yield* phone.getByRole("dialog", { exact: true, name: "Add from a provider" }).waitFor();
+		yield* phone.goto(`${getFrontendUrl()}/home`);
+		yield* phone.getByRole("button", { name: "Options for Movies" }).click();
+		yield* phone.getByRole("menuitem", { name: "Remove from Home" }).click();
+		yield* record.waitFor({ state: "detached" });
+		expect((yield* client.call((api) => api.applications.arrangement())).active).toHaveLength(5);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
