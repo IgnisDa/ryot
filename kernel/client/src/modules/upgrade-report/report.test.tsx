@@ -174,3 +174,25 @@ it.live(
 		}),
 	testTimeout,
 );
+
+it.live(
+	"offers only a retry when the first load fails and a refresh once it loads",
+	() =>
+		Effect.gen(function* () {
+			let failures = 0;
+			const { view } = mountReport(() => {
+				if (failures++ === 0) {
+					throw new Error("offline");
+				}
+				return { totals, nextOffset: null, rows: [row("Episode 1", "transferred")] };
+			});
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			const retry = yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" }));
+			expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
+			fireEvent.click(retry);
+			yield* Effect.promise(() => screen.findByText("Episode 1"));
+			expect(screen.getByRole("button", { name: "Refresh" })).toBeTruthy();
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+		}),
+	testTimeout,
+);

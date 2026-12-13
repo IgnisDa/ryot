@@ -13,6 +13,7 @@ import {
 	EmptyState,
 	PagedReport,
 	RowGroup,
+	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link } from "@tanstack/react-router";
@@ -80,6 +81,17 @@ export function UpgradeReportScreen(props: {
 	if (totals !== undefined && props.status !== undefined) {
 		shownTotal = totals[props.status];
 	}
+	const heading =
+		props.status === undefined ? undefined : (
+			<div className="flex items-center gap-2">
+				<h2 className="text-body font-semibold text-text">
+					{t(statusPresentation[props.status].label)}
+				</h2>
+				<Button size="sm" variant="ghost" onClick={() => props.onStatusChange(undefined)}>
+					{t(kernelMessage("client.upgrade-report.show-all"))}
+				</Button>
+			</div>
+		);
 	return (
 		<div className="flex flex-col gap-6">
 			<p className="text-body text-text-muted">{t(kernelMessage("client.upgrade-report.intro"))}</p>
@@ -97,54 +109,59 @@ export function UpgradeReportScreen(props: {
 					className="flex flex-col gap-3"
 					aria-label={t(kernelMessage("client.upgrade-report.records"))}
 				>
-					<PagedReport
-						report={false}
-						result={query}
-						empty={rows.length === 0}
-						caption={
-							rows.length === 0
-								? null
-								: t(
-										kernelMessage("client.upgrade-report.shown", {
-											total: shownTotal,
-											shown: rows.length,
-										}),
-									)
-						}
-						heading={
-							props.status === undefined ? undefined : (
-								<div className="flex items-center gap-2">
-									<h2 className="text-body font-semibold text-text">
-										{t(statusPresentation[props.status].label)}
-									</h2>
-									<Button size="sm" variant="ghost" onClick={() => props.onStatusChange(undefined)}>
-										{t(kernelMessage("client.upgrade-report.show-all"))}
-									</Button>
-								</div>
-							)
-						}
-						copy={{
-							refresh: t(kernelMessage("common.action.refresh")),
-							tryAgain: t(kernelMessage("common.action.try-again")),
-							showMore: t(kernelMessage("common.action.load-more")),
-							loading: t(kernelMessage("client.upgrade-report.loading")),
-							refreshing: t(kernelMessage("client.upgrade-report.refreshing")),
-							loadFailed: t(kernelMessage("client.upgrade-report.load-failed")),
-							refreshFailed: t(kernelMessage("client.upgrade-report.refresh-failed")),
-							appendFailed: t(kernelMessage("client.upgrade-report.load-more-failed")),
-							empty: t(
-								props.status === undefined
-									? kernelMessage("client.upgrade-report.empty.all")
-									: statusPresentation[props.status].empty,
-							),
-						}}
-					>
-						<RowGroup role="list">
-							{rows.map((row) => (
-								<UpgradeRowItem row={row} key={row.key} showStatus={props.status === undefined} />
-							))}
-						</RowGroup>
-					</PagedReport>
+					{query.pages.length === 0 && query.isError ? (
+						<>
+							{heading}
+							<StatusMessage
+								tone="error"
+								action={{
+									onClick: query.retry,
+									disabled: query.isFetching,
+									label: t(kernelMessage("common.action.try-again")),
+								}}
+							>
+								{t(kernelMessage("client.upgrade-report.load-failed"))}
+							</StatusMessage>
+						</>
+					) : (
+						<PagedReport
+							report={false}
+							result={query}
+							heading={heading}
+							empty={rows.length === 0}
+							caption={
+								rows.length === 0
+									? null
+									: t(
+											kernelMessage("client.upgrade-report.shown", {
+												total: shownTotal,
+												shown: rows.length,
+											}),
+										)
+							}
+							copy={{
+								refresh: t(kernelMessage("common.action.refresh")),
+								tryAgain: t(kernelMessage("common.action.try-again")),
+								showMore: t(kernelMessage("common.action.load-more")),
+								loading: t(kernelMessage("client.upgrade-report.loading")),
+								refreshing: t(kernelMessage("client.upgrade-report.refreshing")),
+								loadFailed: t(kernelMessage("client.upgrade-report.load-failed")),
+								refreshFailed: t(kernelMessage("client.upgrade-report.refresh-failed")),
+								appendFailed: t(kernelMessage("client.upgrade-report.load-more-failed")),
+								empty: t(
+									props.status === undefined
+										? kernelMessage("client.upgrade-report.empty.all")
+										: statusPresentation[props.status].empty,
+								),
+							}}
+						>
+							<RowGroup role="list">
+								{rows.map((row) => (
+									<UpgradeRowItem row={row} key={row.key} showStatus={props.status === undefined} />
+								))}
+							</RowGroup>
+						</PagedReport>
+					)}
 				</section>
 			)}
 		</div>
