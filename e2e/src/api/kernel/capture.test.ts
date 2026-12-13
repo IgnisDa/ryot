@@ -60,6 +60,14 @@ it.live(
 			const payload = { ...first, capture };
 			const saved = yield* apps.captureOperation({ payload });
 			expect(yield* apps.captureOperation({ payload })).toEqual(saved);
+			assertTaggedError(
+				yield* Effect.flip(
+					apps.captureOperation({
+						payload: { ...payload, capture: { ...capture, answers: { companion: "Lee" } } },
+					}),
+				),
+				"PluginRequestError",
+			);
 			const second = yield* apps.captureOperation({
 				payload: { ...(yield* request()), capture: { ...capture, answers: {}, presetId: "alone" } },
 			});
@@ -128,4 +136,44 @@ it.live(
 			});
 			expect((yield* apps.arrangement()).layout).toBeUndefined();
 		}),
+);
+
+it.live("loads a summary outside navigation only when chosen on Home", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const initial = yield* apps.arrangement();
+		const { key } = requirePresent(
+			initial.catalog.find((row) => row.slug === "all-books"),
+			"Books",
+		);
+		const empty = yield* apps.replaceSelection({
+			payload: {
+				selection: [],
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: initial.revision,
+			},
+		});
+		assertTaggedError(
+			yield* Effect.flip(apps.summary({ query: { key } })),
+			"ApplicationActionUnavailable",
+		);
+		yield* apps.editLayout({
+			payload: {
+				submittedAt: nowIso(),
+				expectedRevision: empty.revision,
+				idempotencyKey: yield* randomUuid,
+				layout: {
+					pages: [],
+					actions: null,
+					mode: "journal",
+					summaries: [key],
+					sections: ["summaries"],
+				},
+			},
+		});
+		expect(yield* apps.summary({ query: { key } })).toEqual({ item: null });
+		expect((yield* apps.arrangement()).active).toEqual([]);
+	}),
 );
