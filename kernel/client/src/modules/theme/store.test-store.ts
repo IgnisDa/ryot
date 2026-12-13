@@ -8,6 +8,7 @@ export const makeTestThemeStore = (initial: ThemePreference): ThemeStore => {
 	let preference = initial;
 	return {
 		destroy: () => undefined,
+		setOverride: () => undefined,
 		subscribe: listeners.subscribe,
 		getPreference: () => preference,
 		getSnapshot: () => {

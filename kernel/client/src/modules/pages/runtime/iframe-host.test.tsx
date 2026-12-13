@@ -60,6 +60,7 @@ import type { ThemeStore } from "#/modules/theme/store";
 const theme: ThemeStore = {
 	destroy: () => undefined,
 	getPreference: () => "light",
+	setOverride: () => undefined,
 	setPreference: () => undefined,
 	subscribe: () => () => undefined,
 	getSnapshot: () => ({ resolvedMode: "light" }),

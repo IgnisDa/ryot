@@ -31,6 +31,7 @@ const themeSnapshot: PluginThemeSnapshot = { resolvedMode: "light" };
 const theme: ThemeStore = {
 	destroy: () => undefined,
 	getPreference: () => "light",
+	setOverride: () => undefined,
 	setPreference: () => undefined,
 	subscribe: () => () => undefined,
 	getSnapshot: () => themeSnapshot,

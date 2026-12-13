@@ -71,6 +71,7 @@ export const server = ServerOrigin.make("https://ryot.example");
 
 export const theme: ThemeStore = {
 	destroy: () => undefined,
+	setOverride: () => undefined,
 	getPreference: () => "system",
 	setPreference: () => undefined,
 	subscribe: () => () => undefined,

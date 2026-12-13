@@ -68,4 +68,32 @@ describe("theme store", () => {
 		store.destroy();
 		expect(mediaListeners.size).toBe(0);
 	});
+
+	it("applies an override over the preference and restores the preference on reset", () => {
+		const { store, attributes, changeMedia } = setup(false, "light");
+
+		store.setOverride("dark");
+		expect(store.getPreference()).toBe("light");
+		expect(store.getSnapshot().resolvedMode).toBe("dark");
+		expect(attributes.get("data-theme")).toBe("dark");
+		store.setOverride("system");
+		expect(attributes.has("data-theme")).toBe(false);
+		changeMedia(true);
+		expect(store.getSnapshot().resolvedMode).toBe("dark");
+		store.setPreference("system");
+		changeMedia(false);
+		store.setOverride(null);
+		expect(store.getPreference()).toBe("system");
+		expect(store.getSnapshot().resolvedMode).toBe("light");
+		expect(attributes.has("data-theme")).toBe(false);
+	});
+
+	it("keeps an explicit preference after an override resets", () => {
+		const { store, attributes } = setup(true, "light");
+
+		store.setOverride("dark");
+		store.setOverride(null);
+		expect(store.getSnapshot().resolvedMode).toBe("light");
+		expect(attributes.get("data-theme")).toBe("light");
+	});
 });

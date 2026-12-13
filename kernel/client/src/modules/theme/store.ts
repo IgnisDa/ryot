@@ -14,6 +14,7 @@ export type ThemeStore = {
 	readonly getSnapshot: () => PluginThemeSnapshot;
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly setPreference: (preference: ThemePreference) => void;
+	readonly setOverride: (override: null | ThemePreference) => void;
 };
 
 type ThemeMedia = {
@@ -30,11 +31,13 @@ export function createThemeStore(
 	const media = options.media ?? window.matchMedia("(prefers-color-scheme: dark)");
 	const listeners = createListeners();
 	let preference = initialPreference;
+	let override: null | ThemePreference = null;
 	let snapshot = resolveSnapshot();
 
 	function resolveSnapshot(): PluginThemeSnapshot {
-		applyThemePreference(root, preference);
-		return { resolvedMode: resolveTheme(preference, media.matches ? "dark" : "light") };
+		const applied = override ?? preference;
+		applyThemePreference(root, applied);
+		return { resolvedMode: resolveTheme(applied, media.matches ? "dark" : "light") };
 	}
 
 	function publish() {
@@ -43,7 +46,7 @@ export function createThemeStore(
 	}
 
 	function handleMediaChange() {
-		if (preference === "system") {
+		if ((override ?? preference) === "system") {
 			publish();
 		}
 	}
@@ -61,6 +64,12 @@ export function createThemeStore(
 		destroy: () => {
 			media.removeEventListener("change", handleMediaChange);
 			listeners.clear();
+		},
+		setOverride: (nextOverride) => {
+			if (nextOverride !== override) {
+				override = nextOverride;
+				publish();
+			}
 		},
 	};
 }
