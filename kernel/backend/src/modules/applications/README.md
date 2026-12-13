@@ -1,4 +1,18 @@
-# Personal trackers
+# Tracker directory
+
+A named plugin contribution and a personal definition each supply a tracker
+destination. The active selection orders the directory and scopes ordinary
+search. Pinned actions use the same destination keys and application revision
+as navigation. The stored pins survive a hidden destination or paused plugin.
+Only active, available trackers expose their actions on Home.
+
+The private search endpoint matches item names and displayed answers. A match
+carries the tracker ID and item or entry ID. The focused page lookup checks the
+account, tracker and item before returning an entry. Built-in field edits target
+only the definition row for an installed tracker's declared schemas. They retain
+the current follow-up and never rewrite an individual answer.
+
+## Personal trackers
 
 An account owns its definitions, items and entries. A destination key such as `t:journal`
 only places a tracker in navigation. Hiding a page leaves its tracker active. Archiving
