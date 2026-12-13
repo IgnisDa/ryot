@@ -144,3 +144,56 @@ it.live(
 			expect(provider.requests).toHaveLength(4);
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
+
+it.live("reviews an ordered navigation change in Ryo before committing it", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const read = () => client.call((api) => api.applications.arrangement());
+		const initial = yield* read();
+		const selected = ["all-books", "all-workouts"].map((slug) => {
+			const destination = initial.catalog.find((row) => row.slug === slug);
+			assert(destination !== undefined, "Expected a shipped page");
+			return destination.key;
+		});
+		let proposed = false;
+		const provider = yield* startAssistantProvider(() => {
+			if (proposed)
+				{return Effect.succeed<AssistantProviderReply>({ text: "Your pages are ready." });}
+			proposed = true;
+			return Effect.succeed<AssistantProviderReply>({
+				name: "execute",
+				arguments: {
+					code: `const {proposal}=await ryot.call("kernel:application.preview",{undo:false,selection:${stableStringify(selected)}});return await ryot.call("kernel:application.apply",{proposal});`,
+				},
+			});
+		});
+		yield* client.call((api) =>
+			api.assistant.configureProvider({
+				payload: {
+					model: "local",
+					imageInput: false,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
+			}),
+		);
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.getByRole("button", { name: /^Ask Ryo/ }).click();
+		const panel = page.getByRole("complementary", { name: "Ryo", exact: true });
+		yield* panel
+			.getByRole("textbox", { name: "Message Ryo" })
+			.fill("Keep only Books and Workouts, in that order");
+		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		const proposedPages = panel.getByRole("region", { name: "After this change" });
+		yield* proposedPages.waitFor();
+		expect(yield* proposedPages.innerText()).toMatch(/Books[\s\S]*Workouts/);
+		expect((yield* read()).revision).toBe(initial.revision);
+		yield* panel.getByRole("button", { exact: true, name: "Approve" }).click();
+		yield* panel.getByText("Your pages are ready.").waitFor();
+		const saved = yield* read();
+		expect(saved.revision).toBe(initial.revision + 1);
+		expect(saved.selection).toEqual(selected);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
