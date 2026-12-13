@@ -385,7 +385,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									if (actor.startsWith("key:")) {
 										grant = { keyId: ApiKeyId.make(actor.slice(4)) };
 									}
-									let kind: "create" | "change" | "archive" | "restore" = "create";
+									let kind: NonNullable<typeof ApplicationHome.Type.undoTracker>["kind"] = "create";
 									if (prior) {
 										kind = "change";
 										if (prior.retired !== retired) {

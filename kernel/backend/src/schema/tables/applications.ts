@@ -1,4 +1,5 @@
 import type {
+	ApplicationHome,
 	ApplicationPagePreference,
 	ApplicationShortcut,
 } from "@ryot-io/contract/modules/applications/schemas";
@@ -45,13 +46,13 @@ export const applicationRevision = snakeCase.table(
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),
-		undoTracker: jsonb().$type<{
-			id: string;
-			name: string;
-			revision: number;
-			previous: null | TrackerDefinition;
-			kind: "create" | "change" | "archive" | "restore";
-		}>(),
+		undoTracker: jsonb().$type<
+			NonNullable<typeof ApplicationHome.Type.undoTracker> & {
+				id: string;
+				revision: number;
+				previous: null | TrackerDefinition;
+			}
+		>(),
 	},
 	(table) => [primaryKey({ columns: [table.applicationId, table.revision] })],
 );
