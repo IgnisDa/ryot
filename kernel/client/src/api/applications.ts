@@ -14,6 +14,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 				trackers: (scope: ApiScope) => api.run(scope, (client) => client.applications.trackers()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),
+				questionLibrary: (scope: ApiScope) =>
+					api.run(scope, (client) => client.applications.questionLibrary()),
 				photo: (scope: ApiScope, request: ContractRequest<"applications", "photo">) =>
 					api.run(scope, (client) => client.applications.photo(request)),
 				summary: (scope: ApiScope, request: ContractRequest<"applications", "summary">) =>
@@ -30,6 +32,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.pinAction(request)),
 				editLayout: (scope: ApiScope, request: ContractRequest<"applications", "editLayout">) =>
 					api.run(scope, (client) => client.applications.editLayout(request)),
+				runQuestion: (scope: ApiScope, request: ContractRequest<"applications", "runQuestion">) =>
+					api.run(scope, (client) => client.applications.runQuestion(request)),
 				captureForm: (scope: ApiScope, request: ContractRequest<"applications", "captureForm">) =>
 					api.run(scope, (client) => client.applications.captureForm(request)),
 				updateNotes: (scope: ApiScope, request: ContractRequest<"applications", "updateNotes">) =>
@@ -48,6 +52,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.invokeAction(request)),
 				designAccess: (scope: ApiScope, request: ContractRequest<"applications", "designAccess">) =>
 					api.run(scope, (client) => client.applications.designAccess(request)),
+				editQuestions: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "editQuestions">,
+				) => api.run(scope, (client) => client.applications.editQuestions(request)),
 				trackerFields: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "trackerFields">,
