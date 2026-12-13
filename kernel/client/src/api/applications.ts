@@ -11,20 +11,39 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 			const api = yield* AuthenticatedApi;
 			return {
 				get: (scope: ApiScope) => api.run(scope, (client) => client.applications.get()),
+				trackers: (scope: ApiScope) => api.run(scope, (client) => client.applications.trackers()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),
 				summary: (scope: ApiScope, request: ContractRequest<"applications", "summary">) =>
 					api.run(scope, (client) => client.applications.summary(request)),
 				undoHome: (scope: ApiScope, request: ContractRequest<"applications", "undoHome">) =>
 					api.run(scope, (client) => client.applications.undoHome(request)),
+				trackerPage: (scope: ApiScope, request: ContractRequest<"applications", "trackerPage">) =>
+					api.run(scope, (client) => client.applications.trackerPage(request)),
 				replaceHome: (scope: ApiScope, request: ContractRequest<"applications", "replaceHome">) =>
 					api.run(scope, (client) => client.applications.replaceHome(request)),
+				trackerAccess: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "trackerAccess">,
+				) => api.run(scope, (client) => client.applications.trackerAccess(request)),
+				writeTracker: (scope: ApiScope, request: ContractRequest<"applications", "writeTracker">) =>
+					api.run(scope, (client) => client.applications.writeTracker(request)),
+				applyTracker: (scope: ApiScope, request: ContractRequest<"applications", "applyTracker">) =>
+					api.run(scope, (client) => client.applications.applyTracker(request)),
 				invokeAction: (scope: ApiScope, request: ContractRequest<"applications", "invokeAction">) =>
 					api.run(scope, (client) => client.applications.invokeAction(request)),
+				setTrackerAccess: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "setTrackerAccess">,
+				) => api.run(scope, (client) => client.applications.setTrackerAccess(request)),
 				actionOptions: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
 				) => api.run(scope, (client) => client.applications.actionOptions(request)),
+				previewTracker: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "previewTracker">,
+				) => api.run(scope, (client) => client.applications.previewTracker(request)),
 				pagePreference: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "pagePreference">,
