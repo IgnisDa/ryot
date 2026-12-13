@@ -185,7 +185,7 @@ const openPage = (
 				dataSources: { queries: {} },
 				rendererName: "measurements",
 				savedViewId: "all-measurements",
-				view: { icon: "ruler", name: "All measurements" },
+				view: { icon: "ruler", name: "Measurements" },
 			}),
 			contributors: [
 				pluginContributor({
@@ -479,7 +479,7 @@ describe("measurements page", () => {
 				const chart = body.getByRole("region", { name: "Metric chart" });
 				const metricList = body.getByRole("region", { name: "All metrics" });
 				const log = body.getByRole("region", { name: "Readings" });
-				expect(page.container?.querySelector("h1")?.textContent).toBe("All measurements");
+				expect(page.container?.querySelector("h1")?.textContent).toBe("Measurements");
 				const pinned = body.getByRole("group", { name: "Pinned metrics" });
 				const tiles = within(pinned).getAllByRole("button");
 				expect(tiles.map((tile) => text(tile))).toEqual<unknown>([

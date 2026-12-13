@@ -83,7 +83,7 @@ describe("measurement overview source labels", () => {
 						dataSources: { queries: {} },
 						rendererName: "measurements",
 						savedViewId: "all-measurements",
-						view: { icon: "ruler", name: "All measurements" },
+						view: { icon: "ruler", name: "Measurements" },
 					}),
 				});
 				const body = within(document.body);

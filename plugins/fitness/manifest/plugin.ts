@@ -79,18 +79,23 @@ export const fitnessPlugin = definePlugin({
 		],
 		trackers: {
 			"all-workout-templates": { search: ["workout-template"] },
-			"all-exercises": { search: ["exercise"], name: catalogMessage("property.exercises") },
+			"all-exercises": {
+				search: ["exercise"],
+				providerSearch: true,
+				name: catalogMessage("saved-view.all-exercises.name"),
+			},
 			"all-workouts": {
 				suggested: true,
 				search: ["workout"],
 				summary: "latest-workout",
-				name: catalogMessage("client.workouts.title"),
+				capturePath: "/workouts/new",
+				name: catalogMessage("saved-view.all-workouts.name"),
 			},
 			"all-measurements": {
 				suggested: true,
 				action: "measurement-reading-log",
-				name: catalogMessage("client.measurements.title"),
 				search: ["measurement-metric", "measurement-entry"],
+				name: catalogMessage("saved-view.all-measurements.name"),
 			},
 		},
 		entities: {

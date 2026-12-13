@@ -153,7 +153,7 @@ const openPage = (answers: Answers = {}, search = "") => {
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
 				dataSources: { queries: {} },
-				view: { icon: "dumbbell", name: "All workouts" },
+				view: { icon: "dumbbell", name: "Workouts" },
 			}),
 			contributors: [
 				pluginContributor({
@@ -390,7 +390,7 @@ describe("all workouts page", () => {
 				answerCurrent = answerPending;
 				yield* settle(() => expect(body.getByRole("link", { name: "Legs" })).toBeTruthy());
 				fireEvent.click(body.getByRole("radio", { name: "Table view" }));
-				fireEvent.change(body.getByRole("searchbox", { name: "Search All workouts" }), {
+				fireEvent.change(body.getByRole("searchbox", { name: "Search Workouts" }), {
 					target: { value: "  leg   day " },
 				});
 				yield* settle(() =>
@@ -442,9 +442,9 @@ describe("all workouts page", () => {
 			Effect.gen(function* () {
 				const { page, answerPending } = openPage({ list: () => rows([]) });
 				answerCurrent = answerPending;
-				yield* settle(() => expect(body.getByText("All workouts is empty")).toBeTruthy());
+				yield* settle(() => expect(body.getByText("Workouts is empty")).toBeTruthy());
 				const emptyState = body
-					.getByRole("heading", { name: "All workouts is empty" })
+					.getByRole("heading", { name: "Workouts is empty" })
 					.closest("section");
 				assert(emptyState instanceof HTMLElement);
 				fireEvent.click(within(emptyState).getByRole("button", { name: "Start workout" }));
@@ -493,8 +493,8 @@ describe("all workouts page", () => {
 			Effect.gen(function* () {
 				const { page, answerPending } = openPage({ list: () => rows([]) }, exerciseFilter);
 				answerCurrent = answerPending;
-				yield* settle(() => expect(body.getByText("No matches in All workouts")).toBeTruthy());
-				expect(body.queryByText("All workouts is empty")).toBeNull();
+				yield* settle(() => expect(body.getByText("No matches in Workouts")).toBeTruthy());
+				expect(body.queryByText("Workouts is empty")).toBeNull();
 				fireEvent.click(body.getByRole("button", { name: "Clear filters" }));
 				yield* settle(() =>
 					expect(

@@ -34,6 +34,32 @@ describe("fitness saved-view presentations", () => {
 		},
 	);
 
+	it("names each tracker with its view name and keeps templates as an alternate page", () => {
+		expect(
+			Object.entries(fitnessPlugin.client.trackers).map(([slug, tracker]) => ({
+				slug,
+				name: "name" in tracker ? tracker.name : undefined,
+			})),
+		).toEqual(
+			["all-workout-templates", "all-exercises", "all-workouts", "all-measurements"].map(
+				(slug) => ({
+					slug,
+					name:
+						slug === "all-workout-templates"
+							? undefined
+							: fitnessSavedViews().find((view) => view.slug === slug)?.name,
+				}),
+			),
+		);
+		expect(fitnessPlugin.client.trackers).toEqual<unknown>(
+			objectContaining({
+				"all-exercises": objectContaining({ providerSearch: true }),
+				"all-workouts": objectContaining({ capturePath: "/workouts/new" }),
+			}),
+		);
+		expect("capturePath" in fitnessPlugin.client.trackers["all-measurements"]).toBe(false);
+	});
+
 	it("orders exercises by times performed and templates by creation", () => {
 		const exercise = savedView("all-exercises");
 		const templates = savedView("all-workout-templates");
