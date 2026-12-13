@@ -831,6 +831,13 @@
 	"client.history.missing": "Entry not found",
 	"client.history.no-matches": "No matching entries",
 	"client.history.open-original": "Open original",
+	"client.history.pending.description": "Find the entry each set belongs to and open it to use them.",
+	"client.history.pending.entry": {
+		"message": "{title} · {date, date, medium}, {date, time, short}",
+		"description": "Private answers from a save that wasn't confirmed. {title} is the item they were given for; {date} is when they were submitted."
+	},
+	"client.history.pending.find": "Find entry",
+	"client.history.pending.title": "Answers that might not be saved",
 	"client.history.search": "Search history",
 	"client.history.source": {
 		"message": "Source",
@@ -1554,6 +1561,11 @@
 		"message": "Follow-up date",
 		"description": "Heading of a date counted from your latest entry with a chosen answer, shown on entries of the same kind."
 	},
+	"client.personal.recovered": {
+		"message": "Answers from {date, date, medium}, {date, time, short} might not be saved.",
+		"description": "Shown on an entry whose private questions match answers from a save that wasn't confirmed. {date} is when they were submitted."
+	},
+	"client.personal.recovered.use": "Use these answers",
 	"client.personal.title": {
 		"message": "{kind, select, event {This entry} item {This item} other {This item}}",
 		"description": "Heading of private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries."
@@ -1916,7 +1928,7 @@
 	"client.tracker-forms.question.initial": "Default answer",
 	"client.tracker-forms.question.required": "Required",
 	"client.tracker-forms.question.shown": "Show this question",
-	"client.tracker-forms.question.shown-hint": "Hidden questions keep their default answer.",
+	"client.tracker-forms.question.shown-hint": "Hidden questions save no answer.",
 	"client.tracker-forms.question.when": "Ask only when",
 	"client.tracker-forms.question.when-hint": "Move a shown yes or no or single-choice question above this one to use it here.",
 	"client.tracker-forms.questions": "Questions",
