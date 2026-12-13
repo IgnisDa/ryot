@@ -6,43 +6,43 @@ import { user } from "./auth";
 export const upgradeOutcome = snakeCase.table(
 	"upgrade_outcome",
 	{
+		runId: text(),
+		eventId: text(),
+		entityId: text(),
+		operationId: text(),
+		admissionKey: text(),
+		name: text().notNull(),
 		seq: serial().primaryKey(),
+		sourceId: text().notNull(),
+		sourceKind: text().notNull(),
+		status: text().notNull().$type<UpgradeStatus>(),
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
-		sourceKind: text().notNull(),
-		sourceId: text().notNull(),
-		name: text().notNull(),
-		category: text()
-			.notNull()
-			.$type<
-				| "activity"
-				| "review"
-				| "preferences"
-				| "measurement"
-				| "workout"
-				| "item"
-				| "link"
-				| "list"
-				| "integration"
-				| "template"
-			>(),
-		status: text().notNull().$type<UpgradeStatus>(),
 		reason: text().$type<
-			| "partial"
 			| "setup"
+			| "partial"
 			| "missing"
 			| "stopped"
 			| "waiting"
+			| "unlinked"
 			| "unsupported"
 			| "unavailable"
-			| "unlinked"
 		>(),
-		entityId: text(),
-		eventId: text(),
-		admissionKey: text(),
-		runId: text(),
-		operationId: text(),
+		category: text()
+			.notNull()
+			.$type<
+				| "item"
+				| "link"
+				| "list"
+				| "review"
+				| "workout"
+				| "activity"
+				| "template"
+				| "preferences"
+				| "measurement"
+				| "integration"
+			>(),
 	},
 	(t) => [
 		unique("upgrade_outcome_source").on(t.userId, t.sourceKind, t.sourceId),

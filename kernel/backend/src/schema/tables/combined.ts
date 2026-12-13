@@ -24,10 +24,10 @@ export * from "./user-lifecycle";
 export * from "./provider-assets";
 export * from "./client-artifacts";
 export * from "./transient-values";
+export * from "./upgrade-outcomes";
 export * from "./migration-reports";
 export * from "./oauth-connections";
 export * from "./workflow-executions";
-export * from "./provider-rate-limits";
 
+export * from "./provider-rate-limits";
 export * from "./signal-schedule-deliveries";
-export * from "./upgrade-outcomes";

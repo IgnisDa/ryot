@@ -53,10 +53,10 @@ export type AppGroups =
 	| typeof AdminRyotQLGroup
 	| typeof LiveUpdatesGroup
 	| typeof ApplicationsGroup
-	| typeof UpgradeReportGroup
 	| typeof PublicationsGroup
 	| typeof IntegrationsGroup
 	| typeof ReleaseNotesGroup
+	| typeof UpgradeReportGroup
 	| typeof RelationshipsGroup
 	| typeof InstanceAdminGroup
 	| typeof NotificationsGroup
