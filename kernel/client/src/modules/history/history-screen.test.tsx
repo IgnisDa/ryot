@@ -14,6 +14,9 @@ import { Effect } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
+import type { CaptureRecovery } from "#/modules/background-submissions/recovery";
+import type { BackgroundSubmissionTray } from "#/modules/background-submissions/service";
+import { BackgroundSubmissionsContext } from "#/modules/background-submissions/tray";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
 import { HistoryScreen } from "./history-screen";
@@ -45,6 +48,7 @@ const mountHistory = (
 	page: (input: HistoryInput) => HistoryPageData,
 	options: {
 		readonly entryKey?: string;
+		readonly tray?: BackgroundSubmissionTray;
 		readonly updateNotes?: (payload: PersonalNotes) => PersonalNotes;
 		readonly eraseNote?: (payload: typeof EraseNote.Type) => undefined | AuthenticatedApiError;
 	} = {},
@@ -52,7 +56,9 @@ const mountHistory = (
 	const reads: HistoryInput[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<HistoryScreen entryKey={options.entryKey} />
+			<BackgroundSubmissionsContext value={options.tray ?? null}>
+				<HistoryScreen entryKey={options.entryKey} />
+			</BackgroundSubmissionsContext>
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -305,5 +311,123 @@ it.live("offers no erase for notes whose entry still exists", () =>
 		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Dune" })));
 		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Dune" }));
 		expect(within(dialog).queryByRole("button", { name: "Erase notes" })).toBeNull();
+	}),
+);
+
+const mood = {
+	id: "mood",
+	options: [],
+	name: "Mood",
+	kind: "text",
+	maximum: null,
+	retired: false,
+} as const;
+
+const recovery: CaptureRecovery = {
+	title: "Dune",
+	fields: [mood],
+	id: "submission-1",
+	answers: { mood: "Calm" },
+	savedAt: "2026-11-01T12:00:00.000Z",
+};
+
+const recoveryTray = (recoveries: readonly CaptureRecovery[]) => {
+	const released: string[] = [];
+	const listeners = new Set<() => void>();
+	let snapshot = { recoveries, entries: [], announcement: undefined };
+	const tray: BackgroundSubmissionTray = {
+		retry: () => false,
+		reserve: () => undefined,
+		dismiss: () => undefined,
+		dispose: () => undefined,
+		getSnapshot: () => snapshot,
+		subscribe: (listener) => {
+			listeners.add(listener);
+			return () => void listeners.delete(listener);
+		},
+		releaseRecovery: (id) => {
+			released.push(id);
+			snapshot = { ...snapshot, recoveries: snapshot.recoveries.filter((kept) => kept.id !== id) };
+			for (const listener of listeners) {
+				listener();
+			}
+		},
+	};
+	return { tray, released };
+};
+
+const viewing = (fields: PersonalNotes["fields"]): PersonalNotes => ({
+	fields,
+	answers: {},
+	revision: 1,
+	recordRevision: 1,
+	target: { kind: "event", id: "viewing-a" },
+});
+
+it.live("uses unconfirmed answers on a matching entry only when the person saves them", () =>
+	Effect.gen(function* () {
+		yield* Effect.addFinalizer(() => Effect.sync(() => sessionStorage.clear()));
+		const saved: PersonalNotes[] = [];
+		const { tray, released } = recoveryTray([recovery]);
+		const { view, reads } = mountHistory(
+			() => ({
+				nextCursor: null,
+				entries: [row("dune", "Dune", { event: viewing([mood]) }), row("arrival", "Arrival")],
+			}),
+			{
+				tray,
+				updateNotes: (payload) => {
+					saved.push(payload);
+					return { ...payload, revision: payload.revision + 1 };
+				},
+			},
+		);
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		const title = yield* Effect.promise(() => screen.findByText("Answers that might not be saved"));
+		const notice = title.parentElement;
+		assert(notice !== null);
+		expect(within(notice).getByText("Calm")).toBeTruthy();
+		fireEvent.click(within(notice).getByRole("button", { name: "Find entry" }));
+		expect(screen.getByRole("searchbox", { name: "Search" })).toHaveProperty("value", "Dune");
+		yield* Effect.promise(() => waitFor(() => expect(reads.at(-1)).toEqual({ search: "Dune" })));
+
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Dune" })));
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Dune" }));
+		const field = yield* Effect.promise(() =>
+			within(dialog).findByRole("textbox", { name: "Mood" }),
+		);
+		expect(field).toHaveProperty("value", "");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Use these answers" }));
+		expect(field).toHaveProperty("value", "Calm");
+		expect(saved).toEqual([]);
+		expect(released).toEqual([]);
+
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => waitFor(() => expect(released).toEqual(["submission-1"])));
+		expect(saved.map(({ answers }) => answers)).toEqual([{ mood: "Calm" }]);
+		expect(screen.queryByText("Answers that might not be saved")).toBeNull();
+	}),
+);
+
+it.live("offers unconfirmed answers only on entries asking the same questions", () =>
+	Effect.gen(function* () {
+		const { tray, released } = recoveryTray([recovery]);
+		const energy = { ...mood, id: "energy", name: "Energy" };
+		const { view } = mountHistory(
+			() => ({ nextCursor: null, entries: [row("dune", "Dune", { event: viewing([energy]) })] }),
+			{ tray },
+		);
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Dune" })));
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Dune" }));
+		yield* Effect.promise(() => within(dialog).findByRole("textbox", { name: "Energy" }));
+		expect(within(dialog).queryByRole("button", { name: "Use these answers" })).toBeNull();
+		fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+
+		fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+		expect(released).toEqual(["submission-1"]);
+		yield* Effect.promise(() =>
+			waitFor(() => expect(screen.queryByText("Answers that might not be saved")).toBeNull()),
+		);
 	}),
 );

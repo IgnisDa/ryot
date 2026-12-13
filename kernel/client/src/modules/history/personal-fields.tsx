@@ -10,6 +10,8 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { useId, useState } from "react";
 
+import type { CaptureRecovery } from "#/modules/background-submissions/recovery";
+import { useCaptureRecoveries } from "#/modules/background-submissions/tray";
 import { FIELD_KINDS, FIELD_LIMIT, fieldIssues, newField } from "#/modules/trackers/draft";
 import { FieldCard } from "#/modules/trackers/field-card";
 import { fieldKindLabels } from "#/modules/trackers/presentation";
@@ -19,6 +21,7 @@ import { AnswerControl } from "#/modules/trackers/records-fields";
 import { recordFailureMessage } from "#/modules/trackers/records-write";
 import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/service";
 
+import { recoveredAnswers } from "./pending-answers";
 import {
 	changesNotes,
 	draftFollowUp,
@@ -65,6 +68,8 @@ function PersonalForm(props: {
 	const [showIssues, setShowIssues] = useState(false);
 	const [focusFieldId, setFocusFieldId] = useState<null | string>(null);
 	const [failure, setFailure] = useState<null | TrackerEditFailure>(null);
+	const [appliedRecovery, setAppliedRecovery] = useState<null | string>(null);
+	const { release, recoveries } = useCaptureRecoveries();
 	const latest = saved !== null && saved.revision > props.notes.revision ? saved : props.notes;
 	const { kind } = latest.target;
 	const current = draft ?? startDraft(latest);
@@ -77,6 +82,14 @@ function PersonalForm(props: {
 	const activeFields = current.fields.filter((field) => !field.retired);
 	const archivedFields = current.fields.filter((field) => field.retired);
 	const disabled = save.isPending;
+	const matchingRecoveries =
+		kind === "event"
+			? recoveries.filter(
+					(recovery) =>
+						recovery.id !== appliedRecovery &&
+						Object.keys(recovery.answers).every((id) => savedFields.get(id)?.retired === false),
+				)
+			: [];
 	const changed =
 		failure?.kind === "changed" ||
 		(draft !== null &&
@@ -95,6 +108,7 @@ function PersonalForm(props: {
 	const discard = () => {
 		remember(null);
 		setFailure(null);
+		setAppliedRecovery(null);
 		setShowIssues(false);
 		setEditingFields(false);
 	};
@@ -110,6 +124,10 @@ function PersonalForm(props: {
 				Effect.match({
 					onFailure: (error) => setFailure(trackerEditFailure(error)),
 					onSuccess: (next) => {
+						if (appliedRecovery !== null) {
+							release(appliedRecovery);
+							setAppliedRecovery(null);
+						}
 						setSaved(next);
 						remember(null);
 						setShowIssues(false);
@@ -118,6 +136,21 @@ function PersonalForm(props: {
 				}),
 			),
 		);
+	};
+	const applyRecovery = (recovery: CaptureRecovery) => {
+		const recovered = Object.entries(recovery.answers).flatMap(([id, value]) => {
+			const field = savedFields.get(id);
+			return field === undefined ? [] : [[id, answerDraft(field, value)] as const];
+		});
+		const next = { ...current, edited: { ...current.edited, ...Object.fromEntries(recovered) } };
+		if (!changesNotes(latest, next)) {
+			release(recovery.id);
+			return;
+		}
+		setShowIssues(false);
+		setEditingFields(false);
+		setAppliedRecovery(recovery.id);
+		remember(next);
 	};
 	const addField = (fieldKind: TrackerField["kind"]) => {
 		const field = newField(fieldKind, createUuid);
@@ -303,6 +336,34 @@ function PersonalForm(props: {
 					)}
 				</>
 			)}
+			{matchingRecoveries.map((recovery) => (
+				<Notice tone="info" key={recovery.id} icon={<AppIcon name="history" />}>
+					<p>
+						{t(kernelMessage("client.personal.recovered", { date: new Date(recovery.savedAt) }))}
+					</p>
+					<div className="mt-2">
+						<AnswerList answers={recoveredAnswers(t, formatters, recovery)} />
+					</div>
+					<div className="mt-2 flex flex-wrap gap-2">
+						<Button
+							size="sm"
+							variant="secondary"
+							disabled={disabled}
+							onClick={() => applyRecovery(recovery)}
+						>
+							{t(kernelMessage("client.personal.recovered.use"))}
+						</Button>
+						<Button
+							size="sm"
+							variant="ghost"
+							disabled={disabled}
+							onClick={() => release(recovery.id)}
+						>
+							{t(kernelMessage("client.personal.discard"))}
+						</Button>
+					</div>
+				</Notice>
+			))}
 			{changed ? (
 				<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
 					<p>{t(kernelMessage("client.personal.changed"))}</p>

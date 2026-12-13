@@ -37,6 +37,7 @@ import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { useSettledSearch } from "#/modules/trackers/records-items";
 import { trackerEditFailure } from "#/modules/trackers/service";
 
+import { PendingAnswers } from "./pending-answers";
 import { PersonalFields } from "./personal-fields";
 import { eraseNoteMutation } from "./personal-service";
 import {
@@ -380,6 +381,12 @@ function HistoryBrowser() {
 	const filtered = settled !== "" || source !== "all";
 	return (
 		<div className="grid gap-5">
+			<PendingAnswers
+				onFind={(title) => {
+					setSearch(title);
+					setSource("all");
+				}}
+			/>
 			<div className="grid gap-3">
 				<SearchField
 					value={search}
