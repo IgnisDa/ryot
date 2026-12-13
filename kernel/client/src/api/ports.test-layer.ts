@@ -174,6 +174,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		eraseNote: unused,
 		editForms: unused,
 		pinAction: unused,
+		changeApp: unused,
 		editLayout: unused,
 		runQuestion: unused,
 		captureForm: unused,
@@ -199,6 +200,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		updateTrackerFields: unused,
 		updatePagePreference: unused,
 		pagePreference: () => Effect.succeed(null),
+		appDirectory: () => Effect.succeed({ apps: [] }),
 		...overrides,
 	});
 

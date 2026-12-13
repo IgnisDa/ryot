@@ -15,6 +15,8 @@ import type { ApiScope } from "#/api/scope";
 import { decodeOAuthTokenIdentity } from "#/modules/auth/token-identity";
 import { type OAuthTokenError, OAuthTokenService } from "#/modules/auth/token-service";
 
+import { appHeaders } from "./application-id";
+
 export class AuthenticatedApiError extends Schema.TaggedError<
 	AuthenticatedApiError,
 	{ readonly brand: unique symbol }
@@ -99,6 +101,7 @@ export const makeAuthenticatedApi = (
 				const headers = yield* requestAuthorization(tokens, scope, forceRefresh);
 				return yield* makeContractClient(serverApiUrl(scope.serverUrl), {
 					...headers,
+					...appHeaders(),
 					...readOnlyFrameHeaders(scope),
 				}).pipe(Effect.flatMap(program), Effect.provideService(HttpClient.HttpClient, http));
 			}).pipe(

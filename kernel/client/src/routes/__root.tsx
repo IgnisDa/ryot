@@ -31,6 +31,16 @@ export type RouterContext = {
 export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootComponent,
 	pendingComponent: CheckingServer,
+	search: {
+		middlewares: [
+			({ next, search }) => {
+				const result = next(search);
+				return "app" in search && typeof search.app === "string"
+					? { ...result, app: search.app }
+					: result;
+			},
+		],
+	},
 	beforeLoad: ({ context, location }) =>
 		isNativePlatform() && location.pathname !== "/update-required"
 			? context.runtime.runPromise(

@@ -14,6 +14,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 				trackers: (scope: ApiScope) => api.run(scope, (client) => client.applications.trackers()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),
+				appDirectory: (scope: ApiScope) =>
+					api.run(scope, (client) => client.applications.appDirectory()),
 				questionLibrary: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.questionLibrary()),
 				photo: (scope: ApiScope, request: ContractRequest<"applications", "photo">) =>
@@ -30,6 +32,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.editForms(request)),
 				pinAction: (scope: ApiScope, request: ContractRequest<"applications", "pinAction">) =>
 					api.run(scope, (client) => client.applications.pinAction(request)),
+				changeApp: (scope: ApiScope, request: ContractRequest<"applications", "changeApp">) =>
+					api.run(scope, (client) => client.applications.changeApp(request)),
 				editLayout: (scope: ApiScope, request: ContractRequest<"applications", "editLayout">) =>
 					api.run(scope, (client) => client.applications.editLayout(request)),
 				runQuestion: (scope: ApiScope, request: ContractRequest<"applications", "runQuestion">) =>
