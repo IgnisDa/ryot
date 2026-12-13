@@ -23,7 +23,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { formatDateTime } from "#/modules/ui/date-time";
@@ -46,6 +46,8 @@ import type { TrackerDraft } from "./records-storage";
 import { trackerEditFailure } from "./service";
 import { EntrySharing } from "./sharing";
 
+export type TrackerFocus =
+	{ readonly kind: "log" } | { readonly id: string; readonly kind: "item" | "entry" };
 type View = "items" | "history";
 type Overlay =
 	| { readonly kind: "name"; readonly item?: TrackerRecordItem }
@@ -61,12 +63,17 @@ type Overlay =
 const nextOffset = (view: View) => (page: TrackerPageData) =>
 	(view === "items" ? page.nextItems : page.nextEntries) ?? null;
 
-export function TrackerRecords(props: { readonly trackerId: string }) {
+export function TrackerRecords(props: {
+	readonly trackerId: string;
+	readonly focus?: undefined | TrackerFocus;
+	readonly onFocused?: undefined | (() => void);
+}) {
 	const t = useT();
 	const edge = useEdge();
 	const placement = edge.compact ? "sheet" : "center";
 	const [view, setView] = useState<View>("items");
 	const [search, setSearch] = useState("");
+	const [missing, setMissing] = useState(false);
 	const [history, setHistory] = useState<null | TrackerRecordItem>(null);
 	const [overlay, setOverlay] = useState<null | Overlay>(null);
 	const drafts = useRyotQuery(trackerDraftsQuery, props.trackerId, { refreshOnMutation: false });
@@ -105,6 +112,53 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 		const draft = drafts.data?.find((stored) => stored.entryId === entryId);
 		setOverlay(next.kind === "entry" && draft !== undefined ? { ...next, draft } : next);
 	};
+	const focus = props.focus;
+	let focusKey: null | string = null;
+	if (focus !== undefined) {
+		focusKey = focus.kind === "log" ? focus.kind : `${focus.kind}:${focus.id}`;
+	}
+	const [handled, setHandled] = useState<null | string>(null);
+	if (handled !== null && focusKey === null) {
+		setHandled(null);
+	}
+	if (focusKey === "log" && handled !== focusKey && definition !== undefined) {
+		setHandled(focusKey);
+		if (!definition.retired) {
+			setOverlay({ kind: "entry" });
+		}
+	}
+	const notifyFocused = useEffectEvent((current: null | string) => {
+		if (current !== null) {
+			props.onFocused?.();
+		}
+	});
+	useEffect(() => notifyFocused(handled), [handled]);
+	const focused = (found: null | Overlay | TrackerRecordItem) => {
+		setHandled(focusKey);
+		setMissing(found === null);
+		if (found === null) {
+			return;
+		}
+		if ("kind" in found) {
+			open(found);
+		} else {
+			setHistory(found);
+		}
+	};
+	const focusPage = (page: TrackerPageData) => {
+		if (focus === undefined || focus.kind === "log") {
+			return;
+		}
+		const entry = page.entries.find(({ id }) => focus.kind === "entry" && id === focus.id);
+		const item = page.items.find(({ id }) =>
+			focus.kind === "item" ? id === focus.id : id === entry?.itemId,
+		);
+		if (entry !== undefined && !page.definition.retired) {
+			focused({ entry, kind: "entry" });
+			return;
+		}
+		focused(item ?? null);
+	};
 	const discard = (draft: TrackerDraft) =>
 		void Effect.runPromise(
 			keepDraft
@@ -134,6 +188,22 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 	const rows = view === "items" ? items.length : entries.length;
 	return (
 		<div className="grid gap-4">
+			{focus === undefined || focus.kind === "log" || handled === focusKey ? null : (
+				<FocusRecord
+					onPage={focusPage}
+					onMissing={() => focused(null)}
+					input={
+						focus.kind === "item"
+							? { itemId: focus.id, trackerId: props.trackerId }
+							: { focusEntry: focus.id, trackerId: props.trackerId }
+					}
+				/>
+			)}
+			{missing ? (
+				<Notice tone="warning" icon={<AppIcon name="search-x" />}>
+					{t(kernelMessage("client.records.write.unavailable"))}
+				</Notice>
+			) : null}
 			{writable ? null : (
 				<Notice tone="info" icon={<AppIcon name="archive" />}>
 					{t(kernelMessage("client.records.retired"))}
@@ -334,6 +404,33 @@ function RecordsSkeleton(props: { readonly rows?: boolean }) {
 			<Skeleton className="h-16 rounded-lg" />
 		</div>
 	);
+}
+
+function FocusRecord(props: {
+	readonly onMissing: () => void;
+	readonly input: TrackerPageInput;
+	readonly onPage: (page: TrackerPageData) => void;
+}) {
+	const t = useT();
+	const query = useRyotQuery(trackerPageQuery, props.input, { refreshOnMutation: false });
+	const unavailable =
+		query.error !== null && trackerEditFailure(query.error).kind === "unavailable";
+	const settle = useEffectEvent((page: undefined | TrackerPageData, gone: boolean) => {
+		if (page !== undefined) {
+			props.onPage(page);
+		} else if (gone) {
+			props.onMissing();
+		}
+	});
+	useEffect(() => settle(query.data, unavailable), [query.data, unavailable]);
+	return query.isError && !unavailable ? (
+		<StatusMessage
+			tone="error"
+			action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
+		>
+			{t(kernelMessage("client.records.load-failed"))}
+		</StatusMessage>
+	) : null;
 }
 
 function DraftNotice(props: {

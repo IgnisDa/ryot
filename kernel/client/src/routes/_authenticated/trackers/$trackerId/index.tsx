@@ -4,20 +4,58 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 
+import { historyEntry } from "#/modules/navigation/history-entry";
+import { navigatePageSearch } from "#/modules/pages/runtime/page-search";
 import { AppScreen } from "#/modules/shell/app-screen";
-import { TrackerRecords } from "#/modules/trackers/records";
+import { type TrackerFocus, TrackerRecords } from "#/modules/trackers/records";
 import { TrackerMissing } from "#/modules/trackers/screens";
 import { trackersQuery } from "#/modules/trackers/service";
 
+const searchId = (value: unknown) =>
+	typeof value === "string" && value !== "" ? value : undefined;
+
+type TrackerSearch = {
+	readonly log?: true | undefined;
+	readonly item?: string | undefined;
+	readonly entry?: string | undefined;
+};
+
 export const Route = createFileRoute("/_authenticated/trackers/$trackerId/")({
 	component: TrackerRoute,
+	validateSearch: (search): TrackerSearch => ({
+		item: searchId(search.item),
+		entry: searchId(search.entry),
+		log: search.log === true || search.log === "true" ? true : undefined,
+	}),
 });
+
+const trackerFocus = (search: TrackerSearch): undefined | TrackerFocus => {
+	if (search.entry !== undefined) {
+		return { kind: "entry", id: search.entry };
+	}
+	if (search.item !== undefined) {
+		return { kind: "item", id: search.item };
+	}
+	return search.log === true ? { kind: "log" } : undefined;
+};
 
 function TrackerRoute() {
 	const t = useT();
+	const router = useRouter();
+	const navigate = useNavigate();
 	const { trackerId } = Route.useParams();
+	const focus = trackerFocus(Route.useSearch());
+	const clearFocus = () => {
+		const { location } = router.state;
+		navigatePageSearch(navigate, {
+			location,
+			replace: true,
+			entryKey: historyEntry(location.state).key,
+			update: { log: null, item: null, entry: null },
+		});
+	};
 	const query = useRyotQuery(trackersQuery);
 	const tracker = query.data?.find(({ id }) => id === trackerId);
 	const edit = t(kernelMessage("client.trackers.edit"));
@@ -60,7 +98,7 @@ function TrackerRoute() {
 				</Link>
 			}
 		>
-			<TrackerRecords trackerId={trackerId} />
+			<TrackerRecords focus={focus} key={trackerId} trackerId={trackerId} onFocused={clearFocus} />
 		</AppScreen>
 	);
 }

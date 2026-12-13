@@ -11,7 +11,7 @@ import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
-import { TrackerRecords } from "./records";
+import { type TrackerFocus, TrackerRecords } from "./records";
 import type {
 	TrackerPageData,
 	TrackerPageInput,
@@ -65,6 +65,17 @@ const entries: readonly TrackerRecordEntry[] = [
 ];
 
 const pageFor = (query: TrackerPageInput): TrackerPageData => {
+	if (query.focusEntry !== undefined) {
+		const focused = entries.filter(({ id }) => id === query.focusEntry);
+		return {
+			definition,
+			previous: null,
+			nextItems: null,
+			entries: focused,
+			nextEntries: null,
+			items: [alpha, beta].filter(({ id }) => focused.some(({ itemId }) => itemId === id)),
+		};
+	}
 	const scoped = entries.filter(
 		(entry) => query.itemId === undefined || entry.itemId === query.itemId,
 	);
@@ -74,6 +85,9 @@ const pageFor = (query: TrackerPageInput): TrackerPageData => {
 			? undefined
 			: scoped.find((entry) => entry.id !== query.entryId && entry.occurredAt < before);
 	let items = query.offset === 1 ? [beta] : [alpha];
+	if (query.itemId !== undefined) {
+		items = [alpha, beta].filter(({ id }) => id === query.itemId);
+	}
 	if (query.search !== undefined) {
 		items = [alpha, beta].filter((item) => item.name.toLowerCase().includes(query.search ?? ""));
 	}
@@ -103,12 +117,18 @@ const mountRecords = (
 		attempt: number,
 	) => Effect.Effect<TrackerWriteResult, AuthenticatedApiError> = (input) =>
 		Effect.succeed({ revision: 1, id: input.change.id }),
+	focus?: TrackerFocus,
 ) => {
 	const reads: TrackerPageInput[] = [];
 	const writes: TrackerWriteInput[] = [];
+	const focused: string[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<TrackerRecords trackerId="tracker-1" />
+			<TrackerRecords
+				focus={focus}
+				trackerId="tracker-1"
+				onFocused={() => focused.push(focus?.kind ?? "none")}
+			/>
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -126,7 +146,7 @@ const mountRecords = (
 			}),
 		},
 	);
-	return { ...view, reads, writes };
+	return { ...view, reads, writes, focused };
 };
 
 const dialog = (name: string) => screen.getByRole("dialog", { name });
@@ -469,6 +489,64 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
 			);
+		}),
+	testTimeout,
+);
+
+const mountFocused = (focus: TrackerFocus) =>
+	Effect.acquireRelease(
+		Effect.sync(() => mountRecords(undefined, focus)),
+		(view) => Effect.promise(view.dispose),
+	);
+
+it.live(
+	"opens a linked entry for editing",
+	() =>
+		Effect.gen(function* () {
+			const view = yield* mountFocused({ id: "e0", kind: "entry" });
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			expect(within(form).getByRole("textbox", { name: "Note" })).toHaveProperty(
+				"value",
+				"First note",
+			);
+			expect(view.reads).toContainEqual({ focusEntry: "e0", trackerId: "tracker-1" });
+			expect(view.focused).toEqual(["entry"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"opens a linked item's history",
+	() =>
+		Effect.gen(function* () {
+			const view = yield* mountFocused({ id: "beta", kind: "item" });
+			yield* Effect.promise(() => screen.findByRole("dialog", { name: "Beta" }));
+			expect(view.reads).toContainEqual({ itemId: "beta", trackerId: "tracker-1" });
+			expect(view.focused).toEqual(["item"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"opens the log form from a link",
+	() =>
+		Effect.gen(function* () {
+			const view = yield* mountFocused({ kind: "log" });
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			expect(within(form).getByRole("searchbox", { name: "Subject" })).toBeTruthy();
+			expect(view.focused).toEqual(["log"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"explains a link to a record that is gone",
+	() =>
+		Effect.gen(function* () {
+			const view = yield* mountFocused({ id: "missing", kind: "entry" });
+			yield* Effect.promise(() => screen.findByText("This is no longer available."));
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(view.focused).toEqual(["entry"]);
 		}),
 	testTimeout,
 );
