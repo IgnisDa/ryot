@@ -2182,8 +2182,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								const photos = yield* Effect.forEach(photoIds(entry.answers), (id) =>
 									Effect.gen(function* () {
 										const row = yield* applications.getPhoto(userId, id);
-										if (!row || row.entryId !== entry.id)
-											{return yield* archiveError("invalid_entry", "Missing journal photo");}
+										if (!row || row.entryId !== entry.id) {
+											return yield* archiveError("invalid_entry", "Missing journal photo");
+										}
 										const original = yield* retainBlob(Buffer.from(row.original, "base64"));
 										const thumbnail = yield* retainBlob(Buffer.from(row.thumbnail, "base64"));
 										return {
