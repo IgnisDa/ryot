@@ -259,9 +259,7 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 			.getByRole("heading", { level: 1, exact: true, name: "Calendar" })
 			.waitFor({ state: "visible" });
 		yield* page.goBack();
-		yield* page
-			.getByRole("button", { name: "Open navigation" })
-			.tap();
+		yield* page.getByRole("button", { name: "Open navigation" }).tap();
 		yield* drawer.waitFor({ state: "visible" });
 		yield* analytics.tap();
 		yield* drawer.waitFor({ state: "hidden" });
