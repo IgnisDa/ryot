@@ -14,7 +14,7 @@ import { photoFailure, photosWaiting, useOnline, usePhotoGate } from "./records-
 import { type TrackerEditFailure, trackerEditFailure } from "./service";
 
 export type RecordChange = TrackerWriteInput["change"];
-export type RecordFailure = TrackerEditFailure | { readonly kind: "photos" };
+type RecordFailure = TrackerEditFailure | typeof photosWaiting;
 
 const failureMessages: Readonly<Record<Exclude<RecordFailure["kind"], "rejected">, Message>> = {
 	expired: kernelMessage("client.records.write.failed"),

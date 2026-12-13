@@ -17,8 +17,7 @@ import {
 	writeTrackerMutation,
 } from "./records-service";
 import type { TrackerDraft } from "./records-storage";
-import type { RecordFailure } from "./records-write";
-import { trackerEditFailure } from "./service";
+import { type TrackerEditFailure, trackerEditFailure } from "./service";
 
 export type RecordConnection = {
 	readonly online: () => boolean;
@@ -46,7 +45,7 @@ export function useOnline() {
 
 export const photosWaiting = { kind: "photos" } as const;
 
-export const photoFailure = (online: boolean): RecordFailure =>
+export const photoFailure = (online: boolean): TrackerEditFailure | typeof photosWaiting =>
 	online ? photosWaiting : { kind: "unknown" };
 
 const photoIds = (write: TrackerWriteInput) =>

@@ -184,9 +184,7 @@ const discardQueuedPhotos = (scope: ApiScope, keep: (photo: QueuedPhoto) => bool
 export const discardQueuedPhoto = (scope: ApiScope, id: string) =>
 	discardQueuedPhotos(scope, (photo) => photo.id !== id);
 
-/** Drops the photos an entry draft queued, once that draft is abandoned. */
 export const discardEntryPhotos = (scope: ApiScope, entryId: string) =>
 	discardQueuedPhotos(scope, (photo) => photo.entryId !== entryId);
 
-/** Removes every photo this device queued for an account; for sign-out. */
 export const clearQueuedPhotos = (scope: ApiScope) => discardQueuedPhotos(scope, () => false);

@@ -96,7 +96,6 @@ const sendPhoto = Effect.fnUntraced(function* (scope: ApiScope, id: string) {
 	return yield* uploadFailed();
 });
 
-/** Uploads a queued photo once per device at a time; resent bytes are identical, so the server keeps one copy. */
 const uploadQueuedPhoto = (scope: ApiScope, id: string) =>
 	Effect.gen(function* () {
 		const key = `${apiScopeKey(scope)}:${id}`;
@@ -126,7 +125,6 @@ const queuedPhotoStates = Effect.fn("PhotoQueue.queuedPhotoStates")(function* (
 	);
 });
 
-/** Uploads an account's waiting photos, leaving failed ones for the person to retry or remove. */
 export const flushQueuedPhotos = (scope: ApiScope) =>
 	Effect.gen(function* () {
 		const queue = yield* PhotoQueue;
@@ -205,7 +203,6 @@ export const discardEntryPhotosMutation = createRyotHostMutation<
 	{ hostServices: KernelHostServices },
 );
 
-/** Uploads the account's waiting photos and returns which of the given ids are still queued on this device. */
 export const flushQueuedPhotosMutation = createRyotHostMutation<
 	readonly string[],
 	readonly string[],

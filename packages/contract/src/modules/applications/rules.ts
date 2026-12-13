@@ -25,7 +25,7 @@ export const RulePreview = strictStruct({
 	fingerprint: Schema.String,
 });
 export type RulePreview = typeof RulePreview.Type;
-export const RuleState = Schema.Literals([
+const RuleState = Schema.Literals([
 	"active",
 	"paused",
 	"met",

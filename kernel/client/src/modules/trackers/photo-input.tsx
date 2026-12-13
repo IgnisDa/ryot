@@ -45,7 +45,6 @@ type QueuedPhoto = {
 
 const PhotoDraftContext = createContext<null | string>(null);
 
-/** Ties photos queued inside it to an entry draft, so abandoning the draft can drop them. */
 export function PhotoDraftScope(props: { readonly entryId: string; readonly children: ReactNode }) {
 	return <PhotoDraftContext value={props.entryId}>{props.children}</PhotoDraftContext>;
 }
