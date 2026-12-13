@@ -19,7 +19,7 @@ export const FIELD_KINDS: readonly FieldKind[] = [
 ];
 export const FIELD_LIMIT = 32;
 export const OPTION_LIMIT = 64;
-export const DEFAULT_RATING_MAXIMUM = 5;
+const DEFAULT_RATING_MAXIMUM = 5;
 export const RATING_MINIMUM = 2;
 export const RATING_MAXIMUM = 100;
 
@@ -87,7 +87,7 @@ export const designOf = (draft: TrackerDesign): TrackerDesign => {
 	};
 };
 
-export type ItemType = {
+type ItemType = {
 	readonly id: string;
 	readonly name: string;
 	readonly trackers: readonly string[];

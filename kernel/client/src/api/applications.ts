@@ -22,20 +22,16 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.trackerPage(request)),
 				replaceHome: (scope: ApiScope, request: ContractRequest<"applications", "replaceHome">) =>
 					api.run(scope, (client) => client.applications.replaceHome(request)),
-				trackerAccess: (
-					scope: ApiScope,
-					request: ContractRequest<"applications", "trackerAccess">,
-				) => api.run(scope, (client) => client.applications.trackerAccess(request)),
 				writeTracker: (scope: ApiScope, request: ContractRequest<"applications", "writeTracker">) =>
 					api.run(scope, (client) => client.applications.writeTracker(request)),
 				applyTracker: (scope: ApiScope, request: ContractRequest<"applications", "applyTracker">) =>
 					api.run(scope, (client) => client.applications.applyTracker(request)),
 				invokeAction: (scope: ApiScope, request: ContractRequest<"applications", "invokeAction">) =>
 					api.run(scope, (client) => client.applications.invokeAction(request)),
-				setTrackerAccess: (
+				trackerAccess: (
 					scope: ApiScope,
-					request: ContractRequest<"applications", "setTrackerAccess">,
-				) => api.run(scope, (client) => client.applications.setTrackerAccess(request)),
+					request: ContractRequest<"applications", "trackerAccess">,
+				) => api.run(scope, (client) => client.applications.trackerAccess(request)),
 				actionOptions: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
@@ -48,6 +44,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "pagePreference">,
 				) => api.run(scope, (client) => client.applications.pagePreference(request)),
+				setTrackerAccess: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "setTrackerAccess">,
+				) => api.run(scope, (client) => client.applications.setTrackerAccess(request)),
 				replaceSelection: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "replaceSelection">,

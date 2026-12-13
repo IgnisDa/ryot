@@ -7,9 +7,9 @@ import { useNavigate } from "@tanstack/react-router";
 
 import { activateLink } from "#/modules/navigation/link-activation";
 
-export const CREATE_TRACKER_HREF = "/trackers/new";
+const CREATE_TRACKER_HREF = "/trackers/new";
 
-export const CHOOSE_PAGES_HREF = "/navigation?section=add";
+const CHOOSE_PAGES_HREF = "/navigation?section=add";
 
 export function AddTrackerDialog(props: {
 	readonly compact: boolean;

@@ -33,7 +33,6 @@ function TrackerRoute() {
 	}
 	return (
 		<AppScreen
-			backFallbackHref="/trackers"
 			title={
 				tracker === undefined
 					? t(kernelMessage("client.trackers.fallback-title"))
