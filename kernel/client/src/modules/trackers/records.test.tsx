@@ -276,9 +276,10 @@ it.live(
 			const view = mountRecords(undefined, undefined, presets);
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
-			fireEvent.click(
-				yield* Effect.promise(() => screen.findByRole("button", { name: /Second note/ })),
+			const [edit] = yield* Effect.promise(() =>
+				screen.findAllByRole("button", { name: /^Edit Alpha/ }),
 			);
+			fireEvent.click(edit);
 			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
 			yield* Effect.promise(() => within(form).findByText("First note"));
 			expect(view.reads).toContainEqual({
@@ -587,9 +588,10 @@ it.live(
 			const view = mountRecords();
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
-			fireEvent.click(
-				yield* Effect.promise(() => screen.findByRole("button", { name: /Second note/ })),
+			const [edit] = yield* Effect.promise(() =>
+				screen.findAllByRole("button", { name: /^Edit Alpha/ }),
 			);
+			fireEvent.click(edit);
 			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
 			fireEvent.click(within(form).getByRole("button", { name: "Delete" }));
 			const confirm = yield* Effect.promise(() =>

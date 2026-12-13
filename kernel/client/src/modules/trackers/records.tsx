@@ -1,6 +1,6 @@
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
@@ -12,7 +12,6 @@ import {
 	Button,
 	Dialog,
 	EmptyState,
-	IconButton,
 	LoadMoreButton,
 	Notice,
 	RowGroup,
@@ -27,10 +26,9 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { arrangementQuery } from "#/modules/applications/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
-import { formatDateTime } from "#/modules/ui/date-time";
 
-import { answerSummary } from "./records-answers";
-import { AnswerList, EntryForm } from "./records-entry";
+import { JournalHistory, JournalTimeline, ReturnSummary } from "./journal";
+import { EntryForm } from "./records-entry";
 import { ItemNameDialog, MergeDialog, rowButtonClassName, useSettledSearch } from "./records-items";
 import { entryPresets } from "./records-presets";
 import {
@@ -309,9 +307,9 @@ export function TrackerRecords(props: {
 				</RowGroup>
 			) : null}
 			{view === "history" && entries.length > 0 ? (
-				<EntryList
-					showItem
+				<JournalHistory
 					entries={entries}
+					compact={edge.compact}
 					definition={definition}
 					onShare={(entry) => setOverlay({ entry, kind: "share" })}
 					onOpen={writable ? (entry) => open({ entry, kind: "entry" }) : undefined}
@@ -325,9 +323,9 @@ export function TrackerRecords(props: {
 					onOpen={open}
 					item={history}
 					writable={writable}
+					compact={edge.compact}
 					definition={definition}
 					onClose={() => setHistory(null)}
-					placement={edge.compact ? "sheet" : "side"}
 				/>
 			)}
 			{overlay?.kind === "entry" ? (
@@ -472,71 +470,11 @@ function DraftNotice(props: {
 	);
 }
 
-function EntryList(props: {
-	readonly showItem: boolean;
-	readonly definition: TrackerDefinition;
-	readonly entries: readonly TrackerRecordEntry[];
-	readonly onShare: (entry: TrackerRecordEntry) => void;
-	readonly onOpen: undefined | ((entry: TrackerRecordEntry) => void);
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	return (
-		<RowGroup>
-			<ul className="divide-y divide-border">
-				{props.entries.map((entry) => {
-					const when = formatDateTime(formatters, entry.occurredAt);
-					const answers = answerSummary(t, formatters, props.definition, entry.answers);
-					const content = (
-						<span className="grid min-w-0 flex-1 gap-1.5">
-							<span className="flex min-w-0 items-baseline justify-between gap-3">
-								<span className="min-w-0 truncate text-body font-medium text-text">
-									{props.showItem ? entry.itemName : when}
-								</span>
-								{props.showItem ? (
-									<span className="shrink-0 text-label text-text-muted">{when}</span>
-								) : null}
-							</span>
-							{answers.length > 0 ? <AnswerList answers={answers} /> : null}
-						</span>
-					);
-					return (
-						<li key={entry.id} className="flex items-center">
-							{props.onOpen === undefined ? (
-								<div className="flex min-w-0 flex-1 px-4 py-3">{content}</div>
-							) : (
-								<button
-									type="button"
-									className={rowButtonClassName}
-									onClick={() => props.onOpen?.(entry)}
-								>
-									{content}
-								</button>
-							)}
-							{answers.length > 0 ? (
-								<IconButton
-									className="mr-2 shrink-0"
-									onClick={() => props.onShare(entry)}
-									label={t(
-										kernelMessage("client.sharing.open-label", { when, item: entry.itemName }),
-									)}
-								>
-									<AppIcon name="share" />
-								</IconButton>
-							) : null}
-						</li>
-					);
-				})}
-			</ul>
-		</RowGroup>
-	);
-}
-
 function ItemHistory(props: {
+	readonly compact: boolean;
 	readonly writable: boolean;
 	readonly onClose: () => void;
 	readonly item: TrackerRecordItem;
-	readonly placement: "side" | "sheet";
 	readonly definition: TrackerDefinition;
 	readonly onOpen: (overlay: Overlay) => void;
 }) {
@@ -551,8 +489,8 @@ function ItemHistory(props: {
 	return (
 		<Dialog
 			onClose={props.onClose}
-			placement={props.placement}
 			title={formatDisplayText(t, item.name)}
+			placement={props.compact ? "sheet" : "side"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			<div className="grid gap-4">
@@ -587,8 +525,10 @@ function ItemHistory(props: {
 						title={t(kernelMessage("client.records.history.empty"))}
 					/>
 				) : null}
+				{entries.length > 0 ? <ReturnSummary entries={entries} /> : null}
 				{entries.length > 0 ? (
-					<EntryList
+					<JournalTimeline
+						compact
 						showItem={false}
 						entries={entries}
 						definition={props.definition}
