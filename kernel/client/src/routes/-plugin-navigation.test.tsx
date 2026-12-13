@@ -1373,7 +1373,7 @@ describe("client page routes", () => {
 				expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
 				expect(
 					(yield* Effect.promise(() =>
-						screen.findByRole("link", { name: "Fixture" }),
+						within(screen.getByTestId("desktop-sidebar")).findByRole("link", { name: "Fixture" }),
 					)).getAttribute("aria-current"),
 				).toBe("page");
 				expect(globalThis.document.querySelectorAll("iframe")).toHaveLength(1);
