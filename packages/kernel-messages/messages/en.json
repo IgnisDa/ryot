@@ -806,10 +806,18 @@
 	},
 	"client.home.page.unavailable": "Page unavailable",
 	"client.home.pages": "Pages",
+	"client.home.pages.choose": "Choose pages",
+	"client.home.pages.choose.hint": "Only the pages you select show on Home and in navigation.",
+	"client.home.pages.choose.keep": "Keep suggested",
+	"client.home.pages.choose.submit": {
+		"message": "{count, plural, =0 {Start empty} one {Use # page} other {Use # pages}}",
+		"description": "{count} is the number of pages selected."
+	},
 	"client.home.pages.empty.description": "Add a tracker to open its pages from Home.",
 	"client.home.pages.empty.title": "No pages yet",
 	"client.home.pages.load-failed": "Couldn't load your pages.",
 	"client.home.pages.loading": "Loading pages…",
+	"client.home.pages.suggested": "Suggested from your trackers.",
 	"client.home.pages.use-suggested": "Use suggested pages",
 	"client.home.pending.dismiss": "Dismiss",
 	"client.home.pending.unavailable": "This entry can't be sent again. Check your history to see whether it was saved.",

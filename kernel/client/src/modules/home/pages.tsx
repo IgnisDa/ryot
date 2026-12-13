@@ -13,11 +13,12 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { ArrangedDestination } from "#/modules/shell/destinations";
 
 import { HomeLink } from "./home-link";
+import { PageChooser } from "./page-chooser";
 
 const ADD_TRACKER_HREF = "/navigation?section=add";
 
@@ -26,19 +27,40 @@ const ARRANGE_HREF = "/navigation?section=shown";
 const tileClassName =
 	"flex min-h-14 min-w-0 items-center gap-3 rounded-lg border px-3.5 py-3 transition-colors duration-100 motion-reduce:transition-none";
 
-export type SuggestedPages = {
+export type PageSelection = {
 	readonly pending: boolean;
 	readonly disabled: boolean;
-	readonly onUse: () => void;
+	readonly untouched: boolean;
 	readonly failure: null | Message;
+	readonly dismissFailure: () => void;
+	readonly select: (selection: null | readonly string[], onSaved?: () => void) => void;
 };
 
 export function HomePages(props: {
-	readonly suggested: null | SuggestedPages;
+	readonly selection: null | PageSelection;
+	readonly catalog: readonly ApplicationDestination[];
 	readonly pages: undefined | readonly ArrangedDestination[];
 }) {
 	const t = useT();
 	const headingId = useId();
+	const heading = useRef<HTMLHeadingElement>(null);
+	const trigger = useRef<HTMLButtonElement>(null);
+	const refocus = useRef<null | "heading" | "trigger">(null);
+	const [choosing, setChoosing] = useState(false);
+	const { selection } = props;
+	const canChoose =
+		selection !== null &&
+		selection.untouched &&
+		props.pages !== undefined &&
+		props.catalog.length > 0;
+	const chooserOpen = choosing && canChoose;
+	useEffect(() => {
+		if (!chooserOpen && refocus.current !== null) {
+			const target = refocus.current === "trigger" ? trigger.current : null;
+			(target ?? heading.current)?.focus();
+			refocus.current = null;
+		}
+	}, [chooserOpen]);
 	let content = (
 		<div role="status" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
 			<span className="sr-only">{t(kernelMessage("client.home.pages.loading"))}</span>
@@ -47,14 +69,21 @@ export function HomePages(props: {
 			<Skeleton className="h-14 rounded-lg" />
 		</div>
 	);
-	if (props.pages?.length === 0) {
-		const { suggested } = props;
+	if (chooserOpen) {
 		content = (
-			<>
-				{suggested === null || suggested.failure === null ? null : (
-					<Notice tone="danger">{t(suggested.failure)}</Notice>
-				)}
-				<RowGroup>
+			<PageChooser
+				selection={selection}
+				catalog={props.catalog}
+				onClose={(saved) => {
+					refocus.current = saved ? "heading" : "trigger";
+					selection.dismissFailure();
+					setChoosing(false);
+				}}
+			/>
+		);
+	} else if (props.pages?.length === 0) {
+		content = (
+			<RowGroup>
 					<EmptyState
 						icon={<AppIcon size="lg" name="layers-3" />}
 						title={t(kernelMessage("client.home.pages.empty.title"))}
@@ -65,12 +94,12 @@ export function HomePages(props: {
 									<AppIcon name="plus" />
 									{t(kernelMessage("client.home.add-tracker"))}
 								</HomeLink>
-								{suggested === null ? null : (
+								{selection === null || selection.untouched ? null : (
 									<Button
 										variant="secondary"
-										onClick={suggested.onUse}
-										loading={suggested.pending}
-										disabled={suggested.disabled}
+										loading={selection.pending}
+										disabled={selection.disabled}
+										onClick={() => selection.select(null)}
 									>
 										{t(kernelMessage("client.home.pages.use-suggested"))}
 									</Button>
@@ -78,8 +107,7 @@ export function HomePages(props: {
 							</div>
 						}
 					/>
-				</RowGroup>
-			</>
+			</RowGroup>
 		);
 	} else if (props.pages !== undefined) {
 		content = (
@@ -112,9 +140,37 @@ export function HomePages(props: {
 	}
 	return (
 		<section className="grid gap-3" aria-labelledby={headingId}>
-			<h2 id={headingId} className="text-label font-semibold text-text-muted">
-				{t(kernelMessage("client.home.pages"))}
-			</h2>
+			<div className="flex min-h-8 items-center justify-between gap-3">
+				<div className="grid min-w-0 gap-0.5">
+					<h2
+						ref={heading}
+						id={headingId}
+						tabIndex={-1}
+						className="text-label font-semibold text-text-muted outline-none"
+					>
+						{t(kernelMessage("client.home.pages"))}
+					</h2>
+					{canChoose && !chooserOpen ? (
+						<p className="text-label text-text-subtle">
+							{t(kernelMessage("client.home.pages.suggested"))}
+						</p>
+					) : null}
+				</div>
+				{canChoose && !chooserOpen ? (
+					<Button
+						ref={trigger}
+						size="sm"
+						variant="secondary"
+						disabled={selection.disabled}
+						onClick={() => setChoosing(true)}
+					>
+						{t(kernelMessage("client.home.pages.choose"))}
+					</Button>
+				) : null}
+			</div>
+			{selection?.failure == null ? null : (
+				<Notice tone="danger">{t(selection.failure)}</Notice>
+			)}
 			{content}
 		</section>
 	);

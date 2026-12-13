@@ -45,3 +45,30 @@ it.live("opens one ordered set of Media and Fitness pages from Home", () =>
 		}
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
+
+it.live("starts from a small choice of pages or keeps the suggestions", () =>
+	Effect.gen(function* () {
+		const { client, email, password } = yield* createAuthenticatedClient();
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
+		const choose = page.getByRole("button", { name: "Choose pages" });
+		yield* choose.click();
+		yield* page.getByRole("button", { name: "Keep suggested" }).click();
+		expect((yield* client.call((api) => api.applications.arrangement())).selection).toBeNull();
+		yield* choose.click();
+		for (const name of ["Books", "Movies", "Workouts", "Measurements"]) {
+			yield* page.getByRole("checkbox", { exact: true, name }).click();
+		}
+		yield* page.getByRole("button", { name: "Use 4 pages" }).click();
+		yield* choose.waitFor({ state: "detached" });
+		const actual = yield* client.call((api) => api.applications.arrangement());
+		expect(actual.selection).toHaveLength(4);
+		expect(
+			actual.catalog
+				.filter((row) => actual.active.includes(row.key))
+				.map((row) => row.slug)
+				.sort(),
+		).toEqual(["all-books", "all-measurements", "all-movies", "all-workouts"]);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);

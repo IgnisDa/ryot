@@ -18,15 +18,15 @@ import {
 } from "#/modules/shell/navigation-editor/service";
 
 import { HomeLink } from "./home-link";
-import { HomePages, type SuggestedPages } from "./pages";
+import { HomePages, type PageSelection } from "./pages";
 import { ShortcutList } from "./shortcut-list";
 import { HomeSummaries, SUMMARY_LIMIT } from "./summaries";
 
-export function HomeShortcuts(props: { readonly compact: boolean; readonly readOnly: boolean }) {
+export function HomeScreen(props: { readonly compact: boolean; readonly readOnly: boolean }) {
 	const t = useT();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const data = arrangement.data;
-	const suggested = useSuggestedPages(data, props.readOnly, arrangement.refetch);
+	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
 	const pages = data === undefined ? undefined : arrangedDestinations(data);
 	const summaries = (pages ?? [])
 		.flatMap(({ destination }) => (destination?.summary === true ? [destination] : []))
@@ -43,7 +43,7 @@ export function HomeShortcuts(props: { readonly compact: boolean; readonly readO
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		) : (
-			<HomePages pages={pages} suggested={suggested} />
+			<HomePages pages={pages} catalog={data?.catalog ?? []} selection={selection} />
 		);
 	const firstUse = pages?.length === 0;
 	return (
@@ -90,33 +90,38 @@ function MoreLink(props: {
 	);
 }
 
-function useSuggestedPages(
+function usePageSelection(
 	arrangement: undefined | typeof ApplicationArrangement.Type,
 	readOnly: boolean,
 	reload: () => void,
-): null | SuggestedPages {
+): null | PageSelection {
 	const schedule = useRyotSchedule();
 	const mutation = useRyotMutation(editNavigationMutation);
-	const unconfirmed = useRef<null | NavigationEdit>(null);
+	const unconfirmed = useRef<null | { readonly key: string; readonly edit: NavigationEdit }>(null);
 	const [failure, setFailure] = useState<null | Message>(null);
-	if (!Array.isArray(arrangement?.selection)) {
+	if (arrangement === undefined) {
 		return null;
 	}
-	const onUse = () => {
-		const edit = unconfirmed.current ?? {
-			kind: "select",
-			selection: null,
-			idempotencyKey: createUuid(),
-			expectedRevision: arrangement.revision,
-			submittedAt: new Date(schedule.now()).toISOString(),
-		};
-		unconfirmed.current = edit;
+	const select = (selection: null | readonly string[], onSaved?: () => void) => {
+		const key = JSON.stringify([arrangement.revision, selection]);
+		const edit: NavigationEdit =
+			unconfirmed.current?.key === key
+				? unconfirmed.current.edit
+				: {
+						selection,
+						kind: "select",
+						idempotencyKey: createUuid(),
+						expectedRevision: arrangement.revision,
+						submittedAt: new Date(schedule.now()).toISOString(),
+					};
+		unconfirmed.current = { key, edit };
 		setFailure(null);
 		void Effect.runPromise(
 			mutation.mutateEffect(edit).pipe(
 				Effect.match({
 					onSuccess: () => {
 						unconfirmed.current = null;
+						onSaved?.();
 					},
 					onFailure: (error) => {
 						const changed = isNavigationConflict(error);
@@ -130,5 +135,12 @@ function useSuggestedPages(
 			),
 		);
 	};
-	return { onUse, failure, pending: mutation.isPending, disabled: readOnly || mutation.isPending };
+	return {
+		select,
+		failure,
+		pending: mutation.isPending,
+		dismissFailure: () => setFailure(null),
+		untouched: arrangement.selection === null,
+		disabled: readOnly || mutation.isPending,
+	};
 }

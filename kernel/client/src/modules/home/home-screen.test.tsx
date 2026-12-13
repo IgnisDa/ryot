@@ -18,7 +18,7 @@ import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-lay
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
-import { HomeShortcuts } from "./home-shortcuts";
+import { HomeScreen } from "./home-screen";
 
 type Arrangement = typeof ApplicationArrangement.Type;
 type SummaryReply = null | "failed" | "unavailable" | { readonly name: string };
@@ -91,7 +91,7 @@ const mountHome = (
 		}
 		return Effect.succeed(HttpClientResponse.fromWeb(request, response));
 	});
-	const view = mountHostedTestScreen(<HomeShortcuts compact={false} readOnly={false} />, {
+	const view = mountHostedTestScreen(<HomeScreen compact={false} readOnly={false} />, {
 		query: () => Effect.succeed({ data: {} }),
 		catalogs: [testMessageCatalog("Record a reading")],
 		routes: { "/v/p/test/garden/seedlings": <p>Seedlings page</p> },

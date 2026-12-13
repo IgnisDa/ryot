@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
-import { HomeShortcuts } from "#/modules/home/home-shortcuts";
+import { HomeScreen } from "#/modules/home/home-screen";
 import { AppScreen } from "#/modules/shell/app-screen";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
@@ -17,7 +17,7 @@ function HomeRoute() {
 	const readOnly = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	return (
 		<AppScreen width="readable" title={t(kernelMessage("client.shell.home"))}>
-			<HomeShortcuts readOnly={readOnly} compact={edge.compact} />
+			<HomeScreen readOnly={readOnly} compact={edge.compact} />
 		</AppScreen>
 	);
 }
