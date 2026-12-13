@@ -39,6 +39,7 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 				yield* dialog.getByRole("textbox", { name: "Field name" }).fill("Watched with");
 				yield* dialog.getByRole("button", { name: "Add choice" }).click();
 				yield* dialog.getByRole("textbox", { name: "Choice 1" }).fill("Maya");
+				yield* dialog.getByRole("button", { name: "Add follow-up date" }).click();
 				yield* dialog.getByRole("button", { exact: true, name: "Done" }).click();
 				yield* dialog.getByRole("button", { name: "Maya" }).click();
 				yield* dialog.getByRole("button", { name: "Save changes" }).click();
