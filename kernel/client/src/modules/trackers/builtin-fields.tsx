@@ -32,7 +32,7 @@ import {
 	trackerFieldsQuery,
 	updateTrackerFieldsMutation,
 } from "./builtin-fields-service";
-import { designFields, FIELD_KINDS, FIELD_LIMIT, fieldIssues, newField } from "./draft";
+import { BASIC_FIELD_KINDS, designFields, FIELD_LIMIT, fieldIssues, newField } from "./draft";
 import { FieldCard } from "./field-card";
 import { CustomizeFormButton } from "./form-editor";
 import { fieldKindLabels } from "./presentation";
@@ -228,6 +228,7 @@ export function BuiltinFieldsEditor(props: {
 						key={field.id}
 						disabled={disabled}
 						issue={visibleIssue}
+						kinds={BASIC_FIELD_KINDS}
 						saved={savedFields.has(field.id)}
 						focusName={field.id === focusFieldId}
 						onChange={(next) => updateField(field.id, () => next)}
@@ -250,7 +251,7 @@ export function BuiltinFieldsEditor(props: {
 							{t(kernelMessage("client.trackers.field.add"))}
 						</Button>
 					}
-					items={FIELD_KINDS.map((kind) => ({
+					items={BASIC_FIELD_KINDS.map((kind) => ({
 						key: kind,
 						label: t(fieldKindLabels[kind]),
 						onSelect: () => {

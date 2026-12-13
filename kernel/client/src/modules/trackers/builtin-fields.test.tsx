@@ -134,7 +134,11 @@ it.live("edits, adds, archives and restores fields for the chosen type", () =>
 		fireEvent.click(screen.getByRole("button", { name: "Archive Alone" }));
 		fireEvent.click(screen.getAllByRole("button", { name: "Archive field" })[1]);
 		fireEvent.click(screen.getByRole("button", { name: "Add field" }));
-		fireEvent.click(yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Number" })));
+		const number = yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Number" }));
+		for (const kind of ["Rated list", "Location", "Photos", "Links"]) {
+			expect(screen.queryByRole("menuitem", { name: kind })).toBeNull();
+		}
+		fireEvent.click(number);
 		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 		expect(screen.getByText("Enter a name.")).toBeTruthy();
 		expect(fields.updates).toEqual([]);

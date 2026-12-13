@@ -9,7 +9,7 @@ import { Notice, RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useId } from "react";
 
-import type { TrackerChange } from "./draft";
+import { filterFields, hasMapField, type TrackerChange } from "./draft";
 import { changeIcon, changeMessage, fieldKindIcons, fieldSummary } from "./presentation";
 
 type Proposal = typeof TrackerProposal.Type;
@@ -64,6 +64,9 @@ export function TrackerFormPreview(props: { readonly design: TrackerDesign }) {
 	const headingId = useId();
 	const formatters = useFormatters();
 	const fields = props.design.fields.filter((field) => !field.retired);
+	const filter = filterFields(props.design.fields).find(
+		(field) => field.id === props.design.revisitFieldId,
+	);
 	return (
 		<section className="grid gap-2" aria-labelledby={headingId}>
 			<h3 id={headingId} className="text-label font-semibold text-text-muted">
@@ -97,6 +100,20 @@ export function TrackerFormPreview(props: { readonly design: TrackerDesign }) {
 							}
 						/>
 					))}
+					{filter === undefined ? null : (
+						<PreviewRow
+							icon="sliders-horizontal"
+							description={t(kernelMessage("client.trackers.filter.description"))}
+							title={t(kernelMessage("client.trackers.preview.filter", { field: filter.name }))}
+						/>
+					)}
+					{props.design.map === true && hasMapField(props.design.fields) ? (
+						<PreviewRow
+							icon="globe"
+							title={t(kernelMessage("client.trackers.map"))}
+							description={t(kernelMessage("client.trackers.map.description"))}
+						/>
+					) : null}
 				</ul>
 			</RowGroup>
 		</section>

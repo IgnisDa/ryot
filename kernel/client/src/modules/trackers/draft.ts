@@ -8,6 +8,13 @@ import type {
 export type FieldKind = TrackerField["kind"];
 type FieldOption = TrackerField["options"][number];
 
+const STRUCTURED_KINDS: ReadonlySet<FieldKind> = new Set([
+	"links",
+	"photos",
+	"ratings",
+	"location",
+]);
+export const isStructuredKind = (kind: FieldKind) => STRUCTURED_KINDS.has(kind);
 export const FIELD_KINDS: readonly FieldKind[] = [
 	"text",
 	"number",
@@ -16,7 +23,12 @@ export const FIELD_KINDS: readonly FieldKind[] = [
 	"choice",
 	"multiple",
 	"rating",
+	"ratings",
+	"location",
+	"photos",
+	"links",
 ];
+export const BASIC_FIELD_KINDS = FIELD_KINDS.filter((kind) => !isStructuredKind(kind));
 export const FIELD_LIMIT = 32;
 export const OPTION_LIMIT = 64;
 const DEFAULT_RATING_MAXIMUM = 5;
@@ -28,10 +40,12 @@ export const hasOptions = (kind: FieldKind) => kind === "choice" || kind === "mu
 export const newDraft = (createId: () => string): TrackerDesign => ({
 	name: "",
 	fields: [],
+	map: false,
 	itemName: "",
 	entryName: "",
 	id: createId(),
 	hintFieldId: null,
+	revisitFieldId: null,
 	itemTypeId: createId(),
 });
 
@@ -39,10 +53,12 @@ export const draftOf = (definition: TrackerDefinition): TrackerDesign => ({
 	id: definition.id,
 	name: definition.name,
 	fields: definition.fields,
+	map: definition.map ?? false,
 	itemName: definition.itemName,
 	entryName: definition.entryName,
 	itemTypeId: definition.itemTypeId,
 	hintFieldId: definition.hintFieldId,
+	revisitFieldId: definition.revisitFieldId ?? null,
 });
 
 export const newField = (kind: FieldKind, createId: () => string): TrackerField => ({
@@ -77,9 +93,16 @@ export const designFields = (fields: readonly TrackerField[]): TrackerField[] =>
 			: [],
 	}));
 
-export const designOf = (draft: TrackerDesign): TrackerDesign => {
+export const hasMapField = (fields: readonly TrackerField[]) =>
+	fields.some((field) => field.kind === "location" && !field.retired);
+
+export const filterFields = (fields: readonly TrackerField[]) =>
+	fields.filter((field) => field.kind === "boolean" && !field.retired);
+
+export const designOf = ({ map, revisitFieldId, ...draft }: TrackerDesign): TrackerDesign => {
 	const fields = designFields(draft.fields);
 	const hint = fields.find((field) => field.id === draft.hintFieldId && !field.retired);
+	const revisit = filterFields(fields).find((field) => field.id === revisitFieldId);
 	return {
 		...draft,
 		fields,
@@ -87,6 +110,8 @@ export const designOf = (draft: TrackerDesign): TrackerDesign => {
 		itemName: draft.itemName.trim(),
 		entryName: draft.entryName.trim(),
 		hintFieldId: hint === undefined ? null : hint.id,
+		...(map === true && hasMapField(fields) ? { map } : {}),
+		...(revisit === undefined ? {} : { revisitFieldId: revisit.id }),
 	};
 };
 
@@ -179,10 +204,14 @@ export const draftIssues = (draft: TrackerDesign): ReadonlyMap<string, DraftIssu
 export type TrackerChange =
 	| { readonly kind: "archive" }
 	| { readonly kind: "restore" }
+	| { readonly kind: "map-shown" }
+	| { readonly kind: "map-removed" }
 	| { readonly name: string; readonly kind: "create" }
 	| { readonly field: string; readonly kind: "hint-shown" }
 	| { readonly field: string; readonly kind: "field-added" }
 	| { readonly field: string; readonly kind: "hint-removed" }
+	| { readonly field: string; readonly kind: "filter-shown" }
+	| { readonly field: string; readonly kind: "filter-removed" }
 	| { readonly field: string; readonly kind: "field-archived" }
 	| { readonly field: string; readonly kind: "field-restored" }
 	| { readonly to: string; readonly from: string; readonly kind: "renamed" }
@@ -269,6 +298,24 @@ export const trackerChanges = (
 		}
 		if (shown !== undefined) {
 			changes.push({ field: shown.name, kind: "hint-shown" });
+		}
+	}
+	if ((original.map ?? false) !== (design.map ?? false)) {
+		changes.push({ kind: design.map === true ? "map-shown" : "map-removed" });
+	}
+	const previousFilter = original.revisitFieldId ?? null;
+	const nextFilter = design.revisitFieldId ?? null;
+	if (previousFilter !== nextFilter) {
+		const removed = original.fields.find(({ id }) => id === previousFilter);
+		const shown = design.fields.find(({ id }) => id === nextFilter);
+		if (removed !== undefined) {
+			changes.push({
+				kind: "filter-removed",
+				field: design.fields.find(({ id }) => id === removed.id)?.name ?? removed.name,
+			});
+		}
+		if (shown !== undefined) {
+			changes.push({ field: shown.name, kind: "filter-shown" });
 		}
 	}
 	if (original.retired !== edit.retired) {

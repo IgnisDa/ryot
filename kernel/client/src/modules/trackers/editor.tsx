@@ -18,6 +18,7 @@ import {
 	RowGroup,
 	SegmentedControl,
 	Select,
+	SwitchRow,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -32,6 +33,8 @@ import {
 	draftOf,
 	FIELD_KINDS,
 	FIELD_LIMIT,
+	filterFields,
+	hasMapField,
 	itemTypesOf,
 	newDraft,
 	newField,
@@ -107,6 +110,9 @@ export function TrackerEditor(props: {
 	const dirty = base === null || !sameDesign(draft, draftOf(base));
 	const activeFields = draft.fields.filter((field) => !field.retired);
 	const archivedFields = draft.fields.filter((field) => field.retired);
+	const filterChoices = filterFields(draft.fields);
+	const fieldLabel = (name: string) =>
+		name.trim() === "" ? t(kernelMessage("client.trackers.field.untitled")) : Text(name);
 	const update = (change: Partial<TrackerDesign>) =>
 		setDraft((current) => ({ ...current, ...change }));
 
@@ -400,6 +406,7 @@ export function TrackerEditor(props: {
 						field={field}
 						key={field.id}
 						disabled={disabled}
+						kinds={FIELD_KINDS}
 						issue={visibleIssue}
 						saved={savedFields.has(field.id)}
 						focusName={field.id === focusFieldId}
@@ -418,6 +425,7 @@ export function TrackerEditor(props: {
 							setDraft((current) => ({
 								...current,
 								hintFieldId: current.hintFieldId === field.id ? null : current.hintFieldId,
+								revisitFieldId: current.revisitFieldId === field.id ? null : current.revisitFieldId,
 								fields: savedFields.has(field.id)
 									? current.fields.map((candidate) =>
 											candidate.id === field.id ? { ...candidate, retired: true } : candidate,
@@ -487,7 +495,7 @@ export function TrackerEditor(props: {
 				)}
 			</section>
 			{activeFields.length === 0 ? null : (
-				<section className="grid gap-2">
+				<section className="grid gap-4">
 					<Field
 						label={t(kernelMessage("client.trackers.hint"))}
 						hint={t(kernelMessage("client.trackers.hint.description"))}
@@ -504,15 +512,51 @@ export function TrackerEditor(props: {
 									{ value: "", label: t(kernelMessage("client.trackers.hint.none")) },
 									...activeFields.map((field) => ({
 										value: field.id,
-										label:
-											field.name.trim() === ""
-												? t(kernelMessage("client.trackers.field.untitled"))
-												: Text(field.name),
+										label: fieldLabel(field.name),
 									})),
 								]}
 							/>
 						)}
 					</Field>
+					{filterChoices.length === 0 ? null : (
+						<Field
+							label={t(kernelMessage("client.trackers.filter"))}
+							hint={t(kernelMessage("client.trackers.filter.description"))}
+						>
+							{(control) => (
+								<Select
+									id={control.id}
+									disabled={disabled}
+									aria-describedby={control["aria-describedby"]}
+									label={t(kernelMessage("client.trackers.filter"))}
+									onChange={(id) => update({ revisitFieldId: id === "" ? null : id })}
+									value={
+										filterChoices.some(({ id }) => id === draft.revisitFieldId)
+											? (draft.revisitFieldId ?? "")
+											: ""
+									}
+									choices={[
+										{ value: "", label: t(kernelMessage("client.trackers.filter.none")) },
+										...filterChoices.map((field) => ({
+											value: field.id,
+											label: fieldLabel(field.name),
+										})),
+									]}
+								/>
+							)}
+						</Field>
+					)}
+					{hasMapField(draft.fields) ? (
+						<RowGroup>
+							<SwitchRow
+								disabled={disabled}
+								checked={draft.map === true}
+								onChange={(map) => update({ map })}
+								title={t(kernelMessage("client.trackers.map"))}
+								description={t(kernelMessage("client.trackers.map.description"))}
+							/>
+						</RowGroup>
+					) : null}
 				</section>
 			)}
 			{showIssues && issues.size > 0 ? (

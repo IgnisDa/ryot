@@ -9,21 +9,36 @@ import type { FieldKind, TrackerChange } from "./draft";
 export const fieldKindLabels: Record<FieldKind, Message> = {
 	date: kernelMessage("client.trackers.kind.date"),
 	text: kernelMessage("client.trackers.kind.text"),
+	links: kernelMessage("client.trackers.kind.links"),
 	number: kernelMessage("client.trackers.kind.number"),
 	rating: kernelMessage("client.trackers.kind.rating"),
 	choice: kernelMessage("client.trackers.kind.choice"),
+	photos: kernelMessage("client.trackers.kind.photos"),
 	boolean: kernelMessage("client.trackers.kind.boolean"),
+	ratings: kernelMessage("client.trackers.kind.ratings"),
 	multiple: kernelMessage("client.trackers.kind.multiple"),
+	location: kernelMessage("client.trackers.kind.location"),
 };
 
 export const fieldKindIcons: Record<FieldKind, string> = {
+	links: "link",
 	choice: "list",
 	rating: "star",
 	number: "ruler",
+	photos: "image",
 	boolean: "check",
 	date: "calendar",
 	multiple: "tags",
 	text: "file-text",
+	location: "globe",
+	ratings: "clipboard-list",
+};
+
+export const privacyNote = (kind: FieldKind): null | Message => {
+	if (kind === "location") {
+		return kernelMessage("client.trackers.privacy.location");
+	}
+	return kind === "photos" ? kernelMessage("client.trackers.privacy.photos") : null;
 };
 
 export const fieldSummary = (field: TrackerField, formatters: Formatters): Message => {
@@ -39,7 +54,10 @@ export const fieldSummary = (field: TrackerField, formatters: Formatters): Messa
 	if (field.kind === "rating" && field.maximum !== null) {
 		return kernelMessage("client.trackers.preview.rating", { maximum: field.maximum });
 	}
-	return fieldKindLabels[field.kind];
+	if (field.kind === "ratings") {
+		return kernelMessage("client.trackers.preview.ratings");
+	}
+	return privacyNote(field.kind) ?? fieldKindLabels[field.kind];
 };
 
 export const changeIcon = (change: TrackerChange) =>
@@ -48,6 +66,8 @@ export const changeIcon = (change: TrackerChange) =>
 		Match.whenOr("archive", "field-archived", "option-archived", () => "archive"),
 		Match.whenOr("restore", "field-restored", "option-restored", () => "rotate-ccw"),
 		Match.whenOr("hint-shown", "hint-removed", () => "history"),
+		Match.whenOr("map-shown", "map-removed", () => "globe"),
+		Match.whenOr("filter-shown", "filter-removed", () => "sliders-horizontal"),
 		Match.when("rating-scale", () => "star"),
 		Match.whenOr(
 			"renamed",
@@ -108,6 +128,16 @@ export const changeMessage = (change: TrackerChange): Message =>
 		),
 		Match.when({ kind: "hint-removed" }, ({ field }) =>
 			kernelMessage("client.trackers.change.hint-removed", { field }),
+		),
+		Match.whenOr({ kind: "map-shown" }, { kind: "map-removed" }, ({ kind }) =>
+			kind === "map-shown"
+				? kernelMessage("client.trackers.change.map-shown")
+				: kernelMessage("client.trackers.change.map-removed"),
+		),
+		Match.whenOr({ kind: "filter-shown" }, { kind: "filter-removed" }, ({ kind, field }) =>
+			kind === "filter-shown"
+				? kernelMessage("client.trackers.change.filter-shown", { field })
+				: kernelMessage("client.trackers.change.filter-removed", { field }),
 		),
 		Match.exhaustive,
 	);

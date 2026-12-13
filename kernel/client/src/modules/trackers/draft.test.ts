@@ -94,6 +94,26 @@ describe("tracker drafts", () => {
 		});
 	});
 
+	it("keeps a map only beside an active location and a filter only on an active yes-or-no field", () => {
+		const base = draftOf(definition({ hintFieldId: null }));
+		const place = field("place", { kind: "location" });
+		const again = field("again", { kind: "boolean" });
+		expect(designOf({ ...base, map: true, revisitFieldId: "notes" })).toEqual(designOf(base));
+		expect(
+			designOf({ ...base, map: true, fields: [place, again], revisitFieldId: "again" }),
+		).toMatchObject({ map: true, revisitFieldId: "again" });
+		const retired = designOf({
+			...base,
+			map: true,
+			revisitFieldId: "again",
+			fields: [
+				{ ...place, retired: true },
+				{ ...again, retired: true },
+			],
+		});
+		expect("map" in retired || "revisitFieldId" in retired).toBe(false);
+	});
+
 	it("offers each other tracker's item type once", () => {
 		const types = itemTypesOf(
 			[
@@ -147,6 +167,26 @@ describe("tracker changes", () => {
 			{ field: "Notes", kind: "hint-removed" },
 			{ field: "Added", kind: "hint-shown" },
 			{ kind: "archive" },
+		]);
+	});
+
+	it("lists map and filter changes", () => {
+		const original = definition({
+			map: true,
+			revisitFieldId: "again",
+			fields: [field("place", { kind: "location" }), field("again", { kind: "boolean" })],
+		});
+		const design = {
+			...draftOf(original),
+			map: false,
+			revisitFieldId: "return",
+			fields: [...original.fields, field("return", { name: "Return", kind: "boolean" })],
+		};
+		expect(trackerChanges(original, { design, retired: false, expectedRevision: 3 })).toEqual([
+			{ field: "Return", kind: "field-added" },
+			{ kind: "map-removed" },
+			{ field: "again", kind: "filter-removed" },
+			{ field: "Return", kind: "filter-shown" },
 		]);
 	});
 

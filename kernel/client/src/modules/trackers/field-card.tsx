@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 
 import {
 	type DraftIssue,
-	FIELD_KINDS,
+	type FieldKind,
 	hasOptions,
 	newOption,
 	OPTION_LIMIT,
@@ -18,7 +18,7 @@ import {
 	RATING_MINIMUM,
 	withKind,
 } from "./draft";
-import { fieldKindLabels } from "./presentation";
+import { fieldKindLabels, privacyNote } from "./presentation";
 
 const issueMessages: Readonly<Record<Exclude<DraftIssue, "duplicate">, Message>> = {
 	required: kernelMessage("client.trackers.issue.required"),
@@ -44,6 +44,7 @@ export function FieldCard(props: {
 	readonly focusName: boolean;
 	readonly field: TrackerField;
 	readonly onRemove: () => void;
+	readonly kinds: readonly FieldKind[];
 	readonly savedOptionIds: ReadonlySet<string>;
 	readonly onChange: (field: TrackerField) => void;
 	readonly issue: (key: string) => undefined | DraftIssue;
@@ -80,6 +81,7 @@ export function FieldCard(props: {
 			),
 		});
 	const activeOptions = field.options.filter((option) => !option.retired);
+	const privacy = privacyNote(field.kind);
 	const archivedOptions = field.options.filter((option) => option.retired);
 	return (
 		<Card className="grid gap-4">
@@ -111,7 +113,7 @@ export function FieldCard(props: {
 							aria-describedby={control["aria-describedby"]}
 							label={t(kernelMessage("client.trackers.field.kind"))}
 							onChange={(kind) => props.onChange(withKind(field, kind))}
-							choices={FIELD_KINDS.map((kind) => ({
+							choices={props.kinds.map((kind) => ({
 								value: kind,
 								label: t(fieldKindLabels[kind]),
 							}))}
@@ -119,6 +121,12 @@ export function FieldCard(props: {
 					)}
 				</Field>
 			</div>
+			{privacy === null ? null : (
+				<p className="flex items-start gap-2 text-label text-text-muted">
+					<AppIcon size="sm" name="lock" className="mt-0.5 shrink-0" />
+					{t(privacy)}
+				</p>
+			)}
 			{field.kind === "rating" ? (
 				<Field
 					className="max-w-40"

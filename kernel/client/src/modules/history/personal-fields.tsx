@@ -12,7 +12,7 @@ import { useId, useState } from "react";
 
 import type { CaptureRecovery } from "#/modules/background-submissions/recovery";
 import { useCaptureRecoveries } from "#/modules/background-submissions/tray";
-import { FIELD_KINDS, FIELD_LIMIT, fieldIssues, newField } from "#/modules/trackers/draft";
+import { BASIC_FIELD_KINDS, FIELD_LIMIT, fieldIssues, newField } from "#/modules/trackers/draft";
 import { FieldCard } from "#/modules/trackers/field-card";
 import { fieldKindLabels } from "#/modules/trackers/presentation";
 import { answerDraft, answerProblems, formatAnswer } from "#/modules/trackers/records-answers";
@@ -162,7 +162,7 @@ function PersonalForm(props: {
 		<MenuButton
 			label={t(kernelMessage("client.trackers.field.add"))}
 			disabled={disabled || current.fields.length >= FIELD_LIMIT}
-			items={FIELD_KINDS.map((fieldKind) => ({
+			items={BASIC_FIELD_KINDS.map((fieldKind) => ({
 				key: fieldKind,
 				onSelect: () => addField(fieldKind),
 				label: t(fieldKindLabels[fieldKind]),
@@ -215,6 +215,7 @@ function PersonalForm(props: {
 							field={field}
 							key={field.id}
 							disabled={disabled}
+							kinds={BASIC_FIELD_KINDS}
 							saved={savedFields.has(field.id)}
 							focusName={field.id === focusFieldId}
 							issue={(key) => (showIssues ? issues.get(key) : undefined)}
