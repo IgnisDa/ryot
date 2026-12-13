@@ -15,13 +15,15 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const defaultFor = Effect.fnUntraced(function* (userId: UserId) {
+			const defaultFor = Effect.fnUntraced(function* (userId: UserId, id?: string) {
 				const rows = yield* session.run((db) =>
 					db
 						.select({
 							id: application.id,
+							settings: application.settings,
 							revision: application.revision,
 							home: applicationRevision.home,
+							isDefault: application.isDefault,
 							author: applicationRevision.author,
 							selection: applicationRevision.selection,
 							addedFields: applicationRevision.addedFields,
@@ -42,7 +44,12 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 								eq(application.revision, applicationRevision.revision),
 							),
 						)
-						.where(and(eq(application.userId, userId), application.isDefault)),
+						.where(
+							and(
+								eq(application.userId, userId),
+								id === undefined ? application.isDefault : eq(application.id, id),
+							),
+						),
 				);
 				return rows.at(0) ?? null;
 			});
@@ -83,7 +90,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.values(head)
 						.onConflictDoUpdate({
 							target: application.id,
-							set: { revision: row.revision },
+							set: { revision: row.revision, settings: row.settings },
 							setWhere: sql`${application.userId} = ${row.userId} AND ${application.revision} = ${row.revision - 1}`,
 						})
 						.returning({ id: application.id }),
@@ -115,6 +122,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				return undefined;
 			});
 			const savePreferences = (
+				id: string,
 				userId: UserId,
 				pagePreferences: typeof application.$inferSelect.pagePreferences,
 			) =>
@@ -122,7 +130,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 					db
 						.update(application)
 						.set({ pagePreferences })
-						.where(and(eq(application.userId, userId), application.isDefault)),
+						.where(and(eq(application.userId, userId), eq(application.id, id))),
 				);
 			const rememberDraft = (userId: UserId, actor: string, family: string, fingerprint: string) =>
 				session.run((db) =>
@@ -161,6 +169,31 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				matchesDraft,
 				rememberDraft,
 				savePreferences,
+				removeApp: (userId: UserId, id: string) =>
+					session.run((db) =>
+						db
+							.delete(application)
+							.where(
+								and(
+									eq(application.userId, userId),
+									eq(application.id, id),
+									eq(application.isDefault, false),
+								),
+							),
+					),
+				listApps: (userId: UserId) =>
+					session.run((db) =>
+						db
+							.select({
+								id: application.id,
+								revision: application.revision,
+								settings: application.settings,
+								isDefault: application.isDefault,
+							})
+							.from(application)
+							.where(eq(application.userId, userId))
+							.orderBy(application.id),
+					),
 				...trackerRepository(session),
 				...journalPhotos(session),
 				...historyRepository(session),

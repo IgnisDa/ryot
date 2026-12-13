@@ -1,3 +1,4 @@
+import type { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import type {
 	ApplicationHome,
 	ApplicationPagePreference,
@@ -24,6 +25,7 @@ export const application = snakeCase.table(
 		id: text().primaryKey(),
 		revision: integer().notNull(),
 		isDefault: boolean().notNull(),
+		settings: jsonb().$type<AppSettings>(),
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
