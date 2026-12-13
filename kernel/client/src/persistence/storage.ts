@@ -35,6 +35,9 @@ export const actionDraftsKey = (scope: ApiScope, id = readAppId()) =>
 export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 	`${RYOT_STORAGE_PREFIX}remembered-provider:${apiScopeKey(scope)}:${schemaKey}`;
 
+const upgradeNoticeKey = (scope: ApiScope) =>
+	`${RYOT_STORAGE_PREFIX}upgrade-notice-dismissed:${apiScopeKey(scope)}`;
+
 export const publicationVisitKey = (publicationId: string) =>
 	`${RYOT_STORAGE_PREFIX}publication-visit:${publicationId}`;
 
@@ -198,6 +201,10 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 	setServerSelection: (origin) => Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
 	setThemePreference: (preference) =>
 		Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
+	dismissUpgradeNotice: (scope) =>
+		bestEffort(undefined, () => storage?.setItem(upgradeNoticeKey(scope), "dismissed")),
+	getUpgradeNoticeDismissed: (scope) =>
+		bestEffort(false, () => storage?.getItem(upgradeNoticeKey(scope)) === "dismissed"),
 	setRememberedProvider: (scope, schemaKey, providerId) =>
 		Effect.sync(() => storage?.setItem(rememberedProviderKey(scope, schemaKey), providerId)),
 	getInterfaceLocale: bestEffort(null, () => {
@@ -379,9 +386,11 @@ export class ClientStorage extends Context.Service<
 		readonly remove: (keys: readonly string[]) => Effect.Effect<void>;
 		/** Removes what this device keeps for one account: plugin device storage, action drafts, and unconfirmed actions. */
 		readonly clearAccountStorage: (scope: ApiScope) => Effect.Effect<void>;
+		readonly dismissUpgradeNotice: (scope: ApiScope) => Effect.Effect<void>;
 		readonly setServerSelection: (origin: ServerOrigin) => Effect.Effect<void>;
 		readonly getDeviceState: Effect.Effect<DeviceState, DeviceStateAccessError>;
 		readonly setInterfaceLocale: (locale: null | string) => Effect.Effect<void>;
+		readonly getUpgradeNoticeDismissed: (scope: ApiScope) => Effect.Effect<boolean>;
 		readonly setThemePreference: (preference: ThemePreference) => Effect.Effect<void>;
 		readonly keepActionDraft: (scope: ApiScope, draft: ActionDraft) => Effect.Effect<void>;
 		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;

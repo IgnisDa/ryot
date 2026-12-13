@@ -12,6 +12,7 @@ const isUpgradeStatus = Schema.is(UpgradeStatus);
 export const Route = createFileRoute("/_authenticated/settings/upgrade-report")({
 	component: UpgradeReportRoute,
 	validateSearch: (search) => ({
+		details: search.details === true ? true : undefined,
 		status: isUpgradeStatus(search.status) ? search.status : undefined,
 	}),
 });
@@ -19,15 +20,19 @@ export const Route = createFileRoute("/_authenticated/settings/upgrade-report")(
 function UpgradeReportRoute() {
 	const t = useT();
 	const navigate = Route.useNavigate();
-	const { status } = Route.useSearch();
+	const { status, details } = Route.useSearch();
 	return (
 		<SettingsFrame
-			backFallbackHref="/settings"
 			title={t(kernelMessage("client.settings.section.upgrade-report"))}
+			backFallbackHref={details === true ? "/settings/upgrade-report" : "/settings"}
 		>
 			<UpgradeReportScreen
 				status={status}
-				onStatusChange={(next) => void navigate({ replace: true, search: { status: next } })}
+				details={details === true}
+				onShowDetails={(next) => void navigate({ search: { status: next, details: true } })}
+				onStatusChange={(next) =>
+					void navigate({ replace: true, search: { status: next, details: true } })
+				}
 			/>
 		</SettingsFrame>
 	);

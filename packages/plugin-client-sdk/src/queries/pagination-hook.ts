@@ -23,6 +23,7 @@ import { type ReportedPageInput, type ReportingPageParam, reportingPageParam } f
 export const usePagination = <Page, Param>(
 	options: PaginationOptions<Page, Param> & {
 		readonly identity: unknown;
+
 		readonly enabled?: boolean | undefined;
 	},
 ) => {
@@ -111,6 +112,7 @@ export const useRyotInfiniteQuery = <QueryInput, Input, Page, Param, Failure ext
 	input: Input,
 	options: {
 		readonly initialPageParam: Param;
+		readonly skipPageRefresh?: boolean;
 		readonly enabled?: boolean | undefined;
 		readonly mode?: "append" | "replace" | undefined;
 		readonly getPageInput: (input: Input, param: Param) => QueryInput;
@@ -167,7 +169,7 @@ export const useRyotInfiniteQuery = <QueryInput, Input, Page, Param, Failure ext
 				);
 			}),
 	});
-	usePageRefresh(() => (enabled ? result.refresh() : Effect.void));
+	usePageRefresh(() => (enabled && !options.skipPageRefresh ? result.refresh() : Effect.void));
 	const interests =
 		result.pages.length === 0
 			? [

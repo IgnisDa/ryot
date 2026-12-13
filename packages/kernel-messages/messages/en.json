@@ -2738,16 +2738,38 @@
 	"client.upgrade-report.load-failed": "Couldn't load the upgrade report.",
 	"client.upgrade-report.load-more-failed": "Couldn't load more records.",
 	"client.upgrade-report.loading": "Loading upgrade report…",
+	"client.upgrade-report.notice.attention": {
+		"message": "{count, plural, one {# record from before the upgrade needs your attention} other {# records from before the upgrade need your attention}}",
+		"description": "{count} is how many records from before the upgrade need the person to act."
+	},
+	"client.upgrade-report.notice.complete": "Your upgrade is complete",
+	"client.upgrade-report.notice.dismiss": "Dismiss",
+	"client.upgrade-report.notice.review": "Review",
 	"client.upgrade-report.open": "Open",
 	"client.upgrade-report.open-item": {
 		"message": "Open {name}",
 		"description": "{name} is the record's name."
 	},
+	"client.upgrade-report.outcome.attention": {
+		"message": "{count, plural, one {# record needs your attention} other {# records need your attention}}",
+		"description": "{count} is how many records from before the upgrade need the person to act."
+	},
+	"client.upgrade-report.outcome.attention-hint": "Everything else is done. Each record below says what to do.",
+	"client.upgrade-report.outcome.complete": "Your upgrade is complete",
+	"client.upgrade-report.outcome.pending": {
+		"message": "{count, plural, one {# record is still being moved} other {# records are still being moved}}",
+		"description": "{count} is how many records from before the upgrade are still being moved."
+	},
+	"client.upgrade-report.outcome.pending-hint": "Everything else is ready to use. Check back later to see where these end up.",
 	"client.upgrade-report.records": "Records",
 	"client.upgrade-report.refresh-failed": "Couldn't refresh the upgrade report.",
 	"client.upgrade-report.refreshing": "Refreshing…",
 	"client.upgrade-report.remedy.imports": "Import data",
 	"client.upgrade-report.remedy.preferences": "Review preferences",
+	"client.upgrade-report.review-attention": {
+		"message": "Review all {count, number}",
+		"description": "{count} is how many records need attention."
+	},
 	"client.upgrade-report.show-all": "Show all",
 	"client.upgrade-report.shown": {
 		"message": "{shown, number} of {total, number}",
@@ -2757,6 +2779,7 @@
 	"client.upgrade-report.status.omitted": "Omitted",
 	"client.upgrade-report.status.pending": "Pending",
 	"client.upgrade-report.status.transferred": "Transferred",
+	"client.upgrade-report.view-details": "View all details",
 	"plugin-review.bootstrap": "Runs once to set up your account",
 	"plugin-review.capability.artifact-read": "Reads files you share with it",
 	"plugin-review.capability.claim-persistent-value": "Saves data for later",

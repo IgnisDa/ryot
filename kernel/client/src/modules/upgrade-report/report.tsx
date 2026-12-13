@@ -11,18 +11,21 @@ import {
 	Button,
 	buttonClassName,
 	EmptyState,
+	Notice,
 	PagedReport,
 	RowGroup,
+	StatStrip,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useState } from "react";
+import { useId } from "react";
 
-import { upgradeReportQuery } from "./service";
+import { upgradeRecordCount, upgradeReportQuery, useUpgradeSummary } from "./service";
 
 const STATUSES = ["attention", "pending", "transferred", "omitted"] as const;
+const ISSUE_PREVIEW = 5;
 
 const statusPresentation = {
 	pending: {
@@ -51,120 +54,46 @@ const statusPresentation = {
 	},
 } as const;
 
+type Totals = UpgradeReport["totals"];
+
 export function UpgradeReportScreen(props: {
+	readonly details: boolean;
 	readonly status: undefined | UpgradeStatus;
+	readonly onShowDetails: (status: undefined | UpgradeStatus) => void;
 	readonly onStatusChange: (status: undefined | UpgradeStatus) => void;
 }) {
 	const t = useT();
-	const query = useRyotInfiniteQuery(
-		upgradeReportQuery,
-		{ status: props.status },
-		{
-			initialPageParam: 0,
-			getNextPageParam: (page: UpgradeReport) => page.nextOffset,
-			getPageInput: (input, offset: number) => ({ ...input, offset }),
-		},
-	);
-	const rows = paginationItems(
-		query.pages,
-		(page) => page.rows,
-		(row) => row.key,
-	);
-	const [loadedTotals, setLoadedTotals] = useState(query.data?.totals);
-	if (query.data !== undefined && query.data.totals !== loadedTotals) {
-		setLoadedTotals(query.data.totals);
-	}
-	const totals = query.data?.totals ?? loadedTotals;
-	const recordCount =
-		totals === undefined ? 0 : STATUSES.reduce((sum, status) => sum + totals[status], 0);
-	let shownTotal = recordCount;
-	if (totals !== undefined && props.status !== undefined) {
-		shownTotal = totals[props.status];
-	}
-	const heading =
-		props.status === undefined ? undefined : (
-			<div className="flex items-center gap-2">
-				<h2 className="text-body font-semibold text-text">
-					{t(statusPresentation[props.status].label)}
-				</h2>
-				<Button size="sm" variant="ghost" onClick={() => props.onStatusChange(undefined)}>
-					{t(kernelMessage("client.upgrade-report.show-all"))}
-				</Button>
-			</div>
+	const summary = useUpgradeSummary();
+	const totals = summary.data?.totals;
+	if (totals === undefined) {
+		return summary.isError ? (
+			<StatusMessage
+				tone="error"
+				action={{
+					onClick: summary.refetch,
+					disabled: summary.isFetching,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
+			>
+				{t(kernelMessage("client.upgrade-report.load-failed"))}
+			</StatusMessage>
+		) : (
+			<StatusMessage tone="pending">
+				{t(kernelMessage("client.upgrade-report.loading"))}
+			</StatusMessage>
 		);
-	return (
-		<div className="flex flex-col gap-6">
-			<p className="text-body text-text-muted">{t(kernelMessage("client.upgrade-report.intro"))}</p>
-			{totals === undefined || recordCount === 0 ? null : (
-				<OutcomeSummary
-					totals={totals}
-					status={props.status}
-					onStatusChange={props.onStatusChange}
-				/>
-			)}
-			{totals !== undefined && recordCount === 0 ? (
-				<EmptyState title={t(kernelMessage("client.upgrade-report.empty.all"))} />
-			) : (
-				<section
-					className="flex flex-col gap-3"
-					aria-label={t(kernelMessage("client.upgrade-report.records"))}
-				>
-					{query.pages.length === 0 && query.isError ? (
-						<>
-							{heading}
-							<StatusMessage
-								tone="error"
-								action={{
-									onClick: query.retry,
-									disabled: query.isFetching,
-									label: t(kernelMessage("common.action.try-again")),
-								}}
-							>
-								{t(kernelMessage("client.upgrade-report.load-failed"))}
-							</StatusMessage>
-						</>
-					) : (
-						<PagedReport
-							report={false}
-							result={query}
-							heading={heading}
-							empty={rows.length === 0}
-							caption={
-								rows.length === 0
-									? null
-									: t(
-											kernelMessage("client.upgrade-report.shown", {
-												total: shownTotal,
-												shown: rows.length,
-											}),
-										)
-							}
-							copy={{
-								refresh: t(kernelMessage("common.action.refresh")),
-								tryAgain: t(kernelMessage("common.action.try-again")),
-								showMore: t(kernelMessage("common.action.load-more")),
-								loading: t(kernelMessage("client.upgrade-report.loading")),
-								refreshing: t(kernelMessage("client.upgrade-report.refreshing")),
-								loadFailed: t(kernelMessage("client.upgrade-report.load-failed")),
-								refreshFailed: t(kernelMessage("client.upgrade-report.refresh-failed")),
-								appendFailed: t(kernelMessage("client.upgrade-report.load-more-failed")),
-								empty: t(
-									props.status === undefined
-										? kernelMessage("client.upgrade-report.empty.all")
-										: statusPresentation[props.status].empty,
-								),
-							}}
-						>
-							<RowGroup role="list">
-								{rows.map((row) => (
-									<UpgradeRowItem row={row} key={row.key} showStatus={props.status === undefined} />
-								))}
-							</RowGroup>
-						</PagedReport>
-					)}
-				</section>
-			)}
-		</div>
+	}
+	if (upgradeRecordCount(totals) === 0) {
+		return <EmptyState title={t(kernelMessage("client.upgrade-report.empty.all"))} />;
+	}
+	return props.details ? (
+		<UpgradeDetails totals={totals} status={props.status} onStatusChange={props.onStatusChange} />
+	) : (
+		<UpgradeOverview
+			totals={totals}
+			issues={summary.data?.rows ?? []}
+			onShowDetails={props.onShowDetails}
+		/>
 	);
 }
 
@@ -179,6 +108,42 @@ function RemedyLink(props: { readonly remedy: NonNullable<UpgradeRow["remedy"]> 
 		<Link className={className} to="/settings/preferences">
 			{t(kernelMessage("client.upgrade-report.remedy.preferences"))}
 		</Link>
+	);
+}
+
+function OutcomeNotice(props: { readonly totals: Totals }) {
+	const t = useT();
+	const { totals } = props;
+	if (totals.pending > 0) {
+		return (
+			<Notice
+				tone="info"
+				icon={<AppIcon name="clock" />}
+				title={t(kernelMessage("client.upgrade-report.outcome.pending", { count: totals.pending }))}
+			>
+				{t(kernelMessage("client.upgrade-report.outcome.pending-hint"))}
+			</Notice>
+		);
+	}
+	if (totals.attention > 0) {
+		return (
+			<Notice
+				tone="warning"
+				icon={<AppIcon name="circle-alert" />}
+				title={t(
+					kernelMessage("client.upgrade-report.outcome.attention", { count: totals.attention }),
+				)}
+			>
+				{t(kernelMessage("client.upgrade-report.outcome.attention-hint"))}
+			</Notice>
+		);
+	}
+	return (
+		<Notice
+			tone="success"
+			icon={<AppIcon name="circle-check" />}
+			title={t(kernelMessage("client.upgrade-report.outcome.complete"))}
+		/>
 	);
 }
 
@@ -221,8 +186,8 @@ function UpgradeRowItem(props: { readonly row: UpgradeRow; readonly showStatus: 
 	);
 }
 
-function OutcomeSummary(props: {
-	readonly totals: UpgradeReport["totals"];
+function OutcomeFilters(props: {
+	readonly totals: Totals;
 	readonly status: undefined | UpgradeStatus;
 	readonly onStatusChange: (status: undefined | UpgradeStatus) => void;
 }) {
@@ -262,6 +227,166 @@ function OutcomeSummary(props: {
 					</button>
 				);
 			})}
+		</div>
+	);
+}
+
+function UpgradeOverview(props: {
+	readonly totals: Totals;
+	readonly issues: readonly UpgradeRow[];
+	readonly onShowDetails: (status: undefined | UpgradeStatus) => void;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const issuesHeading = useId();
+	const { totals } = props;
+	const issues = props.issues.slice(0, ISSUE_PREVIEW);
+	const stats = (["transferred", "attention", "pending", "omitted"] as const)
+		.filter((status) => status === "transferred" || totals[status] > 0)
+		.map((status) => ({
+			key: status,
+			label: t(statusPresentation[status].label),
+			value: formatters.number().format(totals[status]),
+			tone: status === "attention" ? ("warning" as const) : undefined,
+		}));
+	return (
+		<div className="flex flex-col gap-6">
+			<p className="text-body text-text-muted">{t(kernelMessage("client.upgrade-report.intro"))}</p>
+			<OutcomeNotice totals={totals} />
+			<StatStrip compact stats={stats} />
+			{issues.length === 0 ? null : (
+				<section className="flex flex-col gap-3" aria-labelledby={issuesHeading}>
+					<h2 id={issuesHeading} className="text-body font-semibold text-text">
+						{t(statusPresentation.attention.label)}
+					</h2>
+					<RowGroup role="list">
+						{issues.map((row) => (
+							<UpgradeRowItem row={row} key={row.key} showStatus={false} />
+						))}
+					</RowGroup>
+					{totals.attention > issues.length ? (
+						<Button
+							size="sm"
+							variant="secondary"
+							className="self-start"
+							onClick={() => props.onShowDetails("attention")}
+						>
+							{t(
+								kernelMessage("client.upgrade-report.review-attention", {
+									count: totals.attention,
+								}),
+							)}
+						</Button>
+					) : null}
+				</section>
+			)}
+			<Button variant="ghost" className="self-start" onClick={() => props.onShowDetails(undefined)}>
+				{t(kernelMessage("client.upgrade-report.view-details"))}
+				<AppIcon name="arrow-right" />
+			</Button>
+		</div>
+	);
+}
+
+function UpgradeDetails(props: {
+	readonly totals: Totals;
+	readonly status: undefined | UpgradeStatus;
+	readonly onStatusChange: (status: undefined | UpgradeStatus) => void;
+}) {
+	const t = useT();
+	const query = useRyotInfiniteQuery(
+		upgradeReportQuery,
+		{ status: props.status },
+		{
+			initialPageParam: 0,
+			skipPageRefresh: true,
+			getNextPageParam: (page: UpgradeReport) => page.nextOffset,
+			getPageInput: (input, offset: number) => ({ ...input, offset }),
+		},
+	);
+	const rows = paginationItems(
+		query.pages,
+		(page) => page.rows,
+		(row) => row.key,
+	);
+	const shownTotal =
+		props.status === undefined ? upgradeRecordCount(props.totals) : props.totals[props.status];
+	const heading =
+		props.status === undefined ? undefined : (
+			<div className="flex items-center gap-2">
+				<h2 className="text-body font-semibold text-text">
+					{t(statusPresentation[props.status].label)}
+				</h2>
+				<Button size="sm" variant="ghost" onClick={() => props.onStatusChange(undefined)}>
+					{t(kernelMessage("client.upgrade-report.show-all"))}
+				</Button>
+			</div>
+		);
+	return (
+		<div className="flex flex-col gap-6">
+			<OutcomeFilters
+				totals={props.totals}
+				status={props.status}
+				onStatusChange={props.onStatusChange}
+			/>
+			<section
+				className="flex flex-col gap-3"
+				aria-label={t(kernelMessage("client.upgrade-report.records"))}
+			>
+				{query.pages.length === 0 && query.isError ? (
+					<>
+						{heading}
+						<StatusMessage
+							tone="error"
+							action={{
+								onClick: query.retry,
+								disabled: query.isFetching,
+								label: t(kernelMessage("common.action.try-again")),
+							}}
+						>
+							{t(kernelMessage("client.upgrade-report.load-failed"))}
+						</StatusMessage>
+					</>
+				) : (
+					<PagedReport
+						report={false}
+						result={query}
+						heading={heading}
+						empty={rows.length === 0}
+						caption={
+							rows.length === 0
+								? null
+								: t(
+										kernelMessage("client.upgrade-report.shown", {
+											total: shownTotal,
+											shown: rows.length,
+										}),
+									)
+						}
+						copy={{
+							refresh: t(kernelMessage("common.action.refresh")),
+							tryAgain: t(kernelMessage("common.action.try-again")),
+							showMore: t(kernelMessage("common.action.load-more")),
+							loading: t(kernelMessage("client.upgrade-report.loading")),
+							refreshing: t(kernelMessage("client.upgrade-report.refreshing")),
+							loadFailed: t(kernelMessage("client.upgrade-report.load-failed")),
+							refreshFailed: t(kernelMessage("client.upgrade-report.refresh-failed")),
+							appendFailed: t(kernelMessage("client.upgrade-report.load-more-failed")),
+							empty: t(
+								props.status === undefined
+									? kernelMessage("client.upgrade-report.empty.all")
+									: statusPresentation[props.status].empty,
+							),
+						}}
+					>
+						<RowGroup role="list">
+							{rows.map((row) => (
+								<UpgradeRowItem row={row} key={row.key} showStatus={props.status === undefined} />
+							))}
+						</RowGroup>
+					</PagedReport>
+				)}
+			</section>
 		</div>
 	);
 }

@@ -15,6 +15,7 @@ export const makeClientStorageStub = (
 	setInterfaceLocale: () => Effect.void,
 	discardActionDraft: () => Effect.void,
 	clearAccountStorage: () => Effect.void,
+	dismissUpgradeNotice: () => Effect.void,
 	releasePendingAction: () => Effect.void,
 	setDeviceStorageValue: () => Effect.void,
 	getInterfaceLocale: Effect.succeed(null),
@@ -30,6 +31,7 @@ export const makeClientStorageStub = (
 	getDeviceStorageValue: () => Effect.succeed(null),
 	getRememberedProvider: () => Effect.succeed(null),
 	getThemePreference: Effect.succeed("system" as const),
+	getUpgradeNoticeDismissed: () => Effect.succeed(false),
 	...overrides,
 });
 
