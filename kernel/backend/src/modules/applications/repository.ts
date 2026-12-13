@@ -23,7 +23,6 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							settings: application.settings,
 							revision: application.revision,
 							home: applicationRevision.home,
-							isDefault: application.isDefault,
 							author: applicationRevision.author,
 							selection: applicationRevision.selection,
 							addedFields: applicationRevision.addedFields,

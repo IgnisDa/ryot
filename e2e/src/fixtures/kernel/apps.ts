@@ -16,5 +16,5 @@ export const copyPersonal = Effect.fn(function* (client: Client) {
 			settings: { rule: null, start: "home", name: "Second", readOnly: false, theme: "inherit" },
 		},
 	});
-	return { id, headers: { [APPLICATION_HEADER]: id } };
+	return { headers: { [APPLICATION_HEADER]: id } };
 });

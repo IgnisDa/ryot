@@ -24,7 +24,7 @@ export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
 const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
 export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
-const appStorageKey = (key: string, id = readAppId()) => (id === null ? key : key + ":app:" + id);
+const appStorageKey = (key: string, id: null | string) => (id === null ? key : key + ":app:" + id);
 export const recentDestinationsKey = (scope: ApiScope, id = readAppId()) =>
 	appStorageKey(`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`, id);
 export const pendingActionsKey = (scope: ApiScope, id = readAppId()) =>

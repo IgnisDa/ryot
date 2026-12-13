@@ -10,7 +10,8 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { Fragment, type ReactNode, useId, useRef, useState } from "react";
 
-import { currentAppId, directoryQuery } from "#/modules/applications/profiles";
+import { readAppId } from "#/api/application-id";
+import { directoryQuery } from "#/modules/applications/profiles";
 import { arrangementQuery } from "#/modules/applications/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { QuestionResults } from "#/modules/questions/results";
@@ -50,7 +51,7 @@ export function HomeScreen(props: HomeProps) {
 	if (directory.isPending) {
 		return null;
 	}
-	const profile = profileOf(directory.data?.apps ?? [], currentAppId());
+	const profile = profileOf(directory.data?.apps ?? [], readAppId());
 	const readOnly = props.readOnly || profile?.readOnly === true;
 	const rule = profile?.rule ? <AppRule rule={profile.rule} /> : null;
 	if (profile?.start === "session") {

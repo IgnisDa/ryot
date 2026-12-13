@@ -219,7 +219,7 @@ export function PhotoStart(props: {
 	);
 }
 
-export function EmptyStart(props: {
+function EmptyStart(props: {
 	readonly readOnly: boolean;
 	readonly catalog: readonly ApplicationDestination[];
 }) {

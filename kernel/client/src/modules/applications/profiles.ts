@@ -6,12 +6,10 @@ import type {
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
 
-import { readAppId } from "#/api/application-id";
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 
-export const currentAppId = () => readAppId();
 export const launchHref = (app: AppProfile) =>
 	app.isDefault ? "/home" : "/home?app=" + encodeURIComponent(app.id);
 export const directoryQuery = createRyotHostQuery<

@@ -7,11 +7,12 @@ import { Button, buttonClassName, Menu, Skeleton } from "@ryot-io/plugin-ui-sdk"
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect } from "react";
 
-import { currentAppId, directoryQuery, launchHref } from "#/modules/applications/profiles";
+import { readAppId } from "#/api/application-id";
+import { directoryQuery, launchHref } from "#/modules/applications/profiles";
 import { appManifest, installAppManifest } from "#/modules/shell/app-manifest";
 import type { ThemeStore } from "#/modules/theme/store";
 
-export const MANAGE_APPS_HREF = "/applications";
+const MANAGE_APPS_HREF = "/applications";
 
 export type ActiveApp =
 	| { readonly status: "loading" }
@@ -65,7 +66,7 @@ export function MissingAppNotice() {
 
 export function useActiveApp(theme: ThemeStore): ActiveApp {
 	const directory = useRyotQuery(directoryQuery);
-	const active = resolveActiveApp(currentAppId(), directory);
+	const active = resolveActiveApp(readAppId(), directory);
 	const app = active.status === "ready" ? active.app : null;
 	const apps = active.status === "ready" ? active.apps : null;
 	const appTheme = app?.theme ?? "inherit";

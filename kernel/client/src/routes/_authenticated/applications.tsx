@@ -4,13 +4,9 @@ import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react"
 import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { readAppId } from "#/api/application-id";
 import { ApplicationsManager } from "#/modules/applications/manager";
-import {
-	changeAppMutation,
-	currentAppId,
-	directoryQuery,
-	launchHref,
-} from "#/modules/applications/profiles";
+import { changeAppMutation, directoryQuery, launchHref } from "#/modules/applications/profiles";
 import { arrangementQuery } from "#/modules/applications/service";
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
@@ -45,7 +41,7 @@ function ApplicationsRoute() {
 			<ApplicationsManager
 				demo={demo}
 				hrefOf={launchHref}
-				currentId={currentAppId()}
+				currentId={readAppId()}
 				directory={directory.data}
 				reload={directory.refetch}
 				change={change.mutateEffect}
