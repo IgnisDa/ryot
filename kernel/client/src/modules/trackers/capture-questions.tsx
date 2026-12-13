@@ -1,6 +1,5 @@
 import type {
 	ApplicationDestination,
-	CaptureAnswers,
 	CaptureForm,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -19,6 +18,7 @@ import {
 	useState,
 } from "react";
 
+import type { CapturedAnswers } from "#/modules/background-submissions/recovery";
 import { PresetFields, type PresetFieldsValue } from "#/modules/trackers/preset-fields";
 
 export type CaptureRequest = Pick<
@@ -27,7 +27,8 @@ export type CaptureRequest = Pick<
 >;
 
 export type CaptureOutcome =
-	{ readonly kind: "cancelled" } | { readonly kind: "proceed"; readonly capture?: CaptureAnswers };
+	| { readonly kind: "cancelled" }
+	| { readonly kind: "proceed"; readonly captured?: CapturedAnswers };
 
 type LoadCaptureForm = (request: CaptureRequest) => Effect.Effect<null | CaptureForm, unknown>;
 
@@ -236,12 +237,16 @@ function CaptureQuestionsDialog(props: {
 				}
 				props.onResolve({
 					kind: "proceed",
-					capture: {
-						key: form.key,
-						scope: form.scope,
-						revision: form.revision,
-						answers: answered.answers,
-						...(answered.presetId === undefined ? {} : { presetId: answered.presetId }),
+					captured: {
+						title: form.title,
+						fields: form.fields,
+						capture: {
+							key: form.key,
+							scope: form.scope,
+							revision: form.revision,
+							answers: answered.answers,
+							...(answered.presetId === undefined ? {} : { presetId: answered.presetId }),
+						},
 					},
 				});
 			}}

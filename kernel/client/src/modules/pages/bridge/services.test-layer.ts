@@ -28,7 +28,7 @@ export const makePluginCalendarSources = (
 	overrides: Partial<PluginCalendarSources["Service"]> = {},
 ) => Layer.succeed(PluginCalendarSources, { outcome: unused, ...overrides });
 
-const emptySnapshot = { entries: [], announcement: undefined };
+const emptySnapshot = { entries: [], recoveries: [], announcement: undefined };
 
 const emptyBackgroundSubmissions = Layer.succeed(BackgroundSubmissionService, {
 	open: () =>
@@ -37,6 +37,7 @@ const emptyBackgroundSubmissions = Layer.succeed(BackgroundSubmissionService, {
 			reserve: () => undefined,
 			dismiss: () => undefined,
 			dispose: () => undefined,
+			releaseRecovery: () => undefined,
 			subscribe: () => () => undefined,
 			getSnapshot: () => emptySnapshot,
 		}),

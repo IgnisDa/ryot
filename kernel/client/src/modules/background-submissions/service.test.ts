@@ -8,6 +8,7 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { assert } from "@ryot-io/testing/assert";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -15,11 +16,16 @@ import { Deferred, Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
-import type { ApiScope } from "#/api/scope";
+import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
 import { makeStoredTokenSet } from "#/modules/auth/oauth-storage.test-support";
 import { OAuthTokenService } from "#/modules/auth/token-service";
 import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-layer";
+import {
+	type CapturedAnswers,
+	CaptureRecoveryStorage,
+	readCaptureRecoveries,
+} from "#/modules/background-submissions/recovery";
 import {
 	ANNOUNCEMENT_INTERVAL_MS,
 	type BackgroundSubmissionBinding,
@@ -117,7 +123,13 @@ const harness = () => {
 			),
 	};
 	const tokens = makeOAuthTokenServiceStub({ authorization });
-	return { calls, tokens, operations, interrupted, authorization };
+	const values = new Map<string, string>();
+	const storage = {
+		getItem: (key: string) => values.get(key) ?? null,
+		removeItem: (key: string) => void values.delete(key),
+		setItem: (key: string, value: string) => void values.set(key, value),
+	};
+	return { calls, tokens, storage, operations, interrupted, authorization };
 };
 
 const settle = (deferred: Deferred.Deferred<DispatchOutcome>) => (outcome: DispatchOutcome) =>
@@ -157,6 +169,7 @@ const openTray = (test: ReturnType<typeof harness>, hints: string[] = []) =>
 		Effect.provideServiceEffect(BackgroundSubmissionService, BackgroundSubmissionService.make),
 		Effect.provideService(PluginOperationsService, test.operations),
 		Effect.provideService(OAuthTokenService, test.tokens),
+		Effect.provideService(CaptureRecoveryStorage, test.storage),
 	);
 
 const binding = (settled: BackgroundSubmissionOutcome[] = []): BackgroundSubmissionBinding => ({
@@ -724,3 +737,147 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+const field = (id: string, name: string) =>
+	({ id, name, options: [], kind: "text", maximum: null, retired: false }) as const;
+
+describe("unconfirmed private answers", () => {
+	const recoveriesKey = `ryot:capture-recoveries:${apiScopeKey(scope)}`;
+	const captured: CapturedAnswers = {
+		title: "Dune",
+		fields: [field("mood", "Mood"), field("energy", "Energy")],
+		capture: {
+			revision: 2,
+			key: "v:journal",
+			answers: { mood: "Calm" },
+			scope: "test/journal:item:viewing",
+		},
+	};
+	const reserveCaptured = (tray: BackgroundSubmissionTray, key: string) =>
+		tray.reserve({ captured, target: journal, binding: binding(), request: request(key) });
+
+	it.effect(
+		"keeps only the answers and their questions from a save that wasn't confirmed",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const tray = yield* openTray(test);
+				const reservation = reserveCaptured(tray, "k1");
+				expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+
+				assert(reservation !== undefined);
+				reservation.start();
+				yield* drain;
+				expect(test.calls[0].invocation.capture).toEqual(captured.capture);
+				const kept = readCaptureRecoveries(test.storage, scope);
+				expect(kept).toEqual([
+					{
+						title: "Dune",
+						answers: { mood: "Calm" },
+						id: reservation.submissionId,
+						fields: [field("mood", "Mood")],
+						savedAt: "2026-10-25T08:00:00.000Z",
+					},
+				]);
+				expect(tray.getSnapshot().recoveries).toEqual([]);
+
+				yield* reply(
+					test,
+					0,
+				)({ outcome: "failure", reason: "changes-conflict", conflict: "state-conflict" });
+				expect(tray.getSnapshot().recoveries).toEqual(kept);
+				tray.dismiss(tray.getSnapshot().entries[0].id);
+				expect(tray.getSnapshot().recoveries).toEqual(kept);
+
+				const reloaded = yield* openTray(test);
+				expect(reloaded.getSnapshot().recoveries).toEqual(kept);
+				reloaded.releaseRecovery(kept[0].id);
+				expect(reloaded.getSnapshot().recoveries).toEqual([]);
+				expect(test.storage.getItem(recoveriesKey)).toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"forgets the answers once a retried save is confirmed",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const tray = yield* openTray(test);
+				reserveCaptured(tray, "k1")?.start();
+				yield* drain;
+				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
+				expect(tray.getSnapshot().recoveries).toHaveLength(1);
+
+				tray.retry(tray.getSnapshot().entries[0].id, catalog);
+				yield* drain;
+				expect(tray.getSnapshot().recoveries).toEqual([]);
+				yield* reply(test, 1)({ value: null, outcome: "success", committed: { events: [] } });
+				expect(tray.getSnapshot().recoveries).toEqual([]);
+				expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps nothing for a save without answers",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const tray = yield* openTray(test);
+				tray
+					.reserve({
+						target: journal,
+						binding: binding(),
+						request: request("k1"),
+						captured: { ...captured, capture: { ...captured.capture, answers: {} } },
+					})
+					?.start();
+				yield* drain;
+				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
+				expect(tray.getSnapshot().recoveries).toEqual([]);
+				expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"forgets the answers when the person signs out",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const server = test.authorization.forServer(scope.serverUrl);
+				server.replace(makeStoredTokenSet({ accessToken: sessionToken("access-1") }));
+				const tray = yield* openTray(test);
+				reserveCaptured(tray, "k1")?.start();
+				yield* drain;
+				yield* reply(test, 0)({ outcome: "failure", reason: "transport" });
+				expect(tray.getSnapshot().recoveries).toHaveLength(1);
+
+				server.replace(null);
+				yield* drain;
+				expect(tray.getSnapshot().recoveries).toEqual([]);
+				expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it("ignores stored answers that don't match their questions", () => {
+		const test = harness();
+		const stored = {
+			title: "Dune",
+			id: "recovery-1",
+			answers: { energy: "High" },
+			fields: [field("mood", "Mood")],
+			savedAt: "2026-10-25T08:00:00.000Z",
+		};
+		test.storage.setItem(recoveriesKey, JSON.stringify([stored]));
+		expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+		test.storage.setItem(recoveriesKey, "{");
+		expect(readCaptureRecoveries(test.storage, scope)).toEqual([]);
+		test.storage.setItem(recoveriesKey, JSON.stringify([{ ...stored, answers: { mood: "Calm" } }]));
+		expect(readCaptureRecoveries(test.storage, scope)).toEqual([
+			{ ...stored, answers: { mood: "Calm" } },
+		]);
+	});
+});

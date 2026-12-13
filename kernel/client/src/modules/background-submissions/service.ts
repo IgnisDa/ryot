@@ -23,6 +23,15 @@ import type { ApiScope } from "#/api/scope";
 import { oauthTokenSessionKey } from "#/modules/auth/token-identity";
 import { OAuthTokenService } from "#/modules/auth/token-service";
 import {
+	CAPTURE_RECOVERY_LIMIT,
+	type CapturedAnswers,
+	type CaptureRecovery,
+	captureRecovery,
+	CaptureRecoveryStorage,
+	readCaptureRecoveries,
+	writeCaptureRecoveries,
+} from "#/modules/background-submissions/recovery";
+import {
 	type PluginOperationDispatchOutcome,
 	PluginOperationsService,
 } from "#/modules/pages/bridge/operations";
@@ -55,15 +64,16 @@ export type BackgroundSubmissionEntry = {
 	readonly state: BackgroundSubmissionState;
 };
 
-type BackgroundSubmissionSnapshot = {
-	readonly announcement: Message | undefined;
-	readonly entries: readonly BackgroundSubmissionEntry[];
-};
-
 type BackgroundSubmissionState =
 	| { readonly status: "pending" }
 	| { readonly status: "succeeded" }
 	| Extract<BackgroundSubmissionOutcome, { readonly status: "failed" }>;
+
+type BackgroundSubmissionSnapshot = {
+	readonly announcement: Message | undefined;
+	readonly recoveries: readonly CaptureRecovery[];
+	readonly entries: readonly BackgroundSubmissionEntry[];
+};
 
 type SubmissionRecord = {
 	reserved: boolean;
@@ -73,6 +83,7 @@ type SubmissionRecord = {
 	readonly session: object;
 	state: BackgroundSubmissionState;
 	readonly capture?: CaptureAnswers;
+	readonly recovery?: CaptureRecovery;
 	readonly request: PluginOperationRequest;
 	readonly target: BackgroundSubmissionTarget;
 	fiber: undefined | Fiber.Fiber<unknown, unknown>;
@@ -151,11 +162,12 @@ const announcementText = (entry: BackgroundSubmissionEntry) =>
 export type BackgroundSubmissionTray = {
 	readonly dispose: () => void;
 	readonly dismiss: (id: string) => void;
+	readonly releaseRecovery: (id: string) => void;
 	readonly getSnapshot: () => BackgroundSubmissionSnapshot;
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly retry: (id: string, catalog: PluginClientCatalog) => boolean;
 	readonly reserve: (submission: {
-		readonly capture?: CaptureAnswers;
+		readonly captured?: CapturedAnswers;
 		readonly target: BackgroundSubmissionTarget;
 		readonly binding: BackgroundSubmissionBinding;
 		readonly request: PluginBackgroundOperationRequest;
@@ -174,6 +186,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 				readonly onSucceeded: () => void;
 			}) {
 				const context = yield* Effect.context();
+				const storage = yield* CaptureRecoveryStorage;
 				const runFork = Effect.runForkWith(context);
 				const now = () => Effect.runSyncWith(context)(Clock.currentTimeMillis);
 				const authorization = tokens.authorization.forServer(options.scope.serverUrl);
@@ -187,7 +200,8 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 				let announcedAt: number | undefined;
 				let queued: Message[] = [];
 				let announcing: undefined | Fiber.Fiber<unknown, unknown>;
-				let snapshot: BackgroundSubmissionSnapshot = { entries: [], announcement };
+				let recoveries = readCaptureRecoveries(storage, options.scope);
+				let snapshot: BackgroundSubmissionSnapshot = { recoveries, entries: [], announcement };
 
 				const toEntry = (record: SubmissionRecord): BackgroundSubmissionEntry => ({
 					id: record.id,
@@ -201,8 +215,20 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					snapshot = {
 						announcement,
 						entries: [...records.values()].filter((record) => !record.reserved).map(toEntry),
+						recoveries: recoveries.filter(
+							(recovery) => records.get(recovery.id)?.state.status !== "pending",
+						),
 					};
 					listeners.notify();
+				};
+				const keepRecoveries = (next: readonly CaptureRecovery[]) => {
+					recoveries = next.slice(0, CAPTURE_RECOVERY_LIMIT);
+					writeCaptureRecoveries(storage, options.scope, recoveries);
+				};
+				const releaseRecovery = (id: string) => {
+					if (recoveries.some((recovery) => recovery.id === id)) {
+						keepRecoveries(recoveries.filter((recovery) => recovery.id !== id));
+					}
 				};
 				const schedule = (delayMs: number, run: () => void) => {
 					const fiber: Fiber.Fiber<void> = runFork(
@@ -267,6 +293,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						}
 					}
 					if (state.status === "succeeded") {
+						releaseRecovery(record.id);
 						options.onSucceeded();
 						schedule(SUCCESS_DISMISS_MS, () => {
 							if (records.get(record.id)?.state.status === "succeeded") {
@@ -326,6 +353,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					const next = login.browser?.session ?? oauthTokenSessionKey(login.tokens);
 					if (next !== loginSession) {
 						loginSession = next;
+						keepRecoveries([]);
 						clear();
 					}
 				};
@@ -347,6 +375,10 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 				const tray: BackgroundSubmissionTray = {
 					getSnapshot: () => snapshot,
 					subscribe: listeners.subscribe,
+					releaseRecovery: (id) => {
+						releaseRecovery(id);
+						publish();
+					},
 					dispose: () => {
 						if (disposed) {
 							return;
@@ -382,7 +414,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						publish();
 						return true;
 					},
-					reserve: ({ target, binding, request, capture }) => {
+					reserve: ({ target, binding, request, captured }) => {
 						syncLogin();
 						if (
 							disposed ||
@@ -392,12 +424,15 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						) {
 							return undefined;
 						}
+						const id = createUuid();
+						const recovery = captured && captureRecovery(id, request.submittedAt, captured);
 						const record: SubmissionRecord = {
-							...(capture ? { capture } : {}),
+							...(captured ? { capture: captured.capture } : {}),
+							...(recovery ? { recovery } : {}),
+							id,
 							target,
 							reserved: true,
 							fiber: undefined,
-							id: createUuid(),
 							transportSeen: false,
 							settle: binding.settle,
 							session: binding.session,
@@ -426,6 +461,12 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 									return;
 								}
 								record.reserved = false;
+								if (record.recovery !== undefined) {
+									keepRecoveries([
+										record.recovery,
+										...recoveries.filter((kept) => kept.id !== record.id),
+									]);
+								}
 								attempt(record);
 								announce(record);
 								publish();

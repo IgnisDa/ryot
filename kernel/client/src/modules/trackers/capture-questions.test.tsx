@@ -157,12 +157,16 @@ it.live("returns private answers only once they are valid", () =>
 		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
 		expect(yield* Fiber.join(fiber)).toEqual({
 			kind: "proceed",
-			capture: {
-				revision: 3,
-				scope: "entry",
-				key: "t:tracker-1",
-				presetId: "default",
-				answers: { mood: "Calm" },
+			captured: {
+				title: form.title,
+				fields: form.fields,
+				capture: {
+					revision: 3,
+					scope: "entry",
+					key: "t:tracker-1",
+					presetId: "default",
+					answers: { mood: "Calm" },
+				},
 			},
 		});
 		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));

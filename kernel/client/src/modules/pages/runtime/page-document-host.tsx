@@ -415,7 +415,7 @@ export function PageDocumentHost(props: {
 										binding,
 										request,
 										target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
-										...(answer.capture === undefined ? {} : { capture: answer.capture }),
+										...(answer.captured === undefined ? {} : { captured: answer.captured }),
 									});
 						return reservation === undefined
 							? failure
