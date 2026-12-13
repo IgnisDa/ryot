@@ -7,7 +7,7 @@ import {
 	exportAndDownloadBackup,
 	restoreBackup,
 } from "~/fixtures/kernel";
-import { diary } from "~/fixtures/kernel/trackers";
+import { diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { assertCompleted, assertTaggedError } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
 import { nowIso } from "~/support/time";
@@ -125,6 +125,13 @@ it.live(
 				const payload = yield* apps.previewTracker({
 					payload: { design, retired, expectedRevision },
 				});
+				if (design.id === "travel" && expectedRevision === 0) {
+					expect(payload.sharedWith).toEqual([diary.name]);
+					assertTaggedError(
+						yield* Effect.flip(apps.applyTracker({ payload: { ...payload, sharedWith: [] } })),
+						"ApplicationConflict",
+					);
+				}
 				yield* apps.applyTracker({ payload });
 			});
 			const travel = { ...diary, id: "travel", name: "Travel" };
@@ -208,4 +215,105 @@ it.live(
 			expect(new Set([...first.items, ...second.items].map((row) => row.id)).size).toBe(41);
 			expect(second.nextItems).toBeNull();
 		}),
+);
+
+it.live("undo keeps visits and stale undo cannot replace later work", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const create = yield* apps.previewTracker({
+			payload: { design: diary, retired: false, expectedRevision: 0 },
+		});
+		expect(create.placement).toBe("add");
+		assertTaggedError(
+			yield* Effect.flip(apps.applyTracker({ payload: { ...create, placement: "unchanged" } })),
+			"ApplicationConflict",
+		);
+		yield* apps.applyTracker({ payload: create });
+		const current = yield* apps.get();
+		expect(current.undoTracker?.kind).toBe("create");
+		const write = Effect.fn(function* (change: typeof TrackerWrite.Type.change) {
+			const payload = {
+				change,
+				trackerId: diary.id,
+				expectedRevision: 1,
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+			};
+			const result = yield* apps.writeTracker({ payload });
+			expect(yield* apps.writeTracker({ payload })).toEqual(result);
+		});
+		yield* write({ id: "a", revision: 0, kind: "item", name: "Cafe" });
+		for (const id of ["keep", "duplicate"]) {
+			yield* write({
+				id,
+				itemId: "a",
+				revision: 0,
+				kind: "entry",
+				occurredAt: nowIso(),
+				answers: { order: "Tea" },
+			});
+		}
+		yield* write({ revision: 1, id: "duplicate", kind: "delete-entry" });
+		const payload = {
+			submittedAt: nowIso(),
+			idempotencyKey: yield* randomUuid,
+			expectedRevision: current.revision,
+		};
+		yield* apps.undoHome({ payload });
+		expect((yield* apps.trackers())[0]?.retired).toBe(true);
+		expect((yield* apps.arrangement()).active).not.toContain("t:meals");
+		expect(
+			(yield* apps.trackerPage({ query: { trackerId: diary.id } })).entries.map((x) => x.id),
+		).toEqual(["keep"]);
+		assertTaggedError(
+			yield* Effect.flip(
+				apps.undoHome({ payload: { ...payload, idempotencyKey: yield* randomUuid } }),
+			),
+			"ApplicationConflict",
+		);
+	}),
+);
+
+it.live("undo retires added questions and preserves the answers recorded since review", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((c) => Effect.succeed(c.applications));
+		const trackerId = diary.id;
+		for (const [expectedRevision, design] of [diary, diaryWithGuest].entries()) {
+			const payload = yield* apps.previewTracker({
+				payload: { design, retired: false, expectedRevision },
+			});
+			yield* apps.applyTracker({ payload });
+		}
+		const stale = { expectedRevision: 1, submittedAt: nowIso(), idempotencyKey: yield* randomUuid };
+		assertTaggedError(yield* Effect.flip(apps.undoHome({ payload: stale })), "ApplicationConflict");
+		for (const change of [
+			{ id: "cafe", revision: 0, kind: "item", name: "Cafe" },
+			{
+				id: "first",
+				revision: 0,
+				kind: "entry",
+				itemId: "cafe",
+				occurredAt: nowIso(),
+				answers: { friend: "maya" },
+			},
+		] as const) {
+			yield* apps.writeTracker({
+				payload: {
+					change,
+					trackerId,
+					expectedRevision: 2,
+					submittedAt: nowIso(),
+					idempotencyKey: yield* randomUuid,
+				},
+			});
+		}
+		yield* apps.undoHome({
+			payload: { ...stale, expectedRevision: 2, idempotencyKey: yield* randomUuid },
+		});
+		const page = yield* apps.trackerPage({ query: { trackerId } });
+		expect(page.definition.fields.at(-1)).toMatchObject({ id: "friend", retired: true });
+		expect(page.entries[0]?.answers).toEqual({ friend: "maya" });
+	}),
 );
