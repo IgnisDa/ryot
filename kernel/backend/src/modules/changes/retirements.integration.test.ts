@@ -266,6 +266,7 @@ layer(relationshipChangeSetsLayer())((test) => {
 					{ kind: "type-removed", target: { ...event, slug: "noted" } },
 				];
 				const before = yield* stored(pluginId);
+				expect(before.events.filter((eventRow) => eventRow.slug === "noted")).toHaveLength(3);
 				for (const changes of [impacts, impacts.filter((row) => row.kind === "values-removed")]) {
 					assertExitFails(
 						yield* Effect.exit(retire(pluginId, { base, manifest: next, impacts: changes })),
@@ -276,6 +277,45 @@ layer(relationshipChangeSetsLayer())((test) => {
 					);
 					expect(yield* stored(pluginId)).toEqual(before);
 				}
+				const recorded: Array<CommitResult["retired"]> = [];
+				const result = yield* retire(
+					pluginId,
+					{
+						base,
+						manifest: next,
+						impacts: impacts.filter((row) => !("target" in row) || row.target.type !== "event"),
+					},
+					(written) =>
+						Effect.sync(() => {
+							recorded.push(written.retired);
+						}),
+				);
+				expect(result.retired).toEqual<unknown>([
+					{ count: 1, impact: impacts[6] },
+					{ count: 1, impact: impacts[7] },
+					{ count: 2, impact: impacts[5] },
+					{ count: 2, impact: impacts[3] },
+					{ count: 2, impact: impacts[1] },
+					{ count: 3, impact: impacts[2] },
+					{ count: 1, impact: impacts[0] },
+				]);
+				expect(recorded).toEqual([result.retired]);
+				expect(yield* stored(pluginId)).toEqual({
+					triggers: [],
+					subscriptions: [],
+					relationships: [],
+					references: before.references,
+					settings: [{ settings: { theme: "dark" } }],
+					entities: [
+						{ properties: {}, name: "Elsewhere" },
+						{ name: "First", properties: { kind: "one", added: "added" } },
+						{ name: "Foreign", properties: { name: "zz", kind: "two" } },
+						{ name: "Second", properties: { kind: "one", added: "added" } },
+						{ name: "Third", properties: { kind: "one", added: "added" } },
+					],
+
+					events: before.events,
+				});
 			}),
 		testTimeout,
 	);
