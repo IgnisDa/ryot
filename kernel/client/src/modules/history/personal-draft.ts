@@ -14,6 +14,7 @@ export type FollowUpChoice = {
 	readonly fieldId: string;
 	readonly optionId: string;
 	readonly fieldName: string;
+	readonly archived: boolean;
 	readonly optionName: string;
 };
 
@@ -25,12 +26,12 @@ export type PersonalDraft = {
 	readonly edited: Readonly<Record<string, AnswerDraft>>;
 };
 
-export const followUpChoices = (fields: readonly TrackerField[]): readonly FollowUpChoice[] =>
+const choicesOf = (fields: readonly TrackerField[], archived: boolean) =>
 	fields.flatMap((field) =>
-		(field.kind !== "choice" && field.kind !== "multiple") || field.retired
+		field.kind !== "choice" && field.kind !== "multiple"
 			? []
 			: field.options.flatMap((option) =>
-					option.retired || option.name.trim() === ""
+					(!archived && (field.retired || option.retired)) || option.name.trim() === ""
 						? []
 						: [
 								{
@@ -38,26 +39,28 @@ export const followUpChoices = (fields: readonly TrackerField[]): readonly Follo
 									optionId: option.id,
 									fieldName: field.name,
 									optionName: option.name,
+									archived: field.retired || option.retired,
 								},
 							],
 				),
 	);
 
+export const followUpChoices = (fields: readonly TrackerField[]): readonly FollowUpChoice[] =>
+	choicesOf(fields, false);
+
 export const findFollowUpChoice = (
-	choices: readonly FollowUpChoice[],
+	fields: readonly TrackerField[],
 	followUp: null | FollowUpDraft,
 ) =>
 	followUp === null
 		? undefined
-		: choices.find(
+		: choicesOf(fields, true).find(
 				(choice) => choice.fieldId === followUp.fieldId && choice.optionId === followUp.optionId,
 			);
 
 export const draftFollowUp = (notes: PersonalNotes, draft: PersonalDraft) => {
 	const followUp = draft.followUp === undefined ? (notes.followUp ?? null) : draft.followUp;
-	return findFollowUpChoice(followUpChoices(draft.fields), followUp) === undefined
-		? null
-		: followUp;
+	return findFollowUpChoice(draft.fields, followUp) === undefined ? null : followUp;
 };
 
 export const followUpDaysValid = (days: null | number) =>

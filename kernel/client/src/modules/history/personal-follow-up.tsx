@@ -6,7 +6,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useId } from "react";
 
 import {
-	findFollowUpChoice,
 	FOLLOW_UP_DAYS,
 	type FollowUpChoice,
 	followUpDaysValid,
@@ -19,16 +18,18 @@ const choiceKey = (choice: { readonly fieldId: string; readonly optionId: string
 const followUpSummary = (choice: FollowUpChoice, days: number) =>
 	kernelMessage("client.personal.follow-up.summary", { days, option: Text(choice.optionName) });
 
+const archivedHint = (choice: FollowUpChoice) =>
+	kernelMessage("client.personal.follow-up.archived", { option: Text(choice.optionName) });
+
 export function FollowUpDate(props: {
 	readonly pending: boolean;
 	readonly value: FollowUpDraft;
+	readonly choice: FollowUpChoice;
 	readonly nextDate: null | string;
-	readonly choices: readonly FollowUpChoice[];
 }) {
 	const t = useT();
 	const formatters = useFormatters();
-	const choice = findFollowUpChoice(props.choices, props.value);
-	if (choice === undefined || props.value.days === null) {
+	if (props.value.days === null) {
 		return null;
 	}
 	const title = () => {
@@ -56,7 +57,7 @@ export function FollowUpDate(props: {
 			<RowGroup>
 				<Row
 					title={title()}
-					description={t(followUpSummary(choice, props.value.days))}
+					description={t(followUpSummary(props.choice, props.value.days))}
 					leading={<AppIcon name="calendar" className="shrink-0 text-text-muted" />}
 				/>
 			</RowGroup>
@@ -69,15 +70,18 @@ export function FollowUpEditor(props: {
 	readonly showIssue: boolean;
 	readonly value: null | FollowUpDraft;
 	readonly choices: readonly FollowUpChoice[];
+	readonly selected: undefined | FollowUpChoice;
 	readonly onChange: (value: null | FollowUpDraft) => void;
 }) {
 	const t = useT();
 	const headingId = useId();
-	const { value, choices } = props;
-	const first = choices.at(0);
-	if (first === undefined) {
+	const { value, selected } = props;
+	const first = props.choices.at(0);
+	if (value === null && first === undefined) {
 		return null;
 	}
+	const archived = selected?.archived === true ? selected : undefined;
+	const choices = archived === undefined ? props.choices : [...props.choices, archived];
 	const invalid = props.showIssue && value !== null && !followUpDaysValid(value.days);
 	return (
 		<section className="grid gap-2" aria-labelledby={headingId}>
@@ -95,13 +99,15 @@ export function FollowUpEditor(props: {
 					variant="secondary"
 					disabled={props.disabled}
 					className="justify-self-start"
-					onClick={() =>
-						props.onChange({
-							fieldId: first.fieldId,
-							optionId: first.optionId,
-							days: FOLLOW_UP_DAYS.initial,
-						})
-					}
+					onClick={() => {
+						if (first !== undefined) {
+							props.onChange({
+								fieldId: first.fieldId,
+								optionId: first.optionId,
+								days: FOLLOW_UP_DAYS.initial,
+							});
+						}
+					}}
 				>
 					<AppIcon name="calendar" />
 					{t(kernelMessage("client.personal.follow-up.add"))}
@@ -109,7 +115,10 @@ export function FollowUpEditor(props: {
 			) : (
 				<Card className="grid gap-4">
 					<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]">
-						<Field label={t(kernelMessage("client.personal.follow-up.choice"))}>
+						<Field
+							label={t(kernelMessage("client.personal.follow-up.choice"))}
+							hint={archived === undefined ? undefined : t(archivedHint(archived))}
+						>
 							{(control) => (
 								<Select
 									id={control.id}

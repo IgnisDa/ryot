@@ -23,6 +23,7 @@ import {
 	changesNotes,
 	draftFollowUp,
 	draftPayload,
+	findFollowUpChoice,
 	followUpChoices,
 	keepDraftOn,
 	type PersonalDraft,
@@ -71,6 +72,7 @@ function PersonalForm(props: {
 	const { payload, problems, followUpInvalid } = draftPayload(latest, current);
 	const followUpOptions = kind === "event" ? followUpChoices(current.fields) : [];
 	const followUp = kind === "event" ? draftFollowUp(latest, current) : null;
+	const followUpChoice = findFollowUpChoice(current.fields, followUp);
 	const savedFields = new Map(latest.fields.map((field) => [field.id, field]));
 	const activeFields = current.fields.filter((field) => !field.retired);
 	const archivedFields = current.fields.filter((field) => field.retired);
@@ -156,7 +158,7 @@ function PersonalForm(props: {
 						{t(kernelMessage("client.personal.description", { kind }))}
 					</p>
 				</div>
-				{activeFields.length === 0 && !editingFields ? null : (
+				{current.fields.length === 0 && !editingFields ? null : (
 					<Button
 						size="sm"
 						variant="ghost"
@@ -207,6 +209,7 @@ function PersonalForm(props: {
 						value={followUp}
 						disabled={disabled}
 						showIssue={showIssues}
+						selected={followUpChoice}
 						choices={followUpOptions}
 						onChange={(next) => change((value) => ({ ...value, followUp: next }))}
 					/>
@@ -282,10 +285,10 @@ function PersonalForm(props: {
 							})}
 						</fieldset>
 					)}
-					{followUp === null ? null : (
+					{followUp === null || followUpChoice === undefined ? null : (
 						<FollowUpDate
 							value={followUp}
-							choices={followUpOptions}
+							choice={followUpChoice}
 							nextDate={latest.nextDate ?? null}
 							pending={!jsonValueEquals(payload.followUp ?? null, latest.followUp ?? null)}
 						/>

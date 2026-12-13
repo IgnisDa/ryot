@@ -236,36 +236,94 @@ it.live("shows the next follow-up date without an answer and keeps an unsaved in
 	}),
 );
 
-it.live("adds a follow-up date through a conflicting save and drops it with its field", () =>
+it.live(
+	"adds a follow-up date through a conflicting save and keeps it when its field is archived",
+	() =>
+		Effect.gen(function* () {
+			yield* clearDrafts;
+			const { view, writes } = mountNotes(
+				{ target, answers: {}, revision: 6, recordRevision: 3, fields: [visitField] },
+				1,
+			);
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			fireEvent.click(
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Edit fields" })),
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Add follow-up date" }));
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => screen.findByText("These notes changed somewhere else."));
+			fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(2)));
+			expect(writes[1]).toMatchObject({
+				revision: 6,
+				followUp: { days: 14, fieldId: "visit", optionId: "trim" },
+			});
+			yield* Effect.promise(() => screen.findByText("No date yet"));
+
+			fireEvent.click(screen.getByRole("button", { name: "Edit fields" }));
+			fireEvent.click(screen.getByRole("button", { name: "Archive field" }));
+			expect(
+				screen.getByText("Trim is no longer asked. Earlier entries still count."),
+			).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Done" }));
+			expect(screen.getByText("No date yet")).toBeTruthy();
+			expect(screen.getByText("14 days after your latest entry with Trim")).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(3)));
+			expect(writes[2]).toMatchObject({
+				revision: 7,
+				fields: [{ id: "visit", retired: true }],
+				followUp: { days: 14, fieldId: "visit", optionId: "trim" },
+			});
+
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByText("Unsaved changes")).toBeNull()),
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Edit fields" }));
+			fireEvent.click(screen.getByRole("button", { name: "Remove follow-up date" }));
+			fireEvent.click(screen.getByRole("button", { name: "Done" }));
+			expect(screen.queryByText("Follow-up date")).toBeNull();
+			fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(4)));
+			expect(writes[3]).toMatchObject({ revision: 8, followUp: null });
+		}),
+);
+
+it.live("keeps the follow-up date and its next date when its choice is archived", () =>
 	Effect.gen(function* () {
 		yield* clearDrafts;
-		const { view, writes } = mountNotes(
-			{ target, answers: {}, revision: 6, recordRevision: 3, fields: [visitField] },
-			1,
-		);
-		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("button", { name: "Edit fields" })),
-		);
-		fireEvent.click(screen.getByRole("button", { name: "Add follow-up date" }));
-		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-		yield* Effect.promise(() => screen.findByText("These notes changed somewhere else."));
-		fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
-		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(2)));
-		expect(writes[1]).toMatchObject({
-			revision: 6,
+		const { view, writes } = mountNotes({
+			target,
+			answers: {},
+			revision: 2,
+			recordRevision: 1,
+			fields: [visitField],
+			nextDate: "2026-12-27",
 			followUp: { days: 14, fieldId: "visit", optionId: "trim" },
 		});
-		yield* Effect.promise(() => screen.findByText("No date yet"));
-
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByText("Sun, Dec 27, 2026"));
 		fireEvent.click(screen.getByRole("button", { name: "Edit fields" }));
-		fireEvent.click(screen.getByRole("button", { name: "Archive field" }));
-		expect(screen.queryByRole("button", { name: "Remove follow-up date" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Archive Trim" }));
+		expect(screen.getByText("Trim is no longer asked. Earlier entries still count.")).toBeTruthy();
+		expect(screen.getByLabelText("Days later")).toHaveProperty("value", "14");
 		fireEvent.click(screen.getByRole("button", { name: "Done" }));
-		expect(screen.queryByText("Follow-up date")).toBeNull();
+		expect(screen.getByText("Sun, Dec 27, 2026")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(3)));
-		expect(writes[2]).toMatchObject({ revision: 7, followUp: null });
+		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(1)));
+		expect(writes[0]).toMatchObject({
+			followUp: { days: 14, fieldId: "visit", optionId: "trim" },
+			fields: [
+				{
+					id: "visit",
+					retired: false,
+					options: [
+						{ id: "trim", retired: true },
+						{ id: "color", retired: false },
+					],
+				},
+			],
+		});
 	}),
 );
