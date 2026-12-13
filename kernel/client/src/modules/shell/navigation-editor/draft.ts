@@ -29,3 +29,8 @@ export const addableDestinations = (
 		(destination) => !shown.has(destination.key) && !isCalendarDestination(destination),
 	);
 };
+
+export const groupByTracker = (destinations: readonly ApplicationDestination[]) => ({
+	others: destinations.filter((destination) => destination.tracker === undefined),
+	trackers: destinations.filter((destination) => destination.tracker !== undefined),
+});

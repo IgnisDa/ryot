@@ -5,6 +5,9 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Badge,
 	Button,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
 	IconButton,
 	Notice,
 	ReorderableList,
@@ -24,6 +27,7 @@ import {
 
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
 import type { ArrangedDestination } from "#/modules/shell/destinations";
+import { groupByTracker } from "#/modules/shell/navigation-editor/draft";
 import type { NavigationEditorState } from "#/modules/shell/navigation-editor/use-navigation-editor";
 
 const ROW_HEIGHT = 56;
@@ -46,6 +50,7 @@ export function NavigationEditorPanel(props: {
 	const { editor } = props;
 	const ready = editor.isReady;
 	const initialSection = props.initialSection;
+	const { others, trackers } = groupByTracker(editor.addable);
 
 	useEffect(() => {
 		const scroller = scrollRef.current;
@@ -104,23 +109,37 @@ export function NavigationEditorPanel(props: {
 				</section>
 				<section ref={addRef} className="flex flex-col gap-1.5">
 					<h2 className="px-1 text-label font-semibold text-text-muted">
-						{t(kernelMessage("client.shell.customize.available"))}
+						{t(
+							kernelMessage(
+								trackers.length === 0
+									? "client.shell.customize.available"
+									: "client.shell.customize.trackers",
+							),
+						)}
 					</h2>
 					{editor.addable.length === 0 ? (
 						<p className="px-1 text-label text-text-muted">
 							{t(kernelMessage("client.shell.customize.empty-available"))}
 						</p>
 					) : (
-						<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-raised">
-							{editor.addable.map((destination) => (
-								<AddableRow
-									key={destination.key}
-									readOnly={props.readOnly}
-									destination={destination}
-									onAdd={() => editor.add(destination.key)}
-								/>
-							))}
-						</ul>
+						<AddableList
+							onAdd={editor.add}
+							readOnly={props.readOnly}
+							destinations={trackers.length === 0 ? others : trackers}
+						/>
+					)}
+					{trackers.length === 0 || others.length === 0 ? null : (
+						<Disclosure className="mt-1.5 flex flex-col gap-1.5">
+							<DisclosureTrigger
+								variant="inline"
+								className="self-start px-1 text-label font-semibold text-text-muted transition-colors duration-100 hover:text-text motion-reduce:transition-none"
+							>
+								{t(kernelMessage("client.shell.customize.more-pages"))}
+							</DisclosureTrigger>
+							<DisclosurePanel>
+								<AddableList onAdd={editor.add} destinations={others} readOnly={props.readOnly} />
+							</DisclosurePanel>
+						</Disclosure>
 					)}
 				</section>
 				{editor.canReset && !editor.canUndoReset && (
@@ -198,6 +217,25 @@ const rowName = (t: ReturnType<typeof useT>, row: ArrangedDestination) =>
 	row.destination === null
 		? t(kernelMessage("client.shell.customize.unavailable-name"))
 		: formatDisplayText(t, row.destination.name);
+
+function AddableList(props: {
+	readonly readOnly: boolean;
+	readonly onAdd: (key: string) => void;
+	readonly destinations: readonly ApplicationDestination[];
+}) {
+	return (
+		<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-raised">
+			{props.destinations.map((destination) => (
+				<AddableRow
+					key={destination.key}
+					readOnly={props.readOnly}
+					destination={destination}
+					onAdd={() => props.onAdd(destination.key)}
+				/>
+			))}
+		</ul>
+	);
+}
 
 function AddableRow(props: {
 	readonly readOnly: boolean;
