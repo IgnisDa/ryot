@@ -14,6 +14,7 @@ import { Effect } from "effect";
 import type { DatabaseSession } from "#platform/db/session";
 import { historyNotes } from "#schema/tables/trackers";
 
+import { displayAnswers } from "./tracker-repository";
 import type { HistoryWeeks } from "./weeks";
 import { groupWeeks } from "./weeks";
 
@@ -62,9 +63,8 @@ const personal = (userId: UserId) => sql`
 select 't:'||e.id,x.name,to_jsonb(t.definition->>'entryName'),'personal',false,
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-'/trackers/'||t.id,null,null,null,null,0,0,
-(select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (e.answers->(f->>'id')) ? (opt->>'id')),'') else e.answers->>(f->>'id') end))
-from jsonb_array_elements(t.definition->'fields') f where e.answers ? (f->>'id'))
+'/trackers/'||t.id||'?entry='||e.id,null,null,null,null,0,0,
+(select jsonb_agg(jsonb_build_object('label',label,'value',value)) from (${displayAnswers}) answers)
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
 

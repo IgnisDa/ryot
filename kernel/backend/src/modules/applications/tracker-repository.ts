@@ -2,6 +2,7 @@ import type {
 	DesignGrant,
 	TrackerDefinition,
 	TrackerGrant,
+	TrackerMatches,
 	TrackerRead,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { UserId } from "@ryot-io/contract/schema/brands";
@@ -16,6 +17,18 @@ import {
 	personalTracker,
 	personalType,
 } from "#schema/tables/trackers";
+
+export const displayAnswers = sql`
+	select f->>'name' as label, case
+		when f->>'kind' in ('choice','multiple') then coalesce((
+			select string_agg(opt->>'name', ', ')
+			from jsonb_array_elements(f->'options') opt
+			where (e.answers->(f->>'id')) ? (opt->>'id')
+		), '')
+		else e.answers->>(f->>'id')
+	end as value
+	from jsonb_array_elements(t.definition->'fields') f
+	where e.answers ? (f->>'id')`;
 
 const pageSize = 40;
 const entryColumns = {
@@ -246,6 +259,50 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 			db.delete(personalItem).where(and(eq(personalItem.userId, userId), eq(personalItem.id, id))),
 		);
 	});
+	const searchRecords = Effect.fnUntraced(function* (
+		userId: UserId,
+		ids: undefined | readonly string[],
+		search: string,
+	) {
+		if (ids?.length === 0) {
+			return [];
+		}
+		const scope = ids
+			? sql`and id in (${sql.join(
+					ids.map((id) => sql`${id}`),
+					sql`, `,
+				)})`
+			: sql``;
+		return yield* session.run((db) =>
+			db.execute<(typeof TrackerMatches.Type.matches)[number]>(
+				sql`
+				with selected as (
+					select id, item_type_id, definition from personal_tracker
+					where user_id = ${userId} and definition->>'retired' = 'false' ${scope}
+				), matches as (
+					select t.id as "trackerId", t.definition->>'name' as "trackerName",
+						i.id as "itemId", i.name as "itemName", null::text as "entryId",
+						null::timestamptz as moment, '' as excerpt
+					from selected t join personal_item i on i.item_type_id=t.item_type_id and i.user_id=${userId}
+					where strpos(lower(i.name),lower(${search}))>0
+					union all
+					select t.id, t.definition->>'name', i.id, i.name, e.id, e.occurred_at,
+						left(coalesce(answer.value,''),160)
+					from selected t join personal_entry e on e.tracker_id=t.id and e.user_id=${userId}
+					join personal_item i on i.id=e.item_id and i.user_id=e.user_id
+					left join lateral (
+						select value from (${displayAnswers}) answers
+						where strpos(lower(value),lower(${search}))>0 limit 1
+					) answer on true
+					where answer.value is not null or strpos(lower(i.name),lower(${search}))>0
+				)
+				select "trackerId","trackerName","itemId","itemName","entryId",
+					to_char(moment at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "occurredAt",excerpt
+				from matches order by moment desc nulls first,"itemName","trackerId","itemId","entryId" limit 30`,
+				"objects",
+			),
+		);
+	});
 	const page = Effect.fnUntraced(function* (
 		userId: UserId,
 		definition: TrackerDefinition,
@@ -256,10 +313,12 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		const itemScope = and(
 			eq(personalItem.userId, userId),
 			eq(personalItem.itemTypeId, definition.itemTypeId),
+			itemId ? eq(personalItem.id, itemId) : undefined,
 		);
 		const scope = and(
 			eq(personalEntry.userId, userId),
 			eq(personalEntry.trackerId, definition.id),
+			query.focusEntry ? eq(personalEntry.id, query.focusEntry) : undefined,
 			itemId ? eq(personalEntry.itemId, itemId) : undefined,
 		);
 		const byTime = [
@@ -355,6 +414,7 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		exportItems,
 		deleteEntry,
 		designAccess,
+		searchRecords,
 		sharedAnswers,
 		exportEntries,
 		setDesignAccess,

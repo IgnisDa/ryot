@@ -24,6 +24,7 @@ import {
 	type TrackerProposal,
 	type TrackerRead,
 	TrackerResult,
+	type TrackerSearch,
 	type TrackerWrite,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
@@ -217,6 +218,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				);
 			const listTrackers = (user: CurrentUserValue, actor?: string) =>
 				repository.list(user.id, actor);
+			const searchTrackers = Effect.fn("ApplicationsService.searchTrackers")(function* (
+				user: CurrentUserValue,
+				query: typeof TrackerSearch.Type,
+			) {
+				const selection = query.everywhere
+					? null
+					: (yield* repository.defaultFor(user.id))?.selection;
+				const ids = selection?.filter((key) => key.startsWith("t:")).map((key) => key.slice(2));
+				return { matches: yield* repository.searchRecords(user.id, ids, query.search) };
+			});
 			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
 				user: CurrentUserValue,
 				query: typeof TrackerRead.Type,
@@ -234,6 +245,21 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const editing = query.entryId ? yield* repository.entry(user.id, query.entryId) : undefined;
 				if (query.entryId && editing?.trackerId !== definition.id) {
 					return yield* unavailable();
+				}
+				if (query.focusEntry) {
+					const focus = yield* repository.entry(user.id, query.focusEntry);
+					if (
+						focus?.trackerId !== definition.id ||
+						(query.itemId && query.itemId !== focus.itemId)
+					) {
+						return yield* unavailable();
+					}
+					return yield* repository.page(
+						user.id,
+						definition,
+						{ itemId: focus.itemId, focusEntry: focus.id, trackerId: definition.id },
+						undefined,
+					);
 				}
 				return yield* repository.page(user.id, definition, query, editing);
 			});
@@ -1002,6 +1028,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				actionOptions,
 				commitTracker,
 				trackerAccess,
+				searchTrackers,
 				pagePreference,
 				previewTracker,
 				setDesignAccess,
