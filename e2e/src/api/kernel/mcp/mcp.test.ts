@@ -30,6 +30,7 @@ import {
 	mcpToolValue,
 	postJson,
 } from "~/fixtures/kernel/mcp";
+import { designCode, diary } from "~/fixtures/kernel/trackers";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -106,6 +107,28 @@ const describeData = (
 	});
 
 describe("MCP Streamable HTTP", () => {
+	it.live("creates a tracker and revises a previous answer hint without reading entries", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { key } = yield* client.call((api) =>
+				api.account.createApiKey({
+					payload: { name: "Design", expiresInDays: null, writeAccess: "unattended" },
+				}),
+			);
+			const headers = { "x-api-key": key };
+			const session = yield* connectMcp(headers);
+			for (const [revision, hintFieldId] of [null, "order", null].entries()) {
+				const response = yield* callMcpTool(headers, session, "execute", {
+					code: designCode({ ...diary, hintFieldId }, revision),
+				});
+				expect(response.text).toContain("meals");
+				const definitions = yield* client.call((api) => api.applications.trackers());
+				expect(definitions).toHaveLength(1);
+				expect(definitions[0]?.hintFieldId).toBe(hintFieldId);
+				expect(definitions[0]?.revision).toBe(revision + 1);
+			}
+		}),
+	);
 	it.live(
 		"previews navigation without changing it, rejects a substituted selection and applies and undoes the exact proposal",
 		() =>

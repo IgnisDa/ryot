@@ -16,6 +16,7 @@ import {
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
+import { designCode, diary } from "~/fixtures/kernel/trackers";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { assert, expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -196,5 +197,48 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 		const saved = yield* read();
 		expect(saved.revision).toBe(initial.revision + 1);
 		expect(saved.selection).toEqual(selected);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("confirms a private diary design before adding it to Home", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		let proposed = false;
+		const provider = yield* startAssistantProvider(() => {
+			if (proposed) {
+				return Effect.succeed<AssistantProviderReply>({ text: "Your diary is ready." });
+			}
+			proposed = true;
+			return Effect.succeed<AssistantProviderReply>({
+				name: "execute",
+				arguments: { code: designCode(diary, 0) },
+			});
+		});
+		yield* client.call((api) =>
+			api.assistant.configureProvider({
+				payload: {
+					model: "local",
+					imageInput: false,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
+			}),
+		);
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.getByRole("button", { name: /^Ask Ryo/ }).click();
+		const panel = page.getByRole("complementary", { name: "Ryo", exact: true });
+		yield* panel
+			.getByRole("textbox", { name: "Message Ryo" })
+			.fill("Track restaurants, orders and whether I would go back");
+		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* panel.getByText("Dining diary", { exact: true }).first().waitFor();
+		expect(yield* client.call((api) => api.applications.trackers())).toEqual([]);
+		yield* panel.getByRole("button", { exact: true, name: "Approve" }).click();
+		yield* panel.getByText("Your diary is ready.").waitFor();
+		expect((yield* client.call((api) => api.applications.trackers()))[0]?.name).toBe(
+			"Dining diary",
+		);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
