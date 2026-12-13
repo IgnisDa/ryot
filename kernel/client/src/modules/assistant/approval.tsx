@@ -31,6 +31,7 @@ import {
 } from "#/modules/plugins/management/activation-review";
 import { managedInstallationsQuery } from "#/modules/plugins/management/service";
 
+import { arrangementApproval, ArrangementChange } from "./arrangement";
 import { ASSISTANT_NAME, catalogSourceName } from "./presentation";
 import { assistantFailureMessage, decideMutation } from "./service";
 
@@ -90,6 +91,8 @@ export function AssistantApproval(props: {
 			</div>
 		);
 	}
+	const arrangement = arrangementApproval(approvalTarget, target.arguments);
+	const generic = review === undefined && arrangement === null;
 	const send = (decision: AssistantApprovalDecision) =>
 		void Effect.runPromise(
 			decide
@@ -123,7 +126,7 @@ export function AssistantApproval(props: {
 							</Badge>
 						) : null}
 					</div>
-					{review === undefined ? (
+					{generic ? (
 						<p className="text-label text-text-subtle">
 							{t(
 								kernelMessage("client.assistant.approval.subject-detail", {
@@ -134,15 +137,22 @@ export function AssistantApproval(props: {
 						</p>
 					) : null}
 				</div>
-				{review === undefined ? (
+				{review === undefined ? null : <ReviewedActivation review={review} />}
+				{arrangement === "unreadable" ? (
+					<Notice tone="warning">
+						{t(kernelMessage("client.assistant.arrangement.unreadable", { name: ASSISTANT_NAME }))}
+					</Notice>
+				) : null}
+				{arrangement !== null && arrangement !== "unreadable" ? (
+					<ArrangementChange proposal={arrangement} />
+				) : null}
+				{generic ? (
 					<div className="rounded-md bg-bg p-3">
 						<JsonSchemaValues schema={subject.schema} value={call.call.arguments} />
 					</div>
-				) : (
-					<ReviewedActivation review={review} />
-				)}
+				) : null}
 				<Disclosure open={raw} className="contents" onOpenChange={setRaw}>
-					{review === undefined ? (
+					{generic ? (
 						<DisclosurePanel>
 							<pre
 								aria-label={t(kernelMessage("client.assistant.approval.raw-input"))}
@@ -153,7 +163,7 @@ export function AssistantApproval(props: {
 						</DisclosurePanel>
 					) : null}
 					<div className="flex flex-wrap items-center gap-2">
-						{review === undefined ? (
+						{generic ? (
 							<DisclosureTrigger variant="inline" className={buttonClassName("ghost", "sm")}>
 								{t(
 									raw
@@ -171,13 +181,15 @@ export function AssistantApproval(props: {
 						>
 							{t(kernelMessage("client.assistant.approval.decline"))}
 						</Button>
-						<Button
-							size="sm"
-							onClick={() => send("approve")}
-							disabled={props.disabled || decide.isPending}
-						>
-							{t(kernelMessage("client.assistant.approval.approve"))}
-						</Button>
+						{arrangement === "unreadable" ? null : (
+							<Button
+								size="sm"
+								onClick={() => send("approve")}
+								disabled={props.disabled || decide.isPending}
+							>
+								{t(kernelMessage("client.assistant.approval.approve"))}
+							</Button>
+						)}
 					</div>
 				</Disclosure>
 				{decide.error === null ? null : (
