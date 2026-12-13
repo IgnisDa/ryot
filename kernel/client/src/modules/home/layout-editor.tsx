@@ -384,11 +384,11 @@ function useLayoutEdit(arrangement: Arrangement, reload: () => void) {
 		void Effect.runPromise(
 			mutation.mutateEffect({ layout, expectedRevision, ...unconfirmed.current.submission }).pipe(
 				Effect.match({
+					onFailure: homeChangeFailure(unconfirmed, reload, setFailure),
 					onSuccess: () => {
 						unconfirmed.current = null;
 						onSaved();
 					},
-					onFailure: homeChangeFailure(unconfirmed, reload, setFailure),
 				}),
 			),
 		);

@@ -11,7 +11,7 @@ import { DEFAULT_PRESET_ID } from "#/modules/trackers/records-presets";
 
 import { isUnavailable } from "./service";
 
-type CaptureFormRequest = Pick<ApplicationShortcut, "optionId" | "action">;
+type CaptureFormRequest = Pick<ApplicationShortcut, "action" | "optionId">;
 
 class CaptureFormLoadError extends Schema.TaggedError<
 	CaptureFormLoadError,
