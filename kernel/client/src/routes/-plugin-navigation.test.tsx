@@ -1498,9 +1498,7 @@ describe("client page routes", () => {
 					},
 				});
 
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Plugin page not found" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page not found" }));
 				expect(targets).toEqual<unknown>([
 					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
 				]);
@@ -1524,9 +1522,7 @@ describe("client page routes", () => {
 					},
 				});
 
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Plugin page unavailable" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page unavailable" }));
 				expect(targets).toEqual<unknown>([
 					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
 				]);
@@ -2423,9 +2419,7 @@ describe("client page routes", () => {
 							code: "plugin-route-not-registered",
 						}),
 				});
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "Plugin page not found" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page not found" }));
 				expect(document.querySelectorAll("iframe")).toHaveLength(0);
 			}),
 		testTimeout,
