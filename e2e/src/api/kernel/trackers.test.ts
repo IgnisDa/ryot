@@ -73,9 +73,22 @@ it.live("isolates private visits, looks back before each occurrence and restores
 			{ return: true, order: "Rice" },
 			{ return: false, order: "Tomato soup" },
 		]);
+		const queryAccess = { entryId: "soup" };
+		const access = yield* apps.trackerAccess({ query: queryAccess });
+		yield* apps.setTrackerAccess({
+			payload: {
+				...queryAccess,
+				revision: access.revision,
+				grant: { keyId: null, fieldIds: ["order"] },
+			},
+		});
 		const backup = yield* exportAndDownloadBackup(client);
 		const restored = yield* restoreBackup(other.client, backup.bytes);
 		assertCompleted(restored.run, "private tracker restore");
+		expect(
+			(yield* other.client.call((api) => api.applications.trackerAccess({ query: queryAccess })))
+				.grant,
+		).toBeNull();
 		expect(
 			yield* other.client.call((api) =>
 				api.applications.trackerPage({ query: { ...query, itemId: "b" } }),

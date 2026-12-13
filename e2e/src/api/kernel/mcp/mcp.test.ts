@@ -11,6 +11,7 @@ import {
 	OAuthTokenResponse,
 } from "@ryot-io/contract/oauth";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Schema } from "effect";
 import { Base64 } from "effect/encoding";
@@ -34,6 +35,7 @@ import { designCode, diary } from "~/fixtures/kernel/trackers";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
+import { nowIso } from "~/support/time";
 
 const Registration = Schema.Struct({
 	client_id: Schema.String,
@@ -110,7 +112,7 @@ describe("MCP Streamable HTTP", () => {
 	it.live("creates a tracker and revises a previous answer hint without reading entries", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const { key } = yield* client.call((api) =>
+			const { key, id: keyId } = yield* client.call((api) =>
 				api.account.createApiKey({
 					payload: { name: "Design", expiresInDays: null, writeAccess: "unattended" },
 				}),
@@ -127,6 +129,50 @@ describe("MCP Streamable HTTP", () => {
 				expect(definitions[0]?.hintFieldId).toBe(hintFieldId);
 				expect(definitions[0]?.revision).toBe(revision + 1);
 			}
+			const apps = yield* client.call((api) => Effect.succeed(api.applications));
+			for (const change of [
+				{ id: "cafe", revision: 0, kind: "item", name: "Secret location" },
+				{
+					id: "visit",
+					revision: 0,
+					kind: "entry",
+					itemId: "cafe",
+					occurredAt: nowIso(),
+					answers: { return: false, order: "Saffron" },
+				},
+			] as const) {
+				yield* apps.writeTracker({
+					payload: {
+						change,
+						trackerId: diary.id,
+						expectedRevision: 3,
+						submittedAt: nowIso(),
+						idempotencyKey: yield* randomUuid,
+					},
+				});
+			}
+			const read = Effect.fn(function* () {
+				return (yield* callMcpTool(headers, session, "execute", {
+					code: 'return await ryot.call("kernel:application.tracker.shared",{});',
+				})).text;
+			});
+			expect(yield* read()).not.toContain("Saffron");
+			const entryId = "visit";
+			const ryo = yield* apps.setTrackerAccess({
+				payload: { entryId, revision: 0, grant: { keyId: null, fieldIds: ["order"] } },
+			});
+			expect(yield* read()).not.toContain("Saffron");
+			const shared = yield* apps.setTrackerAccess({
+				payload: { entryId, revision: ryo.revision, grant: { keyId, fieldIds: ["order"] } },
+			});
+			const answers = yield* read();
+			expect(answers).toContain("Saffron");
+			expect(answers).not.toContain("Secret location");
+			expect(answers).not.toContain('"return"');
+			yield* apps.setTrackerAccess({
+				payload: { entryId, grant: null, revision: shared.revision },
+			});
+			expect(yield* read()).not.toContain("Saffron");
 		}),
 	);
 	it.live(
