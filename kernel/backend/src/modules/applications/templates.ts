@@ -105,16 +105,13 @@ export const mergeTemplate = (
 		if (!selected) {
 			fields.push({ ...field, retired: true });
 		} else {
-			const removed = field.options.filter(
-				(o) => !selected.options.some((item) => item.id === o.id),
-			);
-			fields.push({
-				...selected,
-				options: [
-					...selected.options,
-					...removed.map((o) => ({ id: o.id, name: o.name, retired: true })),
-				],
-			});
+			const options = [...selected.options];
+			for (const option of field.options) {
+				if (!options.some((o) => o.id === option.id)) {
+					options.push({ ...option, retired: true });
+				}
+			}
+			fields.push({ ...selected, options });
 		}
 	}
 	for (const field of incoming.fields) {

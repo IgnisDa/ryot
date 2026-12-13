@@ -4,20 +4,20 @@ import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
-export type PublicationRow = {
-	readonly key: string;
-	readonly label: string;
-	readonly count: string;
-	readonly share: number;
-	readonly measure: null | string;
-};
-
 export type Publication = {
 	readonly title: string;
 	readonly locale: string;
 	readonly summary: string;
 	readonly direction: TextDirection;
 	readonly rows: readonly PublicationRow[];
+};
+
+type PublicationRow = {
+	readonly key: string;
+	readonly label: string;
+	readonly count: string;
+	readonly share: number;
+	readonly measure: null | string;
 };
 
 export const measureText = (

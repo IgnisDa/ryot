@@ -6,8 +6,6 @@ import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { type FileDownloadError, FileDownloads } from "#/modules/downloads/file";
 
-export type TemplateChoices = { readonly example: string; readonly report: boolean };
-
 export const templateQuery = createRyotHostQuery<
 	{ readonly trackerId: string },
 	TrackerTemplate,
@@ -23,14 +21,10 @@ export const templateQuery = createRyotHostQuery<
 
 export const sharedTemplate = (
 	template: TrackerTemplate,
-	choices: TemplateChoices,
+	choices: { readonly example: string; readonly report: boolean },
 ): TrackerTemplate => {
 	const example = choices.example.trim();
-	return {
-		...template,
-		permissions: { report: choices.report },
-		example: example === "" ? null : example,
-	};
+	return { ...template, example: example || null, permissions: { report: choices.report } };
 };
 
 export const downloadTemplateMutation = createRyotHostMutation<

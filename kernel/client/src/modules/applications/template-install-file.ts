@@ -12,10 +12,13 @@ export const readTemplateFile = (
 ): Effect.Effect<TrackerTemplate, TemplateFileFailure> =>
 	file.size > MAX_BYTES
 		? Effect.fail("too-large")
-		: Effect.tryPromise({ try: () => file.text(), catch: () => "invalid" as const }).pipe(
+		: Effect.tryPromise({
+				try: () => file.text(),
+				catch: (): TemplateFileFailure => "invalid",
+			}).pipe(
 				Effect.flatMap((text) =>
 					decodeTemplate(text, { onExcessProperty: "error" }).pipe(
-						Effect.mapError(() => "invalid" as const),
+						Effect.mapError((): TemplateFileFailure => "invalid"),
 					),
 				),
 			);

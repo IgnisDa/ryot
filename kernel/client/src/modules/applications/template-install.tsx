@@ -4,6 +4,7 @@ import type {
 	AppSettings,
 } from "@ryot-io/contract/modules/applications/profiles";
 import type {
+	TemplateApproval,
 	TemplatePlan,
 	TemplateReview,
 	TrackerTemplate,
@@ -36,7 +37,7 @@ import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/
 import { AppSettingsFields } from "./manager-editor";
 import { readTemplateFile, type TemplateFileFailure } from "./template-install-file";
 
-export const previewTemplateMutation = createRyotHostMutation<
+const previewTemplateMutation = createRyotHostMutation<
 	TemplatePlan,
 	TemplateReview,
 	KernelHostServices,
@@ -49,8 +50,8 @@ export const previewTemplateMutation = createRyotHostMutation<
 	{ hostServices: KernelHostServices },
 );
 
-export const applyTemplateMutation = createRyotHostMutation<
-	{ readonly plan: TemplatePlan; readonly fingerprint: string },
+const applyTemplateMutation = createRyotHostMutation<
+	TemplateApproval,
 	{ readonly id: string },
 	KernelHostServices,
 	AuthenticatedApiError
