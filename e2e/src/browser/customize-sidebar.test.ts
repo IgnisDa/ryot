@@ -39,6 +39,9 @@ it.live(
 			yield* search.getByRole("combobox", { name: "Search commands" }).fill("Movies");
 			const wider = search.getByRole("option", { name: /Search everywhere for/ });
 			yield* wider.waitFor();
+			yield* search
+				.getByRole("option", { exact: true, name: "Books" })
+				.waitFor({ state: "detached" });
 			const result = search.getByRole("option", { exact: true, name: "Movies" });
 			expect(yield* result.count).toBe(0);
 			yield* wider.click();
