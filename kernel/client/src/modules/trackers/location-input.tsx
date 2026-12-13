@@ -221,8 +221,8 @@ export function LocationInput(props: {
 								autoComplete="off"
 								inputMode="decimal"
 								value={text[field]}
-								className="tabular-nums"
 								disabled={props.disabled}
+								className="w-full min-w-0 tabular-nums"
 								onChange={(event) => edit(field, event.currentTarget.value)}
 								onBlur={() => setBlurred((current) => ({ ...current, [field]: true }))}
 							/>
@@ -235,6 +235,7 @@ export function LocationInput(props: {
 					{geolocation !== undefined && (
 						<Button
 							size="sm"
+							type="button"
 							onClick={locate}
 							variant="secondary"
 							disabled={props.disabled}
@@ -246,6 +247,7 @@ export function LocationInput(props: {
 					{props.value !== undefined && (
 						<Button
 							size="sm"
+							type="button"
 							variant="ghost"
 							disabled={props.disabled}
 							onClick={() => {

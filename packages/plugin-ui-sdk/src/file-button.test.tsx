@@ -28,6 +28,28 @@ describe("FileButton", () => {
 		expect(chooser()).toBeNull();
 	});
 
+	it("opens the chooser without submitting its form", () => {
+		const submits: string[] = [];
+		render(
+			<form
+				onSubmit={(event) => {
+					event.preventDefault();
+					submits.push("submit");
+				}}
+			>
+				<FileButton accept="image/png" onPick={() => undefined}>
+					{testText("Add photo")}
+				</FileButton>
+			</form>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
+
+		expect(submits).toEqual([]);
+		expect(chooser()).not.toBeNull();
+		fireEvent(chooser() ?? document.body, new Event("cancel"));
+	});
+
 	it("reports nothing when the chooser is canceled", () => {
 		const picked: string[] = [];
 		render(

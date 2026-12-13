@@ -28,6 +28,7 @@ export function FileButton({
 	return (
 		<Button
 			{...props}
+			type="button"
 			onClick={() =>
 				chooseBrowserFile(accept, (file) => {
 					if (file !== null) {
