@@ -255,15 +255,6 @@ export function PageDocumentHost(props: {
 				props.document.onChangeCollectionMembers?.(request) ??
 				Effect.succeed<ChangeCollectionMembersOutcome>({ kind: "cancelled" })
 			}
-			onPageSearch={({ mode, update }) =>
-				!props.embedded &&
-				navigatePageSearch(navigate, {
-					update,
-					replace: mode === "replace",
-					entryKey: props.navigation.key,
-					location: router.state.location,
-				})
-			}
 			onUserSettings={(request) =>
 				pluginUserSettingsOutcome({
 					scope,
@@ -303,6 +294,18 @@ export function PageDocumentHost(props: {
 					),
 				})
 			}
+			onPageSearch={({ mode, update }) => {
+				if (props.embedded) {
+					return;
+				}
+				props.document.onPageSearch?.(update);
+				navigatePageSearch(navigate, {
+					update,
+					replace: mode === "replace",
+					entryKey: props.navigation.key,
+					location: router.state.location,
+				});
+			}}
 			onNavigate={(request) => {
 				const navigation = toNavigationRequest(request, catalog, draft);
 				if (!props.embedded && navigation !== undefined) {

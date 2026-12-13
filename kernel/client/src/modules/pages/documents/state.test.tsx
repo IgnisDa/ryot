@@ -95,4 +95,13 @@ describe("client page document host screens", () => {
 		expect(edits).toEqual([{ collectionId }]);
 		expect(page.current().inert).toBe(true);
 	});
+
+	it("reports page-search updates to the latest route callback", () => {
+		const updates: unknown[] = [];
+		const page = mount({ onPageSearch: () => updates.push("stale") });
+		const report = page.current().onPageSearch;
+		page.rerender({ onPageSearch: (update) => updates.push(update) });
+		report?.({ sort: null, layout: "table" });
+		expect(updates).toEqual([{ sort: null, layout: "table" }]);
+	});
 });

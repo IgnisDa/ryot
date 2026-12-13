@@ -13,6 +13,7 @@ import type {
 	ManageRemindersRequest,
 	PickEntityOutcome,
 	PluginBridgePickEntityScreen,
+	PluginPageSearchUpdate,
 	SharePublicationOutcome,
 	SharePublicationRequest,
 } from "@ryot-io/plugin-client-contract";
@@ -34,6 +35,7 @@ export type ClientPageDocument = {
 	readonly title: Text;
 	readonly inert?: boolean;
 	readonly prepared: PreparedClientPage;
+	readonly onPageSearch?: (update: PluginPageSearchUpdate) => void;
 	readonly onCaptureReady?: (capture: undefined | PreviewCapture) => void;
 	readonly onPickEntity?: (
 		request: PluginBridgePickEntityScreen,
@@ -104,6 +106,7 @@ export function useClientPageDocument(document: ClientPageDocument) {
 			inert: document.inert,
 			prepared: document.prepared,
 			onCaptureReady: document.onCaptureReady,
+			onPageSearch: (update) => latest.current.onPageSearch?.(update),
 			onPickEntity: (request) => latest.current.onPickEntity?.(request) ?? cancelled,
 			onEditCollection: (request) => latest.current.onEditCollection?.(request) ?? cancelled,
 			onSharePublication: (request) => latest.current.onSharePublication?.(request) ?? closed,
