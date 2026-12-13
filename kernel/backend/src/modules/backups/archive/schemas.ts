@@ -4,8 +4,10 @@ import {
 	ApplicationShortcuts,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	TrackerAnswers,
 	TrackerDefinition,
 	TrackerEntry,
+	TrackerField,
 	TrackerItem,
 } from "@ryot-io/contract/modules/applications/trackers";
 import {
@@ -777,6 +779,17 @@ export const ArchivePublication = strictStruct({
 export type ArchivePublication = typeof ArchivePublication.Type;
 
 export const ArchiveTrackerRecord = Schema.Union([
+	strictStruct({
+		id: Schema.String,
+		revision: Schema.Int,
+		title: Schema.String,
+		target: Schema.String,
+		answers: TrackerAnswers,
+		occurredAt: IsoUtcString,
+		kind: Schema.Literal("note"),
+		scope: Schema.NonEmptyString,
+		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
+	}),
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
 	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
 	strictStruct({ kind: Schema.Literal("entry"), ...TrackerEntry.fields, createdAt: IsoUtcString }),

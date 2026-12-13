@@ -2097,6 +2097,28 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					if (!metadata) {
 						return yield* archiveError("invalid_entry", "Backup metadata is unavailable");
 					}
+					let afterNote = "";
+					for (;;) {
+						const rows = yield* applications.exportNotes(userId, afterNote);
+						const last = rows.at(-1);
+						if (!last) {
+							break;
+						}
+						yield* spools.trackers.append(
+							rows.map(({ scope, title, target, fields, answers, revision, occurredAt }) => ({
+								scope,
+								title,
+								target,
+								fields,
+								answers,
+								revision,
+								kind: "note" as const,
+								id: scope + "|" + target,
+								occurredAt: occurredAt.toISOString(),
+							})),
+						);
+						afterNote = last.scope + "|" + last.target;
+					}
 					if (metadata.profile.application) {
 						const trackerDefinitions = yield* applications.list(userId);
 						for (const definition of trackerDefinitions) {
