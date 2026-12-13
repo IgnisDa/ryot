@@ -54,14 +54,17 @@ export function PageChooser(props: {
 								disabled={props.selection.pending}
 								checked={picked.has(destination.key)}
 								onChange={(checked) => toggle(destination.key, checked)}
-								className="min-h-14 w-full min-w-0 cursor-pointer rounded-lg border border-border-card bg-surface px-3.5 py-3 transition-colors duration-100 hover:bg-hover has-data-checked:border-accent-border has-data-checked:bg-accent-soft motion-reduce:transition-none"
+								className="h-full min-h-14 w-full min-w-0 cursor-pointer flex-wrap content-start justify-between rounded-lg border border-border-card bg-surface px-3.5 py-3 transition-colors duration-100 hover:bg-hover has-data-checked:border-accent-border has-data-checked:bg-accent-soft motion-reduce:transition-none"
 								label={
-									<span className="flex min-w-0 items-center gap-2">
-										<AppIcon name={destination.icon} className="shrink-0 text-text-muted" />
-										<span className="truncate font-medium">
+									<>
+										<AppIcon
+											name={destination.icon}
+											className="-order-1 shrink-0 text-text-muted"
+										/>
+										<span className="min-w-0 basis-full font-medium wrap-break-word">
 											{formatDisplayText(t, destination.name)}
 										</span>
-									</span>
+									</>
 								}
 							/>
 						</li>

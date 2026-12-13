@@ -10,7 +10,11 @@ import { Effect } from "effect";
 import { useRef, useState } from "react";
 
 import { arrangementQuery } from "#/modules/applications/service";
-import { arrangedDestinations, HISTORY_HREF } from "#/modules/shell/destinations";
+import {
+	arrangedDestinations,
+	HISTORY_HREF,
+	isHistoryDestination,
+} from "#/modules/shell/destinations";
 import {
 	editNavigationMutation,
 	isNavigationConflict,
@@ -27,7 +31,13 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 	const arrangement = useRyotQuery(arrangementQuery);
 	const data = arrangement.data;
 	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
-	const pages = data === undefined ? undefined : arrangedDestinations(data);
+	const pages =
+		data === undefined
+			? undefined
+			: arrangedDestinations(data).filter(
+					({ destination }) => destination === null || !isHistoryDestination(destination),
+				);
+	const catalog = (data?.catalog ?? []).filter((destination) => !isHistoryDestination(destination));
 	const summaries = (pages ?? [])
 		.flatMap(({ destination }) => (destination?.summary === true ? [destination] : []))
 		.slice(0, SUMMARY_LIMIT);
@@ -43,7 +53,7 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		) : (
-			<HomePages pages={pages} selection={selection} catalog={data?.catalog ?? []} />
+			<HomePages pages={pages} catalog={catalog} selection={selection} />
 		);
 	const firstUse = pages?.length === 0;
 	return (

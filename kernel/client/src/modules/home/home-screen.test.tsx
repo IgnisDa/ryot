@@ -175,6 +175,27 @@ it.live("shows arranged pages in order with their latest items", () =>
 	}),
 );
 
+it.live("leaves the fixed History page out of Home pages and the page choice", () =>
+	Effect.gen(function* () {
+		const calendar = destination("calendar", "Calendar", { href: "/v/k/calendar" });
+		const home = mountHome({
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					catalog: [...catalog, calendar],
+					active: ["seedlings", "calendar", "harvests"],
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("list", { name: "Pages" }));
+		expect(pageNames()).toEqual(["Seedlings", "Harvests", "Add tracker"]);
+		fireEvent.click(screen.getByRole("button", { name: "Choose pages" }));
+		const group = screen.getByRole("group", { name: "Choose pages" });
+		expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
+		expect(within(group).queryByRole("checkbox", { name: "Calendar" })).toBeNull();
+	}),
+);
+
 it.live("keeps the rest of Home usable when one summary fails", () =>
 	Effect.gen(function* () {
 		const home = mountHome({

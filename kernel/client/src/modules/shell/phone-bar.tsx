@@ -15,7 +15,7 @@ const cell = "flex min-w-0 flex-1 basis-0";
 
 const control = "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5";
 
-const label = "max-w-22 truncate px-1 text-micro font-medium";
+const label = "max-w-20 truncate px-1 text-micro font-medium @sm:max-w-22";
 
 export function PhoneBar(props: {
 	readonly homeActive: boolean;
@@ -29,7 +29,7 @@ export function PhoneBar(props: {
 		<nav
 			data-testid="phone-bar"
 			aria-label={t(kernelMessage("client.shell.phone-bar"))}
-			className="ui-chrome shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+			className="ui-chrome @container shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
 		>
 			<ul className="flex h-14 items-stretch">
 				<PhoneBarLink
