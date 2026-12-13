@@ -68,6 +68,13 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 					...initial.slice(0, 3),
 					{ hidden: false, owner: "selected", slug: "all-workouts" },
 				]);
+				expect(
+					yield* connection.execute(
+						`SELECT user_id FROM upgrade_outcome WHERE source_kind='preferences' AND status='transferred' ORDER BY user_id`,
+						[],
+						undefined,
+					),
+				).toEqual([{ user_id: "empty" }, { user_id: "selected" }]);
 			}),
 		),
 	);

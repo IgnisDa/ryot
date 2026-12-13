@@ -167,7 +167,7 @@ BEGIN
 
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
 	WITH ${desiredCtes}
-	SELECT DISTINCT user_id, 'interests', user_id, 'preferences', '', 'transferred', NULL, NULL
+	SELECT DISTINCT user_id, 'preferences', user_id, 'preferences', '', 'transferred', NULL, NULL
 	FROM desired
 	JOIN "old_user" source ON source.id = desired.user_id
 	WHERE source.preferences -> 'features_enabled' IS NOT NULL

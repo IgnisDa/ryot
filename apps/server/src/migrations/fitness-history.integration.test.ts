@@ -78,6 +78,13 @@ layer(legacyDatabaseLayer("legacy_measurement"))((test) => {
 							undefined,
 						),
 					).toEqual([{ sessions: 1 }]);
+					expect(
+						yield* connection.execute(
+							`SELECT count(*)::int AS total FROM upgrade_outcome o JOIN entity e ON e.id=o.entity_id AND e.user_id=o.user_id WHERE o.status='transferred' AND e.entity_schema_slug='measurement-entry'`,
+							[],
+							undefined,
+						),
+					).toEqual([{ total: 1 }]);
 				}),
 			),
 	);
@@ -145,6 +152,13 @@ layer(legacyDatabaseLayer("legacy_workout"))((test) => {
 							undefined,
 						),
 					).toEqual([{ template: "routine" }]);
+					expect(
+						yield* connection.execute(
+							`SELECT entity_id FROM upgrade_outcome WHERE status='transferred' AND user_id='owner' ORDER BY entity_id`,
+							[],
+							undefined,
+						),
+					).toEqual([{ entity_id: "routine" }, { entity_id: "session" }]);
 				}),
 			),
 	);

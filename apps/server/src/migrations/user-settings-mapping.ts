@@ -228,6 +228,17 @@ export const migrateLegacyUserSettings = Effect.fn("migrateLegacyUserSettings")(
 					);
 				}
 			}
+			yield* session.run((database) =>
+				database.execute(
+					sql`
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status)
+	SELECT id, 'preferences', id, 'preferences', '', 'transferred' FROM "old_user"
+	WHERE preferences ?| ARRAY['general', 'fitness', 'media']
+	ON CONFLICT DO NOTHING
+`,
+					"objects",
+				),
+			);
 			for (const kind of ["empty", "duplicate"] as const) {
 				const count = omissions[kind];
 				const message = watchProviderOmissionMessages[kind];
