@@ -9,6 +9,7 @@ import {
 	type ApplicationShortcut,
 	type InvokeApplicationAction,
 } from "@ryot-io/contract/modules/applications/schemas";
+import { TrackerPhotos } from "@ryot-io/contract/modules/applications/trackers";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -64,6 +65,58 @@ export const actionOptionsQuery = createRyotHostQuery<
 				Effect.catchIf(isUnavailable, () => Effect.succeed(null)),
 				Effect.mapError((cause) => new HomeLoadError({ cause })),
 			),
+	{ cancelOnUnmount: true, hostServices: KernelHostServices },
+);
+
+export type JournalPhoto = {
+	readonly key: string;
+	readonly title: string;
+	readonly occurredAt: string;
+	readonly ids: readonly string[];
+	readonly localDate: string | undefined;
+};
+
+const isPhotos = Schema.is(TrackerPhotos);
+
+export const photoJournalQuery = createRyotHostQuery<
+	readonly string[],
+	readonly JournalPhoto[],
+	KernelHostServices,
+	HomeLoadError
+>(
+	({ input, hostServices }) =>
+		Effect.forEach(
+			input,
+			(trackerId) =>
+				hostServices.runtime
+					.runSync(ApplicationsApi)
+					.trackerPage(hostServices.scope, { query: { trackerId } }),
+			{ concurrency: 4 },
+		).pipe(
+			Effect.mapBoth({
+				onFailure: (cause) => new HomeLoadError({ cause }),
+				onSuccess: (pages) =>
+					pages
+						.flatMap((page) => page.entries)
+						.flatMap((entry) => {
+							const ids = Object.values(entry.answers).flatMap((answer) =>
+								isPhotos(answer) ? answer.ids : [],
+							);
+							return ids.length === 0
+								? []
+								: [
+										{
+											ids,
+											key: `t:${entry.id}`,
+											title: entry.itemName,
+											localDate: entry.localDate,
+											occurredAt: entry.occurredAt,
+										},
+									];
+						})
+						.sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt)),
+			}),
+		),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
 

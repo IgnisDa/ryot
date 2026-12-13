@@ -1,3 +1,4 @@
+import type { AppProfile } from "@ryot-io/contract/modules/applications/profiles";
 import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -7,9 +8,12 @@ import { Button, RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
-import { Fragment, type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useId, useRef, useState } from "react";
 
+import { currentAppId, directoryQuery } from "#/modules/applications/profiles";
 import { arrangementQuery } from "#/modules/applications/service";
+import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
+import { QuestionResults } from "#/modules/questions/results";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
 import {
 	editNavigationMutation,
@@ -32,131 +36,64 @@ import { HomePages, type PageSelection } from "./pages";
 import { PinnedActions } from "./pinned-actions";
 import { homeChangeFailure, homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
+import { PhotoStart, SessionStart } from "./start";
 import { HomeSummaries } from "./summaries";
 
-export function HomeScreen(props: { readonly compact: boolean; readonly readOnly: boolean }) {
-	const t = useT();
+type HomeProps = { readonly compact: boolean; readonly readOnly: boolean };
+
+const profileOf = (apps: readonly AppProfile[], id: null | string) =>
+	apps.find((app) => (id === null ? app.isDefault : app.id === id)) ?? null;
+
+export function HomeScreen(props: HomeProps) {
+	const directory = useRyotQuery(directoryQuery);
 	const arrangement = useRyotQuery(arrangementQuery);
-	const data = arrangement.data;
-	const layout = data === undefined ? DEFAULT_HOME_LAYOUT : homeLayout(data);
-	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
-	const customize = useRef<HTMLButtonElement>(null);
-	const [customizing, setCustomizing] = useState(false);
-	const pages = data === undefined ? undefined : homePages(data, layout);
-	const catalog = data === undefined ? [] : listCandidates(data, "pages");
-	const home = useRyotQuery(homeQuery);
-	const pins = data === undefined ? [] : homeActions(data, layout);
-	const shows = (section: HomeSection) =>
-		layout.mode !== "empty" && layout.sections.includes(section);
-	const journal = layout.mode === "journal";
-	const startHere =
-		journal &&
-		data?.layout === undefined &&
-		shows("pages") &&
-		(pages?.length === 0 ||
-			(data?.selection === null && pins.length === 0 && home.data?.home.length === 0));
-	const pagesSection =
-		data === undefined && arrangement.isError ? (
-			<StatusMessage
-				tone="error"
-				action={{
-					onClick: arrangement.refetch,
-					label: t(kernelMessage("common.action.try-again")),
-				}}
+	if (directory.isPending) {
+		return null;
+	}
+	const profile = profileOf(directory.data?.apps ?? [], currentAppId());
+	const readOnly = props.readOnly || profile?.readOnly === true;
+	const rule = profile?.rule ? <AppRule rule={profile.rule} /> : null;
+	if (profile?.start === "session") {
+		return (
+			<SessionStart
+				appId={profile.id}
+				readOnly={readOnly}
+				compact={props.compact}
+				reload={arrangement.refetch}
+				arrangement={arrangement.data}
 			>
-				{t(kernelMessage("client.home.pages.load-failed"))}
-			</StatusMessage>
-		) : (
-			<HomePages
-				pages={pages}
-				catalog={catalog}
-				compact={props.compact}
-				selection={layout.pages === null ? selection : null}
-			/>
+				{rule}
+			</SessionStart>
 		);
-	const importLink = (
-		<MoreLink
-			icon="download"
-			href="/settings/import-data"
-			title={kernelMessage("client.home.import")}
-			description={kernelMessage("client.home.import.description")}
-		/>
-	);
-	const sections = {
-		pages: startHere ? null : pagesSection,
-		summaries: (
-			<HomeSummaries destinations={data === undefined ? [] : homeSummaries(data, layout)} />
-		),
-		shortcuts: (
-			<ShortcutList
-				compact={props.compact}
-				readOnly={props.readOnly}
-				collapseEmpty={shows("actions") && pins.length > 0}
-			/>
-		),
-		actions:
-			data === undefined ? null : (
-				<PinnedActions
-					pins={pins}
-					arrangement={data}
-					readOnly={props.readOnly}
-					reload={arrangement.refetch}
-				/>
-			),
-	} satisfies Record<HomeSection, ReactNode>;
+	}
+	if (profile?.start === "photos") {
+		return (
+			<div className="grid gap-8">
+				<PhotoStart readOnly={readOnly} arrangement={arrangement.data} />
+				{rule}
+			</div>
+		);
+	}
 	return (
-		<div className="grid gap-8">
-			{startHere ? pagesSection : null}
-			{startHere ? <RowGroup>{importLink}</RowGroup> : null}
-			{layout.sections.filter(shows).map((section) => (
-				<Fragment key={section}>{sections[section]}</Fragment>
-			))}
-			<UndoLatestChange readOnly={props.readOnly} />
-			{journal ? (
-				<RowGroup>
-					{startHere ? null : importLink}
-					<MoreLink
-						icon="layers-3"
-						href="/trackers"
-						title={kernelMessage("client.trackers.title")}
-						description={kernelMessage("client.trackers.manage.description")}
-					/>
-					<MoreLink
-						icon="history"
-						href={HISTORY_HREF}
-						title={kernelMessage("client.home.history")}
-					/>
-					<MoreLink
-						icon="settings"
-						href="/settings"
-						title={kernelMessage("client.home.settings")}
-					/>
-				</RowGroup>
-			) : null}
-			{data === undefined ? null : (
-				<Button
-					size="sm"
-					ref={customize}
-					variant="ghost"
-					disabled={props.readOnly}
-					onClick={() => setCustomizing(true)}
-					className={layout.mode === "empty" ? "justify-self-center" : "justify-self-start"}
-				>
-					<AppIcon name="sliders-horizontal" />
-					{t(kernelMessage("client.home.customize"))}
-				</Button>
-			)}
-			{customizing && data !== undefined ? (
-				<HomeLayoutEditor
-					arrangement={data}
-					triggerRef={customize}
-					compact={props.compact}
-					readOnly={props.readOnly}
-					reload={arrangement.refetch}
-					onClose={() => setCustomizing(false)}
-				/>
-			) : null}
-		</div>
+		<NormalHome
+			readOnly={readOnly}
+			compact={props.compact}
+			askAssistant={profile !== null && !profile.isDefault && !readOnly}
+		>
+			{rule}
+		</NormalHome>
+	);
+}
+
+function AppRule(props: { readonly rule: NonNullable<AppProfile["rule"]> }) {
+	const headingId = useId();
+	return (
+		<section className="grid gap-3" aria-labelledby={headingId}>
+			<h2 id={headingId} className="text-label font-semibold text-text-muted">
+				{props.rule.name}
+			</h2>
+			<QuestionResults reruns={0} question={props.rule.question} />
+		</section>
 	);
 }
 
@@ -230,4 +167,145 @@ function usePageSelection(
 		disabled: readOnly || mutation.isPending,
 		untouched: arrangement.selection === null,
 	};
+}
+
+function NormalHome(
+	props: HomeProps & { readonly children: ReactNode; readonly askAssistant: boolean },
+) {
+	const t = useT();
+	const arrangement = useRyotQuery(arrangementQuery);
+	const data = arrangement.data;
+	const layout = data === undefined ? DEFAULT_HOME_LAYOUT : homeLayout(data);
+	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
+	const customize = useRef<HTMLButtonElement>(null);
+	const [customizing, setCustomizing] = useState(false);
+	const pages = data === undefined ? undefined : homePages(data, layout);
+	const catalog = data === undefined ? [] : listCandidates(data, "pages");
+	const home = useRyotQuery(homeQuery);
+	const pins = data === undefined ? [] : homeActions(data, layout);
+	const shows = (section: HomeSection) =>
+		layout.mode !== "empty" && layout.sections.includes(section);
+	const journal = layout.mode === "journal";
+	const startHere =
+		journal &&
+		data?.layout === undefined &&
+		shows("pages") &&
+		(pages?.length === 0 ||
+			(data?.selection === null && pins.length === 0 && home.data?.home.length === 0));
+	const pagesSection =
+		data === undefined && arrangement.isError ? (
+			<StatusMessage
+				tone="error"
+				action={{
+					onClick: arrangement.refetch,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
+			>
+				{t(kernelMessage("client.home.pages.load-failed"))}
+			</StatusMessage>
+		) : (
+			<HomePages
+				pages={pages}
+				catalog={catalog}
+				compact={props.compact}
+				selection={layout.pages === null ? selection : null}
+			/>
+		);
+	const importLink = (
+		<MoreLink
+			icon="download"
+			href="/settings/import-data"
+			title={kernelMessage("client.home.import")}
+			description={kernelMessage("client.home.import.description")}
+		/>
+	);
+	const sections = {
+		pages: startHere ? null : pagesSection,
+		summaries: (
+			<HomeSummaries destinations={data === undefined ? [] : homeSummaries(data, layout)} />
+		),
+		shortcuts: (
+			<ShortcutList
+				compact={props.compact}
+				readOnly={props.readOnly}
+				collapseEmpty={shows("actions") && pins.length > 0}
+			/>
+		),
+		actions:
+			data === undefined ? null : (
+				<PinnedActions
+					pins={pins}
+					arrangement={data}
+					readOnly={props.readOnly}
+					reload={arrangement.refetch}
+				/>
+			),
+	} satisfies Record<HomeSection, ReactNode>;
+	return (
+		<div className="grid gap-8">
+			{startHere ? pagesSection : null}
+			{startHere ? (
+				<RowGroup>
+					{props.askAssistant ? (
+						<MoreLink
+							icon="sparkles"
+							href="/assistant"
+							description={kernelMessage("client.app-start.empty.ask.description")}
+							title={kernelMessage("client.app-start.empty.ask", { name: ASSISTANT_NAME })}
+						/>
+					) : null}
+					{importLink}
+				</RowGroup>
+			) : null}
+			{layout.sections.filter(shows).map((section) => (
+				<Fragment key={section}>{sections[section]}</Fragment>
+			))}
+			{props.children}
+			<UndoLatestChange readOnly={props.readOnly} />
+			{journal ? (
+				<RowGroup>
+					{startHere ? null : importLink}
+					<MoreLink
+						icon="layers-3"
+						href="/trackers"
+						title={kernelMessage("client.trackers.title")}
+						description={kernelMessage("client.trackers.manage.description")}
+					/>
+					<MoreLink
+						icon="history"
+						href={HISTORY_HREF}
+						title={kernelMessage("client.home.history")}
+					/>
+					<MoreLink
+						icon="settings"
+						href="/settings"
+						title={kernelMessage("client.home.settings")}
+					/>
+				</RowGroup>
+			) : null}
+			{data === undefined ? null : (
+				<Button
+					size="sm"
+					ref={customize}
+					variant="ghost"
+					disabled={props.readOnly}
+					onClick={() => setCustomizing(true)}
+					className={layout.mode === "empty" ? "justify-self-center" : "justify-self-start"}
+				>
+					<AppIcon name="sliders-horizontal" />
+					{t(kernelMessage("client.home.customize"))}
+				</Button>
+			)}
+			{customizing && data !== undefined ? (
+				<HomeLayoutEditor
+					arrangement={data}
+					triggerRef={customize}
+					compact={props.compact}
+					readOnly={props.readOnly}
+					reload={arrangement.refetch}
+					onClose={() => setCustomizing(false)}
+				/>
+			) : null}
+		</div>
+	);
 }
