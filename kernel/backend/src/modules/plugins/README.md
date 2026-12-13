@@ -13,7 +13,7 @@ executes their code.
 | `preferences/`   | Non-secret per-user settings                                                  |
 | `catalog/`       | Resolved availability, readiness, rate-limit policy, and catalog invalidation |
 | `operations/`    | Product-facing plugin operation entrypoints                                   |
-| `drafts/`    | Each private plugin's draft source tree and its last build                    |
+| `drafts/`        | Each private plugin's draft source tree and its last build                    |
 | `sources/`       | Exported source archives and the sources of plugins others depend on          |
 
 Operation callers may supply their transport-owned expected OAuth resource. Authentication still resolves
