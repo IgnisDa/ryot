@@ -39,8 +39,10 @@ import {
 	savedViewRecordsRecipe,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
-import { Context, Effect, Layer, Result, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Result, Schema } from "effect";
 
+import { PreviewSelection, SelectionProposal } from "#modules/applications/proposal";
+import { ApplicationsService } from "#modules/applications/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -56,6 +58,12 @@ type KernelCapabilityContext = {
 	readonly accessClass: "demo" | "standard";
 };
 
+const arrangementError = (error: { readonly _tag: string }) => ({
+	message:
+		error._tag === "ApplicationConflict"
+			? "The layout has changed or there is no navigation edit to undo. Read the application and preview again."
+			: "A destination is unavailable. Read the application and preview again.",
+});
 const deleteHints = { ...writeHints, destructive: true } as const;
 const objectOutput: PluginOperationJsonSchema = { type: "object" };
 export const ryotqlOutput = toAgentJsonSchema(Schema.toCodecJson(RyotQLResponse));
@@ -250,7 +258,76 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					input,
 				);
 			});
+			const applications = yield* ApplicationsService;
+			const commitSelection = (undo: boolean) =>
+				define({
+					hints: writeHints,
+					input: strictStruct({ proposal: SelectionProposal }),
+					slug: undo ? "application.undo" : "application.apply",
+					title: undo ? "Undo the latest navigation change" : "Change navigation",
+					description:
+						"Use the complete proposal from application.preview. The order also changes Home and search. History, shortcuts and imports stay as they are.",
+					handle: Effect.fnUntraced(function* (
+						context: KernelCapabilityContext,
+						{ proposal }: { proposal: SelectionProposal },
+					) {
+						if (!context.idempotencyKey || proposal.undo !== undo) {
+							return yield* Effect.fail({ message: "Preview this navigation change again." });
+						}
+						const base = {
+							submittedAt: proposal.submittedAt,
+							idempotencyKey: context.idempotencyKey,
+							expectedRevision: proposal.expectedRevision,
+						};
+						const result = yield* applications
+							.edit(
+								context.user,
+								undo ? base : { ...base, selection: proposal.selection },
+								proposal,
+							)
+							.pipe(Effect.mapError(arrangementError));
+						return { active: proposal.after, revision: result.revision };
+					}),
+				});
 			const all = [
+				define({
+					hints: readHints,
+					input: strictStruct({}),
+					slug: "application.read",
+					title: "Read navigation",
+					description:
+						"List available destinations, their keys and the current order for Home and search. A null selection uses defaults.",
+					handle: ({ user }) =>
+						applications.arrangement(user).pipe(
+							Effect.mapError(arrangementError),
+							Effect.flatMap(({ active, catalog, revision, selection }) =>
+								messages.valueForModel({
+									active,
+									revision,
+									selection,
+									catalog: catalog.map(({ key, name, summary }) => ({ key, name, summary })),
+								}),
+							),
+						),
+				}),
+				define({
+					hints: readHints,
+					input: PreviewSelection,
+					slug: "application.preview",
+					title: "Preview navigation",
+					handle: ({ user }, input) =>
+						Effect.gen(function* () {
+							const proposal = yield* applications
+								.preview(user, input, (yield* DateTime.nowAsDate).toISOString())
+								.pipe(Effect.mapError(arrangementError));
+							return { proposal };
+						}),
+					description:
+						"Preview an ordered list of destination keys. Use null for defaults or [] for no destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
+				}),
+				commitSelection(false),
+				commitSelection(true),
+
 				define({
 					hints: readHints,
 					slug: "data.describe",

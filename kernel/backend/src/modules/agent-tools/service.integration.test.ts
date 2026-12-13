@@ -62,8 +62,11 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService, resolveTrustedAccount } from "#modules/accounts/auth/service";
+import { ApplicationsRepository } from "#modules/applications/repository";
+import { ApplicationsService } from "#modules/applications/service";
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
+import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
@@ -390,6 +393,8 @@ const registryLayer = AgentToolsService.layer.pipe(
 	Layer.provideMerge(executionLayer),
 	Layer.provideMerge(CapabilityCatalog.layer),
 	Layer.provideMerge(KernelCapabilities.layer),
+	Layer.provideMerge(ApplicationsService.layer),
+	Layer.provideMerge(Layer.merge(ApplicationsRepository.layer, AccountAdmission.layer)),
 	Layer.provideMerge(
 		RyotQLService.layer.pipe(
 			Layer.provide(

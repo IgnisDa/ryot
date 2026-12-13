@@ -1,8 +1,11 @@
 import { Layer } from "effect";
 
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
+import { ApplicationsRepository } from "#modules/applications/repository";
+import { ApplicationsService } from "#modules/applications/service";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
+import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { PluginSourcesLive, PluginWorkspaceServiceLive } from "#modules/plugins/layer";
@@ -23,6 +26,18 @@ const CapabilityCatalogLive = CapabilityCatalog.layer.pipe(
 			KernelCapabilities.layer.pipe(
 				Layer.provide(
 					Layer.mergeAll(
+						ApplicationsService.layer.pipe(
+							Layer.provide(
+								Layer.mergeAll(
+									ApplicationsRepository.layer,
+									AccountAdmission.layer,
+									IdempotencyKeys.layer,
+									PluginRuntimeResolverLive,
+									OperationsServiceLive,
+									RyotQLService.layer,
+								),
+							),
+						),
 						SavedViewsServiceLive,
 						RyotQLService.layer,
 						DefinitionCatalog.layer,
