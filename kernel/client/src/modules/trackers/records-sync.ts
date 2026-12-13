@@ -67,7 +67,7 @@ export function usePhotoGate() {
 	};
 }
 
-export const confirmWrite = (draft: TrackerDraft, write: TrackerWriteInput): TrackerDraft => {
+const confirmWrite = (draft: TrackerDraft, write: TrackerWriteInput): TrackerDraft => {
 	const { change } = write;
 	const item =
 		change.kind === "item" && draft.item?.id === change.id

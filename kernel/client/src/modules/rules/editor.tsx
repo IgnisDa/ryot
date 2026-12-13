@@ -32,13 +32,13 @@ import { Effect } from "effect";
 import { useState } from "react";
 
 import { activateLink } from "#/modules/navigation/link-activation";
+import { NameField } from "#/modules/questions/name-field";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
 
 import { ruleConditionMessage, RuleFailureNotice, useRuleChange } from "./presentation";
 import { previewRuleMutation } from "./service";
 
-const NAME_LIMIT = 120;
 const MESSAGE_LIMIT = 500;
 const TARGET_LIMIT = 1000000;
 const EVIDENCE_LIMIT = 5;
@@ -217,17 +217,11 @@ export function RuleEditor(props: {
 				<fieldset disabled={busy} className="grid gap-4 border-0 p-0">
 					{rule === undefined ? (
 						<>
-							<Field label={t(kernelMessage("client.rules.name"))}>
-								{(control) => (
-									<TextField
-										{...control}
-										autoFocus
-										value={name}
-										maxLength={NAME_LIMIT}
-										onChange={(event) => setName(event.target.value)}
-									/>
-								)}
-							</Field>
+							<NameField
+								value={name}
+								onChange={setName}
+								label={t(kernelMessage("client.rules.name"))}
+							/>
 							<Select
 								value={questionId}
 								onChange={setQuestionId}

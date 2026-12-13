@@ -11,13 +11,11 @@ import {
 	Button,
 	DestructiveConfirmation,
 	Dialog,
-	Field,
 	IconButton,
 	Row,
 	RowGroup,
 	Skeleton,
 	StatusMessage,
-	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -29,10 +27,9 @@ import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { trackerEditFailure } from "#/modules/trackers/service";
 
 import { QuestionBuilder } from "./builder";
+import { NameField } from "./name-field";
 import { QuestionResults } from "./results";
 import { editQuestionsMutation, libraryQuery } from "./service";
-
-const NAME_LIMIT = 120;
 
 const sameQuestion = (left: Question, right: Question) =>
 	stableStringify(left) === stableStringify(right);
@@ -280,17 +277,11 @@ function SaveQuestion(props: { readonly revision: number; readonly question: Que
 							}
 						}}
 					>
-						<Field label={t(kernelMessage("client.questions.name"))}>
-							{(control) => (
-								<TextField
-									{...control}
-									autoFocus
-									value={name}
-									maxLength={NAME_LIMIT}
-									onChange={(event) => setName(event.target.value)}
-								/>
-							)}
-						</Field>
+						<NameField
+							value={name}
+							onChange={setName}
+							label={t(kernelMessage("client.questions.name"))}
+						/>
 						{edit.error === null ? null : (
 							<StatusMessage tone="error">
 								{t(editFailure(edit.error, "client.questions.save-failed"))}

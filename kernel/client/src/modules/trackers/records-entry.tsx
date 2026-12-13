@@ -70,7 +70,7 @@ export function AnswerList(props: {
 	);
 }
 
-export function CorrectionChoice(props: {
+function CorrectionChoice(props: {
 	readonly mine: EntryVersion;
 	readonly latest: LatestVersion;
 }) {
