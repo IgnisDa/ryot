@@ -7,6 +7,7 @@ import {
 } from "@ryot-io/contract/errors";
 import { ApplicationSelection } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	SharedAnswers,
 	TrackerCatalog,
 	TrackerEdit,
 	TrackerProposal,
@@ -364,6 +365,17 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									onSuccess: (trackers) => ({ trackers }),
 								}),
 							),
+				}),
+				define({
+					hints: readHints,
+					input: strictStruct({}),
+					title: "Read shared answers",
+					slug: "application.tracker.shared",
+					output: toAgentJsonSchema(SharedAnswers),
+					handle: ({ user, actor }) =>
+						applications.sharedAnswers(user.id, actor).pipe(Effect.mapError(arrangementError)),
+					description:
+						"Return only answers explicitly shared with this caller, up to the latest 40 entries. No access to other records or fields.",
 				}),
 				define({
 					hints: readHints,
