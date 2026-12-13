@@ -140,7 +140,9 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 						Object.entries(answers).filter(([id]) => grant?.fieldIds.includes(id)),
 					),
 				};
-				return grant?.includeItem ? { trackerId, answers: response.answers, item: { name, count } } : response;
+				return grant?.includeItem
+					? { trackerId, answers: response.answers, item: { name, count } }
+					: response;
 			}),
 		};
 	});

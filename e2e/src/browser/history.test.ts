@@ -29,7 +29,7 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 			yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/history" });
 			const movies = page.getByRole("button", { name: "Before Sunrise" });
 			yield* movies.nth(1).waitFor();
-			expect(yield* movies.count()).toBe(2);
+			expect(yield* movies.count).toBe(2);
 			yield* movies.first().click();
 			const dialog = page.getByRole("dialog");
 			yield* dialog.getByText("This entry", { exact: true }).waitFor();
@@ -45,7 +45,7 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 				yield* dialog.getByRole("button", { name: "Save changes" }).waitFor({ state: "hidden" });
 			}
 			yield* dialog.getByRole("button", { name: "Maya" }).waitFor();
-			yield* page.close();
+			yield* page.close;
 		}
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
