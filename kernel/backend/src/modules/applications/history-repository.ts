@@ -1,3 +1,4 @@
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import type {
 	HistoryRequest,
 	HistoryRow,
@@ -12,6 +13,9 @@ import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
 import { historyNotes } from "#schema/tables/trackers";
+
+import type { HistoryWeeks } from "./weeks";
+import { groupWeeks } from "./weeks";
 
 type Note = typeof historyNotes.$inferSelect;
 type Occurrence = {
@@ -31,8 +35,8 @@ type Occurrence = {
 	label: null | HistoryRow["label"];
 	details: null | HistoryRow["details"];
 };
-const occurrences = (userId: UserId) => sql`
-select 'e:'||e.id as key,x.name as title,d.name as label,
+const occurrences = (userId: UserId, evidence = false) => sql`
+select ${evidence ? sql`p.id as owner, d.history->>'role' as role,x.properties->>(d.history->>'sessionStart') as start,` : sql``} 'e:'||e.id as key,x.name as title,d.name as label,
 case when e.properties ? (d.history->>'calculatedBy') then 'calculated'
 when e.properties ? (d.history->>'importedBy') then 'imported' else 'recorded' end as source,
 coalesce(e.properties ? (d.history->>'calendarDate'),false) as "dateOnly",
@@ -210,6 +214,25 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 		const last = rows[29];
 		return { entries, nextCursor: rows.length > 30 && last ? last.sortTime + last.key : null };
 	});
+	const weeks = Effect.fnUntraced(function* (
+		user: CurrentUserValue,
+		input: typeof HistoryWeeks.Type,
+		owners: readonly string[],
+	) {
+		if (!owners.length) {
+			return { complete: false, reason: "Tracker unavailable" };
+		}
+		const rows = yield* session.run((db) =>
+			db.execute<Occurrence & { role: string; start: null | string }>(
+				sql`
+select * from (${occurrences(user.id, true)}) r where href is not null and ${inArray(sql`owner`, owners)} and
+((role='completion' and "itemScope"=${input.completion}) or (role='session' and "itemScope"=${input.session}))
+order by "sortTime" desc,key desc limit 10001`,
+				"objects",
+			),
+		);
+		return groupWeeks(rows, user.preferences, input.count);
+	});
 	const exportNotes = (userId: UserId, after: string) =>
 		session.run((db) =>
 			db
@@ -277,5 +300,5 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 		}
 		return true;
 	});
-	return { notes, history, saveNote, targetRow, mergeNotes, exportNotes };
+	return { weeks, notes, history, saveNote, targetRow, mergeNotes, exportNotes };
 };

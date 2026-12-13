@@ -141,7 +141,7 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 					),
 				};
 				return grant?.includeItem
-					? { trackerId, answers: response.answers, item: { name, count } }
+					? { trackerId, item: { name, count }, answers: response.answers }
 					: response;
 			}),
 		};

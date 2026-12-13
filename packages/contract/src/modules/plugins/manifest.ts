@@ -444,6 +444,7 @@ const PluginRelationshipProjection = strictStruct({
 export const EventHistory = strictStruct({
 	importedBy: Schema.optionalKey(Schema.NonEmptyString),
 	unknownDate: Schema.optionalKey(Schema.NonEmptyString),
+	sessionStart: Schema.optionalKey(Schema.NonEmptyString),
 	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
 	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
 	details: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),

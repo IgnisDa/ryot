@@ -827,6 +827,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				setTrackerAccess,
 				updatePagePreference,
 				trackers: listTrackers,
+				weeks: repository.weeks,
 				history: repository.history,
 				sharedAnswers: repository.sharedAnswers,
 			};

@@ -121,7 +121,7 @@ export const fitnessEntitySchemas = [
 		eventSchemas: [
 			{
 				slug: "workout-completed",
-				history: { role: "session" },
+				history: { role: "session", sessionStart: "startedAt" },
 				name: catalogMessage("event-schema.workout.workout-completed.name"),
 				propertiesSchema: {
 					unknownKeys: "strict",

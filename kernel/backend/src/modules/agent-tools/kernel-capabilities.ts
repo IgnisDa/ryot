@@ -51,6 +51,7 @@ import { Context, DateTime, Effect, Layer, Result, Schema } from "effect";
 
 import { PreviewSelection, SelectionProposal } from "#modules/applications/proposal";
 import { ApplicationsService } from "#modules/applications/service";
+import { HistoryWeeks } from "#modules/applications/weeks";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { RyotQLService } from "#modules/ryotql/service";
@@ -375,7 +376,38 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					handle: ({ user, actor }) =>
 						applications.sharedAnswers(user.id, actor).pipe(Effect.mapError(arrangementError)),
 					description:
-						"Return only answers explicitly shared with this caller, up to the latest 40 entries. No access to other records or fields.",
+						"Return explicitly shared answers and, only with separate consent, the item name and total entry count in this tracker. At most the latest 40 authorized entries. Never infer missing answers.",
+				}),
+				define({
+					hints: readHints,
+					input: HistoryWeeks,
+					slug: "application.history.weeks",
+					title: "Find completions by weekly session count",
+					description:
+						"Match completions to weeks with exactly count distinct completed sessions by start. Specify completion and session as packageId:entitySchemaSlug. Use the supplied account calendar and history links. Disclose incomplete coverage and never claim absence when complete is false.",
+					handle: Effect.fnUntraced(function* ({ user, accessClass }, input) {
+						const { plugins } = yield* catalogs.forUser(user.id);
+						const allowed = plugins.filter(
+							(p) =>
+								p.health === "ready" &&
+								p.isExecutable &&
+								p.isDefinitionEffective &&
+								!p.isAccountDisabled,
+						);
+						if (
+							accessClass === "demo" ||
+							![input.completion, input.session].every((scope) =>
+								allowed.some((p) => scope.startsWith(p.packageId + ":")),
+							)
+						) {
+							return { complete: false, reason: "Tracker unavailable" };
+						}
+						return yield* applications.weeks(
+							user,
+							input,
+							allowed.map((p) => p.pluginId),
+						);
+					}),
 				}),
 				define({
 					hints: readHints,
