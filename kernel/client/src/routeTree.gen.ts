@@ -51,6 +51,7 @@ import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsPublicationsRouteImport } from './routes/_authenticated/settings/publications'
 import { Route as AuthenticatedSettingsRemindersRouteImport } from './routes/_authenticated/settings/reminders'
+import { Route as AuthenticatedSettingsUpgradeReportRouteImport } from './routes/_authenticated/settings/upgrade-report'
 import { Route as AuthenticatedSettingsWhatsNewRouteImport } from './routes/_authenticated/settings/whats-new'
 import { Route as AuthLogoutCallbackRouteImport } from './routes/auth_.logout.callback'
 import { Route as AuthenticatedPPublisherNameRouteRouteImport } from './routes/_authenticated/p/$publisher/$name/route'
@@ -296,6 +297,12 @@ const AuthenticatedSettingsRemindersRoute =
     path: '/reminders',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedSettingsUpgradeReportRoute =
+  AuthenticatedSettingsUpgradeReportRouteImport.update({
+    id: '/upgrade-report',
+    path: '/upgrade-report',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
 const AuthenticatedSettingsWhatsNewRoute =
   AuthenticatedSettingsWhatsNewRouteImport.update({
     id: '/whats-new',
@@ -419,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant/': typeof AuthenticatedAssistantIndexRoute
@@ -473,6 +481,7 @@ export interface FileRoutesByTo {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant': typeof AuthenticatedAssistantIndexRoute
@@ -531,6 +540,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/_authenticated/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
+  '/_authenticated/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/_authenticated/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
   '/auth_/logout/callback': typeof AuthLogoutCallbackRoute
   '/_authenticated/assistant/': typeof AuthenticatedAssistantIndexRoute
@@ -590,6 +600,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/publications'
     | '/settings/reminders'
+    | '/settings/upgrade-report'
     | '/settings/whats-new'
     | '/auth/logout/callback'
     | '/assistant/'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/publications'
     | '/settings/reminders'
+    | '/settings/upgrade-report'
     | '/settings/whats-new'
     | '/auth/logout/callback'
     | '/assistant'
@@ -701,6 +713,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/publications'
     | '/_authenticated/settings/reminders'
+    | '/_authenticated/settings/upgrade-report'
     | '/_authenticated/settings/whats-new'
     | '/auth_/logout/callback'
     | '/_authenticated/assistant/'
@@ -1034,6 +1047,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRemindersRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/settings/upgrade-report': {
+      id: '/_authenticated/settings/upgrade-report'
+      path: '/upgrade-report'
+      fullPath: '/settings/upgrade-report'
+      preLoaderRoute: typeof AuthenticatedSettingsUpgradeReportRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
     '/_authenticated/settings/whats-new': {
       id: '/_authenticated/settings/whats-new'
       path: '/whats-new'
@@ -1167,6 +1187,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsPublicationsRoute: typeof AuthenticatedSettingsPublicationsRoute
   AuthenticatedSettingsRemindersRoute: typeof AuthenticatedSettingsRemindersRoute
+  AuthenticatedSettingsUpgradeReportRoute: typeof AuthenticatedSettingsUpgradeReportRoute
   AuthenticatedSettingsWhatsNewRoute: typeof AuthenticatedSettingsWhatsNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
   AuthenticatedSettingsImportDataRunIdRoute: typeof AuthenticatedSettingsImportDataRunIdRoute
@@ -1196,6 +1217,8 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsPublicationsRoute:
       AuthenticatedSettingsPublicationsRoute,
     AuthenticatedSettingsRemindersRoute: AuthenticatedSettingsRemindersRoute,
+    AuthenticatedSettingsUpgradeReportRoute:
+      AuthenticatedSettingsUpgradeReportRoute,
     AuthenticatedSettingsWhatsNewRoute: AuthenticatedSettingsWhatsNewRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
     AuthenticatedSettingsImportDataRunIdRoute:

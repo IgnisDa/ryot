@@ -22,6 +22,12 @@ it.live("keeps account and server-wide sections on their own pages", () =>
 		yield* page.waitForURL((url) => url.pathname === "/settings/plugin-preferences");
 		yield* page.getByRole("heading", { level: 1, name: "Plugin preferences" }).waitFor();
 
+		yield* settingsSidebar(page).getByRole("link", { name: "Upgrade report" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/settings/upgrade-report");
+		yield* page.getByText("Nothing from before the upgrade", { exact: true }).waitFor();
+		yield* page.reload();
+		yield* page.getByText("Nothing from before the upgrade", { exact: true }).waitFor();
+
 		yield* settingsSidebar(page).getByRole("link", { name: "Account" }).click();
 		yield* page.waitForURL((url) => url.pathname === "/settings/account");
 		yield* page.getByRole("heading", { level: 2, name: "Profile" }).waitFor();
