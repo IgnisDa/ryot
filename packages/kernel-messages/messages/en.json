@@ -1559,6 +1559,36 @@
 		"message": "{name} source",
 		"description": "Title of a plugin's read-only draft source. {name} is the plugin's name."
 	},
+	"client.settings.section.upgrade-report": "Upgrade report",
+	"client.upgrade-report.empty.all": "Nothing from before the upgrade",
+	"client.upgrade-report.empty.attention": "Nothing needs attention",
+	"client.upgrade-report.empty.omitted": "Nothing omitted",
+	"client.upgrade-report.empty.pending": "Nothing pending",
+	"client.upgrade-report.empty.transferred": "Nothing transferred",
+	"client.upgrade-report.filter": "Filter by outcome",
+	"client.upgrade-report.intro": "Where each record from before the upgrade ended up.",
+	"client.upgrade-report.load-failed": "Couldn't load the upgrade report.",
+	"client.upgrade-report.load-more-failed": "Couldn't load more records.",
+	"client.upgrade-report.loading": "Loading upgrade report…",
+	"client.upgrade-report.open": "Open",
+	"client.upgrade-report.open-item": {
+		"message": "Open {name}",
+		"description": "{name} is the record's name."
+	},
+	"client.upgrade-report.records": "Records",
+	"client.upgrade-report.refresh-failed": "Couldn't refresh the upgrade report.",
+	"client.upgrade-report.refreshing": "Refreshing…",
+	"client.upgrade-report.remedy.imports": "Import data",
+	"client.upgrade-report.remedy.preferences": "Review preferences",
+	"client.upgrade-report.show-all": "Show all",
+	"client.upgrade-report.shown": {
+		"message": "{shown, number} of {total, number}",
+		"description": "{shown} is how many records are listed so far. {total} is how many records the list holds."
+	},
+	"client.upgrade-report.status.attention": "Needs attention",
+	"client.upgrade-report.status.omitted": "Omitted",
+	"client.upgrade-report.status.pending": "Pending",
+	"client.upgrade-report.status.transferred": "Transferred",
 	"plugin-review.bootstrap": "Runs once to set up your account",
 	"plugin-review.capability.artifact-read": "Reads files you share with it",
 	"plugin-review.capability.claim-persistent-value": "Saves data for later",
@@ -3736,5 +3766,50 @@
 	"error.validation.missing-key": "This field is required.",
 	"error.validation.one-of": "Choose one of the allowed values.",
 	"error.validation.unexpected-key": "This field is not allowed.",
-	"recipe.parameter.file": "File"
+	"recipe.parameter.file": "File",
+	"upgrade.label.activity": {
+		"message": "Activity · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.review": {
+		"message": "Review · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.preferences": "Preferences",
+	"upgrade.label.measurement": {
+		"message": "Measurement · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.workout": {
+		"message": "Workout · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.item": {
+		"message": "Item · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.link": {
+		"message": "Link · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.list": {
+		"message": "List · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.integration": {
+		"message": "Connection · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.label.template": {
+		"message": "Template · {name}",
+		"description": "{name} is the original item name or date."
+	},
+	"upgrade.reason.partial": "Your status was saved, but we couldn't match the episode. Check the title and add the episode manually.",
+	"upgrade.reason.setup": "Ask your administrator to check the import settings and restart the server.",
+	"upgrade.reason.missing": "No matching entry was saved. Check your history before importing again.",
+	"upgrade.reason.stopped": "The import stopped before this entry was saved. Check the other entries before retrying.",
+	"upgrade.reason.waiting": "Waiting for the import to match this entry.",
+	"upgrade.reason.unsupported": "This feature is no longer supported. Keep your original backup.",
+	"upgrade.reason.unavailable": "The import was unavailable. Restore access before importing your history again.",
+	"upgrade.reason.unlinked": "The entry was saved without its original link. Check the related item."
 }
