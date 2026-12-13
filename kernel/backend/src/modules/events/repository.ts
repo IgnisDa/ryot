@@ -951,11 +951,29 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 					),
 				);
 			});
-const hasLinkedEvents = Effect.fnUntraced(function*(pluginId:string,slug:string){
-const [row]=yield* session.run(db=>db.select({id:schema.event.id}).from(schema.event).innerJoin(schema.entity,or(eq(schema.entity.id,schema.event.entityId),eq(schema.entity.id,schema.event.sessionEntityId))).where(and(eq(schema.entity.entitySchemaPluginId,pluginId),eq(schema.entity.entitySchemaSlug,slug))).limit(1));
-return row!==undefined;
-});
-const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* (
+			const hasLinkedEvents = Effect.fnUntraced(function* (pluginId: string, slug: string) {
+				const [row] = yield* session.run((db) =>
+					db
+						.select({ id: schema.event.id })
+						.from(schema.event)
+						.innerJoin(
+							schema.entity,
+							or(
+								eq(schema.entity.id, schema.event.entityId),
+								eq(schema.entity.id, schema.event.sessionEntityId),
+							),
+						)
+						.where(
+							and(
+								eq(schema.entity.entitySchemaPluginId, pluginId),
+								eq(schema.entity.entitySchemaSlug, slug),
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+			const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* (
 				transaction: WriteTransaction,
 				target: RetiredEventSchema,
 				retirement: PropertyRetirement | { readonly kind: "type-removed" },
@@ -1020,7 +1038,8 @@ const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* 
 				getEventOrder,
 				getEventOwners,
 				clearReferences,
- hasLinkedEvents,writeRetirement,
+				hasLinkedEvents,
+				writeRetirement,
 				insertReferences,
 				getEventSnapshot,
 				getScopeRevision,

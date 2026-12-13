@@ -456,15 +456,18 @@ layer(retiringPluginServiceLayer(uploadsLayer, PluginActivationRetirementsLive))
 
 		it.effect(
 			"blocks an update that would cascade to recorded events",
-()=>Effect.gen(function*(){
-const packageId=testPluginPackageId();
-const installed=yield* installApproved(upload(withSessions(packageId)));
-const linked=yield* addSessionItems(installed.pluginId);
-const before=yield* sessionRows(linked);
-expect(before.events).toHaveLength(2);
-expect(yield* Effect.flip(push(upload(manifest(packageId))))).toEqual(new PluginRequestError({reason:{code:"recorded-history-at-risk"}}));
-expect(yield* sessionRows(linked)).toEqual(before);
-expect((yield* pluginState(packageId)).pending).toBeUndefined();
+			() =>
+				Effect.gen(function* () {
+					const packageId = testPluginPackageId();
+					const installed = yield* installApproved(upload(withSessions(packageId)));
+					const linked = yield* addSessionItems(installed.pluginId);
+					const before = yield* sessionRows(linked);
+					expect(before.events).toHaveLength(2);
+					expect(yield* Effect.flip(push(upload(manifest(packageId))))).toEqual(
+						new PluginRequestError({ reason: { code: "recorded-history-at-risk" } }),
+					);
+					expect(yield* sessionRows(linked)).toEqual(before);
+					expect((yield* pluginState(packageId)).pending).toBeUndefined();
 				}),
 			testTimeout,
 		);

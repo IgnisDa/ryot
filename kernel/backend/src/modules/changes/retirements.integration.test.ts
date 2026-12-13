@@ -137,7 +137,7 @@ const seed = Effect.fn(function* () {
 						{ properties: {}, slug: "changed", entityId: first.id },
 						{ slug: "changed", entityId: elsewhere.id, properties: { value: "z" } },
 						{ slug: "noted", properties: {}, entityId: first.id },
-{ slug:"noted", properties:{},entityId:first.id },
+						{ slug: "noted", properties: {}, entityId: first.id },
 						{ slug: "noted", properties: {}, entityId: elsewhere.id },
 					].map(({ slug, entityId, properties }, index) => ({
 						userId,
@@ -265,12 +265,17 @@ layer(relationshipChangeSetsLayer())((test) => {
 					{ kind: "type-removed", target: { slug: "notes-link", type: "relationship" } },
 					{ kind: "type-removed", target: { ...event, slug: "noted" } },
 				];
-				const before=yield* stored(pluginId);
-for(const changes of [impacts,impacts.filter(row=>row.kind==="values-removed")]){
-assertExitFails(yield* Effect.exit(retire(pluginId,{base,manifest:next,impacts:changes})),new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"}));
-expect(yield* stored(pluginId)).toEqual(before);
-}
-
+				const before = yield* stored(pluginId);
+				for (const changes of [impacts, impacts.filter((row) => row.kind === "values-removed")]) {
+					assertExitFails(
+						yield* Effect.exit(retire(pluginId, { base, manifest: next, impacts: changes })),
+						new ChangeSetRejected({
+							part: "retirements",
+							message: "The update would alter recorded history",
+						}),
+					);
+					expect(yield* stored(pluginId)).toEqual(before);
+				}
 			}),
 		testTimeout,
 	);
@@ -301,12 +306,20 @@ layer(relationshipChangeSetsLayer())((test) => {
 						message: "Retirements require a plugin owner",
 					}),
 				);
-				assertExitFails(yield* Effect.exit(retire(pluginId,retirements)),new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"}));
-expect(yield* stored(pluginId)).toEqual(before);
-const safe={...retirements,impacts:[{kind:"settings-dropped"}] as const};
-assertExitFails(yield* Effect.exit(retire(pluginId,safe,()=>Effect.fail(new ActivationRefused()))),new ActivationRefused());
-expect(yield* stored(pluginId)).toEqual(before);
-
+				assertExitFails(
+					yield* Effect.exit(retire(pluginId, retirements)),
+					new ChangeSetRejected({
+						part: "retirements",
+						message: "The update would alter recorded history",
+					}),
+				);
+				expect(yield* stored(pluginId)).toEqual(before);
+				const safe = { ...retirements, impacts: [{ kind: "settings-dropped" }] as const };
+				assertExitFails(
+					yield* Effect.exit(retire(pluginId, safe, () => Effect.fail(new ActivationRefused()))),
+					new ActivationRefused(),
+				);
+				expect(yield* stored(pluginId)).toEqual(before);
 			}),
 		testTimeout,
 	);

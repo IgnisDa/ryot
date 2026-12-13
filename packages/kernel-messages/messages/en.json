@@ -807,6 +807,28 @@
 	"client.home.empty.description": "Put what you record most often one tap away.",
 	"client.home.empty.title": "No shortcuts yet",
 	"client.home.full": "Home is full. Remove a shortcut to add another.",
+	"client.history.all": "All history",
+	"client.history.calendar": "Calendar",
+	"client.history.date-unknown": "Date unknown",
+	"client.history.empty": "Nothing recorded yet",
+	"client.history.load-failed": "Couldn't load history. Try again.",
+	"client.history.missing": "Entry not found",
+	"client.history.no-matches": "No matching entries",
+	"client.history.open-original": "Open original",
+	"client.history.search": "Search history",
+	"client.history.source": {
+		"message": "Source",
+		"description": "Accessible name of the control that filters history by where entries came from."
+	},
+	"client.history.source.filter": {
+		"message": "{source, select, all {All} recorded {Recorded} imported {Imported} calculated {Calculated} personal {Notes} detached {Detached notes} other {All}}",
+		"description": "History filter choice. {source} is all, or where entries came from: recorded by the person, imported, calculated from other entries, personal notes, or notes kept after their entry was deleted."
+	},
+	"client.history.source.row": {
+		"message": "{source, select, imported {Imported} calculated {Calculated} personal {Note} detached {Entry deleted} recorded {Recorded} other {Recorded}}",
+		"description": "Where one history entry came from. detached marks a note kept after its entry was deleted."
+	},
+	"client.history.title": "History",
 	"client.home.history": "History",
 	"client.home.import": "Import data",
 	"client.home.import.description": "Bring your history from another app.",
@@ -1423,6 +1445,22 @@
 	"client.pages.preview.layout-phone": "Phone",
 	"client.pages.preview.loading": "Loading preview…",
 	"client.pages.preview.unavailable": "This preview is unavailable or has changed.",
+	"client.personal.changed": "These notes changed somewhere else.",
+	"client.personal.description": {
+		"message": "{kind, select, event {Only you see these. Answers apply to this entry alone; the fields appear on all your entries.} item {Only you see these. Answers apply to this item; the fields appear on all your items.} other {Only you see these. Answers apply to this item; the fields appear on all your items.}}",
+		"description": "Under private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries. Fields are shared by every entry or every item; answers are not."
+	},
+	"client.personal.discard": {
+		"message": "Discard",
+		"description": "Button that drops unsaved changes to private notes."
+	},
+	"client.personal.fields.archived-hint": "Archived fields keep their answers and stop being asked.",
+	"client.personal.fields.edit": "Edit fields",
+	"client.personal.title": {
+		"message": "{kind, select, event {This entry} item {This item} other {This item}}",
+		"description": "Heading of private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries."
+	},
+	"client.personal.unsaved": "Unsaved changes",
 	"client.plugins.archive.acknowledge": "I understand these risks and trust this plugin's publisher.",
 	"client.plugins.archive.checking": "Checking archive…",
 	"client.plugins.archive.choose": "Choose a plugin archive (.zip) built with the Ryot CLI. Ryot checks it before anything is installed.",
@@ -1525,6 +1563,7 @@
 	"client.plugins.error.publisher-mismatch": "Your plugins use a different publisher. Change this plugin's publisher to yours and try again.",
 	"client.plugins.error.publisher-reserved": "This publisher is reserved for Ryot's own plugins. Choose another.",
 	"client.plugins.error.rebuild-required": "This archive was not built for this version of Ryot. Rebuild it with `ryot plugin build` and try again.",
+	"client.plugins.error.recorded-history-at-risk": "This update was blocked to protect your recorded history. The current version stays active.",
 	"client.plugins.error.referenced-definition-incompatible": "This update doesn't work with data you already have.",
 	"client.plugins.error.reserved-system-identity": "This package ID is reserved for Ryot's own plugins. Change the publisher in the plugin's package ID, rebuild it, and try again.",
 	"client.plugins.error.ryot-upgrade-required": "This archive needs Ryot {release} or later.",
