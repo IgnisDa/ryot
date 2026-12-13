@@ -193,14 +193,17 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			});
 			const get = Effect.fn("ApplicationsService.get")(function* (user: CurrentUserValue) {
 				const { current, ...home } = yield* state(user);
-				const available = yield* plugins.listOperationsAvailableToUser(user.id);
-				const actions = available.flatMap(({ plugin, operation }) => {
+				const available = yield* plugins.listOperationsAvailableToUser(
+					user.id,
+					current?.selection != null,
+				);
+				const actions = available.flatMap(({ plugin, trackers, operation }) => {
 					if (operation.auth !== "user" || !operation.numericAction) {
 						return [];
 					}
 					const selection = current?.selection;
 					if (selection) {
-						const contributors = Object.entries(plugin.manifest.client?.trackers ?? {}).filter(
+						const contributors = Object.entries(trackers ?? {}).filter(
 							([, tracker]) => tracker.action === operation.slug,
 						);
 						const pinned = home.home.some(

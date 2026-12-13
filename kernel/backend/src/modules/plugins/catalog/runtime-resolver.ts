@@ -326,8 +326,8 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			});
 			const listOperationsAvailableToUser = Effect.fn(
 				"PluginRuntimeResolver.listOperationsAvailableToUser",
-			)(function* (userId: UserId) {
-				const plugins = yield* listPluginsAvailableToUser(userId);
+			)(function* (userId: UserId, includeTrackers = false) {
+				const plugins = yield* queryExecutablePlugins(userId, "executable");
 				if (plugins.length === 0) {
 					return [];
 				}
@@ -351,13 +351,24 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				const available = new Set(
 					scripts.map(({ slug, revisionId }) => stableStringify([revisionId, slug])),
 				);
-				return plugins.flatMap((plugin) =>
-					plugin.manifest.operations.flatMap((operation) =>
-						available.has(stableStringify([plugin.pluginRevisionId, operation.scriptSlug]))
-							? [{ plugin, operation }]
-							: [],
-					),
-				);
+				return yield* Effect.forEach(
+					plugins,
+					Effect.fnUntraced(function* (plugin) {
+						const trackers =
+							includeTrackers &&
+							plugin.manifest.operations.some(
+								(operation) => operation.auth === "user" && operation.numericAction,
+							)
+								? (yield* Cache.get(clientSections, plugin.pluginRevisionId)).section.client
+										?.trackers
+								: undefined;
+						return plugin.manifest.operations.flatMap((operation) =>
+							available.has(stableStringify([plugin.pluginRevisionId, operation.scriptSlug]))
+								? [{ plugin, trackers, operation }]
+								: [],
+						);
+					}),
+				).pipe(Effect.map((groups) => groups.flat()));
 			});
 			const resolveUserPackage = Effect.fn("PluginRuntimeResolver.resolveUserPackage")(function* (
 				userId: UserId,
