@@ -63,6 +63,7 @@ import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { ProviderAddService } from "#/modules/provider-add/service";
 import { ServerService } from "#/modules/server/service";
 import type { ThemeStore } from "#/modules/theme/store";
+import { PhotoImages } from "#/modules/trackers/photo-service";
 import { ClientStorage } from "#/persistence/storage";
 import { makeClientStorage, makeClientStorageStub } from "#/persistence/storage.test-layer";
 
@@ -114,6 +115,7 @@ export const catalog: PluginClientCatalog = [
 ];
 
 export const DeviceRouteStubs = Layer.mergeAll(
+	PhotoImages.layer,
 	IosLiveActivitiesService.layer.pipe(Layer.provide(unsupportedIosLiveActivityPlatform)),
 	DeviceService.layer.pipe(
 		Layer.provide(makeClientStorage()),
