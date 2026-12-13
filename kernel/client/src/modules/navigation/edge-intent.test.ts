@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-	hasWorkspaceChrome,
-	isCustomizeSidebarPath,
+	hasNavigationChrome,
+	isNavigationEditorPath,
 	isSettingsPath,
 	resolveEdge,
 } from "#/modules/navigation/edge-intent";
@@ -99,7 +99,7 @@ describe("resolveEdge", () => {
 	});
 
 	it("keeps back in the kernel on the customize route, which owns its own back control", () => {
-		expect(resolve({ hasPluginBackScreen: false, pathname: "/customize-sidebar" })).toEqual({
+		expect(resolve({ pathname: "/navigation", hasPluginBackScreen: false })).toEqual({
 			compact: true,
 			intent: "back",
 			owner: "kernel",
@@ -108,7 +108,7 @@ describe("resolveEdge", () => {
 
 	it("offers no drawer on the customize route even with nothing to pop", () => {
 		expect(
-			resolve({ canGoBack: false, hasPluginBackScreen: false, pathname: "/customize-sidebar" }),
+			resolve({ canGoBack: false, pathname: "/navigation", hasPluginBackScreen: false }),
 		).toEqual({ compact: true, intent: "none", owner: "kernel" });
 	});
 
@@ -128,20 +128,20 @@ describe("isSettingsPath", () => {
 	});
 });
 
-describe("isCustomizeSidebarPath", () => {
+describe("isNavigationEditorPath", () => {
 	it("matches the customize route and nothing that merely starts with it", () => {
-		expect(isCustomizeSidebarPath("/customize-sidebar")).toBe(true);
-		expect(isCustomizeSidebarPath("/customize-sidebar/views")).toBe(true);
-		expect(isCustomizeSidebarPath("/customize-sidebars")).toBe(false);
-		expect(isCustomizeSidebarPath("/fixture")).toBe(false);
+		expect(isNavigationEditorPath("/navigation")).toBe(true);
+		expect(isNavigationEditorPath("/navigation/add")).toBe(true);
+		expect(isNavigationEditorPath("/navigations")).toBe(false);
+		expect(isNavigationEditorPath("/fixture")).toBe(false);
 	});
 });
 
-describe("hasWorkspaceChrome", () => {
+describe("hasNavigationChrome", () => {
 	it("withholds the workspace chrome from every route that owns its own back control", () => {
-		expect(hasWorkspaceChrome("/fixture")).toBe(true);
-		expect(hasWorkspaceChrome("/v/all-items")).toBe(true);
-		expect(hasWorkspaceChrome("/settings/account")).toBe(false);
-		expect(hasWorkspaceChrome("/customize-sidebar")).toBe(false);
+		expect(hasNavigationChrome("/fixture")).toBe(true);
+		expect(hasNavigationChrome("/v/all-items")).toBe(true);
+		expect(hasNavigationChrome("/settings/account")).toBe(false);
+		expect(hasNavigationChrome("/navigation")).toBe(false);
 	});
 });

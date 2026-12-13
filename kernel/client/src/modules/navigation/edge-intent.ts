@@ -13,13 +13,12 @@ export const isSettingsPath = (pathname: string) => /^\/settings(?:\/|$)/.test(p
 
 export const isApplicationHomePath = (pathname: string) => /^\/home\/?$/.test(pathname);
 
-export const isCustomizeSidebarPath = (pathname: string) =>
-	/^\/customize-sidebar(?:\/|$)/.test(pathname);
+export const isNavigationEditorPath = (pathname: string) => /^\/navigation(?:\/|$)/.test(pathname);
 
 // A route that carries its own back affordance keeps the drawer, the mobile header, and the edge
 // gesture out of its way; the route's own control is the only way out.
-export const hasWorkspaceChrome = (pathname: string) =>
-	!isSettingsPath(pathname) && !isCustomizeSidebarPath(pathname);
+export const hasNavigationChrome = (pathname: string) =>
+	!isSettingsPath(pathname) && !isNavigationEditorPath(pathname);
 
 export function resolveEdge(input: {
 	readonly atRoot: boolean;
@@ -30,7 +29,7 @@ export function resolveEdge(input: {
 	readonly hasPluginBackScreen: boolean;
 }): EdgeResolution {
 	const compact = !input.isDesktop;
-	const hasDrawer = hasWorkspaceChrome(input.pathname);
+	const hasDrawer = hasNavigationChrome(input.pathname);
 	const intent = input.hasIframeOverlay ? "back" : resolveIntent(input, hasDrawer);
 	let owner: EdgeOwner = "kernel";
 	if (intent === "back" && input.hasIframeOverlay) {

@@ -5,7 +5,7 @@ import {
 	type EntityBrowserLayout as SavedViewLayout,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
-	PluginId,
+	type PluginId,
 	type SandboxProviderId as ProviderId,
 	SandboxProviderId,
 } from "@ryot-io/contract/schema/brands";
@@ -26,14 +26,10 @@ export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
 const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
 export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
-const lastWorkspaceKey = (scope: ApiScope) =>
-	`${RYOT_STORAGE_PREFIX}workspace:${apiScopeKey(scope)}`;
 export const savedViewLayoutKey = (scope: ApiScope, slug: string) =>
 	`${RYOT_STORAGE_PREFIX}saved-view-layout:${apiScopeKey(scope)}:${slug}`;
 export const recentDestinationsKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`;
-const sidebarSectionExpandedKey = (scope: ApiScope, workspace: string, section: string) =>
-	`${RYOT_STORAGE_PREFIX}sidebar-expanded:${apiScopeKey(scope)}:${workspace}:${section}`;
 export const pendingActionsKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}pending-actions:${apiScopeKey(scope)}`;
 export const actionDraftsKey = (scope: ApiScope) =>
@@ -97,13 +93,6 @@ const bestEffort = <A>(fallback: A, evaluate: () => A) =>
 			return fallback;
 		}
 	});
-const parseExpanded = (value: null | string | undefined) => {
-	if (value === "true") {
-		return true;
-	}
-	return value === "false" ? false : null;
-};
-const isPluginId = Schema.is(PluginId);
 const isLocaleTag = Schema.is(LocaleTag);
 const isSavedViewLayout = Schema.is(EntityBrowserLayout);
 const isSandboxProviderId = Schema.is(SandboxProviderId);
@@ -212,8 +201,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 	setServerSelection: (origin) => Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
 	setThemePreference: (preference) =>
 		Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
-	setLastWorkspace: (scope, pluginId) =>
-		Effect.sync(() => storage?.setItem(lastWorkspaceKey(scope), pluginId)),
 	setSavedViewLayout: (scope, slug, layout) =>
 		Effect.sync(() => storage?.setItem(savedViewLayoutKey(scope, slug), layout)),
 	setRememberedProvider: (scope, schemaKey, providerId) =>
@@ -226,15 +213,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 		const value = storage?.getItem(THEME_PREFERENCE_KEY);
 		return isThemePreference(value) ? value : "system";
 	}),
-	getLastWorkspace: (scope) =>
-		Effect.sync(() => {
-			const value = storage?.getItem(lastWorkspaceKey(scope));
-			return isPluginId(value) ? value : null;
-		}),
-	getSidebarSectionExpanded: (scope, workspace, section) =>
-		bestEffort(null, () =>
-			parseExpanded(storage?.getItem(sidebarSectionExpandedKey(scope, workspace, section))),
-		),
 	getSavedViewLayout: (scope, slug) =>
 		Effect.sync(() => {
 			const value = storage?.getItem(savedViewLayoutKey(scope, slug));
@@ -245,10 +223,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			locale === null
 				? storage?.removeItem(INTERFACE_LOCALE_KEY)
 				: storage?.setItem(INTERFACE_LOCALE_KEY, locale),
-		),
-	setSidebarSectionExpanded: (scope, workspace, section, expanded) =>
-		bestEffort(undefined, () =>
-			storage?.setItem(sidebarSectionExpandedKey(scope, workspace, section), String(expanded)),
 		),
 	getActionDraft: (scope, shortcutId) =>
 		Effect.map(
@@ -412,10 +386,8 @@ export class ClientStorage extends Context.Service<
 		readonly setServerSelection: (origin: ServerOrigin) => Effect.Effect<void>;
 		readonly getDeviceState: Effect.Effect<DeviceState, DeviceStateAccessError>;
 		readonly setInterfaceLocale: (locale: null | string) => Effect.Effect<void>;
-		readonly getLastWorkspace: (scope: ApiScope) => Effect.Effect<null | PluginId>;
 		readonly setThemePreference: (preference: ThemePreference) => Effect.Effect<void>;
 		readonly keepActionDraft: (scope: ApiScope, draft: ActionDraft) => Effect.Effect<void>;
-		readonly setLastWorkspace: (scope: ApiScope, pluginId: PluginId) => Effect.Effect<void>;
 		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;
 		readonly discardActionDraft: (scope: ApiScope, shortcutId: string) => Effect.Effect<void>;
 		readonly setDeviceState: (state: DeviceState) => Effect.Effect<void, DeviceStateAccessError>;
@@ -452,22 +424,11 @@ export class ClientStorage extends Context.Service<
 			schemaKey: string,
 			providerId: ProviderId,
 		) => Effect.Effect<void>;
-		readonly getSidebarSectionExpanded: (
-			scope: ApiScope,
-			workspace: string,
-			section: string,
-		) => Effect.Effect<null | boolean>;
 		readonly removeDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,
 			key: string,
 		) => Effect.Effect<void, DeviceStorageAccessError>;
-		readonly setSidebarSectionExpanded: (
-			scope: ApiScope,
-			workspace: string,
-			section: string,
-			expanded: boolean,
-		) => Effect.Effect<void>;
 		readonly getDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,

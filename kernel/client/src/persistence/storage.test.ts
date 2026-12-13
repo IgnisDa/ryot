@@ -117,48 +117,6 @@ describe("browser persistence", () => {
 
 	layer(fakeClientStorageLayer())((test) => {
 		test.effect(
-			"partitions the last workspace by canonical server and user scope",
-			() => {
-				const secondUser = { userId: "user-2", serverUrl: oneOrigin };
-				const secondServer = { userId: "user-1", serverUrl: twoOrigin };
-				const firstScope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					yield* service.setLastWorkspace(firstScope, PluginId.make("fixture"));
-					yield* service.setLastWorkspace(secondUser, PluginId.make("other"));
-					yield* service.setLastWorkspace(secondServer, PluginId.make("items"));
-
-					expect(
-						(yield* storage.values).get('ryot:workspace:["https://one.example.com","user-1"]'),
-					).toBe("fixture");
-					expect(yield* service.getLastWorkspace(firstScope)).toBe<unknown>("fixture");
-					expect(yield* service.getLastWorkspace(secondUser)).toBe<unknown>("other");
-					expect(yield* service.getLastWorkspace(secondServer)).toBe<unknown>("items");
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"returns null for a missing last workspace",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					expect(yield* service.getLastWorkspace(scope)).toBeNull();
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
 			"partitions saved-view layouts by server, user, and slug",
 			() => {
 				const firstScope = { userId: "user-1", serverUrl: oneOrigin };
@@ -581,12 +539,12 @@ describe("browser persistence", () => {
 		},
 	);
 
-	const recent = { icon: "list", group: "Go to", label: "Queue", href: "/v/k/queue" };
+	const recent = { scope: null, icon: "list", group: "Go to", label: "Queue", href: "/v/k/queue" };
 	const storageScope = { userId: "user-1", serverUrl: oneOrigin };
 
 	layer(fakeClientStorageLayer())((test) => {
 		test.effect(
-			"round-trips recent destinations and sidebar disclosure per workspace",
+			"round-trips recent destinations",
 			() => {
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
@@ -596,12 +554,6 @@ describe("browser persistence", () => {
 					expect(yield* service.getRecentDestinations(storageScope)).toEqual([recent]);
 					yield* storage.seed(recentDestinationsKey(storageScope), "{not json");
 					expect(yield* service.getRecentDestinations(storageScope)).toEqual([]);
-
-					expect(yield* service.getSidebarSectionExpanded(storageScope, "a", "views")).toBeNull();
-					yield* service.setSidebarSectionExpanded(storageScope, "a", "views", false);
-					yield* service.setSidebarSectionExpanded(storageScope, "b", "views", true);
-					expect(yield* service.getSidebarSectionExpanded(storageScope, "a", "views")).toBe(false);
-					expect(yield* service.getSidebarSectionExpanded(storageScope, "b", "views")).toBe(true);
 				});
 			},
 			testTimeout,
@@ -610,14 +562,12 @@ describe("browser persistence", () => {
 
 	layer(fakeClientStorageLayer({ getItem: unavailable, setItem: unavailable }))((test) => {
 		test.effect(
-			"degrades recents and sidebar disclosure when storage throws",
+			"degrades recents when storage throws",
 			() => {
 				return Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					expect(yield* service.getRecentDestinations(storageScope)).toEqual([]);
 					yield* service.setRecentDestinations(storageScope, [recent]);
-					expect(yield* service.getSidebarSectionExpanded(storageScope, "a", "views")).toBeNull();
-					yield* service.setSidebarSectionExpanded(storageScope, "a", "views", true);
 				});
 			},
 			testTimeout,
