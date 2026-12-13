@@ -11,6 +11,7 @@ import { DEVICE_STORAGE_PLUGIN_MAX_BYTES } from "@ryot-io/plugin-client-contract
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Clock, Context, Duration, Effect, Layer, Option, Schema } from "effect";
 
+import { readAppId } from "#/api/application-id";
 import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { type RecentDestination, RecentDestinations } from "#/modules/command-center/recents";
@@ -23,12 +24,13 @@ export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
 const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
 export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
-export const recentDestinationsKey = (scope: ApiScope) =>
-	`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`;
-export const pendingActionsKey = (scope: ApiScope) =>
-	`${RYOT_STORAGE_PREFIX}pending-actions:${apiScopeKey(scope)}`;
-export const actionDraftsKey = (scope: ApiScope) =>
-	`${RYOT_STORAGE_PREFIX}action-drafts:${apiScopeKey(scope)}`;
+const appStorageKey = (key: string, id = readAppId()) => (id === null ? key : key + ":app:" + id);
+export const recentDestinationsKey = (scope: ApiScope, id = readAppId()) =>
+	appStorageKey(`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`, id);
+export const pendingActionsKey = (scope: ApiScope, id = readAppId()) =>
+	appStorageKey(`${RYOT_STORAGE_PREFIX}pending-actions:${apiScopeKey(scope)}`, id);
+export const actionDraftsKey = (scope: ApiScope, id = readAppId()) =>
+	appStorageKey(`${RYOT_STORAGE_PREFIX}action-drafts:${apiScopeKey(scope)}`, id);
 export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 	`${RYOT_STORAGE_PREFIX}remembered-provider:${apiScopeKey(scope)}:${schemaKey}`;
 
@@ -293,17 +295,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 				: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
 		),
 	),
-	clearAccountStorage: (scope) =>
-		bestEffort(undefined, () => {
-			if (storage) {
-				clearTrackerDrafts(storage, scope);
-				storage.removeItem(pendingActionsKey(scope));
-				storage.removeItem(actionDraftsKey(scope));
-				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
-					(key) => storage.removeItem(key),
-				);
-			}
-		}),
 	getDeviceStorageValue: (scope, pluginId, key) => {
 		if (!storage) {
 			return Effect.fail(unavailableDeviceStorageError());
@@ -320,6 +311,22 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			return decoded.value;
 		});
 	},
+	clearAccountStorage: (scope) =>
+		bestEffort(undefined, () => {
+			if (storage) {
+				clearTrackerDrafts(storage, scope);
+				for (const key of [recentDestinationsKey, pendingActionsKey, actionDraftsKey]) {
+					const root = key(scope, null);
+					storage.removeItem(root);
+					for (const stored of keysWithPrefix(storage, root + ":app:")) {
+						storage.removeItem(stored);
+					}
+				}
+				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
+					(key) => storage.removeItem(key),
+				);
+			}
+		}),
 	setDeviceStorageValue: (scope, pluginId, key, value) => {
 		if (!storage) {
 			return Effect.fail(unavailableDeviceStorageError());
