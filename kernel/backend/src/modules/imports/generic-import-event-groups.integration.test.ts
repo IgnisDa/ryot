@@ -121,6 +121,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 	assert(item);
 	const runKeys = new Map<string, RunKeyEntity>();
 	const outcomes = new Map<string, IngestionOutcome>();
+	const transfers = new Map<string, string>();
 	const activities: Array<{ readonly name: string; readonly exit: unknown }> = [];
 	const issues = new Map<string, IngestionIssue>();
 	const scope = { runId, userId: fixture.userId };
@@ -161,6 +162,12 @@ const chunkFixture = Effect.fnUntraced(function* (
 				Effect.sync(() => {
 					for (const { runKey, ...entity } of entities) {
 						runKeys.set(runKey, entity);
+					}
+				}),
+			recordTransferredEvents: (_scope, events) =>
+				Effect.sync(() => {
+					for (const entry of events) {
+						transfers.set(entry.operationId, entry.eventId);
 					}
 				}),
 			runKeyEntities: (_scope, keys) =>
@@ -236,7 +243,7 @@ const chunkFixture = Effect.fnUntraced(function* (
 			itemIdentities: identities.map((id) => genericImportOperationIdentity(runId, item, id)),
 		}),
 	);
-	return { ...fixture, apply, issues, runKeys, outcomes, committed, activities };
+	return { ...fixture, apply, issues, runKeys, outcomes, committed, transfers, activities };
 });
 
 const recordFixture = (memberCount: number) =>
@@ -558,19 +565,22 @@ layer(
 				assert(committed !== undefined && "entityId" in committed);
 				const { entityId } = committed;
 				const database = yield* DatabaseSession;
-				const texts = (entity: string) =>
-					database
-						.run((db) =>
-							db
-								.select({ properties: tables.event.properties })
-								.from(tables.event)
-								.where(eq(tables.event.entityId, entity)),
-						)
-						.pipe(
-							Effect.map((rows) =>
-								rows.map(({ properties }) => String(properties["text"])).sort(compareCodeUnits),
-							),
-						);
+				expect([...fixture.transfers.keys()]).toEqual(["one", "two", "earlier"]);
+				const texts = Effect.fnUntraced(function* (entity: string) {
+					const rows = yield* database.run((db) =>
+						db
+							.select({ id: tables.event.id, properties: tables.event.properties })
+							.from(tables.event)
+							.where(eq(tables.event.entityId, entity)),
+					);
+					return rows
+						.map((row) => {
+							const text = String(row.properties["text"]);
+							expect(fixture.transfers.get(text.toLowerCase())).toBe(row.id);
+							return text;
+						})
+						.sort(compareCodeUnits);
+				});
 				expect(yield* texts(entityId)).toEqual(["One", "Two"]);
 				expect(yield* texts(fixture.subjectId)).toEqual(["Earlier"]);
 			}),

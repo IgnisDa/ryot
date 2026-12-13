@@ -129,6 +129,7 @@ const applyCase = (
 				read: () => Effect.succeed(Buffer.from(JSON.stringify(chunk))),
 			}),
 			Layer.mock(ImportsRepository)({
+				recordTransferredEvents: () => Effect.void,
 				getBatch: (_scope, id) => Effect.sync(() => batches.get(id) ?? null),
 				getBatchIssues: () => Effect.sync(() => [...issues.values()].map((data) => ({ data }))),
 				startBatch: (...input) =>
