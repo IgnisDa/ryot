@@ -113,6 +113,7 @@ export function AnswerControl(props: {
 		return (
 			<ChoiceShell
 				label={label}
+				error={props.error}
 				before={props.before}
 				onClear={typeof draft === "string" ? () => props.onChange(undefined) : undefined}
 			>
@@ -133,6 +134,7 @@ export function AnswerControl(props: {
 		return (
 			<ChoiceShell
 				label={label}
+				error={props.error}
 				before={props.before}
 				onClear={draft === undefined ? undefined : () => props.onChange(undefined)}
 			>
@@ -151,7 +153,7 @@ export function AnswerControl(props: {
 	}
 	const selected = typeof draft === "object" ? draft : [];
 	return (
-		<ChoiceShell label={label} before={props.before}>
+		<ChoiceShell label={label} error={props.error} before={props.before}>
 			<div role="group" aria-label={label} className="flex flex-wrap gap-2">
 				{offeredOptions(field, draft).map((option) => {
 					const pressed = selected.includes(option.id);
@@ -192,6 +194,7 @@ function ChoiceShell(props: {
 				{props.onClear === undefined ? null : (
 					<Button
 						size="sm"
+						type="button"
 						variant="ghost"
 						className="-my-1 -mr-2"
 						onClick={props.onClear}

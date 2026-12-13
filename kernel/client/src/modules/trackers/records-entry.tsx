@@ -1,3 +1,4 @@
+import type { FormPreset } from "@ryot-io/contract/modules/applications/schemas";
 import type {
 	TrackerDefinition,
 	TrackerField,
@@ -19,16 +20,10 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
-import {
-	type AnswerDraft,
-	answerDraft,
-	answerProblems,
-	answerSummary,
-	buildAnswers,
-	formatAnswer,
-} from "./records-answers";
-import { AnswerControl } from "./records-fields";
+import { PresetPicker, QuestionList } from "./preset-fields";
+import { type AnswerDraft, answerSummary, formatAnswer } from "./records-answers";
 import { ItemPicker, RecordFailureNotice } from "./records-items";
+import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
 import {
 	keepTrackerDraftMutation,
 	type TrackerPageData,
@@ -66,6 +61,7 @@ export function EntryForm(props: {
 	readonly onReload: () => void;
 	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
+	readonly presets: readonly FormPreset[];
 	readonly draft?: undefined | TrackerDraft;
 	readonly item?: undefined | TrackerRecordItem;
 	readonly entry?: undefined | TrackerRecordEntry;
@@ -100,6 +96,7 @@ export function EntryForm(props: {
 	const latest = useRef(initial);
 	const [item, setItem] = useState<null | ItemChoice>(initial.item);
 	const [edited, setEdited] = useState(initial.edited);
+	const [form, setForm] = useState(initial.form);
 	const [showErrors, setShowErrors] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const occurredAt = useDateTimeInput(initial.occurredAt);
@@ -134,17 +131,16 @@ export function EntryForm(props: {
 		expectedRevision: definition.revision,
 	});
 	const original = entry?.answers ?? {};
-	const active = definition.fields.filter((field) => !field.retired);
+	const presets = entry === undefined ? props.presets : [];
+	const preset = choosePreset(presets, form);
+	const built = presetAnswers(resolveQuestions(definition.fields, preset), original, edited);
 	const kept = answerSummary(
 		t,
 		formatters,
 		{ ...definition, fields: definition.fields.filter((field) => field.retired) },
 		original,
 	);
-	const built = buildAnswers(definition.fields, original, edited);
 	const occurredIso = occurredAt.resolution.iso;
-	const draftOf = (field: TrackerField) =>
-		Object.hasOwn(edited, field.id) ? edited[field.id] : answerDraft(field, original[field.id]);
 	const chooseItem = (next: null | ItemChoice) => {
 		setItem(next);
 		remember({ item: next });
@@ -153,6 +149,10 @@ export function EntryForm(props: {
 		const answers = { ...latest.current.edited, [field.id]: next };
 		setEdited(answers);
 		remember({ edited: answers });
+	};
+	const choosePresetForm = (next: null | string) => {
+		setForm(next);
+		remember({ form: next });
 	};
 	const changeOccurredAt = (next: string) => {
 		occurredAt.onChange(next);
@@ -191,6 +191,7 @@ export function EntryForm(props: {
 				answers: built.answers,
 				occurredAt: occurredIso,
 				revision: entry?.revision ?? 0,
+				...(preset === null ? {} : { presetId: preset.id }),
 			});
 			return changes;
 		}, saved);
@@ -211,7 +212,9 @@ export function EntryForm(props: {
 	if (write.failure?.kind === "unknown") {
 		saveLabel = t(kernelMessage("common.action.try-again"));
 	}
-	const hintField = active.find((field) => field.id === definition.hintFieldId);
+	const hintField = definition.fields.find(
+		(field) => !field.retired && field.id === definition.hintFieldId,
+	);
 	const hint =
 		hintField !== undefined && item !== null && !item.isNew && occurredIso !== null ? (
 			<PreviousHint
@@ -264,6 +267,9 @@ export function EntryForm(props: {
 				}}
 			>
 				<fieldset disabled={write.locked} className="grid gap-5 border-0 p-0">
+					{presets.length > 0 ? (
+						<PresetPicker preset={preset} presets={presets} onChange={choosePresetForm} />
+					) : null}
 					<div className="grid gap-1.5">
 						<ItemPicker
 							allowNew
@@ -283,23 +289,14 @@ export function EntryForm(props: {
 						onChange={changeOccurredAt}
 						label={t(kernelMessage("client.records.entry.occurred-at"))}
 					/>
-					{active.map((field) => {
-						const problem = built.problems.get(field.id);
-						return (
-							<AnswerControl
-								field={field}
-								key={field.id}
-								draft={draftOf(field)}
-								onChange={(next) => answer(field, next)}
-								before={field === hintField ? hint : undefined}
-								error={
-									showErrors && problem !== undefined
-										? t(answerProblems[problem](field))
-										: undefined
-								}
-							/>
-						);
-					})}
+					<QuestionList
+						onAnswer={answer}
+						shown={built.shown}
+						drafts={built.drafts}
+						showErrors={showErrors}
+						problems={built.problems}
+						hint={hintField === undefined ? undefined : { content: hint, fieldId: hintField.id }}
+					/>
 				</fieldset>
 				{kept.length > 0 ? (
 					<section className="grid gap-2 border-t border-border pt-4">

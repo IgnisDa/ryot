@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import type { FormPreset } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -118,6 +119,7 @@ const mountRecords = (
 	) => Effect.Effect<TrackerWriteResult, AuthenticatedApiError> = (input) =>
 		Effect.succeed({ revision: 1, id: input.change.id }),
 	focus?: TrackerFocus,
+	presets: readonly FormPreset[] = [],
 ) => {
 	const reads: TrackerPageInput[] = [];
 	const writes: TrackerWriteInput[] = [];
@@ -143,6 +145,16 @@ const mountRecords = (
 						writes.push(request.payload);
 						return write(request.payload, writes.length);
 					}),
+				arrangement: () =>
+					Effect.succeed({
+						active: [],
+						catalog: [],
+						revision: 1,
+						canUndo: false,
+						selection: null,
+						applicationId: "application-1",
+						forms: [{ presets, scope: "entry", key: "t:tracker-1" }],
+					}),
 			}),
 		},
 	);
@@ -150,6 +162,40 @@ const mountRecords = (
 };
 
 const dialog = (name: string) => screen.getByRole("dialog", { name });
+
+const presets: readonly FormPreset[] = [
+	{
+		id: "quick",
+		name: "Quick",
+		rules: [{ when: null, hidden: true, initial: null, required: false, fieldId: "note" }],
+	},
+	{
+		id: "default",
+		name: "Usual",
+		rules: [
+			{ when: null, initial: true, hidden: false, required: true, fieldId: "again" },
+			{
+				initial: null,
+				hidden: false,
+				required: false,
+				fieldId: "note",
+				when: { value: true, fieldId: "again" },
+			},
+		],
+	},
+];
+
+const checked = (radio: HTMLElement) => radio.getAttribute("aria-checked");
+
+const openLog = (view: ReturnType<typeof mountRecords>) =>
+	Effect.gen(function* () {
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => view.advance(Date.parse("2026-03-01T00:00:00.000Z")));
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+		const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+		fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+		return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+	});
 
 it.live(
 	"pages and searches the item list",
@@ -224,10 +270,10 @@ it.live(
 );
 
 it.live(
-	"edits an entry without its own answer as the hint and keeps retired answers",
+	"edits an entry with every question, without its own answer as the hint, keeping retired answers",
 	() =>
 		Effect.gen(function* () {
-			const view = mountRecords();
+			const view = mountRecords(undefined, undefined, presets);
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
 			fireEvent.click(
@@ -242,6 +288,7 @@ it.live(
 				before: "2026-01-03T10:00:00.000Z",
 			});
 			expect(within(form).getByText("No longer asked")).toBeTruthy();
+			expect(within(form).queryByRole("radiogroup", { name: "Questions" })).toBeNull();
 			expect(within(form).getByText("Historic")).toBeTruthy();
 			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
 				target: { value: "Corrected note" },
@@ -256,6 +303,62 @@ it.live(
 				occurredAt: "2026-01-03T10:00:00.000Z",
 				answers: { again: true, old: "Historic", note: "Corrected note" },
 			});
+		}),
+	testTimeout,
+);
+
+it.live(
+	"logs through the default questions, keeping the earlier answer in view while its field is skipped",
+	() =>
+		Effect.gen(function* () {
+			const view = mountRecords(undefined, undefined, presets);
+			const form = yield* openLog(view);
+			const choices = within(form).getByRole("radiogroup", { name: "Questions" });
+			expect(
+				within(choices)
+					.getAllByRole("radio")
+					.map((radio) => radio.getAttribute("aria-label")),
+			).toEqual(["Default", "Quick", "All questions"]);
+			expect(checked(within(choices).getByRole("radio", { name: "Default" }))).toBe("true");
+			expect(checked(within(form).getByRole("radio", { name: "Yes" }))).toBe("true");
+			yield* Effect.promise(() => within(form).findByText("Second note"));
+			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+				target: { value: "Not asked" },
+			});
+			fireEvent.click(within(form).getByRole("radio", { name: "No" }));
+			expect(within(form).queryByRole("textbox", { name: "Note" })).toBeNull();
+			expect(within(form).getByText("Second note")).toBeTruthy();
+			fireEvent.click(within(form).getByRole("button", { name: "Clear Again" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => within(form).findByText("Add an answer."));
+			expect(view.writes).toEqual([]);
+			fireEvent.click(within(form).getByRole("radio", { name: "No" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({
+				kind: "entry",
+				itemId: "alpha",
+				presetId: "default",
+				answers: { again: false },
+			});
+			expect(view.writes[0].change).not.toHaveProperty("answers.note");
+		}),
+	testTimeout,
+);
+
+it.live(
+	"logs every question without defaults or required answers",
+	() =>
+		Effect.gen(function* () {
+			const view = mountRecords(undefined, undefined, presets);
+			const form = yield* openLog(view);
+			fireEvent.click(within(form).getByRole("radio", { name: "All questions" }));
+			expect(checked(within(form).getByRole("radio", { name: "Yes" }))).toBe("false");
+			expect(within(form).getByRole("textbox", { name: "Note" })).toBeTruthy();
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({ answers: {}, kind: "entry" });
+			expect(view.writes[0].change).not.toHaveProperty("presetId");
 		}),
 	testTimeout,
 );
@@ -354,6 +457,31 @@ it.live(
 			);
 			expect(screen.queryByText("You didn't finish an entry for Alpha.")).toBeNull();
 			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"resumes an unfinished entry with the shortcut it was started from",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const first = mountRecords(undefined, undefined, presets);
+			const form = yield* openLog(first);
+			fireEvent.click(within(form).getByRole("radio", { name: "Quick" }));
+			expect(within(form).queryByRole("textbox", { name: "Note" })).toBeNull();
+			fireEvent.click(within(form).getByRole("radio", { name: "Yes" }));
+			fireEvent.click(within(form).getAllByRole("button", { name: "Close" })[0]);
+			yield* Effect.promise(first.dispose);
+			const view = mountRecords(undefined, undefined, presets);
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			const notice = yield* noticeFor("You didn't finish an entry for Alpha.");
+			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
+			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			expect(checked(within(resumed).getByRole("radio", { name: "Quick" }))).toBe("true");
+			fireEvent.click(within(resumed).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({ presetId: "quick", answers: { again: true } });
 		}),
 	testTimeout,
 );

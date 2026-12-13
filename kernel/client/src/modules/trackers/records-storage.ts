@@ -18,6 +18,7 @@ const StoredDraft = Schema.Struct({
 	occurredAt: Schema.String,
 	pending: Schema.Array(TrackerWrite),
 	edited: Schema.Record(Schema.String, StoredAnswer),
+	form: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	entry: Schema.NullOr(Schema.Struct({ ...TrackerEntry.fields, itemName: Schema.String })),
 	item: Schema.NullOr(
 		Schema.Struct({ id: Schema.String, name: Schema.String, isNew: Schema.Boolean }),

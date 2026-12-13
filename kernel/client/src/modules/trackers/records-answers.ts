@@ -9,9 +9,9 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 export type AnswerDraft = string | boolean | undefined | readonly string[];
+export type AnswerProblem = "date" | "text" | "number" | "rating" | "required";
 type Answer = TrackerAnswers[string];
 type AnswerDrafts = Readonly<Record<string, AnswerDraft>>;
-type AnswerProblem = "date" | "text" | "number" | "rating";
 
 const TEXT_LIMIT = 4096;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -73,6 +73,7 @@ const readAnswer = (
 
 export const answerProblems: Readonly<Record<AnswerProblem, (field: TrackerField) => Message>> = {
 	date: () => kernelMessage("client.records.answer.date-invalid"),
+	required: () => kernelMessage("client.records.answer.required"),
 	number: () => kernelMessage("client.records.answer.number-invalid"),
 	text: () => kernelMessage("client.records.text-too-long", { limit: TEXT_LIMIT }),
 	rating: (field) =>

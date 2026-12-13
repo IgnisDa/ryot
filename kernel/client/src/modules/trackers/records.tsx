@@ -25,12 +25,14 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { useEffect, useEffectEvent, useState } from "react";
 
+import { arrangementQuery } from "#/modules/applications/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { formatDateTime } from "#/modules/ui/date-time";
 
 import { answerSummary } from "./records-answers";
 import { AnswerList, EntryForm } from "./records-entry";
 import { ItemNameDialog, MergeDialog, rowButtonClassName, useSettledSearch } from "./records-items";
+import { entryPresets } from "./records-presets";
 import {
 	keepTrackerDraftMutation,
 	pageInput,
@@ -77,6 +79,7 @@ export function TrackerRecords(props: {
 	const [history, setHistory] = useState<null | TrackerRecordItem>(null);
 	const [overlay, setOverlay] = useState<null | Overlay>(null);
 	const drafts = useRyotQuery(trackerDraftsQuery, props.trackerId, { refreshOnMutation: false });
+	const arrangement = useRyotQuery(arrangementQuery);
 	const keepDraft = useRyotMutation(keepTrackerDraftMutation);
 	const settled = useSettledSearch(search);
 	const query = useRecordPages(
@@ -337,6 +340,7 @@ export function TrackerRecords(props: {
 					entry={overlay.entry}
 					placement={placement}
 					definition={definition}
+					presets={entryPresets(arrangement.data?.forms, props.trackerId)}
 				/>
 			) : null}
 			{overlay?.kind === "share" ? (
