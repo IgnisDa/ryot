@@ -1,8 +1,10 @@
+import { EventId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
+import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 
@@ -48,5 +50,23 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 			yield* dialog.getByRole("button", { name: "Maya" }).waitFor();
 			yield* page.close;
 		}
+		const match = yield* client.call((c) => c.applications.history({ query: { search: "Maya" } }));
+		const eventId = EventId.make(
+			requirePresent(match.entries[0]?.event, "missing annotated entry").target.id,
+		);
+		yield* client.call((c) => c.events.delete({ params: { eventId } }));
+		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/history" });
+		yield* page.getByText("Detached notes", { exact: true }).click();
+		yield* page.getByRole("button", { name: "Before Sunrise" }).click();
+		yield* page.getByRole("button", { name: "Erase notes" }).click();
+		const confirmation = page.getByRole("alertdialog", { name: "Erase these notes?" });
+		yield* confirmation.waitFor();
+		yield* confirmation.getByRole("button", { name: "Erase notes" }).click();
+		yield* confirmation.waitFor({ state: "hidden" });
+		expect(
+			(yield* client.call((c) => c.applications.history({ query: { source: "detached" } })))
+				.entries,
+		).toEqual([]);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

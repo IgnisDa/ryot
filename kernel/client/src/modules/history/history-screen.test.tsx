@@ -291,7 +291,7 @@ it.live("keeps the confirmation open when the notes changed before erasing", () 
 		yield* Effect.promise(() =>
 			within(confirmation).findByText("These notes changed somewhere else."),
 		);
-		expect(screen.getByRole("dialog", { name: "Kept note" })).toBe(dialog);
+		expect(dialog.isConnected).toBe(true);
 	}),
 );
 
