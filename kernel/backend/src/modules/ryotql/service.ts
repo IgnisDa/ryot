@@ -120,11 +120,14 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 			const authorizeRequest = Effect.fnUntraced(function* (
 				userId: string,
 				request: Pick<ExecutionRequest, "source" | "filter" | "arguments">,
-				authorization: AuthorizationContext,
+				authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
 			) {
 				const { source } = request;
 				const inner = source.kind === "plugin-draft" ? source.source : source;
-				if (inner.kind === "inline" && !isFirstPartyCredential(authorization.credential)) {
+				if (
+					inner.kind === "inline" &&
+					(!("credential" in authorization) || !isFirstPartyCredential(authorization.credential))
+				) {
 					yield* entitlements.require("pro");
 				}
 				let declared = null;
@@ -266,7 +269,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				user: CurrentUserValue,
 				audience: RyotQLAudience,
 				request: ExecutionRequest,
-				authorization: AuthorizationContext,
+				authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
 				definitionContext?: DefinitionReadContext,
 			) =>
 				authorizeRequest(user.id, request, authorization).pipe(
@@ -373,7 +376,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				executeForPluginAudience: (
 					user: CurrentUserValue,
 					request: ExecutionRequest,
-					authorization: AuthorizationContext,
+					authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
 					definitionContext?: DefinitionReadContext,
 				) => executeAuthorized(user, "plugin", request, authorization, definitionContext),
 				describe: (
