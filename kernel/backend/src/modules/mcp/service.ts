@@ -1,3 +1,4 @@
+import { CustomizationProposal } from "@ryot-io/contract/modules/applications/schemas";
 import { TrackerProposal } from "@ryot-io/contract/modules/applications/trackers";
 import {
 	type ActivationReviewRow,
@@ -68,12 +69,101 @@ const confirmationMessage = (target: ApprovalTarget, detail: string) => {
 	return `Allow ${subject.title} (${subject.source})?\n\n${detail}`;
 };
 
+const layoutLabels = (values: null | readonly string[], names: readonly string[]) =>
+	values === null ? "Suggested" : names.join(", ") || "None";
+const describeCustomization = ({
+	unit,
+	title,
+	pages,
+	change,
+	actions,
+	summaries,
+}: CustomizationProposal): string => {
+	switch (change.kind) {
+		case "pin":
+			return (change.pinned ? "Pin to Home · " : "Unpin from Home · ") + title;
+		case "undo":
+			return "Undo your last customization" + (title ? " · " + title : "");
+		case "form": {
+			const lookup = (id: string) => change.fields.find((row) => row.id === id);
+			const answer = (id: string, value: unknown) =>
+				[value]
+					.flat()
+					.map(
+						(item) =>
+							lookup(id)?.options.find((option) => option.id === item)?.name ?? String(item),
+					)
+					.join(", ");
+			return [
+				(change.remove ? "Remove form" : "Save form") +
+					" · " +
+					title +
+					" · " +
+					(change.preset.name || "Everyday"),
+				...change.preset.rules.map((rule) =>
+					[
+						lookup(rule.fieldId)?.name,
+						rule.hidden ? "Hidden" : "Shown",
+						rule.required ? "Required" : "",
+						rule.initial === null ? "" : "Default " + answer(rule.fieldId, rule.initial),
+						rule.when
+							? "If " +
+								(lookup(rule.when.fieldId)?.name ?? "") +
+								" = " +
+								answer(rule.when.fieldId, rule.when.value)
+							: "",
+					]
+						.filter(Boolean)
+						.join(" · "),
+				),
+			].join("\n");
+		}
+		case "layout": {
+			const { layout } = change;
+			return [
+				layout.mode,
+				layout.sections.join(", "),
+				"Pages — " + layoutLabels(layout.pages, pages),
+				"Latest — " + layoutLabels(layout.summaries, summaries),
+				"Pinned — " + layoutLabels(layout.actions, actions),
+			].join("\n");
+		}
+		case "fields":
+			return [
+				"Add questions to " + title,
+				...change.fields.map((field) =>
+					[field.name, field.kind, field.maximum, ...field.options.map((option) => option.name)]
+						.filter(Boolean)
+						.join(" · "),
+				),
+			].join("\n");
+		case "shortcut":
+			break;
+	}
+	return [change.remove ? "Remove shortcut from Home" : "Add shortcut to Home", title, unit]
+		.filter(Boolean)
+		.join(" · ");
+};
 const writeConfirmationMessage = (
 	target: Extract<ApprovalTarget, { readonly kind: "capability" }>,
 	input: JsonValue,
 ) => {
 	const { description } = approvalSubject(target, (packageId) => packageId);
 	const { capability } = target;
+	if (
+		capability.source.kind === "kernel" &&
+		capability.id === kernelCapabilityId("application.customize.apply")
+	) {
+		const parsed = Schema.decodeUnknownOption(CustomizationProposal)(input);
+		if (Option.isNone(parsed)) {
+			return confirmationMessage(target, "Decline this incomplete proposal and preview again.");
+		}
+		return confirmationMessage(
+			target,
+			describeCustomization(parsed.value) +
+				"\nEntries stay unchanged. No new access or installation. Decline to request a revision.",
+		);
+	}
 	if (
 		capability.source.kind === "kernel" &&
 		capability.id === kernelCapabilityId("application.tracker.apply")
@@ -168,6 +258,7 @@ const activationConfirmationMessage = (
 		{ review, kind: "plugin-activation" },
 		[
 			render(stampNamespace(REVIEW_NAMESPACE, review.metadata.name)),
+			"Activation and placement on Home are separate changes.",
 			...(review.untried === undefined
 				? []
 				: [render(kernelMessage("plugin-review.untried", { count: review.untried }))]),
@@ -210,8 +301,6 @@ const mcpConfirmation = Effect.fn("mcpConfirmation")(function* (
 		return Effect.fail(new AgentRunSuspended());
 	};
 	const confirm = {
-		write: ({ index, input, capability }: Parameters<WriteGate["authorize"]>[0]) =>
-			ask(`write-${index}`, writeConfirmationMessage({ capability, kind: "capability" }, input)),
 		// A retry answers only the review it was asked about; a changed review asks again.
 		activation: (review: PluginActivationReview) =>
 			messages
@@ -225,6 +314,13 @@ const mcpConfirmation = Effect.fn("mcpConfirmation")(function* (
 						),
 					),
 				),
+		write: ({ index, input, capability }: Parameters<WriteGate["authorize"]>[0]) =>
+			ask(
+				capability.source.kind === "kernel" && capability.id.startsWith("kernel:application.")
+					? `write-${index}-${sha256Hex(stableStringify({ input, id: capability.id }))}`
+					: `write-${index}`,
+				writeConfirmationMessage({ capability, kind: "capability" }, input),
+			),
 	};
 	return {
 		pending,
