@@ -51,8 +51,8 @@ it.live("builds and reruns a saved question on a phone without an assistant", ()
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/history" });
 		yield* page.getByRole("button", { exact: true, name: "Questions" }).click();
 		const choose = Effect.fn(function* (name: string, option: string) {
-			yield* page.getByRole("combobox", { name, exact: true }).click();
-			yield* page.getByRole("option", { name: option }).click();
+			yield* page.getByRole("combobox", { name }).click();
+			yield* page.getByRole("option", { exact: true, name: option }).click();
 		});
 		yield* choose("Tracker", "Places");
 		yield* page.getByRole("radio", { exact: true, name: "Items" }).click();
