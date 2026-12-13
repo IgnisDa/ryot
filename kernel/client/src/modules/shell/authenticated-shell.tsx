@@ -45,6 +45,7 @@ import {
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
+import { AppSwitcher, MissingAppNotice, useActiveApp } from "#/modules/shell/app-switcher";
 import {
 	ClientPagePresentationContext,
 	createClientPagePresentationController,
@@ -100,7 +101,10 @@ export function AuthenticatedShell(props: {
 	});
 	const assistantPanel = useAssistantPanel({ pathname, compact: !isDesktop });
 	const triggerRef = useRef<HTMLElement>(null);
-	const { scope, server, runtime, backInterceptors } = useRouteContext({ from: "/_authenticated" });
+	const { scope, theme, server, runtime, backInterceptors } = useRouteContext({
+		from: "/_authenticated",
+	});
+	const activeApp = useActiveApp(theme);
 	const navigateDeviceTarget = (target: Parameters<typeof toNavigationRequest>[0]["target"]) => {
 		const request = toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog);
 		if (request) {
@@ -264,6 +268,9 @@ export function AuthenticatedShell(props: {
 		onEdit: () => openEditor("shown"),
 		onOpenSearch: () => setSearchOpen(true),
 		onAddTracker: () => setAddingTracker(true),
+		appSwitcher: (
+			<AppSwitcher active={activeApp} onLaunch={(href) => window.location.assign(href)} />
+		),
 	};
 
 	return (
@@ -323,6 +330,7 @@ export function AuthenticatedShell(props: {
 											expiresAt={impersonation.expiresAt}
 										/>
 									)}
+									{activeApp.status === "missing" && <MissingAppNotice />}
 									<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
 										<AssistantPanelContext value={assistantPanel.show}>
 											{props.children}

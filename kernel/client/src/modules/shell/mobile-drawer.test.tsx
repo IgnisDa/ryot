@@ -60,6 +60,7 @@ function Harness(props: HarnessProps) {
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
+				appSwitcher={null}
 				activeFixed="home"
 				drawerId="test-drawer"
 				activeSettings={false}

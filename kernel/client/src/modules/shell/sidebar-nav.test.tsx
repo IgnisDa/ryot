@@ -50,6 +50,7 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 	render(
 		<SidebarNav
 			activeKey={null}
+			appSwitcher={null}
 			activeFixed={null}
 			onEdit={() => undefined}
 			assistant={idleAssistant}

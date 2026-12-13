@@ -7,6 +7,7 @@ import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
 import { Button, ShortcutHint, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
+import type { ReactNode } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import {
@@ -30,6 +31,7 @@ export type SidebarDestinations =
 
 export type SidebarNavProps = {
 	readonly onEdit: () => void;
+	readonly appSwitcher: ReactNode;
 	readonly onAddTracker: () => void;
 	readonly onOpenSearch: () => void;
 	readonly activeKey: null | string;
@@ -47,6 +49,7 @@ export function SidebarNav(props: SidebarNavProps) {
 			className="flex flex-col gap-4 px-3 pt-4 pb-5"
 			aria-label={t(kernelMessage("client.shell.sidebar.navigation"))}
 		>
+			{props.appSwitcher}
 			<div className="flex flex-col gap-0.5">
 				<SidebarLink
 					icon="house"
