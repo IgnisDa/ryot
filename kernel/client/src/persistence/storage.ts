@@ -17,6 +17,7 @@ import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { type RecentDestination, RecentDestinations } from "#/modules/command-center/recents";
 import { DeviceState, emptyDeviceState } from "#/modules/device/state";
 import { isThemePreference, type ThemePreference } from "#/modules/theme/preference";
+import { clearQueuedPhotos } from "#/modules/trackers/photo-storage";
 import { clearTrackerDrafts } from "#/modules/trackers/records-storage";
 
 const RYOT_STORAGE_PREFIX = "ryot:";
@@ -326,7 +327,7 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 					(key) => storage.removeItem(key),
 				);
 			}
-		}),
+		}).pipe(Effect.andThen(clearQueuedPhotos(scope))),
 	setDeviceStorageValue: (scope, pluginId, key, value) => {
 		if (!storage) {
 			return Effect.fail(unavailableDeviceStorageError());

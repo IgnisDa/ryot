@@ -7,18 +7,24 @@ import { Effect, Layer } from "effect";
 import { useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
+import { ServerOrigin } from "#/api/origin";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { apiScopeKey } from "#/api/scope";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
-import { PhotoInput } from "./photo-input";
+import { PhotoDraftScope, PhotoInput } from "./photo-input";
 import { PhotoImages } from "./photo-service";
+import { makePhotoQueue, memoryPhotoStore, PhotoQueue } from "./photo-storage";
 
 type Upload = { readonly id: string; readonly mime: string; readonly original: string };
+
+const testScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://example.test") };
 
 const failure = () => new AuthenticatedApiError({ cause: "Connection lost" });
 
 const mountInput = (
 	options: {
+		readonly online?: boolean;
 		readonly disabled?: boolean;
 		readonly failUploads?: number;
 		readonly value?: TrackerPhotos;
@@ -29,24 +35,28 @@ const mountInput = (
 	const reads: string[] = [];
 	const changes: (undefined | TrackerPhotos)[] = [];
 	const unsettled: boolean[] = [];
+	const network = { online: options.online ?? true };
+	const store = memoryPhotoStore();
 	function Harness() {
 		const [value, setValue] = useState(options.value);
 		const [shown, setShown] = useState(true);
 		return (
 			<>
-				<button type="button" onClick={() => setShown(false)}>
-					Hide
+				<button type="button" onClick={() => setShown(!shown)}>
+					Toggle
 				</button>
 				{shown ? (
-					<PhotoInput
-						value={value}
-						disabled={options.disabled ?? false}
-						onUnsettledChange={(next) => unsettled.push(next)}
-						onChange={(next) => {
-							changes.push(next);
-							setValue(next);
-						}}
-					/>
+					<PhotoDraftScope entryId="entry-1">
+						<PhotoInput
+							value={value}
+							disabled={options.disabled ?? false}
+							onUnsettledChange={(next) => unsettled.push(next)}
+							onChange={(next) => {
+								changes.push(next);
+								setValue(next);
+							}}
+						/>
+					</PhotoDraftScope>
 				) : null}
 			</>
 		);
@@ -67,16 +77,20 @@ const mountInput = (
 						thumbnails.push(thumbnail);
 						return uploads.length <= (options.failUploads ?? 0)
 							? Effect.fail(failure())
-							: Effect.succeed({ id: `saved-${uploads.length}` });
+							: Effect.succeed({ id: upload.id });
 					}),
 			}),
 			Layer.succeed(PhotoImages, {
 				copy: () => Effect.die("unused"),
 				thumbnail: () => Effect.succeed(new Blob(["thumb"], { type: "image/jpeg" })),
 			}),
+			Layer.succeed(
+				PhotoQueue,
+				makePhotoQueue(store, () => network.online),
+			),
 		),
 	});
-	return { ...view, reads, uploads, changes, unsettled, thumbnails };
+	return { ...view, reads, store, network, uploads, changes, unsettled, thumbnails };
 };
 
 const pick = (file: File) =>
@@ -92,20 +106,25 @@ const pick = (file: File) =>
 
 const png = () => new File(["abc"], "beach.png", { type: "image/png" });
 
-it.live("uploads the original and a canvas thumbnail as raw base64 and adds the saved photo", () =>
+const stored = (view: ReturnType<typeof mountInput>) =>
+	Effect.runPromise(view.store.list(apiScopeKey(testScope)));
+
+const toggle = () => fireEvent.click(screen.getByRole("button", { name: "Toggle" }));
+
+it.live("queues a photo under its final id, then uploads the original and a canvas thumbnail", () =>
 	Effect.gen(function* () {
 		const view = mountInput();
 		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 		yield* pick(png());
 		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 1 of 1" }));
 
-		expect(view.uploads.map((upload) => [upload.mime, upload.original])).toEqual([
-			["image/png", "YWJj"],
-		]);
-		expect(view.uploads[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
+		const id = view.uploads[0]?.id ?? "";
+		expect(id).toMatch(/^[0-9a-f-]{36}$/);
+		expect(view.uploads).toEqual([{ id, original: "YWJj", mime: "image/png" }]);
 		expect(view.thumbnails).toEqual(["dGh1bWI="]);
-		expect(view.changes).toEqual([{ kind: "photos", ids: ["saved-1"] }]);
-		expect(view.reads).toEqual(["saved-1:thumbnail"]);
+		expect(view.changes).toEqual([{ ids: [id], kind: "photos" }]);
+		expect(view.reads).toEqual([`${id}:thumbnail`]);
+		expect(yield* Effect.promise(() => stored(view))).toEqual([]);
 	}),
 );
 
@@ -127,7 +146,7 @@ it.live("explains unsupported and oversized files without uploading them", () =>
 	}),
 );
 
-it.live("retries a failed upload", () =>
+it.live("retries a failed upload with the same id and bytes", () =>
 	Effect.gen(function* () {
 		const view = mountInput({ failUploads: 1 });
 		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
@@ -139,12 +158,14 @@ it.live("retries a failed upload", () =>
 		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 1 of 1" }));
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(view.uploads).toHaveLength(2);
-		expect(view.changes).toEqual([{ kind: "photos", ids: ["saved-2"] }]);
+		expect(view.uploads[1]).toEqual(view.uploads[0]);
+		expect(view.thumbnails[1]).toBe(view.thumbnails[0]);
+		expect(view.changes).toEqual([{ kind: "photos", ids: [view.uploads[0]?.id] }]);
 		yield* Effect.promise(() => waitFor(() => expect(view.unsettled).toEqual([true, false])));
 	}),
 );
 
-it.live("removes a failed upload without changing the answer", () =>
+it.live("removes a failed upload from the answer and from this device", () =>
 	Effect.gen(function* () {
 		const view = mountInput({ failUploads: 1 });
 		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
@@ -154,13 +175,18 @@ it.live("removes a failed upload without changing the answer", () =>
 		fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-		expect(view.changes).toEqual([]);
+		const id = view.uploads[0]?.id;
+		expect(view.changes).toEqual([{ ids: [id], kind: "photos" }, undefined]);
+		const left = yield* Effect.promise(() => stored(view)).pipe(
+			Effect.repeat({ times: 20, until: (photos) => photos.length === 0 }),
+		);
+		expect(left).toEqual([]);
 	}),
 );
 
 it.live("reports failed uploads as unsettled until they are removed or the input goes away", () =>
 	Effect.gen(function* () {
-		const view = mountInput({ failUploads: 2 });
+		const view = mountInput({ failUploads: 3 });
 		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 		yield* pick(png());
 		yield* Effect.promise(() => screen.findByRole("alert"));
@@ -171,9 +197,67 @@ it.live("reports failed uploads as unsettled until they are removed or the input
 
 		yield* pick(png());
 		yield* Effect.promise(() => screen.findByRole("alert"));
-		fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+		toggle();
 		expect(view.unsettled).toEqual([true, false, true, false]);
-		expect(view.changes).toEqual([]);
+	}),
+);
+
+it.live("keeps a photo waiting while offline and uploads it once the connection returns", () =>
+	Effect.gen(function* () {
+		const view = mountInput({ online: false });
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* pick(png());
+		yield* Effect.promise(() =>
+			screen.findByRole("img", { name: "This photo uploads when you're back online." }),
+		);
+		expect(
+			screen.getByText("This photo uploads when you're back online.", { selector: "p" }),
+		).toBeTruthy();
+		expect(view.uploads).toEqual([]);
+		const [queued] = yield* Effect.promise(() => stored(view));
+		expect(queued.entryId).toBe("entry-1");
+		expect(view.changes).toEqual([{ kind: "photos", ids: [queued.id] }]);
+		yield* Effect.promise(() => waitFor(() => expect(view.unsettled).toEqual([true, false])));
+
+		view.network.online = true;
+		window.dispatchEvent(new Event("online"));
+		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 1 of 1" }));
+		expect(view.uploads.map((upload) => upload.id)).toEqual([queued.id]);
+		expect(yield* Effect.promise(() => stored(view))).toEqual([]);
+	}),
+);
+
+it.live("resumes a waiting photo when the input opens again, uploading it once", () =>
+	Effect.gen(function* () {
+		const view = mountInput({ online: false });
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* pick(png());
+		yield* Effect.promise(() =>
+			screen.findByRole("img", { name: "This photo uploads when you're back online." }),
+		);
+		toggle();
+		view.network.online = true;
+		toggle();
+		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 1 of 1" }));
+		expect(view.uploads).toHaveLength(1);
+		expect(view.changes).toHaveLength(1);
+	}),
+);
+
+it.live("keeps a failed photo failed after reopening until it is retried", () =>
+	Effect.gen(function* () {
+		const view = mountInput({ failUploads: 1 });
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* pick(png());
+		yield* Effect.promise(() => screen.findByRole("alert"));
+		toggle();
+		toggle();
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" }));
+		expect(view.uploads).toHaveLength(1);
+
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		yield* Effect.promise(() => screen.findByRole("img", { name: "Photo 1 of 1" }));
+		expect(view.uploads).toHaveLength(2);
 	}),
 );
 

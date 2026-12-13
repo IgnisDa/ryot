@@ -8,7 +8,6 @@ import {
 	createCanvas,
 	decodeImage,
 } from "@ryot-io/plugin-ui-sdk/canvas";
-import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Context, Effect, Layer, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -108,34 +107,6 @@ export class PhotoImages extends Context.Service<
 }) {
 	static readonly layer = Layer.effect(this, this.make);
 }
-
-const uploadFailed = () =>
-	new PhotoError({ reason: kernelMessage("client.records.photos.upload-failed", { count: 1 }) });
-
-const base64 = (blob: Blob) =>
-	Effect.tryPromise({ catch: uploadFailed, try: () => blob.arrayBuffer() }).pipe(
-		Effect.map((buffer) => Base64.encode(new Uint8Array(buffer))),
-	);
-
-export const uploadPhotoMutation = createRyotHostMutation<
-	{ readonly file: Blob; readonly mime: PhotoMime },
-	string,
-	KernelHostServices,
-	PhotoError
->(
-	({ input, hostServices }) =>
-		Effect.gen(function* () {
-			const thumbnail = yield* hostServices.runtime.runSync(PhotoImages).thumbnail(input.file);
-			const [original, preview] = yield* Effect.all([base64(input.file), base64(thumbnail)]);
-			const uploaded = yield* hostServices.runtime
-				.runSync(ApplicationsApi)
-				.uploadPhoto(hostServices.scope, {
-					payload: { original, id: createUuid(), mime: input.mime, thumbnail: preview },
-				});
-			return uploaded.id;
-		}).pipe(Effect.mapError(uploadFailed)),
-	{ hostServices: KernelHostServices },
-);
 
 export const photoQuery = createRyotHostQuery<
 	typeof PhotoRead.Type,
