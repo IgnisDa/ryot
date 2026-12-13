@@ -38,6 +38,7 @@ import {
 	type UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
+import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -731,7 +732,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const target = catalog.find((row) => row.key === key && row.summary);
 				const plugin = installed.find((row) => row.installationId === target?.installationId);
 				const query = target && plugin?.manifest.client?.trackers?.[target.slug]?.summary;
-				const layout = current?.presentation.layout;
+				const layout = isFirstPartyCredential(authorization.credential)
+					? current?.presentation.layout
+					: null;
 				const selected = layout?.summaries ?? layout?.pages ?? active;
 				if (!plugin || !query || !(active.includes(key) || selected.includes(key))) {
 					return yield* unavailable();
