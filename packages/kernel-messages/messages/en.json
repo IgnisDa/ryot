@@ -2037,13 +2037,58 @@
 		"description": "One row of a rated list summary. {name} is the row's name and {details} lists its rating and marks."
 	},
 	"client.records.answer.required": "Add an answer.",
+	"client.records.conflict.changed": {
+		"message": "This entry changed somewhere else before your changes were saved. Choose which version to keep.",
+		"description": "Notice above two versions of an entry when another device changed it before this person's correction was saved."
+	},
+	"client.records.conflict.deleted": {
+		"message": "This entry was deleted somewhere else before your changes were saved. Choose which version to keep.",
+		"description": "Notice above two versions of an entry when another device deleted it before this person's correction was saved."
+	},
+	"client.records.conflict.keep-latest": {
+		"message": "Keep latest",
+		"description": "Button that drops this person's unsaved correction and keeps the version saved elsewhere."
+	},
+	"client.records.conflict.keep-mine": {
+		"message": "Keep yours",
+		"description": "Button that saves this person's correction over the version saved elsewhere."
+	},
+	"client.records.conflict.latest": {
+		"message": "Latest",
+		"description": "Heading of the entry version most recently saved elsewhere."
+	},
+	"client.records.conflict.latest-deleted": {
+		"message": "Deleted",
+		"description": "Shown in place of the latest version of an entry that was deleted elsewhere."
+	},
+	"client.records.conflict.load-failed": "Couldn't load the latest version. Try again.",
+	"client.records.conflict.mine": {
+		"message": "Yours",
+		"description": "Heading of this person's unsaved version of an entry."
+	},
+	"client.records.conflict.recheck": {
+		"message": "This tracker changed somewhere else. Check your answers and save again.",
+		"description": "Notice in an entry form whose save was refused because the tracker's questions changed elsewhere."
+	},
+	"client.records.draft.conflict": {
+		"message": "An entry for {item} changed somewhere else before your changes were saved.",
+		"description": "Notice on a tracker when a correction kept on this device was refused because the entry changed elsewhere. {item} is the item's name."
+	},
 	"client.records.draft.discard": {
 		"message": "Discard",
 		"description": "Button on a notice that drops an unfinished or unconfirmed entry kept on this device."
 	},
+	"client.records.draft.offline": {
+		"message": "An entry for {item} will be sent when you're back online.",
+		"description": "Notice on a tracker for an entry kept on this device while offline. {item} is the item's name."
+	},
 	"client.records.draft.resume": {
 		"message": "Resume",
 		"description": "Button on a notice that reopens an unfinished or unconfirmed entry."
+	},
+	"client.records.draft.sending": {
+		"message": "Sending the entry for {item}…",
+		"description": "Notice on a tracker while an entry kept on this device is being sent. {item} is the item's name."
 	},
 	"client.records.draft.unconfirmed": {
 		"message": "An entry for {item} may not have been saved.",
@@ -2175,6 +2220,10 @@
 		"description": "{count} is how many photos failed to upload."
 	},
 	"client.records.photos.uploading": "Uploading photo…",
+	"client.records.photos.waiting": {
+		"message": "{count, plural, one {This photo uploads} other {# photos upload}} when you're back online.",
+		"description": "{count} is how many photos are waiting for a connection to upload."
+	},
 	"client.records.ratings.add": {
 		"message": "Add row",
 		"description": "Button that adds a row to a rated list."
@@ -2251,6 +2300,14 @@
 	"client.records.view.items": "Items",
 	"client.records.write.changed": "This tracker changed somewhere else. Reload to see the latest.",
 	"client.records.write.failed": "Couldn't save. Try again.",
+	"client.records.write.offline": {
+		"message": "You're offline. This entry is kept on this device and will be sent when you're back online.",
+		"description": "Notice in an entry form whose save is waiting for a connection."
+	},
+	"client.records.write.offline-unkept": {
+		"message": "You're offline and this entry couldn't be kept on this device. Leave this open and it will be sent when you're back online.",
+		"description": "Notice in an entry form whose save is waiting for a connection but couldn't be stored on the device."
+	},
 	"client.records.write.unavailable": "This is no longer available.",
 	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
@@ -3064,6 +3121,108 @@
 	"client.questions.total": {
 		"message": "{count, plural, one {# result} other {# results}}",
 		"description": "How many result groups a question returned. {count} is the number of groups."
+	},
+	"client.rules.change-failed": "Couldn't update this rule. Try again.",
+	"client.rules.changed": "Your rules changed somewhere else. Reload to see the latest.",
+	"client.rules.channel": "Send to",
+	"client.rules.channel-placeholder": "Choose a channel",
+	"client.rules.checked": {
+		"message": "Checked {checkedAt, date, medium} at {checkedAt, time, short} · {total}",
+		"description": "{checkedAt} is when the rule was checked; {total} is the formatted number of results."
+	},
+	"client.rules.checks-at": {
+		"message": "Checks {dueAt, date, medium} at {dueAt, time, short}",
+		"description": "{dueAt} is the date and time the rule is checked."
+	},
+	"client.rules.comparison": "Condition",
+	"client.rules.comparison-name": {
+		"message": "{comparison, select, below {Fewer than} atLeast {At least} other {At least}}",
+		"description": "{comparison} is below or atLeast."
+	},
+	"client.rules.condition": {
+		"message": "{comparison, select, below {Fewer than {target, plural, one {# result} other {# results}}} atLeast {At least {target, plural, one {# result} other {# results}}} other {At least {target, plural, one {# result} other {# results}}}}",
+		"description": "{comparison} is below or atLeast; {target} is the number of results the rule compares against."
+	},
+	"client.rules.date-time": {
+		"message": "{dueAt, date, medium}, {dueAt, time, short}",
+		"description": "{dueAt} is a date and time."
+	},
+	"client.rules.delete-detail": "Your entries stay in History.",
+	"client.rules.delete-title": "Delete this rule?",
+	"client.rules.details": "Details",
+	"client.rules.details-label": {
+		"message": "Details for {name}",
+		"description": "Accessible name of the button that opens one rule. {name} is the rule's name."
+	},
+	"client.rules.dry-run": "If checked now",
+	"client.rules.dry-run.effect": {
+		"message": "{kind, select, goal {{matches, select, yes {Records it as met} no {Records it as missed} other {Records it as missed}}} reminder {{matches, select, yes {Sends your message} no {Sends nothing} other {Sends nothing}}} action {{matches, select, yes {Sends your message} no {Sends nothing} other {Sends nothing}}} other {{matches, select, yes {Sends your message} no {Sends nothing} other {Sends nothing}}}}",
+		"description": "What the rule would do if checked now. {kind} is goal, reminder or action; {matches} is yes or no."
+	},
+	"client.rules.dry-run.match": {
+		"message": "{matches, select, yes {Condition met} no {Condition not met} other {Condition not met}}",
+		"description": "Whether the rule's condition is true right now. {matches} is yes or no."
+	},
+	"client.rules.dry-run.now": "Results",
+	"client.rules.due-at": "Check at",
+	"client.rules.empty-description": "Check a saved question at a set time, then record the result or send yourself a message.",
+	"client.rules.empty-title": "No rules yet",
+	"client.rules.evidence": "From your history",
+	"client.rules.incomplete": {
+		"message": "{kind, select, goal {Add a name, a question, a number of results and a future time.} reminder {Add a name, a question, a number of results, a future time, a channel and a message.} action {Add a name, a question, a number of results, a future time, a channel and a message.} other {Add a name, a question, a number of results, a future time, a channel and a message.}}",
+		"description": "Shown when a new rule is missing required input. {kind} is goal, reminder or action."
+	},
+	"client.rules.incomplete-detail": "Some of your history couldn't be read at the check. Resume it to check again.",
+	"client.rules.kind": "Type",
+	"client.rules.kind-hint": {
+		"message": "{kind, select, goal {Records whether you reached it. Nothing is sent.} reminder {Sends your message when the condition is met.} action {Sends your message with the number of results when the condition is met.} other {Sends your message with the number of results when the condition is met.}}",
+		"description": "{kind} is goal, reminder or action (a message sent with the result count)."
+	},
+	"client.rules.kind-name": {
+		"message": "{kind, select, goal {Goal} reminder {Reminder} action {Report} other {Report}}",
+		"description": "{kind} is goal, reminder or action (a message sent with the result count)."
+	},
+	"client.rules.load-failed": "Couldn't load rules. Try again.",
+	"client.rules.manage-channels": "Manage channels",
+	"client.rules.message": "Message",
+	"client.rules.name": "Name",
+	"client.rules.new": "New rule",
+	"client.rules.no-channels": "No channels to send to. Add one or resume a paused one.",
+	"client.rules.no-questions": "Rules check a saved question. Save one in Questions first.",
+	"client.rules.pause": "Pause",
+	"client.rules.preview": "Preview",
+	"client.rules.preview-failed": "Couldn't preview this rule. Try again.",
+	"client.rules.preview-incomplete": "Some of your history couldn't be read, so this rule can't be turned on yet. Preview it again later.",
+	"client.rules.question": "Question",
+	"client.rules.question-placeholder": "Choose a saved question",
+	"client.rules.recipient": "Recipient",
+	"client.rules.recipient-missing": "Channel removed",
+	"client.rules.recipient-you": "Only you",
+	"client.rules.reconcile": "Mark as reviewed",
+	"client.rules.resume": "Resume",
+	"client.rules.resume-incomplete": {
+		"message": "{kind, select, goal {Choose a future time.} reminder {Choose a future time, a channel and a message.} action {Choose a future time, a channel and a message.} other {Choose a future time, a channel and a message.}}",
+		"description": "Shown when resuming a rule is missing required input. {kind} is goal, reminder or action."
+	},
+	"client.rules.resume-title": "Resume rule",
+	"client.rules.status": {
+		"message": "{status, select, attention {Needs attention} failed {Failed} met {Met} missed {Not met} unsent {Not sent} partial {Sent to some channels} paused {Paused} reviewed {Reviewed} sending {Sending…} sent {Sent} scheduled {Scheduled} other {Scheduled}}",
+		"description": "State of a rule. {status} is a fixed code."
+	},
+	"client.rules.summary": {
+		"message": "{question} · {condition}",
+		"description": "Rule summary line. {question} is the saved question's name; {condition} is the formatted condition."
+	},
+	"client.rules.target": "Results",
+	"client.rules.title": "Rules",
+	"client.rules.total": {
+		"message": "{count, plural, one {# result} other {# results}}",
+		"description": "How many result groups the question returned. {count} is the number of groups."
+	},
+	"client.rules.turn-on": "Turn on",
+	"client.rules.uncertain-detail": {
+		"message": "{kind, select, goal {This may already have been checked.} reminder {This may already have been sent.} action {This may already have been sent.} other {This may already have been sent.}} It won't run again.",
+		"description": "Shown when Ryot can't tell whether a rule finished, such as after restoring a backup. {kind} is goal, reminder or action."
 	},
 	"client.release-notes.title": "What's new",
 	"client.release-notes.version": {
@@ -3961,10 +4120,15 @@
 		"message": "{entityTitle}: {message}\nScheduled for {dueAt, date, zoned-medium} at {dueAt, time, zoned-short} ({timeZone})",
 		"description": "Notification body for a due reminder. {entityTitle} is the title of the item the reminder is about, {message} is the reminder text the user wrote, {dueAt} is the scheduled date and time, shown in the reminder's time zone, and {timeZone} is that zone's IANA name, such as Europe/Berlin."
 	},
+	"notification.rule-result": {
+		"message": "{message} · {total, plural, one {# result} other {# results}}",
+		"description": "Notification body sent when a rule's condition is met. {message} is the text the person wrote for the rule and {total} is how many results its question returned."
+	},
 	"notification.test": {
 		"message": "This is a test notification sent through {channel, select, ntfy {ntfy} email {email} gotify {Gotify} apprise {Apprise} discord {Discord} push_over {Pushover} push_bullet {Pushbullet} push_safer {Pushsafer} telegram {Telegram} other {this channel}}.",
 		"description": "Body of a test notification. {channel} selects the notification service the test was sent through; service names are product names."
 	},
+	"notification.rule-message": "{message}",
 	"notification.title": {
 		"message": "Ryot",
 		"description": "Title shown on push notifications; the product name, usually not translated."
