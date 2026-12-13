@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/trackers/")({ component: T
 
 function TrackersRoute() {
 	const t = useT();
+	const label = t(kernelMessage("client.trackers.new"));
 	return (
 		<AppScreen
 			width="readable"
@@ -18,7 +19,13 @@ function TrackersRoute() {
 			actions={
 				<Link to="/trackers/new" className={buttonClassName("primary", "md")}>
 					<AppIcon name="plus" />
-					{t(kernelMessage("client.trackers.new"))}
+					{label}
+				</Link>
+			}
+			barActions={
+				<Link to="/trackers/new" className={buttonClassName("ghost", "sm")}>
+					<AppIcon name="plus" />
+					{label}
 				</Link>
 			}
 		>

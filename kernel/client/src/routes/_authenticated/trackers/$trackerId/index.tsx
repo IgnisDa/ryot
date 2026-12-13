@@ -20,6 +20,7 @@ function TrackerRoute() {
 	const { trackerId } = Route.useParams();
 	const query = useRyotQuery(trackersQuery);
 	const tracker = query.data?.find(({ id }) => id === trackerId);
+	const edit = t(kernelMessage("client.trackers.edit"));
 	if (query.data !== undefined && tracker === undefined) {
 		return (
 			<AppScreen
@@ -38,6 +39,16 @@ function TrackerRoute() {
 					? t(kernelMessage("client.trackers.fallback-title"))
 					: formatDisplayText(t, tracker.name)
 			}
+			barActions={
+				<Link
+					params={{ trackerId }}
+					to="/trackers/$trackerId/edit"
+					className={buttonClassName("ghost", "sm")}
+				>
+					<AppIcon name="pencil" />
+					{edit}
+				</Link>
+			}
 			actions={
 				<Link
 					params={{ trackerId }}
@@ -45,7 +56,7 @@ function TrackerRoute() {
 					className={buttonClassName("secondary", "md")}
 				>
 					<AppIcon name="pencil" />
-					{t(kernelMessage("client.trackers.edit"))}
+					{edit}
 				</Link>
 			}
 		>
