@@ -22,6 +22,7 @@ import {
 } from "#/modules/shell/navigation-editor/service";
 
 import { HomeLink } from "./home-link";
+import { UndoLatestChange } from "./latest-change";
 import { HomePages, type PageSelection } from "./pages";
 import { ShortcutList } from "./shortcut-list";
 import { HomeSummaries, SUMMARY_LIMIT } from "./summaries";
@@ -64,6 +65,7 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 			<ShortcutList compact={props.compact} readOnly={props.readOnly} />
 			<HomeSummaries destinations={summaries} />
 			{firstUse ? null : pagesSection}
+			<UndoLatestChange readOnly={props.readOnly} />
 			<RowGroup>
 				<MoreLink
 					icon="download"

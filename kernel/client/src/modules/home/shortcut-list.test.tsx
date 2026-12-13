@@ -49,9 +49,7 @@ const mountHome = (
 	} = {},
 ) => {
 	const state = { revision: 3, canUndo: false, home: options_.home ?? [] };
-	const history: (typeof state)[] = [];
 	const replaced: Array<ContractRequest<"applications", "replaceHome">> = [];
-	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
@@ -83,17 +81,6 @@ const mountHome = (
 						Effect.as({ result: null, committed: { events: [] } }),
 					);
 				},
-				undoHome: (_scope, request) =>
-					Effect.sync(() => {
-						undone.push(request);
-						const previous = history.pop() ?? state;
-						Object.assign(state, {
-							canUndo: false,
-							home: previous.home,
-							revision: state.revision + 1,
-						});
-						return snapshot();
-					}),
 				replaceHome: (_scope, request) =>
 					Effect.suspend(() => {
 						replaced.push(request);
@@ -101,7 +88,6 @@ const mountHome = (
 						if (failure !== undefined) {
 							return Effect.fail(failure);
 						}
-						history.push({ ...state });
 						Object.assign(state, {
 							canUndo: true,
 							home: request.payload.home,
@@ -112,7 +98,7 @@ const mountHome = (
 			}),
 		),
 	});
-	return { view, stored, undone, invoked, replaced };
+	return { view, stored, invoked, replaced };
 };
 
 const openShortcut = Effect.fnUntraced(function* () {
@@ -122,7 +108,7 @@ const openShortcut = Effect.fnUntraced(function* () {
 	return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Record a reading" }));
 });
 
-it.live("adds a shortcut to an empty Home and undoes it", () =>
+it.live("adds a shortcut to an empty Home", () =>
 	Effect.gen(function* () {
 		const home = mountHome();
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
@@ -144,9 +130,7 @@ it.live("adds a shortcut to an empty Home and undoes it", () =>
 			home: [{ action, optionId: "humidity" }],
 		});
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Humidity/ }));
-		fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-		yield* Effect.promise(() => screen.findByText("No shortcuts yet"));
-		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([4]);
+		expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 	}),
 );
 

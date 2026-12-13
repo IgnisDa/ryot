@@ -40,18 +40,16 @@ import {
 	sameAction,
 } from "./service";
 
-type EditIntent =
-	| { readonly kind: "undo" }
-	| {
-			readonly name: string;
-			readonly kind: "add" | "remove";
-			readonly shortcut: ApplicationShortcut;
-	  };
+type EditIntent = {
+	readonly name: string;
+	readonly kind: "add" | "remove";
+	readonly shortcut: ApplicationShortcut;
+};
 
 type Feedback =
 	| { readonly kind: "saved"; readonly logged: LoggedValue }
 	| { readonly message: Message; readonly kind: "not-saved" }
-	| { readonly name: string; readonly canUndo: boolean; readonly kind: "added" | "removed" };
+	| { readonly name: string; readonly revision: number; readonly kind: "added" | "removed" };
 
 const editFailureMessages: Record<HomeEditFailure, Message> = {
 	changed: kernelMessage("client.home.changed"),
@@ -87,9 +85,7 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 				idempotencyKey: createUuid(),
 				expectedRevision: data.revision,
 			};
-			if (intent.kind === "undo") {
-				edit = { ...submission, kind: "undo" };
-			} else if (intent.kind === "add") {
+			if (intent.kind === "add") {
 				edit = { ...submission, kind: "replace", home: [...data.home, intent.shortcut] };
 			} else {
 				edit = {
@@ -104,6 +100,15 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 		void Effect.runPromise(
 			mutation.mutateEffect(edit).pipe(
 				Effect.match({
+					onSuccess: (state) => {
+						pendingEdit.current = null;
+						onDone?.();
+						setFeedback({
+							name: intent.name,
+							revision: state.revision,
+							kind: intent.kind === "add" ? "added" : "removed",
+						});
+					},
 					onFailure: (error) => {
 						const next = homeEditFailure(error);
 						if (next === "expired") {
@@ -112,19 +117,6 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 							pendingEdit.current = null;
 						}
 						setFailure(next);
-					},
-					onSuccess: (state) => {
-						pendingEdit.current = null;
-						onDone?.();
-						if (intent.kind === "undo") {
-							setFeedback(null);
-							return;
-						}
-						setFeedback({
-							name: intent.name,
-							canUndo: state.canUndo,
-							kind: intent.kind === "add" ? "added" : "removed",
-						});
 					},
 				}),
 			),
@@ -228,12 +220,10 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 					}}
 				/>
 			))}
-			{feedback === null || failure !== null ? null : (
-				<HomeFeedback
-					feedback={feedback}
-					undoDisabled={!writable}
-					onUndo={() => runEdit({ kind: "undo" })}
-				/>
+			{feedback === null ||
+			failure !== null ||
+			("revision" in feedback && feedback.revision !== data.revision) ? null : (
+				<HomeFeedback feedback={feedback} />
 			)}
 			{data.home.length === 0 ? (
 				<RowGroup>
@@ -321,11 +311,7 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 	);
 }
 
-function HomeFeedback(props: {
-	readonly feedback: Feedback;
-	readonly onUndo: () => void;
-	readonly undoDisabled: boolean;
-}) {
+function HomeFeedback(props: { readonly feedback: Feedback }) {
 	const t = useT();
 	const { feedback } = props;
 	if (feedback.kind === "not-saved") {
@@ -345,22 +331,7 @@ function HomeFeedback(props: {
 		);
 	}
 	return (
-		<Notice
-			tone="info"
-			action={
-				feedback.canUndo ? (
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={props.onUndo}
-						disabled={props.undoDisabled}
-					>
-						<AppIcon name="rotate-ccw" />
-						{t(kernelMessage("client.home.undo"))}
-					</Button>
-				) : null
-			}
-		>
+		<Notice tone="info">
 			{t(
 				kernelMessage(feedback.kind === "added" ? "client.home.added" : "client.home.removed", {
 					name: feedback.name,
