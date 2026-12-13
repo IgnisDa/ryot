@@ -1,4 +1,5 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import { DbError } from "@ryot-io/contract/errors";
 import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import {
 	type ApplicationActionReference,
@@ -7,9 +8,15 @@ import {
 	type ApplicationHome,
 	ApplicationHomeState,
 	ApplicationSummary,
+	type CaptureAnswers,
+	type CaptureOperation,
+	type CaptureRequest,
+	type EditForms,
+	type EditLayout,
 	type InvokeApplicationAction,
 	NumericActionOption,
 	type PinAction,
+	type Presentation,
 	type ReplaceApplicationHome,
 	type ReplaceApplicationSelection,
 	type UndoApplicationHome,
@@ -30,6 +37,7 @@ import {
 	type TrackerWrite,
 	type UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
+import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -51,10 +59,13 @@ import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 
 import { destinations } from "./destinations";
+import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
 import { restoreDesign, validAnswers, validDesign, validFields } from "./tracker-values";
 
+const stale = () =>
+	new DbError({ code: "application-capture-stale", message: "Capture target changed" });
 const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const unavailable = () =>
 	new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } });
@@ -132,6 +143,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					revision,
 					selection,
 					applicationId,
+					...(actor === "owner"
+						? {
+								forms: current?.presentation.forms ?? [],
+								...(current?.presentation.layout ? { layout: current.presentation.layout } : {}),
+							}
+						: {}),
 					pinnedActions:
 						current?.pinnedActions.filter(
 							(key) => actor === "owner" || catalog.some((row) => row.key === key),
@@ -139,6 +156,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					canUndo:
 						canUndo &&
 						!current?.undoTracker &&
+						stableStringify(current?.presentation) ===
+							stableStringify(current?.previousPresentation) &&
 						stableStringify(current?.previousPinnedActions) ===
 							stableStringify(current?.pinnedActions),
 				};
@@ -504,6 +523,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										pinnedActions: current?.pinnedActions ?? [],
 										previousSelection: current?.selection ?? null,
 										previousPinnedActions: current?.pinnedActions ?? [],
+										presentation: current?.presentation ?? initialPresentation,
+										previousPresentation: current?.presentation ?? initialPresentation,
 										undoTracker: {
 											kind,
 											id: next.id,
@@ -565,6 +586,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										!validAnswers(definition, answers, previous?.answers)
 									) {
 										return yield* unavailable();
+									}
+									if (change.presetId !== undefined) {
+										const { current } = yield* state(user);
+										const presets =
+											current?.presentation.forms.find(
+												(form) => form.key === "t:" + trackerId && form.scope === "entry",
+											)?.presets ?? [];
+										if (!acceptsPreset(presets, change.presetId, definition.fields, answers)) {
+											return yield* conflict();
+										}
 									}
 									yield* repository.saveEntry({
 										id,
@@ -693,7 +724,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const target = catalog.find((row) => row.key === key && row.summary);
 				const plugin = installed.find((row) => row.installationId === target?.installationId);
 				const query = target && plugin?.manifest.client?.trackers?.[target.slug]?.summary;
-				if (!plugin || !query || !active.includes(key)) {
+				const layout = current?.presentation.layout;
+				const selected = layout?.summaries ?? layout?.pages ?? active;
+				if (!plugin || !query || !(active.includes(key) || selected.includes(key))) {
 					return yield* unavailable();
 				}
 				const response = yield* queries
@@ -842,9 +875,156 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					},
 				};
 			});
+			const captureTarget = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				request: typeof CaptureRequest.Type,
+			) {
+				const plugin = (yield* plugins.listPluginsAvailableToUser(user.id)).find(
+					(row) => row.packageId === request.packageId,
+				);
+				if (!plugin) {
+					return null;
+				}
+				for (const [slug, tracker] of Object.entries(plugin.manifest.client?.trackers ?? {})) {
+					const capture = tracker.capture;
+					if (!capture || capture.operationSlug !== request.operationSlug) {
+						continue;
+					}
+					if (
+						capture.condition &&
+						pathValue(request.input, capture.condition.path) !== capture.condition.value
+					) {
+						continue;
+					}
+					const id = pathValue(request.input, capture.entityPath);
+					if (!id) {
+						continue;
+					}
+					const [item] = yield* repository.captureItem(
+						user.id,
+						plugin.id,
+						capture.entitySchemaSlug,
+						id,
+					);
+					if (!item) {
+						continue;
+					}
+					const key = "v:" + plugin.installationId + ":" + slug;
+					const scope =
+						plugin.packageId + ":" + capture.entitySchemaSlug + ":" + capture.eventSchemaSlug;
+					return { id, key, scope, title: item.title };
+				}
+				return null;
+			});
+			const captureForm = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				request: typeof CaptureRequest.Type,
+			) {
+				const target = yield* captureTarget(user, request);
+				if (!target) {
+					return null;
+				}
+				const { key, scope, title } = target;
+				const [definition] = yield* repository.questionDefinitions(user.id, [scope]);
+				if (!definition?.fields.some((field) => !field.retired)) {
+					return null;
+				}
+				const { current } = yield* state(user);
+				const presets =
+					current?.presentation.forms.find((form) => form.key === key && form.scope === scope)
+						?.presets ?? [];
+				return {
+					key,
+					scope,
+					title,
+					presets,
+					fields: definition.fields,
+					revision: definition.revision,
+				};
+			});
+			const captureParticipant = (
+				user: CurrentUserValue,
+				request: typeof CaptureRequest.Type,
+				capture: CaptureAnswers,
+			) => ({
+				fingerprint: sha256Base64Url(stableStringify(capture)),
+				save: Effect.fnUntraced(function* (committed: CommittedChanges) {
+					const event = committed.events[0];
+					if (!event || committed.events.length !== 1) {
+						return yield* stale();
+					}
+					const target = yield* captureTarget(user, request);
+					if (!target || target.scope !== capture.scope || target.key !== capture.key) {
+						return yield* stale();
+					}
+					const row = yield* repository.targetRow(user.id, { kind: "event", id: event.eventId });
+					if (
+						!row ||
+						row.source === "calculated" ||
+						row.itemId !== target.id ||
+						row.eventScope !== capture.scope
+					) {
+						return yield* stale();
+					}
+					const [definition] = yield* repository.questionDefinitions(user.id, [capture.scope]);
+					if (
+						!definition ||
+						definition.revision !== capture.revision ||
+						!validAnswers(definition, capture.answers)
+					) {
+						return yield* stale();
+					}
+					const { current } = yield* state(user);
+					const presets =
+						current?.presentation.forms.find(
+							(form) => form.key === capture.key && form.scope === capture.scope,
+						)?.presets ?? [];
+					if (!acceptsPreset(presets, capture.presetId, definition.fields, capture.answers)) {
+						return yield* stale();
+					}
+					if (Object.keys(capture.answers).length) {
+						yield* repository.saveNote({
+							followUp: null,
+							userId: user.id,
+							title: row.title,
+							scope: capture.scope,
+							answers: capture.answers,
+							fields: definition.fields,
+							revision: definition.revision,
+							target: "event:" + event.eventId,
+							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
+						});
+					}
+				}),
+			});
+			type OperationCredential = Pick<
+				Parameters<OperationsService["Service"]["invoke"]>[0],
+				"headers" | "credentialTarget"
+			>;
+			const captureOperation = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				body: typeof CaptureOperation.Type,
+				credential: OperationCredential,
+			) {
+				yield* requireOpenSubmission(body.submittedAt);
+				const { input, capture, ...rest } = body;
+				return yield* operations
+					.invoke({
+						...credential,
+						...rest,
+						payload: input,
+						participant: captureParticipant(user, body, capture),
+					})
+					.pipe(
+						Effect.catchIf(
+							(e) => e instanceof DbError && e.code === "application-capture-stale",
+							() => Effect.fail(conflict()),
+						),
+					);
+			});
 			const invokeAction = Effect.fn("ApplicationsService.invokeAction")(function* (
 				user: CurrentUserValue,
-				{ pin, action, idempotencyKey, ...input }: typeof InvokeApplicationAction.Type,
+				{ pin, action, capture, idempotencyKey, ...input }: typeof InvokeApplicationAction.Type,
 				credential: Pick<
 					Parameters<OperationsService["Service"]["invoke"]>[0],
 					"headers" | "credentialTarget"
@@ -858,15 +1038,35 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				) {
 					return yield* unavailable();
 				}
-				return yield* operations.invoke({
-					...credential,
-					idempotencyKey,
-					packageId: action.packageId,
-					submittedAt: input.submittedAt,
-					operationSlug: action.operationSlug,
-					payload: { ...input, submissionId: idempotencyKey },
-					sourcePin: { ...pin, installationId: action.installationId },
-				});
+				return yield* operations
+					.invoke({
+						...credential,
+						idempotencyKey,
+						packageId: action.packageId,
+						submittedAt: input.submittedAt,
+						operationSlug: action.operationSlug,
+						payload: { ...input, submissionId: idempotencyKey },
+						sourcePin: { ...pin, installationId: action.installationId },
+						...(capture
+							? {
+									participant: captureParticipant(
+										user,
+										{
+											packageId: action.packageId,
+											operationSlug: action.operationSlug,
+											input: { optionId: input.optionId },
+										},
+										capture,
+									),
+								}
+							: {}),
+					})
+					.pipe(
+						Effect.catchIf(
+							(e) => e instanceof DbError && e.code === "application-capture-stale",
+							() => Effect.fail(conflict()),
+						),
+					);
 			});
 			const preview = Effect.fn("ApplicationsService.preview")(function* (
 				user: CurrentUserValue,
@@ -896,6 +1096,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				if (
 					input.undo &&
 					(current?.undoTracker ||
+						stableStringify(current?.presentation) !==
+							stableStringify(current?.previousPresentation) ||
 						stableStringify(current?.previousPinnedActions) !==
 							stableStringify(current?.pinnedActions) ||
 						!current?.previousHome ||
@@ -942,6 +1144,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				user: CurrentUserValue,
 				body:
 					| typeof PinAction.Type
+					| typeof EditForms.Type
+					| typeof EditLayout.Type
 					| typeof UndoApplicationHome.Type
 					| typeof ReplaceApplicationHome.Type
 					| typeof ReplaceApplicationSelection.Type,
@@ -981,7 +1185,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										});
 									}
 								}
-								const undo = !("home" in body || "selection" in body || "pinned" in body);
+								const undo = !(
+									"home" in body ||
+									"selection" in body ||
+									"pinned" in body ||
+									"layout" in body ||
+									"presets" in body
+								);
 								const pins = current?.pinnedActions ?? [];
 								let pinnedActions = undo ? (current?.previousPinnedActions ?? []) : pins;
 								if ("pinned" in body) {
@@ -999,6 +1209,67 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										return yield* unavailable();
 									}
 									pinnedActions = body.pinned ? [...others, body.key] : others;
+								}
+								const priorPresentation = current?.presentation ?? initialPresentation;
+								let presentation: Presentation = undo
+									? (current?.previousPresentation ?? initialPresentation)
+									: priorPresentation;
+								if ("layout" in body) {
+									const { catalog } = yield* arrangement(user);
+									const { layout } = body;
+									for (const part of ["actions", "pages", "summaries"] as const) {
+										const prior = priorPresentation.layout?.[part];
+										for (const key of layout[part] ?? []) {
+											if (prior?.includes(key)) {
+												continue;
+											}
+											if (
+												part === "actions"
+													? !pins.includes(key)
+													: !catalog.some(
+															(row) => row.key === key && (part !== "summaries" || row.summary),
+														)
+											) {
+												return yield* unavailable();
+											}
+										}
+									}
+									presentation = { ...priorPresentation, layout };
+								}
+								if ("pinned" in body && priorPresentation.layout?.actions) {
+									const actions = priorPresentation.layout.actions.filter(
+										(key) => key !== body.key,
+									);
+									if (body.pinned) {
+										actions.push(body.key);
+									}
+									presentation = {
+										...priorPresentation,
+										layout: { ...priorPresentation.layout, actions },
+									};
+								}
+								if ("presets" in body) {
+									const { key, scope, presets } = body;
+									const fields = key.startsWith("t:")
+										? (yield* listTrackers(user)).find(
+												(row) => !row.retired && "t:" + row.id === key && scope === "entry",
+											)?.fields
+										: (yield* trackerFields(user, { key })).find(
+												(row) => row.kind === "event" && row.scope === scope,
+											)?.fields;
+									if (!fields || !validPresets(fields, presets)) {
+										return yield* unavailable();
+									}
+									const forms = priorPresentation.forms.filter(
+										(form) => form.key !== key || form.scope !== scope,
+									);
+									if (presets.length) {
+										forms.push({ key, scope, presets });
+									}
+									if (forms.length > 256) {
+										return yield* unavailable();
+									}
+									presentation = { ...priorPresentation, forms };
 								}
 								let next = undo ? current?.previousHome : home;
 								if ("home" in body) {
@@ -1052,12 +1323,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									selection,
 									home: next,
 									previousHome,
+									presentation,
 									pinnedActions,
 									userId: user.id,
 									isDefault: true,
 									id: applicationId,
 									revision: revision + 1,
 									previousPinnedActions: undo ? [] : pins,
+									previousPresentation: undo ? null : priorPresentation,
 									previousSelection: undo ? null : (current?.selection ?? null),
 								});
 								yield* publishDerivedDataUpdated(user.id).pipe(
@@ -1088,6 +1361,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				arrangement,
 				trackerPage,
 				updateNotes,
+				captureForm,
 				invokeAction,
 				designAccess,
 				trackerFields,
@@ -1098,6 +1372,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				pagePreference,
 				previewTracker,
 				setDesignAccess,
+				captureOperation,
 				setTrackerAccess,
 				updateTrackerFields,
 				updatePagePreference,

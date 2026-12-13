@@ -42,6 +42,27 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("editLayout", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.edit(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("editForms", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.edit(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("captureForm", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.captureForm(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("pinAction", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
@@ -196,9 +217,21 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("captureOperation", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* privateAccess;
+					const request = yield* HttpServerRequest.HttpServerRequest;
+					return yield* (yield* ApplicationsService)
+						.captureOperation(user, payload, {
+							headers: request.headers,
+							credentialTarget: { method: request.method },
+						})
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("invokeAction", ({ payload }) =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					const request = yield* HttpServerRequest.HttpServerRequest;
 					return yield* (yield* ApplicationsService)
 						.invokeAction(user, payload, {
