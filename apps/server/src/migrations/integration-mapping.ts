@@ -1,7 +1,13 @@
 import { Effect, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 
-import { buildReportSql, buildRequireLegacyTableSql, quoteSqlString } from "./shared";
+import {
+	buildAnomalyReportSql,
+	buildReportDetailSql,
+	buildReportSql,
+	buildRequireLegacyTableSql,
+	quoteSqlString,
+} from "./shared";
 
 const legacyProviderSpecificsSql = (alias: string) => `CASE ${alias}.provider
 	WHEN 'audiobookshelf' THEN jsonb_build_object('kind', 'audiobookshelf', 'syncCopies', COALESCE(${alias}.sync_to_owned_collection, false), 'baseUrl', ${alias}.provider_specifics->>'audiobookshelf_base_url', 'token', ${alias}.provider_specifics->>'audiobookshelf_token')
@@ -39,17 +45,29 @@ export const readLegacyIntegrationSettings = Effect.fn("readLegacyIntegrationSet
 	);
 });
 
-export const buildIntegrationMigrationSql = (input: {
-	providerSlugs: ReadonlyArray<string>;
-	installations: ReadonlyArray<{ userId: string; installationId: string }>;
-}) => {
+export const migrateLegacyIntegrations = Effect.fn("migrateLegacyIntegrations")(function* (
+	connection: SqlConnection.Connection,
+	input: {
+		invalidUrls: ReadonlySet<string>;
+		providerSlugs: ReadonlyArray<string>;
+		installations: ReadonlyArray<{ userId: string; installationId: string }>;
+	},
+) {
 	const installationValuesSql =
 		input.installations
 			.map((row) => `(${quoteSqlString(row.userId)}, ${quoteSqlString(row.installationId)})`)
 			.join(", ") || "(NULL::text, NULL::text)";
-	return `
+	yield* connection.executeRaw(
+		`CREATE TEMP TABLE _invalid_integration_urls AS SELECT unnest($1::text[]) AS id`,
+		[[...input.invalidUrls]],
+	);
+	yield* connection
+		.executeRaw(
+			`
 DO $$
 DECLARE
+	anomaly_count int;
+	anomaly_seq int;
 	generic_json_rows int;
 	rows_inserted int;
 	started_at timestamptz := clock_timestamp();
@@ -72,33 +90,23 @@ BEGIN
 	INTO invalid_required_field_ids
 	FROM "old_integration"
 	WHERE
-		(provider = 'audiobookshelf' AND (
-			provider_specifics->>'audiobookshelf_base_url' IS NULL
-			OR provider_specifics->>'audiobookshelf_token' IS NULL))
-		OR (provider = 'komga' AND (
-			provider_specifics->>'komga_base_url' IS NULL
-			OR provider_specifics->>'komga_api_key' IS NULL))
-		OR (provider = 'plex_yank' AND (
-			provider_specifics->>'plex_yank_base_url' IS NULL
-			OR provider_specifics->>'plex_yank_token' IS NULL))
+		(provider = 'audiobookshelf' AND provider_specifics->>'audiobookshelf_token' IS NULL)
+		OR (provider = 'komga' AND provider_specifics->>'komga_api_key' IS NULL)
+		OR (provider = 'plex_yank' AND provider_specifics->>'plex_yank_token' IS NULL)
 		OR (provider = 'youtube_music' AND (
 			provider_specifics->>'youtube_music_timezone' IS NULL
 			OR provider_specifics->>'youtube_music_auth_cookie' IS NULL))
 		OR (provider = 'radarr' AND (
-			provider_specifics->>'radarr_base_url' IS NULL
-			OR provider_specifics->>'radarr_api_key' IS NULL
+			provider_specifics->>'radarr_api_key' IS NULL
 			OR provider_specifics->>'radarr_profile_id' IS NULL
 			OR provider_specifics->>'radarr_root_folder_path' IS NULL
 			OR provider_specifics->'radarr_sync_collection_ids' IS NULL))
 		OR (provider = 'sonarr' AND (
-			provider_specifics->>'sonarr_base_url' IS NULL
-			OR provider_specifics->>'sonarr_api_key' IS NULL
+			provider_specifics->>'sonarr_api_key' IS NULL
 			OR provider_specifics->>'sonarr_profile_id' IS NULL
 			OR provider_specifics->>'sonarr_root_folder_path' IS NULL
 			OR provider_specifics->'sonarr_sync_collection_ids' IS NULL))
-		OR (provider = 'jellyfin_push' AND (
-			provider_specifics->>'jellyfin_push_base_url' IS NULL
-			OR provider_specifics->>'jellyfin_push_username' IS NULL));
+		OR (provider = 'jellyfin_push' AND provider_specifics->>'jellyfin_push_username' IS NULL);
 	IF invalid_required_field_ids IS NOT NULL THEN
 		RAISE EXCEPTION 'old_integration -> integration: these legacy integrations are missing settings that this build''s provider requires, so they cannot be migrated as working integrations: %. Fill in the missing settings in the V1 database, or delete those integrations, then start the server again.', invalid_required_field_ids;
 	END IF;
@@ -175,6 +183,7 @@ BEGIN
 	INNER JOIN (VALUES ${installationValuesSql}) installations(user_id, installation_id)
 		ON installations.user_id = oi.user_id
 	WHERE oi.provider <> 'generic_json'
+	AND oi.id NOT IN (SELECT id FROM _invalid_integration_urls)
 	ON CONFLICT ("id") DO NOTHING;
 
 	GET DIAGNOSTICS rows_inserted = ROW_COUNT;
@@ -185,13 +194,34 @@ BEGIN
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
 	SELECT oi.user_id, 'integration', oi.id, 'integration', coalesce(oi.name, oi.provider::text),
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
-		CASE WHEN dest.id IS NULL THEN 'unsupported' END, NULL
+		CASE WHEN dest.id IS NOT NULL THEN NULL WHEN oi.provider = 'generic_json' THEN 'unsupported' ELSE 'invalid-url' END, NULL
 	FROM "old_integration" oi
 	LEFT JOIN "integration" dest ON dest.id = oi.id AND dest.user_id = oi.user_id
 	ON CONFLICT DO NOTHING;
 
 	${buildReportSql("old_integration -> integration", [{ count: "rows_inserted", message: "row(s) migrated" }])}
 	${buildReportSql("old_integration -> integration", [{ count: "generic_json_rows", message: "generic_json integration row(s) skipped because the provider was removed in V2" }])}
+${buildAnomalyReportSql({
+	seqVariable: "anomaly_seq",
+	countVariable: "anomaly_count",
+	code: "integration-invalid-url",
+	source: "_invalid_integration_urls",
+	phase: "old_integration -> integration",
+	message: "Integrations with invalid URLs were skipped. Set them up again with valid URLs.",
+	detail: buildReportDetailSql({
+		key: "id",
+		label: "'Integration ' || id",
+		provenance: [["Integration ID", "id"]],
+		sentence: "'The integration URL was invalid.'",
+	}),
+})}
 END $$;
-`;
-};
+`,
+			[],
+		)
+		.pipe(
+			Effect.ensuring(
+				connection.executeRaw("DROP TABLE _invalid_integration_urls", []).pipe(Effect.orDie),
+			),
+		);
+});

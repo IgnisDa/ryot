@@ -97,6 +97,7 @@ const AnomalyCode = Schema.Literals([
 	"genre-name-blank",
 	"collection-name-duplicate-renamed",
 	"original-language-unmapped",
+	"integration-invalid-url",
 	"integration-cache-provider-unmapped",
 	"integration-cache-entity-unresolved",
 	"workout-set-completion-outside-session",

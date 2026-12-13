@@ -1,6 +1,6 @@
 import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserBootstrap } from "@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap";
 import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
@@ -36,7 +36,7 @@ import {
 import { buildExerciseTaxonomyMigrationSql } from "./exercise-taxonomy-mapping";
 import { buildHistoricalAutomationCheckSql } from "./historical-automation-check";
 import { buildHistoricalEnrichmentCheckSql } from "./historical-enrichment-check";
-import { buildIntegrationMigrationSql, readLegacyIntegrationSettings } from "./integration-mapping";
+import { migrateLegacyIntegrations, readLegacyIntegrationSettings } from "./integration-mapping";
 import {
 	migrateIntegrationProgressCache,
 	readLegacyIntegrationProgressCache,
@@ -714,6 +714,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		logReportRows(connection, reportSequence),
 	);
 	const integrationSettings = yield* withReservedConnection(readLegacyIntegrationSettings);
+	const invalidUrls = new Set<string>();
 	for (const row of integrationSettings) {
 		const provider = requireMapped(
 			resolution.integrationProviders,
@@ -728,28 +729,33 @@ export const migrateLegacyTables = Effect.gen(function* () {
 				),
 			);
 		}
-		yield* parsePropertyValues({
+		const result = parsePropertyValuesSafe({
 			properties: row.settings,
 			propertiesSchema: provider.settingsSchema,
 			kind: `${row.provider} legacy integration`,
-		}).pipe(
-			Effect.mapError(
-				(error) =>
-					new Error(
-						`Legacy integration settings failed current schema validation for ${row.id}: ${formatPropertyIssues(error.issues)}`,
-					),
+		});
+		if (result.success) {
+			continue;
+		}
+		if (
+			result.issues.length &&
+			result.issues.every(({ path }) => path.length === 1 && path[0] === "baseUrl")
+		) {
+			invalidUrls.add(row.id);
+			continue;
+		}
+		return yield* Effect.die(
+			new Error(
+				`Legacy integration settings failed current schema validation for ${row.id}: ${formatPropertyIssues(result.issues)}`,
 			),
-			Effect.orDie,
 		);
 	}
 	yield* withReservedConnection((connection) =>
-		connection.executeRaw(
-			buildIntegrationMigrationSql({
-				installations: mediaInstallations,
-				providerSlugs: integrationProviderSlugs,
-			}),
-			[],
-		),
+		migrateLegacyIntegrations(connection, {
+			invalidUrls,
+			installations: mediaInstallations,
+			providerSlugs: integrationProviderSlugs,
+		}),
 	);
 	const integrations = yield* IntegrationsRepository;
 	const session = yield* DatabaseSession;
@@ -759,7 +765,9 @@ export const migrateLegacyTables = Effect.gen(function* () {
 		cacheRows: legacyIntegrationProgressCache,
 		scriptSlug: integrationProgressScript.slug,
 		installationIdsByUserId: mediaInstallationIdsByUserId,
-		integrations: integrationSettings.map(({ id, userId, provider }) => ({ id, userId, provider })),
+		integrations: integrationSettings
+			.filter((row) => !invalidUrls.has(row.id))
+			.map(({ id, userId, provider }) => ({ id, userId, provider })),
 	});
 	yield* migrateYoutubeMusicCache({
 		pluginId: mediaPluginId,
