@@ -44,7 +44,9 @@ export function destinations(
 		let key: string;
 		let href: string;
 		if (reference.kind === "plugin") {
-			if (!plugin || plugin.id !== reference.pluginId) {continue;}
+			if (!plugin || plugin.id !== reference.pluginId) {
+				continue;
+			}
 			key = "v:" + plugin.installationId + ":" + slug;
 			href = savedViewPath({ slug, kind: "plugin", packageId: plugin.packageId });
 		} else {

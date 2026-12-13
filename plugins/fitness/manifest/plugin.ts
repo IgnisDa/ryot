@@ -82,13 +82,13 @@ export const fitnessPlugin = definePlugin({
 			"all-exercises": { search: ["exercise"], name: catalogMessage("property.exercises") },
 			"all-workouts": {
 				search: ["workout"],
-				name: catalogMessage("client.workouts.title"),
 				summary: "latest-workout",
+				name: catalogMessage("client.workouts.title"),
 			},
 			"all-measurements": {
-				search: ["measurement-metric", "measurement-entry"],
-				name: catalogMessage("client.measurements.title"),
 				action: "measurement-reading-log",
+				name: catalogMessage("client.measurements.title"),
+				search: ["measurement-metric", "measurement-entry"],
 			},
 		},
 		entities: {
