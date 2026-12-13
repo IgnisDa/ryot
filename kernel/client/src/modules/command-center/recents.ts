@@ -7,6 +7,7 @@ const RecentDestination = Schema.Struct({
 	href: Schema.String,
 	label: Schema.String,
 	group: Schema.String,
+	scope: Schema.NullOr(Schema.Array(Schema.String)),
 });
 export type RecentDestination = typeof RecentDestination.Type;
 

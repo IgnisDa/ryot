@@ -2,7 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import { RECENT_DESTINATION_LIMIT, recordRecent } from "#/modules/command-center/recents";
 
-const recent = (n: number) => ({ icon: "list", href: `/${n}`, group: "Go to", label: `Item ${n}` });
+const recent = (n: number) => ({
+	scope: null,
+	icon: "list",
+	href: `/${n}`,
+	group: "Go to",
+	label: `Item ${n}`,
+});
 
 describe("recent destinations", () => {
 	it("puts the newest first and moves a repeat to the front", () => {

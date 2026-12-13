@@ -1,36 +1,43 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyot, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { useRyot, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { savedViewRecordsRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
+import {
+	type SavedViewRecord,
+	savedViewRecordsRecipe,
+} from "@ryot-io/ryotql-recipes/saved-view-records";
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
 
 import type { ApiScope } from "#/api/scope";
+import { arrangementQuery } from "#/modules/applications/service";
 import { CommandCenterDialog } from "#/modules/command-center/command-center-dialog";
 import {
+	activeDestinations,
 	ALL_FILTER,
 	type CommandOption,
 	type CommandResults,
 	commandResults,
 	destinationOptions,
+	everyDestination,
 	idleGroups,
 	type LibraryCommit,
-	type LibraryView,
 	libraryViews,
 	runLibrarySearch,
+	scopeCoverage,
+	withinScope,
 } from "#/modules/command-center/model";
-import { recordRecent } from "#/modules/command-center/recents";
+import { type RecentDestination, recordRecent } from "#/modules/command-center/recents";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
 const SAVED_VIEW_LIMIT = 100;
 
-type LibraryViewsState =
+type LibraryRecordsState =
 	| { readonly status: "failed" | "pending" }
-	| { readonly status: "ready"; readonly views: readonly LibraryView[] };
+	| { readonly status: "ready"; readonly records: readonly SavedViewRecord[] };
 
 type CommandCenterProps = {
 	readonly open: boolean;
@@ -43,59 +50,92 @@ type CommandCenterProps = {
 	readonly onNavigate: (href: string) => void;
 };
 
-const recentOptions = (
-	recents: readonly {
-		readonly href: string;
-		readonly icon: string;
-		readonly label: string;
-		readonly group: string;
-	}[],
-): readonly CommandOption[] =>
-	recents.map((recent) => ({ ...recent, description: recent.group, id: `recent:${recent.href}` }));
+const recentOption = (recent: RecentDestination): CommandOption => ({
+	...recent,
+	description: recent.group,
+	id: `recent:${recent.href}`,
+});
 
 export function CommandCenter(props: CommandCenterProps) {
-	const { open, scope, runtime, catalog, navigation } = props;
+	const { open, scope, runtime, catalog } = props;
 	const t = useT();
 	const formatters = useFormatters();
 	const ryot = useRyot();
 	const schedule = useRyotSchedule();
+	const arrangement = useRyotQuery(arrangementQuery);
 	const [query, setQuery] = useState("");
 	const [attempt, setAttempt] = useState(0);
+	const [everywhere, setEverywhere] = useState(false);
 	const [filter, setFilter] = useState(ALL_FILTER);
-	const [viewsState, setViewsState] = useState<LibraryViewsState>({ status: "pending" });
-	const [recents, setRecents] = useState<readonly CommandOption[]>([]);
-	const [commit, setCommit] = useState<undefined | LibraryCommit>(undefined);
+	const [recordsState, setRecordsState] = useState<LibraryRecordsState>({ status: "pending" });
+	const [recents, setRecents] = useState<readonly RecentDestination[]>([]);
+	const [commit, setCommit] = useState<
+		undefined | { readonly everywhere: boolean; readonly library: LibraryCommit }
+	>(undefined);
 	const trimmed = query.trim();
 	const request = useMemo(() => ({ attempt, query: trimmed }), [trimmed, attempt]);
-	const destinations = useMemo(
-		() => destinationOptions({ t, catalog, navigation }),
-		[catalog, navigation, t],
+	const arranged = arrangement.data;
+	const active = useMemo(
+		() => (arranged === undefined ? [] : activeDestinations(arranged)),
+		[arranged],
+	);
+	const coverage = useMemo(() => scopeCoverage(active), [active]);
+	const views = useMemo(
+		() =>
+			arranged === undefined || recordsState.status !== "ready"
+				? undefined
+				: libraryViews(recordsState.records, t, {
+						plugins: catalog,
+						destinations: arranged.catalog,
+					}),
+		[arranged, recordsState, catalog, t],
+	);
+	const ordinaryViews = useMemo(
+		() => views?.filter((view) => withinScope(view.scope, coverage)),
+		[views, coverage],
+	);
+	const widens =
+		arranged !== undefined &&
+		(active.length < arranged.catalog.length ||
+			(views !== undefined && ordinaryViews !== undefined && ordinaryViews.length < views.length));
+	const searchEverywhere = everywhere && widens;
+	const searchViews = searchEverywhere ? views : ordinaryViews;
+	const destinations = useMemo(() => destinationOptions({ t, destinations: active }), [active, t]);
+	const pages = useMemo(
+		() =>
+			searchEverywhere
+				? destinationOptions({ t, destinations: everyDestination(arranged) })
+				: destinations,
+		[searchEverywhere, arranged, destinations, t],
 	);
 
 	useEffect(() => {
-		if (!open || viewsState.status !== "pending") {
+		if (!open || recordsState.status !== "pending") {
 			return undefined;
 		}
 		return schedule.run(
 			ryot.data
-				.query(savedViewRecordsRecipe, {}, { pages: { savedViews: { limit: SAVED_VIEW_LIMIT } } })
+				.query(
+					savedViewRecordsRecipe,
+					{ includeHidden: true },
+					{ pages: { savedViews: { limit: SAVED_VIEW_LIMIT } } },
+				)
 				.pipe(
 					Effect.match({
-						onFailure: () => setViewsState({ status: "failed" }),
-						onSuccess: (records) =>
-							setViewsState({ status: "ready", views: libraryViews(records.items, t) }),
+						onFailure: () => setRecordsState({ status: "failed" }),
+						onSuccess: (records) => setRecordsState({ status: "ready", records: records.items }),
 					}),
 				),
 			() => undefined,
 		);
-	}, [open, ryot, schedule, t, viewsState.status]);
+	}, [open, ryot, schedule, recordsState.status]);
 	useEffect(() => {
 		if (!open) {
 			return undefined;
 		}
 		const fiber = runtime.runFork(
 			Effect.flatMap(ClientStorage, (storage) => storage.getRecentDestinations(scope)).pipe(
-				Effect.tap((stored) => Effect.sync(() => setRecents(recentOptions(stored)))),
+				Effect.tap((stored) => Effect.sync(() => setRecents(stored))),
 			),
 		);
 		return () => {
@@ -103,34 +143,41 @@ export function CommandCenter(props: CommandCenterProps) {
 		};
 	}, [open, runtime, scope]);
 	useEffect(() => {
-		if (!open || request.query === "" || viewsState.status !== "ready") {
+		if (!open || request.query === "" || searchViews === undefined) {
 			return undefined;
 		}
 		return schedule.run(
 			runLibrarySearch({
-				onCommit: setCommit,
+				views: searchViews,
 				query: request.query,
-				views: viewsState.views,
 				execute: (execution) => ryot.data.execute(execution, Result.succeed),
+				onCommit: (library) => setCommit({ library, everywhere: searchEverywhere }),
 			}),
 			() => undefined,
 		);
-	}, [open, ryot, schedule, request, viewsState]);
+	}, [open, ryot, schedule, request, searchViews, searchEverywhere]);
 
-	const libraryFailed = viewsState.status === "failed";
+	const arrangementFailed = arranged === undefined && arrangement.isError;
+	const libraryFailed = recordsState.status === "failed" || arrangementFailed;
 	const shown = useMemo(
-		() => (libraryFailed ? { outcomes: [], query: trimmed, complete: true } : commit),
+		() => (libraryFailed ? { outcomes: [], query: trimmed, complete: true } : commit?.library),
 		[libraryFailed, trimmed, commit],
 	);
+	const fresh =
+		shown?.query === trimmed && (libraryFailed || commit?.everywhere === searchEverywhere);
 	const idle = useMemo(
 		(): CommandResults => ({
 			failed: [],
 			filters: [],
 			empty: false,
 			filter: ALL_FILTER,
-			groups: idleGroups({ t, recents, destinations }),
+			groups: idleGroups({
+				t,
+				destinations,
+				recents: recents.filter((recent) => withinScope(recent.scope, coverage)).map(recentOption),
+			}),
 		}),
-		[t, recents, destinations],
+		[t, recents, coverage, destinations],
 	);
 	const results = useMemo(
 		() =>
@@ -139,19 +186,22 @@ export function CommandCenter(props: CommandCenterProps) {
 				: commandResults({
 						t,
 						filter,
-						destinations,
 						commit: shown,
+						destinations: pages,
 						displayValue: (value) => displayValueText(t, formatters, value),
 					}),
-		[filter, destinations, shown, idle, t, formatters],
+		[filter, pages, shown, idle, t, formatters],
 	);
 	const searching = trimmed !== "";
 
 	const select = (option: CommandOption) => {
-		const next = recordRecent(
-			recents.map(({ href, icon, label, group }) => ({ href, icon, label, group })),
-			{ href: option.href, icon: option.icon, label: option.label, group: option.group },
-		);
+		const next = recordRecent(recents, {
+			href: option.href,
+			icon: option.icon,
+			label: option.label,
+			group: option.group,
+			scope: option.scope,
+		});
 		void runtime.runPromise(
 			Effect.flatMap(ClientStorage, (storage) => storage.setRecentDestinations(scope, next)),
 		);
@@ -166,32 +216,49 @@ export function CommandCenter(props: CommandCenterProps) {
 			onSelect={select}
 			onClose={props.onClose}
 			onFilterChange={setFilter}
+			stale={searching && !fresh}
 			results={searching ? results : idle}
-			stale={searching && shown?.query !== trimmed}
-			pending={searching && (shown?.query !== trimmed || !shown.complete)}
+			pending={searching && (!fresh || !shown.complete)}
 			ask={searching ? { text: trimmed, onAsk: () => props.onAsk(trimmed) } : undefined}
-			onClosed={() => {
-				setQuery("");
-				setFilter(ALL_FILTER);
-				setCommit(undefined);
-			}}
 			onQueryChange={(next) => {
 				setQuery(next);
 				if (next.trim() === "") {
 					setCommit(undefined);
 				}
 			}}
-			onRetry={() => {
-				if (libraryFailed) {
-					setViewsState({ status: "pending" });
-					return;
-				}
-				setAttempt((value) => value + 1);
+			onClosed={() => {
+				setQuery("");
+				setEverywhere(false);
+				setFilter(ALL_FILTER);
+				setCommit(undefined);
 			}}
 			failed={[
 				...(libraryFailed ? [t(kernelMessage("client.command-center.library"))] : []),
 				...(searching ? results.failed.map(({ name }) => name) : []),
 			]}
+			everywhere={
+				searching && widens
+					? {
+							active: searchEverywhere,
+							onChange: (next) => {
+								setEverywhere(next);
+								setFilter(ALL_FILTER);
+							},
+						}
+					: undefined
+			}
+			onRetry={() => {
+				if (!libraryFailed) {
+					setAttempt((value) => value + 1);
+					return;
+				}
+				if (arrangementFailed) {
+					arrangement.refetch();
+				}
+				if (recordsState.status === "failed") {
+					setRecordsState({ status: "pending" });
+				}
+			}}
 		/>
 	);
 }

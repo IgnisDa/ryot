@@ -8,6 +8,7 @@ import {
 	ActionSearchInput,
 	ActionSearchResults,
 	Button,
+	ChipButton,
 	ChipRadioGroup,
 	Modal,
 	ModalClose,
@@ -40,9 +41,13 @@ type CommandCenterDialogProps = {
 	readonly onFilterChange: (filter: string) => void;
 	readonly onSelect: (option: CommandOption) => void;
 	readonly ask: undefined | { readonly text: string; readonly onAsk: () => void };
+	readonly everywhere?:
+		undefined | { readonly active: boolean; readonly onChange: (active: boolean) => void };
 };
 
 const ASK_ID = "ask";
+const EVERYWHERE_ID = "everywhere";
+const ACTIONS_KEY = "actions";
 
 const isHttpUrl = Schema.is(HttpUrl);
 
@@ -109,6 +114,33 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 			content: <OptionContent option={option} />,
 		})),
 	}));
+	const everywhere = props.everywhere;
+	if (everywhere !== undefined && !everywhere.active) {
+		const label = t(kernelMessage("client.command-center.search-everywhere", { query: trimmed }));
+		const item = {
+			label,
+			key: EVERYWHERE_ID,
+			onSelect: () => everywhere.onChange(true),
+			content: (
+				<>
+					<AppIcon name="globe" className="shrink-0 text-text-muted" />
+					<span className="min-w-0 flex-1 truncate text-body text-text">{label}</span>
+				</>
+			),
+		};
+		const actions = actionGroups.findIndex(({ key }) => key === ACTIONS_KEY);
+		if (actions === -1) {
+			actionGroups.push({
+				items: [item],
+				count: undefined,
+				key: ACTIONS_KEY,
+				label: t(kernelMessage("client.command-center.actions")),
+			});
+		} else {
+			const group = actionGroups[actions];
+			actionGroups[actions] = { ...group, items: [...group.items, item] };
+		}
+	}
 	if (props.ask !== undefined) {
 		const ask = t(
 			kernelMessage("client.command-center.ask-text", {
@@ -160,6 +192,18 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 						label={t(kernelMessage("client.command-center.search-label"))}
 						placeholder={t(kernelMessage("client.command-center.search-placeholder"))}
 					/>
+					{everywhere !== undefined && (
+						<ChipButton
+							pressed={everywhere.active}
+							icon={<AppIcon name="globe" />}
+							onClick={() => {
+								everywhere.onChange(!everywhere.active);
+								inputRef.current?.focus();
+							}}
+						>
+							{t(kernelMessage("client.command-center.everywhere"))}
+						</ChipButton>
+					)}
 					<ModalClose label={t(kernelMessage("client.command-center.close"))} />
 					<div
 						aria-hidden="true"

@@ -1,5 +1,8 @@
+import type {
+	ApplicationArrangement,
+	ApplicationDestination,
+} from "@ryot-io/contract/modules/applications/schemas";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
@@ -13,7 +16,6 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { decodeLibrarySearch } from "@ryot-io/ryotql-recipes/library-search";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
@@ -23,7 +25,6 @@ import { Effect, Fiber, Result, Schema } from "effect";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { savedViewHref } from "#/modules/plugins/catalog/location";
 import { settingsGroups } from "#/modules/settings/sections";
-import { navigationViewHref } from "#/modules/shell/sidebar-sections";
 
 export const SEARCH_DEBOUNCE_MS = 120;
 export const COMMIT_BUDGET_MS = 450;
@@ -32,9 +33,12 @@ const TOP_RESULT_LIMIT = 5;
 const PAGE_PREVIEW_LIMIT = 3;
 
 type Translate = (message: Message) => Text;
+type Arrangement = typeof ApplicationArrangement.Type;
 
 export const ALL_FILTER = "all";
 export const PAGES_FILTER = "pages";
+
+export type SearchScope = null | readonly string[];
 
 export type CommandFilter = {
 	readonly key: string;
@@ -69,6 +73,7 @@ export type LibraryView = {
 	readonly icon: string;
 	readonly name: string;
 	readonly providerAdd: boolean;
+	readonly scope: readonly string[];
 	readonly dataSources: RyotQLDocument;
 	readonly reference: SavedViewReference;
 	readonly settings: EntityBrowserSavedViewSettings;
@@ -80,6 +85,7 @@ export type CommandOption = {
 	readonly icon: string;
 	readonly label: string;
 	readonly group: string;
+	readonly scope: SearchScope;
 	readonly tag?: string | undefined;
 	readonly description?: string | undefined;
 	readonly art?: undefined | { readonly image: null | AssetLocator };
@@ -90,52 +96,97 @@ type ViewOutcome = Result.Result<LibrarySearchResult, "failed">;
 const matchesText = (text: string, query: string) =>
 	text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 
+const destinationScope = (key: string) => `destination:${key}`;
+const schemaScope = (owner: string, slug: string) => `schema:${owner}:${slug}`;
+const KERNEL_OWNER = "kernel";
+
+export const activeDestinations = (arrangement: Arrangement): readonly ApplicationDestination[] => {
+	const byKey = new Map(arrangement.catalog.map((destination) => [destination.key, destination]));
+	return arrangement.active.flatMap((key) => byKey.get(key) ?? []);
+};
+
+export const everyDestination = (arrangement: Arrangement): readonly ApplicationDestination[] => {
+	const active = new Set(arrangement.active);
+	return [
+		...activeDestinations(arrangement),
+		...arrangement.catalog.filter(({ key }) => !active.has(key)),
+	];
+};
+
+export const scopeCoverage = (
+	destinations: readonly ApplicationDestination[],
+): ReadonlySet<string> =>
+	new Set(
+		destinations.flatMap((destination) => [
+			destinationScope(destination.key),
+			...destination.search.map((slug) => schemaScope(destination.packageId ?? KERNEL_OWNER, slug)),
+		]),
+	);
+
+export const withinScope = (scope: SearchScope, coverage: ReadonlySet<string>) =>
+	scope === null || scope.every((part) => coverage.has(part));
+
+type ScopeSources = {
+	readonly plugins: PluginClientCatalog;
+	readonly destinations: readonly ApplicationDestination[];
+};
+
+const libraryViewScope = (
+	sources: ScopeSources,
+	href: string,
+	settings: EntityBrowserSavedViewSettings,
+): readonly string[] => {
+	const destination = sources.destinations.find(
+		(candidate) => candidate.kind === "view" && candidate.href === href,
+	);
+	if (destination !== undefined) {
+		return [destinationScope(destination.key)];
+	}
+	return settings.subject.schemas.map(({ slug, owner }) => {
+		if (owner.kind === "kernel") {
+			return schemaScope(KERNEL_OWNER, slug);
+		}
+		const plugin = sources.plugins.find(({ pluginId }) => pluginId === owner.pluginId);
+		return schemaScope(plugin?.packageId ?? `plugin:${owner.pluginId}`, slug);
+	});
+};
+
 export const destinationOptions = (input: {
 	readonly t: Translate;
-	readonly navigation: NavigationData;
-	readonly catalog: PluginClientCatalog;
+	readonly destinations: readonly ApplicationDestination[];
 }): readonly CommandOption[] => {
 	const { t } = input;
 	const group = t(kernelMessage("client.command-center.go-to"));
 	const settings = t(kernelMessage("client.settings.title"));
 	return [
-		...input.navigation.savedViews
-			.filter((view) => !view.isHidden)
-			.map((view) => ({
-				group,
-				icon: view.icon,
-				href: navigationViewHref(view),
-				id: `view:${navigationViewHref(view)}`,
-				label: formatDisplayText(t, view.name),
-			})),
-		...input.navigation.collections.map((collection) => ({
+		...input.destinations.map((destination) => ({
 			group,
-			icon: collection.icon,
-			label: collection.name,
-			id: `collection:${collection.slug}`,
-			href: `/e/${encodeURIComponent(collection.slug)}`,
+			icon: destination.icon,
+			href: destination.href,
+			id: `destination:${destination.key}`,
+			scope: [destinationScope(destination.key)],
+			label: formatDisplayText(t, destination.name),
 		})),
-		...input.catalog
-			.filter(({ health, isHidden }) => health === "ready" && !isHidden)
-			.map((plugin) => ({
-				group,
-				icon: plugin.icon,
-				label: t(plugin.name),
-				href: pluginPath(plugin.packageId),
-				id: `plugin:${plugin.installationId}`,
-				description: t(kernelMessage("client.shell.sidebar.workspace")),
-			})),
 		{
 			group,
+			scope: null,
 			href: "/assistant",
 			icon: "message-circle",
 			id: "kernel:assistant",
 			label: t(kernelMessage("client.route.assistant.conversations", { name: ASSISTANT_NAME })),
 		},
-		{ group, label: settings, icon: "settings", href: "/settings", id: "kernel:settings" },
+		{
+			group,
+			scope: null,
+			label: settings,
+			icon: "settings",
+			href: "/settings",
+			id: "kernel:settings",
+		},
 		...settingsGroups.flatMap((settingsGroup) =>
 			settingsGroup.sections.map((section) => ({
 				group,
+				scope: null,
 				icon: section.icon,
 				href: section.path,
 				description: settings,
@@ -145,9 +196,10 @@ export const destinationOptions = (input: {
 		),
 		{
 			group,
-			href: "/customize-sidebar",
+			scope: null,
+			href: "/navigation",
+			id: "kernel:navigation",
 			icon: "sliders-horizontal",
-			id: "kernel:customize-sidebar",
 			label: t(kernelMessage("client.shell.customize.title")),
 		},
 	];
@@ -159,11 +211,11 @@ export const filterOptions = (options: readonly CommandOption[], query: string) 
 export const libraryViews = (
 	records: readonly SavedViewRecord[],
 	t: Translate,
+	sources: ScopeSources,
 ): readonly LibraryView[] =>
 	records.flatMap((record): readonly LibraryView[] => {
 		const dataSources = record.dataSources;
 		if (
-			record.isHidden ||
 			dataSources === null ||
 			record.renderer.kind !== "kernel" ||
 			record.renderer.name !== "entity-browser"
@@ -189,6 +241,7 @@ export const libraryViews = (
 				settings: settings.success,
 				reference: record.reference,
 				name: formatDisplayText(t, record.name),
+				scope: libraryViewScope(sources, href, settings.success),
 				providerAdd: settings.success.addAction?.type === "provider-search",
 			},
 		];
@@ -281,6 +334,7 @@ export const runLibrarySearch = <Failure>(input: {
 
 const providerOption = (t: Translate, view: LibraryView, query: string): CommandOption => ({
 	icon: "plus",
+	scope: view.scope,
 	id: `add:${view.id}`,
 	description: view.name,
 	group: t(kernelMessage("client.command-center.actions")),
@@ -301,6 +355,7 @@ const hitOption = (
 		icon: view.icon,
 		label: hit.name,
 		group: view.name,
+		scope: view.scope,
 		id: `entity:${view.id}:${hit.entityId}`,
 		href: `/e/${encodeURIComponent(hit.entityId)}`,
 		description: subtitle === "" ? undefined : subtitle,

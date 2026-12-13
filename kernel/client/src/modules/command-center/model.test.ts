@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
 
+import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
@@ -13,7 +14,6 @@ import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
 import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
@@ -25,17 +25,21 @@ import { Effect, Fiber, Result } from "effect";
 import { TestClock } from "effect/testing";
 
 import {
+	activeDestinations,
 	ALL_FILTER,
 	commandResults,
 	COMMIT_BUDGET_MS,
 	destinationOptions,
+	everyDestination,
 	filterOptions,
 	type LibraryCommit,
 	type LibraryView,
 	libraryViews,
 	PAGES_FILTER,
 	runLibrarySearch,
+	scopeCoverage,
 	SEARCH_DEBOUNCE_MS,
+	withinScope,
 } from "#/modules/command-center/model";
 import { testTranslate } from "#/modules/i18n/provider.test-support";
 
@@ -136,43 +140,6 @@ const record = (
 	...overrides,
 });
 
-const navigation: NavigationData = {
-	collections: [
-		{
-			sortOrder: 0,
-			slug: "col-1",
-			reference: null,
-			isHidden: false,
-			packageId: null,
-			icon: "layers-3",
-			name: "Favorites",
-			pluginInstallationId: null,
-		},
-	],
-	savedViews: [
-		{
-			icon: "list",
-			sortOrder: 0,
-			slug: "queue",
-			name: "Queue",
-			isHidden: false,
-			packageId: null,
-			pluginInstallationId: null,
-			reference: { slug: "queue", kind: "kernel" },
-		},
-		{
-			icon: "list",
-			sortOrder: 1,
-			slug: "secret",
-			isHidden: true,
-			name: "Secret",
-			packageId: null,
-			pluginInstallationId: null,
-			reference: { kind: "kernel", slug: "secret" },
-		},
-	],
-};
-
 const t = testTranslate([testCatalog("plugin-1", { "plugin.name": "Fixture" })]);
 
 const catalog: PluginClientCatalog = [
@@ -210,6 +177,55 @@ const catalog: PluginClientCatalog = [
 	},
 ];
 
+const destination = (
+	key: string,
+	overrides: Partial<ApplicationDestination> = {},
+): ApplicationDestination => ({
+	key,
+	slug: key,
+	name: key,
+	search: [],
+	icon: "list",
+	kind: "view",
+	summary: false,
+	packageId: null,
+	href: `/v/k/${key}`,
+	installationId: null,
+	...overrides,
+});
+
+const destinationCatalog: readonly ApplicationDestination[] = [
+	destination("queue", { name: "Queue" }),
+	destination("favorites", {
+		href: "/e/col-1",
+		icon: "layers-3",
+		name: "Favorites",
+		kind: "collection",
+		search: ["collection"],
+	}),
+	destination("fixture", {
+		name: "Fixture",
+		kind: "overview",
+		search: ["pokemon"],
+		href: "/p/test/plugin-1",
+		installationId: "installation-1",
+		packageId: PluginPackageId.make("test/plugin-1"),
+	}),
+	destination("view-a", { name: "View a", href: "/v/c/a" }),
+	destination("items", { name: "Items", search: ["item"] }),
+];
+
+const arrangement = (active: readonly string[], selection: null | readonly string[] = null) => ({
+	active,
+	selection,
+	revision: 1,
+	canUndo: false,
+	catalog: destinationCatalog,
+	applicationId: "application-1",
+});
+
+const scopeSources = { plugins: catalog, destinations: destinationCatalog };
+
 const hit = (name: string, rank = 2, extra: Partial<LibrarySearchHit> = {}): LibrarySearchHit => ({
 	rank,
 	name,
@@ -224,7 +240,8 @@ const searchResult = (...hits: readonly LibrarySearchHit[]): LibrarySearchResult
 	total: hits.length,
 });
 
-const views = (): readonly LibraryView[] => libraryViews([record("a"), record("b")], t);
+const views = (): readonly LibraryView[] =>
+	libraryViews([record("a"), record("b")], t, scopeSources);
 
 const adders = (): readonly LibraryView[] =>
 	libraryViews(
@@ -234,6 +251,7 @@ const adders = (): readonly LibraryView[] =>
 			record("items", { settings: { ...settings, addAction: providerAction } }),
 		],
 		t,
+		scopeSources,
 	);
 
 const commitOf = (
@@ -254,33 +272,69 @@ const groupLabels = (commit: LibraryCommit, filter = ALL_FILTER) =>
 		({ heading, options }) => [heading, options.map(({ label }) => label)],
 	);
 
-describe("command center destinations", () => {
-	it("lists visible views, collections, visible workspaces, and kernel pages", () => {
-		const options = destinationOptions({ t, catalog, navigation });
-		const labels = options.map(({ label }) => label);
+const labelsOf = (options: readonly { readonly label: string }[]) =>
+	options.map(({ label }) => label);
 
-		expect(labels).toEqual<unknown>(arrayContaining(["Queue", "Favorites", "Fixture", "Settings"]));
+const pokemonSubject = {
+	entityAlias: "entity",
+	schemas: [
+		{
+			slug: EntitySchemaSlug.make("pokemon"),
+			owner: { kind: "plugin", pluginId: PluginId.make("plugin-1") },
+		},
+	],
+} as const;
+
+describe("command center destinations", () => {
+	it("follows the active order, skips unavailable places, then adds kernel pages", () => {
+		const options = destinationOptions({
+			t,
+			destinations: activeDestinations(arrangement(["fixture", "gone", "queue"], ["fixture"])),
+		});
+		const labels = labelsOf(options);
+
+		expect(labels.slice(0, 3)).toEqual(["Fixture", "Queue", "Ryo conversations"]);
 		expect(labels).toEqual<unknown>(
-			arrayContaining(["Preferences", "Backups", "Customize sidebar"]),
+			arrayContaining(["Settings", "Preferences", "Backups", "Edit navigation"]),
 		);
-		expect(labels).not.toContain("Secret");
-		expect(labels).not.toContain("Hidden");
-		expect(options.find(({ label }) => label === "Favorites")?.href).toBe("/e/col-1");
-		expect(options.find(({ label }) => label === "Fixture")?.href).toBe("/p/test/plugin-1");
-		expect(options.find(({ label }) => label === "Queue")?.href).toBe("/v/k/queue");
+		expect(labels).not.toContain("Favorites");
+		expect(options[0]).toMatchObject({ href: "/p/test/plugin-1", scope: ["destination:fixture"] });
+		expect(options.find(({ label }) => label === "Settings")?.scope).toBeNull();
+	});
+
+	it("uses resolved defaults and leaves an explicit empty selection with kernel pages only", () => {
+		const defaults = activeDestinations(arrangement(["queue", "favorites"]));
+		const empty = destinationOptions({ t, destinations: activeDestinations(arrangement([], [])) });
+
+		expect(defaults.map(({ key }) => key)).toEqual(["queue", "favorites"]);
+		expect(empty.every(({ scope }) => scope === null)).toBe(true);
+		expect(labelsOf(empty)).toContain("Settings");
+	});
+
+	it("widens to every place with the active ones first", () => {
+		expect(everyDestination(arrangement(["items", "queue"])).map(({ key }) => key)).toEqual([
+			"items",
+			"queue",
+			"favorites",
+			"fixture",
+			"view-a",
+		]);
 	});
 
 	it("matches case-insensitively by substring", () => {
-		const options = destinationOptions({ t, catalog, navigation });
+		const options = destinationOptions({
+			t,
+			destinations: activeDestinations(arrangement(["queue"])),
+		});
 
-		expect(filterOptions(options, "  BACK").map(({ label }) => label)).toEqual(["Backups"]);
+		expect(labelsOf(filterOptions(options, "  BACK"))).toEqual(["Backups"]);
 		expect(filterOptions(options, "")).toHaveLength(options.length);
 		expect(filterOptions(options, "zzzz")).toEqual([]);
 	});
 });
 
 describe("command center library views", () => {
-	it("keeps only visible, searchable entity browsers with valid settings", () => {
+	it("keeps searchable entity browsers with valid settings, including hidden ones", () => {
 		const found = libraryViews(
 			[
 				record("keep"),
@@ -291,10 +345,56 @@ describe("command center library views", () => {
 				record("broken", { settings: { nope: true } }),
 			],
 			t,
+			scopeSources,
 		);
 
-		expect(found.map(({ id }) => id)).toEqual(["keep"]);
+		expect(found.map(({ id }) => id)).toEqual(["keep", "hidden"]);
 		expect(found[0]?.href).toBe("/v/c/keep");
+	});
+
+	it("scopes a view by its own place, otherwise by every schema it browses", () => {
+		const found = libraryViews(
+			[
+				record("a"),
+				record("b"),
+				record("pokedex", { settings: { ...settings, subject: pokemonSubject } }),
+				record("mixed", {
+					settings: {
+						...settings,
+						subject: {
+							...pokemonSubject,
+							schemas: [...pokemonSubject.schemas, ...settings.subject.schemas],
+						},
+					},
+				}),
+				record("orphan", {
+					settings: {
+						...settings,
+						subject: {
+							...pokemonSubject,
+							schemas: [
+								{
+									...pokemonSubject.schemas[0],
+									owner: { kind: "plugin", pluginId: PluginId.make("plugin-9") },
+								},
+							],
+						},
+					},
+				}),
+			],
+			t,
+			scopeSources,
+		);
+		const searched = (active: readonly string[]) => {
+			const coverage = scopeCoverage(activeDestinations(arrangement(active)));
+			return found.filter(({ scope }) => withinScope(scope, coverage)).map(({ id }) => id);
+		};
+
+		expect(found.find(({ id }) => id === "a")?.scope).toEqual(["destination:view-a"]);
+		expect(searched(["view-a", "fixture"])).toEqual(["a", "pokedex"]);
+		expect(searched(["fixture", "items"])).toEqual(["b", "pokedex", "mixed"]);
+		expect(searched(["queue", "favorites"])).toEqual([]);
+		expect(searched([])).toEqual([]);
 	});
 });
 
@@ -474,13 +574,13 @@ describe("command center results", () => {
 			[tasks, searchResult(hit("Dark"))],
 			[journals, searchResult()],
 		]);
-		const destinations = destinationOptions({ t, catalog, navigation });
+		const destinations = destinationOptions({ t, destinations: [] });
 		const results = commandResults({
 			t,
 			displayValue,
 			destinations,
 			filter: "gone",
-			commit: { ...commit, query: "customize" },
+			commit: { ...commit, query: "navigation" },
 		});
 
 		expect(results.filter).toBe(ALL_FILTER);
@@ -495,9 +595,9 @@ describe("command center results", () => {
 				displayValue,
 				destinations,
 				filter: PAGES_FILTER,
-				commit: { ...commit, query: "customize" },
+				commit: { ...commit, query: "navigation" },
 			}).groups.map(({ options }) => options.map(({ label }) => label)),
-		).toEqual([["Customize sidebar"]]);
+		).toEqual([["Edit navigation"]]);
 	});
 
 	it("scopes results and the provider action to the chosen view", () => {
@@ -554,6 +654,7 @@ describe("command center results", () => {
 				}),
 			],
 			t,
+			scopeSources,
 		);
 		const cover = { type: "remote", url: "https://example.com/dark.jpg" } as const;
 		const subtitle = { value: 2017, displayKind: "year" } as const;

@@ -15,9 +15,14 @@ import type {
 } from "#/modules/command-center/model";
 import { TestKernelI18nProvider } from "#/modules/i18n/provider.test-support";
 
-const option = (id: string, label: string, extra: Partial<CommandOption> = {}): CommandOption => ({
+const option = (
+	id: string,
+	label: string,
+	extra: Pick<CommandOption, "art"> = {},
+): CommandOption => ({
 	id,
 	label,
+	scope: null,
 	icon: "list",
 	group: "Go to",
 	href: `/${id}`,
@@ -57,12 +62,14 @@ function Harness(props: {
 	readonly retried?: string[];
 	readonly selected?: string[];
 	readonly filtered?: string[];
+	readonly widened?: boolean[];
 	readonly initialQuery?: string;
 	readonly results: CommandResults;
 	readonly failed?: readonly string[];
 }) {
 	const [query, setQuery] = useState(props.initialQuery ?? "");
 	const [filter, setFilter] = useState(props.results.filter);
+	const [everywhere, setEverywhere] = useState(false);
 	return (
 		<TestKernelI18nProvider>
 			<CommandCenterDialog
@@ -84,12 +91,24 @@ function Harness(props: {
 						? undefined
 						: { text: query.trim(), onAsk: () => props.asked?.push(query.trim()) }
 				}
+				everywhere={
+					props.widened === undefined
+						? undefined
+						: {
+								active: everywhere,
+								onChange: (next) => {
+									props.widened?.push(next);
+									setEverywhere(next);
+								},
+							}
+				}
 			/>
 		</TestKernelI18nProvider>
 	);
 }
 
 const input = () => screen.getByRole("combobox");
+const chip = () => screen.getByRole("button", { name: "Everywhere" });
 const activeLabel = () => {
 	const id = input().getAttribute("aria-activedescendant");
 	return id === null ? null : document.getElementById(id)?.textContent;
@@ -253,6 +272,51 @@ describe("command center dialog", () => {
 		expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
 			"Search providers",
 		]);
+	});
+
+	it.live("widens the search from the actions and narrows it again from the chip", () =>
+		Effect.gen(function* () {
+			const widened: boolean[] = [];
+			render(
+				<Harness
+					widened={widened}
+					initialQuery="dune"
+					results={results({
+						empty: true,
+						groups: [
+							{ key: "actions", heading: "Actions", options: [option("add", "Search providers")] },
+						],
+					})}
+				/>,
+			);
+
+			expect(chip().getAttribute("aria-pressed")).toBe("false");
+			expect(
+				within(screen.getByRole("group", { name: "Actions" }))
+					.getAllByRole("option")
+					.map(({ textContent }) => textContent),
+			).toEqual(["Search providers", 'Search everywhere for "dune"']);
+			fireEvent.keyDown(input(), { key: "ArrowDown" });
+			fireEvent.keyDown(input(), { key: "Enter" });
+
+			expect(widened).toEqual([true]);
+			expect(chip().getAttribute("aria-pressed")).toBe("true");
+			expect(screen.queryByRole("option", { name: 'Search everywhere for "dune"' })).toBeNull();
+			fireEvent.click(chip());
+			expect(widened).toEqual([true, false]);
+			yield* Effect.promise(() =>
+				waitFor(() => expect(document.activeElement === input()).toBe(true)),
+			);
+		}),
+	);
+
+	it("adds its own actions group and no chip only when there is somewhere wider", () => {
+		const { rerender } = render(<Harness widened={[]} initialQuery="dune" results={results()} />);
+
+		expect(screen.getByRole("group", { name: "Actions" })).toBeTruthy();
+		rerender(<Harness initialQuery="dune" results={results()} />);
+		expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Everywhere" })).toBeNull();
 	});
 
 	it("renders remote art only for http(s) images and without a referrer", () => {
