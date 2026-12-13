@@ -11,6 +11,7 @@ import {
 	type ReplaceApplicationHome,
 	type ReplaceApplicationSelection,
 	type UndoApplicationHome,
+	type UpdatePagePreference,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
@@ -95,6 +96,63 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const selection = current?.selection ?? null;
 				const { active, catalog } = destinations(data, installed, selection);
 				return { active, canUndo, catalog, revision, selection, applicationId };
+			});
+			const pagePreference = Effect.fn("ApplicationsService.pagePreference")(function* (
+				user: CurrentUserValue,
+				href: string,
+			) {
+				const { current } = yield* state(user);
+				const { data, installed } = yield* catalogFor(user);
+				const { catalog } = destinations(data, installed, null);
+				const target = catalog.find((row) => row.kind === "view" && row.href === href);
+				if (!target) {
+					return null;
+				}
+				return (
+					current?.pagePreferences.find((item) => item.key === target.key) ?? {
+						sort: null,
+						layout: null,
+						key: target.key,
+					}
+				);
+			});
+			const updatePagePreference = Effect.fn("ApplicationsService.updatePagePreference")(function* (
+				user: CurrentUserValue,
+				update: typeof UpdatePagePreference.Type,
+			) {
+				return yield* database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* plugins.lockCatalog([user.id]);
+						yield* database.acquireUserWriteLock(user.id);
+						const { current, applicationId } = yield* state(user);
+						const { data, installed } = yield* catalogFor(user);
+						const { catalog } = destinations(data, installed, null);
+						if (!catalog.some((row) => row.kind === "view" && row.key === update.key)) {
+							return yield* unavailable();
+						}
+						const previous = current?.pagePreferences ?? [];
+						const found = previous.find((item) => item.key === update.key);
+						const next = { sort: null, layout: null, ...found, ...update };
+						const kept = previous.filter((item) => item.key !== update.key);
+						if (next.sort !== null || next.layout !== null) {
+							kept.push(next);
+						}
+						if (current) {
+							yield* repository.savePreferences(user.id, kept);
+						} else if (kept.length) {
+							yield* repository.save({
+								id: applicationId,
+								userId: user.id,
+								isDefault: true,
+								revision: 0,
+								home: [],
+								pagePreferences: kept,
+							});
+						}
+						return next;
+					}),
+				);
 			});
 			const summary = Effect.fn("ApplicationsService.summary")(function* (
 				user: CurrentUserValue,
@@ -433,7 +491,17 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						),
 					);
 			});
-			return { get, edit, preview, summary, arrangement, invokeAction, actionOptions };
+			return {
+				get,
+				edit,
+				preview,
+				summary,
+				arrangement,
+				invokeAction,
+				actionOptions,
+				pagePreference,
+				updatePagePreference,
+			};
 		}),
 	},
 ) {

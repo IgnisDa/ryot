@@ -81,3 +81,46 @@ it.live(
 			expect((yield* apps.arrangement()).active).toEqual(initial.active);
 		}),
 );
+
+it.live("keeps page preferences across navigation undo and separate from another account", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const initial = yield* apps.arrangement();
+		const { href, key } = requirePresent(
+			initial.catalog.find((row) => row.slug === "all-books"),
+			"Books",
+		);
+		const read = () => apps.pagePreference({ query: { href } });
+		expect(yield* read()).toEqual({ key, sort: null, layout: null });
+		yield* apps.updatePagePreference({ payload: { key, layout: "list" } });
+		const edit = yield* apps.replaceSelection({
+			payload: {
+				expectedRevision: initial.revision,
+				selection: [],
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+			},
+		});
+		yield* apps.updatePagePreference({ payload: { key, sort: "name-desc" } });
+		yield* apps.undoHome({
+			payload: {
+				expectedRevision: edit.revision,
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+			},
+		});
+		expect(yield* read()).toEqual({ key, layout: "list", sort: "name-desc" });
+		const other = yield* createAuthenticatedClient();
+		assertTaggedError(
+			yield* Effect.flip(
+				other.client.call((api) =>
+					api.applications.updatePagePreference({ payload: { key, sort: "name-asc" } }),
+				),
+			),
+			"ApplicationActionUnavailable",
+		);
+		yield* apps.updatePagePreference({ payload: { key, sort: null } });
+		expect(yield* read()).toEqual({ key, layout: "list", sort: null });
+	}),
+);

@@ -24,6 +24,22 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
 				}),
 			)
+			.handle("pagePreference", ({ query }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService)
+						.pagePreference(user, query.href)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("updatePagePreference", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService)
+						.updatePagePreference(user, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("arrangement", () =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;
