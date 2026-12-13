@@ -5,14 +5,17 @@ import {
 	ApplicationConflict,
 	type ApplicationHome,
 	ApplicationHomeState,
+	ApplicationSummary,
 	type InvokeApplicationAction,
 	NumericActionOption,
 	type ReplaceApplicationHome,
+	type ReplaceApplicationSelection,
 	type UndoApplicationHome,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { stampNamespace } from "@ryot-io/i18n/message";
+import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -25,6 +28,7 @@ import { OperationsService } from "#modules/plugins/operations/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
 
+import { destinations } from "./destinations";
 import { ApplicationsRepository } from "./repository";
 
 const unavailable = () =>
@@ -51,6 +55,77 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					applicationId: current?.id ?? user.id,
 					canUndo: current?.previousHome != null,
 				};
+			});
+			const catalogFor = Effect.fnUntraced(function* (user: CurrentUserValue) {
+				const installed = yield* plugins.listPluginsAvailableToUser(user.id);
+				const load = Effect.fnUntraced(function* (pages: Record<string, { after: string }>) {
+					const response = yield* queries.executeForUser(
+						user.id,
+						user.preferences.contentLanguage,
+						"kernel",
+						{ pages, source: { kind: "inline", document: navigationRecipe.document } },
+						"internal",
+					);
+					return yield* Effect.fromResult(navigationRecipe.decode(response));
+				}, Effect.orDie);
+				const first = yield* load({});
+				const views = yield* readAllPages((after) =>
+					after === undefined
+						? Effect.succeed(first.savedViews)
+						: Effect.map(load({ savedViews: { after } }), (page) => page.savedViews),
+				).pipe(Effect.orDie);
+				const collections = yield* readAllPages((after) =>
+					after === undefined
+						? Effect.succeed(first.collections)
+						: Effect.map(load({ collections: { after } }), (page) => page.collections),
+				).pipe(Effect.orDie);
+				return { installed, data: navigationData(views.items, collections.items) };
+			});
+			const arrangement = Effect.fn("ApplicationsService.arrangement")(function* (
+				user: CurrentUserValue,
+			) {
+				const { current, canUndo, revision, applicationId } = yield* state(user);
+				const { data, installed } = yield* catalogFor(user);
+				const selection = current?.selection ?? null;
+				const { active, catalog } = destinations(data, installed, selection);
+				return { active, canUndo, catalog, revision, selection, applicationId };
+			});
+			const summary = Effect.fn("ApplicationsService.summary")(function* (
+				user: CurrentUserValue,
+				key: string,
+				authorization: AuthorizationContext,
+			) {
+				const { current } = yield* state(user);
+				const { data, installed } = yield* catalogFor(user);
+				const { active, catalog } = destinations(data, installed, current?.selection ?? null);
+				const target = catalog.find((row) => row.key === key && row.summary);
+				const plugin = installed.find((row) => row.installationId === target?.installationId);
+				const query = target && plugin?.manifest.client?.trackers?.[target.slug]?.summary;
+				if (!plugin || !query || !active.includes(key)) {
+					return yield* unavailable();
+				}
+				const response = yield* queries
+					.executeForPluginAudience(
+						user,
+						{
+							pages: { latest: { limit: 1 } },
+							source: { query, kind: "plugin", scope: plugin.scope, packageId: plugin.packageId },
+						},
+						authorization,
+						{
+							pluginId: PluginId.make(plugin.id),
+							pluginRevisionId: PluginRevisionId.make(plugin.pluginRevisionId),
+						},
+					)
+					.pipe(Effect.mapError(unavailable));
+				const latest = response.data["latest"];
+				if (latest?.type !== "rows") {
+					return yield* unavailable();
+				}
+				const item = yield* Schema.decodeUnknownEffect(ApplicationSummary.fields.item, {
+					onExcessProperty: "ignore",
+				})(latest.items[0] ?? null).pipe(Effect.mapError(unavailable));
+				return { item };
 			});
 			const get = Effect.fn("ApplicationsService.get")(function* (user: CurrentUserValue) {
 				const { current: _current, ...home } = yield* state(user);
@@ -174,7 +249,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			});
 			const edit = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
-				body: typeof UndoApplicationHome.Type | typeof ReplaceApplicationHome.Type,
+				body:
+					| typeof UndoApplicationHome.Type
+					| typeof ReplaceApplicationHome.Type
+					| typeof ReplaceApplicationSelection.Type,
 			) {
 				yield* requireOpenSubmission(body.submittedAt);
 				const identity = idempotencyIdentity({
@@ -196,7 +274,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								if (revision !== body.expectedRevision) {
 									return yield* new ApplicationConflict({ reason: { code: "application-stale" } });
 								}
-								const next = "home" in body ? body.home : current?.previousHome;
+								const undo = !("home" in body || "selection" in body);
+								let next = undo ? current?.previousHome : home;
+								if ("home" in body) {next = body.home;}
 								if (next == null) {
 									return yield* new ApplicationConflict({ reason: { code: "nothing-to-undo" } });
 								}
@@ -217,14 +297,29 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										{ discard: true },
 									);
 								}
-								const previousHome = "home" in body ? home : null;
+								const previousHome = undo ? null : home;
+								let selection = (undo ? current?.previousSelection : current?.selection) ?? null;
+								if ("selection" in body) {selection = body.selection;}
+								if ("selection" in body && selection) {
+									const { catalog } = yield* arrangement(user);
+									const allowed = new Set([
+										...catalog.map((row) => row.key),
+										...(current?.selection ?? []),
+									]);
+									if (selection.some((key) => !allowed.has(key))) {
+										return yield* unavailable();
+									}
+								}
+
 								yield* repository.save({
+									selection,
 									home: next,
 									previousHome,
 									userId: user.id,
 									isDefault: true,
 									id: applicationId,
 									revision: revision + 1,
+									previousSelection: undo ? null : (current?.selection ?? null),
 								});
 								yield* publishDerivedDataUpdated(user.id).pipe(
 									Effect.provideService(DatabaseSession, database),
@@ -245,7 +340,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						),
 					);
 			});
-			return { get, edit, invokeAction, actionOptions };
+			return { get, edit, summary, arrangement, invokeAction, actionOptions };
 		}),
 	},
 ) {

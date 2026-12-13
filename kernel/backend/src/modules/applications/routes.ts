@@ -18,6 +18,26 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 					return yield* (yield* ApplicationsService).get(user).pipe(dieOnDbError);
 				}),
 			)
+			.handle("replaceSelection", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
+				}),
+			)
+			.handle("arrangement", () =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService).arrangement(user).pipe(dieOnDbError);
+				}),
+			)
+			.handle("summary", ({ query }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService)
+						.summary(user, query.key, yield* AuthorizationContext)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("replaceHome", ({ payload }) =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;
