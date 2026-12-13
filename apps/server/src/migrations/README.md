@@ -246,6 +246,22 @@ except disabled users'. Those wait for the first start after the user is enabled
 once no rows remain. A start whose only staged users are disabled logs them and reports nothing.
 Migration-only mode leaves the table for the next normal start.
 
+**Personal upgrade report.** Settings → Upgrade report reads only the signed-in account's
+outcomes. Each source kind and ID has one row per owner. A measurement session counts once
+regardless of its readings. The report covers watches, reviews, authored items, lists and
+memberships, library links, workouts, templates, measurements, explicit interests, settings
+and connections. Provider cache entries, individual derived values and administrative
+diagnostics are outside these totals. An entry marked transferred can include multiple
+writes. A lost episode position on a preserved status or a lost review link needs attention.
+
+Before upload, the server binds the original item and event offsets to each staged record
+using the same operation ID as Media. Pinning the import plan records the run ID. The
+event transaction retains the saved event and its destination. Failed operations and any
+unresolved records at settlement need attention. Neither deleting an import report nor a
+restart clears this evidence. To investigate a mismatch, compare the owner's source kind
+and ID, admission key, run and operation with the event and target in `upgrade_outcome`.
+The personal endpoint excludes those internal source and import identifiers.
+
 Each part's SHA-256 is its run's admission key, and its prefix names the file
 (`media-history-<sha256 prefix>.json`). A part whose key already admitted a run is skipped before
 upload, and a run that never finished admission is aborted and replaced. A user whose Media import is
