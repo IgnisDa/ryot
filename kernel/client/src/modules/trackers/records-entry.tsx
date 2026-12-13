@@ -5,17 +5,19 @@ import type {
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DateTimeField,
+	DestructiveConfirmation,
 	Dialog,
 	FieldMessage,
 	useDateTimeInput,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
-import { useState } from "react";
+import { Effect } from "effect";
+import { useRef, useState } from "react";
 
 import {
 	type AnswerDraft,
@@ -28,12 +30,14 @@ import {
 import { AnswerControl } from "./records-fields";
 import { ItemPicker, RecordFailureNotice } from "./records-items";
 import {
+	keepTrackerDraftMutation,
 	type TrackerPageData,
 	trackerPageQuery,
 	type TrackerRecordEntry,
 	type TrackerRecordItem,
 } from "./records-service";
-import { type RecordChange, useRecordWrite } from "./records-write";
+import type { TrackerDraft } from "./records-storage";
+import { type RecordChange, recordFailureMessage, useRecordWrite } from "./records-write";
 
 type ItemChoice = { readonly isNew: boolean } & Pick<TrackerRecordItem, "id" | "name">;
 
@@ -62,25 +66,73 @@ export function EntryForm(props: {
 	readonly onReload: () => void;
 	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
+	readonly draft?: undefined | TrackerDraft;
 	readonly item?: undefined | TrackerRecordItem;
 	readonly entry?: undefined | TrackerRecordEntry;
 }) {
 	const t = useT();
 	const formatters = useFormatters();
 	const schedule = useRyotSchedule();
-	const { entry, definition } = props;
-	const [entryId] = useState(() => entry?.id ?? createUuid());
-	const [openedAt] = useState(() => new Date(schedule.now()).toISOString());
-	const [item, setItem] = useState<null | ItemChoice>(() => {
-		if (entry !== undefined) {
-			return { isNew: false, id: entry.itemId, name: entry.itemName };
-		}
-		return props.item === undefined ? null : { ...props.item, isNew: false };
+	const keep = useRyotMutation(keepTrackerDraftMutation);
+	const { definition } = props;
+	const entry = props.entry ?? props.draft?.entry ?? undefined;
+	const [baseline] = useState(() => {
+		const occurred = entry?.occurredAt ?? new Date(schedule.now()).toISOString();
+		const chosen = props.item === undefined ? null : { ...props.item, isNew: false };
+		return {
+			occurredAt: occurred,
+			item: entry === undefined ? chosen : { isNew: false, id: entry.itemId, name: entry.itemName },
+		};
 	});
-	const [edited, setEdited] = useState<Readonly<Record<string, AnswerDraft>>>({});
+	const [initial] = useState<TrackerDraft>(
+		() =>
+			props.draft ?? {
+				edited: {},
+				pending: [],
+				item: baseline.item,
+				entry: entry ?? null,
+				trackerId: definition.id,
+				occurredAt: baseline.occurredAt,
+				entryId: entry?.id ?? createUuid(),
+			},
+	);
+	const { entryId } = initial;
+	const latest = useRef(initial);
+	const [item, setItem] = useState<null | ItemChoice>(initial.item);
+	const [edited, setEdited] = useState(initial.edited);
 	const [showErrors, setShowErrors] = useState(false);
-	const occurredAt = useDateTimeInput(entry?.occurredAt ?? openedAt);
-	const write = useRecordWrite({ trackerId: definition.id, expectedRevision: definition.revision });
+	const [deleting, setDeleting] = useState(false);
+	const occurredAt = useDateTimeInput(initial.occurredAt);
+	const remember = (change: Partial<TrackerDraft>) => {
+		const next = { ...latest.current, ...change };
+		latest.current = next;
+		const unchanged =
+			next.pending.length === 0 &&
+			Object.keys(next.edited).length === 0 &&
+			next.occurredAt === baseline.occurredAt &&
+			next.item?.id === baseline.item?.id;
+		void Effect.runPromise(keep.mutateEffect({ entryId, draft: unchanged ? null : next }));
+	};
+	const forget = () => void Effect.runPromise(keep.mutateEffect({ entryId, draft: null }));
+	const write = useRecordWrite(
+		{ trackerId: definition.id, expectedRevision: definition.revision },
+		{
+			pending: initial.pending,
+			onPending: (pending) => remember({ pending }),
+			onConfirmed: (confirmed) => {
+				const current = latest.current.item;
+				if (confirmed.change.kind === "item" && current?.id === confirmed.change.id) {
+					const next = { ...current, isNew: false };
+					setItem(next);
+					remember({ item: next });
+				}
+			},
+		},
+	);
+	const removal = useRecordWrite({
+		trackerId: definition.id,
+		expectedRevision: definition.revision,
+	});
 	const original = entry?.answers ?? {};
 	const active = definition.fields.filter((field) => !field.retired);
 	const kept = answerSummary(
@@ -93,6 +145,32 @@ export function EntryForm(props: {
 	const occurredIso = occurredAt.resolution.iso;
 	const draftOf = (field: TrackerField) =>
 		Object.hasOwn(edited, field.id) ? edited[field.id] : answerDraft(field, original[field.id]);
+	const chooseItem = (next: null | ItemChoice) => {
+		setItem(next);
+		remember({ item: next });
+	};
+	const answer = (field: TrackerField, next: AnswerDraft) => {
+		const answers = { ...latest.current.edited, [field.id]: next };
+		setEdited(answers);
+		remember({ edited: answers });
+	};
+	const changeOccurredAt = (next: string) => {
+		occurredAt.onChange(next);
+		const parsed = Date.parse(next);
+		if (!Number.isNaN(parsed)) {
+			remember({ occurredAt: new Date(parsed).toISOString() });
+		}
+	};
+	const saved = () => {
+		forget();
+		props.onSaved();
+	};
+	const cancel = () => {
+		if (latest.current.pending.length === 0) {
+			forget();
+		}
+		props.onClose();
+	};
 	const save = () => {
 		if (!write.locked && (item === null || occurredIso === null || built.problems.size > 0)) {
 			setShowErrors(true);
@@ -104,23 +182,26 @@ export function EntryForm(props: {
 		write.submit(() => {
 			const changes: RecordChange[] = [];
 			if (item.isNew) {
-				changes.push({
-					onDone: () => setItem({ ...item, isNew: false }),
-					change: { id: item.id, revision: 0, kind: "item", name: item.name },
-				});
+				changes.push({ id: item.id, revision: 0, kind: "item", name: item.name });
 			}
 			changes.push({
-				change: {
-					id: entryId,
-					kind: "entry",
-					itemId: item.id,
-					answers: built.answers,
-					occurredAt: occurredIso,
-					revision: entry?.revision ?? 0,
-				},
+				id: entryId,
+				kind: "entry",
+				itemId: item.id,
+				answers: built.answers,
+				occurredAt: occurredIso,
+				revision: entry?.revision ?? 0,
 			});
 			return changes;
-		}, props.onSaved);
+		}, saved);
+	};
+	const remove = () => {
+		if (entry !== undefined) {
+			removal.submit(
+				() => [{ id: entry.id, kind: "delete-entry", revision: entry.revision }],
+				saved,
+			);
+		}
 	};
 	let saveLabel = t(
 		entry === undefined
@@ -151,7 +232,17 @@ export function EntryForm(props: {
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
 				<>
-					<Button variant="secondary" onClick={props.onClose} disabled={write.pending}>
+					{entry === undefined ? null : (
+						<Button
+							className="mr-auto"
+							variant="dangerGhost"
+							onClick={() => setDeleting(true)}
+							disabled={write.pending || removal.pending}
+						>
+							{t(kernelMessage("common.action.delete"))}
+						</Button>
+					)}
+					<Button onClick={cancel} variant="secondary" disabled={write.pending}>
 						{t(kernelMessage("common.action.cancel"))}
 					</Button>
 					<Button
@@ -177,7 +268,7 @@ export function EntryForm(props: {
 						<ItemPicker
 							allowNew
 							value={item}
-							onChange={setItem}
+							onChange={chooseItem}
 							disabled={write.locked}
 							definition={definition}
 							label={formatDisplayText(t, definition.itemName)}
@@ -189,6 +280,7 @@ export function EntryForm(props: {
 					<DateTimeField
 						{...occurredAt}
 						showError={showErrors}
+						onChange={changeOccurredAt}
 						label={t(kernelMessage("client.records.entry.occurred-at"))}
 					/>
 					{active.map((field) => {
@@ -198,8 +290,8 @@ export function EntryForm(props: {
 								field={field}
 								key={field.id}
 								draft={draftOf(field)}
+								onChange={(next) => answer(field, next)}
 								before={field === hintField ? hint : undefined}
-								onChange={(draft) => setEdited((current) => ({ ...current, [field.id]: draft }))}
 								error={
 									showErrors && problem !== undefined
 										? t(answerProblems[problem](field))
@@ -221,6 +313,24 @@ export function EntryForm(props: {
 					<RecordFailureNotice failure={write.failure} onReload={props.onReload} />
 				) : null}
 			</form>
+			{deleting && entry !== undefined ? (
+				<DestructiveConfirmation
+					onConfirm={remove}
+					pending={removal.pending}
+					onClose={() => setDeleting(false)}
+					actionLabel={t(kernelMessage("common.action.delete"))}
+					title={t(kernelMessage("client.records.entry.delete.title"))}
+					errorMessage={
+						removal.failure === null ? undefined : t(recordFailureMessage(removal.failure))
+					}
+					detail={t(
+						kernelMessage("client.records.entry.delete.detail", {
+							item: entry.itemName,
+							date: new Date(entry.occurredAt),
+						}),
+					)}
+				/>
+			) : null}
 		</Dialog>
 	);
 }

@@ -135,13 +135,11 @@ export function MergeDialog(props: {
 		write.submit(
 			() => [
 				{
-					change: {
-						kind: "merge",
-						into: target.id,
-						id: props.item.id,
-						intoRevision: target.revision,
-						revision: props.item.revision,
-					},
+					kind: "merge",
+					into: target.id,
+					id: props.item.id,
+					intoRevision: target.revision,
+					revision: props.item.revision,
 				},
 			],
 			() => props.onMerged(),
@@ -226,7 +224,7 @@ export function ItemNameDialog(props: {
 			return;
 		}
 		write.submit(
-			() => [{ change: { id, revision, kind: "item", name: trimmed } }],
+			() => [{ id, revision, kind: "item", name: trimmed }],
 			(result) =>
 				props.onSaved({
 					id: result.id,

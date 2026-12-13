@@ -16,6 +16,7 @@ import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { type RecentDestination, RecentDestinations } from "#/modules/command-center/recents";
 import { DeviceState, emptyDeviceState } from "#/modules/device/state";
 import { isThemePreference, type ThemePreference } from "#/modules/theme/preference";
+import { clearTrackerDrafts } from "#/modules/trackers/records-storage";
 
 const RYOT_STORAGE_PREFIX = "ryot:";
 export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
@@ -295,6 +296,7 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 	clearAccountStorage: (scope) =>
 		bestEffort(undefined, () => {
 			if (storage) {
+				clearTrackerDrafts(storage, scope);
 				storage.removeItem(pendingActionsKey(scope));
 				storage.removeItem(actionDraftsKey(scope));
 				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(

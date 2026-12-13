@@ -6,6 +6,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
+import type { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -16,6 +17,7 @@ import type {
 	TrackerPageInput,
 	TrackerRecordEntry,
 	TrackerWriteInput,
+	TrackerWriteResult,
 } from "./records-service";
 
 const uuid = /^[0-9a-f-]{36}$/;
@@ -95,7 +97,13 @@ const pageFor = (query: TrackerPageInput): TrackerPageData => {
 	};
 };
 
-const mountRecords = () => {
+const mountRecords = (
+	write: (
+		input: TrackerWriteInput,
+		attempt: number,
+	) => Effect.Effect<TrackerWriteResult, AuthenticatedApiError> = (input) =>
+		Effect.succeed({ revision: 1, id: input.change.id }),
+) => {
 	const reads: TrackerPageInput[] = [];
 	const writes: TrackerWriteInput[] = [];
 	const view = mountHostedTestScreen(
@@ -111,9 +119,9 @@ const mountRecords = () => {
 						return pageFor(request.query);
 					}),
 				writeTracker: (_scope, request) =>
-					Effect.sync(() => {
+					Effect.suspend(() => {
 						writes.push(request.payload);
-						return { revision: 1, id: request.payload.change.id };
+						return write(request.payload, writes.length);
 					}),
 			}),
 		},
@@ -260,6 +268,207 @@ it.live(
 				answers: { again: false },
 			});
 			expect(view.reads.some((read) => read.before !== undefined)).toBe(false);
+		}),
+	testTimeout,
+);
+
+const draftKeys = () =>
+	Object.keys(localStorage).filter((key) => key.startsWith("ryot:tracker-drafts:"));
+
+const forgetDrafts = Effect.addFinalizer(() => Effect.sync(() => localStorage.clear()));
+
+const remount = (
+	view: ReturnType<typeof mountRecords>,
+	write?: Parameters<typeof mountRecords>[0],
+) =>
+	Effect.gen(function* () {
+		yield* Effect.promise(view.dispose);
+		const next = mountRecords(write);
+		yield* Effect.addFinalizer(() => Effect.promise(next.dispose));
+		return next;
+	});
+
+const noticeFor = (text: string) =>
+	Effect.map(
+		Effect.promise(() => screen.findByText(text)),
+		(message) => {
+			const notice = message.closest("[role]");
+			if (!(notice instanceof HTMLElement)) {
+				throw new Error(`No notice holds “${text}”`);
+			}
+			return notice;
+		},
+	);
+
+it.live(
+	"resumes an unfinished entry after a reload and forgets it once logged",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const first = mountRecords();
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+			const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+				target: { value: "Draft note" },
+			});
+			fireEvent.click(within(form).getAllByRole("button", { name: "Close" })[0]);
+			const view = yield* remount(first);
+			const notice = yield* noticeFor("You didn't finish an entry for Alpha.");
+			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
+			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			expect(within(resumed).getByRole("textbox", { name: "Note" })).toHaveProperty(
+				"value",
+				"Draft note",
+			);
+			fireEvent.click(within(resumed).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({
+				kind: "entry",
+				itemId: "alpha",
+				answers: { note: "Draft note" },
+			});
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			expect(screen.queryByText("You didn't finish an entry for Alpha.")).toBeNull();
+			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"discards an unfinished entry on request",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const first = mountRecords();
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" }));
+			fireEvent.click(screen.getByRole("button", { name: "Log" }));
+			const form = dialog("Session");
+			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+				target: { value: "Scratch" },
+			});
+			fireEvent.click(within(form).getAllByRole("button", { name: "Close" })[0]);
+			yield* remount(first);
+			const notice = yield* noticeFor("You didn't finish an entry.");
+			fireEvent.click(within(notice).getByRole("button", { name: "Discard" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByText("You didn't finish an entry.")).toBeNull()),
+			);
+			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"retries an interrupted save after a reload with the exact same write",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const first = mountRecords(() => Effect.never);
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+			const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+				target: { value: "Kept note" },
+			});
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(first.writes).toHaveLength(1)));
+			const sent = first.writes[0];
+			const view = yield* remount(first);
+			const notice = yield* noticeFor("An entry for Alpha may not have been saved.");
+			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
+			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			expect(within(resumed).getByText("Couldn't confirm the save. Try again.")).toBeTruthy();
+			fireEvent.click(within(resumed).getByRole("button", { name: "Try again" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([sent])));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			expect(screen.queryByText("An entry for Alpha may not have been saved.")).toBeNull();
+			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"finishes a new item's first entry after an interruption without adding the item twice",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const first = mountRecords((input) =>
+				input.change.kind === "item"
+					? Effect.succeed({ revision: 1, id: input.change.id })
+					: Effect.never,
+			);
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" }));
+			fireEvent.click(screen.getByRole("button", { name: "Log" }));
+			const form = dialog("Session");
+			fireEvent.change(within(form).getByRole("searchbox", { name: "Subject" }), {
+				target: { value: "Gamma" },
+			});
+			fireEvent.click(
+				yield* Effect.promise(() => within(form).findByRole("button", { name: "Add “Gamma”" })),
+			);
+			fireEvent.click(within(form).getByRole("radio", { name: "No" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(first.writes).toHaveLength(2)));
+			const entry = first.writes[1];
+			const view = yield* remount(first);
+			const notice = yield* noticeFor("An entry for Gamma may not have been saved.");
+			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
+			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			fireEvent.click(within(resumed).getByRole("button", { name: "Try again" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([entry])));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"deletes an accidental entry only after confirmation",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const view = mountRecords();
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
+			fireEvent.click(
+				yield* Effect.promise(() => screen.findByRole("button", { name: /Second note/ })),
+			);
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Delete" }));
+			const confirm = yield* Effect.promise(() =>
+				screen.findByRole("alertdialog", { name: "Delete this entry?" }),
+			);
+			fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull()),
+			);
+			expect(view.writes).toEqual([]);
+			fireEvent.click(within(form).getByRole("button", { name: "Delete" }));
+			fireEvent.click(
+				within(
+					yield* Effect.promise(() =>
+						screen.findByRole("alertdialog", { name: "Delete this entry?" }),
+					),
+				).getByRole("button", { name: "Delete" }),
+			);
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0]).toMatchObject({
+				expectedRevision: 7,
+				trackerId: "tracker-1",
+				change: { id: "e1", revision: 3, kind: "delete-entry" },
+			});
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
 		}),
 	testTimeout,
 );

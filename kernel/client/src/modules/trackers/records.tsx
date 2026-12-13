@@ -2,7 +2,12 @@ import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/t
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
+import {
+	paginationItems,
+	useRyotInfiniteQuery,
+	useRyotMutation,
+	useRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	Dialog,
@@ -17,6 +22,7 @@ import {
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { Effect } from "effect";
 import { useState } from "react";
 
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
@@ -26,7 +32,9 @@ import { answerSummary } from "./records-answers";
 import { AnswerList, EntryForm } from "./records-entry";
 import { ItemNameDialog, MergeDialog, rowButtonClassName, useSettledSearch } from "./records-items";
 import {
+	keepTrackerDraftMutation,
 	pageInput,
+	trackerDraftsQuery,
 	type TrackerPageData,
 	type TrackerPageInput,
 	trackerPageParam,
@@ -34,6 +42,7 @@ import {
 	type TrackerRecordEntry,
 	type TrackerRecordItem,
 } from "./records-service";
+import type { TrackerDraft } from "./records-storage";
 import { trackerEditFailure } from "./service";
 import { EntrySharing } from "./sharing";
 
@@ -44,6 +53,7 @@ type Overlay =
 	| { readonly kind: "share"; readonly entry: TrackerRecordEntry }
 	| {
 			readonly kind: "entry";
+			readonly draft?: TrackerDraft;
 			readonly item?: TrackerRecordItem;
 			readonly entry?: TrackerRecordEntry;
 	  };
@@ -59,6 +69,8 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 	const [search, setSearch] = useState("");
 	const [history, setHistory] = useState<null | TrackerRecordItem>(null);
 	const [overlay, setOverlay] = useState<null | Overlay>(null);
+	const drafts = useRyotQuery(trackerDraftsQuery, props.trackerId, { refreshOnMutation: false });
+	const keepDraft = useRyotMutation(keepTrackerDraftMutation);
 	const settled = useSettledSearch(search);
 	const query = useRecordPages(
 		{ trackerId: props.trackerId, ...(settled === "" ? {} : { search: settled }) },
@@ -80,11 +92,25 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 		(page) => page.entries,
 		(entry) => entry.id,
 	);
-	const close = () => setOverlay(null);
-	const reload = () => {
+	const close = () => {
 		setOverlay(null);
+		drafts.refetch();
+	};
+	const reload = () => {
+		close();
 		query.refetch();
 	};
+	const open = (next: Overlay) => {
+		const entryId = next.kind === "entry" ? next.entry?.id : undefined;
+		const draft = drafts.data?.find((stored) => stored.entryId === entryId);
+		setOverlay(next.kind === "entry" && draft !== undefined ? { ...next, draft } : next);
+	};
+	const discard = (draft: TrackerDraft) =>
+		void Effect.runPromise(
+			keepDraft
+				.mutateEffect({ draft: null, entryId: draft.entryId })
+				.pipe(Effect.ensuring(Effect.sync(drafts.refetch))),
+		);
 	if (definition === undefined) {
 		if (query.isError) {
 			const unavailable = trackerEditFailure(query.error).kind === "unavailable";
@@ -113,6 +139,16 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 					{t(kernelMessage("client.records.retired"))}
 				</Notice>
 			)}
+			{writable
+				? (drafts.data ?? []).map((draft) => (
+						<DraftNotice
+							draft={draft}
+							key={draft.entryId}
+							onDiscard={() => discard(draft)}
+							onResume={() => setOverlay({ draft, kind: "entry" })}
+						/>
+					))
+				: null}
 			<div className="flex items-center gap-2">
 				<SearchField
 					value={search}
@@ -205,7 +241,7 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 					entries={entries}
 					definition={definition}
 					onShare={(entry) => setOverlay({ entry, kind: "share" })}
-					onOpen={writable ? (entry) => setOverlay({ entry, kind: "entry" }) : undefined}
+					onOpen={writable ? (entry) => open({ entry, kind: "entry" }) : undefined}
 				/>
 			) : null}
 			{query.hasNextPage ? (
@@ -213,11 +249,11 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 			) : null}
 			{history === null ? null : (
 				<ItemHistory
+					onOpen={open}
 					item={history}
 					writable={writable}
 					definition={definition}
 					onClose={() => setHistory(null)}
-					onOpen={(next) => setOverlay(next)}
 					placement={edge.compact ? "sheet" : "side"}
 				/>
 			)}
@@ -227,6 +263,7 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 					onSaved={close}
 					onReload={reload}
 					item={overlay.item}
+					draft={overlay.draft}
 					entry={overlay.entry}
 					placement={placement}
 					definition={definition}
@@ -296,6 +333,41 @@ function RecordsSkeleton(props: { readonly rows?: boolean }) {
 			<Skeleton className="h-16 rounded-lg" />
 			<Skeleton className="h-16 rounded-lg" />
 		</div>
+	);
+}
+
+function DraftNotice(props: {
+	readonly draft: TrackerDraft;
+	readonly onResume: () => void;
+	readonly onDiscard: () => void;
+}) {
+	const t = useT();
+	const { draft } = props;
+	const unconfirmed = draft.pending.length > 0;
+	let message = kernelMessage("client.records.draft.unsaved-unnamed");
+	if (draft.item !== null) {
+		message = kernelMessage(
+			unconfirmed ? "client.records.draft.unconfirmed" : "client.records.draft.unsaved",
+			{ item: draft.item.name },
+		);
+	}
+	return (
+		<Notice
+			tone={unconfirmed ? "warning" : "info"}
+			icon={<AppIcon name={unconfirmed ? "circle-alert" : "pencil"} />}
+			action={
+				<div className="flex shrink-0 items-center gap-1">
+					<Button size="sm" variant="ghost" onClick={props.onDiscard}>
+						{t(kernelMessage("client.records.draft.discard"))}
+					</Button>
+					<Button size="sm" variant="secondary" onClick={props.onResume}>
+						{t(kernelMessage("client.records.draft.resume"))}
+					</Button>
+				</div>
+			}
+		>
+			{t(message)}
+		</Notice>
 	);
 }
 
