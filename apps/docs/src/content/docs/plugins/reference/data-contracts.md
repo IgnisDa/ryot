@@ -48,9 +48,9 @@ Private configuration never reads environment variables.
 System and private plugins may declare `userSettingsSchema`: non-secret per-user preferences that
 the kernel renders under **Settings → Plugin preferences**.
 
-| Supported                                                                  | Not supported                                                    |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Primitive fields, primitive arrays and static enum choices                 | Secrets, uploads, OAuth connections, objects and dynamic choices |
+| Supported                                                                       | Not supported                                                    |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Primitive fields, primitive arrays and static enum choices                      | Secrets, uploads, OAuth connections, objects and dynamic choices |
 | `PropertySchema` labels, descriptions, ordering, defaults, validation and rules |                                                                  |
 
 - The schema must validate an empty record after applying defaults, so initial preferences and reset

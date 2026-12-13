@@ -220,9 +220,10 @@ type PropertySchemaRuleBase = {
 	readonly when: PropertySchemaRuleCondition;
 };
 
-type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = { readonly operator: T; readonly path: PropertySchemaRulePath } & ([TValue] extends [never]
-	? object
-	: { readonly value: TValue });
+type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = ([TValue] extends [never] ? object : { readonly value: TValue }) & {
+	readonly operator: T;
+	readonly path: PropertySchemaRulePath;
+};
 
 type AppStringPropertyFormat =
 	| { readonly kind: "url" }
