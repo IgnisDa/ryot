@@ -13,6 +13,7 @@ import {
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -25,6 +26,7 @@ import {
 } from "~/fixtures/kernel/auth";
 import {
 	callMcpTool,
+	callMcpToolSessionless,
 	connectMcp,
 	mcpResultBody,
 	mcpRpc,
@@ -33,6 +35,7 @@ import {
 } from "~/fixtures/kernel/mcp";
 import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
+import { createMeasurementMetric } from "~/fixtures/plugins/fitness/measurements";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -110,6 +113,156 @@ const describeData = (
 	});
 
 describe("MCP Streamable HTTP", () => {
+	it.live("reviews numeric shortcuts, form changes and undo without exposing other questions", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { entityId } = yield* createMeasurementMetric(client, { unit: "kg", name: "Weight" });
+			const apps = yield* client.call((api) => Effect.succeed(api.applications));
+			const { key } = yield* client.call((api) =>
+				api.account.createApiKey({
+					payload: { name: "Author", expiresInDays: null, writeAccess: "unattended" },
+				}),
+			);
+			const headers = { "x-api-key": key };
+			const session = yield* connectMcp(headers);
+			const run = (code: string) => callMcpTool(headers, session, "execute", { code });
+			const preview = 'await ryot.call("kernel:application.customize.preview",';
+			const apply = 'await ryot.call("kernel:application.customize.apply",';
+			const perform = Effect.fn(function* (change: unknown) {
+				const result = yield* run(
+					"const draft=" + preview + stableStringify({ change }) + ");return " + apply + "draft);",
+				);
+				expect(result.text).toContain('"revision"');
+			});
+			const options = 'return await ryot.call("kernel:application.customize.options",{});';
+			const found = yield* run(options);
+			expect(found.text).toContain("Weight");
+			expect(found.text).toContain(":movie:complete");
+			const { action } = requirePresent((yield* apps.get()).actions[0], "numeric action");
+			const shortcut = { action, remove: false, kind: "shortcut", optionId: entityId };
+			const layout = {
+				pages: null,
+				actions: null,
+				mode: "focused",
+				summaries: null,
+				sections: ["shortcuts"],
+			} as const;
+			const first = "const first=" + preview + stableStringify({ change: shortcut }) + ");";
+			const second =
+				"const second=" + preview + stableStringify({ change: { layout, kind: "layout" } }) + ");";
+			yield* run(first + second + "return " + apply + "first);");
+			expect((yield* apps.get()).home).toEqual([]);
+			yield* run(first + "return " + apply + '{...first,title:"Other"});');
+			expect((yield* apps.get()).home).toEqual([]);
+			yield* perform(shortcut);
+			expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
+			yield* perform({ layout, kind: "layout" });
+			expect((yield* apps.arrangement()).layout).toEqual(layout);
+			const movie = requirePresent(
+				(yield* apps.arrangement()).catalog.find((row) => row.slug === "all-movies"),
+				"Movies",
+			);
+			const query = { key: movie.key };
+			const fields = [
+				{
+					options: [],
+					kind: "text",
+					maximum: null,
+					retired: false,
+					id: "companion",
+					name: "Watched with",
+				},
+			] as const;
+			const viewing = Effect.fn(function* () {
+				return requirePresent(
+					(yield* apps.trackerFields({ query })).find((row) =>
+						row.scope.endsWith(":movie:complete"),
+					),
+					"viewing",
+				);
+			});
+			const { scope } = yield* viewing();
+			yield* perform({ scope, fields, kind: "fields", key: movie.key });
+			expect((yield* viewing()).fields).toEqual(fields);
+			expect((yield* run(options)).text).not.toContain("Watched with");
+			yield* perform({ kind: "undo" });
+			expect((yield* viewing()).fields[0]?.retired).toBe(true);
+			const again = [{ ...fields[0], id: "guest" }];
+			yield* perform({ scope, fields: again, kind: "fields", key: movie.key });
+			const preset = {
+				name: "",
+				id: "default",
+				rules: [{ when: null, initial: null, hidden: false, required: true, fieldId: "guest" }],
+			};
+			yield* perform({ scope, preset, kind: "form", fields: again, remove: false, key: movie.key });
+			expect((yield* apps.arrangement()).forms?.[0]?.presets).toEqual([preset]);
+			yield* perform({ kind: "pin", pinned: true, key: movie.key });
+			expect((yield* apps.arrangement()).pinnedActions).toContain(movie.key);
+			yield* run(designCode(diary, 0));
+			yield* run(designCode({ ...diary, hintFieldId: null }, 1));
+			expect((yield* apps.trackers())[0]?.hintFieldId).toBeNull();
+			yield* perform({ kind: "undo" });
+			expect((yield* apps.trackers())[0]?.hintFieldId).toBe("order");
+			const list = 'return await ryot.call("kernel:application.tracker.list",{});';
+			expect((yield* run(list)).text).toContain("Dining diary");
+			yield* run(designCode({ ...diary, hintFieldId: null }, 3));
+			const access = yield* apps.designAccess({ query: { trackerId: diary.id } });
+			yield* apps.setDesignAccess({
+				payload: {
+					grant: null,
+					trackerRevision: 4,
+					trackerId: diary.id,
+					revision: access.revision,
+				},
+			});
+			yield* run("return " + preview + '{change:{kind:"undo"}});');
+			expect((yield* run(list)).text).not.toContain("Dining diary");
+			expect((yield* apps.trackers())[0]?.hintFieldId).toBeNull();
+		}),
+	);
+	it.live("requires the MCP confirmation for the reviewed Home change", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { key } = yield* client.call((api) =>
+				api.account.createApiKey({
+					payload: { name: "Review", expiresInDays: null, writeAccess: "confirm" },
+				}),
+			);
+			const headers = { "x-api-key": key };
+			const tool = {
+				name: "execute",
+				arguments: {
+					code: 'const review=await ryot.call("kernel:application.customize.preview",{change:{kind:"layout",layout:{mode:"empty",actions:null,pages:null,summaries:null,sections:[]}}});return await ryot.call("kernel:application.customize.apply",review);',
+				},
+			};
+			const pending = Schema.Struct({
+				result: Schema.Struct({
+					requestState: Schema.String,
+					inputRequests: Schema.Record(
+						Schema.String,
+						Schema.Struct({ params: Schema.Struct({ message: Schema.String }) }),
+					),
+				}),
+			});
+			const { result } = yield* Schema.decodeUnknownEffect(pending)(
+				yield* callMcpToolSessionless(headers, tool),
+			);
+			const [id, request] = requirePresent(Object.entries(result.inputRequests)[0], "Home review");
+			expect(request.params.message).toContain("No new access");
+			expect(request.params.message).not.toContain("fingerprint");
+			const accept = (name: string) =>
+				callMcpToolSessionless(headers, tool, {
+					requestState: result.requestState,
+					inputResponses: { [name]: { content: {}, action: "accept" } },
+				});
+			yield* accept("write-0");
+			expect((yield* client.call((api) => api.applications.arrangement())).layout).toBeUndefined();
+			yield* accept(id);
+			expect((yield* client.call((api) => api.applications.arrangement())).layout?.mode).toBe(
+				"empty",
+			);
+		}),
+	);
 	it.live("links completions to weeks with exactly three distinct sessions", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
