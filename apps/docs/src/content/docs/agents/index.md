@@ -44,10 +44,23 @@ Prefer configuring an existing action in Home over building a new screen. If a n
 really is needed, review its activation separately. If the layout changes during activation,
 tell the person which step succeeded and preview the layout again.
 
+## Create a personal tracker
+
+For a diary of items and repeat entries, start with `kernel:application.tracker.list`.
+It returns designs. Reuse an existing item type only when the person wants both trackers
+to use the same items. For a new design, choose stable IDs and set `expectedRevision` to
+zero. Send the full design to `kernel:application.tracker.preview`, then pass the exact
+proposal to `kernel:application.tracker.apply`. On later edits preserve IDs and retire
+unused fields and options. Set `hintFieldId` to show a previous answer or clear it with
+`null`. The form can show the hint privately without sending any answer to the agent.
+
+Only `kernel:application.tracker.shared` returns personal answers. The person chooses
+specific answers from an entry and a recipient in History. Ask for access only when the
+task requires those answers. A design change never grants access.
+
 ## Build plugins
 
-When the plugin tools are available, build a plugin when the work needs its own screens, item
-types, stored data, operations or backend code. Read
+Use a plugin for specialized screens, operations or backend code. Read
 [Build plugins with an agent](/plugins/authoring/with-agents) before you create or change one, and
 [Build screens](/plugins/authoring/screens) before you write a screen. `client-sdk` lists the
 imports a screen can use, and each import has a topic with its signatures.

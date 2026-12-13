@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -53,6 +53,11 @@ afterwards it is frozen, a change that breaks it adds an upgrade step, and a rel
 format adds its own fixture beside it.
 
 `profile.json` contains the name, image, plugin publisher and complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
+
+`trackers.ndjson` carries private definitions, items and entries. Staging sorts them in
+that dependency order. The destination account supplies the owner and keeps the local
+IDs, creation times, retired choices and answers. Access grants stay behind. The writer
+validates each parent and answer before saving it in the restore transaction.
 
 An edited Home adds the current shortcuts and the previous arrangement for Undo to `profile.json`. Each shortcut refers to an installation by archive package key and an option by entity ID. Restore assigns fresh placement IDs and resolves both references in the destination account. A missing target stays unavailable. Pending saves and drafts remain on the device. An edited Home, including an intentionally empty one, prevents restore over that account.
 
