@@ -39,6 +39,10 @@ import {
 import {
 	DesignAccess,
 	DesignAccessQuery,
+	PhotoData,
+	PhotoId,
+	PhotoRead,
+	PhotoUpload,
 	SetDesignAccess,
 	SetTrackerAccess,
 	TrackerAccess,
@@ -170,6 +174,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			error: editErrors,
 			success: TrackerCatalog,
 		}).annotate(OpenApi.Description, "List active and archived tracker designs for this account."),
+		HttpApiEndpoint.post("uploadPhoto", "/application/photo", {
+			success: PhotoId,
+			error: editErrors,
+			payload: PhotoUpload,
+		}).annotate(OpenApi.Description, "Store a private original and thumbnail for a journal entry."),
+		HttpApiEndpoint.get("photo", "/application/photo", {
+			query: PhotoRead,
+			error: editErrors,
+			success: PhotoData,
+		}).annotate(OpenApi.Description, "Read a private original or thumbnail."),
 		HttpApiEndpoint.get("trackerPage", "/application/tracker", {
 			error: editErrors,
 			query: TrackerRead,

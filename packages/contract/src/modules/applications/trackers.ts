@@ -14,7 +14,19 @@ export const TrackerField = strictStruct({
 	retired: Schema.Boolean,
 	options: Schema.Array(option).check(Schema.isMaxLength(64)),
 	maximum: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 100 }))),
-	kind: Schema.Literals(["text", "number", "date", "boolean", "choice", "multiple", "rating"]),
+	kind: Schema.Literals([
+		"text",
+		"number",
+		"date",
+		"boolean",
+		"choice",
+		"multiple",
+		"rating",
+		"ratings",
+		"photos",
+		"location",
+		"links",
+	]),
 });
 export type TrackerField = typeof TrackerField.Type;
 export const TrackerDesign = strictStruct({
@@ -24,6 +36,8 @@ export const TrackerDesign = strictStruct({
 	itemName: label,
 	entryName: label,
 	hintFieldId: Schema.NullOr(id),
+	map: Schema.optionalKey(Schema.Boolean),
+	revisitFieldId: Schema.optionalKey(Schema.NullOr(id)),
 	fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
 });
 export type TrackerDesign = typeof TrackerDesign.Type;
@@ -33,7 +47,56 @@ export const TrackerDefinition = strictStruct({
 	retired: Schema.Boolean,
 });
 export type TrackerDefinition = typeof TrackerDefinition.Type;
+const localDate = Schema.optionalKey(Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/)));
+export const TrackerRatings = strictStruct({
+	kind: Schema.Literal("ratings"),
+	rows: Schema.Array(
+		strictStruct({
+			id,
+			name: label,
+			favorite: Schema.Boolean,
+			again: Schema.NullOr(Schema.Boolean),
+			rating: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))),
+		}),
+	).check(Schema.isMinLength(1), Schema.isMaxLength(32)),
+});
+export type TrackerRatings = typeof TrackerRatings.Type;
+export const TrackerLocation = strictStruct({
+	kind: Schema.Literal("location"),
+	latitude: Schema.Finite.check(Schema.isBetween({ maximum: 90, minimum: -90 })),
+	longitude: Schema.Finite.check(Schema.isBetween({ maximum: 180, minimum: -180 })),
+});
+export type TrackerLocation = typeof TrackerLocation.Type;
+export const TrackerPhotos = strictStruct({
+	kind: Schema.Literal("photos"),
+	ids: Schema.Array(id).check(Schema.isMinLength(1), Schema.isMaxLength(8)),
+});
+export type TrackerPhotos = typeof TrackerPhotos.Type;
+export const TrackerLinks = strictStruct({
+	kind: Schema.Literal("links"),
+	entries: Schema.Array(
+		strictStruct({
+			key: Schema.NonEmptyString.check(Schema.isMaxLength(512)),
+			title: Schema.NonEmptyString.check(Schema.isMaxLength(512)),
+		}),
+	).check(Schema.isMinLength(1), Schema.isMaxLength(32)),
+});
+export type TrackerLinks = typeof TrackerLinks.Type;
+const mime = Schema.Literals(["image/jpeg", "image/png", "image/webp"]);
+export const PhotoUpload = strictStruct({
+	id,
+	mime,
+	original: Schema.NonEmptyString.check(Schema.isMaxLength(6990508)),
+	thumbnail: Schema.NonEmptyString.check(Schema.isMaxLength(349528)),
+});
+export const PhotoRead = strictStruct({ id, size: Schema.Literals(["thumbnail", "original"]) });
+export const PhotoData = strictStruct({ mime, data: Schema.String });
+export const PhotoId = strictStruct({ id });
 export const TrackerAnswer = Schema.Union([
+	TrackerRatings,
+	TrackerLocation,
+	TrackerPhotos,
+	TrackerLinks,
 	Schema.String.check(Schema.isMaxLength(4096)),
 	Schema.Finite,
 	Schema.Boolean,
@@ -45,6 +108,7 @@ export const TrackerItem = strictStruct({ id, revision, name: label, itemTypeId:
 export const TrackerEntry = strictStruct({
 	id,
 	revision,
+	localDate,
 	itemId: id,
 	trackerId: id,
 	answers: TrackerAnswers,
@@ -96,6 +160,7 @@ export const TrackerWrite = strictStruct({
 		strictStruct({
 			id,
 			revision,
+			localDate,
 			itemId: id,
 			answers: TrackerAnswers,
 			occurredAt: IsoUtcString,
