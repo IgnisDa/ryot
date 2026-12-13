@@ -30,6 +30,7 @@ export function PhotoInput(props: {
 	readonly disabled: boolean;
 	readonly value: undefined | TrackerPhotos;
 	readonly onChange: (value: undefined | TrackerPhotos) => void;
+	readonly onUnsettledChange?: undefined | ((unsettled: boolean) => void);
 }) {
 	const t = useT();
 	const ids = props.value?.ids ?? [];
@@ -41,6 +42,15 @@ export function PhotoInput(props: {
 	const [rejection, setRejection] = useState<Message | undefined>();
 	const count = ids.length + pending.length;
 	const failures = pending.filter((photo) => photo.failed).length;
+	const unsettled = pending.length > 0;
+	const report = useEffectEvent((next: boolean) => props.onUnsettledChange?.(next));
+	useEffect(() => {
+		if (!unsettled) {
+			return undefined;
+		}
+		report(true);
+		return () => report(false);
+	}, [unsettled]);
 	const commit = (next: readonly string[]) => {
 		latest.current = next;
 		props.onChange(next.length === 0 ? undefined : { ids: next, kind: "photos" });

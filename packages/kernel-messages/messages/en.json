@@ -1928,6 +1928,7 @@
 		"message": "When",
 		"description": "Label of the date and time an entry happened."
 	},
+	"client.records.entry.photos-unsettled": "Wait for photos to finish uploading, or remove any that couldn't upload.",
 	"client.records.entry.previous": {
 		"message": "Last time, {date, date, medium}",
 		"description": "Label above the answer from the most recent earlier entry. {date} is when that entry happened."

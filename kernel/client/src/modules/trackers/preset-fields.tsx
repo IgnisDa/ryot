@@ -71,6 +71,7 @@ export function QuestionList(props: {
 	readonly problems: ReadonlyMap<string, AnswerProblem>;
 	readonly drafts: Readonly<Record<string, AnswerDraft>>;
 	readonly onAnswer: (field: TrackerField, draft: AnswerDraft) => void;
+	readonly onUnsettledChange?: (field: TrackerField, unsettled: boolean) => void;
 	readonly hint?: undefined | { readonly fieldId: string; readonly content: ReactNode };
 }) {
 	const t = useT();
@@ -89,6 +90,7 @@ export function QuestionList(props: {
 						sample={props.sample}
 						draft={props.drafts[field.id]}
 						onChange={(next) => props.onAnswer(field, next)}
+						onUnsettledChange={(unsettled) => props.onUnsettledChange?.(field, unsettled)}
 						error={
 							props.showErrors && problem !== undefined
 								? t(answerProblems[problem](field))

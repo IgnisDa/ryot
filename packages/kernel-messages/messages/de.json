@@ -1223,6 +1223,7 @@
 	"client.records.entry.kept-answers": "Nicht mehr abgefragt",
 	"client.records.entry.log": "Erfassen",
 	"client.records.entry.occurred-at": "Wann",
+	"client.records.entry.photos-unsettled": "Warte, bis die Fotos hochgeladen sind, oder entferne die, die nicht hochgeladen werden konnten.",
 	"client.records.entry.previous": "Letztes Mal, {date, date, medium}",
 	"client.records.form.default": "Standard",
 	"client.records.form.full": "Alle Fragen",

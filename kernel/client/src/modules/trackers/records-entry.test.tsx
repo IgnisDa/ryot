@@ -1,15 +1,20 @@
 import { expect } from "bun:test";
 
-import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
+import type {
+	TrackerDefinition,
+	TrackerField,
+} from "@ryot-io/contract/modules/applications/trackers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
+import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
+import { PhotoImages } from "./photo-service";
 import { type TrackerFocus, TrackerRecords } from "./records";
 import type { TrackerPageData, TrackerRecordEntry, TrackerWriteInput } from "./records-service";
 
@@ -62,32 +67,43 @@ const written: TrackerRecordEntry = {
 	occurredAt: "2026-01-02T22:00:00.000Z",
 };
 
-const page = (previous: null | TrackerRecordEntry): TrackerPageData => ({
-	definition,
+const page = (
+	previous: null | TrackerRecordEntry,
+	tracker: TrackerDefinition,
+): TrackerPageData => ({
 	items: [alpha],
 	nextItems: null,
 	nextEntries: null,
+	definition: tracker,
 	entries: [written, rated],
 	previous: previous === null ? null : { ...previous },
 });
 
-const mountRecords = (focus?: TrackerFocus) => {
+const mountRecords = (focus?: TrackerFocus, fields?: readonly TrackerField[]) => {
 	const writes: TrackerWriteInput[] = [];
+	const tracker = fields === undefined ? definition : { ...definition, fields };
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
 			<TrackerRecords focus={focus} trackerId="tracker-1" />
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({
-				trackerPage: (_scope, request) =>
-					Effect.succeed(page(request.query.before === undefined ? null : rated)),
-				writeTracker: (_scope, request) =>
-					Effect.sync(() => {
-						writes.push(request.payload);
-						return { revision: 1, id: request.payload.change.id };
-					}),
-			}),
+			layer: Layer.mergeAll(
+				makeApplicationsApi({
+					uploadPhoto: () => Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" })),
+					trackerPage: (_scope, request) =>
+						Effect.succeed(page(request.query.before === undefined ? null : rated, tracker)),
+					writeTracker: (_scope, request) =>
+						Effect.sync(() => {
+							writes.push(request.payload);
+							return { revision: 1, id: request.payload.change.id };
+						}),
+				}),
+				Layer.succeed(PhotoImages, {
+					copy: () => Effect.die("unused"),
+					thumbnail: () => Effect.succeed(new Blob(["thumb"], { type: "image/jpeg" })),
+				}),
+			),
 		},
 	);
 	return { ...view, writes };
@@ -178,6 +194,64 @@ it.live(
 					},
 				},
 			});
+		}),
+	testTimeout,
+);
+
+const photoField = (id: string, name: string): TrackerField => ({
+	id,
+	name,
+	options: [],
+	maximum: null,
+	retired: false,
+	kind: "photos",
+});
+
+it.live(
+	"keeps an entry from saving until every photo field's failed uploads are removed",
+	() =>
+		Effect.gen(function* () {
+			const view = mountRecords(undefined, [
+				photoField("front", "Front"),
+				photoField("back", "Back"),
+			]);
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+			const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			for (const name of ["Front", "Back"]) {
+				const group = within(form).getByRole("group", { name });
+				fireEvent.click(within(group).getByRole("button", { name: "Add photo" }));
+				const input = document.body.querySelector<HTMLInputElement>("input[type=file]");
+				Object.defineProperty(input, "files", {
+					value: { length: 1, item: () => new File(["abc"], "a.png", { type: "image/png" }) },
+				});
+				fireEvent.change(input ?? document.body);
+				yield* Effect.promise(() => within(group).findByRole("button", { name: "Remove photo 1" }));
+			}
+
+			const unsettled = "Wait for photos to finish uploading, or remove any that couldn't upload.";
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => within(form).findByText(unsettled));
+			fireEvent.click(
+				within(within(form).getByRole("group", { name: "Front" })).getByRole("button", {
+					name: "Remove photo 1",
+				}),
+			);
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			expect(within(form).getByText(unsettled)).toBeDefined();
+			expect(view.writes).toEqual([]);
+
+			fireEvent.click(
+				within(within(form).getByRole("group", { name: "Back" })).getByRole("button", {
+					name: "Remove photo 1",
+				}),
+			);
+			expect(within(form).queryByText(unsettled)).toBeNull();
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({ answers: {}, kind: "entry" });
 		}),
 	testTimeout,
 );

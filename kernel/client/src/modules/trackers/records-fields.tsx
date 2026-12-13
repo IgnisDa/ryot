@@ -34,6 +34,7 @@ export function AnswerControl(props: {
 	readonly field: TrackerField;
 	readonly error?: string | undefined;
 	readonly onChange: (draft: AnswerDraft) => void;
+	readonly onUnsettledChange?: undefined | ((unsettled: boolean) => void);
 }) {
 	const t = useT();
 	const formatters = useFormatters();
@@ -59,6 +60,7 @@ export function AnswerControl(props: {
 				<PhotoInput
 					disabled={sample}
 					onChange={props.onChange}
+					onUnsettledChange={props.onUnsettledChange}
 					value={structured?.kind === "photos" ? structured : undefined}
 				/>
 			</ChoiceShell>

@@ -1223,6 +1223,7 @@
 	"client.records.entry.kept-answers": "Plus demandé",
 	"client.records.entry.log": "Enregistrer",
 	"client.records.entry.occurred-at": "Quand",
+	"client.records.entry.photos-unsettled": "Attendez la fin de l’importation des photos ou retirez celles qui n’ont pas pu être importées.",
 	"client.records.entry.previous": "La dernière fois, {date, date, medium}",
 	"client.records.form.default": "Par défaut",
 	"client.records.form.full": "Toutes les questions",

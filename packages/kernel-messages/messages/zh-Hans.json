@@ -791,6 +791,7 @@
 	"client.records.entry.kept-answers": "不再询问",
 	"client.records.entry.log": "记录",
 	"client.records.entry.occurred-at": "时间",
+	"client.records.entry.photos-unsettled": "请等待照片上传完成，或移除未能上传的照片。",
 	"client.records.entry.previous": "上次（{date, date, medium}）",
 	"client.records.form.default": "默认",
 	"client.records.form.full": "所有问题",

@@ -585,6 +585,7 @@
 	"client.records.entry.kept-answers": "Já não é perguntado",
 	"client.records.entry.log": "Registar",
 	"client.records.entry.occurred-at": "Quando",
+	"client.records.entry.photos-unsettled": "Aguarde que as fotografias terminem de ser carregadas ou remova as que não foi possível carregar.",
 	"client.records.entry.previous": "Da última vez, {date, date, medium}",
 	"client.records.form.default": "Predefinido",
 	"client.records.form.full": "Todas as perguntas",

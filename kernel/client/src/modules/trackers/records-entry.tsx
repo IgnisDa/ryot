@@ -107,6 +107,7 @@ export function EntryForm(props: {
 	const [form, setForm] = useState(initial.form);
 	const [showErrors, setShowErrors] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	const [unsettled, setUnsettled] = useState<ReadonlySet<string>>(() => new Set());
 	const occurredAt = useDateTimeInput(initial.occurredAt);
 	const remember = (change: Partial<TrackerDraft>) => {
 		const next = { ...latest.current, ...change };
@@ -164,6 +165,16 @@ export function EntryForm(props: {
 		setForm(next);
 		remember({ form: next });
 	};
+	const settleUploads = (field: TrackerField, next: boolean) =>
+		setUnsettled((current) => {
+			const updated = new Set(current);
+			if (next) {
+				updated.add(field.id);
+			} else {
+				updated.delete(field.id);
+			}
+			return updated;
+		});
 	const changeOccurredAt = (next: string) => {
 		occurredAt.onChange(next);
 		const parsed = Date.parse(next);
@@ -182,7 +193,10 @@ export function EntryForm(props: {
 		props.onClose();
 	};
 	const save = () => {
-		if (!write.locked && (item === null || occurredIso === null || built.problems.size > 0)) {
+		if (
+			!write.locked &&
+			(item === null || occurredIso === null || built.problems.size > 0 || unsettled.size > 0)
+		) {
 			setShowErrors(true);
 			return;
 		}
@@ -342,9 +356,13 @@ export function EntryForm(props: {
 						drafts={built.drafts}
 						showErrors={showErrors}
 						problems={built.problems}
+						onUnsettledChange={settleUploads}
 						hint={hintField === undefined ? undefined : { content: hint, fieldId: hintField.id }}
 					/>
 				</fieldset>
+				{showErrors && unsettled.size > 0 ? (
+					<FieldMessage>{t(kernelMessage("client.records.entry.photos-unsettled"))}</FieldMessage>
+				) : null}
 				{kept.length > 0 ? (
 					<section className="grid gap-2 border-t border-border pt-4">
 						<h3 className="text-label font-semibold text-text-muted">

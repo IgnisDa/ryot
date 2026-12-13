@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import type { TrackerPhotos } from "@ryot-io/contract/modules/applications/trackers";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 import { useState } from "react";
@@ -28,17 +28,27 @@ const mountInput = (
 	const thumbnails: string[] = [];
 	const reads: string[] = [];
 	const changes: (undefined | TrackerPhotos)[] = [];
+	const unsettled: boolean[] = [];
 	function Harness() {
 		const [value, setValue] = useState(options.value);
+		const [shown, setShown] = useState(true);
 		return (
-			<PhotoInput
-				value={value}
-				disabled={options.disabled ?? false}
-				onChange={(next) => {
-					changes.push(next);
-					setValue(next);
-				}}
-			/>
+			<>
+				<button type="button" onClick={() => setShown(false)}>
+					Hide
+				</button>
+				{shown ? (
+					<PhotoInput
+						value={value}
+						disabled={options.disabled ?? false}
+						onUnsettledChange={(next) => unsettled.push(next)}
+						onChange={(next) => {
+							changes.push(next);
+							setValue(next);
+						}}
+					/>
+				) : null}
+			</>
 		);
 	}
 	const view = mountHostedTestScreen(<Harness />, {
@@ -66,7 +76,7 @@ const mountInput = (
 			}),
 		),
 	});
-	return { ...view, reads, uploads, changes, thumbnails };
+	return { ...view, reads, uploads, changes, unsettled, thumbnails };
 };
 
 const pick = (file: File) =>
@@ -130,6 +140,7 @@ it.live("retries a failed upload", () =>
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(view.uploads).toHaveLength(2);
 		expect(view.changes).toEqual([{ kind: "photos", ids: ["saved-2"] }]);
+		yield* Effect.promise(() => waitFor(() => expect(view.unsettled).toEqual([true, false])));
 	}),
 );
 
@@ -143,6 +154,25 @@ it.live("removes a failed upload without changing the answer", () =>
 		fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
 		expect(screen.queryByRole("alert")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+		expect(view.changes).toEqual([]);
+	}),
+);
+
+it.live("reports failed uploads as unsettled until they are removed or the input goes away", () =>
+	Effect.gen(function* () {
+		const view = mountInput({ failUploads: 2 });
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* pick(png());
+		yield* Effect.promise(() => screen.findByRole("alert"));
+		expect(view.unsettled).toEqual([true]);
+
+		fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
+		expect(view.unsettled).toEqual([true, false]);
+
+		yield* pick(png());
+		yield* Effect.promise(() => screen.findByRole("alert"));
+		fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+		expect(view.unsettled).toEqual([true, false, true, false]);
 		expect(view.changes).toEqual([]);
 	}),
 );
