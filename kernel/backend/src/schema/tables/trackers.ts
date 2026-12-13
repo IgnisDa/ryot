@@ -1,5 +1,6 @@
 import type { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import type {
+ PhotoUpload,
 	DesignGrant,
 	TrackerAnswers,
 	TrackerDefinition,
@@ -73,7 +74,7 @@ export const personalEntry = snakeCase.table(
 		userId: owner(),
 		id: text().notNull(),
 		itemId: text().notNull(),
-		trackerId: text().notNull(),
+		trackerId: text().notNull(),localDate:text(),
 		itemTypeId: text().notNull(),
 		revision: integer().notNull(),
 		createdAt: timestamptz().notNull(),
@@ -119,3 +120,8 @@ export const historyNotes = snakeCase.table(
 	},
 	(t) => [primaryKey({ columns: [t.userId, t.scope, t.target] }), index().on(t.userId, t.target)],
 );
+
+export const journalPhoto=snakeCase.table("journal_photo",{
+userId:owner(),id:text().notNull(),entryId:text(),createdAt:timestamptz().notNull().defaultNow(),
+mime:text().$type<typeof PhotoUpload.Type.mime>().notNull(), original:text().notNull(),thumbnail:text().notNull(),
+},t=>[primaryKey({columns:[t.userId,t.id]}),foreignKey({columns:[t.userId,t.entryId],foreignColumns:[personalEntry.userId,personalEntry.id]}).onDelete("cascade"),index().on(t.userId,t.entryId)]);
