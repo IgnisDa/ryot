@@ -65,6 +65,18 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 			{ return: true, order: "Rice" },
 			{ order: "Soup", return: false },
 		]);
+		const lookup = yield* browser.newPage({ viewport: { width: 1280, height: 844 } });
+		yield* signInThroughHostedOAuth(lookup, email, password, { entryPath: "/home" });
+		yield* lookup.getByTestId("desktop-sidebar").getByText("Dining diary").waitFor();
+		yield* lookup.keyboard.press("ControlOrMeta+K");
+		const search = lookup.getByRole("dialog", { name: "Command center" });
+		yield* search.getByRole("combobox", { name: "Search commands" }).fill("Soup");
+		const match = search.getByRole("option", { name: /Corner Cafe/ });
+		yield* match.waitFor();
+		yield* match.click();
+		const recorded = lookup.getByRole("textbox", { name: "Order" });
+		yield* recorded.waitFor();
+		expect(yield* recorded.inputValue()).toBe("Soup");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
