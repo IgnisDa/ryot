@@ -200,7 +200,21 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		updateTrackerFields: unused,
 		updatePagePreference: unused,
 		pagePreference: () => Effect.succeed(null),
-		appDirectory: () => Effect.succeed({ apps: [] }),
+		appDirectory: () =>
+			Effect.succeed({
+				apps: [
+					{
+						rule: null,
+						revision: 0,
+						start: "home",
+						id: "personal",
+						isDefault: true,
+						readOnly: false,
+						name: "Personal",
+						theme: "inherit",
+					},
+				],
+			}),
 		...overrides,
 	});
 
