@@ -105,6 +105,8 @@ it.live(
 			yield* button("Delete app").click();
 			const confirm = page.getByRole("alertdialog");
 			yield* confirm.getByRole("button", { exact: true, name: "Delete" }).click();
+			yield* confirm.waitFor({ state: "hidden" });
+			yield* page.getByRole("dialog").waitFor({ state: "hidden" });
 			yield* button("Edit Weekend trips").waitFor({ state: "hidden" });
 			expect((yield* owner.appDirectory()).apps).toHaveLength(1);
 			yield* page.goto(getFrontendUrl() + "/trackers/" + tracker.id);
