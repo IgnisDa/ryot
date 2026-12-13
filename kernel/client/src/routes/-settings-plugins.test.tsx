@@ -34,9 +34,9 @@ import {
 import { pendingActivation } from "#/modules/plugins/management/service.test-fixtures";
 import { getRouter } from "#/router";
 import {
+	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
-	CustomizeRouteStubs,
 	DeviceRouteStubs,
 	i18n,
 	ImportsRouteStubs,
@@ -44,7 +44,6 @@ import {
 	IntegrationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
-	makeStorageStubLayer,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NavigationRouteStubs,
@@ -53,6 +52,7 @@ import {
 	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
 	ServerStub,
+	StorageStubLayer,
 	theme,
 } from "#/routes/-route-fixtures";
 
@@ -169,7 +169,7 @@ const mountView = (
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
 			NavigationRouteStubs,
-			CustomizeRouteStubs,
+			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
 			makeUploads(),
 			PluginManagementService.layer.pipe(
@@ -180,10 +180,7 @@ const mountView = (
 					),
 				),
 			),
-		).pipe(
-			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(makeStorageStubLayer("fixture")),
-		),
+		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
 	const router = getRouter(
 		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },

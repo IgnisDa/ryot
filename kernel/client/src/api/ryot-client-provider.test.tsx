@@ -20,9 +20,9 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
+	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
-	CustomizeRouteStubs,
 	DeviceRouteStubs,
 	i18n,
 	ImportsRouteStubs,
@@ -30,7 +30,6 @@ import {
 	IntegrationRouteStubs,
 	makeAuthStub,
 	makePublicApiStub,
-	makeStorageStubLayer,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NavigationRouteStubs,
@@ -40,6 +39,7 @@ import {
 	ProviderAddRouteStubs,
 	server,
 	ServerStub,
+	StorageStubLayer,
 	theme,
 } from "#/routes/-route-fixtures";
 
@@ -50,7 +50,7 @@ const makeRuntime = () =>
 		Layer.mergeAll(
 			KernelApiTestLayer,
 			ClientPageSessionsRouteStubs,
-			CustomizeRouteStubs,
+			ApplicationRouteStubs,
 			DeviceRouteStubs,
 			ImportsRouteStubs,
 			InstanceAdminRouteStubs,
@@ -67,7 +67,7 @@ const makeRuntime = () =>
 			makePluginCatalog(catalog),
 			makePluginCatalogEventsTestLayer().layer,
 			pluginBridgeServicesTestLayer,
-		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(makeStorageStubLayer())),
+		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
 
 const makeProbe = () => {

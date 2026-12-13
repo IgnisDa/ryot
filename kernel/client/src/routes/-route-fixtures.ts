@@ -1,3 +1,4 @@
+import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
 import type {
 	ClientCompositionDocument,
 	PreparedClientPage,
@@ -28,9 +29,13 @@ import { Effect, Layer } from "effect";
 import type { AccountApi } from "#/api/account";
 import { ServerOrigin } from "#/api/origin";
 import { PagesApi } from "#/api/pages";
-import { makeAccountApi, makeInstanceAdminApi, makePluginsApi } from "#/api/ports.test-layer";
+import {
+	makeAccountApi,
+	makeApplicationsApi,
+	makeInstanceAdminApi,
+	makePluginsApi,
+} from "#/api/ports.test-layer";
 import { PublicApi } from "#/api/public";
-import type { ApiScope } from "#/api/scope";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { OAuthLauncher } from "#/modules/auth/oauth-launcher";
@@ -60,7 +65,6 @@ import { NotificationChannelsService } from "#/modules/notifications/service";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { ProviderAddService } from "#/modules/provider-add/service";
 import { ServerService } from "#/modules/server/service";
-import { CustomizeSidebarService } from "#/modules/shell/customize/service";
 import type { ThemeStore } from "#/modules/theme/store";
 import { ClientStorage } from "#/persistence/storage";
 import { makeClientStorage, makeClientStorageStub } from "#/persistence/storage.test-layer";
@@ -161,11 +165,69 @@ export const DeviceRouteStubs = Layer.mergeAll(
 	),
 );
 
-export const makeCustomizeStub = (
-	save: CustomizeSidebarService["Service"]["save"] = () => Effect.void,
-) => Layer.succeed(CustomizeSidebarService, { save });
+export const arrangement: typeof ApplicationArrangement.Type = {
+	revision: 3,
+	canUndo: false,
+	selection: null,
+	applicationId: "application-1",
+	active: ["overview:installation-1", "view:fixture-view", "collection:collection-1"],
+	catalog: [
+		{
+			search: [],
+			summary: false,
+			icon: "puzzle",
+			kind: "overview",
+			slug: "plugin-1",
+			href: "/p/test/plugin-1",
+			key: "overview:installation-1",
+			installationId: "installation-1",
+			packageId: PluginPackageId.make("test/plugin-1"),
+			name: { key: "plugin.name", namespace: "plugin-1" },
+		},
+		{
+			search: [],
+			icon: "list",
+			kind: "view",
+			summary: false,
+			name: "Fixture View",
+			slug: "fixture-view",
+			key: "view:fixture-view",
+			installationId: "installation-1",
+			href: "/v/p/test/plugin-1/fixture-view",
+			packageId: PluginPackageId.make("test/plugin-1"),
+		},
+		{
+			search: [],
+			summary: false,
+			packageId: null,
+			icon: "layers-3",
+			kind: "collection",
+			installationId: null,
+			slug: "collection-1",
+			href: "/e/collection-1",
+			name: "Fixture Collection",
+			key: "collection:collection-1",
+		},
+		{
+			search: [],
+			kind: "view",
+			summary: false,
+			packageId: null,
+			icon: "bookmark",
+			slug: "global-view",
+			name: "Global View",
+			installationId: null,
+			key: "view:global-view",
+			href: "/v/c/global-view",
+		},
+	],
+};
 
-export const CustomizeRouteStubs = makeCustomizeStub();
+export const makeApplicationRouteStubs = (
+	overrides: Parameters<typeof makeApplicationsApi>[0] = {},
+) => makeApplicationsApi({ arrangement: () => Effect.succeed(arrangement), ...overrides });
+
+export const ApplicationRouteStubs = makeApplicationRouteStubs();
 
 export const authenticated = {
 	status: "authenticated",
@@ -513,41 +575,10 @@ export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
 });
 
-type WorkspaceStorageRecorder = {
-	readonly getScopes: ApiScope[];
-	readonly popupOpenWhenSet: boolean[];
-	readonly setCalls: Array<{ readonly slug: string; readonly scope: ApiScope }>;
-};
+export const makeStorageStub = (): ClientStorage["Service"] =>
+	makeClientStorageStub({ getServerSelection: Effect.succeed(server) });
 
-export const makeWorkspaceRecorder = (): WorkspaceStorageRecorder => ({
-	setCalls: [],
-	getScopes: [],
-	popupOpenWhenSet: [],
-});
-
-export const makeStorageStub = (
-	rememberedPluginId: null | string = null,
-	recorder?: WorkspaceStorageRecorder,
-): ClientStorage["Service"] => {
-	let lastWorkspace = rememberedPluginId === null ? null : PluginId.make(rememberedPluginId);
-	return makeClientStorageStub({
-		getServerSelection: Effect.succeed(server),
-		getLastWorkspace: (scope) =>
-			Effect.sync(() => {
-				recorder?.getScopes.push(scope);
-				return lastWorkspace;
-			}),
-		setLastWorkspace: (scope, slug) =>
-			Effect.sync(() => {
-				lastWorkspace = slug;
-				recorder?.setCalls.push({ slug, scope });
-				recorder?.popupOpenWhenSet.push(document.querySelector('[role="menu"]') !== null);
-			}),
-	});
-};
-
-export const makeStorageStubLayer = (...args: Parameters<typeof makeStorageStub>) =>
-	Layer.succeed(ClientStorage, makeStorageStub(...args));
+export const StorageStubLayer = Layer.sync(ClientStorage, makeStorageStub);
 
 export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisabled = false) =>
 	Layer.succeed(PublicApi, {

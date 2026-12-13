@@ -31,9 +31,9 @@ import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/even
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { getRouter } from "#/router";
 import {
+	ApplicationRouteStubs,
 	catalog,
 	ClientPageSessionsRouteStubs,
-	CustomizeRouteStubs,
 	DeviceRouteStubs,
 	i18n,
 	ImportsRouteStubs,
@@ -42,7 +42,6 @@ import {
 	makeAuthStub,
 	makeImportsStub,
 	makePublicApiStub,
-	makeStorageStubLayer,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
 	NavigationRouteStubs,
@@ -52,6 +51,7 @@ import {
 	pluginMessages,
 	ProviderAddRouteStubs,
 	ServerStub,
+	StorageStubLayer,
 	theme,
 } from "#/routes/-route-fixtures";
 
@@ -308,15 +308,12 @@ const mountView = (
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
 			NavigationRouteStubs,
-			CustomizeRouteStubs,
+			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
 			imports,
 			importsApi,
 			makeImportSourceQueries(sources, issues, requests),
-		).pipe(
-			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(makeStorageStubLayer("fixture")),
-		),
+		).pipe(Layer.provideMerge(OAuthRouteStubs), Layer.provideMerge(StorageStubLayer)),
 	);
 	const router = getRouter(
 		{ i18n, theme, runtime, backInterceptors: createBackInterceptors() },

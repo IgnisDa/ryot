@@ -69,9 +69,9 @@ import type { ProviderAddService } from "#/modules/provider-add/service";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
 import {
+	ApplicationRouteStubs,
 	catalog,
 	clientCompositionDocument,
-	CustomizeRouteStubs,
 	DeviceRouteStubs,
 	i18n,
 	ImportsRouteStubs,
@@ -303,7 +303,7 @@ function mount(options: {
 						return navigationData;
 					}),
 			}),
-			CustomizeRouteStubs,
+			ApplicationRouteStubs,
 			Layer.succeed(PagesApi, {
 				prepare,
 				document: loadDocument,
@@ -321,9 +321,7 @@ function mount(options: {
 			makeRyotQLApi(options.ryotql === undefined ? {} : { execute: options.ryotql }),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(
-				Layer.succeed(ClientStorage, options.storage ?? makeStorageStub("plugin-1")),
-			),
+			Layer.provideMerge(Layer.succeed(ClientStorage, options.storage ?? makeStorageStub())),
 		),
 	);
 	const router = getRouter(
@@ -581,7 +579,7 @@ describe("client page routes", () => {
 		() =>
 			Effect.gen(function* () {
 				const layoutKeys: string[] = [];
-				const storage = makeStorageStub("plugin-1");
+				const storage = makeStorageStub();
 				const view = mount({
 					entry: "/v/c/fixture-view",
 					loadProviders: () =>
@@ -1355,7 +1353,7 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"renders the selected home view at the active workspace URL through one page host",
+		"renders the selected home view at the plugin overview URL through one page host",
 		() =>
 			Effect.gen(function* () {
 				const savedViewId = SavedViewId.make("home-view-1");
@@ -1373,9 +1371,10 @@ describe("client page routes", () => {
 					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
 				]);
 				expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
-				expect(screen.getByRole("button", { name: "Fixture workspace" })).toBeTruthy();
 				expect(
-					screen.getByRole("link", { name: "Fixture overview" }).getAttribute("aria-current"),
+					(yield* Effect.promise(() =>
+						screen.findByRole("link", { name: "Fixture" }),
+					)).getAttribute("aria-current"),
 				).toBe("page");
 				expect(globalThis.document.querySelectorAll("iframe")).toHaveLength(1);
 				expect(globalThis.document.querySelectorAll("main")).toHaveLength(1);
@@ -1385,36 +1384,6 @@ describe("client page routes", () => {
 				expect(
 					yield* Schema.decodeUnknownEffect(PluginBridgeLocation)(bridge.messages[0]),
 				).toMatchObject({ location: { path: "/", search: "", kind: "route" } });
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows the workspace that owns the prepared entity page, not the remembered one",
-		() =>
-			Effect.gen(function* () {
-				mount({
-					entry: "/e/entity-1",
-					storage: makeStorageStub("plugin-1"),
-					prepare: (_scope, request) =>
-						request.payload.target.kind === "entity"
-							? Effect.succeed(preparedFor(request.payload.target, "plugin-2"))
-							: Effect.die("not used"),
-					entries: [
-						catalog[0],
-						{
-							...catalog[0],
-							sortOrder: 1,
-							name: testMessage("Other"),
-							pluginId: PluginId.make("plugin-2"),
-							installationId: "installation-plugin-2",
-							packageId: PluginPackageId.make("test/plugin-2"),
-						},
-					],
-				});
-
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Other workspace" }));
-				expect(screen.queryByRole("button", { name: "Fixture workspace" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1980,9 +1949,9 @@ describe("client page routes", () => {
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
 				const srcDoc = frame.getAttribute("srcdoc");
 
-				yield* Effect.promise(() => view.router.navigate({ href: "/customize-sidebar" }));
+				yield* Effect.promise(() => view.router.navigate({ href: "/navigation" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/customize-sidebar")),
+					waitFor(() => expect(view.router.state.location.pathname).toBe("/navigation")),
 				);
 				expect(frame.isConnected).toBe(true);
 

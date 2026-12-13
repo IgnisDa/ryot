@@ -1,7 +1,6 @@
 import { describe, expect } from "bun:test";
 
 import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
-import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
@@ -18,7 +17,7 @@ import { KernelApiTestLayer, makeEntityWatchService, makeRyotQLApi } from "#/api
 import { PublicApi, PublicApiError } from "#/api/public";
 import type { RyotQLApi } from "#/api/ryotql";
 import type { AuthService, SettledAuthSession } from "#/modules/auth/service";
-import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
+import { testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
@@ -26,10 +25,10 @@ import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer"
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
 import {
+	ApplicationRouteStubs,
 	authenticated,
 	catalog,
 	ClientPageSessionsRouteStubs,
-	CustomizeRouteStubs,
 	DeviceRouteStubs,
 	i18n,
 	ImportsRouteStubs,
@@ -40,7 +39,6 @@ import {
 	makePublicApiStub,
 	makeStorageStub,
 	makeUserSettingsStub,
-	makeWorkspaceRecorder,
 	ManagedAssetRouteStubs,
 	NavigationRouteStubs,
 	NotificationChannelRouteStubs,
@@ -107,11 +105,10 @@ const makeUserSettingsQueries = (
 
 const mountView = (
 	initialEntry: string | string[],
-	rememberedSlug: null | string = "plugin-1",
 	entries: PluginClientCatalog = catalog,
 	authLayer: Layer.Layer<AuthService> = AuthStub,
 	publicLayer = makePublicApiStub(),
-	storage: ClientStorage["Service"] = makeStorageStub(rememberedSlug),
+	storage: ClientStorage["Service"] = makeStorageStub(),
 	userSettingsLayer: Layer.Layer<AccountApi> = makeUserSettingsStub(),
 	oauthLayer = OAuthRouteStubs,
 	settingsQueries: Layer.Layer<RyotQLApi> = makeUserSettingsQueries(),
@@ -151,7 +148,7 @@ const mountView = (
 			makePluginCatalog(entries),
 			DeviceRouteStubs,
 			NavigationRouteStubs,
-			CustomizeRouteStubs,
+			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(
 			Layer.provideMerge(oauthLayer),
@@ -174,7 +171,6 @@ const mountImpersonationView = (
 ) =>
 	mountView(
 		"/settings/account",
-		"fixture",
 		catalog,
 		makeAuthStub(
 			{ signOut, clearSession: (origin) => Effect.sync(() => clears.push(origin)) },
@@ -196,7 +192,6 @@ describe("authenticated route gate", () => {
 				let session: SettledAuthSession = authenticated;
 				const view = mountView(
 					"/settings",
-					undefined,
 					undefined,
 					makeAuthStub({ settledSession: () => Effect.sync(() => session) }),
 				);
@@ -243,7 +238,7 @@ describe("authenticated route gate", () => {
 		"redirects an unauthenticated visitor from %s to /auth",
 		(path) =>
 			Effect.gen(function* () {
-				const view = mountView(path, undefined, undefined, makeAuthStub({}, unauthenticated));
+				const view = mountView(path, undefined, makeAuthStub({}, unauthenticated));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/auth")),
 				);
@@ -494,113 +489,21 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"replaces to the remembered workspace route on direct entry to /settings",
+		"replaces to Home on direct entry to /settings",
 		() =>
 			Effect.gen(function* () {
-				const view = mountView("/settings", "plugin-1");
+				const view = mountView("/settings");
 				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
 
 				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/p/test/plugin-1")),
+					waitFor(() => expect(view.router.state.location.pathname).toBe("/home")),
 				);
 				expect(view.router.history.canGoBack()).toBe(false);
 			}),
 		testTimeout,
 	);
 
-	it.live(
-		"falls back to a workspace chosen during the current shell lifetime",
-		() =>
-			Effect.gen(function* () {
-				const recorder = makeWorkspaceRecorder();
-				const entries: PluginClientCatalog = [
-					catalog[0],
-					{
-						...catalog[0],
-						sortOrder: 1,
-						name: testMessage("Journal"),
-						installationId: "installation-2",
-						pluginId: PluginId.make("plugin-2"),
-						packageId: PluginPackageId.make("test/plugin-2"),
-					},
-				];
-				const view = mountView(
-					"/p/test/plugin-1",
-					"plugin-1",
-					entries,
-					undefined,
-					undefined,
-					makeStorageStub("plugin-1", recorder),
-				);
-				yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-
-				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
-				fireEvent.click(screen.getByRole("menuitemradio", { name: /^Switch to Journal / }));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(recorder.setCalls).toEqual([
-							{ slug: "plugin-2", scope: { serverUrl: server, userId: authenticated.user.id } },
-						]),
-					),
-				);
-				yield* Effect.promise(() => view.router.navigate({ replace: true, href: "/settings" }));
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-
-				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/p/test/plugin-2")),
-				);
-				expect(view.router.history.canGoBack()).toBe(false);
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"does not adopt a workspace reached only by its direct route",
-		() =>
-			Effect.gen(function* () {
-				const recorder = makeWorkspaceRecorder();
-				const entries: PluginClientCatalog = [
-					catalog[0],
-					{
-						...catalog[0],
-						sortOrder: 1,
-						name: testMessage("Journal"),
-						installationId: "installation-2",
-						pluginId: PluginId.make("plugin-2"),
-						packageId: PluginPackageId.make("test/plugin-2"),
-					},
-				];
-				const view = mountView(
-					"/p/test/plugin-1",
-					"plugin-1",
-					entries,
-					undefined,
-					undefined,
-					makeStorageStub("plugin-1", recorder),
-				);
-				yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-
-				yield* Effect.promise(() =>
-					view.router.navigate({ replace: true, href: "/p/test/plugin-2" }),
-				);
-				yield* Effect.promise(() => screen.findByTitle("Journal plugin"));
-				expect(recorder.setCalls).toEqual([]);
-
-				yield* Effect.promise(() => view.router.navigate({ replace: true, href: "/settings" }));
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-
-				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/p/test/plugin-1")),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-describe("account settings", () => {
 	it.live(
 		"keeps demo account actions and information available",
 		() =>
@@ -608,7 +511,6 @@ describe("account settings", () => {
 				const demo = { ...authenticated, accessClass: "demo" as const };
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					makeAuthStub({}, demo),
 					undefined,
@@ -637,7 +539,6 @@ describe("account settings", () => {
 				let retry = false;
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					makeAuthStub({
 						settledSession: () => {
@@ -687,7 +588,6 @@ describe("account settings", () => {
 					undefined,
 					undefined,
 					undefined,
-					undefined,
 					makeOAuthRouteStubs({}, {}, { isNative: true }),
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
@@ -717,7 +617,6 @@ describe("account settings", () => {
 				mountView(
 					"/settings/account",
 					undefined,
-					undefined,
 					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
 					undefined,
 					undefined,
@@ -738,7 +637,6 @@ describe("account settings", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					undefined,
 					undefined,
@@ -770,7 +668,6 @@ describe("account settings", () => {
 				const opened: string[] = [];
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					undefined,
 					undefined,
@@ -814,7 +711,6 @@ describe("account settings", () => {
 					undefined,
 					undefined,
 					undefined,
-					undefined,
 					makeOAuthRouteStubs(
 						{},
 						{
@@ -846,7 +742,6 @@ describe("account settings", () => {
 					"/settings/account",
 					undefined,
 					undefined,
-					undefined,
 					makePublicApiStub([], true),
 					undefined,
 					undefined,
@@ -868,7 +763,6 @@ describe("account settings", () => {
 			const refreshes: boolean[] = [];
 			mountView(
 				"/settings/account",
-				undefined,
 				undefined,
 				makeAuthStub({
 					settledSession: (_origin, force = false) =>
@@ -911,7 +805,6 @@ describe("account settings", () => {
 				undefined,
 				undefined,
 				undefined,
-				undefined,
 				makeUserSettingsStub({
 					rename: () =>
 						Effect.gen(function* () {
@@ -947,7 +840,6 @@ describe("account settings", () => {
 				let avatar: null | string = null;
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					makeAuthStub({
 						settledSession: (_origin, forceRefresh = false) =>
@@ -996,7 +888,6 @@ describe("account settings", () => {
 					undefined,
 					undefined,
 					undefined,
-					undefined,
 					makeUserSettingsStub({ refreshAvatar: () => Deferred.await(gate) }),
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
@@ -1023,7 +914,6 @@ describe("account settings", () => {
 					undefined,
 					undefined,
 					undefined,
-					undefined,
 					makeUserSettingsStub({ refreshAvatar: () => Effect.die("avatar generation failed") }),
 				);
 				yield* Effect.promise(() => screen.findByRole("button", { name: "New avatar" }));
@@ -1046,7 +936,6 @@ describe("account settings", () => {
 			Effect.gen(function* () {
 				mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					makeAuthStub({
 						settledSession: (_origin, forceRefresh = false) =>
@@ -1080,7 +969,6 @@ describe("account settings", () => {
 				const view = mountView(
 					"/settings/account",
 					undefined,
-					undefined,
 					makeAuthStub({ signOut: () => Deferred.await(gate) }),
 				);
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Account" }));
@@ -1106,7 +994,6 @@ describe("account settings", () => {
 				const view = mountView(
 					"/settings/account",
 					undefined,
-					undefined,
 					makeAuthStub({ signOut: () => Effect.die("sign out failed") }),
 				);
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Account" }));
@@ -1130,7 +1017,6 @@ describe("account settings", () => {
 				let sessionReads = 0;
 				const view = mountView(
 					"/settings/account",
-					undefined,
 					undefined,
 					makeAuthStub({
 						signOut: (origin) =>
@@ -1195,7 +1081,6 @@ describe("administration settings", () => {
 					undefined,
 					undefined,
 					undefined,
-					undefined,
 					makeOAuthRouteStubs({}, {}, { isNative: true }),
 				);
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Administration" }));
@@ -1229,7 +1114,6 @@ const mountPreferences = (
 ) =>
 	mountView(
 		"/settings/preferences",
-		undefined,
 		undefined,
 		authLayer,
 		undefined,
@@ -1568,13 +1452,7 @@ describe("pro instance badge", () => {
 		"crowns the sidebar account avatar when the server key is validated",
 		() =>
 			Effect.gen(function* () {
-				mountView(
-					"/settings/preferences",
-					undefined,
-					undefined,
-					undefined,
-					makePublicApiStub(["pro"]),
-				);
+				mountView("/settings/preferences", undefined, undefined, makePublicApiStub(["pro"]));
 				const sidebar = yield* Effect.promise(() => screen.findByTestId("desktop-sidebar"));
 
 				expect(within(sidebar).getByRole("img", { name: "Ryot Pro" })).not.toBeNull();
@@ -1602,7 +1480,6 @@ describe("pro instance badge", () => {
 					"/settings/preferences",
 					undefined,
 					undefined,
-					undefined,
 					Layer.succeed(PublicApi, {
 						checkHealth: () => Effect.void,
 						getServerCompatibility: () => Effect.die("not used"),
@@ -1625,14 +1502,11 @@ describe("document title and skip-link target", () => {
 		"titles a literal kernel route and gives the skip link a single target",
 		() =>
 			Effect.gen(function* () {
-				mountView("/", null, []);
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "No workspaces" }));
-				expect(
-					screen.getByText("Turn on a workspace in your account settings.").getAttribute("role"),
-				).toBe("status");
+				mountView("/navigation");
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Edit navigation" }));
 
 				yield* Effect.promise(() =>
-					waitFor(() => expect(document.title).toBe("No workspaces — Ryot")),
+					waitFor(() => expect(document.title).toBe("Edit navigation — Ryot")),
 				);
 				expect(mainContents()).toHaveLength(1);
 			}),
@@ -1643,7 +1517,7 @@ describe("document title and skip-link target", () => {
 		"titles an AuthStatus branch from the shared frame",
 		() =>
 			Effect.gen(function* () {
-				mountView("/auth", undefined, undefined, makeAuthStub({}, unauthenticated));
+				mountView("/auth", undefined, makeAuthStub({}, unauthenticated));
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Opening sign-in" }));
 
 				yield* Effect.promise(() =>
