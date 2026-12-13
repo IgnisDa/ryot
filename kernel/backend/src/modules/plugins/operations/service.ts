@@ -65,12 +65,16 @@ import { validationDiagnostics } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
 import { userOperationAccessFailure } from "./access";
 
+type CommitParticipant = {
+	readonly fingerprint: string;
+	readonly save: (committed: CommittedChanges) => Effect.Effect<void, DbError>;
+};
+
 type IntegrationOperationScope = {
 	readonly userId: UserId;
 	readonly integrationId: IntegrationId;
 	readonly pluginInstallationId: string;
 };
-
 type AdmittedDispatch = DispatchInput & {
 	readonly principal: ScriptExecutionPrincipal;
 	readonly resultIdentity: null | IdempotencyIdentity;
@@ -188,12 +192,17 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			const commit = Effect.fn("OperationsService.commit")(function* (
 				input: AdmittedDispatch,
 				run: typeof OperationRunResult.Type,
+				participant?: CommitParticipant,
 			) {
 				const { resultIdentity } = input;
 				const result = (committed: CommittedChanges): PluginInvokeResult => ({
 					committed,
 					result: run.output,
 				});
+				const receipt =
+					resultIdentity === null
+						? unrecorded(result)
+						: keyedReceipt(keys, resultIdentity, PluginInvokeResult, result);
 				return yield* changes
 					.commit({
 						lane: "interactive",
@@ -201,10 +210,15 @@ export class OperationsService extends Context.Service<OperationsService>()(
 						principal: input.principal,
 						executionId: input.executionId,
 						occurredAt: yield* sandboxStartedAt,
-						receipt:
-							resultIdentity === null
-								? unrecorded(result)
-								: keyedReceipt(keys, resultIdentity, PluginInvokeResult, result),
+						receipt: participant
+							? {
+									...receipt,
+									record: (committed) =>
+										participant
+											.save(committed)
+											.pipe(Effect.andThen(() => receipt.record(committed))),
+								}
+							: receipt,
 					})
 					.pipe(Effect.mapError(commitFailure));
 			});
@@ -217,6 +231,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				readonly writeConfirmed?: true;
 				readonly idempotencyKey?: string;
 				readonly packageId: PluginPackageId;
+				readonly participant?: CommitParticipant;
 				readonly sourcePin?: {
 					readonly revisionId: string;
 					readonly installationId: string;
@@ -330,6 +345,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 						)}`,
 					);
 					const request = {
+						...(input.participant ? { participant: input.participant.fingerprint } : {}),
 						payload: input.payload,
 						pluginId: dispatchInput.pluginId,
 						operationSlug: input.operationSlug,
@@ -542,7 +558,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 						return completed.response;
 					}
 				}
-				return yield* commit(authorized, yield* dispatch(authorized));
+				return yield* commit(authorized, yield* dispatch(authorized), input.participant);
 			});
 
 			/**
