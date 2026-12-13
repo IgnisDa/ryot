@@ -1374,9 +1374,9 @@ describe("client page routes", () => {
 				]);
 				expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
 				expect(screen.getByRole("button", { name: "Fixture workspace" })).toBeTruthy();
-				expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe(
-					"page",
-				);
+				expect(
+					screen.getByRole("link", { name: "Fixture overview" }).getAttribute("aria-current"),
+				).toBe("page");
 				expect(globalThis.document.querySelectorAll("iframe")).toHaveLength(1);
 				expect(globalThis.document.querySelectorAll("main")).toHaveLength(1);
 				expect(

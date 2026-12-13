@@ -6,7 +6,12 @@ import {
 	findBuiltinSavedView,
 	savedViewRecordPath,
 } from "~/fixtures/kernel";
-import { createMeasurementMetric, fitnessFixtureInstallation } from "~/fixtures/plugins/fitness";
+import {
+	createMeasurementMetric,
+	findFitnessEntitySchema,
+	fitnessFixtureInstallation,
+	readMeasurementLogReadings,
+} from "~/fixtures/plugins/fitness";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -60,4 +65,49 @@ it.live(
 				.waitFor();
 			expect(yield* frame.getByRole("button", { name: /^Edit measurement from/ }).count).toBe(1);
 		}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("logs a single value from Home on a phone after the response is lost", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		yield* createMeasurementMetric(client, { name: "Weight" });
+		yield* createMeasurementMetric(client, { name: "Waist" });
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.goto(`${getFrontendUrl()}/home`);
+		yield* page.getByRole("button", { exact: true, name: "Add shortcut" }).click();
+		yield* page.getByRole("radio", { name: /Weight/ }).click();
+		yield* page.getByRole("button", { exact: true, name: "Add to Home" }).click();
+		const shortcut = page.getByRole("button", { name: /^Weight/ });
+		yield* shortcut.waitFor();
+		yield* shortcut.click();
+		const sheet = page.getByRole("dialog");
+		yield* sheet.getByLabel("Weight", { exact: true }).fill("72.4");
+		yield* page.reload();
+		yield* shortcut.click();
+		expect(yield* sheet.getByLabel("Weight", { exact: true }).inputValue()).toBe("72.4");
+		yield* page.use((native) =>
+			native.route(
+				"**/api/application/actions",
+				// oxlint-disable-next-line effecttsgo/async-function -- Playwright owns this network callback.
+				async (route) => {
+					await route.fetch();
+					await route.abort("connectionfailed");
+				},
+				{ times: 1 },
+			),
+		);
+		yield* sheet.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* sheet.getByRole("button", { exact: true, name: "Try again" }).waitFor();
+		yield* page.reload();
+		yield* page.getByRole("button", { exact: true, name: "Try again" }).click();
+		yield* page.getByText("Saved 72.4 kg", { exact: true }).waitFor();
+		const { pluginId } = yield* findFitnessEntitySchema(client, "measurement-metric");
+		const { items } = yield* readMeasurementLogReadings(client, {
+			reference: { pluginId, kind: "local" },
+		});
+		expect(items).toHaveLength(1);
+		expect(items[0]?.value).toBe(72.4);
+	}).pipe(PlaywrightSpawner.withBrowser),
 );

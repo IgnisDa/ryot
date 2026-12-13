@@ -109,6 +109,7 @@ const renderSidebar = (
 			sections={sections}
 			assistant={assistant}
 			navigation={navigation}
+			activeApplicationHome={false}
 			workspaceSwitcherOpen={false}
 			onOpenSearch={() => undefined}
 			onNavigateHome={() => undefined}
@@ -118,6 +119,7 @@ const renderSidebar = (
 			onCreateCollection={onCreateCollection}
 			showSearchShortcut={showSearchShortcut}
 			onEditSection={customize?.onEditSection}
+			onNavigateApplicationHome={() => undefined}
 			onWorkspaceSwitcherOpenChange={() => undefined}
 			activeKey="view:/v/p/ryot/fixture/fixture-queue"
 		/>,
@@ -184,11 +186,13 @@ describe("sidebar navigation", () => {
 				navigation={navigation}
 				assistant={idleAssistant}
 				showSearchShortcut={false}
+				activeApplicationHome={false}
 				workspaceSwitcherOpen={false}
 				onNavigateHome={() => undefined}
 				onNavigateItem={() => undefined}
 				onSelectWorkspace={() => undefined}
 				onCreateCollection={() => undefined}
+				onNavigateApplicationHome={() => undefined}
 				onWorkspaceSwitcherOpenChange={() => undefined}
 				onOpenSearch={() => {
 					opened = true;
@@ -200,7 +204,12 @@ describe("sidebar navigation", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
 		expect(opened).toBe(true);
 		expect(screen.queryByText("K")).toBeNull();
-		expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBe("page");
+		const applicationHome = screen.getByRole("link", { name: "Home" });
+		expect(applicationHome.getAttribute("href")).toBe("/home");
+		expect(applicationHome.getAttribute("aria-current")).toBeNull();
+		expect(
+			screen.getByRole("link", { name: "Fixture overview" }).getAttribute("aria-current"),
+		).toBe("page");
 	});
 
 	it.live(
@@ -271,6 +280,7 @@ describe("sidebar overflow", () => {
 				assistant={idleAssistant}
 				showSearchShortcut={false}
 				activeKey={props.activeKey}
+				activeApplicationHome={false}
 				workspaceSwitcherOpen={false}
 				onOpenSearch={() => undefined}
 				onNavigateHome={() => undefined}
@@ -278,6 +288,7 @@ describe("sidebar overflow", () => {
 				onToggleSection={props.onToggle}
 				onSelectWorkspace={() => undefined}
 				onCreateCollection={() => undefined}
+				onNavigateApplicationHome={() => undefined}
 				onWorkspaceSwitcherOpenChange={() => undefined}
 				expandedSections={props.expanded === undefined ? {} : { savedViews: props.expanded }}
 			/>,

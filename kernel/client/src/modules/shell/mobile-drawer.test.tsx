@@ -108,6 +108,7 @@ function Harness(props: HarnessProps) {
 				activeSettings={false}
 				navigation={navigation}
 				triggerRef={triggerRef}
+				activeApplicationHome={false}
 				onCustomize={() => undefined}
 				onOpenSearch={() => undefined}
 				onOpen={() => setIsOpen(true)}
@@ -116,6 +117,7 @@ function Harness(props: HarnessProps) {
 				onNavigateSettings={() => undefined}
 				catalog={props.catalog ?? [current]}
 				swipeToOpen={props.hasDrawer ?? true}
+				onNavigateApplicationHome={() => undefined}
 				onNavigateHome={() => props.onNavigateHome?.()}
 				onSelectWorkspace={(target) => props.onSelectWorkspace?.(target)}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
@@ -237,7 +239,7 @@ describe("mobile drawer", () => {
 				);
 				yield* Effect.promise(() => openDrawer());
 
-				fireEvent.click(screen.getByRole("link", { name: "Home" }));
+				fireEvent.click(screen.getByRole("link", { name: "Fixture overview" }));
 				yield* Effect.promise(() => waitFor(() => expect(homeOpen).toBe(false)));
 				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 

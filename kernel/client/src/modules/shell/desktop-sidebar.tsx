@@ -30,12 +30,14 @@ type DesktopSidebarProps = {
 	readonly navigation: NavigationData;
 	readonly assistant: SidebarAssistant;
 	readonly catalog: PluginClientCatalog;
+	readonly activeApplicationHome: boolean;
 	readonly onCreateCollection: () => void;
 	readonly workspaceSwitcherOpen: boolean;
 	readonly current: null | PluginClientCatalogEntry;
 	readonly onNavigateHome: () => void | Promise<void>;
 	readonly onNavigateSettings: () => void | Promise<void>;
 	readonly onEditSection: (section: CustomizeSection) => void;
+	readonly onNavigateApplicationHome: () => void | Promise<void>;
 	readonly onWorkspaceSwitcherOpenChange: (open: boolean) => void;
 	readonly onNavigateItem: (item: SidebarEntry) => void | Promise<void>;
 	readonly onSelectWorkspace: (workspace: WorkspaceTarget) => void | Promise<void>;
@@ -76,8 +78,10 @@ export function DesktopSidebar(props: DesktopSidebarProps) {
 							showSearchShortcut={props.shortcutsEnabled}
 							onCreateCollection={props.onCreateCollection}
 							showWorkspaceShortcut={props.shortcutsEnabled}
+							activeApplicationHome={props.activeApplicationHome}
 							workspaceSwitcherOpen={props.workspaceSwitcherOpen}
 							onCustomize={() => props.onEditSection("workspaces")}
+							onNavigateApplicationHome={props.onNavigateApplicationHome}
 							onWorkspaceSwitcherOpenChange={props.onWorkspaceSwitcherOpenChange}
 						/>
 					</div>

@@ -1,6 +1,6 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import type { Message } from "@ryot-io/i18n/message";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
@@ -50,12 +50,14 @@ type SidebarNavProps = {
 	readonly assistant: SidebarAssistant;
 	readonly showSearchShortcut: boolean;
 	readonly catalog: PluginClientCatalog;
+	readonly activeApplicationHome: boolean;
 	readonly onCreateCollection: () => void;
 	readonly workspaceSwitcherOpen: boolean;
 	readonly onCustomize?: undefined | (() => void);
 	readonly current: null | PluginClientCatalogEntry;
 	readonly onNavigateHome: () => void | Promise<void>;
 	readonly showWorkspaceShortcut?: boolean | undefined;
+	readonly onNavigateApplicationHome: () => void | Promise<void>;
 	readonly onWorkspaceSwitcherOpenChange: (open: boolean) => void;
 	readonly onNavigateItem: (item: SidebarEntry) => void | Promise<void>;
 	readonly onSelectWorkspace: (workspace: WorkspaceTarget) => void | Promise<void>;
@@ -91,7 +93,21 @@ export function SidebarNav(props: SidebarNavProps) {
 	};
 	const views = overflow(
 		"views",
-		props.sections.views.filter((item) => item.kind !== "home" || props.current !== null),
+		props.sections.views.flatMap((item): SidebarItem[] => {
+			if (item.kind !== "home") {
+				return [item];
+			}
+			return props.current === null
+				? []
+				: [
+						{
+							...item,
+							name: kernelMessage("client.shell.workspace-overview", {
+								workspace: props.current.name,
+							}),
+						},
+					];
+		}),
 	);
 	const savedViews = overflow("savedViews", props.sections.savedViews);
 	const collections = overflow("collections", props.sections.collections);
@@ -101,6 +117,13 @@ export function SidebarNav(props: SidebarNavProps) {
 			className="flex flex-col gap-4 px-3 pt-4 pb-5"
 			aria-label={t(kernelMessage("client.shell.sidebar.workspace"))}
 		>
+			<SidebarLink
+				icon="house"
+				href="/home"
+				active={props.activeApplicationHome}
+				name={kernelMessage("client.shell.home")}
+				onNavigate={props.onNavigateApplicationHome}
+			/>
 			<WorkspaceSwitcher
 				current={props.current}
 				catalog={props.catalog}
@@ -226,6 +249,24 @@ function SidebarRow(props: {
 	readonly item: SidebarItem;
 	readonly onNavigate: () => void | Promise<void>;
 }) {
+	return (
+		<SidebarLink
+			href={props.href}
+			active={props.active}
+			name={props.item.name}
+			icon={props.item.icon}
+			onNavigate={props.onNavigate}
+		/>
+	);
+}
+
+function SidebarLink(props: {
+	readonly href: string;
+	readonly icon: string;
+	readonly active: boolean;
+	readonly name: DisplayText;
+	readonly onNavigate: () => void | Promise<void>;
+}) {
 	const t = useT();
 	return (
 		<a
@@ -237,14 +278,14 @@ function SidebarRow(props: {
 				props.active ? "bg-nav-indicator" : "hover:bg-hover",
 			)}
 		>
-			<AppIcon name={props.item.icon} className="text-text-muted" />
+			<AppIcon name={props.icon} className="text-text-muted" />
 			<span
 				className={clsx(
 					"min-w-0 flex-1 truncate text-body font-medium",
 					props.active ? "text-text" : "text-text-muted",
 				)}
 			>
-				{formatDisplayText(t, props.item.name)}
+				{formatDisplayText(t, props.name)}
 			</span>
 		</a>
 	);

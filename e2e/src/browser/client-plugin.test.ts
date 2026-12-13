@@ -458,7 +458,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		});
 		const returnToFixture = (resolvedMode: string) =>
 			Effect.gen(function* () {
-				yield* page.getByRole("link", { name: "Home" }).click();
+				yield* page.getByRole("link", { exact: true, name: "Fixture overview" }).click();
 				yield* page.waitForURL(fixtureUrl);
 				yield* frame.waitFor({ state: "visible" });
 				yield* expectVisibleText(home, `Resolved mode: ${resolvedMode}`);

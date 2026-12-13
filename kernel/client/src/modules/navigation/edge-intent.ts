@@ -11,6 +11,8 @@ type EdgeOwner = "kernel" | "plugin" | "iframe-overlay";
 
 export const isSettingsPath = (pathname: string) => /^\/settings(?:\/|$)/.test(pathname);
 
+export const isApplicationHomePath = (pathname: string) => /^\/home\/?$/.test(pathname);
+
 export const isCustomizeSidebarPath = (pathname: string) =>
 	/^\/customize-sidebar(?:\/|$)/.test(pathname);
 

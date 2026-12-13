@@ -74,7 +74,7 @@ describe("sidebar sections", () => {
 				(item) => [formatDisplayText(testKernelText, item.name), item.kind] as const,
 			),
 		).toEqual([
-			["Home", "home"],
+			["Overview", "home"],
 			["First", "view"],
 			["Later", "view"],
 		]);

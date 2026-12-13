@@ -23,12 +23,12 @@ const homeItem = {
 	kind: "home",
 	sortOrder: 0,
 	slug: "home",
-	icon: "house",
+	icon: "grid",
 	isHidden: false,
 	reference: null,
 	packageId: null,
 	pluginInstallationId: null,
-	name: kernelMessage("client.shell.home"),
+	name: kernelMessage("client.shell.overview"),
 } satisfies SidebarItem;
 
 const viewEntry = (item: NavigationView): SidebarEntry => ({ ...item, kind: "view" });

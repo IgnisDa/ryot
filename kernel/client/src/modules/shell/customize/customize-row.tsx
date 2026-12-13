@@ -20,8 +20,8 @@ export function CustomizeHomeRow() {
 			</span>
 			<div className="min-w-0 flex-1">
 				<Row
-					title={t(kernelMessage("client.shell.home"))}
-					leading={<AppIcon name="house" className="shrink-0 text-text" />}
+					title={t(kernelMessage("client.shell.overview"))}
+					leading={<AppIcon name="grid" className="shrink-0 text-text" />}
 					trailing={
 						<span className="flex items-center gap-1.5 text-text-subtle">
 							<AppIcon size="xs" name="lock" />

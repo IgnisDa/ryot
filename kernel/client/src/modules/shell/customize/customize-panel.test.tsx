@@ -69,12 +69,12 @@ describe("CustomizePanel", () => {
 		expect(screen.getByText("Saved views · 1 of 1 shown")).toBeDefined();
 	});
 
-	it("shows Home as pinned and gives it no visibility switch", () => {
+	it("shows the overview as pinned and gives it no visibility switch", () => {
 		render(<Harness />, { wrapper: wrapper });
 
 		expect(screen.getByText("Always shown")).toBeDefined();
-		expect(screen.queryByRole("switch", { name: "Home" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Reorder Home" })).toBeNull();
+		expect(screen.queryByRole("switch", { name: "Overview" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Reorder Overview" })).toBeNull();
 	});
 
 	it("reflects a hidden view in its switch and updates the count when toggled", () => {

@@ -44,6 +44,7 @@ import { IosLiveActivityScope } from "#/modules/ios-live-activities/lifecycle";
 import { EdgeGesture } from "#/modules/navigation/edge-gesture";
 import {
 	hasWorkspaceChrome,
+	isApplicationHomePath,
 	isCustomizeSidebarPath,
 	isSettingsPath,
 	resolveEdge,
@@ -161,6 +162,7 @@ export function AuthenticatedShell(props: {
 		entityWorkspace ??
 		resolveRememberedWorkspace(catalog, rememberedPluginId);
 	const homeActive = isWorkspaceRoot(pathname, current);
+	const applicationHomeActive = isApplicationHomePath(pathname);
 	const sidebarExpansion = useSidebarExpansion({
 		scope,
 		runtime,
@@ -206,6 +208,7 @@ export function AuthenticatedShell(props: {
 	};
 	const navigateHome = () =>
 		current === null ? undefined : navigate({ href: pluginPath(current.packageId) });
+	const navigateApplicationHome = () => navigate({ to: "/home" });
 	const navigateItem = (item: SidebarEntry) =>
 		item.kind === "collection"
 			? navigate({ to: "/e/$entityId", params: { entityId: item.slug } })
@@ -336,7 +339,9 @@ export function AuthenticatedShell(props: {
 		pathname: committedPathname,
 		canGoBack: router.history.canGoBack(),
 		hasIframeOverlay: pluginOverlayCount > 0,
-		atRoot: isWorkspaceRoot(committedPathname, routeWorkspace),
+		atRoot:
+			isWorkspaceRoot(committedPathname, routeWorkspace) ||
+			isApplicationHomePath(committedPathname),
 	});
 
 	useEffect(() => {
@@ -373,7 +378,9 @@ export function AuthenticatedShell(props: {
 				onOpenSearch={() => setSearchOpen(true)}
 				onToggleSection={sidebarExpansion.toggle}
 				expandedSections={sidebarExpansion.expanded}
+				activeApplicationHome={applicationHomeActive}
 				workspaceSwitcherOpen={workspaceSwitcherOpen}
+				onNavigateApplicationHome={navigateApplicationHome}
 				onCreateCollection={() => setCreatingCollection(true)}
 				onWorkspaceSwitcherOpenChange={setWorkspaceSwitcherOpen}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
@@ -412,7 +419,9 @@ export function AuthenticatedShell(props: {
 				onOpenSearch={() => setSearchOpen(true)}
 				onToggleSection={sidebarExpansion.toggle}
 				expandedSections={sidebarExpansion.expanded}
+				activeApplicationHome={applicationHomeActive}
 				onCustomize={() => openCustomize("workspaces")}
+				onNavigateApplicationHome={navigateApplicationHome}
 				onCreateCollection={() => setCreatingCollection(true)}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
 				swipeToOpen={edge.intent === "drawer" && edge.owner === "kernel"}

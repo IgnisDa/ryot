@@ -39,11 +39,13 @@ type MobileDrawerProps = {
 	readonly navigation: NavigationData;
 	readonly assistant: SidebarAssistant;
 	readonly catalog: PluginClientCatalog;
+	readonly activeApplicationHome: boolean;
 	readonly onCreateCollection: () => void;
 	readonly current: null | PluginClientCatalogEntry;
 	readonly triggerRef: RefObject<null | HTMLElement>;
 	readonly onNavigateHome: () => void | Promise<void>;
 	readonly onNavigateSettings: () => void | Promise<void>;
+	readonly onNavigateApplicationHome: () => void | Promise<void>;
 	readonly onNavigateItem: (item: SidebarEntry) => void | Promise<void>;
 	readonly onSelectWorkspace: (workspace: WorkspaceTarget) => void | Promise<void>;
 	readonly expandedSections?: undefined | Partial<Record<SidebarSectionName, boolean>>;
@@ -107,10 +109,12 @@ export function MobileDrawer(props: MobileDrawerProps) {
 					workspaceSwitcherOpen={workspaceSwitcherOpen}
 					onCustomize={() => closeThen(props.onCustomize)}
 					onOpenSearch={() => closeThen(props.onOpenSearch)}
+					activeApplicationHome={props.activeApplicationHome}
 					onNavigateHome={() => closeThen(props.onNavigateHome)}
 					onWorkspaceSwitcherOpenChange={setWorkspaceSwitcherOpen}
 					onCreateCollection={() => closeThen(props.onCreateCollection)}
 					onNavigateItem={(item) => closeThen(() => props.onNavigateItem(item))}
+					onNavigateApplicationHome={() => closeThen(props.onNavigateApplicationHome)}
 					assistant={{ ...props.assistant, onOpen: () => closeThen(props.assistant.onOpen) }}
 					onSelectWorkspace={(workspace) => closeThen(() => props.onSelectWorkspace(workspace))}
 				/>
