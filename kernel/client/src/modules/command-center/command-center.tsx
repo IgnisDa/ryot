@@ -2,7 +2,6 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyot, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import {
 	type SavedViewRecord,
@@ -44,7 +43,6 @@ type CommandCenterProps = {
 	readonly scope: ApiScope;
 	readonly onClose: () => void;
 	readonly runtime: ClientRuntime;
-	readonly navigation: NavigationData;
 	readonly catalog: PluginClientCatalog;
 	readonly onAsk: (text: string) => void;
 	readonly onNavigate: (href: string) => void;

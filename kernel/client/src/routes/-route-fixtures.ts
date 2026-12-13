@@ -7,7 +7,6 @@ import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
-	SavedViewId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
@@ -21,7 +20,6 @@ import {
 	type PluginBridgeCatalog,
 } from "@ryot-io/plugin-client-contract";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { Effect, Layer } from "effect";
@@ -60,7 +58,6 @@ import { IntegrationsService } from "#/modules/integrations/service";
 import { unsupportedIosLiveActivityPlatform } from "#/modules/ios-live-activities/platform.test-layer";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import { DeepLinkClaims } from "#/modules/navigation/deep-link";
-import { NavigationService } from "#/modules/navigation/service";
 import { NotificationChannelsService } from "#/modules/notifications/service";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { ProviderAddService } from "#/modules/provider-add/service";
@@ -115,47 +112,6 @@ export const catalog: PluginClientCatalog = [
 		name: { key: "plugin.name", namespace: "plugin-1" },
 	},
 ];
-
-export const navigationData: NavigationData = {
-	collections: [
-		{
-			sortOrder: 0,
-			reference: null,
-			isHidden: false,
-			packageId: null,
-			icon: "layers-3",
-			slug: "collection-1",
-			pluginInstallationId: null,
-			name: "Fixture Collection",
-		},
-	],
-	savedViews: [
-		{
-			icon: "list",
-			sortOrder: 1,
-			isHidden: false,
-			name: "Fixture View",
-			slug: "fixture-view",
-			pluginInstallationId: "installation-1",
-			packageId: PluginPackageId.make("test/plugin-1"),
-			reference: { kind: "plugin", slug: "fixture-view", pluginId: PluginId.make("plugin-1") },
-		},
-		{
-			sortOrder: 0,
-			isHidden: false,
-			packageId: null,
-			icon: "bookmark",
-			name: "Global View",
-			slug: "global-view",
-			pluginInstallationId: null,
-			reference: { kind: "custom", savedViewId: SavedViewId.make("global-view") },
-		},
-	],
-};
-
-export const NavigationRouteStubs = Layer.succeed(NavigationService, {
-	load: () => Effect.succeed(navigationData),
-});
 
 export const DeviceRouteStubs = Layer.mergeAll(
 	IosLiveActivitiesService.layer.pipe(Layer.provide(unsupportedIosLiveActivityPlatform)),

@@ -51,7 +51,6 @@ import type { RyotQLApi } from "#/api/ryotql";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
-import { NavigationService } from "#/modules/navigation/service";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
 import {
 	makeDeviceStorage,
@@ -69,7 +68,7 @@ import type { ProviderAddService } from "#/modules/provider-add/service";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
 import {
-	ApplicationRouteStubs,
+	arrangement,
 	catalog,
 	clientCompositionDocument,
 	DeviceRouteStubs,
@@ -77,12 +76,12 @@ import {
 	ImportsRouteStubs,
 	InstanceAdminRouteStubs,
 	IntegrationRouteStubs,
+	makeApplicationRouteStubs,
 	makeAuthStub,
 	makeProviderAddStub,
 	makePublicApiStub,
 	makeStorageStub,
 	ManagedAssetRouteStubs,
-	navigationData,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	pluginMessages,
@@ -296,14 +295,13 @@ function mount(options: {
 					}),
 			}),
 			DeviceRouteStubs,
-			Layer.succeed(NavigationService, {
-				load: () =>
+			makeApplicationRouteStubs({
+				arrangement: () =>
 					Effect.sync(() => {
 						navigationLoads += 1;
-						return navigationData;
+						return arrangement;
 					}),
 			}),
-			ApplicationRouteStubs,
 			Layer.succeed(PagesApi, {
 				prepare,
 				document: loadDocument,
@@ -1668,7 +1666,9 @@ describe("client page routes", () => {
 						),
 					),
 				);
-				expect(view.getNavigationLoads()).toBeGreaterThan(loadsBefore);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.getNavigationLoads()).toBeGreaterThan(loadsBefore)),
+				);
 			}),
 		testTimeout,
 	);
@@ -2448,7 +2448,9 @@ describe("collection host screens", () => {
 				expect(created).toEqual([
 					{ name: "Reading", fields: [{ type: "text", label: "Mood", required: false }] },
 				]);
-				expect(view.getNavigationLoads()).toBeGreaterThan(loadsBefore);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.getNavigationLoads()).toBeGreaterThan(loadsBefore)),
+				);
 				yield* Effect.promise(() => waitFor(() => expect(frame.hasAttribute("inert")).toBe(false)));
 			}),
 		testTimeout,

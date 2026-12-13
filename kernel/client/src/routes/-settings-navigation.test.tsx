@@ -40,7 +40,6 @@ import {
 	makeStorageStub,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
-	NavigationRouteStubs,
 	NotificationChannelRouteStubs,
 	OAuthRouteStubs,
 	PagesApiRouteStubs,
@@ -147,7 +146,6 @@ const mountView = (
 			events.layer,
 			makePluginCatalog(entries),
 			DeviceRouteStubs,
-			NavigationRouteStubs,
 			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
 		).pipe(

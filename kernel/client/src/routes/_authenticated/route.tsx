@@ -15,7 +15,6 @@ import { EntitlementsProvider } from "#/modules/entitlements/context";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 import { AuthenticatedMessages } from "#/modules/i18n/authenticated-messages";
 import { usePageTitle } from "#/modules/navigation/page-title";
-import { NavigationService } from "#/modules/navigation/service";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
 import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
@@ -42,17 +41,16 @@ export const Route = createFileRoute("/_authenticated")({
 	loader: ({ context, abortController }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {
-				const [catalog, navigation, settings] = yield* Effect.all(
+				const [catalog, settings] = yield* Effect.all(
 					[
 						Effect.flatMap(PluginCatalogService, (service) =>
 							service.load(context.ryot, context.scope),
 						),
-						Effect.flatMap(NavigationService, (service) => service.load(context.ryot)),
 						loadPublicSettings(context.server),
 					],
 					{ concurrency: "unbounded" },
 				);
-				return { catalog, settings, navigation };
+				return { catalog, settings };
 			}),
 			{ signal: abortController.signal },
 		),
@@ -95,7 +93,7 @@ function AuthenticatedLoadError() {
 }
 
 function AuthenticatedLayout() {
-	const { catalog, settings, navigation } = Route.useLoaderData();
+	const { catalog, settings } = Route.useLoaderData();
 	const { entitlements } = settings;
 	const { ryot, i18n, scope, runtime, ryotClients, hostServices } = Route.useRouteContext();
 	const { userId, serverUrl } = scope;
@@ -154,7 +152,7 @@ function AuthenticatedLayout() {
 							runtime={runtime}
 							onSucceeded={() => runtime.runFork(ryot.mutationCompleted.refresh)}
 						>
-							<AuthenticatedShell navigation={navigation} isPro={isEntitled(entitlements, "pro")}>
+							<AuthenticatedShell isPro={isEntitled(entitlements, "pro")}>
 								<AnalyticsProvider
 									userId={userId}
 									runtime={runtime}

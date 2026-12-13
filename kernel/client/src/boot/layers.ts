@@ -14,7 +14,6 @@ import { InstanceAdminLive } from "#/modules/instance-admin/layer";
 import { IntegrationsLive } from "#/modules/integrations/layer";
 import { IosLiveActivitiesLive } from "#/modules/ios-live-activities/layer";
 import { DeepLinkClaims } from "#/modules/navigation/deep-link";
-import { NavigationLive } from "#/modules/navigation/layer";
 import { NotificationChannelsService } from "#/modules/notifications/service";
 import { PagesLive } from "#/modules/pages/layer";
 import { PluginsLive } from "#/modules/plugins/layer";
@@ -32,7 +31,6 @@ export const ClientLive = Layer.mergeAll(
 	InstanceAdminLive,
 	ImportsService.layer,
 	IntegrationsLive.pipe(Layer.provideMerge(DeepLinkClaims.layer)),
-	NavigationLive,
 	NotificationChannelsService.layer,
 	PagesLive,
 	PluginsLive.pipe(Layer.provideMerge(AuthLive)),

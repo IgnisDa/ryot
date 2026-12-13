@@ -11,7 +11,6 @@ import {
 	useShortcut,
 	useValueChange,
 } from "@ryot-io/plugin-ui-sdk";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import {
 	useNavigate,
 	useParams,
@@ -82,7 +81,6 @@ import { useStableHandler } from "#/modules/ui/use-stable-handler";
 export function AuthenticatedShell(props: {
 	readonly isPro: boolean;
 	readonly children: ReactNode;
-	readonly navigation: NavigationData;
 }) {
 	const t = useT();
 	const drawerId = useId();
@@ -384,7 +382,6 @@ export function AuthenticatedShell(props: {
 				open={searchOpen}
 				catalog={catalog}
 				runtime={runtime}
-				navigation={props.navigation}
 				onClose={() => setSearchOpen(false)}
 				onNavigate={(href) => void navigate({ href })}
 				onAsk={(text) => {

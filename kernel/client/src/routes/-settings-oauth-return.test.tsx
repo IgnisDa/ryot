@@ -33,7 +33,6 @@ import {
 	makePublicApiStub,
 	makeUserSettingsStub,
 	ManagedAssetRouteStubs,
-	NavigationRouteStubs,
 	NotificationChannelRouteStubs,
 	PagesApiRouteStubs,
 	ProviderAddRouteStubs,
@@ -81,7 +80,6 @@ const mountReturn = (
 			events.layer,
 			makePluginCatalog(catalog),
 			DeviceRouteStubs,
-			NavigationRouteStubs,
 			ApplicationRouteStubs,
 			pluginBridgeServicesTestLayer,
 			makeOAuthConnectionsApi({
