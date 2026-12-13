@@ -1216,7 +1216,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const { home, current, revision, applicationId } = yield* state(user);
 				const { active, catalog } = yield* arrangement(user, actor);
 				const render = yield* messages.modelRenderer(
-					(yield* catalogFor(user)).installed.map((plugin) => plugin.id),
+					(yield* plugins.listPluginsAvailableToUser(user.id)).map((plugin) => plugin.id),
 				);
 				const names = new Map(catalog.map((row) => [row.key, formatDisplayText(render, row.name)]));
 				const labels = (references: null | readonly string[]) =>
@@ -1295,8 +1295,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					title = current.undoTracker?.name ?? current.addedFields?.title ?? "";
 				} else {
 					const { key } = change;
-					const destination = catalog.find((row) => row.key === key);
-					if (!destination?.tracker) {
+					if (!catalog.some((row) => row.key === key && row.tracker)) {
 						return yield* unavailable();
 					}
 					title = names.get(key) ?? "";
@@ -1479,7 +1478,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									}
 								}
 								if (revision !== body.expectedRevision) {
-									return yield* new ApplicationConflict({ reason: { code: "application-stale" } });
+									return yield* conflict();
 								}
 								if (proposal) {
 									if (
@@ -1495,9 +1494,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									}
 									const checked = yield* preview(user, proposal, body.submittedAt, actor, true);
 									if (stableStringify(checked) !== stableStringify(proposal)) {
-										return yield* new ApplicationConflict({
-											reason: { code: "application-stale" },
-										});
+										return yield* conflict();
 									}
 								}
 								const undo = !(
