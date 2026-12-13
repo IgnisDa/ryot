@@ -128,18 +128,25 @@ DECLARE
 	started_at timestamptz := clock_timestamp();
 BEGIN
 	WITH ${desiredCtes},
-	hidden AS (
-		SELECT desired.user_id, desired.slug, desired.plugin_id, effective."sort_order"
-		FROM desired
-		INNER JOIN effective
-			ON effective."slug" = desired.slug
-			AND effective."plugin_id" IS NOT DISTINCT FROM desired.plugin_id
-		WHERE desired.is_hidden
+	created AS (
+		INSERT INTO application (id, user_id, revision, is_default)
+		SELECT source.id, source.id, 1, true
+		FROM old_user source JOIN installations ON installations.user_id = source.id
+		WHERE jsonb_typeof(source.preferences -> 'features_enabled') = 'object'
+		ON CONFLICT DO NOTHING
+		RETURNING id, user_id
 	)
-	INSERT INTO "saved_view_override" ("user_id", "slug", "plugin_id", "sort_order", "is_hidden")
-	SELECT user_id, slug, plugin_id, sort_order, true
-	FROM hidden
-	ON CONFLICT DO NOTHING;
+	INSERT INTO application_revision (application_id, revision, home, selection)
+	SELECT created.id, 1, '[]'::jsonb, COALESCE(jsonb_agg(
+		CASE WHEN desired.plugin_id IS NULL THEN 'k:' || desired.slug
+			WHEN desired.plugin_id = ${quoteSqlString(plugins.mediaPluginId)}
+			THEN 'v:' || installations.media_installation_id || ':' || desired.slug
+			ELSE 'v:' || installations.fitness_installation_id || ':' || desired.slug
+		END ORDER BY desired.plugin_id IS NOT NULL, desired.plugin_id = ${quoteSqlString(plugins.fitnessPluginId)}, effective.sort_order, desired.slug
+	) FILTER (WHERE NOT desired.is_hidden), '[]'::jsonb)
+	FROM created JOIN installations USING (user_id) JOIN desired USING (user_id)
+	JOIN effective ON effective.slug = desired.slug AND effective.plugin_id IS NOT DISTINCT FROM desired.plugin_id
+	GROUP BY created.id;
 	GET DIAGNOSTICS rows_inserted = ROW_COUNT;
 
 	WITH ${desiredCtes}
@@ -170,10 +177,10 @@ BEGIN
 	SELECT DISTINCT user_id, 'preferences', user_id, 'preferences', '', 'transferred', NULL, NULL
 	FROM desired
 	JOIN "old_user" source ON source.id = desired.user_id
-	WHERE source.preferences -> 'features_enabled' IS NOT NULL
+	WHERE jsonb_typeof(source.preferences -> 'features_enabled') = 'object'
 	ON CONFLICT DO NOTHING;
 
-	${buildReportSql("legacy saved-view state", [{ count: "rows_inserted", message: "built-in saved view override(s) migrated" }])}
+	${buildReportSql("legacy saved-view state", [{ count: "rows_inserted", message: "application selection(s) migrated" }])}
 END $$;
 `;
 };

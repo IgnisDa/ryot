@@ -46,27 +46,50 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 				);
 				const choices = () =>
 					connection.execute(
-						`SELECT user_id AS owner,slug,is_hidden AS hidden FROM saved_view_override
-						WHERE slug IN ('all-books','all-movies','all-measurements','all-workouts') ORDER BY user_id,slug`,
+						`SELECT application_id AS owner, selection = '[]'::jsonb AS empty,
+ selection ? ('v:' || application_id || '-media:all-books') AS books,
+ selection ? ('v:' || application_id || '-media:all-movies') AS movies,
+ selection ? ('v:' || application_id || '-fitness:all-workouts') AS workouts,
+ selection ? ('v:' || application_id || '-fitness:all-measurements') AS measurements
+ FROM application_revision ORDER BY application_id`,
 						[],
 						undefined,
 					);
 				yield* connection.executeRaw(statement, []);
-				const initial = [
-					{ hidden: true, owner: "empty", slug: "all-books" },
-					{ hidden: true, owner: "empty", slug: "all-movies" },
-					{ hidden: true, owner: "selected", slug: "all-movies" },
-					{ hidden: true, owner: "selected", slug: "all-workouts" },
-				];
-				expect(yield* choices()).toEqual(initial);
+				const unselected = {
+					empty: false,
+					books: false,
+					movies: false,
+					owner: "empty",
+					workouts: true,
+					measurements: true,
+				};
+				expect(yield* choices()).toEqual([
+					unselected,
+					{
+						books: true,
+						empty: false,
+						movies: false,
+						workouts: false,
+						owner: "selected",
+						measurements: true,
+					},
+				]);
 				yield* connection.executeRaw(
-					"UPDATE saved_view_override SET is_hidden=false WHERE user_id='selected' AND slug='all-workouts'",
+					"UPDATE application_revision SET selection='[]' WHERE application_id='selected'",
 					[],
 				);
 				yield* connection.executeRaw(statement, []);
 				expect(yield* choices()).toEqual([
-					...initial.slice(0, 3),
-					{ hidden: false, owner: "selected", slug: "all-workouts" },
+					unselected,
+					{
+						empty: true,
+						books: false,
+						movies: false,
+						workouts: false,
+						owner: "selected",
+						measurements: false,
+					},
 				]);
 				expect(
 					yield* connection.execute(
