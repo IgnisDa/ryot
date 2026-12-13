@@ -1,4 +1,5 @@
 import { FollowUp } from "@ryot-io/contract/modules/applications/history";
+import { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import { QuestionLibrary } from "@ryot-io/contract/modules/applications/questions";
 import {
 	ApplicationPagePreferences,
@@ -206,25 +207,26 @@ export const ArchiveManifest = strictStruct({
 });
 export type ArchiveManifest = typeof ArchiveManifest.Type;
 
+const ArchiveApplication = strictStruct({
+	home: ApplicationShortcuts,
+	presentation: Presentation,
+	pinnedActions: DestinationKeys,
+	selection: ApplicationSelection,
+	previousPinnedActions: DestinationKeys,
+	previousSelection: ApplicationSelection,
+	settings: Schema.optionalKey(AppSettings),
+	pagePreferences: ApplicationPagePreferences,
+	previousPresentation: Schema.NullOr(Presentation),
+	previousHome: Schema.NullOr(ApplicationShortcuts),
+});
 export const ArchiveProfile = strictStruct({
 	name: Schema.String,
 	preferences: UserPreferences,
 	image: Schema.NullOr(Schema.String),
+	application: Schema.optionalKey(ArchiveApplication),
 	pluginPublisher: Schema.NullOr(PluginPackageSegment),
+	additionalApps: Schema.optionalKey(Schema.Array(ArchiveApplication)),
 	questions: Schema.optionalKey(QuestionLibrary.fields.saved.check(Schema.isMaxLength(100))),
-	application: Schema.optionalKey(
-		strictStruct({
-			home: ApplicationShortcuts,
-			presentation: Presentation,
-			pinnedActions: DestinationKeys,
-			selection: ApplicationSelection,
-			previousPinnedActions: DestinationKeys,
-			previousSelection: ApplicationSelection,
-			pagePreferences: ApplicationPagePreferences,
-			previousPresentation: Schema.NullOr(Presentation),
-			previousHome: Schema.NullOr(ApplicationShortcuts),
-		}),
-	),
 });
 export type ArchiveProfile = typeof ArchiveProfile.Type;
 

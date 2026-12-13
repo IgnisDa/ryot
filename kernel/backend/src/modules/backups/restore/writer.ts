@@ -56,8 +56,8 @@ import {
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
 import { PAGE_BUDGET_BYTES } from "@ryot-io/ryotql/paging";
-import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { encodeUnknownJson, jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
+import { encodeUnknownJson, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, DateTime, Effect, Layer, Option, Result, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -3824,8 +3824,14 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						saved: metadata.profile.questions,
 					});
 				}
-				const application = metadata.profile.application;
-				if (application) {
+				for (const [index, application] of [
+					metadata.profile.application,
+					...(metadata.profile.additionalApps ?? []),
+				].entries()) {
+					if (!application) {
+						continue;
+					}
+
 					const all = [...application.home, ...(application.previousHome ?? [])];
 					const optionIds = yield* staging.resolveMappings(
 						runId,
@@ -3906,9 +3912,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					});
 					yield* applications.save({
 						userId,
-						id: userId,
 						revision: 1,
-						isDefault: true,
+						isDefault: index === 0,
 						home: yield* remap(application.home),
 						selection: yield* remapSelection(application.selection),
 						presentation: yield* remapPresentation(application.presentation),
@@ -3916,12 +3921,19 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						pinnedActions: yield* Effect.forEach(application.pinnedActions, remapDestination),
 						previousHome:
 							application.previousHome === null ? null : yield* remap(application.previousHome),
+						id:
+							index === 0
+								? userId
+								: "app-" + sha256Base64Url(stableStringify([userId, runId, index])),
 						previousPinnedActions: yield* Effect.forEach(
 							application.previousPinnedActions,
 							remapDestination,
 						),
 						previousPresentation: application.previousPresentation
 							? yield* remapPresentation(application.previousPresentation)
+							: null,
+						settings: application.settings
+							? { ...application.settings, readOnly: index !== 0 && application.settings.readOnly }
 							: null,
 						pagePreferences: yield* Effect.forEach(application.pagePreferences, (item) =>
 							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),

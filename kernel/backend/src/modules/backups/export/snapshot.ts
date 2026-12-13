@@ -960,35 +960,44 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					},
 				});
 				const questions = includeMetadata ? (yield* applications.loadLibrary(userId)).saved : [];
-				const portableProfile = application
-					? {
-							...profile,
-							application: {
-								home: portableHome(application.home),
-								presentation: portablePresentation(application.presentation),
-								pinnedActions: application.pinnedActions.map(portableDestination),
-								selection: application.selection?.map(portableDestination) ?? null,
-								previousPinnedActions: application.undoTracker
-									? []
-									: application.previousPinnedActions.map(portableDestination),
-								previousSelection: application.undoTracker
-									? null
-									: (application.previousSelection?.map(portableDestination) ?? null),
-								previousHome:
-									application.undoTracker || application.previousHome === null
-										? null
-										: portableHome(application.previousHome),
-								pagePreferences: application.pagePreferences.map(({ key, sort, layout }) => ({
-									sort,
-									layout,
-									key: portableDestination(key),
-								})),
-								previousPresentation:
-									application.undoTracker || !application.previousPresentation
-										? null
-										: portablePresentation(application.previousPresentation),
-							},
+				const portableApp = (app: NonNullable<typeof application>) => ({
+					...(app.settings ? { settings: app.settings } : {}),
+					home: portableHome(app.home),
+					presentation: portablePresentation(app.presentation),
+					pinnedActions: app.pinnedActions.map(portableDestination),
+					selection: app.selection?.map(portableDestination) ?? null,
+					previousHome:
+						app.undoTracker || app.previousHome === null ? null : portableHome(app.previousHome),
+					previousPinnedActions: app.undoTracker
+						? []
+						: app.previousPinnedActions.map(portableDestination),
+					previousSelection: app.undoTracker
+						? null
+						: (app.previousSelection?.map(portableDestination) ?? null),
+					pagePreferences: app.pagePreferences.map(({ key, sort, layout }) => ({
+						sort,
+						layout,
+						key: portableDestination(key),
+					})),
+					previousPresentation:
+						app.undoTracker || !app.previousPresentation
+							? null
+							: portablePresentation(app.previousPresentation),
+				});
+				const additionalApps = [];
+				if (application) {
+					for (const head of yield* applications.listApps(userId)) {
+						if (head.isDefault) {
+							continue;
 						}
+						const other = yield* applications.defaultFor(userId, head.id);
+						if (other) {
+							additionalApps.push(portableApp(other));
+						}
+					}
+				}
+				const portableProfile = application
+					? { ...profile, additionalApps, application: portableApp(application) }
 					: profile;
 				const installationRecords: ArchiveInstallation[] = yield* Effect.forEach(
 					storedInstallations.filter(
