@@ -18,8 +18,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UpdateRequiredRouteImport } from './routes/update-required'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authenticated/assistant/route'
-import { Route as AuthenticatedCustomizeSidebarRouteImport } from './routes/_authenticated/customize-sidebar'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedNavigationRouteImport } from './routes/_authenticated/navigation'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as InstanceAdminIndexRouteImport } from './routes/instance-admin/index'
@@ -112,15 +112,14 @@ const AuthenticatedAssistantRouteRoute =
     path: '/assistant',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedCustomizeSidebarRoute =
-  AuthenticatedCustomizeSidebarRouteImport.update({
-    id: '/customize-sidebar',
-    path: '/customize-sidebar',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNavigationRoute = AuthenticatedNavigationRouteImport.update({
+  id: '/navigation',
+  path: '/navigation',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRouteRoute =
@@ -396,8 +395,8 @@ export interface FileRoutesByFullPath {
   '/update-required': typeof UpdateRequiredRoute
   '/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
-  '/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/navigation': typeof AuthenticatedNavigationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -450,8 +449,8 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
-  '/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/navigation': typeof AuthenticatedNavigationRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -509,8 +508,8 @@ export interface FileRoutesById {
   '/update-required': typeof UpdateRequiredRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
-  '/_authenticated/customize-sidebar': typeof AuthenticatedCustomizeSidebarRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -570,8 +569,8 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/assistant'
     | '/settings'
-    | '/customize-sidebar'
     | '/home'
+    | '/navigation'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -624,8 +623,8 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
-    | '/customize-sidebar'
     | '/home'
+    | '/navigation'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -682,8 +681,8 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/_authenticated/assistant'
     | '/_authenticated/settings'
-    | '/_authenticated/customize-sidebar'
     | '/_authenticated/home'
+    | '/_authenticated/navigation'
     | '/auth_/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -816,18 +815,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAssistantRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/customize-sidebar': {
-      id: '/_authenticated/customize-sidebar'
-      path: '/customize-sidebar'
-      fullPath: '/customize-sidebar'
-      preLoaderRoute: typeof AuthenticatedCustomizeSidebarRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/home': {
       id: '/_authenticated/home'
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/navigation': {
+      id: '/_authenticated/navigation'
+      path: '/navigation'
+      fullPath: '/navigation'
+      preLoaderRoute: typeof AuthenticatedNavigationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -1261,8 +1260,8 @@ const AuthenticatedPPublisherNameRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssistantRouteRoute: typeof AuthenticatedAssistantRouteRouteWithChildren
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
-  AuthenticatedCustomizeSidebarRoute: typeof AuthenticatedCustomizeSidebarRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedNavigationRoute: typeof AuthenticatedNavigationRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
   AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
@@ -1276,8 +1275,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAssistantRouteRoute:
     AuthenticatedAssistantRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
-  AuthenticatedCustomizeSidebarRoute: AuthenticatedCustomizeSidebarRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedNavigationRoute: AuthenticatedNavigationRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
   AuthenticatedPluginPreviewPluginIdRoute:

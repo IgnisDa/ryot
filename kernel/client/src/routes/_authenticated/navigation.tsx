@@ -4,35 +4,35 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
-import { useCustomizeController } from "#/modules/shell/authenticated-shell-context";
+import { useNavigationEditorController } from "#/modules/shell/authenticated-shell-context";
 import { useIsDesktop } from "#/modules/shell/breakpoint";
-import { CustomizeScreen } from "#/modules/shell/customize/customize-screen";
-import { customizeSearchSection } from "#/modules/shell/customize/customize-state";
+import { NavigationEditorScreen } from "#/modules/shell/navigation-editor/editor-frames";
+import { navigationEditorSection } from "#/modules/shell/navigation-editor/editor-panel";
 
-export const Route = createFileRoute("/_authenticated/customize-sidebar")({
-	component: CustomizeSidebarRoute,
-	validateSearch: (search) => ({ section: customizeSearchSection(search) }),
+export const Route = createFileRoute("/_authenticated/navigation")({
+	component: NavigationEditorRoute,
+	validateSearch: (search) => ({ section: navigationEditorSection(search) }),
 });
 
-// The panel itself is shell chrome: on desktop it takes over the sidebar rail, so this route's
-// content region only dims. Below `md` the panel is the page, and the shell drops its own header.
-function CustomizeSidebarRoute() {
+// On desktop the editor takes over the sidebar, so this route's content only dims. Below `md` the
+// editor is the page, and the shell drops its own header.
+function NavigationEditorRoute() {
 	const t = useT();
 	usePageTitle(t(kernelMessage("client.shell.customize.title")));
 	const isDesktop = useIsDesktop();
 	const { section } = Route.useSearch();
-	const { onSave, onLeave, readOnly, customize } = useCustomizeController();
+	const { editor, onSave, onLeave, readOnly } = useNavigationEditorController();
 
 	return (
 		<main {...mainContentProps} className="h-full min-h-0">
 			{isDesktop ? (
 				<div aria-hidden="true" className="h-full bg-overlay" />
 			) : (
-				<CustomizeScreen
+				<NavigationEditorScreen
+					editor={editor}
 					onSave={onSave}
 					onLeave={onLeave}
 					readOnly={readOnly}
-					customize={customize}
 					initialSection={section}
 				/>
 			)}
