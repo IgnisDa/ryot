@@ -1,342 +1,305 @@
 {
-  "type": "diff",
-  "version": "10",
-  "dialect": "postgres",
-  "id": "e7a1e18d-931a-4283-98ba-f0ed58ddb522",
-  "prevIds": [
-    "a4e6c98f-caa5-4370-845c-8c9335601bc5"
-  ],
-  "footprints": [
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "journal_photo"
-      ],
-      "writes": [
-        "s|tbl|public.journal_photo",
-        "n|tbl|public.journal_photo",
-        "e|tbl|public.journal_photo",
-        "n|rel|public.journal_photo",
-        "n|type|public.journal_photo",
-        "n|rel|public.journal_photo_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "personal_entry",
-        "local_date"
-      ],
-      "writes": [
-        "s|col|public.personal_entry.local_date",
-        "n|col|public.personal_entry.local_date",
-        "e|col|public.personal_entry.local_date"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "journal_photo",
-        "journal_photo_user_id_entry_id_index"
-      ],
-      "writes": [
-        "s|idx|public.journal_photo_user_id_entry_id_index",
-        "n|idx|public.journal_photo_user_id_entry_id_index",
-        "e|idx|public.journal_photo_user_id_entry_id_index",
-        "n|rel|public.journal_photo_user_id_entry_id_index"
-      ],
-      "reads": [
-        "n|tbl|public.journal_photo",
-        "n|sch|public",
-        "n|col|public.journal_photo.user_id",
-        "n|col|public.journal_photo.entry_id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "journal_photo"
-      ],
-      "writes": [
-        "s|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
-        "n|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
-        "e|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
-        "n|con|public.journal_photo.journal_photo_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.journal_photo",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.journal_photo.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "journal_photo"
-      ],
-      "writes": [
-        "s|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
-        "n|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
-        "e|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
-        "n|con|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.journal_photo",
-        "n|sch|public",
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|col|public.journal_photo.user_id",
-        "n|col|public.journal_photo.entry_id",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.personal_entry.id",
-        "e|uniqueness|public.personal_entry.id.user_id"
-      ]
-    }
-  ],
-  "deltas": [
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "journal_photo",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "entry_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "created_at",
-        "type": "timestamp(3) with time zone",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": "now()",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "mime",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "original",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "thumbnail",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "local_date",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "journal_photo_user_id_entry_id_index",
-        "nameExplicit": false,
-        "columns": [
-          {
-            "value": "user_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "entry_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "journal_photo_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "entry_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "personal_entry",
-        "columnsTo": [
-          "user_id",
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "journal_photo",
-        "name": "journal_photo_pkey",
-        "columns": [
-          "user_id",
-          "id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    }
-  ]
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "e7a1e18d-931a-4283-98ba-f0ed58ddb522",
+	"prevIds": ["a4e6c98f-caa5-4370-845c-8c9335601bc5"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "journal_photo"],
+			"writes": [
+				"s|tbl|public.journal_photo",
+				"n|tbl|public.journal_photo",
+				"e|tbl|public.journal_photo",
+				"n|rel|public.journal_photo",
+				"n|type|public.journal_photo",
+				"n|rel|public.journal_photo_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "personal_entry", "local_date"],
+			"writes": [
+				"s|col|public.personal_entry.local_date",
+				"n|col|public.personal_entry.local_date",
+				"e|col|public.personal_entry.local_date"
+			],
+			"reads": ["n|tbl|public.personal_entry", "n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"journal_photo",
+				"journal_photo_user_id_entry_id_index"
+			],
+			"writes": [
+				"s|idx|public.journal_photo_user_id_entry_id_index",
+				"n|idx|public.journal_photo_user_id_entry_id_index",
+				"e|idx|public.journal_photo_user_id_entry_id_index",
+				"n|rel|public.journal_photo_user_id_entry_id_index"
+			],
+			"reads": [
+				"n|tbl|public.journal_photo",
+				"n|sch|public",
+				"n|col|public.journal_photo.user_id",
+				"n|col|public.journal_photo.entry_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "journal_photo"],
+			"writes": [
+				"s|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
+				"n|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
+				"e|fk|public.journal_photo.journal_photo_user_id_user_id_fkey",
+				"n|con|public.journal_photo.journal_photo_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.journal_photo",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.journal_photo.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "journal_photo"],
+			"writes": [
+				"s|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"n|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"e|fk|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"n|con|public.journal_photo.journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.journal_photo",
+				"n|sch|public",
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|col|public.journal_photo.user_id",
+				"n|col|public.journal_photo.entry_id",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.id",
+				"e|uniqueness|public.personal_entry.id.user_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "journal_photo",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "entry_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "created_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "mime",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "original",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "thumbnail",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "local_date",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "journal_photo_user_id_entry_id_index",
+				"nameExplicit": false,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "entry_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "journal_photo_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "journal_photo_user_id_entry_id_personal_entry_user_id_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "entry_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_entry",
+				"columnsTo": ["user_id", "id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "journal_photo",
+				"name": "journal_photo_pkey",
+				"columns": ["user_id", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
 }
