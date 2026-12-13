@@ -64,8 +64,15 @@ import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { validPhoto } from "#modules/applications/journal-photos";
 import { ApplicationsRepository } from "#modules/applications/repository";
-import { validAnswers, validDesign, validFields } from "#modules/applications/tracker-values";
+import {
+	photoIds,
+	validAnswers,
+	validDesign,
+	validFields,
+	validLocalDate,
+} from "#modules/applications/tracker-values";
 import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
 import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -4095,7 +4102,45 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										}
 										yield* applications.saveItem({ ...item, userId });
 									} else {
-										const { kind: _kind, ...entry } = value;
+										const { photos, kind: _kind, ...entry } = value;
+										const ids = photoIds(entry.answers);
+										if (
+											!validLocalDate(entry.localDate) ||
+											ids.length !== photos.length ||
+											photos.some((photo, index) => ids[index] !== photo.id)
+										) {
+											return yield* invalid();
+										}
+										for (const [field, answer] of Object.entries(entry.answers)) {
+											if (
+												typeof answer !== "object" ||
+												!("kind" in answer) ||
+												answer.kind !== "links"
+											) {
+												continue;
+											}
+											const eventIds = answer.entries
+												.filter((link) => link.key.startsWith("e:"))
+												.map((link) => link.key.slice(2));
+											if (!eventIds.length) {
+												continue;
+											}
+											const mapped = yield* staging.resolveMappings(runId, "event", eventIds);
+											entry.answers = {
+												...entry.answers,
+												[field]: {
+													...answer,
+													entries: answer.entries.map((link) =>
+														link.key.startsWith("e:")
+															? {
+																	title: link.title,
+																	key: "e:" + (mapped.get(link.key.slice(2)) ?? link.key.slice(2)),
+																}
+															: link,
+													),
+												},
+											};
+										}
 										const definition = trackerDefinitions.find((d) => d.id === entry.trackerId);
 										const parent = yield* applications.item(userId, entry.itemId);
 										if (
@@ -4113,6 +4158,39 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 											createdAt: parseDate(entry.createdAt),
 											occurredAt: parseDate(entry.occurredAt),
 										});
+										const readPhoto = Effect.fnUntraced(function* (hash: string, max: number) {
+											const blob = blobs.get(hash);
+											if (!blob || blob.size > max) {
+												return yield* invalid();
+											}
+											const data = Buffer.alloc(blob.size);
+											let offset = 0;
+											yield* Stream.runForEach(blob.stream, (chunk) =>
+												Effect.gen(function* () {
+													if (offset + chunk.length > data.length) {
+														return yield* invalid();
+													}
+													data.set(chunk, offset);
+													offset += chunk.length;
+													return yield* Effect.void;
+												}),
+											);
+											if (offset !== data.length || sha256Hex(data) !== hash) {
+												return yield* invalid();
+											}
+											return data.toString("base64");
+										});
+										for (const photo of photos) {
+											const original = yield* readPhoto(photo.original, 5242880);
+											const thumbnail = yield* readPhoto(photo.thumbnail, 262144);
+											const upload = { ...photo, original, thumbnail };
+											if (
+												!validPhoto(upload) ||
+												!(yield* applications.putPhoto(userId, upload, entry.id)).length
+											) {
+												return yield* invalid();
+											}
+										}
 									}
 								}
 								return yield* Effect.void;

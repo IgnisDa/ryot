@@ -7,6 +7,7 @@ import {
 	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	PhotoUpload,
 	TrackerAnswers,
 	TrackerDefinition,
 	TrackerEntry,
@@ -800,7 +801,19 @@ export const ArchiveTrackerRecord = Schema.Union([
 	}),
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
 	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
-	strictStruct({ kind: Schema.Literal("entry"), ...TrackerEntry.fields, createdAt: IsoUtcString }),
+	strictStruct({
+		kind: Schema.Literal("entry"),
+		...TrackerEntry.fields,
+		createdAt: IsoUtcString,
+		photos: Schema.Array(
+			strictStruct({
+				original: sha256,
+				thumbnail: sha256,
+				id: PhotoUpload.fields.id,
+				mime: PhotoUpload.fields.mime,
+			}),
+		).check(Schema.isMaxLength(256)),
+	}),
 ]);
 export const ARCHIVE_CODECS = {
 	"events.ndjson": ArchiveEvent,

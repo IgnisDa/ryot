@@ -41,6 +41,7 @@ import {
 } from "#lib/domain/managed-asset-locators";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
+import { photoIds } from "#modules/applications/tracker-values";
 import { managedAssetLocators } from "#modules/assets/storage/locators";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -2177,18 +2178,33 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							if (!last) {
 								break;
 							}
-							yield* spools.trackers.append(
-								entries.map((entry) => ({
-									id: entry.id,
-									itemId: entry.itemId,
-									answers: entry.answers,
-									kind: "entry" as const,
-									revision: entry.revision,
-									trackerId: entry.trackerId,
-									createdAt: entry.createdAt.toISOString(),
-									occurredAt: entry.occurredAt.toISOString(),
-								})),
-							);
+							for (const { localDate, ...entry } of entries) {
+								const photos = yield* Effect.forEach(photoIds(entry.answers), (id) =>
+									Effect.gen(function* () {
+										const row = yield* applications.getPhoto(userId, id);
+										if (!row || row.entryId !== entry.id)
+											{return yield* archiveError("invalid_entry", "Missing journal photo");}
+										const original = yield* retainBlob(Buffer.from(row.original, "base64"));
+										const thumbnail = yield* retainBlob(Buffer.from(row.thumbnail, "base64"));
+										return {
+											id,
+											mime: row.mime,
+											original: original.sha256,
+											thumbnail: thumbnail.sha256,
+										};
+									}),
+								);
+								yield* spools.trackers.append([
+									{
+										...entry,
+										photos,
+										kind: "entry",
+										...(localDate ? { localDate } : {}),
+										createdAt: entry.createdAt.toISOString(),
+										occurredAt: entry.occurredAt.toISOString(),
+									},
+								]);
+							}
 							cursor = last.id;
 						}
 					}
