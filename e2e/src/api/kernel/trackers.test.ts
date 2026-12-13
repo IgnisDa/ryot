@@ -42,6 +42,51 @@ it.live("isolates private visits, looks back before each occurrence and restores
 		const visit = { occurredAt, itemId: "a", revision: 0, kind: "entry" } as const;
 		yield* write({ ...visit, id: "soup", answers: { order: "Soup", return: false } });
 		yield* write({ ...visit, id: "rice", answers: { return: true, order: "Rice" } });
+		const search = { search: "SOUP" };
+		const { matches } = yield* apps.searchTrackers({ query: search });
+		expect(matches).toEqual([
+			{
+				occurredAt,
+				itemId: "a",
+				entryId: "soup",
+				excerpt: "Soup",
+				trackerId: diary.id,
+				trackerName: diary.name,
+				itemName: "Corner Cafe",
+			},
+		]);
+		const focus = { focusEntry: "soup", trackerId: diary.id };
+		const focused = yield* apps.trackerPage({ query: focus });
+		expect(focused.items.map((row) => row.id)).toEqual(["a"]);
+		expect(focused.entries.map((row) => row.id)).toEqual(["soup"]);
+		assertTaggedError(
+			yield* Effect.flip(apps.trackerPage({ query: { ...focus, itemId: "b" } })),
+			"ApplicationActionUnavailable",
+		);
+		expect(
+			yield* other.client.call((api) =>
+				api.applications.searchTrackers({ query: { ...search, everywhere: "true" } }),
+			),
+		).toEqual({ matches: [] });
+		const hidden = yield* apps.replaceSelection({
+			payload: {
+				selection: [],
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: (yield* apps.arrangement()).revision,
+			},
+		});
+		expect(yield* apps.searchTrackers({ query: search })).toEqual({ matches: [] });
+		expect(yield* apps.searchTrackers({ query: { ...search, everywhere: "true" } })).toEqual({
+			matches,
+		});
+		yield* apps.undoHome({
+			payload: {
+				submittedAt: nowIso(),
+				expectedRevision: hidden.revision,
+				idempotencyKey: yield* randomUuid,
+			},
+		});
 		expect((yield* apps.trackerPage({ query })).previous?.id).toBe("rice");
 		expect(
 			(yield* apps.trackerPage({ query: { ...query, entryId: "rice" } })).previous?.answers,
@@ -96,9 +141,22 @@ it.live("isolates private visits, looks back before each occurrence and restores
 				grant: { keyId: null, fieldIds: ["order"] },
 			},
 		});
+		const arrangement = yield* apps.arrangement();
+		yield* apps.pinAction({
+			payload: {
+				pinned: true,
+				key: "t:meals",
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: arrangement.revision,
+			},
+		});
 		const backup = yield* exportAndDownloadBackup(client);
 		const restored = yield* restoreBackup(other.client, backup.bytes);
 		assertCompleted(restored.run, "private tracker restore");
+		expect(
+			(yield* other.client.call((api) => api.applications.arrangement())).pinnedActions,
+		).toEqual(["t:meals"]);
 		expect(
 			(yield* other.client.call((api) => api.applications.trackerAccess({ query: queryAccess })))
 				.grant,
@@ -315,5 +373,9 @@ it.live("undo retires added questions and preserves the answers recorded since r
 		const page = yield* apps.trackerPage({ query: { trackerId } });
 		expect(page.definition.fields.at(-1)).toMatchObject({ id: "friend", retired: true });
 		expect(page.entries[0]?.answers).toEqual({ friend: "maya" });
+		const result = yield* apps.searchTrackers({ query: { search: "Maya" } });
+		expect(result.matches.map(({ entryId, excerpt }) => [entryId, excerpt])).toEqual([
+			["first", "Maya"],
+		]);
 	}),
 );
