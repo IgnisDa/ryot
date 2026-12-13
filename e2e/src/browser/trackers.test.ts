@@ -181,7 +181,7 @@ it.live("resumes a visit after the response is lost and undoes creation without 
 		expect(saved.items).toHaveLength(1);
 		expect(saved.entries).toHaveLength(1);
 		yield* page.getByRole("radio", { name: "History" }).click();
-		yield* page.getByRole("button", { name: /Lemon tart/ }).click();
+		yield* page.getByRole("button", { name: /Edit Corner Cafe,/ }).click();
 		yield* form.getByRole("button", { exact: true, name: "Delete" }).click();
 		const alert = page.getByRole("alertdialog", { name: "Delete this entry?" });
 		yield* alert.waitFor();

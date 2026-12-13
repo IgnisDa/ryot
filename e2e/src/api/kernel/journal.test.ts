@@ -7,7 +7,7 @@ import {
 	exportAndDownloadBackup,
 	restoreBackup,
 } from "~/fixtures/kernel";
-import { places } from "~/fixtures/kernel/trackers";
+import { journalImage, places } from "~/fixtures/kernel/trackers";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
 import { assertCompleted, assertTaggedError, requirePresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
@@ -46,9 +46,13 @@ it.live(
 			for (const id of ["a", "b"]) {
 				yield* write({ id, revision: 0, kind: "item", name: "Corner Cafe" });
 			}
-			const image =
-				"/9j/4AAQSkZJRgABAQAASABIAAD/4QBMRXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAAqADAAQAAAABAAAAAQAAAAD/wAARCAABAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9sAQwACAgICAgIDAgIDBQMDAwUGBQUFBQYIBgYGBgYICggICAgICAoKCgoKCgoKDAwMDAwMDg4ODg4PDw8PDw8PDw8P/9sAQwECAgIEBAQHBAQHEAsJCxAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ/90ABAAB/9oADAMBAAIRAxEAPwD8S6KKKzND/9k=";
-			const payload = { id: "pic", original: image, thumbnail: image, mime: "image/jpeg" } as const;
+
+			const payload = {
+				id: "pic",
+				mime: "image/jpeg",
+				original: journalImage,
+				thumbnail: journalImage,
+			} as const;
 			yield* apps.uploadPhoto({ payload });
 			yield* apps.uploadPhoto({ payload });
 			const query = { id: "pic", size: "original" } as const;
