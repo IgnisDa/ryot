@@ -542,6 +542,7 @@ it.live("asks sessionful clients to approve a plugin activation's review in plai
 			[
 				"Allow Activate a plugin (Ryot)?",
 				"Whiskey Shelf",
+				"Activation and placement on Home are separate changes.",
 				"2 new or changed actions and data reads weren't tried first",
 				"Changes to your data:\n- Cask\n  Deletes 3 items",
 				"What it can do:\n- Bottle\n  New item type\n- api.example.com\n  Can send your data to this site",
