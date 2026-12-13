@@ -549,6 +549,16 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				revokeUserPasswordResetLinks,
 				upsertInternalOAuthClientResource,
 				deleteInternalOAuthClientResources,
+				writableApp: (userId: UserId, id: string) =>
+					Effect.map(
+						database.run((db) =>
+							db
+								.select({ settings: schema.application.settings })
+								.from(schema.application)
+								.where(and(eq(schema.application.userId, userId), eq(schema.application.id, id))),
+						),
+						([row]) => row?.settings?.readOnly === false,
+					),
 			};
 		}),
 	},

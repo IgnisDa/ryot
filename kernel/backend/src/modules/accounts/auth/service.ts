@@ -13,6 +13,7 @@ import {
 import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { mutationPolicy } from "@ryot-io/contract/http-annotations";
 import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
+import { APPLICATION_HEADER } from "@ryot-io/contract/modules/applications/profiles";
 import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
@@ -64,6 +65,7 @@ import { HttpServerRequest, type HttpServerResponse } from "effect/http";
 import type { HttpApiEndpoint } from "effect/http-api";
 
 import { publishImpersonationEnded } from "#modules/live-updates/publish";
+import { CurrentApplication } from "#platform/application";
 import { AppConfig, type AppConfigValue } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { logHttpResponse } from "#platform/http/response-logger";
@@ -1019,6 +1021,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				revokeUserConnectedApp,
 				requestPasswordResetLink,
 				resolveRequestCredential,
+				writableApp: repository.writableApp,
 				startUserImpersonation: handoffs.create,
 				releaseNotesState: repository.releaseNotesState,
 				updateAuthUserDisabled: repository.updateUserDisabled,
@@ -1078,6 +1081,7 @@ export const makeAuthMiddleware = (
 	auth: Pick<AuthService["Service"], "oauthUser" | "apiKeyUser">,
 	lifecycle: Pick<LifecycleWriteGuard["Service"], "isActive">,
 	browserUser?: AuthService["Service"]["browserUser"],
+	writableApp?: AuthService["Service"]["writableApp"],
 ) => {
 	const resolveBrowserUser = (headers: Headers, method: string) =>
 		browserUser?.(headers, method) ?? Effect.fail(authenticationRequired());
@@ -1106,7 +1110,13 @@ export const makeAuthMiddleware = (
 					reason: { code: "write-access-denied", writeAccess: authorization.writeAccess },
 				});
 			}
-			if (policy !== "read" && request.headers[READ_ONLY_FRAME_HEADER] !== undefined) {
+			const app = request.headers[APPLICATION_HEADER];
+			if (
+				policy !== "read" &&
+				(request.headers[READ_ONLY_FRAME_HEADER] !== undefined ||
+					(app !== undefined &&
+						(!writableApp || !(yield* writableApp(user.id, app).pipe(Effect.orDie)))))
+			) {
 				return yield* new ReadOnlyFrame({ reason: { code: "read-only-frame" } });
 			}
 			if (
@@ -1122,6 +1132,7 @@ export const makeAuthMiddleware = (
 				? { userId: user.id, traceId: span.value.traceId }
 				: { userId: user.id };
 			const handler = httpEffect.pipe(
+				Effect.provideService(CurrentApplication, app),
 				Effect.provideService(CurrentUser, user),
 				Effect.provideService(AuthorizationContext, authorization),
 			);
@@ -1173,7 +1184,7 @@ export const AuthMiddlewareLive = Layer.effect(
 	Effect.gen(function* () {
 		const auth = yield* AuthService;
 		const lifecycle = yield* LifecycleWriteGuard;
-		return makeAuthMiddleware(auth, lifecycle, auth.browserUser);
+		return makeAuthMiddleware(auth, lifecycle, auth.browserUser, auth.writableApp);
 	}),
 );
 

@@ -198,6 +198,7 @@ const fakeAuthRepositoryLayer = Layer.effectContext(
 		return Context.make(
 			AuthRepository,
 			AuthRepository.of({
+				writableApp: () => Effect.die("unused"),
 				findSession: () => Effect.die("unused"),
 				findUserById: () => Effect.die("unused"),
 				listUserApiKeys: () => Effect.die("unused"),
