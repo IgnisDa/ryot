@@ -3,24 +3,16 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	Button,
-	buttonClassName,
-	EmptyState,
-	Notice,
-	RowGroup,
-	Skeleton,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, EmptyState, Notice, RowGroup, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { ArrangedDestination } from "#/modules/shell/destinations";
+import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
 
 import { HomeLink } from "./home-link";
 import { PageChooser } from "./page-chooser";
-
-const ADD_TRACKER_HREF = "/navigation?section=add";
 
 const ARRANGE_HREF = "/navigation?section=shown";
 
@@ -37,6 +29,7 @@ export type PageSelection = {
 };
 
 export function HomePages(props: {
+	readonly compact: boolean;
 	readonly selection: null | PageSelection;
 	readonly catalog: readonly ApplicationDestination[];
 	readonly pages: undefined | readonly ArrangedDestination[];
@@ -47,6 +40,7 @@ export function HomePages(props: {
 	const trigger = useRef<HTMLButtonElement>(null);
 	const refocus = useRef<null | "heading" | "trigger">(null);
 	const [choosing, setChoosing] = useState(false);
+	const [adding, setAdding] = useState(false);
 	const { selection } = props;
 	const canChoose =
 		selection !== null &&
@@ -90,10 +84,10 @@ export function HomePages(props: {
 					description={t(kernelMessage("client.home.pages.empty.description"))}
 					action={
 						<div className="flex flex-wrap justify-center gap-2">
-							<HomeLink href={ADD_TRACKER_HREF} className={buttonClassName("primary", "md")}>
+							<Button onClick={() => setAdding(true)}>
 								<AppIcon name="plus" />
 								{t(kernelMessage("client.home.add-tracker"))}
-							</HomeLink>
+							</Button>
 							{selection === null || selection.untouched ? null : (
 								<Button
 									variant="secondary"
@@ -122,18 +116,19 @@ export function HomePages(props: {
 					</li>
 				))}
 				<li className="min-w-0">
-					<HomeLink
-						href={ADD_TRACKER_HREF}
+					<button
+						type="button"
+						onClick={() => setAdding(true)}
 						className={clsx(
 							tileClassName,
-							"border-dashed border-border text-text-muted hover:border-border-strong hover:text-text",
+							"w-full border-dashed border-border text-left text-text-muted hover:border-border-strong hover:text-text",
 						)}
 					>
 						<AppIcon name="plus" className="shrink-0" />
 						<span className="truncate text-body font-medium">
 							{t(kernelMessage("client.home.add-tracker"))}
 						</span>
-					</HomeLink>
+					</button>
 				</li>
 			</ul>
 		);
@@ -170,6 +165,9 @@ export function HomePages(props: {
 			</div>
 			{selection?.failure == null ? null : <Notice tone="danger">{t(selection.failure)}</Notice>}
 			{content}
+			{adding ? (
+				<AddTrackerDialog compact={props.compact} onClose={() => setAdding(false)} />
+			) : null}
 		</section>
 	);
 }

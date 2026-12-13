@@ -99,7 +99,10 @@ const mountHome = (
 		{
 			query: () => Effect.succeed({ data: {} }),
 			catalogs: [testMessageCatalog("Record a reading")],
-			routes: { "/v/p/test/garden/seedlings": <p>Seedlings page</p> },
+			routes: {
+				"/trackers/new": <p>New tracker editor</p>,
+				"/v/p/test/garden/seedlings": <p>Seedlings page</p>,
+			},
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
 
@@ -153,16 +156,7 @@ it.live("shows arranged pages in order with their latest items", () =>
 		);
 		expect(latest.getAttribute("href")).toBe("/e/entity-seedlings");
 		yield* Effect.promise(() => screen.findByText("Nothing here yet"));
-		expect(pageNames()).toEqual([
-			"Seedlings",
-			"Page unavailable",
-			"Harvests",
-			"Garden",
-			"Add tracker",
-		]);
-		expect(screen.getByRole("link", { name: "Add tracker" }).getAttribute("href")).toBe(
-			"/navigation?section=add",
-		);
+		expect(pageNames()).toEqual(["Seedlings", "Page unavailable", "Harvests", "Garden"]);
 		expect(screen.getByRole("link", { name: /^Page unavailable/ }).getAttribute("href")).toBe(
 			"/navigation?section=shown",
 		);
@@ -172,6 +166,23 @@ it.live("shows arranged pages in order with their latest items", () =>
 		);
 		fireEvent.click(within(screen.getByRole("list", { name: "Pages" })).getByText("Seedlings"));
 		yield* Effect.promise(() => screen.findByText("Seedlings page"));
+	}),
+);
+
+it.live("lets the person create a tracker or show pages they already have", () =>
+	Effect.gen(function* () {
+		const home = mountHome();
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("list", { name: "Pages" }));
+		fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog"));
+		expect(
+			within(dialog)
+				.getByRole("link", { name: /^Show existing pages/ })
+				.getAttribute("href"),
+		).toBe("/navigation?section=add");
+		fireEvent.click(within(dialog).getByRole("link", { name: /^Create a tracker/ }));
+		yield* Effect.promise(() => screen.findByText("New tracker editor"));
 	}),
 );
 
@@ -188,7 +199,7 @@ it.live("leaves the fixed History page out of Home pages and the page choice", (
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("list", { name: "Pages" }));
-		expect(pageNames()).toEqual(["Seedlings", "Harvests", "Add tracker"]);
+		expect(pageNames()).toEqual(["Seedlings", "Harvests"]);
 		fireEvent.click(screen.getByRole("button", { name: "Choose pages" }));
 		const group = screen.getByRole("group", { name: "Choose pages" });
 		expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
@@ -273,9 +284,7 @@ it.live("offers suggested pages after the person cleared every page", () =>
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		yield* Effect.promise(() => screen.findByText("No pages yet"));
-		expect(screen.getByRole("link", { name: "Add tracker" }).getAttribute("href")).toBe(
-			"/navigation?section=add",
-		);
+		expect(screen.getByRole("button", { name: "Add tracker" })).toBeTruthy();
 		expect(screen.getByRole("link", { name: /^Import data/ }).getAttribute("href")).toBe(
 			"/settings/import-data",
 		);
@@ -293,7 +302,7 @@ it.live("offers only new trackers when no pages are suggested", () =>
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		yield* Effect.promise(() => screen.findByText("No pages yet"));
 		expect(screen.queryByRole("button", { name: "Use suggested pages" })).toBeNull();
-		expect(screen.getByRole("link", { name: "Add tracker" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Add tracker" })).toBeTruthy();
 	}),
 );
 
@@ -394,9 +403,7 @@ it.live("reloads pages when they changed on another device while choosing", () =
 		current = { ...arranged, revision: 9, active: ["harvests"], selection: ["harvests"] };
 		fireEvent.click(screen.getByRole("button", { name: "Use 1 page" }));
 		yield* Effect.promise(() => screen.findByText("Home changed on another device."));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(pageNames()).toEqual(["Harvests", "Add tracker"])),
-		);
+		yield* Effect.promise(() => waitFor(() => expect(pageNames()).toEqual(["Harvests"])));
 		expect(screen.queryByRole("button", { name: "Choose pages" })).toBeNull();
 	}),
 );

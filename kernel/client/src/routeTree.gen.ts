@@ -53,6 +53,8 @@ import { Route as AuthenticatedSettingsPublicationsRouteImport } from './routes/
 import { Route as AuthenticatedSettingsRemindersRouteImport } from './routes/_authenticated/settings/reminders'
 import { Route as AuthenticatedSettingsUpgradeReportRouteImport } from './routes/_authenticated/settings/upgrade-report'
 import { Route as AuthenticatedSettingsWhatsNewRouteImport } from './routes/_authenticated/settings/whats-new'
+import { Route as AuthenticatedTrackersIndexRouteImport } from './routes/_authenticated/trackers/index'
+import { Route as AuthenticatedTrackersNewRouteImport } from './routes/_authenticated/trackers/new'
 import { Route as AuthLogoutCallbackRouteImport } from './routes/auth_.logout.callback'
 import { Route as AuthenticatedPPublisherNameRouteRouteImport } from './routes/_authenticated/p/$publisher/$name/route'
 import { Route as AuthenticatedSettingsImportDataIndexRouteImport } from './routes/_authenticated/settings/import-data/index'
@@ -61,6 +63,8 @@ import { Route as AuthenticatedSettingsIntegrationsIndexRouteImport } from './ro
 import { Route as AuthenticatedSettingsIntegrationsIntegrationIdRouteImport } from './routes/_authenticated/settings/integrations/$integrationId'
 import { Route as AuthenticatedSettingsPluginPreferencesIndexRouteImport } from './routes/_authenticated/settings/plugin-preferences/index'
 import { Route as AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport } from './routes/_authenticated/settings/plugin-preferences/$installationId'
+import { Route as AuthenticatedTrackersTrackerIdIndexRouteImport } from './routes/_authenticated/trackers/$trackerId/index'
+import { Route as AuthenticatedTrackersTrackerIdEditRouteImport } from './routes/_authenticated/trackers/$trackerId/edit'
 import { Route as AuthenticatedVCSavedViewIdRouteImport } from './routes/_authenticated/v/c/$savedViewId'
 import { Route as AuthenticatedVKSlugRouteImport } from './routes/_authenticated/v/k/$slug'
 import { Route as AuthenticatedPPublisherNameIndexRouteImport } from './routes/_authenticated/p/$publisher/$name/index'
@@ -308,6 +312,18 @@ const AuthenticatedSettingsWhatsNewRoute =
     path: '/whats-new',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
+const AuthenticatedTrackersIndexRoute =
+  AuthenticatedTrackersIndexRouteImport.update({
+    id: '/trackers/',
+    path: '/trackers/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTrackersNewRoute =
+  AuthenticatedTrackersNewRouteImport.update({
+    id: '/trackers/new',
+    path: '/trackers/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthLogoutCallbackRoute = AuthLogoutCallbackRouteImport.update({
   id: '/auth_/logout/callback',
   path: '/auth/logout/callback',
@@ -354,6 +370,18 @@ const AuthenticatedSettingsPluginPreferencesInstallationIdRoute =
     id: '/plugin-preferences/$installationId',
     path: '/plugin-preferences/$installationId',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedTrackersTrackerIdIndexRoute =
+  AuthenticatedTrackersTrackerIdIndexRouteImport.update({
+    id: '/trackers/$trackerId/',
+    path: '/trackers/$trackerId/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTrackersTrackerIdEditRoute =
+  AuthenticatedTrackersTrackerIdEditRouteImport.update({
+    id: '/trackers/$trackerId/edit',
+    path: '/trackers/$trackerId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedVCSavedViewIdRoute =
   AuthenticatedVCSavedViewIdRouteImport.update({
@@ -427,18 +455,22 @@ export interface FileRoutesByFullPath {
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
+  '/trackers/new': typeof AuthenticatedTrackersNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/trackers/': typeof AuthenticatedTrackersIndexRoute
   '/p/$publisher/$name': typeof AuthenticatedPPublisherNameRouteRouteWithChildren
   '/settings/import-data/$runId': typeof AuthenticatedSettingsImportDataRunIdRoute
   '/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
+  '/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
   '/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
   '/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
+  '/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
   '/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
@@ -482,17 +514,21 @@ export interface FileRoutesByTo {
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
+  '/trackers/new': typeof AuthenticatedTrackersNewRoute
   '/auth/logout/callback': typeof AuthLogoutCallbackRoute
   '/assistant': typeof AuthenticatedAssistantIndexRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/trackers': typeof AuthenticatedTrackersIndexRoute
   '/settings/import-data/$runId': typeof AuthenticatedSettingsImportDataRunIdRoute
   '/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
+  '/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
   '/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations': typeof AuthenticatedSettingsIntegrationsIndexRoute
   '/settings/plugin-preferences': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
+  '/trackers/$trackerId': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name': typeof AuthenticatedPPublisherNameIndexRoute
   '/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
@@ -541,18 +577,22 @@ export interface FileRoutesById {
   '/_authenticated/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/_authenticated/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/_authenticated/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
+  '/_authenticated/trackers/new': typeof AuthenticatedTrackersNewRoute
   '/auth_/logout/callback': typeof AuthLogoutCallbackRoute
   '/_authenticated/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/trackers/': typeof AuthenticatedTrackersIndexRoute
   '/_authenticated/p/$publisher/$name': typeof AuthenticatedPPublisherNameRouteRouteWithChildren
   '/_authenticated/settings/import-data/$runId': typeof AuthenticatedSettingsImportDataRunIdRoute
   '/_authenticated/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/_authenticated/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
+  '/_authenticated/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
   '/_authenticated/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/_authenticated/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/_authenticated/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/_authenticated/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
   '/_authenticated/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
+  '/_authenticated/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/_authenticated/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/_authenticated/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
   '/_authenticated/v/p/$publisher/$name/$slug': typeof AuthenticatedVPPublisherNameSlugRoute
@@ -601,18 +641,22 @@ export interface FileRouteTypes {
     | '/settings/reminders'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
+    | '/trackers/new'
     | '/auth/logout/callback'
     | '/assistant/'
     | '/settings/'
+    | '/trackers/'
     | '/p/$publisher/$name'
     | '/settings/import-data/$runId'
     | '/settings/integrations/$integrationId'
     | '/settings/plugin-preferences/$installationId'
+    | '/trackers/$trackerId/edit'
     | '/v/c/$savedViewId'
     | '/v/k/$slug'
     | '/settings/import-data/'
     | '/settings/integrations/'
     | '/settings/plugin-preferences/'
+    | '/trackers/$trackerId/'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name/'
     | '/v/p/$publisher/$name/$slug'
@@ -656,17 +700,21 @@ export interface FileRouteTypes {
     | '/settings/reminders'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
+    | '/trackers/new'
     | '/auth/logout/callback'
     | '/assistant'
     | '/settings'
+    | '/trackers'
     | '/settings/import-data/$runId'
     | '/settings/integrations/$integrationId'
     | '/settings/plugin-preferences/$installationId'
+    | '/trackers/$trackerId/edit'
     | '/v/c/$savedViewId'
     | '/v/k/$slug'
     | '/settings/import-data'
     | '/settings/integrations'
     | '/settings/plugin-preferences'
+    | '/trackers/$trackerId'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name'
     | '/v/p/$publisher/$name/$slug'
@@ -714,18 +762,22 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/reminders'
     | '/_authenticated/settings/upgrade-report'
     | '/_authenticated/settings/whats-new'
+    | '/_authenticated/trackers/new'
     | '/auth_/logout/callback'
     | '/_authenticated/assistant/'
     | '/_authenticated/settings/'
+    | '/_authenticated/trackers/'
     | '/_authenticated/p/$publisher/$name'
     | '/_authenticated/settings/import-data/$runId'
     | '/_authenticated/settings/integrations/$integrationId'
     | '/_authenticated/settings/plugin-preferences/$installationId'
+    | '/_authenticated/trackers/$trackerId/edit'
     | '/_authenticated/v/c/$savedViewId'
     | '/_authenticated/v/k/$slug'
     | '/_authenticated/settings/import-data/'
     | '/_authenticated/settings/integrations/'
     | '/_authenticated/settings/plugin-preferences/'
+    | '/_authenticated/trackers/$trackerId/'
     | '/_authenticated/p/$publisher/$name/$'
     | '/_authenticated/p/$publisher/$name/'
     | '/_authenticated/v/p/$publisher/$name/$slug'
@@ -1060,6 +1112,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsWhatsNewRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
+    '/_authenticated/trackers/': {
+      id: '/_authenticated/trackers/'
+      path: '/trackers'
+      fullPath: '/trackers/'
+      preLoaderRoute: typeof AuthenticatedTrackersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/trackers/new': {
+      id: '/_authenticated/trackers/new'
+      path: '/trackers/new'
+      fullPath: '/trackers/new'
+      preLoaderRoute: typeof AuthenticatedTrackersNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/auth_/logout/callback': {
       id: '/auth_/logout/callback'
       path: '/auth/logout/callback'
@@ -1115,6 +1181,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/plugin-preferences/$installationId'
       preLoaderRoute: typeof AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/trackers/$trackerId/': {
+      id: '/_authenticated/trackers/$trackerId/'
+      path: '/trackers/$trackerId'
+      fullPath: '/trackers/$trackerId/'
+      preLoaderRoute: typeof AuthenticatedTrackersTrackerIdIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/trackers/$trackerId/edit': {
+      id: '/_authenticated/trackers/$trackerId/edit'
+      path: '/trackers/$trackerId/edit'
+      fullPath: '/trackers/$trackerId/edit'
+      preLoaderRoute: typeof AuthenticatedTrackersTrackerIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/v/c/$savedViewId': {
       id: '/_authenticated/v/c/$savedViewId'
@@ -1265,9 +1345,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
   AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
+  AuthenticatedTrackersNewRoute: typeof AuthenticatedTrackersNewRoute
+  AuthenticatedTrackersIndexRoute: typeof AuthenticatedTrackersIndexRoute
   AuthenticatedPPublisherNameRouteRoute: typeof AuthenticatedPPublisherNameRouteRouteWithChildren
+  AuthenticatedTrackersTrackerIdEditRoute: typeof AuthenticatedTrackersTrackerIdEditRoute
   AuthenticatedVCSavedViewIdRoute: typeof AuthenticatedVCSavedViewIdRoute
   AuthenticatedVKSlugRoute: typeof AuthenticatedVKSlugRoute
+  AuthenticatedTrackersTrackerIdIndexRoute: typeof AuthenticatedTrackersTrackerIdIndexRoute
   AuthenticatedVPPublisherNameSlugRoute: typeof AuthenticatedVPPublisherNameSlugRoute
 }
 
@@ -1281,10 +1365,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
   AuthenticatedPluginPreviewPluginIdRoute:
     AuthenticatedPluginPreviewPluginIdRoute,
+  AuthenticatedTrackersNewRoute: AuthenticatedTrackersNewRoute,
+  AuthenticatedTrackersIndexRoute: AuthenticatedTrackersIndexRoute,
   AuthenticatedPPublisherNameRouteRoute:
     AuthenticatedPPublisherNameRouteRouteWithChildren,
+  AuthenticatedTrackersTrackerIdEditRoute:
+    AuthenticatedTrackersTrackerIdEditRoute,
   AuthenticatedVCSavedViewIdRoute: AuthenticatedVCSavedViewIdRoute,
   AuthenticatedVKSlugRoute: AuthenticatedVKSlugRoute,
+  AuthenticatedTrackersTrackerIdIndexRoute:
+    AuthenticatedTrackersTrackerIdIndexRoute,
   AuthenticatedVPPublisherNameSlugRoute: AuthenticatedVPPublisherNameSlugRoute,
 }
 

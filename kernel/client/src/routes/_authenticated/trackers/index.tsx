@@ -1,0 +1,28 @@
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { buttonClassName } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { createFileRoute, Link } from "@tanstack/react-router";
+
+import { AppScreen } from "#/modules/shell/app-screen";
+import { TrackerList } from "#/modules/trackers/tracker-list";
+
+export const Route = createFileRoute("/_authenticated/trackers/")({ component: TrackersRoute });
+
+function TrackersRoute() {
+	const t = useT();
+	return (
+		<AppScreen
+			width="readable"
+			title={t(kernelMessage("client.trackers.title"))}
+			actions={
+				<Link to="/trackers/new" className={buttonClassName("primary", "md")}>
+					<AppIcon name="plus" />
+					{t(kernelMessage("client.trackers.new"))}
+				</Link>
+			}
+		>
+			<TrackerList />
+		</AppScreen>
+	);
+}

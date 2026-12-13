@@ -53,7 +53,7 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		) : (
-			<HomePages pages={pages} catalog={catalog} selection={selection} />
+			<HomePages pages={pages} catalog={catalog} selection={selection} compact={props.compact} />
 		);
 	const firstUse = pages?.length === 0;
 	return (
@@ -68,6 +68,12 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 					href="/settings/import-data"
 					title={kernelMessage("client.home.import")}
 					description={kernelMessage("client.home.import.description")}
+				/>
+				<MoreLink
+					icon="layers-3"
+					href="/trackers"
+					title={kernelMessage("client.trackers.title")}
+					description={kernelMessage("client.trackers.manage.description")}
 				/>
 				<MoreLink icon="history" href={HISTORY_HREF} title={kernelMessage("client.home.history")} />
 				<MoreLink icon="settings" href="/settings" title={kernelMessage("client.home.settings")} />
