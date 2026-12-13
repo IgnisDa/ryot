@@ -303,11 +303,11 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						"List available destinations, their keys and the current order for Home and search. A null selection uses defaults.",
 					output: toAgentJsonSchema(
 						strictStruct({
-							selection: ApplicationSelection,
 							revision: Schema.Int,
+							selection: ApplicationSelection,
 							active: Schema.Array(Schema.String),
 							catalog: Schema.Array(
-								strictStruct({ name: Schema.String, key: Schema.String, summary: Schema.Boolean }),
+								strictStruct({ key: Schema.String, name: Schema.String, summary: Schema.Boolean }),
 							),
 						}),
 					),
