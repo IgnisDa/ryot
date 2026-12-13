@@ -260,7 +260,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			name: catalogMessage("event-schema.backlog.name"),
 		},
 		{
-			slug: "progress",
+			slug:"progress",history:{importedBy:"sourceRun",calendarDate:"calendarDate",unknownDate:"dateUnknown"},
 			name: catalogMessage("event-schema.progress.name"),
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(
@@ -300,7 +300,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			),
 		},
 		{
-			slug: "complete",
+			slug:"complete",history:{calculatedBy:"completionKey",importedBy:"sourceRun",calendarDate:"calendarDate",unknownDate:"dateUnknown",role:"completion" as const},
 			name: catalogMessage("event-schema.complete.name"),
 			propertiesSchema: withConsumptionFacts(
 				withActivityDetails(entitySchemaSlug, "complete", {

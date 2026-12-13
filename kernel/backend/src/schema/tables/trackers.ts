@@ -1,5 +1,5 @@
 import type {
-	TrackerAnswers,
+	TrackerAnswers,TrackerField,
 	TrackerDefinition,
 	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
@@ -98,3 +98,9 @@ export const personalEntry = snakeCase.table(
 		),
 	],
 );
+
+export const historyNotes=snakeCase.table("history_notes",{
+ userId:owner(),scope:text().notNull(),target:text().notNull(),revision:integer().notNull(),
+ fields:jsonb().$type<readonly TrackerField[]>().notNull(),answers:jsonb().$type<TrackerAnswers>().notNull(),
+ title:text().notNull(),occurredAt:timestamptz().notNull(),
+},t=>[primaryKey({columns:[t.userId,t.scope,t.target]}),index().on(t.userId,t.target)]);

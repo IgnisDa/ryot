@@ -1,3 +1,4 @@
+import {EventHistory} from "@ryot-io/contract/modules/plugins/manifest";
 import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import {
 	PluginEventGroup,
@@ -66,7 +67,7 @@ export const EventSchemaDefinition = Schema.Struct({
 	name: ManifestText,
 	slug: Schema.String,
 	propertiesSchema: PropertySchema,
-	eventGroup: Schema.optional(PluginEventGroup),
+	history:Schema.optional(EventHistory),eventGroup: Schema.optional(PluginEventGroup),
 	projection: Schema.optional(DefinitionProjection),
 });
 

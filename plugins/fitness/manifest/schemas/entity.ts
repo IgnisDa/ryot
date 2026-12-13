@@ -61,8 +61,7 @@ export const fitnessEntitySchemas = [
 				},
 			},
 			{
-				slug: "workout-set",
-				propertiesSchema: workoutSetPropertiesSchema,
+				slug:"workout-set",history:{details:["reps","weight","duration"]},propertiesSchema: workoutSetPropertiesSchema,
 				name: catalogMessage("event-schema.exercise.workout-set.name"),
 				projection: { propertiesSchema: workoutRecordPropertiesSchema },
 			},
@@ -119,7 +118,7 @@ export const fitnessEntitySchemas = [
 		name: catalogMessage("entity-schema.workout.name"),
 		eventSchemas: [
 			{
-				slug: "workout-completed",
+				slug:"workout-completed",history:{role:"session"},
 				name: catalogMessage("event-schema.workout.workout-completed.name"),
 				propertiesSchema: {
 					unknownKeys: "strict",
@@ -157,7 +156,7 @@ export const fitnessEntitySchemas = [
 		name: catalogMessage("entity-schema.measurement-metric.name"),
 		eventSchemas: [
 			{
-				slug: "measurement-reading",
+				slug:"measurement-reading",history:{details:["value","unit"]},
 				propertiesSchema: measurementReadingPropertiesSchema,
 				name: catalogMessage("event-schema.measurement-metric.measurement-reading.name"),
 			},
