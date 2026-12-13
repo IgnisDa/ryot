@@ -24,6 +24,7 @@ const defaultMediaPropertiesWithUnlinkedCreators = {
 
 type BuiltinMediaLifecycleFixtureOptions = {
 	name?: string;
+	externalId?: string;
 	entitySchemaSlug?: string;
 	properties?: Record<string, unknown>;
 };
@@ -66,8 +67,8 @@ export const createBuiltinMediaLifecycleFixture = (
 			userId: null,
 			target: client.target,
 			entitySchemaSlug: selectedSchema.id,
-			externalId: `${entitySchemaSlug}-${yield* randomUuid}`,
 			name: options.name ?? `Built-in ${entitySchemaSlug} ${yield* randomUuid}`,
+			externalId: options.externalId ?? `${entitySchemaSlug}-${yield* randomUuid}`,
 			properties: {
 				...(propertiesBySchemaSlug[entitySchemaSlug] ?? defaultMediaProperties),
 				...options.properties,
