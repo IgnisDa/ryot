@@ -6,6 +6,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { application, applicationDraft, applicationRevision } from "#schema/tables/applications";
 
 import { historyRepository } from "./history-repository";
+import { journalPhotos } from "./journal-photos";
 import { trackerRepository } from "./tracker-repository";
 
 export class ApplicationsRepository extends Context.Service<ApplicationsRepository>()(
@@ -160,6 +161,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				rememberDraft,
 				savePreferences,
 				...trackerRepository(session),
+				...journalPhotos(session),
 				...historyRepository(session),
 			};
 		}),

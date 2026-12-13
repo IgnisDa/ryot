@@ -126,6 +126,20 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("photo", ({ query }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.photo(yield* privateAccess, query)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("uploadPhoto", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.uploadPhoto(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("trackerPage", ({ query }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

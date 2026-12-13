@@ -174,9 +174,11 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		editForms: unused,
 		editLayout: unused,
 
+		photo: unused,
 		pinAction: unused,
 		captureForm: unused,
 		updateNotes: unused,
+		uploadPhoto: unused,
 		trackerPage: unused,
 		arrangement: unused,
 		replaceHome: unused,

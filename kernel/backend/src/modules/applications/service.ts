@@ -28,6 +28,8 @@ import {
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
 	type DesignGrant,
+	type PhotoRead,
+	type PhotoUpload,
 	type SetDesignAccess,
 	type SetTrackerAccess,
 	TrackerAnswers,
@@ -67,12 +69,24 @@ import { MessageRegistry } from "#platform/messages";
 
 import { destinations } from "./destinations";
 import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
+import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
-import { restoreDesign, validAnswers, validDesign, validFields } from "./tracker-values";
+import {
+	photoIds,
+	restoreDesign,
+	validAnswers,
+	validDesign,
+	validFields,
+	validLocalDate,
+} from "./tracker-values";
 
 const stale = () =>
 	new DbError({ code: "application-capture-stale", message: "Capture target changed" });
+const journalLinks = (answers: TrackerAnswers) =>
+	Object.values(answers).flatMap((value) =>
+		typeof value === "object" && "kind" in value && value.kind === "links" ? value.entries : [],
+	);
 const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const unavailable = () =>
 	new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } });
@@ -334,6 +348,45 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return yield* trackerFields(user, { key: input.key });
 					}),
 				);
+			const uploadPhoto = Effect.fn("ApplicationsService.uploadPhoto")(function* (
+				user: CurrentUserValue,
+				input: typeof PhotoUpload.Type,
+			) {
+				if (!validPhoto(input)) {
+					return yield* unavailable();
+				}
+				return yield* database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						yield* repository.expirePhotos(user.id);
+						if (!(yield* repository.putPhoto(user.id, input)).length) {
+							const old = yield* repository.getPhoto(user.id, input.id);
+							if (
+								old?.mime !== input.mime ||
+								old.original !== input.original ||
+								old.thumbnail !== input.thumbnail
+							) {
+								return yield* conflict();
+							}
+						}
+						return { id: input.id };
+					}),
+				);
+			});
+			const photo = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				query: typeof PhotoRead.Type,
+			) {
+				const row = yield* repository.getPhoto(user.id, query.id);
+				if (!row) {
+					return yield* unavailable();
+				}
+				return {
+					data: row[query.size],
+					mime: query.size === "original" ? row.mime : ("image/jpeg" as const),
+				};
+			});
 			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
 				user: CurrentUserValue,
 				query: typeof TrackerRead.Type,
@@ -478,7 +531,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						}
 						if (
 							grant &&
-							(grant.fieldIds.some((id) => !Object.hasOwn(entry.answers, id)) ||
+							(grant.fieldIds.some((id) => {
+								const v = entry.answers[id];
+								return !Object.hasOwn(entry.answers, id) || (typeof v === "object" && "kind" in v);
+							}) ||
 								(grant.keyId !== null && !(yield* repository.ownsKey(user.id, grant.keyId))))
 						) {
 							return yield* unavailable();
@@ -621,6 +677,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									};
 									if (
 										!Schema.is(TrackerAnswers)(answers) ||
+										!validLocalDate(change.localDate) ||
 										!validAnswers(definition, answers, previous?.answers)
 									) {
 										return yield* unavailable();
@@ -635,6 +692,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 											return yield* conflict();
 										}
 									}
+									const links = journalLinks(answers);
+									const retained = journalLinks(previous?.answers ?? {});
+									const added = links.filter(
+										(l) => !retained.some((r) => r.key === l.key && r.title === l.title),
+									);
+									if (added.length && !(yield* repository.validLinks(user.id, id, added))) {
+										return yield* unavailable();
+									}
 									yield* repository.saveEntry({
 										id,
 										answers,
@@ -643,9 +708,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										itemTypeId,
 										userId: user.id,
 										itemId: change.itemId,
+										localDate: change.localDate ?? previous?.localDate ?? null,
 										createdAt: previous?.createdAt ?? (yield* DateTime.nowAsDate),
 										occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(change.occurredAt)),
 									});
+									if (!(yield* repository.attachPhotos(user.id, id, photoIds(answers)))) {
+										return yield* unavailable();
+									}
 								} else {
 									const previous = yield* repository.item(user.id, id);
 									if (previous && previous.itemTypeId !== itemTypeId) {
@@ -1699,10 +1768,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			return {
 				get,
 				edit,
+				photo,
 				preview,
 				summary,
 				eraseNote,
 				arrangement,
+				uploadPhoto,
 				trackerPage,
 				updateNotes,
 				captureForm,
