@@ -47,7 +47,13 @@ tell the person which step succeeded and preview the layout again.
 ## Create a personal tracker
 
 For a diary of items and repeat entries, start with `kernel:application.tracker.list`.
-It returns designs. Reuse an existing item type only when the person wants both trackers
+It returns only designs shared with that caller. If a tracker is missing, ask the person
+to open its editor and choose **Design access** → **Manage**. They can share fields
+and choices with Ryo or one named API key. Applying a design through Ryo or a key
+keeps the design visible to that author. Editing it yourself or revoking access stops
+future reads. Previously seen details can remain in the conversation.
+
+Reuse an existing item type only when the person wants both trackers
 to use the same items. For a new design, choose stable IDs and set `expectedRevision` to
 zero. Send the full design to `kernel:application.tracker.preview`, then pass the exact
 proposal to `kernel:application.tracker.apply`. On later edits preserve IDs and retire

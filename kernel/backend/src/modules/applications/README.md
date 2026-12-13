@@ -15,8 +15,24 @@ definition foreign keys include the account and item type. An entry's order is o
 time, creation time and account-local ID. A correction keeps the last two. The previous
 answer lookup uses the proposed time and excludes the entry being edited.
 
-Only the first-party client can inspect and edit records or grant access. Agents can read
-designs. The shared answers capability projects only the fields explicitly granted to
+Only the first-party client can inspect and edit records or grant access. Design access is separate
+from answer sharing. A tracker has at most one design recipient, Ryo or an API key.
+The approved author retains access to the resulting design. An owner edit or undo clears
+that grant. OAuth sessions have no standing design grant. A preview that would disclose
+another tracker using the same items requires design access to both. Agent navigation
+omits private trackers and rejects edits that would change a hidden placement.
+
+The latest application revision stores the preceding selection, shortcuts and, for
+a tracker edit, the preceding definition. Home undo checks both revisions and archives
+new fields, choices or the entire new tracker so existing answers stay readable. A
+backup includes the resulting tracker and its entries. It omits design grants and
+the pending tracker undo, including its placement change.
+
+Entry deletion checks ownership and revision. A repeated submission returns the original
+receipt. The client keeps drafts and unconfirmed entry writes on the device until resumed,
+discarded, evicted by its 20-draft limit or cleared on sign-out.
+
+The shared answers capability projects only the fields explicitly granted to
 Ryo or the requesting API key. A new grant replaces the previous recipient. Correcting
 an entry or merging its parent clears the grant. The grant revision protects a newer
 decision against a stale editor. Revocation stops future reads. Previously disclosed
