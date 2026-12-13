@@ -64,8 +64,10 @@ export function PresetPicker(props: {
 }
 
 export function QuestionList(props: {
+	readonly sample?: boolean;
 	readonly showErrors: boolean;
 	readonly shown: readonly FormQuestion[];
+	readonly notes?: Readonly<Record<string, ReactNode>>;
 	readonly problems: ReadonlyMap<string, AnswerProblem>;
 	readonly drafts: Readonly<Record<string, AnswerDraft>>;
 	readonly onAnswer: (field: TrackerField, draft: AnswerDraft) => void;
@@ -84,13 +86,19 @@ export function QuestionList(props: {
 					<AnswerControl
 						field={field}
 						key={field.id}
+						sample={props.sample}
 						draft={props.drafts[field.id]}
 						onChange={(next) => props.onAnswer(field, next)}
-						before={field.id === hint?.fieldId ? hint.content : undefined}
 						error={
 							props.showErrors && problem !== undefined
 								? t(answerProblems[problem](field))
 								: undefined
+						}
+						before={
+							<>
+								{field.id === hint?.fieldId ? hint.content : null}
+								{props.notes?.[field.id]}
+							</>
 						}
 					/>
 				);
@@ -100,6 +108,7 @@ export function QuestionList(props: {
 }
 
 export function PresetFields(props: {
+	readonly sample?: boolean;
 	readonly showErrors?: boolean;
 	readonly initialPresetId?: string;
 	readonly presets: readonly FormPreset[];
@@ -143,6 +152,7 @@ export function PresetFields(props: {
 			<QuestionList
 				shown={form.shown}
 				drafts={form.drafts}
+				sample={props.sample}
 				problems={form.problems}
 				showErrors={props.showErrors ?? false}
 				onAnswer={(field, next) => setEdited((current) => ({ ...current, [field.id]: next }))}

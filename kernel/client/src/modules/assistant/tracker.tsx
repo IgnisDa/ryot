@@ -12,6 +12,8 @@ import clsx from "clsx";
 import { Option, Schema } from "effect";
 import { useId } from "react";
 
+import { filterFields, hasMapField } from "#/modules/trackers/draft";
+import { privacyNote } from "#/modules/trackers/presentation";
 import { PresetFields } from "#/modules/trackers/preset-fields";
 import { PLACEMENT_ICON, placementMessage, sharedItemsMessage } from "#/modules/trackers/review";
 
@@ -61,6 +63,8 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 	const { design } = edit;
 	const kind = changeKind(edit);
 	const change = changes[kind];
+	const filter = filterFields(design.fields).find((field) => field.id === design.revisitFieldId);
+	const map = design.map === true && hasMapField(design.fields);
 	return (
 		<div className="grid min-w-0 gap-3">
 			<div className="grid gap-1">
@@ -95,6 +99,24 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 								/>
 							))}
 						</ul>
+					)}
+					{filter === undefined && !map ? null : (
+						<div className="grid gap-1.5 text-label text-text-muted">
+							{filter === undefined ? null : (
+								<p className="flex items-start gap-1.5">
+									<AppIcon size="xs" className="mt-1 shrink-0" name="sliders-horizontal" />
+									<span className="min-w-0 wrap-break-word">
+										{t(kernelMessage("client.trackers.preview.filter", { field: filter.name }))}
+									</span>
+								</p>
+							)}
+							{map ? (
+								<p className="flex items-start gap-1.5">
+									<AppIcon size="xs" name="globe" className="mt-1 shrink-0" />
+									{t(kernelMessage("client.trackers.map.description"))}
+								</p>
+							) : null}
+						</div>
 					)}
 				</section>
 			)}
@@ -136,7 +158,7 @@ function SampleEntry(props: { readonly fields: readonly TrackerField[] }) {
 				<p className="text-micro text-text-subtle">
 					{t(kernelMessage("client.assistant.tracker.sample-local"))}
 				</p>
-				<PresetFields presets={[]} fields={props.fields} onChange={ignoreSample} />
+				<PresetFields sample presets={[]} fields={props.fields} onChange={ignoreSample} />
 			</DisclosurePanel>
 		</Disclosure>
 	);
@@ -146,6 +168,7 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 	const t = useT();
 	const { field } = props;
 	const choices = field.kind === "choice" || field.kind === "multiple" ? field.options : [];
+	const privacy = privacyNote(field.kind);
 	return (
 		<li className="grid min-w-0 gap-1">
 			<div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-label">
@@ -181,6 +204,12 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 					))}
 				</ul>
 			) : null}
+			{privacy === null ? null : (
+				<p className="flex items-center gap-1.5 text-micro text-text-subtle">
+					<AppIcon size="xs" name="lock" />
+					{t(privacy)}
+				</p>
+			)}
 			{props.hint ? (
 				<p className="flex items-center gap-1.5 text-micro text-text-subtle">
 					<AppIcon size="xs" name="lightbulb" />

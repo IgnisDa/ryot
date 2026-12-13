@@ -30,6 +30,7 @@ import { arrangementQuery, editFormsMutation } from "#/modules/applications/serv
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
+import { isStructuredKind } from "./draft";
 import {
 	conditionSources,
 	conditionValues,
@@ -582,7 +583,7 @@ function FormEditor(props: {
 const hasInitial = (draft: RuleDraft["initial"]) =>
 	draft !== undefined &&
 	!(typeof draft === "string" && draft.trim() === "") &&
-	!(typeof draft === "object" && draft.length === 0);
+	!(Array.isArray(draft) && draft.length === 0);
 
 function QuestionSettings(props: {
 	readonly rule: RuleDraft;
@@ -640,14 +641,16 @@ function QuestionSettings(props: {
 					onChange={(required) => props.onChange((current) => ({ ...current, required }))}
 				/>
 			</RowGroup>
-			<fieldset disabled={props.disabled} className="grid border-0 p-0">
-				<AnswerControl
-					draft={rule.initial}
-					error={initialError}
-					onChange={(initial) => props.onChange((current) => ({ ...current, initial }))}
-					field={{ ...field, name: t(kernelMessage("client.tracker-forms.question.initial")) }}
-				/>
-			</fieldset>
+			{isStructuredKind(field.kind) ? null : (
+				<fieldset disabled={props.disabled} className="grid border-0 p-0">
+					<AnswerControl
+						draft={rule.initial}
+						error={initialError}
+						onChange={(initial) => props.onChange((current) => ({ ...current, initial }))}
+						field={{ ...field, name: t(kernelMessage("client.tracker-forms.question.initial")) }}
+					/>
+				</fieldset>
+			)}
 			<div className="grid gap-3 sm:grid-cols-2">
 				<Field
 					error={source === undefined ? conditionError : undefined}
@@ -696,9 +699,11 @@ function QuestionSettings(props: {
 							<Select
 								id={control.id}
 								disabled={props.disabled}
-								value={String(rule.when?.value)}
 								aria-describedby={control["aria-describedby"]}
 								label={t(kernelMessage("client.tracker-forms.question.answer"))}
+								value={String(
+									conditionValues(source).find((value) => value === rule.when?.value) ?? "",
+								)}
 								choices={conditionValues(source).map((value) => ({
 									value: String(value),
 									label: valueLabel(source, value),

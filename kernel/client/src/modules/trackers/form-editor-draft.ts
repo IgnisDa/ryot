@@ -1,6 +1,7 @@
 import type { FormPreset, FormRule } from "@ryot-io/contract/modules/applications/schemas";
-import type { TrackerAnswers, TrackerField } from "@ryot-io/contract/modules/applications/trackers";
+import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 
+import { isStructuredKind } from "./draft";
 import { type AnswerDraft, answerDraft, buildAnswers } from "./records-answers";
 
 export const DEFAULT_FORM_ID = "default";
@@ -13,8 +14,6 @@ export type PresetDraft = {
 	readonly name: string;
 	readonly rules: readonly RuleDraft[];
 };
-
-type Answer = TrackerAnswers[string];
 
 const CONDITION_KINDS: ReadonlySet<TrackerField["kind"]> = new Set(["choice", "boolean"]);
 
@@ -33,7 +32,8 @@ const presetDraft = (fields: readonly TrackerField[], preset: FormPreset): Prese
 	for (const rule of preset.rules) {
 		const field = byId.get(rule.fieldId);
 		if (field !== undefined && !rules.some(({ fieldId }) => fieldId === field.id)) {
-			rules.push({ ...rule, initial: answerDraft(field, rule.initial ?? undefined) });
+			const initial = isStructuredKind(field.kind) ? undefined : (rule.initial ?? undefined);
+			rules.push({ ...rule, initial: answerDraft(field, initial) });
 		}
 	}
 	return {
@@ -76,7 +76,7 @@ export const conditionSources = (
 	});
 };
 
-export const conditionValues = (field: TrackerField): readonly Answer[] =>
+export const conditionValues = (field: TrackerField): readonly (string | boolean)[] =>
 	field.kind === "boolean"
 		? [true, false]
 		: field.options.filter((option) => !option.retired).map((option) => option.id);
@@ -119,7 +119,7 @@ export const presetIssues = (
 		const source = conditionSources(fields, preset.rules, rule.fieldId).find(
 			({ id }) => id === when.fieldId,
 		);
-		if (source === undefined || !conditionValues(source).includes(when.value)) {
+		if (source === undefined || !conditionValues(source).some((value) => value === when.value)) {
 			issues.set(rule.fieldId, "condition");
 		}
 	}
@@ -138,6 +138,9 @@ export const formPayload = (
 			return [];
 		}
 		const { answers } = initialAnswers(fields, preset.rules);
+		const structured = new Set(
+			fields.flatMap((field) => (isStructuredKind(field.kind) ? [field.id] : [])),
+		);
 		return [
 			{
 				id: preset.id,
@@ -146,8 +149,8 @@ export const formPayload = (
 					when: rule.when,
 					hidden: rule.hidden,
 					fieldId: rule.fieldId,
-					initial: answers[rule.fieldId] ?? null,
 					required: rule.required && !rule.hidden,
+					initial: structured.has(rule.fieldId) ? null : (answers[rule.fieldId] ?? null),
 				})),
 			},
 		];

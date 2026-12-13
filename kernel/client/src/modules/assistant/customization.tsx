@@ -281,7 +281,7 @@ function ChangeSample(props: { readonly proposal: CustomizationProposal }) {
 	if (change.kind === "fields") {
 		return (
 			<SampleSection>
-				<PresetFields presets={[]} fields={change.fields} onChange={ignoreSample} />
+				<PresetFields sample presets={[]} fields={change.fields} onChange={ignoreSample} />
 			</SampleSection>
 		);
 	}
@@ -289,6 +289,7 @@ function ChangeSample(props: { readonly proposal: CustomizationProposal }) {
 		return (
 			<SampleSection>
 				<PresetFields
+					sample
 					fields={change.fields}
 					onChange={ignoreSample}
 					presets={[change.preset]}

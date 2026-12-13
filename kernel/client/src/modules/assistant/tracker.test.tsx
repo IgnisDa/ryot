@@ -267,3 +267,91 @@ it.live(
 		}),
 	testTimeout,
 );
+
+it.live(
+	"shows the map, the filter and a sample that keeps location, photos and links private",
+	() =>
+		Effect.gen(function* () {
+			const record = trackerCall({
+				...proposal(0, false, "add"),
+				edit: {
+					retired: false,
+					expectedRevision: 0,
+					design: {
+						...design,
+						map: true,
+						hintFieldId: null,
+						revisitFieldId: "again",
+						fields: [
+							{
+								id: "where",
+								options: [],
+								maximum: null,
+								name: "Where",
+								retired: false,
+								kind: "location",
+							},
+							{
+								id: "shots",
+								options: [],
+								maximum: null,
+								name: "Shots",
+								retired: false,
+								kind: "photos",
+							},
+							{
+								id: "again",
+								options: [],
+								maximum: null,
+								name: "Again",
+								retired: false,
+								kind: "boolean",
+							},
+							{
+								options: [],
+								id: "visits",
+								maximum: null,
+								kind: "links",
+								name: "Visits",
+								retired: false,
+							},
+						],
+					},
+				},
+			});
+			const view = mountApproval(record);
+			try {
+				const card = yield* findCard();
+				const fields = within(card).getByRole("region", { name: "Fields" });
+				expect(
+					within(fields)
+						.getAllByRole("listitem")
+						.map((row) => row.textContent),
+				).toEqual([
+					"WhereLocationOptional. It's never looked up with another service.",
+					"ShotsPhotosOnly you can see these photos.",
+					"AgainYes or no",
+					"VisitsLinks",
+				]);
+				expect(within(fields).getByText("Filter by “Again”")).toBeDefined();
+				expect(
+					within(fields).getByText(
+						"Shows entries that have a location on a map. Entries without one stay in the list.",
+					),
+				).toBeDefined();
+				fireEvent.click(within(card).getByRole("button", { name: "Try an entry" }));
+				const photo = yield* Effect.promise(() =>
+					within(card).findByRole("button", { name: "Add photo" }),
+				);
+				expect(photo.hasAttribute("disabled")).toBe(true);
+				expect(
+					within(card).getByRole("textbox", { name: "Latitude" }).hasAttribute("disabled"),
+				).toBe(true);
+				expect(within(card).getByText("Nothing linked")).toBeDefined();
+				expect(within(card).queryByRole("searchbox")).toBeNull();
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);

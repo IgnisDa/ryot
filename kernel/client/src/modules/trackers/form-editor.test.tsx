@@ -54,6 +54,7 @@ const wideEdge = { compact: false, intent: "none", owner: "kernel" } as const;
 const mountForms = (
 	options: {
 		readonly saved?: readonly FormPreset[];
+		readonly fields?: readonly TrackerField[];
 		readonly edit?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
@@ -61,7 +62,12 @@ const mountForms = (
 	const edits: Edit[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={wideEdge}>
-			<CustomizeFormButton fields={fields} formKey="movies" readOnly={false} scope="scope-watch" />
+			<CustomizeFormButton
+				formKey="movies"
+				readOnly={false}
+				scope="scope-watch"
+				fields={options.fields ?? fields}
+			/>
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -295,5 +301,43 @@ it.live("keeps the person's form after another device changes their setup", () =
 		expect(forms.edits.map(({ expectedRevision }) => expectedRevision)).toEqual([7, 8]);
 		expect(forms.edits[1].idempotencyKey).not.toBe(forms.edits[0].idempotencyKey);
 		expect(forms.edits[1].presets).toEqual(forms.edits[0].presets);
+	}),
+);
+
+it.live("asks for a structured answer without offering a default", () =>
+	Effect.gen(function* () {
+		const photos: TrackerField = { ...venue, kind: "photos", name: "Photos", id: "field-photos" };
+		const forms = mountForms({
+			fields: [venue, photos],
+			saved: [
+				{
+					name: "",
+					id: "default",
+					rules: [
+						{ ...blank, fieldId: "field-photos", initial: { kind: "photos", ids: ["photo-1"] } },
+					],
+				},
+			],
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(forms.view.dispose));
+		const dialog = yield* openEditor();
+		expect(dialog.getByRole("button", { name: "Edit Photos" })).toBeTruthy();
+		fireEvent.click(dialog.getByRole("button", { name: "Edit Photos" }));
+		yield* Effect.promise(() => dialog.findByRole("heading", { name: "Photos" }));
+		expect(dialog.queryByText("Default answer")).toBeNull();
+		toggle("Required");
+		fireEvent.click(dialog.getByRole("button", { name: "All questions" }));
+		fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => waitFor(() => expect(forms.edits).toHaveLength(1)));
+		expect(forms.edits[0].presets).toEqual([
+			{
+				name: "",
+				id: "default",
+				rules: [
+					{ ...blank, required: true, fieldId: "field-photos" },
+					{ ...blank, fieldId: "field-venue" },
+				],
+			},
+		]);
 	}),
 );

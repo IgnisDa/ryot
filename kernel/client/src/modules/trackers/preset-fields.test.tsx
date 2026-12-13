@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import type { FormPreset } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
@@ -90,6 +90,50 @@ it.live(
 				"true",
 			);
 			expect(screen.getByRole("textbox", { name: "Note" })).toBeTruthy();
+		}),
+	testTimeout,
+);
+
+it.live(
+	"tries rated rows locally while a sample keeps linked history closed",
+	() =>
+		Effect.gen(function* () {
+			const view = yield* mountFields({
+				presets: [],
+				sample: true,
+				fields: [
+					{ id: "list", options: [], name: "List", maximum: null, retired: false, kind: "ratings" },
+					{
+						id: "links",
+						options: [],
+						kind: "links",
+						maximum: null,
+						name: "Linked",
+						retired: false,
+					},
+				],
+			});
+			expect(yield* Effect.promise(() => screen.findByText("Nothing linked"))).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Add row" }));
+			fireEvent.change(screen.getByRole("textbox", { name: "Name of row 1" }), {
+				target: { value: "First" },
+			});
+			fireEvent.click(
+				within(screen.getByRole("group", { name: "Rating for First" })).getByRole("button", {
+					name: "4 of 5",
+				}),
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+			yield* Effect.promise(() =>
+				waitFor(() =>
+					expect(view.changes.at(-1)?.answers).toMatchObject({
+						list: {
+							kind: "ratings",
+							rows: [{ rating: 4, again: null, name: "First", favorite: true }],
+						},
+					}),
+				),
+			);
 		}),
 	testTimeout,
 );
