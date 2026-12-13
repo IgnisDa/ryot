@@ -46,10 +46,7 @@ const program = Effect.gen(function* () {
 		),
 	);
 	yield* fs.writeFileString(
-		path.resolve(
-			path.dirname(scriptPath),
-			"../src/modules/plugins/drafts/templates.generated.ts",
-		),
+		path.resolve(path.dirname(scriptPath), "../src/modules/plugins/drafts/templates.generated.ts"),
 		[
 			`import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";`,
 			"",

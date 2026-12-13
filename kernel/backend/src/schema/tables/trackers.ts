@@ -47,8 +47,8 @@ export const personalItem = snakeCase.table(
 	{
 		userId: owner(),
 		id: text().notNull(),
-		itemTypeId: text().notNull(),
 		name: text().notNull(),
+		itemTypeId: text().notNull(),
 		revision: integer().notNull(),
 	},
 	(t) => [
@@ -66,12 +66,12 @@ export const personalEntry = snakeCase.table(
 	{
 		userId: owner(),
 		id: text().notNull(),
-		itemTypeId: text().notNull(),
 		itemId: text().notNull(),
 		trackerId: text().notNull(),
+		itemTypeId: text().notNull(),
 		revision: integer().notNull(),
-		occurredAt: timestamptz().notNull(),
 		createdAt: timestamptz().notNull(),
+		occurredAt: timestamptz().notNull(),
 		answers: jsonb().$type<TrackerAnswers>().notNull(),
 	},
 	(t) => [
