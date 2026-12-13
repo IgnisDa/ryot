@@ -45,8 +45,8 @@ import type { TrackerRecordEntry } from "./records-service";
 import { recordFailureMessage } from "./records-write";
 import { type TrackerEditFailure, trackerEditFailure } from "./service";
 
+export type Recipient = { readonly keyId: null | ApiKeyId };
 type AccessData = typeof TrackerAccess.Type;
-type Recipient = { readonly keyId: null | ApiKeyId };
 
 const ASSISTANT_OPTION = "assistant";
 
@@ -76,6 +76,66 @@ const setTrackerAccessMutation = createRyotHostMutation<
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
+
+export function RecipientPicker(props: {
+	readonly label: Text;
+	readonly value: null | Recipient;
+	readonly onChange: (value: Recipient) => void;
+}) {
+	const t = useT();
+	const schedule = useRyotSchedule();
+	const query = useRyotInfiniteQuery(apiKeysQuery, undefined, {
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (_, after: string | undefined) => after,
+	});
+	const now = schedule.now();
+	const keys = paginationItems(
+		query.pages,
+		(page) => page.items,
+		(key) => key.id,
+	).flatMap((key) =>
+		key.name === null || (key.expiresAt !== null && Date.parse(key.expiresAt) <= now)
+			? []
+			: [{ keyId: key.id, value: key.id, label: formatDisplayText(t, key.name) }],
+	);
+	const options = [{ keyId: null, label: ASSISTANT_NAME, value: ASSISTANT_OPTION }, ...keys];
+	let value: string | undefined;
+	if (props.value !== null) {
+		value = props.value.keyId ?? ASSISTANT_OPTION;
+	}
+	return (
+		<>
+			<RadioList
+				value={value}
+				options={options}
+				label={props.label}
+				onChange={(next) => {
+					const option = options.find((candidate) => candidate.value === next);
+					if (option !== undefined) {
+						props.onChange({ keyId: option.keyId });
+					}
+				}}
+			/>
+			{query.isPending ? (
+				<div role="status" aria-label={t(kernelMessage("common.status.loading"))}>
+					<Skeleton className="h-11 rounded-md" />
+				</div>
+			) : null}
+			{query.isError ? (
+				<StatusMessage
+					tone="error"
+					action={{ onClick: query.retry, label: t(kernelMessage("common.action.try-again")) }}
+				>
+					{t(kernelMessage("client.sharing.keys-failed"))}
+				</StatusMessage>
+			) : null}
+			{query.hasNextPage ? (
+				<LoadMoreButton onClick={query.loadMore} isFetchingNextPage={query.isFetchingNextPage} />
+			) : null}
+		</>
+	);
+}
 
 export function EntrySharing(props: {
 	readonly onClose: () => void;
@@ -227,66 +287,6 @@ function SharingActions(props: {
 			>
 				{saveLabel}
 			</Button>
-		</>
-	);
-}
-
-function RecipientPicker(props: {
-	readonly label: Text;
-	readonly value: null | Recipient;
-	readonly onChange: (value: Recipient) => void;
-}) {
-	const t = useT();
-	const schedule = useRyotSchedule();
-	const query = useRyotInfiniteQuery(apiKeysQuery, undefined, {
-		initialPageParam: undefined,
-		getNextPageParam: nextPageCursor,
-		getPageInput: (_, after: string | undefined) => after,
-	});
-	const now = schedule.now();
-	const keys = paginationItems(
-		query.pages,
-		(page) => page.items,
-		(key) => key.id,
-	).flatMap((key) =>
-		key.name === null || (key.expiresAt !== null && Date.parse(key.expiresAt) <= now)
-			? []
-			: [{ keyId: key.id, value: key.id, label: formatDisplayText(t, key.name) }],
-	);
-	const options = [{ keyId: null, label: ASSISTANT_NAME, value: ASSISTANT_OPTION }, ...keys];
-	let value: string | undefined;
-	if (props.value !== null) {
-		value = props.value.keyId ?? ASSISTANT_OPTION;
-	}
-	return (
-		<>
-			<RadioList
-				value={value}
-				options={options}
-				label={props.label}
-				onChange={(next) => {
-					const option = options.find((candidate) => candidate.value === next);
-					if (option !== undefined) {
-						props.onChange({ keyId: option.keyId });
-					}
-				}}
-			/>
-			{query.isPending ? (
-				<div role="status" aria-label={t(kernelMessage("common.status.loading"))}>
-					<Skeleton className="h-11 rounded-md" />
-				</div>
-			) : null}
-			{query.isError ? (
-				<StatusMessage
-					tone="error"
-					action={{ onClick: query.retry, label: t(kernelMessage("common.action.try-again")) }}
-				>
-					{t(kernelMessage("client.sharing.keys-failed"))}
-				</StatusMessage>
-			) : null}
-			{query.hasNextPage ? (
-				<LoadMoreButton onClick={query.loadMore} isFetchingNextPage={query.isFetchingNextPage} />
-			) : null}
 		</>
 	);
 }
