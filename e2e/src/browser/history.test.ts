@@ -48,6 +48,15 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 				yield* dialog.getByRole("button", { name: "Save changes" }).waitFor({ state: "hidden" });
 			}
 			yield* dialog.getByRole("button", { name: "Maya" }).waitFor();
+			if (width === 1280) {
+				yield* dialog.getByRole("button", { name: "Edit fields" }).first().click();
+				yield* dialog.getByRole("button", { name: "Archive field" }).click();
+				yield* dialog.getByText("Maya is no longer asked. Earlier entries still count.").waitFor();
+				yield* dialog.getByRole("button", { exact: true, name: "Done" }).click();
+				yield* dialog.getByRole("button", { name: "Save changes" }).click();
+				yield* dialog.getByRole("button", { name: "Save changes" }).waitFor({ state: "hidden" });
+				yield* dialog.getByText("14 days after your latest entry with Maya").waitFor();
+			}
 			yield* page.close;
 		}
 		const match = yield* client.call((c) => c.applications.history({ query: { search: "Maya" } }));
