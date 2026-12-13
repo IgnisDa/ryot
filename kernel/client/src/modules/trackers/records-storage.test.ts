@@ -85,3 +85,33 @@ it("keeps unfinished rated rows and the entry's local day", () => {
 	keepTrackerDraft(storage, owner, draft.entryId, rated);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([rated]);
 });
+
+it("caps only ordinary drafts and never evicts queued writes, photos, or conflicts", () => {
+	const storage = memoryStorage();
+	const write = {
+		expectedRevision: 1,
+		trackerId: "tracker-1",
+		idempotencyKey: "key-1",
+		submittedAt: "2026-01-02T00:00:00.000Z",
+		change: { revision: 0, id: "entry-1", kind: "delete-entry" as const },
+	};
+	const protectedDrafts: TrackerDraft[] = [
+		{ ...draft, pending: [write], entryId: "queued" },
+		{ ...draft, conflict: true, entryId: "conflict" },
+		{ ...draft, entryId: "photos", edited: { shots: { ids: ["p1"], kind: "photos" } } },
+	];
+	for (const kept of protectedDrafts) {
+		keepTrackerDraft(storage, owner, kept.entryId, kept);
+	}
+	for (let index = 0; index < 21; index += 1) {
+		expect(
+			keepTrackerDraft(storage, owner, `plain-${index}`, { ...draft, entryId: `plain-${index}` }),
+		).toBe(true);
+	}
+	const ids = readTrackerDrafts(storage, owner, "tracker-1").map(({ entryId }) => entryId);
+	expect(ids.filter((id) => id.startsWith("plain-"))).toHaveLength(20);
+	expect(ids).not.toContain("plain-0");
+	for (const id of ["queued", "conflict", "photos", "plain-20"]) {
+		expect(ids).toContain(id);
+	}
+});

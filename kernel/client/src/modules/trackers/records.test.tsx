@@ -1,17 +1,21 @@
 import { expect } from "bun:test";
 
-import type { FormPreset } from "@ryot-io/contract/modules/applications/schemas";
+import {
+	ApplicationConflict,
+	type FormPreset,
+} from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
-import type { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
+import { PhotoImages } from "./photo-service";
 import { type TrackerFocus, TrackerRecords } from "./records";
 import type {
 	TrackerPageData,
@@ -20,6 +24,8 @@ import type {
 	TrackerWriteInput,
 	TrackerWriteResult,
 } from "./records-service";
+import { RecordConnectionContext } from "./records-sync";
+import { testConnection } from "./records-sync.test-support";
 
 const uuid = /^[0-9a-f-]{36}$/;
 const backdated = new Date("2026-01-02T00:00").toISOString();
@@ -65,9 +71,12 @@ const entries: readonly TrackerRecordEntry[] = [
 	},
 ];
 
-const pageFor = (query: TrackerPageInput): TrackerPageData => {
+const pageFor = (
+	query: TrackerPageInput,
+	latest: readonly TrackerRecordEntry[],
+): TrackerPageData => {
 	if (query.focusEntry !== undefined) {
-		const focused = entries.filter(({ id }) => id === query.focusEntry);
+		const focused = latest.filter(({ id }) => id === query.focusEntry);
 		return {
 			definition,
 			previous: null,
@@ -120,42 +129,54 @@ const mountRecords = (
 		Effect.succeed({ revision: 1, id: input.change.id }),
 	focus?: TrackerFocus,
 	presets: readonly FormPreset[] = [],
+	options: {
+		readonly latest?: readonly TrackerRecordEntry[];
+		readonly connection?: ReturnType<typeof testConnection>;
+	} = {},
 ) => {
 	const reads: TrackerPageInput[] = [];
 	const writes: TrackerWriteInput[] = [];
 	const focused: string[] = [];
 	const view = mountHostedTestScreen(
-		<EdgeContext.Provider value={edge}>
-			<TrackerRecords
-				focus={focus}
-				trackerId="tracker-1"
-				onFocused={() => focused.push(focus?.kind ?? "none")}
-			/>
-		</EdgeContext.Provider>,
+		<RecordConnectionContext value={options.connection ?? testConnection(true)}>
+			<EdgeContext.Provider value={edge}>
+				<TrackerRecords
+					focus={focus}
+					trackerId="tracker-1"
+					onFocused={() => focused.push(focus?.kind ?? "none")}
+				/>
+			</EdgeContext.Provider>
+		</RecordConnectionContext>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			layer: makeApplicationsApi({
-				trackerPage: (_scope, request) =>
-					Effect.sync(() => {
-						reads.push(request.query);
-						return pageFor(request.query);
-					}),
-				writeTracker: (_scope, request) =>
-					Effect.suspend(() => {
-						writes.push(request.payload);
-						return write(request.payload, writes.length);
-					}),
-				arrangement: () =>
-					Effect.succeed({
-						active: [],
-						catalog: [],
-						revision: 1,
-						canUndo: false,
-						selection: null,
-						applicationId: "application-1",
-						forms: [{ presets, scope: "entry", key: "t:tracker-1" }],
-					}),
-			}),
+			layer: Layer.mergeAll(
+				Layer.succeed(PhotoImages, {
+					copy: () => Effect.die("unused"),
+					thumbnail: () => Effect.die("unused"),
+				}),
+				makeApplicationsApi({
+					writeTracker: (_scope, request) =>
+						Effect.suspend(() => {
+							writes.push(request.payload);
+							return write(request.payload, writes.length);
+						}),
+					trackerPage: (_scope, request) =>
+						Effect.sync(() => {
+							reads.push(request.query);
+							return pageFor(request.query, options.latest ?? entries);
+						}),
+					arrangement: () =>
+						Effect.succeed({
+							active: [],
+							catalog: [],
+							revision: 1,
+							canUndo: false,
+							selection: null,
+							applicationId: "application-1",
+							forms: [{ presets, scope: "entry", key: "t:tracker-1" }],
+						}),
+				}),
+			),
 		},
 	);
 	return { ...view, reads, writes, focused };
@@ -512,7 +533,7 @@ it.live(
 );
 
 it.live(
-	"retries an interrupted save after a reload with the exact same write",
+	"resends an interrupted save after a reload and lets the person retry it with the exact same write",
 	() =>
 		Effect.gen(function* () {
 			yield* forgetDrafts;
@@ -527,13 +548,18 @@ it.live(
 			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
 			yield* Effect.promise(() => waitFor(() => expect(first.writes).toHaveLength(1)));
 			const sent = first.writes[0];
-			const view = yield* remount(first);
+			const view = yield* remount(first, (input, attempt) =>
+				attempt === 1
+					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+					: Effect.succeed({ revision: 1, id: input.change.id }),
+			);
 			const notice = yield* noticeFor("An entry for Alpha may not have been saved.");
+			expect(view.writes).toEqual([sent]);
 			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
 			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
 			expect(within(resumed).getByText("Couldn't confirm the save. Try again.")).toBeTruthy();
 			fireEvent.click(within(resumed).getByRole("button", { name: "Try again" }));
-			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([sent])));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([sent, sent])));
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
 			);
@@ -567,15 +593,155 @@ it.live(
 			yield* Effect.promise(() => waitFor(() => expect(first.writes).toHaveLength(2)));
 			const entry = first.writes[1];
 			const view = yield* remount(first);
-			const notice = yield* noticeFor("An entry for Gamma may not have been saved.");
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([entry])));
+			yield* Effect.promise(() => waitFor(() => expect(draftKeys()).toEqual([])));
+			expect(screen.queryByText(/Gamma/)).toBeNull();
+		}),
+	testTimeout,
+);
+
+const stale = () =>
+	Effect.fail(
+		new AuthenticatedApiError({
+			cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
+		}),
+	);
+
+const theirs: TrackerRecordEntry = { ...entries[0], revision: 4, answers: { note: "Their note" } };
+
+const editFirst = (note: string) =>
+	Effect.gen(function* () {
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("radio", { name: "History" })));
+		const [edit] = yield* Effect.promise(() =>
+			screen.findAllByRole("button", { name: /^Edit Alpha/ }),
+		);
+		fireEvent.click(edit);
+		const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+		fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+			target: { value: note },
+		});
+		fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+		return form;
+	});
+
+it.live(
+	"keeps an entry logged offline on this device and sends that exact write once back online",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const network = testConnection(false);
+			const view = mountRecords(undefined, undefined, [], { connection: network });
+			const form = yield* openLog(view);
+			fireEvent.change(within(form).getByRole("textbox", { name: "Note" }), {
+				target: { value: "Offline note" },
+			});
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			fireEvent.click(within(dialog("Alpha")).getAllByRole("button", { name: "Close" })[0]);
+			const notice = yield* noticeFor("An entry for Alpha will be sent when you're back online.");
+			expect(view.writes).toEqual([]);
 			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
 			const resumed = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
-			fireEvent.click(within(resumed).getByRole("button", { name: "Try again" }));
-			yield* Effect.promise(() => waitFor(() => expect(view.writes).toEqual([entry])));
+			expect(
+				within(resumed).getByText(
+					"You're offline. This entry is kept on this device and will be sent when you're back online.",
+				),
+			).toBeTruthy();
+			fireEvent.click(within(resumed).getAllByRole("button", { name: "Close" })[0]);
+			network.set(true);
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({
+				kind: "entry",
+				itemId: "alpha",
+				answers: { note: "Offline note" },
+			});
+			yield* Effect.promise(() => waitFor(() => expect(draftKeys()).toEqual([])));
+			expect(screen.queryByText(/Alpha will be sent/)).toBeNull();
+		}),
+	testTimeout,
+);
+
+it.live(
+	"shows both versions of a correction that lost to another device and saves the person's choice over the latest",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const view = mountRecords(
+				(input, attempt) =>
+					attempt === 1 ? stale() : Effect.succeed({ revision: 5, id: input.change.id }),
+				undefined,
+				[],
+				{ latest: [theirs] },
+			);
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			const form = yield* editFirst("My note");
+			const latest = yield* Effect.promise(() =>
+				within(form).findByRole("region", { name: "Latest" }),
+			);
+			expect(within(latest).getByText("Their note")).toBeTruthy();
+			expect(
+				within(within(form).getByRole("region", { name: "Yours" })).getByText("My note"),
+			).toBeTruthy();
+			fireEvent.click(within(form).getByRole("button", { name: "Keep yours" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(2)));
+			const [lost, kept] = view.writes;
+			expect(lost.change).toMatchObject({ revision: 3, answers: { note: "My note" } });
+			expect(kept.change).toMatchObject({
+				id: "e1",
+				revision: 4,
+				answers: { again: true, note: "My note" },
+			});
+			expect(kept.idempotencyKey).not.toBe(lost.idempotencyKey);
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
 			);
 			expect(draftKeys()).toEqual([]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"keeps the latest version of a competing correction without sending the person's",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const view = mountRecords(stale, undefined, [], { latest: [theirs] });
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			const form = yield* editFirst("My note");
+			yield* Effect.promise(() => within(form).findByRole("region", { name: "Latest" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Keep latest" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			expect(view.writes).toHaveLength(1);
+			yield* Effect.promise(() => waitFor(() => expect(draftKeys()).toEqual([])));
+		}),
+	testTimeout,
+);
+
+it.live(
+	"asks which version to keep when an offline correction meets a newer one on reconnect",
+	() =>
+		Effect.gen(function* () {
+			yield* forgetDrafts;
+			const network = testConnection(false);
+			const view = mountRecords(stale, undefined, [], { latest: [theirs], connection: network });
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			yield* editFirst("My note");
+			yield* noticeFor("An entry for Alpha will be sent when you're back online.");
+			network.set(true);
+			const notice = yield* noticeFor(
+				"An entry for Alpha changed somewhere else before your changes were saved.",
+			);
+			expect(view.writes).toHaveLength(1);
+			fireEvent.click(within(notice).getByRole("button", { name: "Resume" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			yield* Effect.promise(() => within(form).findByRole("region", { name: "Latest" }));
+			expect(
+				within(within(form).getByRole("region", { name: "Yours" })).getByText("My note"),
+			).toBeTruthy();
 		}),
 	testTimeout,
 );

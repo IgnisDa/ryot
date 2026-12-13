@@ -43,6 +43,7 @@ const StoredDraft = Schema.Struct({
 	trackerId: Schema.String,
 	occurredAt: Schema.String,
 	pending: Schema.Array(TrackerWrite),
+	conflict: Schema.optionalKey(Schema.Boolean),
 	form: Schema.optionalKey(Schema.NullOr(Schema.String)),
 	edited: Schema.Record(Schema.String, StoredAnswerDraft),
 	entry: Schema.NullOr(Schema.Struct({ ...TrackerEntry.fields, itemName: Schema.String })),
@@ -72,10 +73,24 @@ const writeAll = (
 ) => {
 	if (drafts.length === 0) {
 		storage.removeItem(draftsKey(scope));
-		return;
+		return true;
 	}
-	Option.map(encodeDrafts(drafts), (raw) => storage.setItem(draftsKey(scope), raw));
+	return Option.match(encodeDrafts(drafts), {
+		onNone: () => false,
+		onSome: (raw) => {
+			storage.setItem(draftsKey(scope), raw);
+			return true;
+		},
+	});
 };
+
+const queued = (draft: typeof StoredDraft.Type) =>
+	draft.pending.length > 0 ||
+	draft.conflict === true ||
+	Object.values(draft.edited).some(
+		(value) =>
+			typeof value === "object" && value !== null && "kind" in value && value.kind === "photos",
+	);
 
 export const readTrackerDrafts = (
 	storage: DraftStorage,
@@ -100,8 +115,7 @@ export const keepTrackerDraft = (
 ) => {
 	const others = readAll(storage, scope).filter((stored) => stored.entryId !== entryId);
 	if (draft === null) {
-		writeAll(storage, scope, others);
-		return;
+		return writeAll(storage, scope, others);
 	}
 	const stored = {
 		...draft,
@@ -109,7 +123,13 @@ export const keepTrackerDraft = (
 			Object.entries(draft.edited).map(([id, value]) => [id, value ?? null]),
 		),
 	};
-	writeAll(storage, scope, [stored, ...others].slice(0, DRAFT_LIMIT));
+	const kept = [stored, ...others];
+	const ordinary = new Set(kept.filter((candidate) => !queued(candidate)).slice(0, DRAFT_LIMIT));
+	return writeAll(
+		storage,
+		scope,
+		kept.filter((candidate) => queued(candidate) || ordinary.has(candidate)),
+	);
 };
 
 export const clearTrackerDrafts = (storage: Pick<Storage, "removeItem">, scope: ApiScope) =>

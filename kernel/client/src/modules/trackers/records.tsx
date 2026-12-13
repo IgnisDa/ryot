@@ -18,6 +18,7 @@ import {
 	SearchField,
 	SegmentedControl,
 	Skeleton,
+	Spinner,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -28,6 +29,7 @@ import { arrangementQuery } from "#/modules/applications/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { JournalHistory, JournalTimeline, ReturnSummary } from "./journal";
+import { discardEntryPhotosMutation } from "./photo-queue";
 import { EntryForm } from "./records-entry";
 import { ItemNameDialog, MergeDialog, rowButtonClassName, useSettledSearch } from "./records-items";
 import { entryPresets } from "./records-presets";
@@ -43,6 +45,7 @@ import {
 	type TrackerRecordItem,
 } from "./records-service";
 import type { TrackerDraft } from "./records-storage";
+import { useDraftSync } from "./records-sync";
 import { trackerEditFailure } from "./service";
 import { EntrySharing } from "./sharing";
 
@@ -79,6 +82,7 @@ export function TrackerRecords(props: {
 	const drafts = useRyotQuery(trackerDraftsQuery, props.trackerId, { refreshOnMutation: false });
 	const arrangement = useRyotQuery(arrangementQuery);
 	const keepDraft = useRyotMutation(keepTrackerDraftMutation);
+	const dropPhotos = useRyotMutation(discardEntryPhotosMutation);
 	const settled = useSettledSearch(search);
 	const query = useRecordPages(
 		{ trackerId: props.trackerId, ...(settled === "" ? {} : { search: settled }) },
@@ -160,11 +164,20 @@ export function TrackerRecords(props: {
 		}
 		focused(item ?? null);
 	};
+	const sync = useDraftSync({
+		drafts: drafts.data,
+		paused: overlay?.kind === "entry",
+		onSettled: () => {
+			drafts.refetch();
+			query.refetch();
+		},
+	});
 	const discard = (draft: TrackerDraft) =>
 		void Effect.runPromise(
-			keepDraft
-				.mutateEffect({ draft: null, entryId: draft.entryId })
-				.pipe(Effect.ensuring(Effect.sync(drafts.refetch))),
+			Effect.all([
+				keepDraft.mutateEffect({ draft: null, entryId: draft.entryId }),
+				dropPhotos.mutateEffect({ entryId: draft.entryId }),
+			]).pipe(Effect.ensuring(Effect.sync(drafts.refetch))),
 		);
 	if (definition === undefined) {
 		if (query.isError) {
@@ -215,7 +228,9 @@ export function TrackerRecords(props: {
 						<DraftNotice
 							draft={draft}
 							key={draft.entryId}
+							online={sync.online}
 							onDiscard={() => discard(draft)}
+							sending={sync.sending.has(draft.entryId)}
 							onResume={() => setOverlay({ draft, kind: "entry" })}
 						/>
 					))
@@ -436,24 +451,43 @@ function FocusRecord(props: {
 }
 
 function DraftNotice(props: {
+	readonly online: boolean;
+	readonly sending: boolean;
 	readonly draft: TrackerDraft;
 	readonly onResume: () => void;
 	readonly onDiscard: () => void;
 }) {
 	const t = useT();
 	const { draft } = props;
-	const unconfirmed = draft.pending.length > 0;
-	let message = kernelMessage("client.records.draft.unsaved-unnamed");
-	if (draft.item !== null) {
-		message = kernelMessage(
-			unconfirmed ? "client.records.draft.unconfirmed" : "client.records.draft.unsaved",
-			{ item: draft.item.name },
+	const item = draft.item?.name;
+	if (props.sending && item !== undefined) {
+		return (
+			<Notice tone="info" icon={<Spinner />}>
+				{t(kernelMessage("client.records.draft.sending", { item }))}
+			</Notice>
 		);
+	}
+	const unconfirmed = draft.pending.length > 0;
+	const conflicted = draft.conflict === true;
+	let tone: "info" | "warning" = unconfirmed || conflicted ? "warning" : "info";
+	let icon: "clock" | "pencil" | "circle-alert" = tone === "warning" ? "circle-alert" : "pencil";
+	let message = kernelMessage("client.records.draft.unsaved-unnamed");
+	if (item !== undefined) {
+		message = kernelMessage("client.records.draft.unsaved", { item });
+		if (conflicted) {
+			message = kernelMessage("client.records.draft.conflict", { item });
+		} else if (unconfirmed && !props.online) {
+			tone = "info";
+			icon = "clock";
+			message = kernelMessage("client.records.draft.offline", { item });
+		} else if (unconfirmed) {
+			message = kernelMessage("client.records.draft.unconfirmed", { item });
+		}
 	}
 	return (
 		<Notice
-			tone={unconfirmed ? "warning" : "info"}
-			icon={<AppIcon name={unconfirmed ? "circle-alert" : "pencil"} />}
+			tone={tone}
+			icon={<AppIcon name={icon} />}
 			action={
 				<div className="flex shrink-0 items-center gap-1">
 					<Button size="sm" variant="ghost" onClick={props.onDiscard}>

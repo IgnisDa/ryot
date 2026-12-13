@@ -15,13 +15,16 @@ import {
 	DestructiveConfirmation,
 	Dialog,
 	FieldMessage,
+	Notice,
 	useDateTimeInput,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
+import { PhotoDraftScope } from "./photo-input";
+import { discardEntryPhotosMutation } from "./photo-queue";
 import { PresetPicker, QuestionList } from "./preset-fields";
 import { newRatingRow } from "./ratings-input";
 import {
@@ -33,6 +36,7 @@ import {
 	type RatingRow,
 	ratingRowSummary,
 } from "./records-answers";
+import { type EntryVersion, LatestEntry, type LatestVersion } from "./records-correction";
 import { ItemPicker, RecordFailureNotice } from "./records-items";
 import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
 import {
@@ -66,6 +70,39 @@ export function AnswerList(props: {
 	);
 }
 
+export function CorrectionChoice(props: {
+	readonly mine: EntryVersion;
+	readonly latest: LatestVersion;
+}) {
+	const t = useT();
+	const { entry, definition } = props.latest;
+	return (
+		<div className="grid gap-4">
+			<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
+				{t(
+					kernelMessage(
+						entry === null ? "client.records.conflict.deleted" : "client.records.conflict.changed",
+					),
+				)}
+			</Notice>
+			<div className="grid gap-3 sm:grid-cols-2">
+				<VersionCard title={t(kernelMessage("client.records.conflict.latest"))}>
+					{entry === null ? (
+						<p className="text-body text-text-muted">
+							{t(kernelMessage("client.records.conflict.latest-deleted"))}
+						</p>
+					) : (
+						<VersionAnswers version={entry} definition={definition} />
+					)}
+				</VersionCard>
+				<VersionCard title={t(kernelMessage("client.records.conflict.mine"))}>
+					<VersionAnswers version={props.mine} definition={definition} />
+				</VersionCard>
+			</div>
+		</div>
+	);
+}
+
 export function EntryForm(props: {
 	readonly onClose: () => void;
 	readonly onSaved: () => void;
@@ -81,14 +118,15 @@ export function EntryForm(props: {
 	const formatters = useFormatters();
 	const schedule = useRyotSchedule();
 	const keep = useRyotMutation(keepTrackerDraftMutation);
-	const { definition } = props;
-	const entry = props.entry ?? props.draft?.entry ?? undefined;
+	const dropPhotos = useRyotMutation(discardEntryPhotosMutation);
+	const stored = props.entry ?? props.draft?.entry ?? undefined;
 	const [baseline] = useState(() => {
-		const occurred = entry?.occurredAt ?? new Date(schedule.now()).toISOString();
+		const occurred = stored?.occurredAt ?? new Date(schedule.now()).toISOString();
 		const chosen = props.item === undefined ? null : { ...props.item, isNew: false };
 		return {
 			occurredAt: occurred,
-			item: entry === undefined ? chosen : { isNew: false, id: entry.itemId, name: entry.itemName },
+			item:
+				stored === undefined ? chosen : { isNew: false, id: stored.itemId, name: stored.itemName },
 		};
 	});
 	const [initial] = useState<TrackerDraft>(
@@ -97,19 +135,27 @@ export function EntryForm(props: {
 				edited: {},
 				pending: [],
 				item: baseline.item,
-				entry: entry ?? null,
-				trackerId: definition.id,
+				entry: stored ?? null,
+				trackerId: props.definition.id,
 				occurredAt: baseline.occurredAt,
-				entryId: entry?.id ?? createUuid(),
+				entryId: stored?.id ?? createUuid(),
 			},
 	);
 	const { entryId } = initial;
 	const latest = useRef(initial);
+	const [entry, setEntry] = useState(stored);
+	const [fresh, setFresh] = useState<undefined | TrackerDefinition>(undefined);
+	const definition =
+		fresh !== undefined && fresh.revision > props.definition.revision ? fresh : props.definition;
+	const [conflict, setConflict] = useState(initial.conflict === true && stored !== undefined);
+	const [recheck, setRecheck] = useState(initial.conflict === true && stored === undefined);
+	const [found, setFound] = useState<null | LatestVersion>(null);
 	const [item, setItem] = useState<null | ItemChoice>(initial.item);
 	const [edited, setEdited] = useState(initial.edited);
 	const [form, setForm] = useState(initial.form);
 	const [showErrors, setShowErrors] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	const [unkept, setUnkept] = useState(false);
 	const [unsettled, setUnsettled] = useState<ReadonlySet<string>>(() => new Set());
 	const occurredAt = useDateTimeInput(initial.occurredAt);
 	const remember = (change: Partial<TrackerDraft>) => {
@@ -117,17 +163,28 @@ export function EntryForm(props: {
 		latest.current = next;
 		const unchanged =
 			next.pending.length === 0 &&
+			next.conflict !== true &&
 			Object.keys(next.edited).length === 0 &&
 			next.occurredAt === baseline.occurredAt &&
 			next.item?.id === baseline.item?.id;
 		void Effect.runPromise(keep.mutateEffect({ entryId, draft: unchanged ? null : next }));
 	};
 	const forget = () => void Effect.runPromise(keep.mutateEffect({ entryId, draft: null }));
+	const abandon = () => {
+		forget();
+		void Effect.runPromise(dropPhotos.mutateEffect({ entryId }));
+	};
 	const write = useRecordWrite(
 		{ trackerId: definition.id, expectedRevision: definition.revision },
 		{
 			pending: initial.pending,
 			onPending: (pending) => remember({ pending }),
+			onFailure: (failure) => {
+				if (failure.kind === "changed") {
+					remember({ conflict: true });
+					setConflict(entry !== undefined);
+				}
+			},
 			onConfirmed: (confirmed) => {
 				const current = latest.current.item;
 				if (confirmed.change.kind === "item" && current?.id === confirmed.change.id) {
@@ -153,8 +210,6 @@ export function EntryForm(props: {
 		original,
 	);
 	const occurredIso = occurredAt.resolution.iso;
-	const localDate =
-		occurredIso === entry?.occurredAt ? entry.localDate : occurredAt.value.slice(0, 10);
 	const chooseItem = (next: null | ItemChoice) => {
 		setItem(next);
 		remember({ item: next });
@@ -191,9 +246,27 @@ export function EntryForm(props: {
 	};
 	const cancel = () => {
 		if (latest.current.pending.length === 0) {
-			forget();
+			abandon();
 		}
 		props.onClose();
+	};
+	const changesFor = (chosen: ItemChoice, at: string, base: undefined | TrackerRecordEntry) => {
+		const changes: RecordChange[] = [];
+		if (chosen.isNew) {
+			changes.push({ revision: 0, kind: "item", id: chosen.id, name: chosen.name });
+		}
+		const day = at === base?.occurredAt ? base.localDate : occurredAt.value.slice(0, 10);
+		changes.push({
+			id: entryId,
+			kind: "entry",
+			occurredAt: at,
+			itemId: chosen.id,
+			answers: built.answers,
+			revision: base?.revision ?? 0,
+			...(day === undefined ? {} : { localDate: day }),
+			...(preset === null ? {} : { presetId: preset.id }),
+		});
+		return changes;
 	};
 	const save = () => {
 		if (
@@ -206,23 +279,49 @@ export function EntryForm(props: {
 		if (item === null || occurredIso === null) {
 			return;
 		}
-		write.submit(() => {
-			const changes: RecordChange[] = [];
-			if (item.isNew) {
-				changes.push({ id: item.id, revision: 0, kind: "item", name: item.name });
-			}
-			changes.push({
-				id: entryId,
-				kind: "entry",
-				itemId: item.id,
-				answers: built.answers,
-				occurredAt: occurredIso,
-				revision: entry?.revision ?? 0,
-				...(localDate === undefined ? {} : { localDate }),
-				...(preset === null ? {} : { presetId: preset.id }),
-			});
-			return changes;
-		}, saved);
+		if (recheck) {
+			setRecheck(false);
+			remember({ conflict: false });
+		}
+		write.submit(() => changesFor(item, occurredIso, entry), saved);
+		if (!write.online) {
+			void Effect.runPromise(
+				Effect.map(keep.mutateEffect({ entryId, draft: latest.current }), (onDevice) => {
+					setUnkept(!onDevice);
+					if (onDevice) {
+						props.onClose();
+					}
+				}),
+			);
+		}
+	};
+	const keepLatest = () => {
+		abandon();
+		props.onReload();
+	};
+	const keepMine = () => {
+		if (found === null || item === null || occurredIso === null || entry === undefined) {
+			return;
+		}
+		const base = found.entry ?? { ...entry, revision: 0, answers: {} };
+		const answers = { ...built.drafts };
+		setEntry(base);
+		setEdited(answers);
+		setFresh(found.definition);
+		setConflict(false);
+		setFound(null);
+		remember({ entry: base, edited: answers, conflict: false });
+		write.submit(() => changesFor(item, occurredIso, base), saved, found.definition.revision);
+	};
+	const settleLatest = (next: LatestVersion) => {
+		if (next.entry !== null && next.entry.revision === entry?.revision) {
+			setFresh(next.definition);
+			setConflict(false);
+			setRecheck(true);
+			write.clear();
+			return;
+		}
+		setFound(next);
 	};
 	const remove = () => {
 		if (entry !== undefined) {
@@ -240,6 +339,8 @@ export function EntryForm(props: {
 	if (write.failure?.kind === "unknown") {
 		saveLabel = t(kernelMessage("common.action.try-again"));
 	}
+	const choosing = conflict && entry !== undefined;
+	const waitingOffline = write.failure?.kind === "unknown" && !write.online;
 	const hintField = definition.fields.find(
 		(field) => !field.retired && field.id === definition.hintFieldId,
 	);
@@ -297,38 +398,68 @@ export function EntryForm(props: {
 			title={formatDisplayText(t, definition.entryName)}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
-				<>
-					{entry === undefined ? null : (
-						<Button
-							className="mr-auto"
-							variant="dangerGhost"
-							onClick={() => setDeleting(true)}
-							disabled={write.pending || removal.pending}
-						>
-							{t(kernelMessage("common.action.delete"))}
+				choosing ? (
+					<>
+						<Button variant="secondary" onClick={keepLatest} disabled={found === null}>
+							{t(kernelMessage("client.records.conflict.keep-latest"))}
 						</Button>
-					)}
-					<Button onClick={cancel} variant="secondary" disabled={write.pending}>
-						{t(kernelMessage("common.action.cancel"))}
-					</Button>
-					<Button
-						onClick={save}
-						loading={write.pending}
-						disabled={write.pending || write.failure?.kind === "changed"}
-					>
-						{saveLabel}
-					</Button>
-				</>
+						<Button onClick={keepMine} disabled={found === null}>
+							{t(kernelMessage("client.records.conflict.keep-mine"))}
+						</Button>
+					</>
+				) : (
+					<>
+						{entry === undefined ? null : (
+							<Button
+								className="mr-auto"
+								variant="dangerGhost"
+								onClick={() => setDeleting(true)}
+								disabled={write.pending || removal.pending}
+							>
+								{t(kernelMessage("common.action.delete"))}
+							</Button>
+						)}
+						<Button onClick={cancel} variant="secondary" disabled={write.pending}>
+							{t(kernelMessage("common.action.cancel"))}
+						</Button>
+						<Button
+							onClick={save}
+							loading={write.pending}
+							disabled={write.pending || write.failure?.kind === "changed"}
+						>
+							{saveLabel}
+						</Button>
+					</>
+				)
 			}
 		>
+			{choosing && found === null ? (
+				<LatestEntry entryId={entryId} onFound={settleLatest} definition={definition} />
+			) : null}
+			{choosing && found !== null ? (
+				<CorrectionChoice
+					latest={found}
+					mine={{
+						answers: built.answers,
+						itemName: item?.name ?? entry.itemName,
+						occurredAt: occurredIso ?? entry.occurredAt,
+					}}
+				/>
+			) : null}
 			<form
 				noValidate
+				hidden={choosing}
 				className="grid gap-5"
 				onSubmit={(event) => {
 					event.preventDefault();
 					save();
 				}}
 			>
+				{recheck ? (
+					<Notice tone="info" icon={<AppIcon name="circle-alert" />}>
+						{t(kernelMessage("client.records.conflict.recheck"))}
+					</Notice>
+				) : null}
 				<fieldset disabled={write.locked} className="grid gap-5 border-0 p-0">
 					{presets.length > 0 ? (
 						<PresetPicker preset={preset} presets={presets} onChange={choosePresetForm} />
@@ -352,16 +483,18 @@ export function EntryForm(props: {
 						onChange={changeOccurredAt}
 						label={t(kernelMessage("client.records.entry.occurred-at"))}
 					/>
-					<QuestionList
-						notes={notes}
-						onAnswer={answer}
-						shown={built.shown}
-						drafts={built.drafts}
-						showErrors={showErrors}
-						problems={built.problems}
-						onUnsettledChange={settleUploads}
-						hint={hintField === undefined ? undefined : { content: hint, fieldId: hintField.id }}
-					/>
+					<PhotoDraftScope entryId={entryId}>
+						<QuestionList
+							notes={notes}
+							onAnswer={answer}
+							shown={built.shown}
+							drafts={built.drafts}
+							showErrors={showErrors}
+							problems={built.problems}
+							onUnsettledChange={settleUploads}
+							hint={hintField === undefined ? undefined : { content: hint, fieldId: hintField.id }}
+						/>
+					</PhotoDraftScope>
 				</fieldset>
 				{showErrors && unsettled.size > 0 ? (
 					<FieldMessage>{t(kernelMessage("client.records.entry.photos-unsettled"))}</FieldMessage>
@@ -374,7 +507,16 @@ export function EntryForm(props: {
 						<AnswerList answers={kept} />
 					</section>
 				) : null}
-				{write.failure ? (
+				{waitingOffline ? (
+					<Notice tone="info" icon={<AppIcon name="clock" />}>
+						{t(
+							kernelMessage(
+								unkept ? "client.records.write.offline-unkept" : "client.records.write.offline",
+							),
+						)}
+					</Notice>
+				) : null}
+				{write.failure && !waitingOffline && !choosing ? (
 					<RecordFailureNotice failure={write.failure} onReload={props.onReload} />
 				) : null}
 			</form>
@@ -397,6 +539,42 @@ export function EntryForm(props: {
 				/>
 			) : null}
 		</Dialog>
+	);
+}
+
+function VersionCard(props: { readonly title: string; readonly children: ReactNode }) {
+	return (
+		<section
+			aria-label={props.title}
+			className="grid content-start gap-2 rounded-md border border-border bg-surface p-3"
+		>
+			<h3 className="text-label font-semibold text-text-muted">{props.title}</h3>
+			{props.children}
+		</section>
+	);
+}
+
+function VersionAnswers(props: {
+	readonly version: EntryVersion;
+	readonly definition: TrackerDefinition;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const { version, definition } = props;
+	return (
+		<AnswerList
+			answers={[
+				{ id: "item", value: version.itemName, name: formatDisplayText(t, definition.itemName) },
+				{
+					id: "occurred-at",
+					name: t(kernelMessage("client.records.entry.occurred-at")),
+					value: formatters
+						.dateTime({ timeStyle: "short", dateStyle: "medium" })
+						.format(new Date(version.occurredAt)),
+				},
+				...answerSummary(t, formatters, definition, version.answers),
+			]}
+		/>
 	);
 }
 

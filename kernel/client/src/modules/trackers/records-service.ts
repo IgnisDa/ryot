@@ -82,13 +82,13 @@ export const trackerDraftsQuery = createRyotHostQuery<
 
 export const keepTrackerDraftMutation = createRyotHostMutation<
 	{ readonly entryId: string; readonly draft: null | TrackerDraft },
-	void,
+	boolean,
 	KernelHostServices,
 	never
 >(
 	({ input, hostServices }) =>
 		Effect.sync(() =>
-			bestEffort(undefined, (storage) =>
+			bestEffort(false, (storage) =>
 				keepTrackerDraft(storage, hostServices.scope, input.entryId, input.draft),
 			),
 		),

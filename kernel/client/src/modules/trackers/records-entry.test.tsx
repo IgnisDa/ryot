@@ -15,8 +15,11 @@ import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
 import { PhotoImages } from "./photo-service";
+import { makePhotoQueue, memoryPhotoStore, PhotoQueue } from "./photo-storage";
 import { type TrackerFocus, TrackerRecords } from "./records";
 import type { TrackerPageData, TrackerRecordEntry, TrackerWriteInput } from "./records-service";
+import { RecordConnectionContext } from "./records-sync";
+import { testConnection } from "./records-sync.test-support";
 
 const edge = { compact: false, intent: "none", owner: "kernel" } as const;
 const chosenTime = new Date("2026-02-03T00:30").toISOString();
@@ -258,6 +261,75 @@ it.live(
 			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
 			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
 			expect(view.writes[0].change).toMatchObject({ answers: {}, kind: "entry" });
+		}),
+	testTimeout,
+);
+
+it.live(
+	"sends an entry logged offline with a photo only after that photo uploads",
+	() =>
+		Effect.gen(function* () {
+			const events: string[] = [];
+			const writes: TrackerWriteInput[] = [];
+			const network = testConnection(false);
+			const tracker = { ...definition, fields: [photoField("shots", "Shots")] };
+			const view = mountHostedTestScreen(
+				<RecordConnectionContext value={network}>
+					<EdgeContext.Provider value={edge}>
+						<TrackerRecords trackerId="tracker-1" />
+					</EdgeContext.Provider>
+				</RecordConnectionContext>,
+				{
+					query: () => Effect.succeed({ data: {} }),
+					layer: Layer.mergeAll(
+						makeApplicationsApi({
+							trackerPage: () => Effect.succeed(page(null, tracker)),
+							uploadPhoto: (_scope, request) =>
+								Effect.sync(() => {
+									events.push("photo");
+									return { id: request.payload.id };
+								}),
+							writeTracker: (_scope, request) =>
+								Effect.sync(() => {
+									events.push("write");
+									writes.push(request.payload);
+									return { revision: 1, id: request.payload.change.id };
+								}),
+						}),
+						Layer.succeed(PhotoImages, {
+							copy: () => Effect.die("unused"),
+							thumbnail: () => Effect.succeed(new Blob(["thumb"], { type: "image/jpeg" })),
+						}),
+						Layer.succeed(PhotoQueue, makePhotoQueue(memoryPhotoStore(), network.online)),
+					),
+				},
+			);
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+			const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			const group = within(form).getByRole("group", { name: "Shots" });
+			fireEvent.click(within(group).getByRole("button", { name: "Add photo" }));
+			const input = document.body.querySelector<HTMLInputElement>("input[type=file]");
+			Object.defineProperty(input, "files", {
+				value: { length: 1, item: () => new File(["abc"], "a.png", { type: "image/png" }) },
+			});
+			fireEvent.change(input ?? document.body);
+			yield* Effect.promise(() =>
+				within(group).findByText("This photo uploads when you're back online."),
+			);
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(screen.queryByRole("dialog", { name: "Session" })).toBeNull()),
+			);
+			expect(events).toEqual([]);
+			network.set(true);
+			yield* Effect.promise(() => waitFor(() => expect(events).toEqual(["photo", "write"])));
+			expect(writes[0].change).toMatchObject({
+				kind: "entry",
+				answers: { shots: { kind: "photos", ids: [expect.any(String)] } },
+			});
 		}),
 	testTimeout,
 );
