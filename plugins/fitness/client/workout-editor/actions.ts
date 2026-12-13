@@ -407,8 +407,8 @@ export const finishWorkoutDraft = (draft: WorkoutEditorDraft, now: number): Work
 		? draft
 		: {
 				...pauseWorkout(draft, now).draft,
-				endedAt: toIso(now),
 				pendingRest: undefined,
 				restCountdown: undefined,
 				executionCountdown: undefined,
+				endedAt: draft.endedAt ?? toIso(now),
 			};

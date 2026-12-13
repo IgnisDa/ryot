@@ -20,7 +20,7 @@ import {
 	type WorkoutEditorContext,
 	type WorkoutEditorControllerPorts,
 	type WorkoutEditorControllerSnapshot,
-	type WorkoutEditorSaveResult,
+	type WorkoutEditorSaveOutcome,
 } from "./controller-types";
 import { createWorkoutIosActivityPublisher } from "./ios-live-activity-sync";
 import {
@@ -36,6 +36,7 @@ type WorkoutEditorController = {
 	readonly load: () => Effect.Effect<void, unknown>;
 	readonly flush: () => Effect.Effect<void, unknown>;
 	readonly discard: () => Effect.Effect<boolean, unknown>;
+	readonly release: () => Effect.Effect<boolean, unknown>;
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly getSnapshot: () => WorkoutEditorControllerSnapshot;
 	readonly refreshContext: () => Effect.Effect<void, unknown>;
@@ -57,8 +58,21 @@ type WorkoutEditorController = {
 			undefined | { readonly draft: WorkoutEditorDraft; readonly input: WorkoutEditorSaveInput },
 			unknown
 		>,
-	) => Effect.Effect<undefined | WorkoutEditorSaveResult, unknown>;
+	) => Effect.Effect<undefined | WorkoutEditorSaveOutcome, unknown>;
 };
+
+// The kernel replays a keyed submission for seven days after its submittedAt; one day of margin
+// absorbs device clock drift.
+const submissionReplayMs = 6 * 24 * 60 * 60 * 1000;
+
+const isSubmissionUnconfirmable = (submission: WorkoutEditorSaveInput, now: number) =>
+	now - Date.parse(submission.submittedAt) > submissionReplayMs;
+
+export const isReadOnlyFrame = (error: unknown) =>
+	error instanceof RyotClientError && error.reason === "read-only-frame";
+
+const isRefusal = (error: unknown) =>
+	isEntitlementRequired(error) || isOperationRejected(error) || isReadOnlyFrame(error);
 
 const initialSnapshot: WorkoutEditorControllerSnapshot = {
 	status: "loading",
@@ -447,6 +461,30 @@ export const createWorkoutEditorController = (
 			exerciseNames = next;
 			ports.schedule.run(flushDraft().pipe(Effect.ignore), () => undefined);
 		},
+		release: () =>
+			Effect.gen(function* () {
+				if (
+					disposed ||
+					discarding ||
+					!isReady(snapshot) ||
+					isWorkoutEditorSaving(snapshot) ||
+					snapshot.draft.submission === undefined
+				) {
+					return false;
+				}
+				const { submission } = snapshot.draft;
+				const now = yield* ports.now;
+				if (
+					!isReady(snapshot) ||
+					snapshot.draft.submission !== submission ||
+					!isSubmissionUnconfirmable(submission, now)
+				) {
+					return false;
+				}
+				setDraft({ ...snapshot.draft, submission: undefined }, true);
+				yield* flush();
+				return true;
+			}),
 		uploadMedia: (target, kind, file) =>
 			mediaSemaphore.withPermit(
 				Effect.gen(function* () {
@@ -522,6 +560,9 @@ export const createWorkoutEditorController = (
 						return undefined;
 					}
 					let submission = snapshot.draft.submission;
+					if (submission !== undefined && isSubmissionUnconfirmable(submission, yield* ports.now)) {
+						return { kind: "unconfirmed", submissionId: submission.submissionId } as const;
+					}
 					if (submission === undefined) {
 						const context = snapshot.context;
 						if (context === undefined) {
@@ -546,8 +587,7 @@ export const createWorkoutEditorController = (
 					yield* flush();
 					const result = yield* ports.save(submission).pipe(
 						Effect.tapError((error) => {
-							const refused = isEntitlementRequired(error) || isOperationRejected(error);
-							if (!refused || !isReady(snapshot)) {
+							if (!isRefusal(error) || !isReady(snapshot)) {
 								return Effect.void;
 							}
 							setDraft({ ...snapshot.draft, submission: undefined }, true);

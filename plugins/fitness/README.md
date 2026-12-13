@@ -344,8 +344,18 @@ New sets need not be confirmed: creates and historical edits save unconfirmed se
 time, while the live editor requires confirmation before finishing. Templates store plans without
 execution events. Results distinguish completion and validation; Pro gates fail as entitlement
 errors and a stale baseline as the client's `changes-conflict` error, which the editor reports as a
-conflict. A known business rejection unlocks edits; uncertain transport results retain the immutable
-retry.
+conflict. A known business rejection or a read-only frame unlocks edits; uncertain transport results
+retain the immutable retry.
+
+Finishing never needs the network: the frozen submission is persisted on the device before it is
+sent, using the context and exercises the open editor already loaded. Until the kernel answers, the
+editor and the home banner show the workout as waiting to save. The editor resends the identical
+submission when it loads the draft, when the device comes back online, and when the page becomes
+visible again; the idempotency key makes every resend return the first commit's result. A
+submission older than six days, a day inside the kernel's replay window, is never resent: the
+editor reports that the save can't be confirmed and offers Save again, which releases the
+submission and freezes a new one with a new key, or Discard. Device storage is per user, so a
+pending workout never reaches another account.
 
 Historical edits preserve timestamps. `workout-time-correction` separately changes start/end in
 one change set, guarded by the workout's expected baseline and event-scope revision, that also moves every occurrence of the workout to the new start, and only

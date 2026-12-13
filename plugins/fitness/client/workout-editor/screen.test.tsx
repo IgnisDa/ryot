@@ -123,6 +123,23 @@ const editorDraft = (occurrences: readonly unknown[], overrides: Record<string, 
 		...overrides,
 	}).pipe(Effect.orDie);
 
+const confirmedDraft = () =>
+	editorDraft([
+		editorOccurrence("reps_and_weight", [
+			editorSet("set-weight", "reps_and_weight", {
+				included: true,
+				occurredAt: startedAt,
+				confirmedAt: startedAt,
+			}),
+		]),
+	]);
+
+const submissionIdOf = (input: JsonValue | undefined) =>
+	Schema.decodeUnknownEffect(Schema.Struct({ submissionId: Schema.String }))(input).pipe(
+		Effect.map(({ submissionId }) => submissionId),
+		Effect.orDie,
+	);
+
 const pageContext: ClientPageContext = {
 	target,
 	view: null,
@@ -139,7 +156,7 @@ const rows = (items: readonly Record<string, unknown>[]) => ({
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 });
 
-type EditorStorage = { holdWrites?: boolean; value: null | JsonValue };
+type EditorStorage = { offline?: boolean; holdWrites?: boolean; value: null | JsonValue };
 
 const previousWeightSet = {
 	rpe: 8,
@@ -279,6 +296,16 @@ const openEditor = (
 			} else if (request.type === "operation-request") {
 				if (request.operationSlug === workoutEditorSaveOperationSlug) {
 					saveInputs.push(request.input);
+				}
+				if (storage.offline && request.operationSlug === workoutEditorSaveOperationSlug) {
+					page.send({
+						outcome: "failure",
+						reason: "transport",
+						type: "operation-result",
+						requestId: request.requestId,
+					});
+					saveListeners.forEach((listener) => listener(request.input));
+					continue;
 				}
 				const value: JsonValue =
 					request.operationSlug === measurementReadingLogOperationSlug ? { count: 2 } : {};
@@ -940,6 +967,123 @@ describe("WorkoutEditorScreen", () => {
 						},
 					});
 					page.dispose();
+				} finally {
+					disposePluginBridges();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"finishes offline, keeps the finished workout on the device, and sends it once back online",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				try {
+					yield* Effect.promise(() => clock.setTime(startedAtMillis));
+					const storage: EditorStorage = {
+						offline: true,
+						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(yield* confirmedDraft())),
+					};
+					const { page, saveInputs, saveRequested, answerPending } = openEditor(clock, storage);
+					yield* waitForEditor(answerPending);
+					click(screen.getByRole("button", { name: "Finish" }));
+					click(
+						within(screen.getByRole("dialog", { name: "Finish workout?" })).getByRole("button", {
+							name: "Save workout",
+						}),
+					);
+					yield* saveRequested;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(screen.getByText("Waiting to save")).toBeTruthy();
+						}),
+					);
+					expect(screen.queryByRole("dialog", { name: "Finish workout?" })).toBeNull();
+					expect(screen.queryByText(/Couldn't complete this action/)).toBeNull();
+					const frozen = decodeWorkoutEditorDraft(storage.value);
+					assert(frozen._tag === "Success");
+					expect(frozen.success.submission?.submissionId).toBe(
+						yield* submissionIdOf(saveInputs[0]),
+					);
+					expect(frozen.success.endedAt).toBeDefined();
+
+					storage.offline = false;
+					act(() => {
+						window.dispatchEvent(new Event("online"));
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(screen.getByText("Workout saved")).toBeTruthy();
+						}),
+					);
+					expect(saveInputs).toHaveLength(2);
+					expect(saveInputs[1]).toEqual(saveInputs[0]);
+					expect(storage.value).toBeNull();
+					page.dispose();
+				} finally {
+					disposePluginBridges();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"resends a finished workout after reload and asks before saving one too old to confirm",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				try {
+					yield* Effect.promise(() => clock.setTime(startedAtMillis));
+					const storage: EditorStorage = {
+						offline: true,
+						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(yield* confirmedDraft())),
+					};
+					const first = openEditor(clock, storage);
+					yield* waitForEditor(first.answerPending);
+					click(screen.getByRole("button", { name: "Finish" }));
+					click(
+						within(screen.getByRole("dialog", { name: "Finish workout?" })).getByRole("button", {
+							name: "Save workout",
+						}),
+					);
+					yield* first.saveRequested;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							first.answerPending();
+							expect(screen.getByText("Waiting to save")).toBeTruthy();
+						}),
+					);
+					first.page.dispose();
+					disposePluginBridges();
+
+					const reloaded = openEditor(clock, storage);
+					yield* reloaded.saveRequested;
+					expect(reloaded.saveInputs).toEqual(first.saveInputs);
+					reloaded.page.dispose();
+					disposePluginBridges();
+
+					yield* Effect.promise(() => clock.setTime(startedAtMillis + 7 * 24 * 60 * 60 * 1000));
+					storage.offline = false;
+					const late = openEditor(clock, storage);
+					yield* waitForEditor(late.answerPending);
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							late.answerPending();
+							expect(screen.getByText("Couldn't confirm the workout was saved")).toBeTruthy();
+						}),
+					);
+					expect(late.saveInputs).toEqual([]);
+					click(screen.getByRole("button", { name: "Save again" }));
+					yield* late.saveRequested;
+					expect(yield* submissionIdOf(late.saveInputs[0])).not.toBe(
+						yield* submissionIdOf(first.saveInputs[0]),
+					);
+					late.page.dispose();
 				} finally {
 					disposePluginBridges();
 					yield* Effect.promise(() => clock.dispose());

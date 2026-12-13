@@ -37,7 +37,7 @@ export function ResumeBanner(props: {
 				<p className="text-label text-text-muted tabular-nums">{banner.detail}</p>
 			</div>
 			<Button onClick={() => client.navigation.push(fitnessRoute("/workout-editor"))}>
-				<AppIcon name="play" />
+				<AppIcon name={props.draft.unsaved ? "chevron-right" : "play"} />
 				{banner.resumeLabel}
 			</Button>
 		</section>

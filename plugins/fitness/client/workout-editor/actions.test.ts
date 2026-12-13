@@ -857,6 +857,9 @@ describe("workout editor actions", () => {
 				expect(result.pendingRest).toBeUndefined();
 				expect(result.restCountdown).toBeUndefined();
 				expect(result.executionCountdown).toBeUndefined();
+				expect(finishWorkoutDraft(result, startTime + 9000000).endedAt).toBe(
+					isoAt(startTime + 1200000),
+				);
 			}),
 		testTimeout,
 	);

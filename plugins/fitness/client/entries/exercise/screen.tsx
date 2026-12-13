@@ -85,9 +85,9 @@ export function ExerciseDetailsView(props: {
 		<ManagedAssetProvider assets={collectManagedAssetLocators(exercise.images ?? [])}>
 			<div className={clsx("mx-auto flex w-full max-w-6xl flex-col", compact ? "gap-5" : "gap-8")}>
 				<ExerciseHeader
-					draft={draft}
 					compact={compact}
 					exercise={exercise}
+					draft={draft?.unsaved === true ? undefined : draft}
 					onPostReview={() => setReviewRequest((request) => request + 1)}
 				/>
 				<ExerciseOverview compact={compact} exercise={exercise} />

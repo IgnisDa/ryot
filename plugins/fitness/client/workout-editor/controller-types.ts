@@ -19,6 +19,9 @@ export type WorkoutEditorContext = {
 	readonly settings: WorkoutPreferenceSettings;
 };
 
+export type WorkoutEditorSaveOutcome =
+	WorkoutEditorSaveResult | { readonly kind: "unconfirmed"; readonly submissionId: string };
+
 export type WorkoutEditorSaveResult =
 	| { readonly kind: "conflict" }
 	| { readonly kind: "saved"; readonly entityId: NonNullable<CommittedChanges["entityId"]> };

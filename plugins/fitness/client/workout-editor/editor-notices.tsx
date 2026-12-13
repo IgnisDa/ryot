@@ -25,9 +25,11 @@ export function EditorNotices(props: {
 	readonly historical: boolean;
 	readonly hasContext: boolean;
 	readonly onFlush: () => void;
+	readonly unconfirmed: boolean;
 	readonly onReload: () => void;
 	readonly onResume: () => void;
 	readonly onDiscard: () => void;
+	readonly onSaveAgain: () => void;
 	readonly onRetryLoad: () => void;
 	readonly retryableRequest: boolean;
 	readonly measurementError: boolean;
@@ -35,6 +37,7 @@ export function EditorNotices(props: {
 	readonly onRetryRequest: () => void;
 	readonly onRetrySettings: () => void;
 	readonly onRetryMeasurements: () => void;
+	readonly onDiscardUnconfirmed: () => void;
 	readonly saved: undefined | SavedEntityId;
 	readonly draft: undefined | WorkoutEditorDraft;
 	readonly snapshot: WorkoutEditorControllerSnapshot;
@@ -201,25 +204,16 @@ export function EditorNotices(props: {
 					{text("client.notices.alerts-inexact")}
 				</Notice>
 			) : null}
-			{ready && draft.submission !== undefined ? (
-				<Notice
-					tone={saved === undefined ? "info" : "success"}
-					icon={<AppIcon name={saved === undefined ? "refresh-cw" : "circle-check"} />}
-					title={
-						saved === undefined
-							? text("client.notices.save-unfinished")
-							: text("client.notices.workout-saved")
-					}
-					action={
-						<Button size="sm" onClick={props.onSave} disabled={isWorkoutEditorSaving(snapshot)}>
-							{text("common.action.try-again")}
-						</Button>
-					}
-				>
-					{saved === undefined
-						? text("client.notices.submission-fixed")
-						: text("client.notices.cleanup-unfinished")}
-				</Notice>
+			{snapshot.status === "ready" && draft?.submission !== undefined ? (
+				<SubmissionNotice
+					saved={saved}
+					onSave={props.onSave}
+					unconfirmed={props.unconfirmed}
+					onSaveAgain={props.onSaveAgain}
+					onDiscard={props.onDiscardUnconfirmed}
+					saving={isWorkoutEditorSaving(snapshot)}
+					template={draft.submission.data.kind === "template"}
+				/>
 			) : null}
 			{ready && exercises.isError ? (
 				<Notice
@@ -249,5 +243,70 @@ export function EditorNotices(props: {
 				</Notice>
 			) : null}
 		</MotionList>
+	);
+}
+
+function SubmissionNotice(props: {
+	readonly saving: boolean;
+	readonly template: boolean;
+	readonly onSave: () => void;
+	readonly unconfirmed: boolean;
+	readonly onDiscard: () => void;
+	readonly onSaveAgain: () => void;
+	readonly saved: undefined | SavedEntityId;
+}) {
+	const text = useFitnessMessages();
+	if (props.saved !== undefined) {
+		return (
+			<Notice
+				tone="success"
+				icon={<AppIcon name="circle-check" />}
+				title={text("client.notices.workout-saved")}
+				action={
+					<Button size="sm" onClick={props.onSave} disabled={props.saving}>
+						{text("common.action.try-again")}
+					</Button>
+				}
+			>
+				{text("client.notices.cleanup-unfinished")}
+			</Notice>
+		);
+	}
+	if (props.unconfirmed) {
+		return (
+			<Notice
+				icon={alert}
+				tone="warning"
+				title={text("client.notices.save-unconfirmed-title", {
+					target: props.template ? "template" : "workout",
+				})}
+				action={
+					<div className="flex flex-wrap gap-1.5">
+						<Button size="sm" variant="secondary" onClick={props.onSaveAgain}>
+							{text("client.notices.save-again")}
+						</Button>
+						<Button size="sm" variant="dangerGhost" onClick={props.onDiscard}>
+							{text("client.notices.discard-unconfirmed")}
+						</Button>
+					</div>
+				}
+			>
+				{text("client.notices.save-unconfirmed-body")}
+			</Notice>
+		);
+	}
+	return (
+		<Notice
+			tone="info"
+			icon={<AppIcon name="refresh-cw" />}
+			title={props.saving ? text("client.notices.saving") : text("client.notices.save-unfinished")}
+			action={
+				<Button size="sm" onClick={props.onSave} disabled={props.saving}>
+					{text("common.action.try-again")}
+				</Button>
+			}
+		>
+			{text("client.notices.submission-fixed")}
+		</Notice>
 	);
 }

@@ -211,6 +211,13 @@ export const draftBanner = (
 		confirmed: draft.confirmedSets,
 	});
 	const started = parseDate(draft.startedAt ?? null);
+	if (draft.unsaved) {
+		return {
+			title: text("client.home.draft-unsaved-title"),
+			resumeLabel: text("client.home.draft-unsaved-open"),
+			detail: draft.mode.kind === "live" ? sets : countLabel(text, "set", draft.totalSets),
+		};
+	}
 	if (draft.mode.kind === "live") {
 		const minutes =
 			started === null

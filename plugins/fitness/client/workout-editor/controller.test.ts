@@ -6,6 +6,7 @@ import { RyotScheduleService } from "@ryot-io/plugin-client-sdk/schedule";
 import { testHttpClientLayer } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect, Schema, SecureRandom } from "@ryot-io/plugin-kit/effect";
 import { EntityId, PluginId, PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
@@ -340,6 +341,44 @@ describe("workout editor controller", () => {
 	);
 
 	it.live(
+		"stops sending a submission too old to replay and releases it only for an explicit new save",
+		() =>
+			Effect.gen(function* () {
+				const submitted = yield* saveInput();
+				const harness = createController({ save: () => Effect.fail("transport") });
+				yield* harness.controller.load();
+				yield* harness.controller.start(draft());
+				yield* Effect.exit(
+					harness.controller.save((current) =>
+						Effect.succeed({ input: submitted, draft: current.draft }),
+					),
+				);
+				expect(yield* harness.controller.release()).toBe(false);
+
+				const late = createController({
+					stored: harness.stored,
+					save: () => Effect.die("must not send an unconfirmable submission"),
+					now: Effect.succeed(Date.parse(startTime) + 7 * 24 * 60 * 60 * 1000),
+				});
+				yield* late.controller.load();
+				expect(yield* late.controller.save(() => Effect.die("must not rebuild"))).toEqual({
+					kind: "unconfirmed",
+					submissionId: submitted.submissionId,
+				});
+				expect(late.submissions).toEqual([]);
+				expect(late.controller.change((current) => ({ ...current, name: "Unsafe edit" }))).toBe(
+					false,
+				);
+				expect(yield* late.controller.release()).toBe(true);
+				const released = decodeWorkoutEditorDraft(late.stored);
+				assert(released._tag === "Success");
+				expect(released.success.submission).toBeUndefined();
+				expect(late.controller.change((current) => ({ ...current, name: "Checked" }))).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"does not invoke until its frozen submission is durable, including persistence retries",
 		() =>
 			Effect.gen(function* () {
@@ -387,6 +426,7 @@ describe("workout editor controller", () => {
 					),
 					Effect.succeed({ kind: "conflict" }),
 					Effect.fail(new RyotClientError({ reason: "entitlement-required" })),
+					Effect.fail(new RyotClientError({ reason: "read-only-frame" })),
 				];
 				for (const outcome of outcomes) {
 					const harness = createController({ save: () => outcome });

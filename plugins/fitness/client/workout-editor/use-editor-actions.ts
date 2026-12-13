@@ -47,7 +47,12 @@ import {
 	resolvePendingRest,
 } from "./actions";
 import { toIso } from "./clock";
-import type { WorkoutEditorContext, WorkoutEditorSaveResult } from "./controller-types";
+import { isReadOnlyFrame } from "./controller";
+import {
+	isWorkoutEditorSaving,
+	type WorkoutEditorContext,
+	type WorkoutEditorSaveResult,
+} from "./controller-types";
 import { resolveSetRestTime, setExplicitRest, updateOccurrence } from "./draft-ops";
 import { historySetForOccurrence, previousSetIndex } from "./history-model";
 import { previousSetsInput } from "./previous-sets";
@@ -105,6 +110,9 @@ export function useEditorActions(input: {
 	const [message, setMessage] = useState<Text>();
 	const [invalid, setInvalid] = useState<InvalidSet>();
 	const [conflict, setConflict] = useState(false);
+	const [unconfirmedId, setUnconfirmedId] = useState<string>();
+	const retriedId = useRef<string | undefined>(undefined);
+	const pendingId = editorDraft?.submission?.submissionId;
 	const local =
 		editorDraft !== undefined && context !== undefined
 			? resolveWorkoutLocalPreferences(editorDraft.localPreferences, context.settings)
@@ -207,6 +215,11 @@ export function useEditorActions(input: {
 				if (result === undefined) {
 					return;
 				}
+				if (result.kind === "unconfirmed") {
+					setUnconfirmedId(result.submissionId);
+					closeOverlay();
+					return;
+				}
 				if (result.kind === "saved") {
 					onSaved?.(result.entityId);
 					return;
@@ -216,12 +229,65 @@ export function useEditorActions(input: {
 				Effect.catchIf(isEntitlementRequired, () =>
 					Effect.sync(() => rejectSave(text("client.actions.pro"), false)),
 				),
-				Effect.catchIf(isOperationRejected, (error) =>
-					Effect.sync(() => rejectSave(formatError(t, error), false)),
+				Effect.catchIf(
+					(error) => isOperationRejected(error) || isReadOnlyFrame(error),
+					(error) => Effect.sync(() => rejectSave(formatError(t, error), false)),
+				),
+				Effect.catchIf(
+					() => {
+						const latest = controller.getSnapshot();
+						return (
+							latest.status === "ready" &&
+							latest.draft.submission !== undefined &&
+							latest.persistenceError === undefined
+						);
+					},
+					() => Effect.sync(closeOverlay),
 				),
 			),
 		);
 	};
+
+	const retryPending = useEffectEvent(() => {
+		const current = controller.getSnapshot();
+		if (
+			current.status === "ready" &&
+			current.draft.submission !== undefined &&
+			current.draft.submission.submissionId !== unconfirmedId &&
+			!isWorkoutEditorSaving(current)
+		) {
+			save();
+		}
+	});
+	useEffect(() => {
+		if (pendingId === undefined || retriedId.current === pendingId) {
+			return;
+		}
+		retriedId.current = pendingId;
+		retryPending();
+	}, [pendingId]);
+	useEffect(() => {
+		const retry = () => {
+			if (document.visibilityState === "visible") {
+				retryPending();
+			}
+		};
+		window.addEventListener("online", retry);
+		document.addEventListener("visibilitychange", retry);
+		return () => {
+			window.removeEventListener("online", retry);
+			document.removeEventListener("visibilitychange", retry);
+		};
+	}, []);
+
+	const releaseUnconfirmed = (then: () => void) =>
+		run(
+			Effect.gen(function* () {
+				if (yield* controller.release()) {
+					then();
+				}
+			}),
+		);
 
 	const copyPrevious = (occurrence: WorkoutEditorOccurrence, set: WorkoutEditorSet) => {
 		const latest = controller.getSnapshot();
@@ -598,5 +664,7 @@ export function useEditorActions(input: {
 		applyExercises,
 		hapticFeedback,
 		finishExecution,
+		releaseUnconfirmed,
+		unconfirmed: pendingId !== undefined && pendingId === unconfirmedId,
 	};
 }

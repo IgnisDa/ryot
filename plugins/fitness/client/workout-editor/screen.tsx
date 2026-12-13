@@ -301,6 +301,7 @@ export function WorkoutEditorScreen(props: {
 			historical={historical}
 			conflict={actions.conflict}
 			onSave={() => actions.save()}
+			unconfirmed={actions.unconfirmed}
 			hasContext={context !== undefined}
 			measurementError={measurement.error}
 			onReload={() => setOverlay("reload")}
@@ -311,6 +312,8 @@ export function WorkoutEditorScreen(props: {
 			onFlush={() => actions.run(controller.flush())}
 			onRetryLoad={() => actions.run(controller.load())}
 			onRetrySettings={() => actions.run(controller.refreshContext())}
+			onSaveAgain={() => actions.releaseUnconfirmed(() => actions.save())}
+			onDiscardUnconfirmed={() => actions.releaseUnconfirmed(() => setOverlay("discard"))}
 		/>
 	);
 	const states = (

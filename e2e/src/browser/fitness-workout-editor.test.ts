@@ -214,10 +214,7 @@ it.live("retries a committed workout after a lost response and reload without du
 			),
 		);
 		yield* frame.getByRole("button", { exact: true, name: "Save workout" }).click();
-		yield* frame
-			.getByText("Couldn't complete this action.", { exact: false })
-			.waitFor({ state: "visible" });
-		yield* frame.getByRole("button", { exact: true, name: "Keep logging" }).last().click();
+		yield* frame.getByText("Waiting to save", { exact: true }).waitFor({ state: "visible" });
 		yield* frame
 			.getByRole("button", { exact: true, disabled: true, name: "Details" })
 			.waitFor({ state: "visible" });
@@ -233,7 +230,6 @@ it.live("retries a committed workout after a lost response and reload without du
 		)).items.filter((item) => item.name === name);
 		expect(committed).toHaveLength(1);
 		yield* page.reload();
-		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor({ state: "visible" });
 		const workoutId = requirePresent(

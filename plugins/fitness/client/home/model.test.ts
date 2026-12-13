@@ -44,8 +44,9 @@ const template = (overrides: Partial<HomeTemplate>): HomeTemplate => ({
 	...overrides,
 });
 
-const draft = (mode: ActiveEditorDraft["mode"]): ActiveEditorDraft => ({
+const draft = (mode: ActiveEditorDraft["mode"], unsaved = false): ActiveEditorDraft => ({
 	mode,
+	unsaved,
 	name: "Push",
 	totalSets: 28,
 	exerciseIds: [],
@@ -243,6 +244,23 @@ describe("draftBanner", () => {
 				TimeZone.make("UTC"),
 			),
 		).toMatchObject({ detail: "28 sets", title: "Editing template" });
+	});
+
+	it("shows a finished draft that is still waiting to save instead of an elapsed session", () => {
+		expect(
+			draftBanner(
+				testKernelText,
+				testFormatters,
+				testFitnessText,
+				draft({ kind: "live" }, true),
+				now,
+				TimeZone.make("UTC"),
+			),
+		).toEqual<unknown>({
+			resumeLabel: "Open",
+			title: "Waiting to save",
+			detail: "12 of 28 sets confirmed",
+		});
 	});
 });
 

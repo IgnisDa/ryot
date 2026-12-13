@@ -12,6 +12,7 @@ import { DRAFT_STORAGE_KEY } from "../workout-editor/draft-storage";
 
 export type ActiveEditorDraft = {
 	readonly name: string;
+	readonly unsaved: boolean;
 	readonly totalSets: number;
 	readonly confirmedSets: number;
 	readonly mode: WorkoutEditorMode;
@@ -33,8 +34,7 @@ const activeDraftOf = (value: unknown): undefined | ActiveEditorDraft => {
 	const decoded = decodeWorkoutEditorDraft(value);
 	if (
 		decoded._tag === "Failure" ||
-		decoded.success.submission !== undefined ||
-		decoded.success.endedAt !== undefined
+		(decoded.success.submission === undefined && decoded.success.endedAt !== undefined)
 	) {
 		return undefined;
 	}
@@ -46,6 +46,7 @@ const activeDraftOf = (value: unknown): undefined | ActiveEditorDraft => {
 		mode: decoded.success.mode,
 		name: decoded.success.name,
 		startedAt: decoded.success.startedAt,
+		unsaved: decoded.success.submission !== undefined,
 		exerciseIds: decoded.success.occurrences.map(({ exerciseId }) => exerciseId),
 		confirmedSets: sets.filter(({ confirmedAt }) => confirmedAt !== undefined).length,
 	};
