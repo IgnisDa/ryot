@@ -105,6 +105,10 @@
 	"client.assistant.activity.needs-answer": "Needs your answer",
 	"client.assistant.activity.needs-approval": "Needs your approval",
 	"client.assistant.activity.review": "Review",
+	"client.assistant.approval.activation-home": {
+		"message": "Activating doesn't change Home. {name} asks for separate approval before placing anything there.",
+		"description": "Shown when approving a plugin activation. {name} is the assistant's name."
+	},
 	"client.assistant.approval.approve": "Approve",
 	"client.assistant.approval.approved": "Approved",
 	"client.assistant.approval.decline": "Decline",
@@ -113,6 +117,12 @@
 	"client.assistant.approval.can-delete-data": "Can delete data",
 	"client.assistant.approval.not-decided": "Not decided",
 	"client.assistant.approval.raw-input": "Raw input",
+	"client.assistant.approval.revise": "Revise",
+	"client.assistant.approval.revision-label": {
+		"message": "What should {name} change?",
+		"description": "Label of the field for asking the assistant to revise a proposed change. {name} is the assistant's name."
+	},
+	"client.assistant.approval.revision-send": "Send",
 	"client.assistant.approval.review-label": {
 		"message": "Approve {title}",
 		"description": "{title} is the title of the change awaiting approval."
@@ -160,6 +170,23 @@
 	"client.assistant.conversations.status.awaiting-approval": "Needs approval",
 	"client.assistant.conversations.status.failed": "Failed",
 	"client.assistant.conversations.status.working": "Working",
+	"client.assistant.customization.change": {
+		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} layout {Changes how Home is laid out} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} undo {Undoes your latest change} other {Changes Home}}",
+		"description": "What an assistant's proposed customization does. {change} is the kind of change."
+	},
+	"client.assistant.customization.none": "None",
+	"client.assistant.customization.sample": "Try it",
+	"client.assistant.customization.sample-hint": "Nothing you enter here is saved.",
+	"client.assistant.customization.scope": {
+		"message": "{scope, select, tracker {Changes only this tracker.} home {Changes only your Home.} other {Changes only your Home.}}",
+		"description": "Who a proposed customization affects. {scope} is tracker or home."
+	},
+	"client.assistant.customization.suggested": "Suggested",
+	"client.assistant.customization.unaffected": {
+		"message": "Doesn't install anything, change your entries, or give {name} more access.",
+		"description": "{name} is the assistant's name."
+	},
+	"client.assistant.customization.unit": "Unit",
 	"client.assistant.draft.close-preview": "Close preview",
 	"client.assistant.draft.open-preview": "Open preview",
 	"client.assistant.draft.preview-description": "Read-only draft preview",
@@ -339,6 +366,8 @@
 	"client.assistant.tracker.retired": "Retired",
 	"client.assistant.tracker.retires": "Retires a tracker",
 	"client.assistant.tracker.revises": "Changes a tracker",
+	"client.assistant.tracker.sample": "Try an entry",
+	"client.assistant.tracker.sample-local": "Answers here stay on this screen. Nothing is saved or added to your history.",
 	"client.assistant.turn.compaction": "Earlier messages summarized",
 	"client.assistant.turn.failure.provider-unavailable": {
 		"message": "Your provider is unavailable. Check Settings → {name}.",
@@ -348,6 +377,14 @@
 	"client.assistant.turn.failure.retry": {
 		"message": "{name} couldn't finish this reply. You can try again.",
 		"description": "{name} is the assistant's name."
+	},
+	"client.assistant.turn.installed-home-declined": {
+		"message": "{plugin} is installed, without the Home changes you declined.",
+		"description": "{plugin} is the installed plugin's name."
+	},
+	"client.assistant.turn.installed-home-failed": {
+		"message": "{plugin} is installed, but {name} couldn't change Home. Ask {name} to try again.",
+		"description": "{plugin} is the installed plugin's name. {name} is the assistant's name."
 	},
 	"client.assistant.turn.label": {
 		"message": "{name} turn",
