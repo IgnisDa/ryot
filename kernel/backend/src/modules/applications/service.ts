@@ -9,6 +9,7 @@ import {
 	ApplicationSummary,
 	type InvokeApplicationAction,
 	NumericActionOption,
+	type PinAction,
 	type ReplaceApplicationHome,
 	type ReplaceApplicationSelection,
 	type UndoApplicationHome,
@@ -127,7 +128,15 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					revision,
 					selection,
 					applicationId,
-					canUndo: canUndo && !current?.undoTracker,
+					pinnedActions:
+						current?.pinnedActions.filter(
+							(key) => actor === "owner" || catalog.some((row) => row.key === key),
+						) ?? [],
+					canUndo:
+						canUndo &&
+						!current?.undoTracker &&
+						stableStringify(current?.previousPinnedActions) ===
+							stableStringify(current?.pinnedActions),
 				};
 			});
 
@@ -401,7 +410,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										id: applicationId,
 										previousHome: home,
 										revision: revision + 1,
+										pinnedActions: current?.pinnedActions ?? [],
 										previousSelection: current?.selection ?? null,
+										previousPinnedActions: current?.pinnedActions ?? [],
 										undoTracker: {
 											kind,
 											id: next.id,
@@ -794,6 +805,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				if (
 					input.undo &&
 					(current?.undoTracker ||
+						stableStringify(current?.previousPinnedActions) !==
+							stableStringify(current?.pinnedActions) ||
 						!current?.previousHome ||
 						stableStringify(current.previousHome) !== stableStringify(home))
 				) {
@@ -837,6 +850,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			const edit = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
 				body:
+					| typeof PinAction.Type
 					| typeof UndoApplicationHome.Type
 					| typeof ReplaceApplicationHome.Type
 					| typeof ReplaceApplicationSelection.Type,
@@ -876,7 +890,25 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										});
 									}
 								}
-								const undo = !("home" in body || "selection" in body);
+								const undo = !("home" in body || "selection" in body || "pinned" in body);
+								const pins = current?.pinnedActions ?? [];
+								let pinnedActions = undo ? (current?.previousPinnedActions ?? []) : pins;
+								if ("pinned" in body) {
+									const others = pins.filter((key) => key !== body.key);
+									if (body.pinned) {
+										const { active, catalog } = yield* arrangement(user);
+										if (
+											!active.includes(body.key) ||
+											!catalog.some((row) => row.key === body.key && row.tracker) ||
+											others.length >= 256
+										) {
+											return yield* unavailable();
+										}
+									} else if (others.length === pins.length) {
+										return yield* unavailable();
+									}
+									pinnedActions = body.pinned ? [...others, body.key] : others;
+								}
 								let next = undo ? current?.previousHome : home;
 								if ("home" in body) {
 									next = body.home;
@@ -929,10 +961,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									selection,
 									home: next,
 									previousHome,
+									pinnedActions,
 									userId: user.id,
 									isDefault: true,
 									id: applicationId,
 									revision: revision + 1,
+									previousPinnedActions: undo ? [] : pins,
 									previousSelection: undo ? null : (current?.selection ?? null),
 								});
 								yield* publishDerivedDataUpdated(user.id).pipe(

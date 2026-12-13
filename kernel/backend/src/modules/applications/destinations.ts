@@ -57,11 +57,19 @@ export function destinations(
 		}
 		const tracker =
 			reference.kind === "plugin" ? plugin?.manifest.client?.trackers?.[slug] : undefined;
+		let actionHref = href;
+		if (tracker?.providerSearch) {
+			actionHref = href + "?add=true";
+		}
+		if (tracker?.capturePath && plugin) {
+			actionHref = pluginPath(plugin.packageId, tracker.capturePath);
+		}
 		catalog.push({
 			key,
 			slug,
 			icon,
 			href,
+			...(tracker?.name ? { tracker: { actionHref, fields: tracker.search.length > 0 } } : {}),
 			kind: "view",
 			packageId: view.packageId,
 			search: tracker?.search ?? [],
@@ -108,6 +116,7 @@ export function destinations(
 			name: tracker.name,
 			installationId: null,
 			href: "/trackers/" + tracker.id,
+			tracker: { fields: true, actionHref: "/trackers/" + tracker.id + "?log=true" },
 		});
 		defaults.push(key);
 	}
