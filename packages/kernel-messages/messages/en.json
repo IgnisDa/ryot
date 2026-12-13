@@ -317,6 +317,28 @@
 		"description": "{name} is the assistant's name and {kind} is what it waits for: answer or decision."
 	},
 	"client.assistant.todo.label": "Plan",
+	"client.assistant.tracker.creates": "Creates a tracker",
+	"client.assistant.tracker.entry": "Entry",
+	"client.assistant.tracker.fields": "Fields",
+	"client.assistant.tracker.hint": "Shows your last answer when you add an entry.",
+	"client.assistant.tracker.history": "Entries you've already recorded stay as they are.",
+	"client.assistant.tracker.item": "Item",
+	"client.assistant.tracker.kind": {
+		"message": "{kind, select, text {Text} number {Number} date {Date} boolean {Yes or no} choice {One choice} multiple {Several choices} rating {Rating} other {Answer}}",
+		"description": "{kind} is the answer type of a tracker field."
+	},
+	"client.assistant.tracker.no-access": {
+		"message": "This doesn't let {name} read or change your entries.",
+		"description": "{name} is the assistant's name."
+	},
+	"client.assistant.tracker.no-fields": "No fields",
+	"client.assistant.tracker.rating": {
+		"message": "Rating out of {maximum, number}",
+		"description": "{maximum} is the highest rating a tracker field accepts."
+	},
+	"client.assistant.tracker.retired": "Retired",
+	"client.assistant.tracker.retires": "Retires a tracker",
+	"client.assistant.tracker.revises": "Changes a tracker",
 	"client.assistant.turn.compaction": "Earlier messages summarized",
 	"client.assistant.turn.failure.provider-unavailable": {
 		"message": "Your provider is unavailable. Check Settings → {name}.",
@@ -1593,7 +1615,286 @@
 		"message": "{name} source",
 		"description": "Title of a plugin's read-only draft source. {name} is the plugin's name."
 	},
+	"client.records.answer.clear": "Clear",
+	"client.records.answer.clear-label": {
+		"message": "Clear {field}",
+		"description": "Accessible name of the button that clears an answer. {field} is the field's name."
+	},
+	"client.records.answer.date-invalid": "Enter a valid date.",
+	"client.records.answer.number-invalid": "Enter a number.",
+	"client.records.answer.rating": {
+		"message": "{value, number} of {maximum, number}",
+		"description": "A rating answer. {value} is the rating and {maximum} the highest rating."
+	},
+	"client.records.answer.rating-invalid": {
+		"message": "Enter a whole number from 1 to {maximum, number}.",
+		"description": "{maximum} is the highest rating."
+	},
+	"client.records.answer.rating-range": {
+		"message": "From 1 to {maximum, number}",
+		"description": "Hint under a rating field. {maximum} is the highest rating."
+	},
+	"client.records.empty.title": "Nothing here yet",
+	"client.records.entry.item-required": "Choose or add an item.",
+	"client.records.entry.kept-answers": {
+		"message": "No longer asked",
+		"description": "Heading above answers to fields the form no longer shows. They are kept unchanged."
+	},
+	"client.records.entry.log": {
+		"message": "Log",
+		"description": "Button that records a new entry."
+	},
+	"client.records.entry.occurred-at": {
+		"message": "When",
+		"description": "Label of the date and time an entry happened."
+	},
+	"client.records.entry.previous": {
+		"message": "Last time, {date, date, medium}",
+		"description": "Label above the answer from the most recent earlier entry. {date} is when that entry happened."
+	},
+	"client.records.history.empty": "Nothing logged yet",
+	"client.records.history.load-failed": "Couldn't load history. Try again.",
+	"client.records.item.add-label": {
+		"message": "Add {name}",
+		"description": "Accessible name of the button that adds an item. {name} is the tracker's item type name."
+	},
+	"client.records.item.add-named": {
+		"message": "Add “{name}”",
+		"description": "Choice that adds a new item with the typed name. {name} is what the person typed."
+	},
+	"client.records.item.change": "Change",
+	"client.records.item.change-label": {
+		"message": "Change {field}",
+		"description": "Accessible name of the button that changes the chosen item. {field} is the field's label."
+	},
+	"client.records.item.name": "Name",
+	"client.records.item.name-required": "Enter a name.",
+	"client.records.item.rename": "Rename",
+	"client.records.items.load-failed": "Couldn't load items. Try again.",
+	"client.records.items.none": "Nothing added yet",
+	"client.records.load-failed": "Couldn't load this tracker. Try again.",
+	"client.records.merge": {
+		"message": "Merge",
+		"description": "Title and button for combining one item into another."
+	},
+	"client.records.merge.detail": {
+		"message": "Everything logged for {source} moves to {target}, and {source} is removed.",
+		"description": "{source} is the item being merged and {target} the item it is merged into."
+	},
+	"client.records.merge.into": "Merge into",
+	"client.records.no-matches": "No matches",
+	"client.records.retired": "This tracker is retired. Its history stays available.",
+	"client.records.search.placeholder": "Search by name",
+	"client.records.text-too-long": {
+		"message": "Use {limit, number} characters or fewer.",
+		"description": "{limit} is the most characters allowed."
+	},
+	"client.records.unavailable": "This tracker isn't available",
+	"client.records.view": {
+		"message": "Show",
+		"description": "Accessible name of the control that switches between items and history."
+	},
+	"client.records.view.history": "History",
+	"client.records.view.items": "Items",
+	"client.records.write.changed": "This tracker changed somewhere else. Reload to see the latest.",
+	"client.records.write.failed": "Couldn't save. Try again.",
+	"client.records.write.unavailable": "This is no longer available.",
+	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
+	"client.trackers.add.create": "Create a tracker",
+	"client.trackers.add.create.description": "Choose what you follow and what you note each time.",
+	"client.trackers.add.existing": "Show existing pages",
+	"client.trackers.add.existing.description": "Add pages from trackers you already have.",
+	"client.trackers.add.title": "Add tracker",
+	"client.trackers.all": "All trackers",
+	"client.trackers.apply.archive": "Archive tracker",
+	"client.trackers.apply.create": "Create tracker",
+	"client.trackers.apply.restore": "Restore tracker",
+	"client.trackers.apply.save": "Save changes",
+	"client.trackers.archive": "Archive tracker",
+	"client.trackers.archive.action": "Archive",
+	"client.trackers.archive.description": "Its pages leave navigation. Entries stay in your history.",
+	"client.trackers.archived": "Archived",
+	"client.trackers.archived-notice": "This tracker is archived. Its entries stay in your history.",
+	"client.trackers.change.archive": "Archive this tracker. Its pages leave navigation and its entries stay in your history.",
+	"client.trackers.change.create": {
+		"message": "Create “{name}”",
+		"description": "{name} is the new tracker's name."
+	},
+	"client.trackers.change.entry-renamed": {
+		"message": "Rename entries from “{from}” to “{to}”",
+		"description": "{from} and {to} are the old and new names for one record."
+	},
+	"client.trackers.change.field-added": {
+		"message": "Add field “{field}”",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.field-archived": {
+		"message": "Archive field “{field}”. Its answers are kept.",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.field-renamed": {
+		"message": "Rename field “{from}” to “{to}”",
+		"description": "{from} and {to} are the field's old and new names."
+	},
+	"client.trackers.change.field-restored": {
+		"message": "Restore field “{field}”",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.hint-removed": {
+		"message": "Stop showing the previous answer for “{field}”. Past answers stay.",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.hint-shown": {
+		"message": "Show the previous answer for “{field}”",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.item-renamed": {
+		"message": "Rename items from “{from}” to “{to}”",
+		"description": "{from} and {to} are the old and new names for one tracked thing."
+	},
+	"client.trackers.change.option-added": {
+		"message": "Add choice “{option}” to “{field}”",
+		"description": "{option} is the choice's name and {field} the field's name."
+	},
+	"client.trackers.change.option-archived": {
+		"message": "Archive choice “{option}” in “{field}”. Entries that used it keep it.",
+		"description": "{option} is the choice's name and {field} the field's name."
+	},
+	"client.trackers.change.option-renamed": {
+		"message": "Rename choice “{from}” to “{to}” in “{field}”",
+		"description": "{from} and {to} are the choice's old and new names. {field} is the field's name."
+	},
+	"client.trackers.change.option-restored": {
+		"message": "Restore choice “{option}” in “{field}”",
+		"description": "{option} is the choice's name and {field} the field's name."
+	},
+	"client.trackers.change.rating-scale": {
+		"message": "Rate “{field}” out of {maximum, number}",
+		"description": "{field} is the field's name. {maximum} is the highest rating."
+	},
+	"client.trackers.change.renamed": {
+		"message": "Rename tracker “{from}” to “{to}”",
+		"description": "{from} and {to} are the tracker's old and new names."
+	},
+	"client.trackers.change.restore": "Restore this tracker and its pages",
+	"client.trackers.change.shared": {
+		"message": "Use the same items as {trackers}",
+		"description": "{trackers} is a formatted list of tracker names."
+	},
+	"client.trackers.create.title": "New tracker",
+	"client.trackers.edit": "Edit",
+	"client.trackers.edit.title": "Edit tracker",
+	"client.trackers.empty.description": "A tracker keeps a list of things you follow and a record of each time.",
+	"client.trackers.empty.title": "No trackers yet",
+	"client.trackers.entry-name": "Entry name",
+	"client.trackers.entry-name.hint": "One record of what happened.",
+	"client.trackers.failure.apply": "Couldn't save the tracker. Try again.",
+	"client.trackers.failure.changed": "Your trackers changed on another device.",
+	"client.trackers.failure.expired": "This review expired.",
+	"client.trackers.failure.keep-mine": "Keep my changes",
+	"client.trackers.failure.preview": "Couldn't check your changes. Try again.",
+	"client.trackers.failure.review-again": "Review again",
+	"client.trackers.failure.unavailable": "This tracker is no longer available.",
+	"client.trackers.failure.use-latest": "Use latest version",
+	"client.trackers.fallback-title": "Tracker",
+	"client.trackers.field.add": "Add field",
+	"client.trackers.field.archive": "Archive field",
+	"client.trackers.field.kind": "Type",
+	"client.trackers.field.kind-locked": "A saved field keeps its type. Add a new field to record something else.",
+	"client.trackers.field.maximum": "Out of",
+	"client.trackers.field.name": "Field name",
+	"client.trackers.field.options": "Choices",
+	"client.trackers.field.remove": "Remove field",
+	"client.trackers.field.restore": "Restore",
+	"client.trackers.field.untitled": "Untitled field",
+	"client.trackers.fields": "Fields",
+	"client.trackers.fields.archived": "Archived fields",
+	"client.trackers.fields.archived-hint": "Archived fields keep their answers and stop appearing on new entries.",
+	"client.trackers.fields.description": "What you fill in for each entry.",
+	"client.trackers.hint": "Show previous answer",
+	"client.trackers.hint.description": "Appears above the field when you add another entry for the same item.",
+	"client.trackers.hint.none": "Don't show",
+	"client.trackers.issue.duplicate-choice": "Another choice has this name.",
+	"client.trackers.issue.duplicate-field": "Another field has this name.",
+	"client.trackers.issue.no-options": "Add at least one choice.",
+	"client.trackers.issue.rating-range": {
+		"message": "Enter a whole number from {minimum, number} to {maximum, number}.",
+		"description": "{minimum} and {maximum} are the allowed range for the highest rating."
+	},
+	"client.trackers.issue.required": "Enter a name.",
+	"client.trackers.issue.summary": "Fix the highlighted fields to continue.",
+	"client.trackers.item-name": "Item name",
+	"client.trackers.item-name.hint": "One thing you follow.",
+	"client.trackers.items": "Items",
+	"client.trackers.items.also-used": {
+		"message": "Also used by {trackers}.",
+		"description": "{trackers} is a formatted list of other tracker names."
+	},
+	"client.trackers.items.choose": "Items to use",
+	"client.trackers.items.new": "New items",
+	"client.trackers.items.shared": "Items from another tracker",
+	"client.trackers.items.shared-hint": "Both trackers list the same items. Each keeps its own entries.",
+	"client.trackers.kind.boolean": "Yes or no",
+	"client.trackers.kind.choice": "One choice",
+	"client.trackers.kind.date": "Date",
+	"client.trackers.kind.multiple": "Several choices",
+	"client.trackers.kind.number": "Number",
+	"client.trackers.kind.rating": "Rating",
+	"client.trackers.kind.text": "Text",
+	"client.trackers.load-failed": "Couldn't load trackers.",
+	"client.trackers.loading": "Loading trackers…",
+	"client.trackers.manage.description": "Create, change or archive trackers.",
+	"client.trackers.name": "Name",
+	"client.trackers.new": "New tracker",
+	"client.trackers.not-found": "Tracker not found",
+	"client.trackers.option.add": "Add choice",
+	"client.trackers.option.archive": {
+		"message": "Archive {name}",
+		"description": "Accessible name of a button. {name} is the choice's name."
+	},
+	"client.trackers.option.archived": "Archived choices",
+	"client.trackers.option.name": {
+		"message": "Choice {position, number}",
+		"description": "Accessible name of a choice input. {position} is its place in the list."
+	},
+	"client.trackers.option.remove": {
+		"message": "Remove {name}",
+		"description": "Accessible name of a button. {name} is the choice's name."
+	},
+	"client.trackers.option.restore": {
+		"message": "Restore {name}",
+		"description": "Accessible name of a button. {name} is the choice's name."
+	},
+	"client.trackers.preview.choice": {
+		"message": "One of {choices}",
+		"description": "{choices} is a formatted list of choice names."
+	},
+	"client.trackers.preview.hint": "Shows previous answer",
+	"client.trackers.preview.item": "Pick or add one",
+	"client.trackers.preview.multiple": {
+		"message": "Any of {choices}",
+		"description": "{choices} is a formatted list of choice names."
+	},
+	"client.trackers.preview.rating": {
+		"message": "Rating out of {maximum, number}",
+		"description": "{maximum} is the highest rating."
+	},
+	"client.trackers.preview.when": "When",
+	"client.trackers.preview.when-description": "Date and time",
+	"client.trackers.restore": "Restore",
+	"client.trackers.review.back": "Back to editing",
+	"client.trackers.review.changes": "Changes",
+	"client.trackers.review.create": "Review tracker",
+	"client.trackers.review.create-title": "Review new tracker",
+	"client.trackers.review.form": "What you'll fill in",
+	"client.trackers.review.open": "Review changes",
+	"client.trackers.review.title": "Review changes",
+	"client.trackers.row.summary": {
+		"message": "{item} · {count, plural, =0 {No fields} one {# field} other {# fields}}",
+		"description": "{item} is what the tracker follows, as the person named it. {count} is the number of fields."
+	},
+	"client.trackers.title": "Trackers",
 	"client.upgrade-report.empty.all": "Nothing from before the upgrade",
 	"client.upgrade-report.empty.attention": "Nothing needs attention",
 	"client.upgrade-report.empty.omitted": "Nothing omitted",
@@ -2471,6 +2772,24 @@
 	"client.settings.section.reminders": "Reminders",
 	"client.settings.sections": "Settings sections",
 	"client.settings.title": "Settings",
+	"client.sharing.changed": "Sharing for this entry changed somewhere else. Review it and try again.",
+	"client.sharing.edit-note": "Editing this entry stops sharing it.",
+	"client.sharing.entry": {
+		"message": "{item}, {when}",
+		"description": "{item} is the tracked item's name; {when} is the entry's date and time."
+	},
+	"client.sharing.fields": "Answers to share",
+	"client.sharing.fields-required": "Choose at least one answer.",
+	"client.sharing.keys-failed": "Couldn't load your API keys. Try again.",
+	"client.sharing.load-failed": "Couldn't load sharing for this entry. Try again.",
+	"client.sharing.open-label": {
+		"message": "Share answers from {item}, {when}",
+		"description": "Accessible name of a history row's share button. {item} is the tracked item's name; {when} is the entry's date and time."
+	},
+	"client.sharing.recipient": "Share with",
+	"client.sharing.recipient-required": "Choose who can see these answers.",
+	"client.sharing.stop": "Stop sharing",
+	"client.sharing.title": "Share answers",
 	"client.shell.account.open-settings": "Open settings",
 	"client.shell.account.pro": "Ryot Pro",
 	"client.shell.avatar.alt": {
