@@ -29,6 +29,15 @@ import {
 	UndoApplicationHome,
 	UpdatePagePreference,
 } from "./schemas";
+import {
+	TrackerCatalog,
+	TrackerEdit,
+	TrackerPage,
+	TrackerProposal,
+	TrackerRead,
+	TrackerResult,
+	TrackerWrite,
+} from "./trackers";
 
 const editErrors = [
 	ApplicationConflict.pipe(HttpApiSchema.status(409)),
@@ -39,6 +48,27 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("trackers", "/application/trackers", { success: TrackerCatalog }),
+		HttpApiEndpoint.get("trackerPage", "/application/tracker", {
+			error: editErrors,
+			query: TrackerRead,
+			success: TrackerPage,
+		}),
+		HttpApiEndpoint.post("previewTracker", "/application/trackers/preview", {
+			error: editErrors,
+			payload: TrackerEdit,
+			success: TrackerProposal,
+		}),
+		HttpApiEndpoint.post("applyTracker", "/application/trackers/apply", {
+			error: editErrors,
+			success: TrackerResult,
+			payload: TrackerProposal,
+		}),
+		HttpApiEndpoint.post("writeTracker", "/application/trackers/write", {
+			error: editErrors,
+			payload: TrackerWrite,
+			success: TrackerResult,
+		}),
 		HttpApiEndpoint.get("pagePreference", "/application/page-preference", {
 			query: PagePreferenceRequest,
 			success: Schema.NullOr(ApplicationPagePreference),

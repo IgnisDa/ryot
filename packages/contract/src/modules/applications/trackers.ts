@@ -1,0 +1,105 @@
+import { Schema } from "effect";
+
+import { IsoUtcString, strictStruct } from "../../schema/utils";
+
+const id = Schema.NonEmptyString.check(Schema.isPattern(/^[a-zA-Z0-9_-]{1,96}$/));
+const label = Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(120));
+const revision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const option = strictStruct({ id, name: label, retired: Schema.Boolean });
+export const TrackerField = strictStruct({
+	id,
+	name: label,
+	retired: Schema.Boolean,
+	options: Schema.Array(option).check(Schema.isMaxLength(64)),
+	maximum: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 100 }))),
+	kind: Schema.Literals(["text", "number", "date", "boolean", "choice", "multiple", "rating"]),
+});
+export type TrackerField = typeof TrackerField.Type;
+export const TrackerDesign = strictStruct({
+	id,
+	name: label,
+	itemTypeId: id,
+	itemName: label,
+	entryName: label,
+	hintFieldId: Schema.NullOr(id),
+	fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
+});
+export type TrackerDesign = typeof TrackerDesign.Type;
+export const TrackerDefinition = strictStruct({
+	...TrackerDesign.fields,
+	revision,
+	retired: Schema.Boolean,
+});
+export type TrackerDefinition = typeof TrackerDefinition.Type;
+export const TrackerAnswers = Schema.Record(
+	id,
+	Schema.Union([
+		Schema.String.check(Schema.isMaxLength(4096)),
+		Schema.Finite,
+		Schema.Boolean,
+		Schema.Array(id).check(Schema.isMaxLength(64)),
+	]),
+);
+export type TrackerAnswers = typeof TrackerAnswers.Type;
+export const TrackerItem = strictStruct({ id, revision, name: label, itemTypeId: id });
+export const TrackerEntry = strictStruct({
+	id,
+	revision,
+	itemId: id,
+	trackerId: id,
+	answers: TrackerAnswers,
+	occurredAt: IsoUtcString,
+});
+export type TrackerItem = typeof TrackerItem.Type;
+export type TrackerEntry = typeof TrackerEntry.Type;
+export const TrackerCatalog = Schema.Array(TrackerDefinition);
+export const TrackerRead = strictStruct({
+	trackerId: id,
+	itemId: Schema.optionalKey(id),
+	entryId: Schema.optionalKey(id),
+	before: Schema.optionalKey(IsoUtcString),
+	search: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(120))),
+	offset: Schema.optionalKey(
+		Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)),
+	),
+});
+export const TrackerPage = strictStruct({
+	definition: TrackerDefinition,
+	items: Schema.Array(TrackerItem),
+	nextItems: Schema.NullOr(revision),
+	nextEntries: Schema.NullOr(revision),
+	previous: Schema.NullOr(TrackerEntry),
+	entries: Schema.Array(strictStruct({ ...TrackerEntry.fields, itemName: label })),
+});
+export const TrackerEdit = strictStruct({
+	design: TrackerDesign,
+	retired: Schema.Boolean,
+	expectedRevision: revision,
+});
+export type TrackerEdit = typeof TrackerEdit.Type;
+export const TrackerProposal = strictStruct({
+	edit: TrackerEdit,
+	idempotencyKey: id,
+	submittedAt: IsoUtcString,
+	fingerprint: Schema.String,
+	expectedApplicationRevision: revision,
+});
+export const TrackerWrite = strictStruct({
+	trackerId: id,
+	idempotencyKey: id,
+	submittedAt: IsoUtcString,
+	expectedRevision: revision,
+	change: Schema.Union([
+		strictStruct({ id, revision, name: label, kind: Schema.Literal("item") }),
+		strictStruct({
+			id,
+			revision,
+			itemId: id,
+			answers: TrackerAnswers,
+			occurredAt: IsoUtcString,
+			kind: Schema.Literal("entry"),
+		}),
+		strictStruct({ id, revision, into: id, intoRevision: revision, kind: Schema.Literal("merge") }),
+	]),
+});
+export const TrackerResult = strictStruct({ id, revision });
