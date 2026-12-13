@@ -96,6 +96,12 @@ export const fitnessPlugin = definePlugin({
 				action: "measurement-reading-log",
 				search: ["measurement-metric", "measurement-entry"],
 				name: catalogMessage("saved-view.all-measurements.name"),
+				capture: {
+					entityPath: ["optionId"],
+					entitySchemaSlug: "measurement-metric",
+					eventSchemaSlug: "measurement-reading",
+					operationSlug: "measurement-reading-log",
+				},
 			},
 		},
 		entities: {

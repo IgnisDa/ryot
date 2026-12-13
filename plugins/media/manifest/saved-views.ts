@@ -99,7 +99,18 @@ export const mediaTrackers = {
 					? { providerSearch: true, name: mediaViews[slug].name }
 					: {}),
 				...(slug === "book" ? { suggested: true, summary: "latest-reading" } : {}),
-				...(slug === "movie" ? { suggested: true } : {}),
+				...(slug === "movie"
+					? {
+							suggested: true,
+							capture: {
+								entitySchemaSlug: slug,
+								eventSchemaSlug: "complete",
+								entityPath: ["entry", "entityId"],
+								operationSlug: "media-activity-log",
+								condition: { value: "complete", path: ["entry", "kind"] },
+							},
+						}
+					: {}),
 			},
 		]),
 	),
