@@ -134,22 +134,43 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				return { item };
 			});
 			const get = Effect.fn("ApplicationsService.get")(function* (user: CurrentUserValue) {
-				const { current: _current, ...home } = yield* state(user);
+				const { current, ...home } = yield* state(user);
 				const available = yield* plugins.listOperationsAvailableToUser(user.id);
-				const actions = available.flatMap(({ plugin, operation }) =>
-					operation.auth === "user" && operation.numericAction
-						? [
-								{
-									title: stampNamespace(plugin.id, operation.numericAction.title),
-									action: {
-										packageId: plugin.packageId,
-										operationSlug: operation.slug,
-										installationId: plugin.installationId,
-									},
-								},
-							]
-						: [],
-				);
+				const actions = available.flatMap(({ plugin, operation }) => {
+					if (operation.auth !== "user" || !operation.numericAction) {
+						return [];
+					}
+					const selection = current?.selection;
+					if (selection) {
+						const contributors = Object.entries(plugin.manifest.client?.trackers ?? {}).filter(
+							([, tracker]) => tracker.action === operation.slug,
+						);
+						const pinned = home.home.some(
+							({ action }) =>
+								action.installationId === plugin.installationId &&
+								action.operationSlug === operation.slug,
+						);
+						if (
+							!pinned &&
+							contributors.length &&
+							!contributors.some(([slug]) =>
+								selection.includes("v:" + plugin.installationId + ":" + slug),
+							)
+						) {
+							return [];
+						}
+					}
+					return [
+						{
+							title: stampNamespace(plugin.id, operation.numericAction.title),
+							action: {
+								packageId: plugin.packageId,
+								operationSlug: operation.slug,
+								installationId: plugin.installationId,
+							},
+						},
+					];
+				});
 				return { ...home, actions } satisfies typeof ApplicationHome.Type;
 			});
 			const resolve = Effect.fnUntraced(function* (

@@ -327,7 +327,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 			const listOperationsAvailableToUser = Effect.fn(
 				"PluginRuntimeResolver.listOperationsAvailableToUser",
 			)(function* (userId: UserId) {
-				const plugins = yield* queryExecutablePlugins(userId, "executable");
+				const plugins = yield* listPluginsAvailableToUser(userId);
 				if (plugins.length === 0) {
 					return [];
 				}
