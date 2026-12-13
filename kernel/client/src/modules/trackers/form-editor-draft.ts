@@ -18,9 +18,6 @@ type Answer = TrackerAnswers[string];
 
 const CONDITION_KINDS: ReadonlySet<TrackerField["kind"]> = new Set(["choice", "boolean"]);
 
-export const activeFields = (fields: readonly TrackerField[]) =>
-	fields.filter((field) => !field.retired);
-
 const blankRule = (field: TrackerField): RuleDraft => ({
 	when: null,
 	hidden: false,
@@ -30,7 +27,7 @@ const blankRule = (field: TrackerField): RuleDraft => ({
 });
 
 const presetDraft = (fields: readonly TrackerField[], preset: FormPreset): PresetDraft => {
-	const active = activeFields(fields);
+	const active = fields.filter((field) => !field.retired);
 	const byId = new Map(active.map((field) => [field.id, field]));
 	const rules: RuleDraft[] = [];
 	for (const rule of preset.rules) {
