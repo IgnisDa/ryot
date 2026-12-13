@@ -2,6 +2,7 @@ import type {
 	ApplicationArrangement,
 	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
+import type { TrackerMatches } from "@ryot-io/contract/modules/applications/trackers";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -32,12 +33,16 @@ export const COMMIT_BUDGET_MS = 450;
 const LIBRARY_HITS_PER_VIEW = 8;
 const TOP_RESULT_LIMIT = 5;
 const PAGE_PREVIEW_LIMIT = 3;
+const RECORD_PREVIEW_LIMIT = 3;
 
 type Translate = (message: Message) => Text;
 type Arrangement = typeof ApplicationArrangement.Type;
 
 export const ALL_FILTER = "all";
 export const PAGES_FILTER = "pages";
+export const RECORDS_FILTER = "records";
+
+export type RecordMatch = (typeof TrackerMatches.Type)["matches"][number];
 
 export type CommandFilter = {
 	readonly key: string;
@@ -52,18 +57,19 @@ export type CommandGroup = {
 	readonly options: readonly CommandOption[];
 };
 
-export type LibraryCommit = {
-	readonly query: string;
-	readonly complete: boolean;
-	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
-};
-
 export type CommandResults = {
 	readonly empty: boolean;
 	readonly filter: string;
-	readonly failed: readonly LibraryView[];
+	readonly failed: readonly string[];
 	readonly groups: readonly CommandGroup[];
 	readonly filters: readonly CommandFilter[];
+};
+
+export type LibraryCommit = {
+	readonly query: string;
+	readonly complete: boolean;
+	readonly records: undefined | RecordsOutcome;
+	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
 };
 
 export type LibraryView = {
@@ -93,6 +99,7 @@ export type CommandOption = {
 type SearchScope = null | readonly string[];
 
 type ViewOutcome = Result.Result<LibrarySearchResult, "failed">;
+type RecordsOutcome = Result.Result<readonly RecordMatch[], "failed">;
 
 const matchesText = (text: string, query: string) =>
 	text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
@@ -297,41 +304,63 @@ export const runLibrarySearch = <Failure>(input: {
 	readonly views: readonly LibraryView[];
 	readonly execute: LibraryExecute<Failure>;
 	readonly onCommit: (commit: LibraryCommit) => void;
+	readonly searchRecords: Effect.Effect<readonly RecordMatch[], unknown>;
 }) =>
 	Effect.gen(function* () {
 		yield* Effect.sleep(SEARCH_DEBOUNCE_MS);
 		const settled = new Map<string, ViewOutcome>();
 		const shown: LibraryView[] = [];
+		let records: undefined | RecordsOutcome;
 		let committed = false;
 		const commit = () =>
 			input.onCommit({
+				records,
 				query: input.query,
-				complete: settled.size === input.views.length,
+				complete: settled.size === input.views.length && records !== undefined,
 				outcomes: shown.flatMap((view) => {
 					const outcome = settled.get(view.id);
 					return outcome === undefined ? [] : [{ view, outcome }];
 				}),
 			});
 		const searches = yield* Effect.forkChild(
-			Effect.forEach(
-				input.views,
-				(view) =>
-					searchLibraryView(view, input.query, input.execute).pipe(
+			Effect.all(
+				[
+					input.searchRecords.pipe(
 						Effect.match({
-							onFailure: (): ViewOutcome => Result.fail("failed"),
-							onSuccess: (result): ViewOutcome => Result.succeed(result),
+							onFailure: (): RecordsOutcome => Result.fail("failed"),
+							onSuccess: (matches): RecordsOutcome => Result.succeed(matches),
 						}),
 						Effect.flatMap((outcome) =>
 							Effect.sync(() => {
-								settled.set(view.id, outcome);
+								records = outcome;
 								if (committed) {
-									shown.push(view);
 									commit();
 								}
 							}),
 						),
 					),
-				{ discard: true, concurrency: "unbounded" },
+					Effect.forEach(
+						input.views,
+						(view) =>
+							searchLibraryView(view, input.query, input.execute).pipe(
+								Effect.match({
+									onFailure: (): ViewOutcome => Result.fail("failed"),
+									onSuccess: (result): ViewOutcome => Result.succeed(result),
+								}),
+								Effect.flatMap((outcome) =>
+									Effect.sync(() => {
+										settled.set(view.id, outcome);
+										if (committed) {
+											shown.push(view);
+											commit();
+										}
+									}),
+								),
+							),
+						{ discard: true, concurrency: "unbounded" },
+					),
+				],
+				{ discard: true, concurrency: 2 },
 			),
 		);
 		yield* Effect.race(Fiber.join(searches), Effect.sleep(COMMIT_BUDGET_MS));
@@ -350,6 +379,36 @@ const providerOption = (t: Translate, view: LibraryView, query: string): Command
 	label: t(kernelMessage("client.command-center.search-providers", { query })),
 	href: `${view.href}?${new URLSearchParams({ q: query, add: "true" }).toString()}`,
 });
+
+const recordOption = (group: string, match: RecordMatch): CommandOption => {
+	const target = new URLSearchParams(
+		match.entryId === null ? { item: match.itemId } : { entry: match.entryId },
+	);
+	return {
+		group,
+		scope: null,
+		label: match.itemName,
+		icon: "clipboard-list",
+		tag: match.trackerName,
+		description: match.excerpt === "" ? undefined : match.excerpt,
+		id: `record:${match.trackerId}:${match.entryId ?? match.itemId}`,
+		href: `/trackers/${encodeURIComponent(match.trackerId)}?${target.toString()}`,
+	};
+};
+
+const providerFor = (
+	found: readonly LibraryView[],
+	searched: readonly LibraryView[],
+	pages: readonly CommandOption[],
+) => {
+	const providers = searched.filter(({ providerAdd }) => providerAdd);
+	const page = pages.flatMap(({ href }) => providers.filter((view) => view.href === href)).at(0);
+	return (
+		page ??
+		found.find(({ providerAdd }) => providerAdd) ??
+		(providers.length === 1 ? providers[0] : undefined)
+	);
+};
 
 type DisplayValueText = (value: SavedViewDisplayValue) => string;
 
@@ -413,10 +472,19 @@ export const commandResults = (input: {
 			? [{ view, result: outcome.success }]
 			: [],
 	);
-	const failed = outcomes.flatMap(({ view, outcome }) => (Result.isFailure(outcome) ? [view] : []));
+	const records = input.commit.records;
+	const matches = records !== undefined && Result.isSuccess(records) ? records.success : [];
+	const failed = [
+		...outcomes.flatMap(({ view, outcome }) => (Result.isFailure(outcome) ? [view.name] : [])),
+		...(records !== undefined && Result.isFailure(records)
+			? [input.t(kernelMessage("client.command-center.trackers-source"))]
+			: []),
+	];
 	const pages = filterOptions(input.destinations, query);
 	const pagesHeading = input.t(kernelMessage("client.command-center.pages"));
 	const actionsHeading = input.t(kernelMessage("client.command-center.actions"));
+	const recordsHeading = input.t(kernelMessage("client.command-center.trackers"));
+	const recordOptions = matches.map((match) => recordOption(recordsHeading, match));
 	const filters: readonly CommandFilter[] = [
 		{ key: ALL_FILTER, label: input.t(kernelMessage("client.command-center.all")) },
 		...found.map(({ view, result }) => ({
@@ -424,6 +492,9 @@ export const commandResults = (input: {
 			count: result.total,
 			label: formatDisplayText(input.t, view.name),
 		})),
+		...(matches.length > 0
+			? [{ key: RECORDS_FILTER, count: matches.length, label: recordsHeading }]
+			: []),
 		...(pages.length > 0 ? [{ key: PAGES_FILTER, count: pages.length, label: pagesHeading }] : []),
 	];
 	const filter = filters.some(({ key }) => key === input.filter) ? input.filter : ALL_FILTER;
@@ -434,6 +505,17 @@ export const commandResults = (input: {
 			filters,
 			empty: false,
 			groups: [{ key: "pages", options: pages, heading: pagesHeading }],
+		};
+	}
+	if (filter === RECORDS_FILTER) {
+		return {
+			filter,
+			failed,
+			filters,
+			empty: false,
+			groups: [
+				{ key: "records", count: matches.length, options: recordOptions, heading: recordsHeading },
+			],
 		};
 	}
 	const scoped = found.find(({ view }) => view.id === filter);
@@ -463,17 +545,23 @@ export const commandResults = (input: {
 		};
 	}
 	const top = rankedHits(found, query).slice(0, TOP_RESULT_LIMIT);
-	const providerView = [
-		...top.map(({ view }) => view),
-		...found.map(({ view }) => view),
-		...outcomes.map(({ view }) => view),
-	].find(({ providerAdd }) => providerAdd);
+	const providerView = providerFor(
+		[...top.map(({ view }) => view), ...found.map(({ view }) => view)],
+		outcomes.map(({ view }) => view),
+		pages,
+	);
 	const groups: readonly CommandGroup[] = [
 		{
 			key: "top",
 			count: found.reduce((total, { result }) => total + result.total, 0),
 			heading: input.t(kernelMessage("client.command-center.top-results")),
 			options: top.map(({ hit, view }) => hitOption(input.displayValue, view, hit)),
+		},
+		{
+			key: "records",
+			count: matches.length,
+			heading: recordsHeading,
+			options: recordOptions.slice(0, RECORD_PREVIEW_LIMIT),
 		},
 		{ key: "pages", heading: pagesHeading, options: pages.slice(0, PAGE_PREVIEW_LIMIT) },
 		{
@@ -486,8 +574,8 @@ export const commandResults = (input: {
 		filter,
 		failed,
 		filters,
-		empty: top.length === 0 && pages.length === 0,
 		groups: groups.filter(({ options }) => options.length > 0),
+		empty: top.length === 0 && pages.length === 0 && matches.length === 0,
 	};
 };
 

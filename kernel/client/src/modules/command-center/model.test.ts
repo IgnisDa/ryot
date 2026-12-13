@@ -36,6 +36,8 @@ import {
 	type LibraryView,
 	libraryViews,
 	PAGES_FILTER,
+	type RecordMatch,
+	RECORDS_FILTER,
 	runLibrarySearch,
 	scopeCoverage,
 	SEARCH_DEBOUNCE_MS,
@@ -257,9 +259,11 @@ const adders = (): readonly LibraryView[] =>
 const commitOf = (
 	query: string,
 	outcomes: readonly (readonly [undefined | LibraryView, "failed" | LibrarySearchResult])[],
+	records: "failed" | readonly RecordMatch[] = [],
 ): LibraryCommit => ({
 	query,
 	complete: true,
+	records: records === "failed" ? Result.fail("failed") : Result.succeed(records),
 	outcomes: outcomes.flatMap(([view, outcome]) =>
 		view === undefined
 			? []
@@ -410,6 +414,7 @@ describe("command center library search", () => {
 					runLibrarySearch({
 						query: "du",
 						views: views(),
+						searchRecords: Effect.succeed([]),
 						onCommit: (commit) => commits.push(commit),
 						execute: libraryTransport(() =>
 							Effect.sync(() => {
@@ -443,6 +448,7 @@ describe("command center library search", () => {
 					runLibrarySearch({
 						query: "du",
 						views: views(),
+						searchRecords: Effect.succeed([]),
 						onCommit: (commit) => commits.push(commit),
 						execute: libraryTransport(() => {
 							calls += 1;
@@ -478,6 +484,7 @@ describe("command center library search", () => {
 						query: "d",
 						views: views(),
 						onCommit: () => undefined,
+						searchRecords: Effect.succeed([]),
 						execute: libraryTransport(() =>
 							Effect.sync(() => {
 								queries += 1;
@@ -505,6 +512,7 @@ describe("command center library search", () => {
 						query: "d",
 						views: views(),
 						onCommit: () => undefined,
+						searchRecords: Effect.succeed([]),
 						execute: libraryTransport(() =>
 							Effect.never.pipe(
 								Effect.onInterrupt(() =>
@@ -535,6 +543,7 @@ describe("command center library search", () => {
 					runLibrarySearch({
 						query: "d",
 						views: views(),
+						searchRecords: Effect.succeed([]),
 						onCommit: (commit) => commits.push(commit),
 						execute: libraryTransport(() => {
 							calls += 1;
@@ -549,6 +558,37 @@ describe("command center library search", () => {
 					true,
 					false,
 				]);
+			}),
+		testTimeout,
+	);
+});
+
+describe("command center record search", () => {
+	it.effect(
+		"stays incomplete until late tracker records settle, then commits them",
+		() =>
+			Effect.gen(function* () {
+				const commits: LibraryCommit[] = [];
+				const fiber = yield* Effect.forkChild(
+					runLibrarySearch({
+						query: "du",
+						views: views(),
+						onCommit: (commit) => commits.push(commit),
+						execute: libraryTransport(() => Effect.succeed(searchResult())),
+						searchRecords: Effect.sleep(COMMIT_BUDGET_MS * 2).pipe(
+							Effect.andThen(Effect.fail("boom")),
+						),
+					}),
+				);
+				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS + COMMIT_BUDGET_MS);
+				expect(commits.map(({ records, complete }) => [complete, records])).toEqual([
+					[false, undefined],
+				]);
+				yield* TestClock.adjust(COMMIT_BUDGET_MS);
+				yield* Fiber.join(fiber);
+
+				expect(commits.at(-1)?.complete).toBe(true);
+				expect(commits.at(-1)?.records).toEqual(Result.fail("failed"));
 			}),
 		testTimeout,
 	);
@@ -642,7 +682,7 @@ describe("command center results", () => {
 		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/c/items?q=dusk&add=true");
 		expect(withHit.empty).toBe(false);
 		expect(nothing.empty).toBe(true);
-		expect(nothing.failed.map(({ id }) => id)).toEqual(["journals"]);
+		expect(nothing.failed).toEqual(["View journals"]);
 		expect(nothing.groups.map(({ options }) => options[0]?.description)).toEqual(["View tasks"]);
 	});
 
@@ -686,5 +726,85 @@ describe("command center results", () => {
 				commit: commitOf("dark", [[plain, searchResult(hit("Darker", 2))]]),
 			}).groups[0]?.options[0]?.art,
 		).toBeUndefined();
+	});
+
+	it("offers the provider of a matching page, never an unrelated one", () => {
+		const [tasks, journals, items] = adders();
+		const page = {
+			scope: null,
+			icon: "list",
+			label: "Items",
+			group: "Go to",
+			href: "/v/c/items",
+			id: "destination:items",
+		};
+		const empty = (query: string) =>
+			commitOf(query, [
+				[tasks, searchResult()],
+				[journals, searchResult()],
+				[items, searchResult()],
+			]);
+		const actions = (query: string) =>
+			commandResults({
+				t,
+				displayValue,
+				filter: ALL_FILTER,
+				destinations: [page],
+				commit: empty(query),
+			}).groups.find(({ key }) => key === "actions")?.options;
+
+		expect(actions("item")?.map(({ href }) => href)).toEqual(["/v/c/items?q=item&add=true"]);
+		expect(actions("movies")).toBeUndefined();
+	});
+
+	it("lists tracker records that open the matching item or entry", () => {
+		const records: readonly RecordMatch[] = [
+			{
+				excerpt: "",
+				itemId: "i-1",
+				entryId: null,
+				occurredAt: null,
+				itemName: "Fern",
+				trackerId: "garden",
+				trackerName: "Garden",
+			},
+			{
+				itemId: "i-2",
+				entryId: "e-9",
+				itemName: "Basil",
+				trackerId: "garden",
+				trackerName: "Garden",
+				excerpt: "Fern cuttings",
+				occurredAt: "2026-01-02T00:00:00.000Z",
+			},
+		];
+		const commit = commitOf("fern", [], records);
+		const all = commandResults({ t, commit, displayValue, destinations: [], filter: ALL_FILTER });
+		const scoped = commandResults({
+			t,
+			commit,
+			displayValue,
+			destinations: [],
+			filter: RECORDS_FILTER,
+		});
+
+		expect(all.empty).toBe(false);
+		expect(all.filters.map(({ key, count }) => [key, count])).toEqual([
+			[ALL_FILTER, undefined],
+			[RECORDS_FILTER, 2],
+		]);
+		expect(scoped.groups[0]?.options).toMatchObject([
+			{ label: "Fern", tag: "Garden", description: undefined, href: "/trackers/garden?item=i-1" },
+			{ label: "Basil", description: "Fern cuttings", href: "/trackers/garden?entry=e-9" },
+		]);
+		expect(
+			commandResults({
+				t,
+				displayValue,
+				destinations: [],
+				filter: ALL_FILTER,
+				commit: commitOf("fern", [], "failed"),
+			}),
+		).toMatchObject({ empty: true, failed: ["your trackers"] });
 	});
 });

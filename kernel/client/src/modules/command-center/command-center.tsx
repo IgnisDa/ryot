@@ -10,6 +10,7 @@ import {
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
 
+import { ApplicationsApi } from "#/api/applications";
 import type { ApiScope } from "#/api/scope";
 import { arrangementQuery } from "#/modules/applications/service";
 import { CommandCenterDialog } from "#/modules/command-center/command-center-dialog";
@@ -23,6 +24,7 @@ import {
 	everyDestination,
 	idleGroups,
 	type LibraryCommit,
+	type LibraryView,
 	libraryViews,
 	runLibrarySearch,
 	scopeCoverage,
@@ -33,6 +35,7 @@ import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
 const SAVED_VIEW_LIMIT = 100;
+const RECORD_QUERY_LIMIT = 120;
 
 type LibraryRecordsState =
 	| { readonly status: "failed" | "pending" }
@@ -68,7 +71,12 @@ export function CommandCenter(props: CommandCenterProps) {
 	const [recordsState, setRecordsState] = useState<LibraryRecordsState>({ status: "pending" });
 	const [recents, setRecents] = useState<readonly RecentDestination[]>([]);
 	const [commit, setCommit] = useState<
-		undefined | { readonly everywhere: boolean; readonly library: LibraryCommit }
+		| undefined
+		| {
+				readonly everywhere: boolean;
+				readonly library: LibraryCommit;
+				readonly views: readonly LibraryView[];
+		  }
 	>(undefined);
 	const trimmed = query.trim();
 	const request = useMemo(() => ({ attempt, query: trimmed }), [trimmed, attempt]);
@@ -97,7 +105,14 @@ export function CommandCenter(props: CommandCenterProps) {
 		(active.length < arranged.catalog.length ||
 			(views !== undefined && ordinaryViews !== undefined && ordinaryViews.length < views.length));
 	const searchEverywhere = everywhere && widens;
-	const searchViews = searchEverywhere ? views : ordinaryViews;
+	const arrangementFailed = arranged === undefined && arrangement.isError;
+	const libraryFailed = recordsState.status === "failed" || arrangementFailed;
+	const searchViews = useMemo(() => {
+		if (libraryFailed) {
+			return [];
+		}
+		return searchEverywhere ? views : ordinaryViews;
+	}, [libraryFailed, searchEverywhere, views, ordinaryViews]);
 	const destinations = useMemo(() => destinationOptions({ t, destinations: active }), [active, t]);
 	const pages = useMemo(
 		() =>
@@ -144,25 +159,36 @@ export function CommandCenter(props: CommandCenterProps) {
 		if (!open || request.query === "" || searchViews === undefined) {
 			return undefined;
 		}
+		const searchRecords =
+			request.query.length > RECORD_QUERY_LIMIT
+				? Effect.succeed([])
+				: runtime
+						.runSync(ApplicationsApi)
+						.searchTrackers(scope, {
+							query: {
+								search: request.query,
+								...(searchEverywhere ? { everywhere: "true" as const } : {}),
+							},
+						})
+						.pipe(Effect.map(({ matches }) => matches));
 		return schedule.run(
 			runLibrarySearch({
+				searchRecords,
 				views: searchViews,
 				query: request.query,
 				execute: (execution) => ryot.data.execute(execution, Result.succeed),
-				onCommit: (library) => setCommit({ library, everywhere: searchEverywhere }),
+				onCommit: (library) =>
+					setCommit({ library, views: searchViews, everywhere: searchEverywhere }),
 			}),
 			() => undefined,
 		);
-	}, [open, ryot, schedule, request, searchViews, searchEverywhere]);
+	}, [open, ryot, runtime, scope, schedule, request, searchViews, searchEverywhere]);
 
-	const arrangementFailed = arranged === undefined && arrangement.isError;
-	const libraryFailed = recordsState.status === "failed" || arrangementFailed;
-	const shown = useMemo(
-		() => (libraryFailed ? { outcomes: [], query: trimmed, complete: true } : commit?.library),
-		[libraryFailed, trimmed, commit],
-	);
+	const shown = commit?.library;
 	const fresh =
-		shown?.query === trimmed && (libraryFailed || commit?.everywhere === searchEverywhere);
+		shown?.query === trimmed &&
+		commit?.views === searchViews &&
+		commit?.everywhere === searchEverywhere;
 	const idle = useMemo(
 		(): CommandResults => ({
 			failed: [],
@@ -232,7 +258,7 @@ export function CommandCenter(props: CommandCenterProps) {
 			}}
 			failed={[
 				...(libraryFailed ? [t(kernelMessage("client.command-center.library"))] : []),
-				...(searching ? results.failed.map(({ name }) => name) : []),
+				...(searching ? results.failed : []),
 			]}
 			everywhere={
 				searching && widens

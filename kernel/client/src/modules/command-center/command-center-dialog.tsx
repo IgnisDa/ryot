@@ -77,7 +77,7 @@ function OptionContent(props: { readonly option: CommandOption }) {
 			)}
 			<span className="min-w-0 flex-1 truncate text-body text-text">{props.option.label}</span>
 			{props.option.description !== undefined && (
-				<span className="shrink-0 truncate text-micro text-text-subtle">
+				<span className="max-w-1/2 shrink-0 truncate text-micro text-text-subtle">
 					{props.option.description}
 				</span>
 			)}
