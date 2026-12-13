@@ -18,7 +18,6 @@ import {
 	pendingActionsKey,
 	recentDestinationsKey,
 	rememberedProviderKey,
-	savedViewLayoutKey,
 	SERVER_SELECTION_KEY,
 	THEME_PREFERENCE_KEY,
 } from "#/persistence/storage";
@@ -111,79 +110,6 @@ describe("browser persistence", () => {
 					yield* service.setInterfaceLocale(null);
 					expect((yield* storage.values).has(INTERFACE_LOCALE_KEY)).toBe(false);
 				}),
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"partitions saved-view layouts by server, user, and slug",
-			() => {
-				const firstScope = { userId: "user-1", serverUrl: oneOrigin };
-				const secondUser = { userId: "user-2", serverUrl: oneOrigin };
-				const secondServer = { userId: "user-1", serverUrl: twoOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					yield* service.setSavedViewLayout(firstScope, "items", "grid");
-					yield* service.setSavedViewLayout(firstScope, "records", "list");
-					yield* service.setSavedViewLayout(secondUser, "items", "table");
-					yield* service.setSavedViewLayout(secondServer, "items", "list");
-
-					expect(savedViewLayoutKey(firstScope, "items")).not.toBe(
-						savedViewLayoutKey(firstScope, "records"),
-					);
-					expect(savedViewLayoutKey(firstScope, "items")).not.toBe(
-						savedViewLayoutKey(secondUser, "items"),
-					);
-					expect(savedViewLayoutKey(firstScope, "items")).not.toBe(
-						savedViewLayoutKey(secondServer, "items"),
-					);
-					expect((yield* storage.values).get(savedViewLayoutKey(firstScope, "items"))).toBe("grid");
-					expect(yield* service.getSavedViewLayout(firstScope, "records")).toBe("list");
-					expect(yield* service.getSavedViewLayout(secondUser, "items")).toBe("table");
-					expect(yield* service.getSavedViewLayout(secondServer, "items")).toBe("list");
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"defaults missing and invalid saved-view layouts to grid",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					expect(yield* service.getSavedViewLayout(scope, "items")).toBe("grid");
-					yield* storage.seed(savedViewLayoutKey(scope, "items"), "masonry");
-					expect(yield* service.getSavedViewLayout(scope, "items")).toBe("grid");
-				});
-			},
-			testTimeout,
-		);
-	});
-
-	layer(fakeClientStorageLayer())((test) => {
-		test.effect(
-			"roundtrips every valid saved-view layout",
-			() => {
-				const scope = { userId: "user-1", serverUrl: oneOrigin };
-
-				return Effect.gen(function* () {
-					const service = yield* ClientStorage;
-					const storage = yield* FakeBrowserStorage;
-					for (const layout of ["grid", "list", "table"] as const) {
-						yield* service.setSavedViewLayout(scope, "items", layout);
-						expect((yield* storage.values).get(savedViewLayoutKey(scope, "items"))).toBe(layout);
-						expect(yield* service.getSavedViewLayout(scope, "items")).toBe(layout);
-					}
-				});
-			},
 			testTimeout,
 		);
 	});

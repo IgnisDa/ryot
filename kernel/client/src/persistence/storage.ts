@@ -1,10 +1,6 @@
 import { InvokeApplicationAction } from "@ryot-io/contract/modules/applications/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
-	EntityBrowserLayout,
-	type EntityBrowserLayout as SavedViewLayout,
-} from "@ryot-io/contract/modules/saved-views/schemas";
-import {
 	type PluginId,
 	type SandboxProviderId as ProviderId,
 	SandboxProviderId,
@@ -26,8 +22,6 @@ export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
 const DEVICE_STATE_KEY = `${RYOT_STORAGE_PREFIX}device-alerts`;
 export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
-export const savedViewLayoutKey = (scope: ApiScope, slug: string) =>
-	`${RYOT_STORAGE_PREFIX}saved-view-layout:${apiScopeKey(scope)}:${slug}`;
 export const recentDestinationsKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`;
 export const pendingActionsKey = (scope: ApiScope) =>
@@ -94,7 +88,6 @@ const bestEffort = <A>(fallback: A, evaluate: () => A) =>
 		}
 	});
 const isLocaleTag = Schema.is(LocaleTag);
-const isSavedViewLayout = Schema.is(EntityBrowserLayout);
 const isSandboxProviderId = Schema.is(SandboxProviderId);
 const decodeDeviceState = Schema.decodeUnknownEffect(Schema.fromJsonString(DeviceState));
 const encodeDeviceState = Schema.encodeEffect(Schema.fromJsonString(DeviceState));
@@ -201,8 +194,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 	setServerSelection: (origin) => Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
 	setThemePreference: (preference) =>
 		Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
-	setSavedViewLayout: (scope, slug, layout) =>
-		Effect.sync(() => storage?.setItem(savedViewLayoutKey(scope, slug), layout)),
 	setRememberedProvider: (scope, schemaKey, providerId) =>
 		Effect.sync(() => storage?.setItem(rememberedProviderKey(scope, schemaKey), providerId)),
 	getInterfaceLocale: bestEffort(null, () => {
@@ -213,11 +204,6 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 		const value = storage?.getItem(THEME_PREFERENCE_KEY);
 		return isThemePreference(value) ? value : "system";
 	}),
-	getSavedViewLayout: (scope, slug) =>
-		Effect.sync(() => {
-			const value = storage?.getItem(savedViewLayoutKey(scope, slug));
-			return isSavedViewLayout(value) ? value : "grid";
-		}),
 	setInterfaceLocale: (locale) =>
 		bestEffort(undefined, () =>
 			locale === null
@@ -391,7 +377,6 @@ export class ClientStorage extends Context.Service<
 		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;
 		readonly discardActionDraft: (scope: ApiScope, shortcutId: string) => Effect.Effect<void>;
 		readonly setDeviceState: (state: DeviceState) => Effect.Effect<void, DeviceStateAccessError>;
-		readonly getSavedViewLayout: (scope: ApiScope, slug: string) => Effect.Effect<SavedViewLayout>;
 		readonly releasePendingAction: (scope: ApiScope, idempotencyKey: string) => Effect.Effect<void>;
 		readonly getRecentDestinations: (
 			scope: ApiScope,
@@ -410,11 +395,6 @@ export class ClientStorage extends Context.Service<
 			scope: ApiScope,
 			schemaKey: string,
 		) => Effect.Effect<null | ProviderId>;
-		readonly setSavedViewLayout: (
-			scope: ApiScope,
-			slug: string,
-			layout: SavedViewLayout,
-		) => Effect.Effect<void>;
 		readonly setRecentDestinations: (
 			scope: ApiScope,
 			destinations: readonly RecentDestination[],

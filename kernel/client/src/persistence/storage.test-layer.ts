@@ -10,7 +10,6 @@ export const makeClientStorageStub = (
 	clearServerSelection: Effect.void,
 	setDeviceState: () => Effect.void,
 	keepActionDraft: () => Effect.void,
-	setSavedViewLayout: () => Effect.void,
 	setServerSelection: () => Effect.void,
 	setThemePreference: () => Effect.void,
 	setInterfaceLocale: () => Effect.void,
@@ -31,7 +30,6 @@ export const makeClientStorageStub = (
 	getDeviceStorageValue: () => Effect.succeed(null),
 	getRememberedProvider: () => Effect.succeed(null),
 	getThemePreference: Effect.succeed("system" as const),
-	getSavedViewLayout: () => Effect.succeed("grid" as const),
 	...overrides,
 });
 
