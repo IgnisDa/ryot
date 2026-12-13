@@ -185,8 +185,42 @@ it.live(
 				},
 				trip.id,
 			);
+			const question = {
+				group: "trip",
+				source: "t:places",
+				related: { source: "t:trips", field: "memories" },
+				filter: { value: true, op: "favorite", field: "dishes" },
+			} as const;
+			const saved = { question, id: "favorites", name: "Favorites by trip" };
+			yield* apps.editQuestions({ payload: { revision: 0, change: { saved, kind: "save" } } });
+			yield* apps.editQuestions({
+				payload: {
+					revision: 1,
+					change: {
+						kind: "grant",
+						grant: {
+							keyId: null,
+							future: false,
+							keys: ["t:first"],
+							source: "t:places",
+							fields: ["dishes"],
+						},
+					},
+				},
+			});
 			const backup = yield* exportAndDownloadBackup(client);
 			assertCompleted((yield* restoreBackup(other.client, backup.bytes)).run, "journal restore");
+			expect(yield* restored.questionLibrary()).toMatchObject({ grants: [], saved: [saved] });
+			expect(yield* restored.runQuestion({ payload: { question } })).toMatchObject({
+				complete: true,
+				rows: [
+					{
+						count: 1,
+						label: "Summer",
+						evidence: [{ key: "t:first", favorites: ["Pasta"] }, { key: "t:day" }],
+					},
+				],
+			});
 			const page = yield* restored.trackerPage({
 				query: { itemId: "b", entryId: "second", trackerId: places.id, before: second.occurredAt },
 			});

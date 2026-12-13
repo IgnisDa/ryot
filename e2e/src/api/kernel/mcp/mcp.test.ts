@@ -278,6 +278,18 @@ describe("MCP Streamable HTTP", () => {
 			const headers = { "x-api-key": key };
 			const session = yield* connectMcp(headers);
 			yield* seedWeeks(client);
+			const question = {
+				group: "week",
+				count: { value: 3, op: "equals" },
+				source: "ryot/media:book:complete",
+				related: { source: "ryot/fitness:workout:workout-completed" },
+			} as const;
+			const result = yield* client.call((api) =>
+				api.applications.runQuestion({ payload: { question } }),
+			);
+			expect(result).toMatchObject({ total: 1, complete: true, rows: [{ count: 3 }] });
+			expect(result.rows[0]?.evidence.map((e) => e.title)).toContain("The Left Hand of Darkness");
+			expect(result.rows[0]?.evidence).toHaveLength(4);
 			const answer = yield* callMcpTool(headers, session, "execute", { code: weeksCode });
 			expect(answer.text).toContain("The Left Hand of Darkness");
 			expect(answer.text).not.toContain("The Dispossessed");
