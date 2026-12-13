@@ -276,7 +276,7 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 		const frame = yield* openFitnessPage(page, `/e/${workoutId}`);
 		yield* frame.getByRole("button", { exact: true, name: "Repeat workout" }).click();
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} repeated`);
-		yield* page.getByRole("link", { exact: true, name: "All workouts" }).click();
+		yield* page.getByRole("link", { exact: true, name: "Workouts" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/v/p/ryot/fitness/all-workouts`);
 		yield* page.getByRole("button", { exact: true, name: "Resume workout" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/p/ryot/fitness/workout-editor`);

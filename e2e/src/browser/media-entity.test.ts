@@ -304,14 +304,6 @@ it.live("opens a Media Show entity from the canonical saved-view route", () =>
 		yield* page.keyboard.press("Escape");
 		yield* commandCenter.waitFor({ state: "hidden" });
 
-		yield* body.click();
-		yield* page.keyboard.press(`${primaryModifier}+Shift+Space`);
-		const workspaces = page.getByRole("menu", { name: "Workspaces" });
-		yield* workspaces.waitFor({ state: "visible" });
-		const currentWorkspace = workspaces.getByRole("menuitemradio", { checked: true });
-		yield* currentWorkspace.waitForFunction((element) => document.activeElement === element);
-		yield* page.keyboard.press("Escape");
-		yield* workspaces.waitFor({ state: "hidden" });
 		expect(yield* frame.evaluate((element, initial) => element === initial, iframe)).toBe(true);
 
 		yield* page.goBack();

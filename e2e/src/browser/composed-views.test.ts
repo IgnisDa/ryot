@@ -181,11 +181,6 @@ it.live("renders a saved view from an installed client plugin page", () =>
 
 		yield* page
 			.getByTestId("desktop-sidebar")
-			.getByRole("button", { name: /workspace/ })
-			.click();
-		yield* page.getByRole("menuitemradio", { name: "Switch to Media workspace" }).click();
-		yield* page
-			.getByTestId("desktop-sidebar")
 			.getByRole("link", { exact: true, name: "All music" })
 			.click();
 		yield* page.waitForURL(

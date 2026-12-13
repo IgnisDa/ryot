@@ -334,17 +334,17 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			entryPath: "/",
 			captureHistory: true,
 		});
-		// Sign-in lands on the first enabled workspace by (sortOrder, slug), which earlier
-		// suites change by installing system plugins into the shared database.
-		yield* page.waitForURL((url) => /^\/p\/[^/]+\/[^/]+$/.test(url.pathname));
+		yield* page.waitForURL(frontendUrl + "/home");
 		const historyLength = requirePresent(
 			historyLengthBeforeSubmit,
 			"Sign-in history capture was not enabled",
 		);
 		expect(yield* page.evaluate(() => history.length)).toBe(historyLength + 1);
 
-		yield* page.getByRole("button", { name: / workspace$/ }).click();
-		yield* page.getByRole("menuitemradio", { name: "Switch to Fixture workspace" }).click();
+		const fixtureLink = page
+			.getByTestId("desktop-sidebar")
+			.locator(`a[href="${pluginPath(installed.packageId)}"]`);
+		yield* fixtureLink.click();
 		yield* page.waitForURL(fixtureUrl);
 		yield* frame.waitFor({ state: "visible" });
 
@@ -376,12 +376,11 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		const shellFrame = Option.getOrThrow(yield* frame.elementHandle());
 		const sameFrame = () => frame.evaluate((current, initial) => current === initial, shellFrame);
 
-		const switcherTrigger = page.getByRole("button", { name: / workspace$/ });
-		const switcherMenu = page.getByRole("menu", { name: "Workspaces" });
-		yield* switcherTrigger.click();
-		yield* switcherMenu.waitFor({ state: "visible" });
-		yield* switcherTrigger.click();
-		yield* switcherMenu.waitFor({ state: "hidden" });
+		yield* page.getByRole("button", { name: "Open command center" }).click();
+		const searchDialog = page.getByRole("dialog", { name: "Command center" });
+		yield* searchDialog.waitFor({ state: "visible" });
+		yield* page.keyboard.press("Escape");
+		yield* searchDialog.waitFor({ state: "hidden" });
 		expect(yield* sameFrame()).toBe(true);
 		expect(yield* readSrcDoc(frame)).toBe(initialSrcDoc);
 		expectCurrentBridgeSession(bridgeObservations, initialBridgeSession);
@@ -458,7 +457,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		});
 		const returnToFixture = (resolvedMode: string) =>
 			Effect.gen(function* () {
-				yield* page.getByRole("link", { exact: true, name: "Fixture overview" }).click();
+				yield* fixtureLink.click();
 				yield* page.waitForURL(fixtureUrl);
 				yield* frame.waitFor({ state: "visible" });
 				yield* expectVisibleText(home, `Resolved mode: ${resolvedMode}`);
