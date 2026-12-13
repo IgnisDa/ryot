@@ -181,6 +181,10 @@ it.live(
 
 it("preserves decoded history, provider priority, missing identifiers, and failure precedence", () => {
 	expect(
+		normalizeTraktRecord({ movie, id: 8421, watched_at: occurredAt }, { type: "history" })
+			.entityGroups[0]?.events[0]?.properties,
+	).toEqual({ sourceRun: `occurrence:trakt:8421:1:${occurredAt}` });
+	expect(
 		normalizeTraktRecord({ movie, watched_at: occurredAt }, { type: "history" }).entityGroups[0],
 	).toEqual({
 		itemIndex: 0,

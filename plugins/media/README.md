@@ -652,7 +652,11 @@ History correction leaves library membership and monitoring unchanged.
 `import` uses its admitted `source-parser` selection. Generic admission, capture,
 reporting, cancellation, and replay contracts belong to
 [imports](../../kernel/backend/src/modules/imports/README.md). Independent imports append history and
-can duplicate earlier activity.
+can duplicate earlier activity. A Trakt movie history row with a positive history ID
+and a Trakt movie ID carries its original identity and watch time in the immutable
+source run. The import transaction skips a repeat and flags changed source evidence
+for review. A correction keeps the source evidence. Deleting the event permits a
+fresh import without reattaching its old answers.
 
 | Source        | Behavior                                                                                                                                                                                                                                                                                                                                                  |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

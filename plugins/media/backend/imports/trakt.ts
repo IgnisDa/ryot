@@ -37,6 +37,7 @@ const ExportCoordinates = Schema.Struct({
 const ExportItem = Schema.Struct({
 	show: Schema.optional(Item),
 	movie: Schema.optional(Item),
+	id: Schema.optional(Schema.Finite),
 	rating: Schema.optional(Schema.Finite),
 	comment: Schema.optional(ExportComment),
 	rated_at: Schema.optional(Schema.String),
@@ -137,7 +138,18 @@ export const normalizeTraktRecord = (
 						eventSchemaSlug: "progress",
 						properties: { progressPercent: 100 },
 					}
-				: createCompleteEvent({ occurredAt: item.watched_at }),
+				: createCompleteEvent({
+						occurredAt: item.watched_at,
+						...(item.movie &&
+						item.id !== undefined &&
+						Number.isSafeInteger(item.id) &&
+						item.id > 0 &&
+						item.movie.ids.trakt !== undefined
+							? {
+									sourceRun: `occurrence:trakt:${item.id}:${item.movie.ids.trakt}:${item.watched_at}`,
+								}
+							: {}),
+					}),
 		);
 	} else if (context.type === "rating" || context.type === "comment") {
 		const comment = context.type === "comment" ? item.comment : undefined;

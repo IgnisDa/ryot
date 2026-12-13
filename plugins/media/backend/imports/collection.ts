@@ -185,10 +185,16 @@ export const normalizeMediaRecords = (
 			const operationId = event.operationId ?? mediaEventOperationId(originalIndex, eventIndex);
 			const independent =
 				event.eventSchemaSlug === "complete" || event.eventSchemaSlug === "item-complete";
-			const sourceRun = JSON.stringify([
-				originalIndex,
-				event.properties["sourceRun"] ?? (independent ? eventIndex : "baseline"),
-			]);
+			const original = event.properties["sourceRun"];
+			const sourceRun =
+				source === "trakt" &&
+				typeof original === "string" &&
+				original.startsWith("occurrence:trakt:")
+					? original
+					: JSON.stringify([
+							originalIndex,
+							event.properties["sourceRun"] ?? (independent ? eventIndex : "baseline"),
+						]);
 			const properties =
 				sourceRuns === "import" &&
 				consumptionEventSlugs.some((slug) => slug === event.eventSchemaSlug)

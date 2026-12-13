@@ -333,7 +333,10 @@ export function* runMediaImportBatch(
 					new MediaWorkflowError({ message: "Import source run identity must be a string" }),
 				);
 			}
-			const sourceRun = `${input.runId}:${typeof importedSourceRun === "string" ? importedSourceRun : event.operationId}`;
+			const sourceRun =
+				typeof importedSourceRun === "string" && importedSourceRun.startsWith("occurrence:trakt:")
+					? importedSourceRun
+					: `${input.runId}:${typeof importedSourceRun === "string" ? importedSourceRun : event.operationId}`;
 			if (manualConsumption && sourceRun.length > 200) {
 				return yield* Effect.fail(
 					new MediaWorkflowError({
