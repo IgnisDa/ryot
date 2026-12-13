@@ -161,9 +161,7 @@ it.live("shows arranged pages in order with their latest items", () =>
 			"/navigation?section=shown",
 		);
 		expect(new Set(home.summaryAttempts.keys())).toEqual(new Set(["harvests", "seedlings"]));
-		expect(screen.getByRole("link", { name: "History" }).getAttribute("href")).toBe(
-			"/v/k/calendar",
-		);
+		expect(screen.getByRole("link", { name: "History" }).getAttribute("href")).toBe("/history");
 		fireEvent.click(within(screen.getByRole("list", { name: "Pages" })).getByText("Seedlings"));
 		yield* Effect.promise(() => screen.findByText("Seedlings page"));
 	}),
@@ -186,7 +184,7 @@ it.live("lets the person create a tracker or show pages they already have", () =
 	}),
 );
 
-it.live("leaves the fixed History page out of Home pages and the page choice", () =>
+it.live("leaves Calendar, which History links to, out of Home pages and the page choice", () =>
 	Effect.gen(function* () {
 		const calendar = destination("calendar", "Calendar", { href: "/v/k/calendar" });
 		const home = mountHome({

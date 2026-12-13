@@ -109,7 +109,9 @@ describe("sidebar navigation", () => {
 		const home = screen.getByRole("link", { name: "Home" });
 		expect(home.getAttribute("href")).toBe("/home");
 		expect(home.getAttribute("aria-current")).toBe("page");
-		expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBeNull();
+		const history = screen.getByRole("link", { name: "History" });
+		expect(history.getAttribute("href")).toBe("/history");
+		expect(history.getAttribute("aria-current")).toBeNull();
 		expect(pageNames()).toEqual([]);
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
 		fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));

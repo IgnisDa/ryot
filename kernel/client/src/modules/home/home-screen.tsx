@@ -13,7 +13,7 @@ import { arrangementQuery } from "#/modules/applications/service";
 import {
 	arrangedDestinations,
 	HISTORY_HREF,
-	isHistoryDestination,
+	isCalendarDestination,
 } from "#/modules/shell/destinations";
 import {
 	editNavigationMutation,
@@ -35,9 +35,11 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 		data === undefined
 			? undefined
 			: arrangedDestinations(data).filter(
-					({ destination }) => destination === null || !isHistoryDestination(destination),
+					({ destination }) => destination === null || !isCalendarDestination(destination),
 				);
-	const catalog = (data?.catalog ?? []).filter((destination) => !isHistoryDestination(destination));
+	const catalog = (data?.catalog ?? []).filter(
+		(destination) => !isCalendarDestination(destination),
+	);
 	const summaries = (pages ?? [])
 		.flatMap(({ destination }) => (destination?.summary === true ? [destination] : []))
 		.slice(0, SUMMARY_LIMIT);

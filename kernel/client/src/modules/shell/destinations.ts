@@ -12,7 +12,9 @@ type Arrangement = typeof ApplicationArrangement.Type;
 
 export const HOME_HREF = "/home";
 
-export const HISTORY_HREF = "/v/k/calendar";
+export const HISTORY_HREF = "/history";
+
+export const CALENDAR_HREF = "/v/k/calendar";
 
 export const arrangedDestinations = (
 	arrangement: Pick<Arrangement, "active" | "catalog">,
@@ -27,12 +29,12 @@ const routePath = (href: string) => {
 	return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 };
 
-export const isHistoryDestination = (destination: ApplicationDestination) =>
-	routePath(destination.href) === HISTORY_HREF;
+export const isCalendarDestination = (destination: ApplicationDestination) =>
+	routePath(destination.href) === CALENDAR_HREF;
 
 export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "catalog">) =>
 	arrangedDestinations(arrangement).flatMap(({ destination }) =>
-		destination === null || isHistoryDestination(destination) ? [] : [destination],
+		destination === null || isCalendarDestination(destination) ? [] : [destination],
 	);
 
 export const activeDestinationKey = (

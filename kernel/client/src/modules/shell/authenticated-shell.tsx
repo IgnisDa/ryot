@@ -61,6 +61,7 @@ import { useDesktopEffect, useIsDesktop } from "#/modules/shell/breakpoint";
 import { DesktopSidebar } from "#/modules/shell/desktop-sidebar";
 import {
 	activeDestinationKey,
+	CALENDAR_HREF,
 	HISTORY_HREF,
 	HOME_HREF,
 	isDestinationRoot,
@@ -415,7 +416,7 @@ const fixedDestination = (pathname: string): SidebarNavProps["activeFixed"] => {
 	if (isApplicationHomePath(pathname)) {
 		return "home";
 	}
-	return pathname === HISTORY_HREF ? "history" : null;
+	return pathname === HISTORY_HREF || pathname === CALENDAR_HREF ? "history" : null;
 };
 
 function ImpersonationBanner(props: {

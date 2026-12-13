@@ -115,6 +115,7 @@ it.live("opens kernel Analytics from global saved views and command-center keybo
 		expect(realm).toEqual({ origin: "null", parentReadable: false });
 
 		yield* savedViews.getByRole("link", { exact: true, name: "History" }).click();
+		yield* page.getByRole("link", { exact: true, name: "Calendar" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/calendar`);
 		const calendar = activePluginIframe(page).contentFrame();
 		yield* calendar.getByRole("heading", { level: 1, exact: true, name: "Calendar" }).waitFor();
@@ -250,14 +251,15 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 		expect(yield* analytics.isVisible()).toBe(true);
 		expect(yield* analytics.getAttribute("href")).toBe("/v/k/analytics");
 		yield* drawer.getByRole("link", { exact: true, name: "History" }).tap();
+		yield* page.getByRole("button", { exact: true, name: "Calendar" }).tap();
 		yield* drawer.waitFor({ state: "hidden" });
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/calendar`);
 		yield* activePluginIframe(page)
 			.contentFrame()
 			.getByRole("heading", { level: 1, exact: true, name: "Calendar" })
 			.waitFor({ state: "visible" });
-		yield* activePluginIframe(page)
-			.contentFrame()
+		yield* page.goBack();
+		yield* page
 			.getByRole("button", { name: "Open navigation" })
 			.tap();
 		yield* drawer.waitFor({ state: "visible" });
