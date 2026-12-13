@@ -106,6 +106,37 @@ layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_histo
 							fileName: `media-history-${hash.slice(0, 16)}.json`,
 						});
 
+						expect(
+							yield* connection.execute(
+								`SELECT source_id, operation_id FROM upgrade_outcome WHERE admission_key=$1 AND user_id='user-a' ORDER BY operation_id`,
+								[hash],
+								undefined,
+							),
+						).toEqual([
+							{ source_id: "seen-complete", operation_id: '["media-event",0,0]' },
+							{ source_id: "seen-progress", operation_id: '["media-event",0,1]' },
+							{ source_id: "review-episode", operation_id: '["media-event",0,2]' },
+							{ source_id: "review-season", operation_id: '["media-event",0,3]' },
+						]);
+						expect(
+							yield* connection.execute(
+								`SELECT status,count(*)::int AS total FROM upgrade_outcome WHERE user_id='user-a' GROUP BY status ORDER BY status`,
+								[],
+								undefined,
+							),
+						).toEqual([
+							{ total: 1, status: "attention" },
+							{ total: 2, status: "omitted" },
+							{ total: 4, status: "pending" },
+							{ total: 2, status: "transferred" },
+						]);
+						expect(
+							yield* connection.execute(
+								`SELECT entity_id,reason FROM upgrade_outcome WHERE source_id='seen-dropped'`,
+								[],
+								undefined,
+							),
+						).toEqual([{ entity_id: "show", reason: "partial" }]);
 						const waiting: Array<{ userId: string; part: HistoryPart }> = [];
 						yield* handOff(waiting, admittedOrNot("source-not-ready"));
 						expect(waiting).toEqual<unknown>([
@@ -115,9 +146,23 @@ layer(Layer.provideMerge(AuthRepository.layer, legacyDatabaseLayer("legacy_histo
 						expect(yield* stagingPresent()).toEqual([{ present: true }]);
 						expect(yield* handoffReports()).toEqual([]);
 
+						yield* connection.executeRaw(
+							`UPDATE upgrade_outcome SET run_id='removed-run' WHERE user_id='user-a' AND admission_key IS NOT NULL`,
+							[],
+						);
 						const resumed: Array<{ userId: string; part: HistoryPart }> = [];
 						yield* handOff(resumed, admittedOrNot("source-unavailable"));
-						expect(resumed.map(({ userId }) => userId)).toEqual(["user-a", "user-b"]);
+						expect(resumed.map(({ userId }) => userId)).toEqual(["user-b"]);
+						expect(
+							yield* connection.execute(
+								`SELECT user_id,status,reason FROM upgrade_outcome WHERE user_id IN ('user-b','user-d') ORDER BY user_id`,
+								[],
+								undefined,
+							),
+						).toEqual([
+							{ user_id: "user-b", status: "attention", reason: "unavailable" },
+							{ user_id: "user-d", status: "pending", reason: "waiting" },
+						]);
 						expect(yield* stagedUsers()).toEqual([{ userId: "user-c" }, { userId: "user-d" }]);
 						const firstReports = [
 							{ count: 1, message: "Media history import run(s) hold handed-off records" },
