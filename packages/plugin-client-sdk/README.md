@@ -30,7 +30,7 @@ nonsecret contributor package, local plugin, revision, and installation identiti
 `usePluginIdentity(packageId)` and the non-React `client.pluginIdentity(packageId)` accessor return
 the exact `{ kind: "local", pluginId }` binding from that same contributor set. Missing or ambiguous
 membership fails; neither accessor supplies an ambient page-wide `self` owner.
-Reserved `Mod+J`, `Mod+K` and `Mod+Shift+Space` shortcuts are forwarded as semantic kernel messages,
+Reserved `Mod+J` and `Mod+K` shortcuts are forwarded as semantic kernel messages,
 using the active document’s overlay shortcut scope. While a plugin overlay owns that scope,
 reserved shortcuts stay in the document.
 

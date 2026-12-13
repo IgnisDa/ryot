@@ -12,7 +12,7 @@ import {
 import { useShortcut } from "@ryot-io/plugin-ui-sdk";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Result, Schema } from "effect";
-import { type ComponentType, useSyncExternalStore } from "react";
+import type { ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
 import {
@@ -55,19 +55,9 @@ const KernelShortcutForwarder = ({
 }: {
 	runtime: ReturnType<typeof createPluginRuntime>;
 }) => {
-	const { compact } = useSyncExternalStore(
-		runtime.navigation.subscribe,
-		runtime.navigation.getSnapshot,
-		runtime.navigation.getSnapshot,
-	);
 	useShortcut(KERNEL_SHORTCUTS.assistant, () => runtime.forwardKernelShortcut("assistant"));
 	useShortcut(KERNEL_SHORTCUTS.commandCenter, () =>
 		runtime.forwardKernelShortcut("command-center"),
-	);
-	useShortcut(
-		KERNEL_SHORTCUTS.workspaceSwitcher,
-		() => runtime.forwardKernelShortcut("workspace-switcher"),
-		{ enabled: !compact },
 	);
 	return null;
 };

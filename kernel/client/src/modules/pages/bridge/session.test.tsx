@@ -1650,10 +1650,10 @@ describe("plugin bridge", () => {
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
 				pluginPort.postMessage({ type: "kernel-shortcut", shortcut: "command-center" });
-				pluginPort.postMessage({ type: "kernel-shortcut", shortcut: "workspace-switcher" });
+				pluginPort.postMessage({ type: "kernel-shortcut", shortcut: "assistant" });
 
 				yield* Effect.promise(() =>
-					waitFor(() => expect(shortcuts).toEqual(["command-center", "workspace-switcher"])),
+					waitFor(() => expect(shortcuts).toEqual(["command-center", "assistant"])),
 				);
 			}),
 		testTimeout,

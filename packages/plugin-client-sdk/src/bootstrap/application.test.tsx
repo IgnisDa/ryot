@@ -66,9 +66,9 @@ const init: PluginBridgeInit = {
 	compilerVersion: metadata.compilerVersion,
 };
 
-const pressMod = (key: string, event: KeyboardEventInit = {}) => {
-	fireEvent.keyDown(document, { ...event, key, ctrlKey: true });
-	fireEvent.keyDown(document, { ...event, key, metaKey: true });
+const pressMod = (key: string) => {
+	fireEvent.keyDown(document, { key, ctrlKey: true });
+	fireEvent.keyDown(document, { key, metaKey: true });
 };
 const routeLocation = (path: string, search = ""): PluginRouteLocation => ({
 	path,
@@ -764,7 +764,7 @@ describe("bootstrapClientPlugin", () => {
 	);
 
 	it.live(
-		"forwards root kernel shortcuts, gates the workspace switcher, and respects overlays",
+		"forwards root kernel shortcuts and respects overlays",
 		() =>
 			Effect.gen(function* () {
 				document.body.innerHTML = '<div id="app"></div>';
@@ -774,16 +774,6 @@ describe("bootstrapClientPlugin", () => {
 				port.addEventListener("message", ({ data }) => messages.push(data));
 				port.start();
 				port.postMessage(init);
-				const locate = (compact: boolean) =>
-					port.postMessage({
-						compact,
-						index: 0,
-						key: "k0",
-						edgeBack: false,
-						type: "location",
-						leading: "drawer",
-						location: routeLocation("/"),
-					});
 				const shortcuts = () =>
 					messages.filter(
 						(message) =>
@@ -792,24 +782,29 @@ describe("bootstrapClientPlugin", () => {
 							"type" in message &&
 							message.type === "kernel-shortcut",
 					);
-				locate(false);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.querySelector("button")?.textContent).toBe("Open")),
 				);
 				yield* waitForMessagePortMacrotask;
+				pressMod("j");
 				pressMod("k");
-				pressMod(" ", { code: "Space", shiftKey: true });
-				yield* Effect.promise(() => waitFor(() => expect(shortcuts()).toHaveLength(2)));
-
-				locate(true);
 				yield* Effect.promise(() =>
-					waitFor(() => expect(document.getElementById("app")?.textContent).toContain("Open")),
+					waitFor(() =>
+						expect(shortcuts()).toEqual([
+							{ shortcut: "assistant", type: "kernel-shortcut" },
+							{ type: "kernel-shortcut", shortcut: "command-center" },
+						]),
+					),
 				);
-				yield* waitForMessagePortMacrotask;
-				pressMod("k");
-				pressMod(" ", { code: "Space", shiftKey: true });
-				yield* Effect.promise(() => waitFor(() => expect(shortcuts()).toHaveLength(3)));
-				expect(shortcuts().at(-1)).toEqual({ type: "kernel-shortcut", shortcut: "command-center" });
 
 				const open = document.querySelector("button");
 				assert(open instanceof HTMLButtonElement);
@@ -818,9 +813,10 @@ describe("bootstrapClientPlugin", () => {
 					waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull()),
 				);
 				yield* waitForMessagePortMacrotask;
+				pressMod("j");
 				pressMod("k");
 				yield* waitForMessagePortMacrotask;
-				expect(shortcuts()).toHaveLength(3);
+				expect(shortcuts()).toHaveLength(2);
 
 				const previousOpen = document.querySelector("button");
 				assert(previousOpen instanceof HTMLButtonElement);

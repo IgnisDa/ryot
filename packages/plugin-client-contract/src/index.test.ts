@@ -236,12 +236,8 @@ describe("plugin client bridge contract", () => {
 		const decodeHost = Schema.decodeUnknownResult(PluginBridgeHostMessage);
 		const decodeShortcut = Schema.decodeUnknownResult(KernelShortcut);
 
-		expect(KERNEL_SHORTCUTS).toEqual({
-			assistant: "Mod+J",
-			commandCenter: "Mod+K",
-			workspaceSwitcher: "Mod+Shift+Space",
-		});
-		for (const shortcut of ["assistant", "command-center", "workspace-switcher"]) {
+		expect(KERNEL_SHORTCUTS).toEqual({ assistant: "Mod+J", commandCenter: "Mod+K" });
+		for (const shortcut of ["assistant", "command-center"]) {
 			const message = { shortcut, type: "kernel-shortcut" };
 			expect(Result.isSuccess(decodeShortcut(shortcut))).toBe(true);
 			expect(Result.isSuccess(decodeClient(message))).toBe(true);

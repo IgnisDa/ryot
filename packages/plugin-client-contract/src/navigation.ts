@@ -17,11 +17,7 @@ import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-export const KERNEL_SHORTCUTS = {
-	assistant: "Mod+J",
-	commandCenter: "Mod+K",
-	workspaceSwitcher: "Mod+Shift+Space",
-} as const;
+export const KERNEL_SHORTCUTS = { assistant: "Mod+J", commandCenter: "Mod+K" } as const;
 
 export const MAX_PAGE_SHORTCUTS = 16;
 
@@ -170,10 +166,6 @@ export const PluginLeadingIntent = Schema.Literals(["back", "drawer", "none"]);
 
 export type PluginLeadingIntent = Schema.Schema.Type<typeof PluginLeadingIntent>;
 
-export const KernelShortcut = Schema.Literals([
-	"assistant",
-	"command-center",
-	"workspace-switcher",
-]);
+export const KernelShortcut = Schema.Literals(["assistant", "command-center"]);
 
 export type KernelShortcut = Schema.Schema.Type<typeof KernelShortcut>;
