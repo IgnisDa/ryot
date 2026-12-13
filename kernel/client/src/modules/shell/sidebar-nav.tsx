@@ -1,10 +1,16 @@
-import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
-import { Button, ShortcutHint, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
+	ShortcutHint,
+	Skeleton,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import type { ReactNode } from "react";
@@ -16,7 +22,12 @@ import {
 	AssistantSprite,
 } from "#/modules/assistant/sprite";
 import { activateLink } from "#/modules/navigation/link-activation";
-import { HISTORY_HREF, HOME_HREF } from "#/modules/shell/destinations";
+import {
+	HISTORY_HREF,
+	HOME_HREF,
+	type NavigationItem,
+	type ShellNavigation,
+} from "#/modules/shell/destinations";
 
 export type SidebarAssistant = {
 	readonly attention: number;
@@ -26,11 +37,12 @@ export type SidebarAssistant = {
 
 export type SidebarDestinations =
 	| { readonly status: "loading" }
-	| { readonly status: "error"; readonly retry: () => void }
-	| { readonly status: "ready"; readonly items: readonly ApplicationDestination[] };
+	| (ShellNavigation & { readonly status: "ready" })
+	| { readonly status: "error"; readonly retry: () => void };
 
 export type SidebarNavProps = {
 	readonly onEdit: () => void;
+	readonly manageApps: ReactNode;
 	readonly appSwitcher: ReactNode;
 	readonly onAddTracker: () => void;
 	readonly onOpenSearch: () => void;
@@ -58,6 +70,13 @@ export function SidebarNav(props: SidebarNavProps) {
 					active={props.activeFixed === "home"}
 					name={kernelMessage("client.shell.home")}
 				/>
+				{props.destinations.status === "ready" && (
+					<NavigationLinks
+						activeKey={props.activeKey}
+						onNavigate={props.onNavigate}
+						items={props.destinations.primary}
+					/>
+				)}
 				<SidebarLink
 					icon="history"
 					href={HISTORY_HREF}
@@ -137,7 +156,32 @@ export function SidebarNav(props: SidebarNavProps) {
 					</span>
 				</button>
 			</section>
+			{props.manageApps}
 		</nav>
+	);
+}
+
+function NavigationLinks(props: {
+	readonly activeKey: null | string;
+	readonly items: readonly NavigationItem[];
+	readonly onNavigate: (href: string) => void;
+}) {
+	if (props.items.length === 0) {
+		return null;
+	}
+	return (
+		<div className="flex flex-col gap-0.5">
+			{props.items.map((item) => (
+				<SidebarLink
+					key={item.key}
+					href={item.href}
+					icon={item.icon}
+					name={item.name}
+					onNavigate={props.onNavigate}
+					active={props.activeKey === item.key}
+				/>
+			))}
+		</div>
 	);
 }
 
@@ -196,18 +240,36 @@ function DestinationList(props: SidebarNavProps) {
 			</div>
 		);
 	}
+	const moreOpen = destinations.more.some(({ key }) => key === props.activeKey);
 	return (
-		<div className="flex flex-col gap-0.5">
-			{destinations.items.map((destination) => (
-				<SidebarLink
-					key={destination.key}
-					href={destination.href}
-					icon={destination.icon}
-					name={destination.name}
-					onNavigate={props.onNavigate}
-					active={props.activeKey === destination.key}
-				/>
-			))}
-		</div>
+		<>
+			<NavigationLinks
+				items={destinations.pages}
+				activeKey={props.activeKey}
+				onNavigate={props.onNavigate}
+			/>
+			{destinations.more.length > 0 && (
+				<Disclosure defaultOpen={moreOpen} className="flex flex-col gap-0.5">
+					<DisclosureTrigger
+						variant="row"
+						className="min-h-8 rounded-md px-2.5 text-text-muted transition-colors duration-100 hover:bg-hover hover:text-text motion-reduce:transition-none"
+					>
+						<span className="flex min-w-0 flex-1 items-center gap-2.5">
+							<AppIcon name="more-horizontal" />
+							<span className="min-w-0 flex-1 truncate text-body font-medium">
+								{t(kernelMessage("client.shell.sidebar.more-pages"))}
+							</span>
+						</span>
+					</DisclosureTrigger>
+					<DisclosurePanel>
+						<NavigationLinks
+							items={destinations.more}
+							activeKey={props.activeKey}
+							onNavigate={props.onNavigate}
+						/>
+					</DisclosurePanel>
+				</Disclosure>
+			)}
+		</>
 	);
 }

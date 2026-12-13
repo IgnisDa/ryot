@@ -44,12 +44,24 @@ const movieNight: ApplicationDestination = {
 	key: "collection:movie-night",
 };
 
+const overview: ApplicationDestination = {
+	...queue,
+	icon: "grid",
+	name: "Fixture",
+	kind: "overview",
+	href: "/p/ryot/fixture",
+	key: "p:installation-fixture",
+};
+
+const navigation: SidebarDestinations = { more: [], pages: [], primary: [], status: "ready" };
+
 const idleAssistant: SidebarAssistant = { attention: 0, mood: "idle", onOpen: () => undefined };
 
 const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 	render(
 		<SidebarNav
 			activeKey={null}
+			manageApps={null}
 			appSwitcher={null}
 			activeFixed={null}
 			onEdit={() => undefined}
@@ -58,7 +70,7 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 			onNavigate={() => undefined}
 			onAddTracker={() => undefined}
 			onOpenSearch={() => undefined}
-			destinations={{ status: "ready", items: [movieNight, queue] }}
+			destinations={{ ...navigation, pages: [movieNight, queue] }}
 			{...overrides}
 		/>,
 		{ wrapper },
@@ -102,9 +114,9 @@ describe("sidebar navigation", () => {
 		const opened: string[] = [];
 		renderSidebar({
 			activeFixed: "home",
+			destinations: navigation,
 			onAddTracker: () => opened.push("add"),
 			onOpenSearch: () => opened.push("search"),
-			destinations: { items: [], status: "ready" },
 		});
 
 		const home = screen.getByRole("link", { name: "Home" });
@@ -117,6 +129,30 @@ describe("sidebar navigation", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
 		fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
 		expect(opened).toEqual(["search", "add"]);
+	});
+
+	it("leads with overviews and folds the pages they link to under More pages", () => {
+		renderSidebar({
+			activeKey: queue.key,
+			destinations: { ...navigation, more: [queue], pages: [movieNight], primary: [overview] },
+		});
+
+		const fixed = screen.getAllByRole("link").map((link) => link.textContent);
+		expect(fixed.slice(0, 3)).toEqual(["Home", "Fixture", "History"]);
+		const more = screen.getByRole("button", { name: "More pages" });
+		expect(more.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.getByRole("link", { name: "Fixture Queue" }).getAttribute("aria-current")).toBe(
+			"page",
+		);
+	});
+
+	it("keeps More pages closed when the current page is elsewhere", () => {
+		renderSidebar({ destinations: { ...navigation, more: [queue], primary: [overview] } });
+
+		expect(screen.getByRole("button", { name: "More pages" }).getAttribute("aria-expanded")).toBe(
+			"false",
+		);
+		expect(screen.queryByRole("link", { name: "Fixture Queue" })).toBeNull();
 	});
 
 	it("opens the editor from the pages heading", () => {

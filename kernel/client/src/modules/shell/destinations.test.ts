@@ -6,11 +6,18 @@ import {
 	CALENDAR_HREF,
 	HISTORY_HREF,
 	isDestinationRoot,
+	phoneDestinations,
+	shellNavigation,
 	shownDestinations,
+	TRACKERS_HREF,
 } from "#/modules/shell/destinations";
 import { addableDestinations } from "#/modules/shell/navigation-editor/draft";
 
-const destination = (key: string, href: string): ApplicationDestination => ({
+const destination = (
+	key: string,
+	href: string,
+	overrides: Partial<ApplicationDestination> = {},
+): ApplicationDestination => ({
 	key,
 	href,
 	slug: key,
@@ -21,10 +28,20 @@ const destination = (key: string, href: string): ApplicationDestination => ({
 	summary: false,
 	packageId: null,
 	installationId: null,
+	...overrides,
 });
 
 const books = destination("k:books", "/v/k/books");
 const calendar = destination("k:calendar", CALENDAR_HREF);
+const media = destination("p:media", "/p/media", { kind: "overview", installationId: "media" });
+const movies = destination("v:media:movies", "/v/p/media/movies", { installationId: "media" });
+const shows = destination("v:media:shows", "/v/p/media/shows", { installationId: "media" });
+const loose = destination("v:loose:items", "/v/p/loose/items", { installationId: "loose" });
+const mood = destination("t:mood", "/trackers/mood", { kind: "tracker" });
+const catalog = [media, books, calendar, movies, shows, loose, mood];
+const active = [movies.key, shows.key, books.key, loose.key, mood.key];
+
+const keys = (items: readonly { readonly key: string }[]) => items.map(({ key }) => key);
 
 describe("shell destinations", () => {
 	it("treats Home, History, and shown pages as roots", () => {
@@ -40,5 +57,21 @@ describe("shell destinations", () => {
 		const arrangement = { catalog: [books, calendar], active: [calendar.key, books.key] };
 		expect(shownDestinations(arrangement)).toEqual([books]);
 		expect(addableDestinations([books, calendar], [])).toEqual([books]);
+	});
+
+	it("shows every chosen page as is unless navigation is guided", () => {
+		const navigation = shellNavigation({ active, catalog });
+		expect(navigation.primary).toEqual([]);
+		expect(navigation.more).toEqual([]);
+		expect(keys(navigation.pages)).toEqual(active);
+		expect(keys(phoneDestinations(navigation))).toEqual(active.slice(0, 3));
+	});
+
+	it("guides with overviews and Calendar, folding pages an overview links to", () => {
+		const navigation = shellNavigation({ active, catalog, guidedNavigation: true });
+		expect(keys(navigation.primary)).toEqual([media.key, calendar.key]);
+		expect(keys(navigation.pages)).toEqual([books.key, loose.key, mood.key, TRACKERS_HREF]);
+		expect(keys(navigation.more)).toEqual([movies.key, shows.key]);
+		expect(keys(phoneDestinations(navigation))).toEqual([media.key, calendar.key, books.key]);
 	});
 });

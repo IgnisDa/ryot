@@ -2518,6 +2518,7 @@
 	"client.shell.sidebar.edit-section": "Bereich „{title}“ bearbeiten",
 	"client.shell.sidebar.history": "Verlauf",
 	"client.shell.sidebar.load-failed": "Navigation konnte nicht geladen werden.",
+	"client.shell.sidebar.more-pages": "Weitere Seiten",
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Befehlszentrale öffnen",
 	"client.shell.sidebar.pages": "Seiten",

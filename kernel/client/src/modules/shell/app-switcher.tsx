@@ -84,6 +84,22 @@ export function useActiveApp(theme: ThemeStore): ActiveApp {
 	return active;
 }
 
+export const hasOtherApps = (active: ActiveApp) =>
+	active.status !== "ready" || active.apps.length > 1;
+
+export function ManageAppsLink() {
+	const t = useT();
+	return (
+		<a
+			href={MANAGE_APPS_HREF}
+			className="flex min-h-8 items-center gap-2.5 self-start rounded-md px-2.5 text-label text-text-subtle transition-colors duration-100 hover:bg-hover hover:text-text motion-reduce:transition-none"
+		>
+			<AppIcon size="sm" name="sliders-horizontal" />
+			{t(kernelMessage("client.app-switcher.manage"))}
+		</a>
+	);
+}
+
 export function AppSwitcher(props: {
 	readonly active: ActiveApp;
 	readonly onLaunch: (href: string) => void;

@@ -179,6 +179,7 @@ describe("application navigation", () => {
 						"Fixture",
 						"Fixture View",
 						"Fixture Collection",
+						"Manage apps",
 						stringContaining("Test User"),
 					]);
 					expect(panel.queryByRole("menu")).toBeNull();

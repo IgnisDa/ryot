@@ -1,4 +1,3 @@
-import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -45,7 +44,13 @@ import {
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
-import { AppSwitcher, MissingAppNotice, useActiveApp } from "#/modules/shell/app-switcher";
+import {
+	AppSwitcher,
+	hasOtherApps,
+	ManageAppsLink,
+	MissingAppNotice,
+	useActiveApp,
+} from "#/modules/shell/app-switcher";
 import {
 	ClientPagePresentationContext,
 	createClientPagePresentationController,
@@ -66,7 +71,10 @@ import {
 	HISTORY_HREF,
 	HOME_HREF,
 	isDestinationRoot,
-	shownDestinations,
+	navigationItems,
+	phoneDestinations,
+	type ShellNavigation,
+	shellNavigation,
 } from "#/modules/shell/destinations";
 import { MobileDrawer } from "#/modules/shell/mobile-drawer";
 import { NavigationEditorSidebarPanel } from "#/modules/shell/navigation-editor/editor-frames";
@@ -120,14 +128,15 @@ export function AuthenticatedShell(props: {
 	const editorActive = isNavigationEditorPath(pathname);
 	const editorSection = navigationEditorSection(search);
 	const navigationChrome = hasNavigationChrome(pathname);
-	const destinations = useMemo(
-		() => (arrangement.data === undefined ? [] : shownDestinations(arrangement.data)),
+	const shellNav = useMemo(
+		() => (arrangement.data === undefined ? emptyNavigation : shellNavigation(arrangement.data)),
 		[arrangement.data],
 	);
-	const sidebarDestinations = destinationsState(arrangement, destinations);
+	const destinations = useMemo(() => navigationItems(shellNav), [shellNav]);
+	const sidebarDestinations = destinationsState(arrangement, shellNav);
 	const activeKey = activeDestinationKey(destinations, pathname);
 	const homeActive = isApplicationHomePath(pathname);
-	const activeFixed = fixedDestination(pathname);
+	const activeFixed = fixedDestination(pathname, activeKey);
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -268,9 +277,10 @@ export function AuthenticatedShell(props: {
 		onEdit: () => openEditor("shown"),
 		onOpenSearch: () => setSearchOpen(true),
 		onAddTracker: () => setAddingTracker(true),
-		appSwitcher: (
+		manageApps: hasOtherApps(activeApp) ? null : <ManageAppsLink />,
+		appSwitcher: hasOtherApps(activeApp) ? (
 			<AppSwitcher active={activeApp} onLaunch={(href) => window.location.assign(href)} />
-		),
+		) : null,
 	};
 
 	return (
@@ -351,8 +361,8 @@ export function AuthenticatedShell(props: {
 											activeKey={activeKey}
 											homeActive={homeActive}
 											onNavigate={navigateTo}
-											destinations={destinations}
 											onOpenSearch={() => setSearchOpen(true)}
+											destinations={phoneDestinations(shellNav)}
 										/>
 									)}
 								</div>
@@ -408,23 +418,30 @@ export function AuthenticatedShell(props: {
 	);
 }
 
+const emptyNavigation: ShellNavigation = { more: [], pages: [], primary: [] };
+
 const destinationsState = (
 	arrangement: { readonly data: unknown; readonly status: string; readonly refetch: () => void },
-	items: readonly ApplicationDestination[],
+	navigation: ShellNavigation,
 ): SidebarDestinations => {
 	if (arrangement.data !== undefined) {
-		return { items, status: "ready" };
+		return { ...navigation, status: "ready" };
 	}
 	return arrangement.status === "error"
 		? { status: "error", retry: arrangement.refetch }
 		: { status: "loading" };
 };
 
-const fixedDestination = (pathname: string): SidebarNavProps["activeFixed"] => {
+const fixedDestination = (
+	pathname: string,
+	activeKey: null | string,
+): SidebarNavProps["activeFixed"] => {
 	if (isApplicationHomePath(pathname)) {
 		return "home";
 	}
-	return pathname === HISTORY_HREF || pathname === CALENDAR_HREF ? "history" : null;
+	return pathname === HISTORY_HREF || (pathname === CALENDAR_HREF && activeKey === null)
+		? "history"
+		: null;
 };
 
 function ImpersonationBanner(props: {

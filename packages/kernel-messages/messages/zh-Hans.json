@@ -2549,6 +2549,7 @@
 	"client.shell.sidebar.edit-section": "编辑 {title} 分区",
 	"client.shell.sidebar.history": "历史",
 	"client.shell.sidebar.load-failed": "无法加载导航。",
+	"client.shell.sidebar.more-pages": "更多页面",
 	"client.shell.sidebar.open-command-center": "打开命令中心",
 	"client.shell.sidebar.pages": "页面",
 	"client.ui.catalog.installation": "{scope, select, system {{name}} user {{name} · 私有} unavailable {{name} · 不可用} other {{name} · 不可用}}",

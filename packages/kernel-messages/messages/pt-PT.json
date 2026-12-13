@@ -2554,6 +2554,7 @@
 	"client.shell.sidebar.edit-section": "Editar seção {title}",
 	"client.shell.sidebar.history": "Histórico",
 	"client.shell.sidebar.load-failed": "Não foi possível carregar a navegação.",
+	"client.shell.sidebar.more-pages": "Mais páginas",
 	"client.shell.sidebar.open-command-center": "Abrir central de comandos",
 	"client.shell.sidebar.pages": "Páginas",
 	"client.ui.catalog.installation": "{scope, select, system {{name}} user {{name} · Privado} unavailable {{name} · Indisponível} other {{name} · Indisponível}}",

@@ -2,6 +2,7 @@ import type {
 	ApplicationArrangement,
 	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 export type ArrangedDestination = {
 	readonly key: string;
@@ -17,6 +18,23 @@ export const HISTORY_HREF = "/history";
 export const QUESTIONS_HREF = "/questions";
 
 export const CALENDAR_HREF = "/v/k/calendar";
+
+export const TRACKERS_HREF = "/trackers";
+
+export type NavigationItem = Pick<ApplicationDestination, "key" | "href" | "icon" | "name">;
+
+export type ShellNavigation = {
+	readonly more: readonly NavigationItem[];
+	readonly pages: readonly NavigationItem[];
+	readonly primary: readonly NavigationItem[];
+};
+
+const trackersItem: NavigationItem = {
+	key: TRACKERS_HREF,
+	href: TRACKERS_HREF,
+	icon: "clipboard-list",
+	name: kernelMessage("client.trackers.title"),
+};
 
 export const arrangedDestinations = (
 	arrangement: Pick<Arrangement, "active" | "catalog">,
@@ -39,8 +57,47 @@ export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "cat
 		destination === null || isCalendarDestination(destination) ? [] : [destination],
 	);
 
+export const shellNavigation = (
+	arrangement: Pick<Arrangement, "active" | "catalog" | "guidedNavigation">,
+): ShellNavigation => {
+	const shown = shownDestinations(arrangement);
+	if (arrangement.guidedNavigation !== true) {
+		return { more: [], primary: [], pages: shown };
+	}
+	const overviews = arrangement.catalog.filter(({ kind }) => kind === "overview");
+	const covered = new Set(overviews.map(({ installationId }) => installationId));
+	const pages: NavigationItem[] = [];
+	const more: NavigationItem[] = [];
+	for (const destination of shown) {
+		if (destination.kind === "overview") {
+			continue;
+		}
+		if (destination.installationId !== null && covered.has(destination.installationId)) {
+			more.push(destination);
+		} else {
+			pages.push(destination);
+		}
+	}
+	return {
+		more,
+		pages: [...pages, trackersItem],
+		primary: [...overviews, ...arrangement.catalog.filter(isCalendarDestination)],
+	};
+};
+
+const PHONE_BAR_DESTINATIONS = 3;
+
+export const phoneDestinations = (navigation: ShellNavigation) =>
+	[...navigation.primary, ...navigation.pages].slice(0, PHONE_BAR_DESTINATIONS);
+
+export const navigationItems = (navigation: ShellNavigation) => [
+	...navigation.primary,
+	...navigation.pages,
+	...navigation.more,
+];
+
 export const activeDestinationKey = (
-	destinations: readonly ApplicationDestination[],
+	destinations: readonly Pick<NavigationItem, "key" | "href">[],
 	pathname: string,
 ) => {
 	const path = routePath(pathname);
@@ -58,7 +115,7 @@ export const activeDestinationKey = (
 };
 
 export const isDestinationRoot = (
-	destinations: readonly ApplicationDestination[],
+	destinations: readonly Pick<NavigationItem, "href">[],
 	pathname: string,
 ) => {
 	const path = routePath(pathname);

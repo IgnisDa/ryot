@@ -2518,6 +2518,7 @@
 	"client.shell.sidebar.edit-section": "Modifier la section {title}",
 	"client.shell.sidebar.history": "Historique",
 	"client.shell.sidebar.load-failed": "Impossible de charger la navigation.",
+	"client.shell.sidebar.more-pages": "Autres pages",
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Ouvrir le centre de commandes",
 	"client.shell.sidebar.pages": "Pages",

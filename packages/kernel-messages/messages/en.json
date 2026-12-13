@@ -3916,6 +3916,10 @@
 	},
 	"client.shell.sidebar.history": "History",
 	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
+	"client.shell.sidebar.more-pages": {
+		"message": "More pages",
+		"description": "Sidebar disclosure listing the remaining chosen pages that an overview page already links to."
+	},
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
 	"client.shell.sidebar.pages": "Pages",

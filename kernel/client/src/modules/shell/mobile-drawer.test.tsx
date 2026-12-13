@@ -60,6 +60,7 @@ function Harness(props: HarnessProps) {
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
+				manageApps={null}
 				appSwitcher={null}
 				activeFixed="home"
 				drawerId="test-drawer"
@@ -72,12 +73,12 @@ function Harness(props: HarnessProps) {
 				swipeToOpen={props.hasDrawer ?? true}
 				onAddTracker={() => props.onAddTracker?.()}
 				onNavigate={(href) => props.onNavigate?.(href)}
-				destinations={{ status: "ready", items: [journal] }}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
 				onClose={() => {
 					props.onClose?.();
 					setIsOpen(false);
 				}}
+				destinations={{ more: [], primary: [], status: "ready", pages: [journal] }}
 			/>
 		</>
 	);

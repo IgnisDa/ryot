@@ -1,4 +1,3 @@
-import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -7,9 +6,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
 import { activateLink } from "#/modules/navigation/link-activation";
-import { HOME_HREF } from "#/modules/shell/destinations";
-
-const PHONE_BAR_DESTINATIONS = 3;
+import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
 
 const cell = "flex min-w-0 flex-1 basis-0";
 
@@ -22,7 +19,7 @@ export function PhoneBar(props: {
 	readonly onOpenSearch: () => void;
 	readonly activeKey: null | string;
 	readonly onNavigate: (href: string) => void;
-	readonly destinations: readonly ApplicationDestination[];
+	readonly destinations: readonly NavigationItem[];
 }) {
 	const t = useT();
 	return (
@@ -40,7 +37,7 @@ export function PhoneBar(props: {
 					onNavigate={props.onNavigate}
 					name={kernelMessage("client.shell.home")}
 				/>
-				{props.destinations.slice(0, PHONE_BAR_DESTINATIONS).map((destination) => (
+				{props.destinations.map((destination) => (
 					<PhoneBarLink
 						fit
 						key={destination.key}
