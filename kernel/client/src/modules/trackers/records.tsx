@@ -31,6 +31,7 @@ import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { JournalHistory, JournalTimeline, ReturnSummary } from "./journal";
 import { discardEntryPhotosMutation } from "./photo-queue";
 import { EntryForm } from "./records-entry";
+import { RecordsExport } from "./records-export";
 import { ItemNameDialog, MergeDialog, rowButtonClassName, useSettledSearch } from "./records-items";
 import { entryPresets } from "./records-presets";
 import {
@@ -268,19 +269,22 @@ export function TrackerRecords(props: {
 						},
 					]}
 				/>
-				{view === "items" && writable ? (
-					<Button
-						size="sm"
-						variant="ghost"
-						onClick={() => setOverlay({ kind: "name" })}
-						aria-label={t(
-							kernelMessage("client.records.item.add-label", { name: definition.itemName }),
-						)}
-					>
-						<AppIcon name="plus" />
-						{t(kernelMessage("common.action.add"))}
-					</Button>
-				) : null}
+				<div className="flex shrink-0 items-center gap-1">
+					{view === "items" && writable ? (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => setOverlay({ kind: "name" })}
+							aria-label={t(
+								kernelMessage("client.records.item.add-label", { name: definition.itemName }),
+							)}
+						>
+							<AppIcon name="plus" />
+							{t(kernelMessage("common.action.add"))}
+						</Button>
+					) : null}
+					<RecordsExport compact={edge.compact} definition={definition} />
+				</div>
 			</div>
 			{query.isError ? (
 				<StatusMessage
