@@ -54,6 +54,8 @@ export function HomeScreen(props: HomeProps) {
 	const profile = profileOf(directory.data?.apps ?? [], readAppId());
 	const readOnly = props.readOnly || profile?.readOnly === true;
 	const rule = profile?.rule ? <AppRule rule={profile.rule} /> : null;
+	const undo =
+		profile?.templateSource === undefined ? null : <UndoLatestChange readOnly={readOnly} />;
 	if (profile?.start === "session") {
 		return (
 			<SessionStart
@@ -64,6 +66,7 @@ export function HomeScreen(props: HomeProps) {
 				arrangement={arrangement.data}
 			>
 				{rule}
+				{undo}
 			</SessionStart>
 		);
 	}
@@ -72,6 +75,7 @@ export function HomeScreen(props: HomeProps) {
 			<div className="grid gap-8">
 				<PhotoStart readOnly={readOnly} arrangement={arrangement.data} />
 				{rule}
+				{undo}
 			</div>
 		);
 	}

@@ -58,6 +58,11 @@ const startLabels = {
 	session: kernelMessage("client.apps.start.session"),
 } as const;
 
+const deleteDetail = (app: AppProfile) =>
+	app.templateSource === undefined
+		? "client.apps.delete-detail"
+		: "client.template-export.delete-detail";
+
 export const namedChoice = (value: string, name: string) => ({ value, label: Text(name) });
 
 const launchUrl = (href: string) => new URL(href, window.location.href).toString();
@@ -297,7 +302,7 @@ function DeleteApp(props: {
 					errorMessage={errorMessage}
 					actionLabel={t(kernelMessage("common.action.delete"))}
 					title={t(kernelMessage("client.apps.delete-title", { name: props.app.name }))}
-					detail={t(kernelMessage("client.apps.delete-detail", { name: props.defaultName }))}
+					detail={t(kernelMessage(deleteDetail(props.app), { name: props.defaultName }))}
 					onConfirm={() =>
 						remove.submit(
 							{ kind: "remove", id: props.app.id, revision: props.app.revision },

@@ -1989,6 +1989,21 @@
 	"client.question-access.title": "Question access",
 	"client.question-access.unknown-agent": "Another agent",
 	"client.question-access.unknown-source": "Records no longer available",
+	"client.records-export.action": "Export entries",
+	"client.records-export.changed": {
+		"message": "Entries changed during the export. Try again.",
+		"description": "Error when the tracker's items or entries changed while they were being exported."
+	},
+	"client.records-export.description": "Saves every item and entry in this tracker, with answers and dates, to a JSON file for your own records. It isn't a way to share how the tracker is set up.",
+	"client.records-export.failed": "Couldn't export entries. Try again.",
+	"client.records-export.file-name": {
+		"message": "{name} entries",
+		"description": "Name of the downloaded file, without its extension. {name} is the tracker's name."
+	},
+	"client.records-export.photos": {
+		"message": "Photos are listed but not included. To keep the photo files, download a full backup.",
+		"description": "Explains that the exported file only refers to photos."
+	},
 	"client.records.answer.clear": "Clear",
 	"client.records.answer.clear-label": {
 		"message": "Clear {field}",
@@ -2311,6 +2326,78 @@
 	"client.records.write.unavailable": "This is no longer available.",
 	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
+	"client.template-export.delete-detail": {
+		"message": "Your records stay in {name}. The tracker and its history stay too, and you can still export your entries.",
+		"description": "Shown before deleting an app added from a shared tracker. {name} is the default app's name."
+	},
+	"client.template-export.download-failed": "Couldn't download this file. Try again.",
+	"client.template-export.downloaded": "Downloaded. Send the file to anyone who wants this tracker.",
+	"client.template-export.example": "Include an example",
+	"client.template-export.example-detail": "Write a made-up entry that shows how to use it.",
+	"client.template-export.example-field": "Example",
+	"client.template-export.example-hint": "Don't include real details.",
+	"client.template-export.excluded": "Records, forms, settings, connections and code aren't included.",
+	"client.template-export.links": "App links open your own account. To give someone a tracker, share it as a file.",
+	"client.template-export.load-failed": "Couldn't load this tracker. Try again.",
+	"client.template-export.names": "People who get the file see the names of this tracker, its fields and its choices.",
+	"client.template-export.report": "Suggest a report",
+	"client.template-export.report-detail": "People who add it can choose to set one up. Who gets it and when aren't included.",
+	"client.template-export.share": "Share tracker",
+	"client.template-export.updates": "Share it again after you change it, and people who added it can update their copy.",
+	"client.template-install.action": "Import tracker",
+	"client.template-install.added": {
+		"message": "Adds {names}",
+		"description": "{names} is a formatted list of field names."
+	},
+	"client.template-install.apply.new": "Import",
+	"client.template-install.apply.update": "Update app",
+	"client.template-install.archived": {
+		"message": "Archives {names}",
+		"description": "{names} is a formatted list of field names."
+	},
+	"client.template-install.changed": {
+		"message": "Changes {names}",
+		"description": "{names} is a formatted list of field names."
+	},
+	"client.template-install.changes": "Changes",
+	"client.template-install.conflicts": {
+		"message": "You also changed {names}. Your version is kept.",
+		"description": "{names} is a formatted list of field names."
+	},
+	"client.template-install.design-only": "Only the tracker's design is imported. No code, records or connections come with this file.",
+	"client.template-install.ends-access": "This ends the design access you gave an agent for this tracker.",
+	"client.template-install.example": "Example",
+	"client.template-install.example-detail": "Shown only here. It isn't saved.",
+	"client.template-install.failure.apply": "Couldn't import this tracker. Try again.",
+	"client.template-install.failure.changed": "This app changed since you reviewed it.",
+	"client.template-install.failure.review": "Couldn't review this tracker. Try again.",
+	"client.template-install.failure.review-again": "Review again",
+	"client.template-install.failure.unavailable": "This app is no longer available.",
+	"client.template-install.file.invalid": "This file isn't a tracker you can import.",
+	"client.template-install.file.too-large": "This file is too large to import.",
+	"client.template-install.local": {
+		"message": "Keeps your changes to {names}",
+		"description": "{names} is a formatted list of field names."
+	},
+	"client.template-install.pin": "Pin to Home",
+	"client.template-install.report": "Suggests a report",
+	"client.template-install.report.decline": "Decline suggestion",
+	"client.template-install.report.declined": "Suggestion declined. Nothing is sent or turned on. You can set up a report yourself from Rules in Questions.",
+	"client.template-install.report.detail": "This file suggests setting up an external report. Importing doesn't connect or send anything.",
+	"client.template-install.review": "Review",
+	"client.template-install.review-title": "Review import",
+	"client.template-install.target": "Import into",
+	"client.template-install.target.new": "A new app",
+	"client.template-install.target.update": {
+		"message": "Update {name}",
+		"description": "{name} is an app's name."
+	},
+	"client.template-install.target.update-detail": "Your own changes to its tracker are kept.",
+	"client.template-install.title": "Import tracker",
+	"client.template-install.undo": {
+		"message": "To reverse this, open {name} and use “Undo latest change” on Home.",
+		"description": "{name} is an app's name."
+	},
 	"client.tracker-fields.choose": "Fields for",
 	"client.tracker-fields.discard": "Discard changes",
 	"client.tracker-fields.empty": "This tracker has no fields you can change.",
@@ -3105,6 +3192,15 @@
 	},
 	"client.questions.name": "Name",
 	"client.questions.no-matches": "No matches",
+	"client.questions.publish.choose": "Results to include",
+	"client.questions.publish.detail": "The page opens offline in any browser and shows only the results you choose, without their entries.",
+	"client.questions.publish.download": "Download",
+	"client.questions.publish.empty": "Choose at least one result to include.",
+	"client.questions.publish.failed": "Couldn't download this page. Try again.",
+	"client.questions.publish.name": "Title",
+	"client.questions.publish.open": "Download page",
+	"client.questions.publish.preview": "Preview",
+	"client.questions.publish.title": "Download a results page",
 	"client.questions.results": "Results",
 	"client.questions.run": "Run",
 	"client.questions.run-again": "Run again",

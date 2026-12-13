@@ -91,7 +91,10 @@ const mount = (
 				hrefOf={(profile) => (profile.isDefault ? "/home" : `/home?app=${profile.id}`)}
 			/>
 		</EdgeContext.Provider>,
-		{ layer: makeApplicationsApi(), query: () => Effect.succeed({ data: {} }) },
+		{
+			query: () => Effect.succeed({ data: {} }),
+			layer: makeApplicationsApi({ trackers: () => Effect.succeed([]) }),
+		},
 	);
 	return Effect.acquireRelease(Effect.succeed({ changes, reloads }), () =>
 		Effect.promise(view.dispose),
@@ -202,6 +205,34 @@ it.live("deletes an app after confirmation", () =>
 			waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit app" })).toBeNull()),
 		);
 		expect(changes).toEqual([{ revision: 4, id: "kitchen", kind: "remove" }]);
+	}),
+);
+
+it.live("explains that app links are not a way to share", () =>
+	Effect.gen(function* () {
+		yield* mount();
+		expect(
+			yield* Effect.promise(() =>
+				screen.findByText(
+					"App links open your own account. To give someone a tracker, share it as a file.",
+				),
+			),
+		).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Import tracker" })).toBeTruthy();
+	}),
+);
+
+it.live("keeps the tracker and its history when deleting an app added from a file", () =>
+	Effect.gen(function* () {
+		yield* mount({ directory: { apps: [personal, { ...kitchen, templateSource: "visits" }] } });
+		fireEvent.click(yield* find("button", "Edit Kitchen"));
+		fireEvent.click(yield* find("button", "Delete app"));
+		const confirm = within(yield* find("alertdialog", "Delete Kitchen?"));
+		expect(
+			confirm.getByText(
+				"Your records stay in Personal. The tracker and its history stay too, and you can still export your entries.",
+			),
+		).toBeTruthy();
 	}),
 );
 

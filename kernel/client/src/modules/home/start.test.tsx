@@ -13,6 +13,8 @@ import { Effect, Layer } from "effect";
 
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
+import type { EdgeResolution } from "#/modules/navigation/edge-intent";
+import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
 import { HomeScreen } from "./home-screen";
@@ -91,64 +93,71 @@ const noResults: QuestionResult = {
 	nextOffset: null,
 };
 
+const edge: EdgeResolution = { compact: true, intent: "none", owner: "kernel" };
 const mountStart = (options: {
 	readonly app: AppProfile;
+	readonly canUndo?: boolean;
 	readonly readOnly?: boolean;
 	readonly arrangement?: Arrangement;
 	readonly run?: () => QuestionResult;
 	readonly definitions?: readonly TrackerDefinition[];
 }) => {
 	const pages: string[] = [];
-	const view = mountHostedTestScreen(<HomeScreen compact readOnly={options.readOnly === true} />, {
-		query: () => Effect.succeed({ data: {} }),
-		routes: {
-			"/history": <p>History page</p>,
-			"/trackers/cafes": <p>Cafes tracker</p>,
-			"/trackers/new": <p>New tracker editor</p>,
-		},
-		layer: Layer.mergeAll(
-			fakeClientStorageLayer(),
-			makeApplicationsApi({
-				get: () => Effect.succeed(emptyHome),
-				trackers: () => Effect.succeed(options.definitions ?? []),
-				appDirectory: () => Effect.succeed({ apps: [options.app] }),
-				runQuestion: () => Effect.sync(() => options.run?.() ?? noResults),
-				arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
-				photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
-				trackerPage: (_scope, request) =>
-					Effect.sync(() => {
-						pages.push(request.query.trackerId);
-						const entry = (id: string, occurredAt: string, itemName: string) => ({
-							id,
-							itemName,
-							occurredAt,
-							revision: 1,
-							itemId: `${id}-item`,
-							trackerId: request.query.trackerId,
-							answers: {
-								"field-0": "Notes",
-								"field-1": { ids: [`${id}-photo`], kind: "photos" as const },
-							},
-						});
-						return {
-							items: [],
-							previous: null,
-							nextItems: null,
-							nextEntries: null,
-							definition: definition(request.query.trackerId, ["text", "photos"]),
-							entries: [
-								entry("older", "2026-03-01T09:00:00.000Z", "Corner bakery"),
-								entry("newer", "2026-05-01T09:00:00.000Z", "Harbor cafe"),
-								{
-									...entry("plain", "2026-06-01T09:00:00.000Z", "No photos"),
-									answers: { "field-0": "Just words" },
+	const view = mountHostedTestScreen(
+		<EdgeContext.Provider value={edge}>
+			<HomeScreen compact readOnly={options.readOnly === true} />
+		</EdgeContext.Provider>,
+		{
+			query: () => Effect.succeed({ data: {} }),
+			routes: {
+				"/history": <p>History page</p>,
+				"/trackers/cafes": <p>Cafes tracker</p>,
+				"/trackers/new": <p>New tracker editor</p>,
+			},
+			layer: Layer.mergeAll(
+				fakeClientStorageLayer(),
+				makeApplicationsApi({
+					trackers: () => Effect.succeed(options.definitions ?? []),
+					appDirectory: () => Effect.succeed({ apps: [options.app] }),
+					runQuestion: () => Effect.sync(() => options.run?.() ?? noResults),
+					arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
+					get: () => Effect.succeed({ ...emptyHome, canUndo: options.canUndo === true }),
+					photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
+					trackerPage: (_scope, request) =>
+						Effect.sync(() => {
+							pages.push(request.query.trackerId);
+							const entry = (id: string, occurredAt: string, itemName: string) => ({
+								id,
+								itemName,
+								occurredAt,
+								revision: 1,
+								itemId: `${id}-item`,
+								trackerId: request.query.trackerId,
+								answers: {
+									"field-0": "Notes",
+									"field-1": { ids: [`${id}-photo`], kind: "photos" as const },
 								},
-							],
-						};
-					}),
-			}),
-		),
-	});
+							});
+							return {
+								items: [],
+								previous: null,
+								nextItems: null,
+								nextEntries: null,
+								definition: definition(request.query.trackerId, ["text", "photos"]),
+								entries: [
+									entry("older", "2026-03-01T09:00:00.000Z", "Corner bakery"),
+									entry("newer", "2026-05-01T09:00:00.000Z", "Harbor cafe"),
+									{
+										...entry("plain", "2026-06-01T09:00:00.000Z", "No photos"),
+										answers: { "field-0": "Just words" },
+									},
+								],
+							};
+						}),
+				}),
+			),
+		},
+	);
 	return Effect.acquireRelease(Effect.succeed({ ...view, pages }), () =>
 		Effect.promise(view.dispose),
 	);
@@ -179,6 +188,23 @@ it.live("runs a session timer that ticks, pauses and resumes after leaving Home"
 		expect(screen.getByText("Session finished after 0:01:05.")).toBeTruthy();
 		expect(screen.getByRole("timer").textContent).toBe("0:00:00");
 		yield* find("button", "Start");
+	}),
+);
+
+it.live("offers Undo latest change on session and photo starts of an imported app", () =>
+	Effect.gen(function* () {
+		const plain = yield* mountStart({ canUndo: true, app: profile({ start: "session" }) });
+		yield* Effect.promise(() => screen.findByRole("timer"));
+		expect(screen.queryByRole("button", { name: /^Undo latest change/ })).toBeNull();
+		yield* Effect.promise(plain.dispose);
+		for (const start of ["session", "photos"] as const) {
+			const imported = yield* mountStart({
+				canUndo: true,
+				app: profile({ start, id: `imported-${start}`, templateSource: "evening-walks" }),
+			});
+			yield* find("button", /^Undo latest change/);
+			yield* Effect.promise(imported.dispose);
+		}
 	}),
 );
 

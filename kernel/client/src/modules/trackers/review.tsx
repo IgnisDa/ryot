@@ -1,7 +1,5 @@
-import type {
-	TrackerDesign,
-	TrackerProposal,
-} from "@ryot-io/contract/modules/applications/trackers";
+import type { TemplateDesign } from "@ryot-io/contract/modules/applications/templates";
+import type { TrackerProposal } from "@ryot-io/contract/modules/applications/trackers";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -59,7 +57,10 @@ export function TrackerChanges(props: {
 	);
 }
 
-export function TrackerFormPreview(props: { readonly design: TrackerDesign }) {
+export function TrackerFormPreview(props: {
+	readonly names?: boolean;
+	readonly design: TemplateDesign;
+}) {
 	const t = useT();
 	const headingId = useId();
 	const formatters = useFormatters();
@@ -72,6 +73,14 @@ export function TrackerFormPreview(props: { readonly design: TrackerDesign }) {
 			<h3 id={headingId} className="text-label font-semibold text-text-muted">
 				{t(kernelMessage("client.trackers.review.form"))}
 			</h3>
+			{props.names === true ? (
+				<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-label">
+					<dt className="text-text-muted">{t(kernelMessage("client.trackers.name"))}</dt>
+					<dd className="text-text wrap-break-word">{props.design.name}</dd>
+					<dt className="text-text-muted">{t(kernelMessage("client.trackers.entry-name"))}</dt>
+					<dd className="text-text wrap-break-word">{props.design.entryName}</dd>
+				</dl>
+			) : null}
 			<RowGroup>
 				<ul className="divide-y divide-border">
 					<PreviewRow

@@ -20,6 +20,8 @@ import { DemoProtectionMessage } from "#/modules/demo-protection";
 import type { ChangeApp } from "./manager-change";
 import { CreateApp } from "./manager-create";
 import { AppEditor, AppLaunch } from "./manager-editor";
+import { ShareTracker } from "./template-export";
+import { TemplateInstall } from "./template-install";
 
 export function ApplicationsManager(props: {
 	readonly demo: boolean;
@@ -111,14 +113,25 @@ export function ApplicationsManager(props: {
 					);
 				})}
 			</RowGroup>
-			{disabled ? null : (
-				<div>
-					<Button ref={newRef} variant="secondary" onClick={() => setCreating(true)}>
-						<AppIcon name="plus" />
-						{t(kernelMessage("client.apps.new"))}
-					</Button>
+			<div className="grid gap-2">
+				<div className="flex flex-wrap items-start gap-2">
+					{disabled ? null : (
+						<Button ref={newRef} variant="secondary" onClick={() => setCreating(true)}>
+							<AppIcon name="plus" />
+							{t(kernelMessage("client.apps.new"))}
+						</Button>
+					)}
+					<TemplateInstall
+						disabled={disabled}
+						onInstalled={setCreated}
+						directory={props.directory}
+					/>
+					<ShareTracker />
 				</div>
-			)}
+				<p className="text-label text-text-muted">
+					{t(kernelMessage("client.template-export.links"))}
+				</p>
+			</div>
 			{creating ? (
 				<CreateApp
 					apps={apps}
