@@ -302,6 +302,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 						capability.id,
 						{
 							user,
+							authorization,
 							actor: account.actor ?? "assistant",
 							accessClass: authorization.accessClass,
 							...(invocation.idempotencyKey === undefined

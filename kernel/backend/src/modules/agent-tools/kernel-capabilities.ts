@@ -5,7 +5,11 @@ import {
 	schemaValidationFailed,
 	validationFailed,
 } from "@ryot-io/contract/errors";
-import { ApplicationSelection } from "@ryot-io/contract/modules/applications/schemas";
+import {
+	ApplicationSelection,
+	Customization,
+	CustomizationProposal,
+} from "@ryot-io/contract/modules/applications/schemas";
 import {
 	SharedAnswers,
 	TrackerCatalog,
@@ -23,6 +27,7 @@ import {
 	CreateSavedViewBody,
 	UpdateSavedViewBody,
 } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { DiscoveryInput, toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
@@ -66,6 +71,7 @@ type KernelCapabilityContext = {
 	readonly user: CurrentUserValue;
 	readonly idempotencyKey?: string;
 	readonly accessClass: "demo" | "standard";
+	readonly authorization: Pick<AuthorizationContext, "accessClass">;
 };
 
 const arrangementError = (error: { readonly _tag: string }) => ({
@@ -304,6 +310,62 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					}),
 				});
 			const all = [
+				define({
+					hints: readHints,
+					input: strictStruct({}),
+					slug: "application.customize.options",
+					title: "Find shortcuts and question targets",
+					description:
+						"Get numeric actions and option IDs, active trackers, pinned actions and built-in question scopes. No readings or answers.",
+					handle: ({ user, actor, authorization }) =>
+						applications
+							.customizationOptions(user, actor, authorization)
+							.pipe(Effect.mapError(arrangementError)),
+				}),
+				define({
+					hints: readHints,
+					title: "Preview customization",
+					slug: "application.customize.preview",
+					input: strictStruct({ change: Customization }),
+					output: toAgentJsonSchema(CustomizationProposal),
+					handle: ({ user, actor, authorization }, { change }) =>
+						applications
+							.previewCustomization(user, actor, authorization, change)
+							.pipe(Effect.mapError(arrangementError)),
+					description:
+						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry), layout for Home, undo for your latest change. Pass the latest result unchanged to application.customize.apply.",
+				}),
+				define({
+					hints: writeHints,
+					input: CustomizationProposal,
+					title: "Apply customization",
+					slug: "application.customize.apply",
+					output: toAgentJsonSchema(strictStruct({ revision: Schema.Int })),
+					description:
+						"Confirm only the exact latest customization preview. No access to recorded answers.",
+					handle: ({ user, actor, authorization, idempotencyKey }, review) =>
+						idempotencyKey
+							? applications
+									.edit(
+										user,
+										{
+											idempotencyKey,
+											submittedAt: review.submittedAt,
+											expectedRevision: review.expectedRevision,
+										},
+										undefined,
+										actor,
+										{ review, authorization },
+									)
+									.pipe(
+										Effect.mapBoth({
+											onFailure: arrangementError,
+											onSuccess: ({ revision }) => ({ revision }),
+										}),
+									)
+							: Effect.fail({ message: "A confirmed change is required." }),
+				}),
+
 				define({
 					hints: readHints,
 					input: strictStruct({}),
