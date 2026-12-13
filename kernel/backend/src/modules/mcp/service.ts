@@ -174,6 +174,7 @@ const writeConfirmationMessage = (
 		}
 		const { design, retired, expectedRevision } = result.value.edit;
 		const verb = expectedRevision === 0 ? "Create " : "Update ";
+		const filter = design.fields.find((f) => f.id === design.revisitFieldId);
 		const hint = design.fields.find((field) => field.id === design.hintFieldId);
 		return confirmationMessage(
 			target,
@@ -199,6 +200,17 @@ const writeConfirmationMessage = (
 							.map((option) => " · " + option.name + (option.retired ? " (retired)" : ""))
 							.join(""),
 				),
+				...(design.fields.some((f) => f.kind === "location")
+					? [
+							design.map
+								? "Show a private map. Location is optional."
+								: "Keep locations without a map.",
+						]
+					: []),
+				...(filter ? ["Filter by " + filter.name] : []),
+				...(design.fields.some((f) => f.kind === "photos")
+					? ["Original photos stay private."]
+					: []),
 				hint ? "Show previous " + hint.name : "No previous answer hint",
 				"History is preserved. This does not grant access to recorded answers.",
 			].join("\n"),
