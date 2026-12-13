@@ -199,6 +199,7 @@ function mount(
 		title: testText("Fixture"),
 		onFlushReady: () => undefined,
 		onOpenDrawer: () => undefined,
+		recovery: <p>Recovery paths</p>,
 		onNavigateBack: () => undefined,
 		onOverlayState: () => undefined,
 		onPickEntity: pickEntityHandler,
@@ -1224,6 +1225,7 @@ describe("PageIframeHost", () => {
 				bridge.port.postMessage({ reason: "failed", type: "lifecycle-close" });
 
 				yield* Effect.promise(() => screen.findByText("This plugin stopped working."));
+				expect(screen.getByText("Recovery paths")).toBeTruthy();
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
@@ -1291,6 +1293,7 @@ describe("PageIframeHost", () => {
 						Effect.fail(new AuthenticatedApiError({ cause: new Error("stale document") })),
 				});
 				yield* Effect.promise(() => screen.findByText("This plugin stopped working."));
+				expect(screen.getByText("Recovery paths")).toBeTruthy();
 				expect(screen.queryByTitle("Fixture plugin")).toBeNull();
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				expect(reloads).toBe(1);
@@ -1311,6 +1314,7 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("This preview couldn't be opened."));
 				expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 				expect(screen.getByRole("button", { name: "Retry preview" })).toBeDefined();
+				expect(screen.queryByText("Recovery paths")).toBeNull();
 			} finally {
 				host.unmount();
 			}

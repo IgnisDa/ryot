@@ -1531,6 +1531,12 @@ describe("client page routes", () => {
 					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
 				]);
 				expect(screen.queryByTitle(/plugin$/)).toBeNull();
+				expect(screen.getByText("Your entries are still available.")).toBeTruthy();
+				expect(
+					["Trackers", "History", "Backups"].map((name) =>
+						within(screen.getByRole("main")).getByRole("link", { name }).getAttribute("href"),
+					),
+				).toEqual(["/trackers", "/history", "/settings/backups"]);
 			}),
 		testTimeout,
 	);

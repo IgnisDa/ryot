@@ -74,6 +74,7 @@ export function PageIframeHost(
 		readonly inert?: boolean;
 		readonly theme: ThemeStore;
 		readonly embedded?: boolean;
+		readonly recovery?: ReactNode;
 		readonly serverUrl: ServerOrigin;
 		readonly chromeLeading: ReactNode;
 		readonly onReloadCurrent: () => void;
@@ -547,7 +548,7 @@ export function PageIframeHost(
 		);
 	}
 	if (frameStatus === "handshake-failure") {
-		return <PluginNotice {...chrome} onRetry={retryDocument} />;
+		return <PluginNotice {...chrome} onRetry={retryDocument} recovery={props.recovery} />;
 	}
 
 	return (
@@ -671,6 +672,7 @@ function PluginNotice(props: {
 	readonly compact: boolean;
 	readonly leading: ReactNode;
 	readonly safeAreaTop: number;
+	readonly recovery: ReactNode;
 	readonly onRetry: () => void;
 }) {
 	const t = useT();
@@ -687,9 +689,12 @@ function PluginNotice(props: {
 					detailTone="danger"
 					detail={t(kernelMessage("client.pages.host.unavailable-detail"))}
 					action={
-						<Button type="button" variant="secondary" onClick={props.onRetry}>
-							{t(kernelMessage("common.action.try-again"))}
-						</Button>
+						<>
+							<Button type="button" variant="secondary" onClick={props.onRetry}>
+								{t(kernelMessage("common.action.try-again"))}
+							</Button>
+							{props.recovery}
+						</>
 					}
 				/>
 			</PluginChromeFrame>

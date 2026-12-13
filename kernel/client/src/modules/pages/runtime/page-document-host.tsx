@@ -38,6 +38,7 @@ import { PluginQueriesService } from "#/modules/pages/bridge/queries";
 import type { PluginBridgeNavigationState } from "#/modules/pages/bridge/session";
 import { accountOutcome, pluginUserSettingsOutcome } from "#/modules/pages/bridge/user-settings";
 import type { ClientPageDocument } from "#/modules/pages/documents/state";
+import { PageRecovery } from "#/modules/pages/notice";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { PageIframeHost } from "#/modules/pages/runtime/iframe-host";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
@@ -177,6 +178,7 @@ export function PageDocumentHost(props: {
 			active={props.active}
 			embedded={props.embedded}
 			serverUrl={scope.serverUrl}
+			recovery={<PageRecovery />}
 			inert={props.document.inert}
 			navigation={props.navigation}
 			watchEntities={watchEntities}
