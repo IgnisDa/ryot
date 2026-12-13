@@ -14,6 +14,8 @@ export const HOME_HREF = "/home";
 
 export const HISTORY_HREF = "/history";
 
+export const QUESTIONS_HREF = "/questions";
+
 export const CALENDAR_HREF = "/v/k/calendar";
 
 export const arrangedDestinations = (
