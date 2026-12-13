@@ -1,3 +1,16 @@
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import {
+	column,
+	defineRecipe,
+	descending,
+	eq,
+	eventSchemaPredicate,
+	join,
+	selectedField,
+	selectedRows,
+	table,
+} from "@ryot-io/plugin-kit/ryotql";
+
 import {
 	fitnessAnalyticsTotalsRecipe,
 	fitnessAnalyticsTrendRecipe,
@@ -14,7 +27,44 @@ const personalBests = recentPersonalBestsRecipe({ reference }).document.queries.
 if (personalBests?.output.type !== "rows") {
 	throw new Error("Personal bests recipe must declare a recent rows query");
 }
+const recentEvent = table("event", "recentEvent");
+const recentItem = table("entity", "recentItem");
 export const fitnessDeclaredQueries = {
+	"latest-workout": {
+		kind: "document" as const,
+		title: "Read the most recent completed workout",
+		description: "Return the most recent completed workout for Home.",
+		document: defineRecipe({
+			queries: {
+				latest: selectedRows(recentEvent, {
+					limit: 1,
+					orderBy: [
+						descending(column(recentEvent, "occurredAt")),
+						descending(column(recentEvent, "id")),
+					],
+					where: eventSchemaPredicate(
+						recentEvent,
+						recentItem,
+						"workout",
+						"workout-completed",
+						reference,
+					),
+					joins: [
+						join(
+							"inner",
+							recentItem,
+							eq(column(recentEvent, "entityId"), column(recentItem, "id")),
+						),
+					],
+					selection: {
+						name: selectedField(column(recentItem, "name"), Schema.String),
+						entityId: selectedField(column(recentItem, "id"), Schema.String),
+					},
+				}),
+			},
+		}).document,
+	},
+
 	"workout-detail": {
 		title: "Read workout",
 		kind: "document" as const,

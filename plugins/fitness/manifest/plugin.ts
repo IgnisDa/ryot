@@ -77,6 +77,20 @@ export const fitnessPlugin = definePlugin({
 			catalogMessage("assistant-starter.strongest-lift-progress"),
 			catalogMessage("assistant-starter.log-bodyweight"),
 		],
+		trackers: {
+			"all-workout-templates": { search: ["workout-template"] },
+			"all-exercises": { search: ["exercise"], name: catalogMessage("property.exercises") },
+			"all-workouts": {
+				search: ["workout"],
+				name: catalogMessage("client.workouts.title"),
+				summary: "latest-workout",
+			},
+			"all-measurements": {
+				search: ["measurement-metric", "measurement-entry"],
+				name: catalogMessage("client.measurements.title"),
+				action: "measurement-reading-log",
+			},
+		},
 		entities: {
 			"measurement-metric": {
 				listPresentation: "entity-row",
