@@ -22,6 +22,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.undoHome(request)),
 				eraseNote: (scope: ApiScope, request: ContractRequest<"applications", "eraseNote">) =>
 					api.run(scope, (client) => client.applications.eraseNote(request)),
+				pinAction: (scope: ApiScope, request: ContractRequest<"applications", "pinAction">) =>
+					api.run(scope, (client) => client.applications.pinAction(request)),
 				updateNotes: (scope: ApiScope, request: ContractRequest<"applications", "updateNotes">) =>
 					api.run(scope, (client) => client.applications.updateNotes(request)),
 				trackerPage: (scope: ApiScope, request: ContractRequest<"applications", "trackerPage">) =>
@@ -36,6 +38,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.invokeAction(request)),
 				designAccess: (scope: ApiScope, request: ContractRequest<"applications", "designAccess">) =>
 					api.run(scope, (client) => client.applications.designAccess(request)),
+				trackerFields: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "trackerFields">,
+				) => api.run(scope, (client) => client.applications.trackerFields(request)),
 				trackerAccess: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "trackerAccess">,
@@ -44,6 +50,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
 				) => api.run(scope, (client) => client.applications.actionOptions(request)),
+				searchTrackers: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "searchTrackers">,
+				) => api.run(scope, (client) => client.applications.searchTrackers(request)),
 				previewTracker: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "previewTracker">,
@@ -64,6 +74,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "replaceSelection">,
 				) => api.run(scope, (client) => client.applications.replaceSelection(request)),
+				updateTrackerFields: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "updateTrackerFields">,
+				) => api.run(scope, (client) => client.applications.updateTrackerFields(request)),
 				updatePagePreference: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "updatePagePreference">,
