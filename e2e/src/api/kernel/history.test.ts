@@ -304,3 +304,69 @@ for (const scenario of ["older", "newer", "conflicting"]) {
 			}),
 	);
 }
+
+it.live("designs fields before the first movie and keeps answers when the question changes", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const { key } = requirePresent(
+			(yield* apps.arrangement()).catalog.find((row) => row.slug === "all-movies"),
+			"Movies",
+		);
+		const sets = yield* apps.trackerFields({ query: { key } });
+		const item = requirePresent(
+			sets.find((row) => row.kind === "item" && row.scope.endsWith(":movie")),
+			"Movie fields",
+		);
+		const field = {
+			options: [],
+			id: "source",
+			kind: "text",
+			maximum: null,
+			retired: false,
+			name: "Recommended by",
+		} as const;
+		const payload = { key, revision: 0, fields: [field], scope: item.scope };
+		assertTaggedError(
+			yield* Effect.flip(apps.updateTrackerFields({ payload: { ...payload, scope: "other" } })),
+			"ApplicationActionUnavailable",
+		);
+		yield* apps.updateTrackerFields({ payload });
+		assertTaggedError(
+			yield* Effect.flip(apps.updateTrackerFields({ payload })),
+			"ApplicationConflict",
+		);
+		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		yield* client.call((api) =>
+			api.events.create({
+				payload: [
+					{
+						entityId: movie.entityId,
+						properties: { timeSpent: 90 },
+						occurredAt: "2026-11-01T13:00:00.000Z",
+						eventSchemaSlug: movie.completeEventSchemaSlug,
+					},
+				],
+			}),
+		);
+		const read = Effect.fn(function* () {
+			return requirePresent(
+				(yield* apps.history({ query: {} })).entries.find(
+					(row) => row.item?.target.id === movie.entityId,
+				)?.item,
+				"Movie",
+			);
+		});
+		const notes = yield* read();
+		expect(notes.fields).toEqual([field]);
+		yield* apps.updateNotes({ payload: { ...notes, answers: { source: "Maya" } } });
+		const current = yield* read();
+		const fields = [{ ...field, retired: true, name: "Recommendation" }];
+		yield* apps.updateTrackerFields({
+			payload: { ...payload, fields, revision: current.revision },
+		});
+		const updated = yield* read();
+		expect(updated.answers).toEqual({ source: "Maya" });
+		expect(updated.fields).toEqual(fields);
+	}),
+);
