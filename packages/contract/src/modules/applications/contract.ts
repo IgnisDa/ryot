@@ -3,6 +3,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 
 import { AuthMiddleware } from "../../auth-middleware";
 import { SubmissionExpired } from "../../errors";
+import { MutationPolicy } from "../../http-annotations";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -12,6 +13,7 @@ import {
 	PluginRequestError,
 } from "../plugins/schemas";
 import { EraseNote, HistoryPage, HistoryRequest, PersonalNotes } from "./history";
+import { QuestionEdit, QuestionLibrary, QuestionResult, QuestionRun } from "./questions";
 import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
@@ -70,6 +72,22 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("questionLibrary", "/application/questions", {
+			error: editErrors,
+			success: QuestionLibrary,
+		}).annotate(OpenApi.Description, "List question sources, saved questions and access."),
+		HttpApiEndpoint.post("runQuestion", "/application/questions/run", {
+			error: editErrors,
+			payload: QuestionRun,
+			success: QuestionResult,
+		})
+			.annotate(MutationPolicy, "read")
+			.annotate(OpenApi.Description, "Evaluate a question over authorized history."),
+		HttpApiEndpoint.post("editQuestions", "/application/questions/edit", {
+			error: editErrors,
+			payload: QuestionEdit,
+			success: Schema.Struct({ revision: Schema.Int }),
+		}).annotate(OpenApi.Description, "Save or remove a question or change question access."),
 		HttpApiEndpoint.get("history", "/application/history", {
 			error: editErrors,
 			success: HistoryPage,
