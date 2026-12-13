@@ -12,7 +12,7 @@ import {
 	PluginOperationRejected,
 	PluginRequestError,
 } from "../plugins/schemas";
-import { EraseNote, HistoryPage, HistoryRequest, PersonalNotes } from "./history";
+import { EraseNote, HistoryPage, HistoryRequest, Journal, PersonalNotes } from "./history";
 import { AppChange, AppDirectory } from "./profiles";
 import { QuestionEdit, QuestionLibrary, QuestionResult, QuestionRun } from "./questions";
 import { RuleChange, RuleDraft, RuleLibrary, RulePreview } from "./rules";
@@ -137,6 +137,10 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			payload: QuestionEdit,
 			success: Schema.Struct({ revision: Schema.Int }),
 		}).annotate(OpenApi.Description, "Save or remove a question or change question access."),
+		HttpApiEndpoint.get("journal", "/application/journal", {
+			success: Journal,
+			error: editErrors,
+		}).annotate(OpenApi.Description, "Show ongoing items and moments from your selected trackers."),
 		HttpApiEndpoint.get("history", "/application/history", {
 			error: editErrors,
 			success: HistoryPage,

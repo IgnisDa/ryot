@@ -11,6 +11,7 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 			const api = yield* AuthenticatedApi;
 			return {
 				get: (scope: ApiScope) => api.run(scope, (client) => client.applications.get()),
+				journal: (scope: ApiScope) => api.run(scope, (client) => client.applications.journal()),
 				trackers: (scope: ApiScope) => api.run(scope, (client) => client.applications.trackers()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),

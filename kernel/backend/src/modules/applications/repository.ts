@@ -36,6 +36,11 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							previousSelection: applicationRevision.previousSelection,
 							previousPresentation: applicationRevision.previousPresentation,
 							previousPinnedActions: applicationRevision.previousPinnedActions,
+							importedSelection: sql<boolean>`exists(select 1 from application_revision original
+where original.application_id=${application.id} and original.revision=1
+and original.selection=${applicationRevision.selection}
+and exists(select 1 from upgrade_outcome u where u.user_id=${userId} and u.source_kind='preferences' and u.source_id=${userId} and u.status='transferred')
+and not exists(select 1 from application_revision changed where changed.application_id=original.application_id and changed.selection is distinct from original.selection))`,
 						})
 						.from(application)
 						.innerJoin(

@@ -98,6 +98,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("journal", () =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.journal(yield* privateAccess, yield* AuthorizationContext)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("history", ({ query }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

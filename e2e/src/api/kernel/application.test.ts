@@ -15,6 +15,8 @@ it.live(
 			const apps = yield* client.call((api) => Effect.succeed(api.applications));
 			const initial = yield* apps.arrangement();
 			expect(initial.selection).toBeNull();
+			expect(initial.guidedNavigation).toBe(true);
+			expect(yield* apps.journal()).toEqual({ recent: [], ongoing: [], memories: [] });
 			const books = requirePresent(
 				initial.catalog.find((row) => row.slug === "all-books"),
 				"Books",
@@ -30,6 +32,7 @@ it.live(
 				selection: [workouts.key, books.key],
 			};
 			const saved = yield* apps.replaceSelection({ payload });
+			expect((yield* apps.arrangement()).guidedNavigation).toBeUndefined();
 			expect(yield* apps.replaceSelection({ payload })).toEqual(saved);
 			expect((yield* apps.arrangement()).active).toEqual(payload.selection);
 			for (const key of payload.selection) {

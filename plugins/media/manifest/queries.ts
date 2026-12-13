@@ -37,7 +37,7 @@ import {
 } from "../shared/episodic-recipes";
 import { historyCategory, mediaEventHistoryRecipe } from "../shared/history-recipes";
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
-import { libraryByLifecycleStateRecipe } from "../shared/lifecycle-list-recipes";
+import { libraryByLifecycleStateRecipe, ongoingTitles } from "../shared/lifecycle-list-recipes";
 import { mediaCopiesRecipe } from "../shared/media-copy-recipes";
 import {
 	creditCharacterSelection,
@@ -112,6 +112,12 @@ const entity = table("entity", "reviewTitle"),
 const recentEvent = table("event", "recentEvent");
 const recentItem = table("entity", "recentItem");
 export const mediaDeclaredQueries = {
+	ongoing: {
+		kind: "document" as const,
+		document: ongoingTitles(reference),
+		title: "Continue in-progress titles",
+		description: "Show the most recently active unfinished titles on Home.",
+	},
 	"latest-reading": {
 		kind: "document" as const,
 		title: "Read the most recent book with reading progress",

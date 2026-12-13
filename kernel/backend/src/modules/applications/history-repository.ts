@@ -84,6 +84,26 @@ from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id')),null,null
 from history_notes n where n.user_id=${userId} and n.target<>'' and n.answers<>'{}'::jsonb
 and not exists(select 1 from event e where e.user_id=n.user_id and (n.target='event:'||e.id or n.target='item:'||e.entity_id))`;
 
+const toHistoryRow = (
+	row: Occurrence,
+	forRow?: (row: Occurrence, kind: HistoryTarget["kind"]) => null | PersonalNotes,
+) =>
+	({
+		key: row.key,
+		href: row.href,
+		title: row.title,
+		source: row.source,
+		dateOnly: row.dateOnly,
+		occurredAt: row.occurredAt,
+		details: row.details ?? [],
+		item: forRow?.(row, "item") ?? null,
+		photoIds: row.photoIds ?? undefined,
+		event: forRow?.(row, "event") ?? null,
+		localDate: row.localDate ?? undefined,
+		label: row.label ?? kernelMessage("client.home.history"),
+		detachedRevision: row.source === "detached" ? row.eventRevision : undefined,
+	}) satisfies HistoryRow;
+
 export const historyRepository = (session: DatabaseSession["Service"]) => {
 	const loadNotes = Effect.fnUntraced(function* (userId: UserId, records: readonly Occurrence[]) {
 		const scopes = records.flatMap((row) =>
@@ -246,6 +266,67 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 				rows.some((row) => row.key === link.key && row.title === link.title),
 		);
 	});
+	const journalMoments = Effect.fnUntraced(function* (
+		userId: UserId,
+		scopes: readonly string[],
+		ids: readonly string[],
+	) {
+		const seen = new Set<string>();
+		const read = Effect.fnUntraced(function* (before: ReturnType<typeof sql>, limit: number) {
+			const window = sql`and e.occurred_at<=${before} order by e.occurred_at desc,e.id desc limit 32`;
+			const rows = yield* session.run((db) =>
+				db.execute<Occurrence & { image: HistoryRow["image"] }>(
+					sql`
+with sources as (
+select p.id,d.slug,array_agg(de.slug) as types
+from plugin p join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id
+join definition_event_schema d on d.entity_schema_id=de.id
+where d.history is not null and ${inArray(sql`p.package_id||':'||de.slug`, scopes)}
+group by p.id,d.slug
+), candidates as materialized (
+select recent.id from sources s cross join lateral (
+select e.id from event e where e.user_id=${userId} and e.event_schema_plugin_id=s.id and e.event_schema_slug=s.slug
+and e.occurred_at<=${before} and exists(select 1 from entity x where x.id=e.entity_id and x.entity_schema_slug=any(s.types))
+order by e.occurred_at desc,e.created_at desc,e.id collate "C" desc limit 12) recent)
+select records.*,(select jsonb_build_object('type','remote','url',a.asset->>'url')
+from entity_provider_asset a where a.entity_id=records."itemId" and a.published and a.asset->>'url' is not null
+order by a.is_primary desc,a.position limit 1) as image
+from ((${occurrences(userId)} and e.id in (select id from candidates))
+union all (${personal(userId)} and ${inArray(sql`t.id`, ids)} ${window})) records
+where href is not null and "occurredAt" is not null order by "sortTime" desc,key desc`,
+					"objects",
+				),
+			);
+			const moments: HistoryRow[] = [];
+			const counts = new Map<string, number>();
+			const overflow: HistoryRow[] = [];
+			for (const row of rows) {
+				const key = row.itemId ?? row.key;
+				if (seen.has(key)) {
+					continue;
+				}
+				seen.add(key);
+				const moment = { ...toHistoryRow(row), image: row.image };
+				if (row.itemScope) {
+					const count = counts.get(row.itemScope) ?? 0;
+					if (count >= 2) {
+						overflow.push(moment);
+						continue;
+					}
+					counts.set(row.itemScope, count + 1);
+				}
+				moments.push(moment);
+				if (moments.length === limit) {
+					break;
+				}
+			}
+			return moments.concat(overflow.slice(0, limit - moments.length));
+		});
+		return {
+			recent: yield* read(sql`now()`, 6),
+			memories: yield* read(sql`now()-interval '1 year'`, 3),
+		};
+	});
 	const history = Effect.fnUntraced(function* (userId: UserId, query: typeof HistoryRequest.Type) {
 		const rows = yield* session.run((db) =>
 			db.execute<Occurrence>(
@@ -270,26 +351,7 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 			),
 		);
 		const forRow = yield* loadNotes(userId, rows);
-		const entries = rows
-			.slice(0, 30)
-			.map(
-				(row) =>
-					({
-						key: row.key,
-						href: row.href,
-						title: row.title,
-						source: row.source,
-						dateOnly: row.dateOnly,
-						item: forRow(row, "item"),
-						occurredAt: row.occurredAt,
-						details: row.details ?? [],
-						event: forRow(row, "event"),
-						photoIds: row.photoIds ?? undefined,
-						localDate: row.localDate ?? undefined,
-						label: row.label ?? kernelMessage("client.home.history"),
-						detachedRevision: row.source === "detached" ? row.eventRevision : undefined,
-					}) satisfies HistoryRow,
-			);
+		const entries = rows.slice(0, 30).map((row) => toHistoryRow(row, forRow));
 		const last = rows[29];
 		return { entries, nextCursor: rows.length > 30 && last ? last.sortTime + last.key : null };
 	});
@@ -410,6 +472,7 @@ order by "sortTime" desc,key desc limit 10001`,
 		mergeNotes,
 		exportNotes,
 		captureItem,
+		journalMoments,
 		questionTargets,
 		questionDefinitions,
 	};

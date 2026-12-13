@@ -2,6 +2,7 @@ import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { IsoUtcString, strictStruct } from "../../schema/utils";
+import { AssetLocator } from "../assets/schemas";
 import { TrackerAnswers, TrackerField } from "./trackers";
 
 export const HistoryTarget = strictStruct({
@@ -37,6 +38,7 @@ export const HistoryRow = strictStruct({
 	occurredAt: Schema.NullOr(IsoUtcString),
 	localDate: Schema.optional(Schema.String),
 	detachedRevision: Schema.optional(Schema.Int),
+	image: Schema.optional(Schema.NullOr(AssetLocator)),
 	photoIds: Schema.optional(Schema.Array(Schema.String)),
 	details: Schema.Array(strictStruct({ label: DisplayText, value: Schema.String })),
 	source: Schema.Literals(["recorded", "imported", "calculated", "personal", "detached"]),
@@ -52,3 +54,16 @@ export const HistoryPage = strictStruct({
 	entries: Schema.Array(HistoryRow),
 	nextCursor: Schema.NullOr(Schema.String),
 });
+export const JournalItem = strictStruct({
+	name: Schema.String,
+	entityId: Schema.String,
+	image: Schema.NullOr(AssetLocator),
+	progress: Schema.NullOr(Schema.Finite),
+});
+export type JournalItem = typeof JournalItem.Type;
+export const Journal = strictStruct({
+	recent: Schema.Array(HistoryRow),
+	ongoing: Schema.Array(JournalItem),
+	memories: Schema.Array(HistoryRow),
+});
+export type Journal = typeof Journal.Type;

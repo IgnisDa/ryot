@@ -55,6 +55,10 @@ it.live("isolates private visits, looks back before each occurrence and restores
 				itemName: "Corner Cafe",
 			},
 		]);
+		const journal = yield* apps.journal();
+		expect(journal.recent.map((row) => row.key)).toContain("t:soup");
+		expect(journal.recent.every((row) => row.item === null && row.event === null)).toBe(true);
+		expect((yield* other.client.call((api) => api.applications.journal())).recent).toEqual([]);
 		const focus = { focusEntry: "soup", trackerId: diary.id };
 		const focused = yield* apps.trackerPage({ query: focus });
 		expect(focused.items.map((row) => row.id)).toEqual(["a"]);
@@ -76,6 +80,7 @@ it.live("isolates private visits, looks back before each occurrence and restores
 				expectedRevision: (yield* apps.arrangement()).revision,
 			},
 		});
+		expect((yield* apps.journal()).recent).toEqual([]);
 		expect(yield* apps.searchTrackers({ query: search })).toEqual({ matches: [] });
 		expect(yield* apps.searchTrackers({ query: { ...search, everywhere: "true" } })).toEqual({
 			matches,

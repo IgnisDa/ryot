@@ -403,3 +403,13 @@ through. Private plugins cannot declare them (see
   naming a declared OAuth provider slug.
 - The origin of `tokenUrl`, which Ryot calls to exchange and refresh tokens, must be listed in
   [`httpOrigins`](#network-access).
+
+## Continuing an item on Home
+
+To show unfinished items on the default Personal Home, set `client.ongoing` to the slug of a
+declared document query. Its `ongoing` rows should be ordered by most recent activity and
+return `entityId`, `name`, `schemaSlug`, `image` (an asset locator or null) and `progress`
+(a percentage from 0 to 100 or null). An optional `recentProgress` result with the same
+fields can put recent updates first while summaries are being calculated. Home reads up to
+24 candidates from each list and shows
+up to ten distinct items whose schema appears in a selected tracker's `search` list.

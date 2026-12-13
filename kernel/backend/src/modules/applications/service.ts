@@ -1,6 +1,10 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
-import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import {
+	type EraseNote,
+	JournalItem,
+	type PersonalNotes,
+} from "@ryot-io/contract/modules/applications/history";
 import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import type { QuestionEdit } from "@ryot-io/contract/modules/applications/questions";
 import {
@@ -354,6 +358,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					active,
 					catalog,
 					revision,
+					...(actor === "owner" &&
+					applicationId === user.id &&
+					(selection === null || (current?.importedSelection === true && selection.length > 0))
+						? { guidedNavigation: true }
+						: {}),
 					selection,
 					applicationId,
 					...(actor === "owner"
@@ -1009,6 +1018,70 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return next;
 					}),
 				);
+			});
+			const journal = Effect.fn("ApplicationsService.journal")(function* (
+				user: CurrentUserValue,
+				authorization: AuthorizationContext,
+			) {
+				const { current, applicationId } = yield* state(user);
+				if (applicationId !== user.id) {
+					return yield* unavailable();
+				}
+				const { data, installed, definitions } = yield* catalogFor(user);
+				const { active, catalog } = destinations(
+					data,
+					installed,
+					current?.selection ?? null,
+					definitions,
+				);
+				const selected = catalog.filter((row) => row.tracker && active.includes(row.key));
+				const moments = yield* repository.journalMoments(
+					user.id,
+					selected.flatMap((row) => row.search.map((slug) => row.packageId + ":" + slug)),
+					selected.filter((row) => row.kind === "tracker").map((row) => row.slug),
+				);
+				const ongoing = new Map<string, JournalItem>();
+				for (const plugin of installed) {
+					const query = plugin.manifest.client?.ongoing;
+					const allowed = selected
+						.filter((row) => row.installationId === plugin.installationId)
+						.flatMap((row) => row.search);
+					if (!query || !allowed.length) {
+						continue;
+					}
+					const items = yield* queries
+						.executeForPluginAudience(
+							user,
+							{
+								pages: { ongoing: { limit: 24 } },
+								source: { query, kind: "plugin", scope: plugin.scope, packageId: plugin.packageId },
+							},
+							authorization,
+							{
+								pluginId: PluginId.make(plugin.id),
+								pluginRevisionId: PluginRevisionId.make(plugin.pluginRevisionId),
+							},
+						)
+						.pipe(
+							Effect.flatMap((response) => {
+								const rows = ["recentProgress", "ongoing"].flatMap((key) => {
+									const result = response.data[key];
+									return result?.type === "rows" ? result.items : [];
+								});
+								return Schema.decodeUnknownEffect(
+									Schema.Array(Schema.Struct({ ...JournalItem.fields, schemaSlug: Schema.String })),
+									{ onExcessProperty: "ignore" },
+								)(rows);
+							}),
+							Effect.orElseSucceed(() => []),
+						);
+					for (const { schemaSlug, ...item } of items) {
+						if (allowed.includes(schemaSlug)) {
+							ongoing.set(item.entityId, item);
+						}
+					}
+				}
+				return { ...moments, ongoing: [...ongoing.values()].slice(0, 10) };
 			});
 			const summary = Effect.fn("ApplicationsService.summary")(function* (
 				user: CurrentUserValue,
@@ -1971,6 +2044,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				edit,
 				photo,
 				preview,
+				journal,
 				summary,
 				eraseNote,
 				changeApp,

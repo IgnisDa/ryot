@@ -73,6 +73,7 @@ export function destinations(
 				? {
 						tracker: {
 							actionHref,
+							...(tracker.suggested ? { suggested: true } : {}),
 							fields: tracker.search.length > 0,
 							...(tracker.capture ? { captureOperation: tracker.capture.operationSlug } : {}),
 						},

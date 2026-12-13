@@ -162,6 +162,7 @@ export const ApplicationDestination = strictStruct({
 		strictStruct({
 			fields: Schema.Boolean,
 			actionHref: Schema.String,
+			suggested: Schema.optionalKey(Schema.Boolean),
 			captureOperation: Schema.optionalKey(Schema.NonEmptyString),
 		}),
 	),
@@ -177,6 +178,7 @@ export const ApplicationArrangement = strictStruct({
 	layout: Schema.optionalKey(HomeLayout),
 	catalog: Schema.Array(ApplicationDestination),
 	pinnedActions: Schema.optionalKey(DestinationKeys),
+	guidedNavigation: Schema.optionalKey(Schema.Boolean),
 });
 export const ApplicationSummary = strictStruct({
 	item: Schema.NullOr(strictStruct({ entityId: EntityId, name: Schema.String })),

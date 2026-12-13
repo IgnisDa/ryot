@@ -206,6 +206,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		updateTrackerFields: unused,
 		updatePagePreference: unused,
 		pagePreference: () => Effect.succeed(null),
+		journal: () => Effect.succeed({ recent: [], ongoing: [], memories: [] }),
 		appDirectory: () =>
 			Effect.succeed({
 				apps: [

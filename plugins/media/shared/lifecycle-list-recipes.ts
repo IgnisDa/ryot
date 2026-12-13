@@ -390,3 +390,45 @@ const lifecycleItems = <Success, const Parameters extends AuthoredPropertySchema
 	}
 	return { document: query, decodeResult: (items: unknown) => recipe.decode({ data: { items } }) };
 };
+
+export const ongoingTitles = (reference: PluginIdentityReference) => {
+	const library = storedLibraryList(reference, [literal("in_progress")]);
+	const { entity } = library;
+	const event = table("event", "resumeEvent");
+	const lifecycle = mediaLifecycleExpressions(entity, "ongoingLifecycle");
+	const selection = {
+		image: syncedMediaPresentationSelection(entity).image,
+		name: selectedField(column(entity, "name"), Schema.String),
+		entityId: selectedField(column(entity, "id"), Schema.String),
+		schemaSlug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
+		progress: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+	};
+	return defineRecipe({
+		queries: {
+			ongoing: selectedRows(library.projection, {
+				limit: 24,
+				selection,
+				joins: library.joins,
+				orderBy: library.orderBy,
+				where: and(
+					library.where,
+					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
+					isOneOf(column(entity, "entitySchemaSlug"), builtinMediaEntitySchemaSlugs),
+				),
+			}),
+			recentProgress: selectedRows(event, {
+				limit: 24,
+				selection,
+				joins: [join("inner", entity, eq(column(event, "entityId"), column(entity, "id")))],
+				orderBy: [descending(column(event, "occurredAt")), descending(column(event, "id"))],
+				where: and(
+					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
+					isOneOf(column(entity, "entitySchemaSlug"), flatMediaSchemaSlugs),
+					eq(column(event, "eventSchemaSlug"), literal("progress")),
+					eq(lifecycle.latestSignal.id, column(event, "id")),
+					libraryLinkExists(entity, "resumeLibrary", "in-media-library"),
+				),
+			}),
+		},
+	}).document;
+};

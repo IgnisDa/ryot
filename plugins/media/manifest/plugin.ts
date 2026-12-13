@@ -431,6 +431,7 @@ export const mediaPlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
+		ongoing: "ongoing",
 		trackers: mediaTrackers,
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {

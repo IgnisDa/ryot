@@ -362,6 +362,7 @@ export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
+	ongoing: Schema.optional(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
@@ -1813,6 +1814,12 @@ const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
 };
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
+	if (manifest.client?.ongoing) {
+		const query = manifest.queries?.[manifest.client.ongoing];
+		if (query?.kind !== "document" || query.document.queries["ongoing"]?.output.type !== "rows") {
+			return false;
+		}
+	}
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
 		const capture = tracker.capture;
 		if (
