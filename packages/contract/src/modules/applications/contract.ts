@@ -11,6 +11,7 @@ import {
 	PluginOperationRejected,
 	PluginRequestError,
 } from "../plugins/schemas";
+import {HistoryRequest,HistoryPage,PersonalNotes} from "./history";
 import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
@@ -51,7 +52,9 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
-		HttpApiEndpoint.get("trackerAccess", "/application/trackers/access", {
+		HttpApiEndpoint.get("history","/application/history",{query:HistoryRequest,success:HistoryPage,error:editErrors}).annotate(OpenApi.Description,"Browse the signed-in person's history and private answers in occurrence order."),
+HttpApiEndpoint.post("updateNotes","/application/history/notes",{payload:PersonalNotes,success:PersonalNotes,error:editErrors}).annotate(OpenApi.Description,"Save private field definitions and answers against a specific record revision."),
+HttpApiEndpoint.get("trackerAccess", "/application/trackers/access", {
 			error: editErrors,
 			success: TrackerAccess,
 			query: TrackerAccessQuery,
