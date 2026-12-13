@@ -1,4 +1,7 @@
-import type { ApplicationShortcut } from "@ryot-io/contract/modules/applications/schemas";
+import type {
+	ApplicationPagePreference,
+	ApplicationShortcut,
+} from "@ryot-io/contract/modules/applications/schemas";
 import { sql } from "drizzle-orm";
 import {
 	boolean,
@@ -21,6 +24,7 @@ export const application = snakeCase.table(
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
+		pagePreferences: jsonb().$type<readonly ApplicationPagePreference[]>().notNull().default([]),
 	},
 	(table) => [
 		uniqueIndex("application_default_account_idx")

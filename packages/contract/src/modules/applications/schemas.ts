@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { EntityId, PluginPackageId } from "../../schema/brands";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
+import { EntityBrowserLayout } from "../saved-views/schemas";
 
 export const ApplicationActionReference = strictStruct({
 	packageId: PluginPackageId,
@@ -57,6 +58,23 @@ export const ApplicationSelection = Schema.NullOr(
 	),
 );
 export type ApplicationSelection = typeof ApplicationSelection.Type;
+export const ApplicationPagePreference = strictStruct({
+	key: destinationKey,
+	layout: Schema.NullOr(EntityBrowserLayout),
+	sort: Schema.NullOr(Schema.NonEmptyString.check(Schema.isMaxLength(256))),
+});
+export type ApplicationPagePreference = typeof ApplicationPagePreference.Type;
+export const ApplicationPagePreferences = Schema.Array(ApplicationPagePreference).check(
+	Schema.makeFilter((items) => new Set(items.map((item) => item.key)).size === items.length),
+);
+export const PagePreferenceRequest = strictStruct({
+	href: Schema.NonEmptyString.check(Schema.isMaxLength(2048)),
+});
+export const UpdatePagePreference = strictStruct({
+	key: destinationKey,
+	sort: Schema.optionalKey(ApplicationPagePreference.fields.sort),
+	layout: Schema.optionalKey(ApplicationPagePreference.fields.layout),
+}).check(Schema.makeFilter((item) => item.layout !== undefined || item.sort !== undefined));
 export const ApplicationDestination = strictStruct({
 	name: DisplayText,
 	key: destinationKey,

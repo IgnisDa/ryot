@@ -1,0 +1,37 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "b3f45be3-36d9-4d0a-b77e-075e6d4bb629",
+	"prevIds": ["684ad6fa-dadc-4502-ac8c-3864da553c73"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application", "page_preferences"],
+			"writes": [
+				"s|col|public.application.page_preferences",
+				"n|col|public.application.page_preferences",
+				"e|col|public.application.page_preferences"
+			],
+			"reads": ["n|tbl|public.application", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application",
+				"name": "page_preferences",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'[]'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

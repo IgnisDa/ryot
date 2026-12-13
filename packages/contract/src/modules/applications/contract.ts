@@ -1,3 +1,4 @@
+import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { AuthMiddleware } from "../../auth-middleware";
@@ -18,12 +19,15 @@ import {
 	ApplicationConflict,
 	ApplicationHome,
 	ApplicationHomeState,
+	ApplicationPagePreference,
 	ApplicationSummary,
 	InvokeApplicationAction,
+	PagePreferenceRequest,
 	ReplaceApplicationHome,
 	ReplaceApplicationSelection,
 	SummaryRequest,
 	UndoApplicationHome,
+	UpdatePagePreference,
 } from "./schemas";
 
 const editErrors = [
@@ -35,6 +39,18 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("pagePreference", "/application/page-preference", {
+			query: PagePreferenceRequest,
+			success: Schema.NullOr(ApplicationPagePreference),
+		}).annotate(OpenApi.Description, "Read the layout and sort order for an authorized page."),
+		HttpApiEndpoint.put("updatePagePreference", "/application/page-preference", {
+			payload: UpdatePagePreference,
+			success: ApplicationPagePreference,
+			error: ApplicationActionUnavailable.pipe(HttpApiSchema.status(404)),
+		}).annotate(
+			OpenApi.Description,
+			"Save an explicit page preference independently of navigation edits.",
+		),
 		HttpApiEndpoint.get("arrangement", "/application/arrangement", {
 			success: ApplicationArrangement,
 		}).annotate(

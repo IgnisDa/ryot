@@ -1,0 +1,1 @@
+ALTER TABLE "application" ADD COLUMN "page_preferences" jsonb DEFAULT '[]' NOT NULL;

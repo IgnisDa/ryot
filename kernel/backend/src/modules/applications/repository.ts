@@ -18,6 +18,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							revision: application.revision,
 							home: applicationRevision.home,
 							selection: applicationRevision.selection,
+							pagePreferences: application.pagePreferences,
 							previousHome: applicationRevision.previousHome,
 							previousSelection: applicationRevision.previousSelection,
 						})
@@ -71,7 +72,17 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				);
 				return undefined;
 			});
-			return { save, defaultFor };
+			const savePreferences = (
+				userId: UserId,
+				pagePreferences: typeof application.$inferSelect.pagePreferences,
+			) =>
+				session.run((db) =>
+					db
+						.update(application)
+						.set({ pagePreferences })
+						.where(and(eq(application.userId, userId), application.isDefault)),
+				);
+			return { save, defaultFor, savePreferences };
 		}),
 	},
 ) {
