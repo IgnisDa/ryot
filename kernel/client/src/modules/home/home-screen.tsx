@@ -13,7 +13,6 @@ import { arrangementQuery } from "#/modules/applications/service";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
 import {
 	editNavigationMutation,
-	isNavigationConflict,
 	type NavigationEdit,
 } from "#/modules/shell/navigation-editor/service";
 
@@ -31,7 +30,7 @@ import {
 import { HomeLayoutEditor } from "./layout-editor";
 import { HomePages, type PageSelection } from "./pages";
 import { PinnedActions } from "./pinned-actions";
-import { homeQuery } from "./service";
+import { homeChangeFailure, homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
 import { HomeSummaries } from "./summaries";
 
@@ -214,17 +213,10 @@ function usePageSelection(
 		void Effect.runPromise(
 			mutation.mutateEffect(edit).pipe(
 				Effect.match({
+					onFailure: homeChangeFailure(unconfirmed, reload, setFailure),
 					onSuccess: () => {
 						unconfirmed.current = null;
 						onSaved?.();
-					},
-					onFailure: (error) => {
-						const changed = isNavigationConflict(error);
-						if (changed) {
-							unconfirmed.current = null;
-							reload();
-						}
-						setFailure(kernelMessage(changed ? "client.home.changed" : "client.home.edit-failed"));
 					},
 				}),
 			),

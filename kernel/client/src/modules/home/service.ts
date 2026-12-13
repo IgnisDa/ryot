@@ -11,6 +11,7 @@ import {
 } from "@ryot-io/contract/modules/applications/schemas";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import type { Message } from "@ryot-io/i18n/message";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Cause, Effect, Exit, Schema } from "effect";
 
@@ -18,6 +19,7 @@ import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
+import { isNavigationConflict } from "#/modules/shell/navigation-editor/service";
 import { type ActionDraft, ClientStorage } from "#/persistence/storage";
 
 type Home = typeof ApplicationHome.Type;
@@ -223,3 +225,14 @@ export const logFailure = (error: unknown): LogFailure => {
 	}
 	return Schema.is(SubmissionExpired)(cause) ? { kind: "expired" } : { kind: "unknown" };
 };
+
+export const homeChangeFailure =
+	(unconfirmed: { current: unknown }, reload: () => void, setFailure: (message: Message) => void) =>
+	(error: unknown) => {
+		const changed = isNavigationConflict(error);
+		if (changed) {
+			unconfirmed.current = null;
+			reload();
+		}
+		setFailure(kernelMessage(changed ? "client.home.changed" : "client.home.edit-failed"));
+	};

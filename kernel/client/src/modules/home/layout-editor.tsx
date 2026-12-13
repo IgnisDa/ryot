@@ -29,7 +29,6 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { editLayoutMutation } from "#/modules/applications/service";
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
 import { groupByTracker } from "#/modules/shell/navigation-editor/draft";
-import { isNavigationConflict } from "#/modules/shell/navigation-editor/service";
 
 import {
 	HOME_MODES,
@@ -44,6 +43,7 @@ import {
 	SUMMARY_LIMIT,
 	withListed,
 } from "./layout";
+import { homeChangeFailure } from "./service";
 
 type Arrangement = typeof ApplicationArrangement.Type;
 
@@ -360,6 +360,42 @@ function ModeChoice(props: {
 	);
 }
 
+function useLayoutEdit(arrangement: Arrangement, reload: () => void) {
+	const schedule = useRyotSchedule();
+	const mutation = useRyotMutation(editLayoutMutation);
+	const unconfirmed = useRef<null | {
+		readonly key: string;
+		readonly submission: { readonly submittedAt: string; readonly idempotencyKey: string };
+	}>(null);
+	const [failure, setFailure] = useState<null | Message>(null);
+	const save = (layout: HomeLayout, onSaved: () => void) => {
+		const expectedRevision = arrangement.revision;
+		const attempt = JSON.stringify([expectedRevision, layout]);
+		if (unconfirmed.current?.key !== attempt) {
+			unconfirmed.current = {
+				key: attempt,
+				submission: {
+					idempotencyKey: createUuid(),
+					submittedAt: new Date(schedule.now()).toISOString(),
+				},
+			};
+		}
+		setFailure(null);
+		void Effect.runPromise(
+			mutation.mutateEffect({ layout, expectedRevision, ...unconfirmed.current.submission }).pipe(
+				Effect.match({
+					onSuccess: () => {
+						unconfirmed.current = null;
+						onSaved();
+					},
+					onFailure: homeChangeFailure(unconfirmed, reload, setFailure),
+				}),
+			),
+		);
+	};
+	return { save, failure, pending: mutation.isPending };
+}
+
 function SectionsEditor(props: {
 	readonly sections: readonly HomeSection[];
 	readonly onChange: (sections: readonly HomeSection[]) => void;
@@ -397,49 +433,6 @@ function SectionsEditor(props: {
 			)}
 		</EditorBlock>
 	);
-}
-
-function useLayoutEdit(arrangement: Arrangement, reload: () => void) {
-	const schedule = useRyotSchedule();
-	const mutation = useRyotMutation(editLayoutMutation);
-	const unconfirmed = useRef<null | {
-		readonly key: string;
-		readonly submission: { readonly submittedAt: string; readonly idempotencyKey: string };
-	}>(null);
-	const [failure, setFailure] = useState<null | Message>(null);
-	const save = (layout: HomeLayout, onSaved: () => void) => {
-		const expectedRevision = arrangement.revision;
-		const attempt = JSON.stringify([expectedRevision, layout]);
-		if (unconfirmed.current?.key !== attempt) {
-			unconfirmed.current = {
-				key: attempt,
-				submission: {
-					idempotencyKey: createUuid(),
-					submittedAt: new Date(schedule.now()).toISOString(),
-				},
-			};
-		}
-		setFailure(null);
-		void Effect.runPromise(
-			mutation.mutateEffect({ layout, expectedRevision, ...unconfirmed.current.submission }).pipe(
-				Effect.match({
-					onSuccess: () => {
-						unconfirmed.current = null;
-						onSaved();
-					},
-					onFailure: (error) => {
-						const changed = isNavigationConflict(error);
-						if (changed) {
-							unconfirmed.current = null;
-							reload();
-						}
-						setFailure(kernelMessage(changed ? "client.home.changed" : "client.home.edit-failed"));
-					},
-				}),
-			),
-		);
-	};
-	return { save, failure, pending: mutation.isPending };
 }
 
 function ArrangedRows(props: {
