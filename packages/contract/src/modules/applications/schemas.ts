@@ -1,7 +1,7 @@
-import { Message } from "@ryot-io/i18n/message";
+import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-import { PluginPackageId } from "../../schema/brands";
+import { EntityId, PluginPackageId } from "../../schema/brands";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 
 export const ApplicationActionReference = strictStruct({
@@ -49,6 +49,43 @@ const submissionFields = {
 
 const editFields = { ...submissionFields, expectedRevision: Revision };
 
+const destinationKey = Schema.NonEmptyString.check(Schema.isMaxLength(1024));
+export const ApplicationSelection = Schema.NullOr(
+	Schema.Array(destinationKey).check(
+		Schema.isMaxLength(256),
+		Schema.makeFilter((keys) => new Set(keys).size === keys.length),
+	),
+);
+export type ApplicationSelection = typeof ApplicationSelection.Type;
+export const ApplicationDestination = strictStruct({
+	name: DisplayText,
+	key: destinationKey,
+	icon: Schema.String,
+	href: Schema.String,
+	slug: Schema.String,
+	summary: Schema.Boolean,
+	search: Schema.Array(Schema.String),
+	packageId: Schema.NullOr(PluginPackageId),
+	installationId: Schema.NullOr(Schema.String),
+	kind: Schema.Literals(["view", "collection", "overview"]),
+});
+export type ApplicationDestination = typeof ApplicationDestination.Type;
+export const ApplicationArrangement = strictStruct({
+	revision: Revision,
+	canUndo: Schema.Boolean,
+	selection: ApplicationSelection,
+	applicationId: Schema.NonEmptyString,
+	active: Schema.Array(destinationKey),
+	catalog: Schema.Array(ApplicationDestination),
+});
+export const ApplicationSummary = strictStruct({
+	item: Schema.NullOr(strictStruct({ entityId: EntityId, name: Schema.String })),
+});
+export const SummaryRequest = strictStruct({ key: destinationKey });
+export const ReplaceApplicationSelection = strictStruct({
+	...editFields,
+	selection: ApplicationSelection,
+});
 export const ReplaceApplicationHome = strictStruct({ ...editFields, home: ApplicationShortcuts });
 
 export const UndoApplicationHome = strictStruct(editFields);

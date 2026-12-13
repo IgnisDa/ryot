@@ -14,11 +14,15 @@ import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
 	ApplicationActionUnavailable,
+	ApplicationArrangement,
 	ApplicationConflict,
 	ApplicationHome,
 	ApplicationHomeState,
+	ApplicationSummary,
 	InvokeApplicationAction,
 	ReplaceApplicationHome,
+	ReplaceApplicationSelection,
+	SummaryRequest,
 	UndoApplicationHome,
 } from "./schemas";
 
@@ -30,6 +34,31 @@ const editErrors = [
 
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
+	.add(
+		HttpApiEndpoint.get("arrangement", "/application/arrangement", {
+			success: ApplicationArrangement,
+		}).annotate(
+			OpenApi.Description,
+			"Read the account’s ordered destinations, including unresolved placements and available choices.",
+		),
+	)
+	.add(
+		HttpApiEndpoint.get("summary", "/application/summary", {
+			query: SummaryRequest,
+			success: ApplicationSummary,
+			error: ApplicationActionUnavailable.pipe(HttpApiSchema.status(404)),
+		}).annotate(OpenApi.Description, "Read the latest item for a selected destination."),
+	)
+	.add(
+		HttpApiEndpoint.put("replaceSelection", "/application/selection", {
+			error: editErrors,
+			success: ApplicationHomeState,
+			payload: ReplaceApplicationSelection,
+		}).annotate(
+			OpenApi.Description,
+			"Arrange destinations or return to defaults without changing installation settings.",
+		),
+	)
 	.add(
 		HttpApiEndpoint.get("get", "/application", { success: ApplicationHome }).annotate(
 			OpenApi.Description,
