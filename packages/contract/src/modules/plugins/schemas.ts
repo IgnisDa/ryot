@@ -141,7 +141,7 @@ const PluginRequestFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("rebuild-required") }),
 	Schema.Struct({ code: Schema.Literal("data-impact-too-large") }),
 	Schema.Struct({ code: Schema.Literal("data-used-by-other-plugins") }),
- Schema.Struct({code:Schema.Literal("recorded-history-at-risk")}),
+	Schema.Struct({ code: Schema.Literal("recorded-history-at-risk") }),
 	Schema.Struct({ code: Schema.Literal("activation-review-too-large") }),
 	Schema.Struct({ release: Schema.String, code: Schema.Literal("ryot-upgrade-required") }),
 	Schema.Struct({ code: Schema.Literal("build-unavailable") }),

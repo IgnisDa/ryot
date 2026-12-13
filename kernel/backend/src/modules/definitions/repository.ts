@@ -86,7 +86,10 @@ type CalendarSourceRow = Pick<
 type RevisionDeclarations = {
 	readonly entity: Pick<EntitySchemaRow, "propertiesSchema">;
 	readonly relationship: Omit<RelationshipSchemaDefinition, "pluginId">;
-	readonly event: Pick<EventSchemaDefinition, "history" | "eventGroup" | "projection" | "propertiesSchema">;
+	readonly event: Pick<
+		EventSchemaDefinition,
+		"history" | "eventGroup" | "projection" | "propertiesSchema"
+	>;
 };
 
 type DefinitionRows = {
@@ -101,7 +104,7 @@ type DefinitionRows = {
 const toEventSchema = (
 	row: Pick<
 		EventSchemaRow,
-		"name" | "slug" | "pluginId" | "history" | "eventGroup" | "projection" | "propertiesSchema"
+		"name" | "slug" | "history" | "pluginId" | "eventGroup" | "projection" | "propertiesSchema"
 	>,
 ): EventSchemaDefinition => ({
 	slug: row.slug,
@@ -109,7 +112,8 @@ const toEventSchema = (
 	name: storedManifestText(row.name),
 	propertiesSchema: row.propertiesSchema,
 	...(row.projection === null ? {} : { projection: row.projection }),
-	...(row.history===null?{}:{history:row.history}),...(row.eventGroup === null ? {} : { eventGroup: row.eventGroup }),
+	...(row.history === null ? {} : { history: row.history }),
+	...(row.eventGroup === null ? {} : { eventGroup: row.eventGroup }),
 });
 
 const toEntitySchema = (
@@ -328,8 +332,9 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										entitySchemaId,
 										slug: event.slug,
 										name: text(event.name),
+										history: event.history ?? null,
 										projection: event.projection ?? null,
-										history:event.history??null,eventGroup: event.eventGroup ?? null,
+										eventGroup: event.eventGroup ?? null,
 										propertiesSchema: event.propertiesSchema,
 									}))
 								: [];
@@ -603,8 +608,9 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 											position,
 											entitySchemaId,
 											slug: event.slug,
+											history: event.history ?? null,
 											projection: event.projection ?? null,
-											history:event.history??null,eventGroup: event.eventGroup ?? null,
+											eventGroup: event.eventGroup ?? null,
 											name: definitionText(null, event.name),
 											propertiesSchema: event.propertiesSchema,
 										})),
@@ -616,9 +622,10 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										],
 										set: {
 											name: sql`excluded.name`,
+											history: sql`excluded.history`,
 											position: sql`excluded.position`,
 											projection: sql`excluded.projection`,
-											history:sql`excluded.history`,eventGroup: sql`excluded.event_group`,
+											eventGroup: sql`excluded.event_group`,
 											propertiesSchema: sql`excluded.properties_schema`,
 										},
 									}),
@@ -861,7 +868,8 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 					return {
 						propertiesSchema: row.propertiesSchema,
 						...(row.projection === null ? {} : { projection: row.projection }),
-						...(row.history===null?{}:{history:row.history}),...(row.eventGroup === null ? {} : { eventGroup: row.eventGroup }),
+						...(row.history === null ? {} : { history: row.history }),
+						...(row.eventGroup === null ? {} : { eventGroup: row.eventGroup }),
 					};
 				}),
 				relationship: Effect.fnUntraced(function* (input) {

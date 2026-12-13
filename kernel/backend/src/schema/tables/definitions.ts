@@ -3,7 +3,8 @@ import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
-	EventHistory,PluginEntityEditor,
+	EventHistory,
+	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
 	PluginImportSource,
 	PluginIntegrationProvider,
@@ -99,8 +100,9 @@ export const definitionEventSchema = snakeCase.table(
 	"definition_event_schema",
 	{
 		...definitionColumns(),
-		history:jsonb().$type<typeof EventHistory.Type>(),eventGroup: jsonb().$type<PluginEventGroup>(),
+		eventGroup: jsonb().$type<PluginEventGroup>(),
 		projection: jsonb().$type<DefinitionProjection>(),
+		history: jsonb().$type<typeof EventHistory.Type>(),
 		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		entitySchemaId: text()
 			.notNull()

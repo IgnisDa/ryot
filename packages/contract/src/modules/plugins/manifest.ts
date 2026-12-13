@@ -442,18 +442,19 @@ const PluginRelationshipProjection = strictStruct({
 });
 
 export const EventHistory = strictStruct({
-  calculatedBy:Schema.optionalKey(Schema.NonEmptyString),
-  importedBy:Schema.optionalKey(Schema.NonEmptyString),
-  calendarDate:Schema.optionalKey(Schema.NonEmptyString),
-  unknownDate:Schema.optionalKey(Schema.NonEmptyString),
-  role:Schema.optionalKey(Schema.Literals(["completion","session"])),
-  details:Schema.optionalKey(Schema.Array(Schema.NonEmptyString))
+	importedBy: Schema.optionalKey(Schema.NonEmptyString),
+	unknownDate: Schema.optionalKey(Schema.NonEmptyString),
+	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
+	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
+	details: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),
 });
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
 	propertiesSchema: PluginPropertySchema,
-	history:Schema.optional(EventHistory),eventGroup: Schema.optional(PluginEventGroup),
+	history: Schema.optional(EventHistory),
+	eventGroup: Schema.optional(PluginEventGroup),
 	projection: Schema.optional(PluginProjection),
 });
 

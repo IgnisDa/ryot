@@ -1,312 +1,279 @@
 {
-  "type": "diff",
-  "version": "10",
-  "dialect": "postgres",
-  "id": "48cb1cd2-2a49-4ca6-9711-5682f41079fd",
-  "prevIds": [
-    "3837c192-c058-413d-af88-1aef40b0355c"
-  ],
-  "footprints": [
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "history_notes"
-      ],
-      "writes": [
-        "s|tbl|public.history_notes",
-        "n|tbl|public.history_notes",
-        "e|tbl|public.history_notes",
-        "n|rel|public.history_notes",
-        "n|type|public.history_notes",
-        "n|rel|public.history_notes_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "definition_event_schema",
-        "history"
-      ],
-      "writes": [
-        "s|col|public.definition_event_schema.history",
-        "n|col|public.definition_event_schema.history",
-        "e|col|public.definition_event_schema.history"
-      ],
-      "reads": [
-        "n|tbl|public.definition_event_schema",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "history_notes",
-        "history_notes_user_id_target_index"
-      ],
-      "writes": [
-        "s|idx|public.history_notes_user_id_target_index",
-        "n|idx|public.history_notes_user_id_target_index",
-        "e|idx|public.history_notes_user_id_target_index",
-        "n|rel|public.history_notes_user_id_target_index"
-      ],
-      "reads": [
-        "n|tbl|public.history_notes",
-        "n|sch|public",
-        "n|col|public.history_notes.user_id",
-        "n|col|public.history_notes.target"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "history_notes"
-      ],
-      "writes": [
-        "s|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-        "n|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-        "e|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-        "n|con|public.history_notes.history_notes_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.history_notes",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.history_notes.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    }
-  ],
-  "deltas": [
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "history_notes",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "definition_event_schema",
-        "name": "history",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "scope",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "target",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "revision",
-        "type": "integer",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "fields",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "answers",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "title",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "occurred_at",
-        "type": "timestamp(3) with time zone",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "history_notes_user_id_target_index",
-        "nameExplicit": false,
-        "columns": [
-          {
-            "value": "user_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "target",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "history_notes_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "history_notes",
-        "name": "history_notes_pkey",
-        "columns": [
-          "user_id",
-          "scope",
-          "target"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    }
-  ]
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "48cb1cd2-2a49-4ca6-9711-5682f41079fd",
+	"prevIds": ["3837c192-c058-413d-af88-1aef40b0355c"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "history_notes"],
+			"writes": [
+				"s|tbl|public.history_notes",
+				"n|tbl|public.history_notes",
+				"e|tbl|public.history_notes",
+				"n|rel|public.history_notes",
+				"n|type|public.history_notes",
+				"n|rel|public.history_notes_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "definition_event_schema", "history"],
+			"writes": [
+				"s|col|public.definition_event_schema.history",
+				"n|col|public.definition_event_schema.history",
+				"e|col|public.definition_event_schema.history"
+			],
+			"reads": ["n|tbl|public.definition_event_schema", "n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "history_notes", "history_notes_user_id_target_index"],
+			"writes": [
+				"s|idx|public.history_notes_user_id_target_index",
+				"n|idx|public.history_notes_user_id_target_index",
+				"e|idx|public.history_notes_user_id_target_index",
+				"n|rel|public.history_notes_user_id_target_index"
+			],
+			"reads": [
+				"n|tbl|public.history_notes",
+				"n|sch|public",
+				"n|col|public.history_notes.user_id",
+				"n|col|public.history_notes.target"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "history_notes"],
+			"writes": [
+				"s|fk|public.history_notes.history_notes_user_id_user_id_fkey",
+				"n|fk|public.history_notes.history_notes_user_id_user_id_fkey",
+				"e|fk|public.history_notes.history_notes_user_id_user_id_fkey",
+				"n|con|public.history_notes.history_notes_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.history_notes",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.history_notes.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "history_notes",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "definition_event_schema",
+				"name": "history",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "scope",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "target",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "fields",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "answers",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "title",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "occurred_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "history_notes_user_id_target_index",
+				"nameExplicit": false,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "target",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "history_notes_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "history_notes",
+				"name": "history_notes_pkey",
+				"columns": ["user_id", "scope", "target"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
 }
