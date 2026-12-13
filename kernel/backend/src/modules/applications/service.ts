@@ -98,6 +98,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ApplicationsRepository;
+			const messages = yield* MessageRegistry;
+			const database = yield* DatabaseSession;
+			const keys = yield* IdempotencyKeys;
+			const admission = yield* AccountAdmission;
+			const plugins = yield* PluginRuntimeResolver;
+			const queries = yield* RyotQLService;
+			const operations = yield* OperationsService;
+
 			const readQuestions = Effect.fnUntraced(function* (user: CurrentUserValue, actor?: string) {
 				const data = yield* repository.loadLibrary(user.id);
 				const grants = data.grants.filter(
@@ -123,13 +131,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			});
 			const questionLibrary = Effect.fnUntraced(function* (user: CurrentUserValue) {
 				const { data, sources } = yield* readQuestions(user);
-				const grants = data.grants.map(({ keys, keyId, source, fields, future }) => ({
-					keys,
-					keyId,
-					source,
-					fields,
-					future,
-				}));
+				const grants = data.grants.map(({ since: _since, ...grant }) => grant);
 				return { grants, sources, saved: data.saved, revision: data.revision };
 			});
 			const questionSources = Effect.fnUntraced(function* (user: CurrentUserValue, actor: string) {
@@ -154,14 +156,20 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								zone: user.preferences.reportingTimeZone,
 							};
 						}
-						const load = (source: string) =>
-							repository.questionFacts(
+						const load = (source: string, fields: (string | undefined)[]) => {
+							const grant = grants.find((g) => g.source === source);
+							if (actor !== undefined && !grant) {
+								return Effect.succeed([]);
+							}
+							return repository.questionFacts(
 								user.id,
 								source,
-								actor === undefined ? undefined : grants.find((g) => g.source === source),
+								fields.filter((f) => f !== undefined),
+								actor === undefined ? undefined : grant,
 							);
-						const primary = yield* load(q.source);
-						const related = q.related ? yield* load(q.related.source) : [];
+						};
+						const primary = yield* load(q.source, [q.filter?.field, q.measure?.field, q.location]);
+						const related = q.related ? yield* load(q.related.source, [q.related.field]) : [];
 						return answerQuestion(
 							input,
 							user.preferences,
@@ -206,8 +214,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									return yield* unavailable();
 								}
 								const records = yield* repository.questionFacts(user.id, grant.source);
-								const keys = new Set(records.map((r) => r.key));
-								if (grant.keys.some((k) => !keys.has(k))) {
+								const recordKeys = new Set(records.map((r) => r.key));
+								if (grant.keys.some((k) => !recordKeys.has(k))) {
 									return yield* conflict();
 								}
 								grants = [
@@ -225,14 +233,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return { revision: revision + 1 };
 					}),
 				);
-			const messages = yield* MessageRegistry;
-			const database = yield* DatabaseSession;
-			const keys = yield* IdempotencyKeys;
-			const admission = yield* AccountAdmission;
-			const plugins = yield* PluginRuntimeResolver;
-			const queries = yield* RyotQLService;
-			const operations = yield* OperationsService;
-
 			const state = Effect.fnUntraced(function* (user: CurrentUserValue) {
 				const current = yield* repository.defaultFor(user.id);
 				return {

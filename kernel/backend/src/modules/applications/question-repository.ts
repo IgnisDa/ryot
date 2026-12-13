@@ -49,7 +49,15 @@ export const questionRepository = (session: DatabaseSession["Service"]) => {
 				"objects",
 			),
 		);
-	const facts = (userId: UserId, source: string, grant?: Grant) => {
+	const facts = (userId: UserId, source: string, fields: readonly string[] = [], grant?: Grant) => {
+		const requested = fields.filter((field) => !grant || grant.fields.includes(field));
+		const projection =
+			requested.length === 0
+				? sql`'{}'::jsonb`
+				: sql`coalesce((select jsonb_object_agg(a.key,a.value) from jsonb_each(f.answers) a where a.key in (${sql.join(
+						requested.map((id) => sql`${id}`),
+						sql`,`,
+					)})),'{}'::jsonb)`;
 		const records = source.startsWith("t:")
 			? sql`
  select 't:'||e.id as key,i.name as title,e.item_id as "itemId",e.created_at as created,e.answers,
@@ -64,7 +72,7 @@ export const questionRepository = (session: DatabaseSession["Service"]) => {
 		return session.run((db) =>
 			db.execute<QuestionFact>(
 				sql`
- select key,title,"itemId",at,answers from (${records}) f
+ select key,title,"itemId",at,${projection} as answers from (${records}) f
  ${grant ? sql`where (created<=${grant.since}::timestamptz and key in (select jsonb_array_elements_text(${JSON.stringify(grant.keys)}::jsonb))) or (${grant.future} and created>${grant.since}::timestamptz)` : sql``}
  order by at desc nulls last,key desc limit 10001`,
 				"objects",
