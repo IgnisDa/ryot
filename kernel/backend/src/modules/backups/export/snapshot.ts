@@ -946,11 +946,24 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					}
 					return key.slice(0, 2) + (portable ?? "missing:" + id) + key.slice(end);
 				};
+				const portablePresentation = ({
+					forms,
+					layout,
+				}: NonNullable<typeof application>["presentation"]) => ({
+					forms: forms.map((form) => ({ ...form, key: portableDestination(form.key) })),
+					layout: layout && {
+						...layout,
+						pages: layout.pages?.map(portableDestination) ?? null,
+						actions: layout.actions?.map(portableDestination) ?? null,
+						summaries: layout.summaries?.map(portableDestination) ?? null,
+					},
+				});
 				const portableProfile = application
 					? {
 							...profile,
 							application: {
 								home: portableHome(application.home),
+								presentation: portablePresentation(application.presentation),
 								pinnedActions: application.pinnedActions.map(portableDestination),
 								selection: application.selection?.map(portableDestination) ?? null,
 								previousPinnedActions: application.undoTracker
@@ -968,6 +981,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 									layout,
 									key: portableDestination(key),
 								})),
+								previousPresentation:
+									application.undoTracker || !application.previousPresentation
+										? null
+										: portablePresentation(application.previousPresentation),
 							},
 						}
 					: profile;

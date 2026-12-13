@@ -4,6 +4,7 @@ import {
 	ApplicationSelection,
 	ApplicationShortcuts,
 	DestinationKeys,
+	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
 	TrackerAnswers,
@@ -211,11 +212,13 @@ export const ArchiveProfile = strictStruct({
 	application: Schema.optionalKey(
 		strictStruct({
 			home: ApplicationShortcuts,
+			presentation: Presentation,
 			pinnedActions: DestinationKeys,
 			selection: ApplicationSelection,
 			previousPinnedActions: DestinationKeys,
 			previousSelection: ApplicationSelection,
 			pagePreferences: ApplicationPagePreferences,
+			previousPresentation: Schema.NullOr(Presentation),
 			previousHome: Schema.NullOr(ApplicationShortcuts),
 		}),
 	),

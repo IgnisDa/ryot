@@ -3856,7 +3856,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					const remap = Effect.fnUntraced(function* (home: typeof application.home) {
 						return yield* Effect.forEach(
 							home,
-							Effect.fnUntraced(function* ({ id, action, optionId }) {
+							Effect.fnUntraced(function* ({ id, action, optionId, ...preset }) {
 								const placement = placements.get(id) ?? (yield* newUuid);
 								placements.set(id, placement);
 								const installationId =
@@ -3864,9 +3864,30 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								placementInstallations.set(action.installationId, installationId);
 								const entityId = optionIds.get(optionId) ?? (yield* newUuid);
 								optionIds.set(optionId, entityId);
-								return { id: placement, optionId: entityId, action: { ...action, installationId } };
+								return {
+									...preset,
+									id: placement,
+									optionId: entityId,
+									action: { ...action, installationId },
+								};
 							}),
 						);
+					});
+					const remapPresentation = Effect.fnUntraced(function* ({
+						forms,
+						layout,
+					}: typeof application.presentation) {
+						return {
+							forms: yield* Effect.forEach(forms, (form) =>
+								Effect.map(remapDestination(form.key), (key) => ({ ...form, key })),
+							),
+							layout: layout && {
+								...layout,
+								pages: yield* remapSelection(layout.pages),
+								actions: yield* remapSelection(layout.actions),
+								summaries: yield* remapSelection(layout.summaries),
+							},
+						};
 					});
 					yield* applications.save({
 						userId,
@@ -3875,6 +3896,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						isDefault: true,
 						home: yield* remap(application.home),
 						selection: yield* remapSelection(application.selection),
+						presentation: yield* remapPresentation(application.presentation),
 						previousSelection: yield* remapSelection(application.previousSelection),
 						pinnedActions: yield* Effect.forEach(application.pinnedActions, remapDestination),
 						previousHome:
@@ -3883,6 +3905,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							application.previousPinnedActions,
 							remapDestination,
 						),
+						previousPresentation: application.previousPresentation
+							? yield* remapPresentation(application.previousPresentation)
+							: null,
 						pagePreferences: yield* Effect.forEach(application.pagePreferences, (item) =>
 							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),
 						),
