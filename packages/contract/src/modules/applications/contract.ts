@@ -24,6 +24,7 @@ import {
 	ApplicationSummary,
 	InvokeApplicationAction,
 	PagePreferenceRequest,
+	PinAction,
 	ReplaceApplicationHome,
 	ReplaceApplicationSelection,
 	SummaryRequest,
@@ -39,11 +40,16 @@ import {
 	TrackerAccessQuery,
 	TrackerCatalog,
 	TrackerEdit,
+	TrackerFieldSets,
+	TrackerFieldsQuery,
+	TrackerMatches,
 	TrackerPage,
 	TrackerProposal,
 	TrackerRead,
 	TrackerResult,
+	TrackerSearch,
 	TrackerWrite,
+	UpdateTrackerFields,
 } from "./trackers";
 
 const editErrors = [
@@ -78,6 +84,29 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(
 			OpenApi.Description,
 			"Save private field definitions and answers against a specific record revision.",
+		),
+		HttpApiEndpoint.post("pinAction", "/application/trackers/pin", {
+			error: editErrors,
+			payload: PinAction,
+			success: ApplicationHomeState,
+		}).annotate(OpenApi.Description, "Pin or unpin an active tracker action on Home."),
+		HttpApiEndpoint.get("trackerFields", "/application/trackers/fields", {
+			error: editErrors,
+			success: TrackerFieldSets,
+			query: TrackerFieldsQuery,
+		}).annotate(OpenApi.Description, "Read the questions available for a built-in tracker."),
+		HttpApiEndpoint.post("updateTrackerFields", "/application/trackers/fields", {
+			error: editErrors,
+			success: TrackerFieldSets,
+			payload: UpdateTrackerFields,
+		}).annotate(OpenApi.Description, "Change personal questions without editing existing answers."),
+		HttpApiEndpoint.get("searchTrackers", "/application/trackers/search", {
+			error: editErrors,
+			query: TrackerSearch,
+			success: TrackerMatches,
+		}).annotate(
+			OpenApi.Description,
+			"Find personal items and entries in the selected search scope.",
 		),
 		HttpApiEndpoint.get("designAccess", "/application/trackers/design-access", {
 			error: editErrors,

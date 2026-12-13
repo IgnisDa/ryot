@@ -387,6 +387,8 @@ export const PluginClientEntry = strictStruct({
 				suggested: Schema.optional(Schema.Boolean),
 				action: Schema.optional(pluginManifestSlug),
 				summary: Schema.optional(pluginManifestSlug),
+				providerSearch: Schema.optional(Schema.Boolean),
+				capturePath: Schema.optional(Schema.NonEmptyString),
 			}),
 		),
 	),
@@ -1506,6 +1508,10 @@ const hasValidClientManifestReferences = (
 	for (const [view, tracker] of Object.entries(manifest.client?.trackers ?? {})) {
 		if (
 			!manifest.savedViews.some(({ slug }) => slug === view) ||
+			(tracker.capturePath !== undefined &&
+				(tracker.providerSearch ||
+					!tracker.capturePath.startsWith("/") ||
+					!manifest.client?.routes?.[tracker.capturePath])) ||
 			tracker.search.some((slug) => !entitySchemaSlugs.has(slug))
 		) {
 			return false;

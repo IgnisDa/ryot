@@ -57,12 +57,16 @@ const submissionFields = {
 const editFields = { ...submissionFields, expectedRevision: Revision };
 
 const destinationKey = Schema.NonEmptyString.check(Schema.isMaxLength(1024));
-export const ApplicationSelection = Schema.NullOr(
-	Schema.Array(destinationKey).check(
-		Schema.isMaxLength(256),
-		Schema.makeFilter((keys) => new Set(keys).size === keys.length),
-	),
+export const DestinationKeys = Schema.Array(destinationKey).check(
+	Schema.isMaxLength(256),
+	Schema.makeFilter((keys) => new Set(keys).size === keys.length),
 );
+export const ApplicationSelection = Schema.NullOr(DestinationKeys);
+export const PinAction = strictStruct({
+	...editFields,
+	key: destinationKey,
+	pinned: Schema.Boolean,
+});
 export type ApplicationSelection = typeof ApplicationSelection.Type;
 export const ApplicationPagePreference = strictStruct({
 	key: destinationKey,
@@ -92,6 +96,7 @@ export const ApplicationDestination = strictStruct({
 	packageId: Schema.NullOr(PluginPackageId),
 	installationId: Schema.NullOr(Schema.String),
 	kind: Schema.Literals(["view", "collection", "overview", "tracker"]),
+	tracker: Schema.optionalKey(strictStruct({ fields: Schema.Boolean, actionHref: Schema.String })),
 });
 export type ApplicationDestination = typeof ApplicationDestination.Type;
 export const ApplicationArrangement = strictStruct({
@@ -101,6 +106,7 @@ export const ApplicationArrangement = strictStruct({
 	applicationId: Schema.NonEmptyString,
 	active: Schema.Array(destinationKey),
 	catalog: Schema.Array(ApplicationDestination),
+	pinnedActions: Schema.optionalKey(DestinationKeys),
 });
 export const ApplicationSummary = strictStruct({
 	item: Schema.NullOr(strictStruct({ entityId: EntityId, name: Schema.String })),

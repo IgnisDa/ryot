@@ -1,3 +1,4 @@
+import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { ApiKeyId } from "../../schema/brands";
@@ -56,6 +57,7 @@ export const TrackerRead = strictStruct({
 	trackerId: id,
 	itemId: Schema.optionalKey(id),
 	entryId: Schema.optionalKey(id),
+	focusEntry: Schema.optionalKey(id),
 	before: Schema.optionalKey(IsoUtcString),
 	search: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(120))),
 	offset: Schema.optionalKey(
@@ -137,3 +139,37 @@ export const SharedAnswers = strictStruct({
 		}),
 	),
 });
+
+export const TrackerSearch = strictStruct({
+	everywhere: Schema.optionalKey(Schema.Literal("true")),
+	search: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(120)),
+});
+export const TrackerMatches = strictStruct({
+	matches: Schema.Array(
+		strictStruct({
+			itemId: id,
+			trackerId: id,
+			itemName: label,
+			trackerName: label,
+			excerpt: Schema.String,
+			entryId: Schema.NullOr(id),
+			occurredAt: Schema.NullOr(IsoUtcString),
+		}),
+	),
+});
+export const TrackerFieldsQuery = strictStruct({ key: Schema.NonEmptyString });
+export const UpdateTrackerFields = strictStruct({
+	...TrackerFieldsQuery.fields,
+	revision,
+	scope: Schema.NonEmptyString,
+	fields: TrackerDesign.fields.fields,
+});
+export const TrackerFieldSet = strictStruct({
+	revision,
+	name: DisplayText,
+	scope: Schema.NonEmptyString,
+	fields: TrackerDesign.fields.fields,
+	kind: Schema.Literals(["item", "event"]),
+});
+export type TrackerFieldSet = typeof TrackerFieldSet.Type;
+export const TrackerFieldSets = Schema.Array(TrackerFieldSet);
