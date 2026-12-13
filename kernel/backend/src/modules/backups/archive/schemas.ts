@@ -1,4 +1,5 @@
 import {
+	ApplicationPagePreferences,
 	ApplicationSelection,
 	ApplicationShortcuts,
 } from "@ryot-io/contract/modules/applications/schemas";
@@ -202,6 +203,7 @@ export const ArchiveProfile = strictStruct({
 			home: ApplicationShortcuts,
 			selection: ApplicationSelection,
 			previousSelection: ApplicationSelection,
+			pagePreferences: ApplicationPagePreferences,
 			previousHome: Schema.NullOr(ApplicationShortcuts),
 		}),
 	),

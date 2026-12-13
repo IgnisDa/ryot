@@ -2440,6 +2440,13 @@ describe("account backup restore in PostgreSQL", () => {
 								"v:" + originalInstallation.id + ":weather",
 								"k:calendar",
 							],
+							pagePreferences: [
+								{
+									key: "v:" + originalInstallation.id + ":weather",
+									layout: "list",
+									sort: "name-desc",
+								},
+							],
 						});
 						const fs = yield* FileSystem.FileSystem;
 						const directory = yield* fs.makeTempDirectoryScoped();
@@ -2616,6 +2623,9 @@ describe("account backup restore in PostgreSQL", () => {
 									"k:calendar",
 								]);
 								expect(restoredHome.previousSelection).toEqual([]);
+								expect(restoredHome.pagePreferences).toEqual([
+									{ layout: "list", sort: "name-desc", key: "v:" + installation.id + ":weather" },
+								]);
 								const [restoredOption] = yield* session.run((db) =>
 									db
 										.select({ id: tables.entity.id })

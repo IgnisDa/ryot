@@ -3797,7 +3797,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						"entity",
 						all.map(({ optionId }) => optionId),
 					);
-					const keys = [...(application.selection ?? []), ...(application.previousSelection ?? [])];
+					const keys = [
+						...application.pagePreferences.map((item) => item.key),
+						...(application.selection ?? []),
+						...(application.previousSelection ?? []),
+					];
 					const mappedViews = yield* staging.resolveMappings(
 						runId,
 						"saved-view",
@@ -3809,32 +3813,24 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						keys.filter((key) => key.startsWith("c:")).map((key) => key.slice(2)),
 					);
 					const placementInstallations = new Map(installationIdByKey);
-					const remapSelection = Effect.fnUntraced(function* (
-						selection: typeof application.selection,
-					) {
-						if (!selection) {
-							return null;
+					const remapDestination = Effect.fnUntraced(function* (key: string) {
+						const prefix = key.slice(0, 2);
+						let mapping = placementInstallations;
+						if (prefix === "u:") {
+							mapping = mappedViews;
+						} else if (prefix === "c:") {
+							mapping = mappedLists;
+						} else if (prefix !== "v:" && prefix !== "p:") {
+							return key;
 						}
-						return yield* Effect.forEach(
-							selection,
-							Effect.fnUntraced(function* (key) {
-								const prefix = key.slice(0, 2);
-								let mapping = placementInstallations;
-								if (prefix === "u:") {
-									mapping = mappedViews;
-								} else if (prefix === "c:") {
-									mapping = mappedLists;
-								} else if (prefix !== "v:" && prefix !== "p:") {
-									return key;
-								}
-								const end = prefix === "v:" ? key.lastIndexOf(":") : key.length;
-								const id = key.slice(2, end);
-								const mapped = mapping.get(id) ?? (yield* newUuid);
-								mapping.set(id, mapped);
-								return prefix + mapped + key.slice(end);
-							}),
-						);
+						const end = prefix === "v:" ? key.lastIndexOf(":") : key.length;
+						const id = key.slice(2, end);
+						const mapped = mapping.get(id) ?? (yield* newUuid);
+						mapping.set(id, mapped);
+						return prefix + mapped + key.slice(end);
 					});
+					const remapSelection = (selection: typeof application.selection) =>
+						selection ? Effect.forEach(selection, remapDestination) : Effect.succeed(null);
 					const placements = new Map<string, string>();
 
 					const remap = Effect.fnUntraced(function* (home: typeof application.home) {
@@ -3862,6 +3858,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						previousSelection: yield* remapSelection(application.previousSelection),
 						previousHome:
 							application.previousHome === null ? null : yield* remap(application.previousHome),
+						pagePreferences: yield* Effect.forEach(application.pagePreferences, (item) =>
+							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),
+						),
 					});
 				}
 				const customIds = yield* staging.resolveMappings(

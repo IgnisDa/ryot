@@ -930,29 +930,32 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						}
 						return { ...shortcut, action: { ...action, installationId: key ?? "unavailable" } };
 					});
-				const portableSelection = (selection: NonNullable<typeof application>["selection"]) =>
-					selection?.map((key) => {
-						if (!key.startsWith("v:") && !key.startsWith("p:")) {
-							return key;
-						}
-						const end = key.startsWith("v:") ? key.lastIndexOf(":") : key.length;
-						const id = key.slice(2, end);
-						const installation = installationById.get(id);
-						const portable = installation && pluginKeyById.get(installation.pluginId);
-						if (portable) {
-							referencedInstallationIds.add(id);
-						}
-						return key.slice(0, 2) + (portable ?? "missing:" + id) + key.slice(end);
-					}) ?? null;
+				const portableDestination = (key: string) => {
+					if (!key.startsWith("v:") && !key.startsWith("p:")) {
+						return key;
+					}
+					const end = key.startsWith("v:") ? key.lastIndexOf(":") : key.length;
+					const id = key.slice(2, end);
+					const installation = installationById.get(id);
+					const portable = installation && pluginKeyById.get(installation.pluginId);
+					if (portable) {
+						referencedInstallationIds.add(id);
+					}
+					return key.slice(0, 2) + (portable ?? "missing:" + id) + key.slice(end);
+				};
 				const portableProfile = application
 					? {
 							...profile,
 							application: {
 								home: portableHome(application.home),
-								selection: portableSelection(application.selection),
-								previousSelection: portableSelection(application.previousSelection),
+								selection: application.selection?.map(portableDestination) ?? null,
+								previousSelection: application.previousSelection?.map(portableDestination) ?? null,
 								previousHome:
 									application.previousHome === null ? null : portableHome(application.previousHome),
+								pagePreferences: application.pagePreferences.map((item) => ({
+									...item,
+									key: portableDestination(item.key),
+								})),
 							},
 						}
 					: profile;
