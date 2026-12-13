@@ -162,20 +162,100 @@ const buildQuestion = (
 	};
 };
 
+const hydrate = (question: Question, sources: readonly QuestionSource[]): Draft | undefined => {
+	const source = sources.find((candidate) => candidate.key === question.source);
+	if (source === undefined) {
+		return undefined;
+	}
+	const fields = active(source);
+	const trips = tripSources(sources, source.key);
+	const group = question.group === "trip" && trips.length === 0 ? "entry" : question.group;
+	const draft = { ...blank(source.key), group };
+	const filterField = fields.find(
+		(field) => field.id === question.filter?.field && filterKinds.has(field.kind),
+	);
+	const filter =
+		filterField === undefined || question.filter === undefined
+			? {}
+			: {
+					filterField: filterField.id,
+					filterOp:
+						comparable.has(filterField.kind) && question.filter.op !== "favorite"
+							? question.filter.op
+							: draft.filterOp,
+					filterValue:
+						filterField.kind === "ratings" ||
+						((filterField.kind === "choice" || filterField.kind === "multiple") &&
+							!filterField.options.some(
+								(option) => !option.retired && option.id === question.filter?.value,
+							))
+							? ""
+							: String(question.filter.value),
+				};
+	const count =
+		question.count === undefined || group === "entry"
+			? {}
+			: { counting: true, countOp: question.count.op, countValue: String(question.count.value) };
+	const tripSource = trips.find((candidate) => candidate.key === question.related?.source);
+	const links = active(tripSource).filter((field) => field.kind === "links");
+	const tripField =
+		links.find((field) => field.id === question.related?.field) ??
+		(links.length === 1 ? links[0] : undefined);
+	const related =
+		group === "trip"
+			? { tripField: tripField?.id ?? "", tripSource: tripSource?.key ?? "" }
+			: {
+					countSource:
+						(group === "week" || group === "month") &&
+						question.count !== undefined &&
+						sessionSources(sources, source.key).some(
+							(candidate) => candidate.key === question.related?.source,
+						)
+							? (question.related?.source ?? "")
+							: "",
+				};
+	const measure = fields.some(
+		(field) => field.kind === "number" && field.id === question.measure?.field,
+	)
+		? {
+				unit: question.measure?.unit ?? "",
+				measureField: question.measure?.field ?? "",
+				aggregate: question.measure?.aggregate ?? draft.aggregate,
+			}
+		: {};
+	const location = fields.some(
+		(field) => field.kind === "location" && field.id === question.location,
+	)
+		? { location: question.location ?? "" }
+		: {};
+	return { ...draft, ...filter, ...count, ...related, ...measure, ...location };
+};
+
 const compare = (value: Compare, label: Text) => ({ label, value, content: label });
 
 export function QuestionBuilder(props: {
+	readonly initial: Question | undefined;
 	readonly sources: readonly QuestionSource[];
 	readonly onRun: (question: Question) => void;
+	readonly onDraftChange: (question: Question | undefined) => void;
 }) {
 	const t = useT();
-	const [draft, setDraft] = useState<Draft>(() => blank(props.sources[0]?.key ?? ""));
+	const [draft, setDraftState] = useState<Draft>(
+		() =>
+			(props.initial === undefined ? undefined : hydrate(props.initial, props.sources)) ??
+			blank(props.sources[0]?.key ?? ""),
+	);
 	const [showErrors, setShowErrors] = useState(false);
 	const source = props.sources.find((candidate) => candidate.key === draft.source);
 	if (props.sources.length === 0 || source === undefined) {
 		return <EmptyState title={t(kernelMessage("client.question-builder.empty"))} />;
 	}
-	const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
+	const setDraft = (next: Draft) => {
+		setDraftState(next);
+		const built = buildQuestion(next, props.sources);
+		props.onDraftChange("question" in built ? built.question : undefined);
+	};
+	const update = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
 	const fields = active(source);
 	const name = (value: QuestionSource) => formatDisplayText(t, value.name);
 	const trips = tripSources(props.sources, source.key);

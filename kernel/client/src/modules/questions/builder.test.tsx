@@ -43,7 +43,12 @@ const mount = Effect.acquireRelease(
 	Effect.sync(() => {
 		const runs: Question[] = [];
 		const view = mountHostedTestScreen(
-			<QuestionBuilder sources={sources} onRun={(question) => runs.push(question)} />,
+			<QuestionBuilder
+				sources={sources}
+				initial={undefined}
+				onDraftChange={() => undefined}
+				onRun={(question) => runs.push(question)}
+			/>,
 			{ layer: makeApplicationsApi(), query: () => Effect.succeed({ data: {} }) },
 		);
 		return { ...view, runs };
@@ -133,6 +138,92 @@ it.live("rejects a non-numeric number filter and accepts a yes-or-no answer", ()
 		expect(view.runs).toEqual([
 			{ group: "entry", source: "meals", filter: { value: 12.5, op: "atMost", field: "cost" } },
 			{ group: "entry", source: "meals", filter: { op: "equals", value: false, field: "shared" } },
+		]);
+	}),
+);
+
+const mountWith = (initial: Question) =>
+	Effect.acquireRelease(
+		Effect.sync(() => {
+			const runs: Question[] = [];
+			const view = mountHostedTestScreen(
+				<QuestionBuilder
+					sources={sources}
+					initial={initial}
+					onDraftChange={() => undefined}
+					onRun={(question) => runs.push(question)}
+				/>,
+				{ layer: makeApplicationsApi(), query: () => Effect.succeed({ data: {} }) },
+			);
+			return { ...view, runs };
+		}),
+		(view) => Effect.promise(view.dispose),
+	).pipe(Effect.tap(() => Effect.promise(() => screen.findByRole("button", { name: "Ask" }))));
+
+it.live("starts from a loaded trip question with every option in place", () =>
+	Effect.gen(function* () {
+		const trip: Question = {
+			group: "trip",
+			source: "meals",
+			location: "place",
+			related: { field: "stops", source: "trips" },
+			filter: { value: true, op: "favorite", field: "dishes" },
+			measure: { unit: "USD", field: "cost", aggregate: "average" },
+		};
+		const view = yield* mountWith(trip);
+		expect(screen.getByLabelText(/^Unit/).getAttribute("value")).toBe("USD");
+		ask();
+		expect(view.runs).toEqual([trip]);
+	}),
+);
+
+it.live("starts from a loaded counted question with its comparisons", () =>
+	Effect.gen(function* () {
+		const weeks: Question = {
+			group: "week",
+			source: "meals",
+			related: { source: "gym" },
+			count: { value: 3, op: "atMost" },
+			filter: { value: 12.5, op: "atLeast", field: "cost" },
+		};
+		const view = yield* mountWith(weeks);
+		expect(screen.getByLabelText("Answer").getAttribute("value")).toBe("12.5");
+		expect(screen.getByLabelText("Times").getAttribute("value")).toBe("3");
+		ask();
+		expect(view.runs).toEqual([weeks]);
+	}),
+);
+
+it.live("keeps defaults when a loaded question's tracker is missing", () =>
+	Effect.gen(function* () {
+		const view = yield* mountWith({ group: "month", source: "gone" });
+		ask();
+		expect(view.runs).toEqual([{ group: "entry", source: "meals" }]);
+	}),
+);
+
+it.live("drops loaded options that no longer exist", () =>
+	Effect.gen(function* () {
+		const view = yield* mountWith({
+			group: "item",
+			source: "meals",
+			location: "cost",
+			count: { value: 2, op: "equals" },
+			measure: { unit: "", field: "gone", aggregate: "sum" },
+			filter: { op: "equals", value: "old", field: "cuisine" },
+		});
+		ask();
+		expect(view.runs).toEqual([]);
+		expect(screen.getByRole("alert").textContent).toBe("Fill this in.");
+		chooseOption(/^Answer/, "Thai");
+		ask();
+		expect(view.runs).toEqual([
+			{
+				group: "item",
+				source: "meals",
+				count: { value: 2, op: "equals" },
+				filter: { op: "equals", value: "thai", field: "cuisine" },
+			},
 		]);
 	}),
 );

@@ -181,3 +181,44 @@ it.live("deletes a saved question after confirmation", () =>
 		expect(edits).toEqual([{ revision: 4, change: { id: "q1", kind: "delete" } }]);
 	}),
 );
+
+it.live("loads a saved question into the builder and clears results once the draft changes", () =>
+	Effect.gen(function* () {
+		const places = { group: "item", source: "places", location: "spot" } as const;
+		const { runs } = yield* mount({
+			run: () => result(),
+			library: library({
+				saved: [{ id: "q1", name: "Places", question: places }],
+				sources: [
+					{ fields: [], key: "meals", name: "Meals", role: "entry" },
+					{
+						key: "places",
+						role: "entry",
+						name: "Places",
+						fields: [
+							{
+								id: "spot",
+								options: [],
+								name: "Spot",
+								maximum: null,
+								retired: false,
+								kind: "location",
+							},
+						],
+					},
+				],
+			}),
+		});
+		yield* runSaved("Places");
+		yield* Effect.promise(() => screen.findByText("No matches"));
+		expect(screen.getByRole("combobox", { name: /^Tracker/ }).textContent).toContain("Places");
+		expect(screen.getByRole("radio", { name: "Items" }).getAttribute("aria-checked")).toBe("true");
+		expect(screen.getByRole("combobox", { name: /^Map/ }).textContent).toContain("Spot");
+		fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+		yield* Effect.promise(() => waitFor(() => expect(runs).toHaveLength(2)));
+		expect(runs).toEqual([{ question: places }, { question: places }]);
+		fireEvent.click(screen.getByRole("radio", { name: "Months" }));
+		expect(screen.queryByText("No matches")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
+	}),
+);

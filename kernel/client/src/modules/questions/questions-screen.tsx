@@ -20,6 +20,7 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
@@ -34,7 +35,7 @@ import { editQuestionsMutation, libraryQuery } from "./service";
 const NAME_LIMIT = 120;
 
 const sameQuestion = (left: Question, right: Question) =>
-	JSON.stringify(left) === JSON.stringify(right);
+	stableStringify(left) === stableStringify(right);
 
 const editFailure = (
 	error: Error,
@@ -52,6 +53,9 @@ export function QuestionsScreen() {
 	const library = useRyotQuery(libraryQuery);
 	const [question, setQuestion] = useState<null | Question>(null);
 	const [reruns, setReruns] = useState(0);
+	const [loaded, setLoaded] = useState<{ readonly id: number; readonly question?: Question }>({
+		id: 0,
+	});
 	if (library.data === undefined) {
 		return library.isError ? (
 			<StatusMessage
@@ -74,12 +78,27 @@ export function QuestionsScreen() {
 			setQuestion(next);
 		}
 	};
+	const runSaved = (next: Question) => {
+		setLoaded({ question: next, id: loaded.id + 1 });
+		run(next);
+	};
+	const drafted = (next: Question | undefined) => {
+		if (question !== null && (next === undefined || !sameQuestion(question, next))) {
+			setQuestion(null);
+		}
+	};
 	return (
 		<div className="grid gap-6">
 			{data.saved.length === 0 ? null : (
-				<SavedQuestions onRun={run} library={data} active={question} />
+				<SavedQuestions library={data} onRun={runSaved} active={question} />
 			)}
-			<QuestionBuilder onRun={run} sources={data.sources} />
+			<QuestionBuilder
+				onRun={run}
+				key={loaded.id}
+				sources={data.sources}
+				onDraftChange={drafted}
+				initial={loaded.question}
+			/>
 			{question === null ? null : (
 				<QuestionResults
 					reruns={reruns}
