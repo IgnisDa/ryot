@@ -26,6 +26,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 
 import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
 import { type LoggedValue, LogShortcutSheet } from "./log-sheet";
+import { captureFormQuery, captureFormRequest, shortcutPreset } from "./numeric-capture";
 import {
 	actionOptionsQuery,
 	dismissPendingEntryMutation,
@@ -288,14 +289,24 @@ export function ShortcutList(props: {
 							setFailure(null);
 						}
 					}}
-					onAdd={(action, optionId, name) => {
+					onAdd={(action, optionId, name, presetId) => {
 						const intent = pendingEdit.current?.intent;
 						runEdit(
 							intent?.kind === "add" &&
 								sameAction(intent.shortcut.action, action) &&
-								intent.shortcut.optionId === optionId
+								intent.shortcut.optionId === optionId &&
+								intent.shortcut.presetId === presetId
 								? intent
-								: { name, kind: "add", shortcut: { action, optionId, id: createUuid() } },
+								: {
+										name,
+										kind: "add",
+										shortcut: {
+											action,
+											optionId,
+											id: createUuid(),
+											...(presetId === undefined ? {} : { presetId }),
+										},
+									},
 							() => setAdding(false),
 						);
 					}}
@@ -359,6 +370,32 @@ const notSavedMessages = {
 	expired: kernelMessage("client.home.log.expired"),
 	unavailable: kernelMessage("client.home.pending.unavailable"),
 } as const;
+
+type ShortcutRowProps = {
+	readonly removeDisabled: boolean;
+	readonly shortcut: ApplicationShortcut;
+	readonly action: undefined | HomeAction;
+	readonly onRemove: (name: string) => void;
+	readonly onOpen: (trigger: HTMLElement) => void;
+};
+
+function ShortcutRow(props: ShortcutRowProps) {
+	return props.shortcut.presetId === undefined ? (
+		<ShortcutRowView {...props} presetName={undefined} />
+	) : (
+		<PresetShortcutRow {...props} />
+	);
+}
+
+function PresetShortcutRow(props: ShortcutRowProps) {
+	const form = useRyotQuery(captureFormQuery, captureFormRequest(props.shortcut));
+	return (
+		<ShortcutRowView
+			{...props}
+			presetName={shortcutPreset(form.data, props.shortcut.presetId)?.name}
+		/>
+	);
+}
 
 function PendingEntryNotice(props: {
 	readonly title: Message;
@@ -438,13 +475,7 @@ function PendingEntryNotice(props: {
 	);
 }
 
-function ShortcutRow(props: {
-	readonly removeDisabled: boolean;
-	readonly shortcut: ApplicationShortcut;
-	readonly action: undefined | HomeAction;
-	readonly onRemove: (name: string) => void;
-	readonly onOpen: (trigger: HTMLElement) => void;
-}) {
+function ShortcutRowView(props: ShortcutRowProps & { readonly presetName: string | undefined }) {
 	const t = useT();
 	const options = useRyotQuery(actionOptionsQuery, props.shortcut.action);
 	const option = options.data?.options.find(({ id }) => id === props.shortcut.optionId);
@@ -456,7 +487,16 @@ function ShortcutRow(props: {
 		t,
 		props.action?.title ?? kernelMessage("client.home.shortcut.fallback-title"),
 	);
-	const name = option?.name ?? actionTitle;
+	const optionName = option?.name ?? actionTitle;
+	const name =
+		props.presetName === undefined
+			? optionName
+			: t(
+					kernelMessage("client.home.shortcut.preset-name", {
+						name: optionName,
+						preset: props.presetName,
+					}),
+				);
 	let trailing: ReactNode = null;
 	if (unavailable) {
 		trailing = (

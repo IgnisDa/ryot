@@ -6,6 +6,7 @@ import {
 	ApplicationActionUnavailable,
 	ApplicationConflict,
 	type ApplicationShortcut,
+	type CaptureForm,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -37,10 +38,27 @@ const shortcut: ApplicationShortcut = {
 	id: "6f1c3c1e-8a52-4d47-9d1f-4b8f6f0f6d11",
 };
 
+const form: CaptureForm = {
+	revision: 2,
+	scope: "entry",
+	title: "Readings",
+	key: "t:readings",
+	fields: [{ id: "mood", options: [], name: "Mood", kind: "text", maximum: null, retired: false }],
+	presets: [
+		{ name: "", rules: [], id: "default" },
+		{
+			id: "evening",
+			name: "Evening check",
+			rules: [{ when: null, initial: null, hidden: false, required: true, fieldId: "mood" }],
+		},
+	],
+};
+
 const mountHome = (
 	options_: {
 		readonly pin?: typeof pin;
 		readonly writable?: boolean;
+		readonly form?: null | CaptureForm;
 		readonly stored?: Map<string, string>;
 		readonly home?: readonly ApplicationShortcut[];
 		readonly lookup?: Effect.Effect<void, AuthenticatedApiError>;
@@ -51,6 +69,7 @@ const mountHome = (
 	const state = { revision: 3, canUndo: false, home: options_.home ?? [] };
 	const replaced: Array<ContractRequest<"applications", "replaceHome">> = [];
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
+	const forms: Array<ContractRequest<"applications", "captureForm">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
 	const view = mountHostedTestScreen(
@@ -72,6 +91,10 @@ const mountHome = (
 				makeApplicationsApi({
 					actionOptions: () =>
 						(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
+					captureForm: (_scope, request) => {
+						forms.push(request);
+						return Effect.succeed(options_.form ?? null);
+					},
 					get: () =>
 						Effect.succeed({
 							...snapshot(),
@@ -101,8 +124,10 @@ const mountHome = (
 			),
 		},
 	);
-	return { view, stored, invoked, replaced };
+	return { view, forms, stored, invoked, replaced };
 };
+
+const connectionLost = () => new AuthenticatedApiError({ cause: "Connection lost" });
 
 const openShortcut = Effect.fnUntraced(function* () {
 	fireEvent.click(
@@ -155,7 +180,78 @@ it.live("logs a value through the shortcut with its current unit", () =>
 		expect(home.invoked.map(({ payload }) => payload)).toMatchObject([
 			{ pin, action, value: 21.5, optionId: "temperature" },
 		]);
+		expect(home.invoked[0].payload.capture).toBeUndefined();
 		expect(home.stored.size).toBe(0);
+	}),
+);
+
+it.live("adds another shortcut for the same choice with a saved form", () =>
+	Effect.gen(function* () {
+		const home = mountHome({ form, home: [shortcut] });
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Add shortcut" })),
+		);
+		const dialog = yield* Effect.promise(() =>
+			screen.findByRole("dialog", { name: "Add shortcut" }),
+		);
+		fireEvent.click(
+			yield* Effect.promise(() => within(dialog).findByRole("radio", { name: "Room temperature" })),
+		);
+		const evening = yield* Effect.promise(() =>
+			within(dialog).findByRole("radio", { name: "Evening check" }),
+		);
+		expect(
+			within(dialog).getByRole("radio", { name: "Default" }).getAttribute("aria-checked"),
+		).toBe("true");
+		expect(home.forms.map(({ payload }) => payload)).toContainEqual({
+			packageId: action.packageId,
+			input: { optionId: "temperature" },
+			operationSlug: action.operationSlug,
+		});
+		fireEvent.click(evening);
+		fireEvent.click(within(dialog).getByRole("button", { name: "Add to Home" }));
+		yield* Effect.promise(() =>
+			screen.findByText("Added Room temperature · Evening check to Home"),
+		);
+		expect(home.replaced.map(({ payload }) => payload.home)).toMatchObject([
+			[shortcut, { action, presetId: "evening", optionId: "temperature" }],
+		]);
+		yield* Effect.promise(() =>
+			screen.findByRole("button", { name: /^Room temperature · Evening check/ }),
+		);
+	}),
+);
+
+it.live("saves a shortcut's form answers with the value and retries them unchanged", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			form,
+			home: [{ ...shortcut, presetId: "evening" }],
+			invoke: (attempt) => (attempt === 1 ? Effect.fail(connectionLost()) : Effect.void),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const sheet = yield* openShortcut();
+		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
+		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => within(sheet).findByText("Add an answer."));
+		expect(home.invoked).toEqual([]);
+		fireEvent.change(within(sheet).getByLabelText("Mood"), { target: { value: "Calm" } });
+		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() =>
+			within(sheet).findByText("Couldn't confirm your entry was saved. Try again."),
+		);
+		expect(within(sheet).getByLabelText("Mood").closest("fieldset")?.disabled).toBe(true);
+		fireEvent.click(within(sheet).getByRole("button", { name: "Try again" }));
+		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
+		expect(home.invoked[0].payload.capture).toEqual({
+			revision: 2,
+			scope: "entry",
+			key: "t:readings",
+			presetId: "evening",
+			answers: { mood: "Calm" },
+		});
+		expect(home.invoked[1].payload).toEqual(home.invoked[0].payload);
 	}),
 );
 
@@ -256,8 +352,6 @@ it.live("reports a Home changed elsewhere instead of overwriting it", () =>
 		expect(screen.getByRole("button", { name: /^Room temperature/ })).toBeTruthy();
 	}),
 );
-
-const connectionLost = () => new AuthenticatedApiError({ cause: "Connection lost" });
 
 const storedKinds = (stored: Map<string, string>) =>
 	[...stored.keys()].map((key) => key.split(":")[1]);
