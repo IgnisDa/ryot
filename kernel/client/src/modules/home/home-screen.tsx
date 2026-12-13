@@ -3,18 +3,14 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
-import { RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
-import { useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 
 import { arrangementQuery } from "#/modules/applications/service";
-import {
-	arrangedDestinations,
-	HISTORY_HREF,
-	isCalendarDestination,
-} from "#/modules/shell/destinations";
+import { HISTORY_HREF } from "#/modules/shell/destinations";
 import {
 	editNavigationMutation,
 	isNavigationConflict,
@@ -23,29 +19,42 @@ import {
 
 import { HomeLink } from "./home-link";
 import { UndoLatestChange } from "./latest-change";
+import {
+	DEFAULT_HOME_LAYOUT,
+	homeActions,
+	homeLayout,
+	homePages,
+	type HomeSection,
+	homeSummaries,
+	listCandidates,
+} from "./layout";
+import { HomeLayoutEditor } from "./layout-editor";
 import { HomePages, type PageSelection } from "./pages";
-import { PinnedActions, pinnedActions } from "./pinned-actions";
+import { PinnedActions } from "./pinned-actions";
 import { homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
-import { HomeSummaries, SUMMARY_LIMIT } from "./summaries";
+import { HomeSummaries } from "./summaries";
 
 export function HomeScreen(props: { readonly compact: boolean; readonly readOnly: boolean }) {
 	const t = useT();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const data = arrangement.data;
+	const layout = data === undefined ? DEFAULT_HOME_LAYOUT : homeLayout(data);
 	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
-	const pages =
-		data === undefined
-			? undefined
-			: arrangedDestinations(data).filter(
-					({ destination }) => destination === null || !isCalendarDestination(destination),
-				);
-	const catalog = (data?.catalog ?? []).filter(
-		(destination) => !isCalendarDestination(destination),
-	);
-	const summaries = (pages ?? [])
-		.flatMap(({ destination }) => (destination?.summary === true ? [destination] : []))
-		.slice(0, SUMMARY_LIMIT);
+	const customize = useRef<HTMLButtonElement>(null);
+	const [customizing, setCustomizing] = useState(false);
+	const pages = data === undefined ? undefined : homePages(data, layout);
+	const catalog = data === undefined ? [] : listCandidates(data, "pages");
+	const home = useRyotQuery(homeQuery);
+	const pins = data === undefined ? [] : homeActions(data, layout);
+	const shows = (section: HomeSection) =>
+		layout.mode !== "empty" && layout.sections.includes(section);
+	const journal = layout.mode === "journal";
+	const startHere =
+		journal &&
+		shows("pages") &&
+		(pages?.length === 0 ||
+			(data?.selection === null && pins.length === 0 && home.data?.home.length === 0));
 	const pagesSection =
 		data === undefined && arrangement.isError ? (
 			<StatusMessage
@@ -58,13 +67,13 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		) : (
-			<HomePages pages={pages} catalog={catalog} selection={selection} compact={props.compact} />
+			<HomePages
+				pages={pages}
+				catalog={catalog}
+				compact={props.compact}
+				selection={layout.pages === null ? selection : null}
+			/>
 		);
-	const home = useRyotQuery(homeQuery);
-	const pins = data === undefined ? [] : pinnedActions(data);
-	const startHere =
-		pages?.length === 0 ||
-		(data?.selection === null && pins.length === 0 && home.data?.home.length === 0);
 	const importLink = (
 		<MoreLink
 			icon="download"
@@ -73,32 +82,80 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 			description={kernelMessage("client.home.import.description")}
 		/>
 	);
-	return (
-		<div className="grid gap-8">
-			{data === undefined ? null : (
-				<PinnedActions arrangement={data} readOnly={props.readOnly} reload={arrangement.refetch} />
-			)}
-			{startHere ? pagesSection : null}
-			{startHere ? <RowGroup>{importLink}</RowGroup> : null}
+	const sections = {
+		pages: startHere ? null : pagesSection,
+		summaries: (
+			<HomeSummaries destinations={data === undefined ? [] : homeSummaries(data, layout)} />
+		),
+		shortcuts: (
 			<ShortcutList
 				compact={props.compact}
 				readOnly={props.readOnly}
-				collapseEmpty={pins.length > 0}
+				collapseEmpty={shows("actions") && pins.length > 0}
 			/>
-			<HomeSummaries destinations={summaries} />
-			{startHere ? null : pagesSection}
-			<UndoLatestChange readOnly={props.readOnly} />
-			<RowGroup>
-				{startHere ? null : importLink}
-				<MoreLink
-					icon="layers-3"
-					href="/trackers"
-					title={kernelMessage("client.trackers.title")}
-					description={kernelMessage("client.trackers.manage.description")}
+		),
+		actions:
+			data === undefined ? null : (
+				<PinnedActions
+					pins={pins}
+					arrangement={data}
+					readOnly={props.readOnly}
+					reload={arrangement.refetch}
 				/>
-				<MoreLink icon="history" href={HISTORY_HREF} title={kernelMessage("client.home.history")} />
-				<MoreLink icon="settings" href="/settings" title={kernelMessage("client.home.settings")} />
-			</RowGroup>
+			),
+	} satisfies Record<HomeSection, ReactNode>;
+	return (
+		<div className="grid gap-8">
+			{startHere ? pagesSection : null}
+			{startHere ? <RowGroup>{importLink}</RowGroup> : null}
+			{layout.sections.filter(shows).map((section) => (
+				<Fragment key={section}>{sections[section]}</Fragment>
+			))}
+			<UndoLatestChange readOnly={props.readOnly} />
+			{journal ? (
+				<RowGroup>
+					{startHere ? null : importLink}
+					<MoreLink
+						icon="layers-3"
+						href="/trackers"
+						title={kernelMessage("client.trackers.title")}
+						description={kernelMessage("client.trackers.manage.description")}
+					/>
+					<MoreLink
+						icon="history"
+						href={HISTORY_HREF}
+						title={kernelMessage("client.home.history")}
+					/>
+					<MoreLink
+						icon="settings"
+						href="/settings"
+						title={kernelMessage("client.home.settings")}
+					/>
+				</RowGroup>
+			) : null}
+			{data === undefined ? null : (
+				<Button
+					size="sm"
+					ref={customize}
+					variant="ghost"
+					disabled={props.readOnly}
+					onClick={() => setCustomizing(true)}
+					className={layout.mode === "empty" ? "justify-self-center" : "justify-self-start"}
+				>
+					<AppIcon name="sliders-horizontal" />
+					{t(kernelMessage("client.home.customize"))}
+				</Button>
+			)}
+			{customizing && data !== undefined ? (
+				<HomeLayoutEditor
+					arrangement={data}
+					triggerRef={customize}
+					compact={props.compact}
+					readOnly={props.readOnly}
+					reload={arrangement.refetch}
+					onClose={() => setCustomizing(false)}
+				/>
+			) : null}
 		</div>
 	);
 }

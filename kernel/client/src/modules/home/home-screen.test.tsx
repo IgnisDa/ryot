@@ -77,8 +77,10 @@ const mountHome = (
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly selected?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 		readonly unpinned?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
+		readonly arranged?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
+	const layouts: Array<ContractRequest<"applications", "editLayout">> = [];
 	const selections: Array<ContractRequest<"applications", "replaceSelection">> = [];
 	const pins: Array<ContractRequest<"applications", "pinAction">> = [];
 	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
@@ -156,6 +158,13 @@ const mountHome = (
 						}).pipe(
 							Effect.as({ home: [], revision: 8, canUndo: true, applicationId: "application-1" }),
 						),
+					editLayout: (_scope, request) =>
+						Effect.suspend(() => {
+							layouts.push(request);
+							return options.arranged?.(layouts.length) ?? Effect.void;
+						}).pipe(
+							Effect.as({ home: [], revision: 8, canUndo: true, applicationId: "application-1" }),
+						),
 					replaceSelection: (_scope, request) =>
 						Effect.suspend(() => {
 							selections.push(request);
@@ -180,7 +189,7 @@ const mountHome = (
 	const replaceApplication = (next: Partial<Application>) => {
 		application = { ...application, ...next };
 	};
-	return { view, pins, undone, selections, summaryAttempts, replaceApplication };
+	return { view, pins, undone, layouts, selections, summaryAttempts, replaceApplication };
 };
 
 const pageNames = () =>
@@ -463,6 +472,9 @@ it.live("shows suggested pages without letting the demo change them", () =>
 			screen.findByRole("button", { name: "Choose pages" }),
 		);
 		expect(choose.hasAttribute("disabled")).toBe(true);
+		expect(screen.getByRole("button", { name: "Customize Home" }).hasAttribute("disabled")).toBe(
+			true,
+		);
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
 		expect(screen.queryByRole("button", { name: /^Undo latest change/ })).toBeNull();
 	}),
@@ -725,5 +737,226 @@ it.live("offers trackers first and keeps other pages under More pages", () =>
 		fireEvent.click(screen.getByRole("button", { name: "Use 2 pages" }));
 		yield* Effect.promise(() => waitFor(() => expect(home.selections).toHaveLength(1)));
 		expect(home.selections[0].payload.selection).toEqual(["harvests", "books"]);
+	}),
+);
+
+const homeHeadings = () =>
+	screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+
+const customize = Effect.fnUntraced(function* () {
+	fireEvent.click(
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Customize Home" })),
+	);
+	return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Customize Home" }));
+});
+
+it.live("arranges Home sections, pages and latest items apart from navigation", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			summary: (key) => ({ name: `Latest in ${key}` }),
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					layout: {
+						actions: null,
+						mode: "journal",
+						summaries: ["harvests", "removed-page"],
+						pages: ["overview", "removed-page", "harvests"],
+						sections: ["summaries", "pages", "actions", "shortcuts"],
+					},
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("link", { name: "Latest in harvests" }));
+		expect(homeHeadings()).toEqual(["Latest", "Pages", "Shortcuts"]);
+		expect(pageNames()).toEqual(["Garden", "Harvests"]);
+		expect(screen.queryByRole("button", { name: "Choose pages" })).toBeNull();
+		expect([...home.summaryAttempts.keys()]).toEqual(["harvests"]);
+	}),
+);
+
+it.live("saves rearranged sections and pages while keeping unavailable pages", () =>
+	Effect.gen(function* () {
+		let current = arranged;
+		const home = mountHome({
+			arrangement: () => Effect.succeed(current),
+			arranged: () =>
+				Effect.sync(() => {
+					current = { ...current, revision: 8, layout: home.layouts[0].payload.layout };
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const dialog = yield* customize();
+		expect(
+			within(dialog).getByRole("radio", { name: "Journal" }).getAttribute("aria-checked"),
+		).toBe("true");
+		const save = within(dialog).getByRole("button", { name: "Save" });
+		expect(save.hasAttribute("disabled")).toBe(true);
+		fireEvent.click(within(dialog).getByRole("button", { name: "Remove Latest" }));
+		fireEvent.keyDown(within(dialog).getByRole("button", { name: "Reorder Pages" }), {
+			key: "ArrowUp",
+		});
+		expect(
+			within(within(dialog).getByRole("list", { name: "Not on Home" })).getByRole("button", {
+				name: "Add Latest",
+			}),
+		).toBeTruthy();
+		expect(within(dialog).queryByRole("heading", { name: "Latest" })).toBeNull();
+		fireEvent.click(within(dialog).getByRole("button", { name: "Remove Harvests" }));
+		fireEvent.keyDown(within(dialog).getByRole("button", { name: "Reorder Garden" }), {
+			key: "ArrowUp",
+		});
+		fireEvent.click(save);
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+		expect(home.layouts.map(({ payload }) => payload)).toMatchObject([
+			{
+				expectedRevision: 7,
+				layout: {
+					actions: null,
+					mode: "journal",
+					summaries: null,
+					sections: ["actions", "pages", "shortcuts"],
+					pages: ["overview", "removed-page", "seedlings"],
+				},
+			},
+		]);
+		yield* Effect.promise(() =>
+			waitFor(() => expect(pageNames()).toEqual(["Garden", "Seedlings"])),
+		);
+		expect(home.selections).toHaveLength(0);
+	}),
+);
+
+it.live("retries a layout with the same submission and starts over after a conflict", () =>
+	Effect.gen(function* () {
+		let current = arranged;
+		const home = mountHome({
+			arrangement: () => Effect.succeed(current),
+			arranged: (attempt) => {
+				if (attempt === 1) {
+					return Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }));
+				}
+				if (attempt === 2) {
+					current = { ...arranged, revision: 9 };
+					return Effect.fail(
+						new AuthenticatedApiError({
+							cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
+						}),
+					);
+				}
+				return Effect.void;
+			},
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const dialog = yield* customize();
+		fireEvent.click(within(dialog).getByRole("radio", { name: "Focused" }));
+		expect(within(dialog).queryByRole("heading", { name: "Pages" })).toBeNull();
+		const save = within(dialog).getByRole("button", { name: "Save" });
+		fireEvent.click(save);
+		yield* Effect.promise(() => within(dialog).findByText("Couldn't update Home. Try again."));
+		fireEvent.click(save);
+		yield* Effect.promise(() => within(dialog).findByText("Home changed on another device."));
+		yield* Effect.promise(() => waitFor(() => expect(save.hasAttribute("disabled")).toBe(false)));
+		fireEvent.click(save);
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+		const [first, second, third] = home.layouts.map(({ payload }) => payload);
+		expect(first).toMatchObject({
+			expectedRevision: 7,
+			layout: { mode: "focused", sections: ["actions", "shortcuts"] },
+		});
+		expect(second.idempotencyKey).toBe(first.idempotencyKey);
+		expect(third.expectedRevision).toBe(9);
+		expect(third.idempotencyKey).not.toBe(first.idempotencyKey);
+	}),
+);
+
+it.live("keeps an empty Home clear apart from the way to customize it", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					layout: { pages: null, sections: [], mode: "empty", actions: null, summaries: null },
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Customize Home" }));
+		expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
+		expect(screen.queryByRole("link", { name: "History" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /^Room temperature/ })).toBeNull();
+		const dialog = yield* customize();
+		expect(within(dialog).queryByRole("heading", { name: "Sections" })).toBeNull();
+		fireEvent.click(within(dialog).getByRole("radio", { name: "Journal" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => waitFor(() => expect(home.layouts).toHaveLength(1)));
+		expect(home.layouts[0].payload.layout).toEqual({
+			pages: null,
+			actions: null,
+			mode: "journal",
+			summaries: null,
+			sections: ["actions", "shortcuts", "summaries", "pages"],
+		});
+	}),
+);
+
+it.live("starts focused with what the person records and no other links", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					active: ["movies"],
+					pinnedActions: ["movies"],
+					catalog: [...catalog, movies],
+					layout: {
+						pages: null,
+						actions: null,
+						mode: "focused",
+						summaries: null,
+						sections: ["shortcuts", "actions"],
+					},
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("link", { name: "Record in Movies" }));
+		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
+		expect(homeHeadings()).toEqual(["Shortcuts", "Pinned"]);
+		expect(screen.queryByRole("list", { name: "Pages" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "History" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Customize Home" })).toBeTruthy();
+	}),
+);
+
+it.live("orders pinned trackers on Home and keeps hidden pins in place", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					active: ["movies", "books"],
+					catalog: [...catalog, movies, books],
+					pinnedActions: ["movies", "missing", "books"],
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const pinned = yield* Effect.promise(() => screen.findByRole("list", { name: "Pinned" }));
+		expect(
+			within(pinned)
+				.getAllByRole("link")
+				.map((link) => link.textContent),
+		).toEqual(["Movies", "Books"]);
+		const dialog = yield* customize();
+		const order = within(dialog).getByRole("list", { name: "Pinned" });
+		expect(within(order).queryByRole("button", { name: /^Remove/ })).toBeNull();
+		fireEvent.keyDown(within(order).getByRole("button", { name: "Reorder Books" }), {
+			key: "ArrowUp",
+		});
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => waitFor(() => expect(home.layouts).toHaveLength(1)));
+		expect(home.layouts[0].payload.layout).toMatchObject({
+			pages: null,
+			summaries: null,
+			actions: ["books", "missing", "movies"],
+		});
 	}),
 );

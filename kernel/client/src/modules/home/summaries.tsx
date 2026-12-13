@@ -12,8 +12,6 @@ import { summaryQuery } from "#/modules/applications/service";
 import { HomeLink } from "./home-link";
 import { isUnavailable } from "./service";
 
-export const SUMMARY_LIMIT = 4;
-
 export function HomeSummaries(props: { readonly destinations: readonly ApplicationDestination[] }) {
 	const t = useT();
 	const headingId = useId();

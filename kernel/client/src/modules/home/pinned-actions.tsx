@@ -1,7 +1,4 @@
-import type {
-	ApplicationArrangement,
-	ApplicationDestination,
-} from "@ryot-io/contract/modules/applications/schemas";
+import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -17,25 +14,13 @@ import { pinActionMutation } from "#/modules/applications/service";
 import { isNavigationConflict } from "#/modules/shell/navigation-editor/service";
 
 import { HomeLink } from "./home-link";
-
-type Arrangement = typeof ApplicationArrangement.Type;
-
-type PinnedAction = ApplicationDestination & {
-	readonly tracker: NonNullable<ApplicationDestination["tracker"]>;
-};
-
-export const pinnedActions = (arrangement: Arrangement): readonly PinnedAction[] =>
-	(arrangement.pinnedActions ?? []).flatMap((key) => {
-		const destination = arrangement.catalog.find((candidate) => candidate.key === key);
-		return destination?.tracker === undefined || !arrangement.active.includes(key)
-			? []
-			: [{ ...destination, tracker: destination.tracker }];
-	});
+import type { PinnedAction } from "./layout";
 
 export function PinnedActions(props: {
 	readonly readOnly: boolean;
 	readonly reload: () => void;
-	readonly arrangement: Arrangement;
+	readonly pins: readonly PinnedAction[];
+	readonly arrangement: typeof ApplicationArrangement.Type;
 }) {
 	const t = useT();
 	const headingId = useId();
@@ -46,7 +31,7 @@ export function PinnedActions(props: {
 		readonly submission: { readonly submittedAt: string; readonly idempotencyKey: string };
 	}>(null);
 	const [failure, setFailure] = useState<null | Message>(null);
-	const pins = pinnedActions(props.arrangement);
+	const { pins } = props;
 	if (pins.length === 0) {
 		return null;
 	}
