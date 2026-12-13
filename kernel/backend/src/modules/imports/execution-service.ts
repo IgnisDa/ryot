@@ -183,12 +183,14 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 					!settled &&
 					(yield* repository.getIngestionRunControl(input.scope))?.status === "cancelling"
 				) {
-					yield* repository.settleIngestion({
-						scope: input.scope,
-						status: "cancelled",
-						finishedAt: yield* DateTime.nowAsDate,
-						...(policy.kind === "quarantine" ? { failureReason: policy.reason } : {}),
-					});
+					yield* database.transaction(
+						repository.settleIngestion({
+							scope: input.scope,
+							status: "cancelled",
+							finishedAt: yield* DateTime.nowAsDate,
+							...(policy.kind === "quarantine" ? { failureReason: policy.reason } : {}),
+						}),
+					);
 				}
 				if (policy.kind === "removal") {
 					yield* cleanup(input.scope);

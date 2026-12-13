@@ -1370,6 +1370,24 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				(scope: IngestionScope, activity: IngestionActivity) =>
 					writeActivity(scope, activity, ["running", "cancelling"]),
 			);
+			const recordTransferredEvents = Effect.fn("ImportsRepository.recordTransferredEvents")(
+				function* (
+					scope: IngestionScope,
+					written: readonly { eventId: string; operationId: string }[],
+				) {
+					if (!written.length) {
+						return;
+					}
+					yield* database.run((db) =>
+						db.execute(sql`
+UPDATE "upgrade_outcome" o SET status='transferred',reason=NULL,entity_id=e.entity_id,event_id=e.id
+FROM jsonb_to_recordset(${JSON.stringify(written)}::jsonb) AS w("operationId" text,"eventId" text)
+JOIN "event" e ON e.id=w."eventId" AND e.user_id=${scope.userId}
+WHERE o.user_id=${scope.userId} AND o.run_id=${scope.runId}
+AND o.operation_id=w."operationId" AND o.status='pending'`),
+					);
+				},
+			);
 			const recordOutcome = Effect.fn("ImportsRepository.recordOutcome")(function* (
 				scope: IngestionScope,
 				outcome: IngestionOutcome,
@@ -1393,6 +1411,19 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					db
 						.insert(schema.importItem)
 						.values({ data, kind: "outcome", runId: scope.runId, id: data.operationId }),
+				);
+				yield* database.run((db) =>
+					db
+						.update(schema.upgradeOutcome)
+						.set({ reason: "missing", status: "attention" })
+						.where(
+							and(
+								eq(schema.upgradeOutcome.userId, scope.userId),
+								eq(schema.upgradeOutcome.runId, scope.runId),
+								eq(schema.upgradeOutcome.operationId, data.operationId),
+								eq(schema.upgradeOutcome.status, "pending"),
+							),
+						),
 				);
 				return true;
 			});
@@ -1552,8 +1583,23 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 								),
 							),
 						)
-						.returning({ id: schema.importRun.id }),
+						.returning({ admissionKey: schema.importRun.admissionKey }),
 				);
+				const admissionKey = rows[0]?.admissionKey;
+				if (admissionKey) {
+					yield* database.run((db) =>
+						db
+							.update(schema.upgradeOutcome)
+							.set({ status: "pending", reason: "waiting", runId: input.scope.runId })
+							.where(
+								and(
+									eq(schema.upgradeOutcome.userId, input.scope.userId),
+									eq(schema.upgradeOutcome.admissionKey, admissionKey),
+									isNull(schema.upgradeOutcome.runId),
+								),
+							),
+					);
+				}
 				return rows.length > 0;
 			});
 			const startBatch = Effect.fn("ImportsRepository.startBatch")(function* (
@@ -1602,8 +1648,25 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 								),
 							),
 						)
-						.returning({ id: schema.importRun.id }),
+						.returning({ admissionKey: schema.importRun.admissionKey }),
 				);
+				if (rows[0]?.admissionKey) {
+					yield* database.run((db) =>
+						db
+							.update(schema.upgradeOutcome)
+							.set({
+								status: "attention",
+								reason: input.status === "completed" ? "missing" : "stopped",
+							})
+							.where(
+								and(
+									eq(schema.upgradeOutcome.userId, input.scope.userId),
+									eq(schema.upgradeOutcome.runId, input.scope.runId),
+									eq(schema.upgradeOutcome.status, "pending"),
+								),
+							),
+					);
+				}
 				return rows.length > 0;
 			});
 			const finishActivities = Effect.fn("ImportsRepository.finishActivities")(function* (
@@ -2306,6 +2369,7 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				getPayloadReservation,
 				getIngestionRunControl,
 				assertPayloadsReleased,
+				recordTransferredEvents,
 				listPayloadReservations,
 				startIntegrationIngestion,
 				releasePayloadReservation,

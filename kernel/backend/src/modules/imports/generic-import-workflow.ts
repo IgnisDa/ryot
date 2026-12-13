@@ -150,6 +150,15 @@ const recordEventOutcomes = Effect.fn("imports.recordEventOutcomes")(function* (
 	events: CreateEventsResponse,
 ) {
 	const repository = yield* ImportsRepository;
+	yield* repository.recordTransferredEvents(
+		target.scope,
+		events.outcomes.flatMap((outcome) => {
+			const operation = target.events[outcome.index];
+			return operation && outcome.status === "written"
+				? [{ eventId: outcome.eventId, operationId: operation.operationId }]
+				: [];
+		}),
+	);
 	for (const outcome of events.outcomes) {
 		const operation = target.events[outcome.index];
 		if (operation === undefined || outcome.status === "written") {

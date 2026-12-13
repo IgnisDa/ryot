@@ -213,12 +213,14 @@ export class ImportsService extends Context.Service<ImportsService>()(
 					yield* cleanupUploads(uploadIntentIds);
 					return yield* failDispatch("source-state", stored.cause);
 				}
-				yield* repository
-					.pinIngestion({
-						scope,
-						plan: input.plan,
-						pins: { ...input.pins, executionId: sandboxExecutionId },
-					})
+				yield* database
+					.transaction(
+						repository.pinIngestion({
+							scope,
+							plan: input.plan,
+							pins: { ...input.pins, executionId: sandboxExecutionId },
+						}),
+					)
 					.pipe(Effect.catch((error) => failDispatch("plan-pin", error)));
 				yield* cleanupUploads(uploadIntentIds);
 
