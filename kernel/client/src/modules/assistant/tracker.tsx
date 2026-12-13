@@ -1,0 +1,157 @@
+import {
+	type TrackerField,
+	TrackerProposal,
+} from "@ryot-io/contract/modules/applications/trackers";
+import type { ApprovalTarget } from "@ryot-io/contract/schema/approval";
+import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { Badge } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import clsx from "clsx";
+import { Option, Schema } from "effect";
+import { useId } from "react";
+
+import { ASSISTANT_NAME } from "./presentation";
+
+const decodeProposal = Schema.decodeUnknownOption(TrackerProposal);
+
+const applyTrackerId = kernelCapabilityId("application.tracker.apply");
+
+type TrackerChange = typeof TrackerProposal.Type.edit;
+
+export const trackerApproval = (
+	target: ApprovalTarget,
+	input: unknown,
+): null | "unreadable" | TrackerChange => {
+	if (
+		target.kind !== "capability" ||
+		target.capability.source.kind !== "kernel" ||
+		target.capability.id !== applyTrackerId
+	) {
+		return null;
+	}
+	return Option.match(decodeProposal(input), {
+		onSome: ({ edit }) => edit,
+		onNone: () => "unreadable" as const,
+	});
+};
+
+const changes = {
+	create: { icon: "plus", label: kernelMessage("client.assistant.tracker.creates") },
+	revise: { icon: "pencil", label: kernelMessage("client.assistant.tracker.revises") },
+	retire: { icon: "archive", label: kernelMessage("client.assistant.tracker.retires") },
+} as const;
+
+const changeKind = (edit: TrackerChange) => {
+	if (edit.retired) {
+		return "retire";
+	}
+	return edit.expectedRevision === 0 ? "create" : "revise";
+};
+
+export function TrackerChangeSummary(props: { readonly edit: TrackerChange }) {
+	const t = useT();
+	const fieldsId = useId();
+	const { design } = props.edit;
+	const kind = changeKind(props.edit);
+	const change = changes[kind];
+	return (
+		<div className="grid min-w-0 gap-3">
+			<div className="grid gap-1">
+				<p className="flex items-center gap-1.5 text-label text-text-muted">
+					<AppIcon size="xs" name={change.icon} className="text-text-subtle" />
+					{t(change.label)}
+				</p>
+				<p className="wrap-break-word font-medium text-text">{design.name}</p>
+			</div>
+			<dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-label">
+				<dt className="text-text-muted">{t(kernelMessage("client.assistant.tracker.item"))}</dt>
+				<dd className="wrap-break-word text-text">{design.itemName}</dd>
+				<dt className="text-text-muted">{t(kernelMessage("client.assistant.tracker.entry"))}</dt>
+				<dd className="wrap-break-word text-text">{design.entryName}</dd>
+			</dl>
+			{kind === "retire" ? null : (
+				<section aria-labelledby={fieldsId} className="grid gap-2 border-t border-border pt-3">
+					<h4 id={fieldsId} className="text-label font-semibold text-text-muted">
+						{t(kernelMessage("client.assistant.tracker.fields"))}
+					</h4>
+					{design.fields.length === 0 ? (
+						<p className="text-label text-text-subtle">
+							{t(kernelMessage("client.assistant.tracker.no-fields"))}
+						</p>
+					) : (
+						<ul className="grid min-w-0 gap-2.5">
+							{design.fields.map((field) => (
+								<TrackerFieldRow
+									field={field}
+									key={field.id}
+									hint={field.id === design.hintFieldId}
+								/>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
+			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-subtle">
+				<p className="flex items-center gap-2">
+					<AppIcon size="xs" name="history" />
+					{t(kernelMessage("client.assistant.tracker.history"))}
+				</p>
+				<p className="flex items-center gap-2">
+					<AppIcon size="xs" name="lock" />
+					{t(kernelMessage("client.assistant.tracker.no-access", { name: ASSISTANT_NAME }))}
+				</p>
+			</div>
+		</div>
+	);
+}
+
+function TrackerFieldRow(props: { readonly hint: boolean; readonly field: TrackerField }) {
+	const t = useT();
+	const { field } = props;
+	const choices = field.kind === "choice" || field.kind === "multiple" ? field.options : [];
+	return (
+		<li className="grid min-w-0 gap-1">
+			<div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-label">
+				<span className="min-w-0 wrap-break-word font-medium text-text">{field.name}</span>
+				<span className="text-text-muted">
+					{t(
+						field.kind === "rating" && field.maximum !== null
+							? kernelMessage("client.assistant.tracker.rating", { maximum: field.maximum })
+							: kernelMessage("client.assistant.tracker.kind", { kind: field.kind }),
+					)}
+				</span>
+				{field.retired ? (
+					<Badge size="sm">{t(kernelMessage("client.assistant.tracker.retired"))}</Badge>
+				) : null}
+			</div>
+			{choices.length > 0 ? (
+				<ul className="flex flex-wrap gap-1.5">
+					{choices.map((option) => (
+						<li
+							key={option.id}
+							className={clsx(
+								"flex min-h-6 max-w-full items-center gap-1.5 rounded-pill bg-surface-2 px-2.5 py-0.5 text-label",
+								option.retired ? "text-text-subtle" : "text-text",
+							)}
+						>
+							<span className="min-w-0 wrap-break-word">{option.name}</span>
+							{option.retired ? (
+								<span className="text-micro text-text-subtle">
+									{t(kernelMessage("client.assistant.tracker.retired"))}
+								</span>
+							) : null}
+						</li>
+					))}
+				</ul>
+			) : null}
+			{props.hint ? (
+				<p className="flex items-center gap-1.5 text-micro text-text-subtle">
+					<AppIcon size="xs" name="lightbulb" />
+					{t(kernelMessage("client.assistant.tracker.hint"))}
+				</p>
+			) : null}
+		</li>
+	);
+}

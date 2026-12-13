@@ -34,6 +34,7 @@ import { managedInstallationsQuery } from "#/modules/plugins/management/service"
 import { arrangementApproval, ArrangementChange } from "./arrangement";
 import { ASSISTANT_NAME, catalogSourceName } from "./presentation";
 import { assistantFailureMessage, decideMutation } from "./service";
+import { trackerApproval, TrackerChangeSummary } from "./tracker";
 
 const settled = {
 	declined: {
@@ -92,7 +93,9 @@ export function AssistantApproval(props: {
 		);
 	}
 	const arrangement = arrangementApproval(approvalTarget, target.arguments);
-	const generic = review === undefined && arrangement === null;
+	const tracker = trackerApproval(approvalTarget, target.arguments);
+	const unreadable = arrangement === "unreadable" || tracker === "unreadable";
+	const generic = review === undefined && arrangement === null && tracker === null;
 	const send = (decision: AssistantApprovalDecision) =>
 		void Effect.runPromise(
 			decide
@@ -138,13 +141,16 @@ export function AssistantApproval(props: {
 					) : null}
 				</div>
 				{review === undefined ? null : <ReviewedActivation review={review} />}
-				{arrangement === "unreadable" ? (
+				{unreadable ? (
 					<Notice tone="warning">
 						{t(kernelMessage("client.assistant.arrangement.unreadable", { name: ASSISTANT_NAME }))}
 					</Notice>
 				) : null}
 				{arrangement !== null && arrangement !== "unreadable" ? (
 					<ArrangementChange proposal={arrangement} />
+				) : null}
+				{tracker !== null && tracker !== "unreadable" ? (
+					<TrackerChangeSummary edit={tracker} />
 				) : null}
 				{generic ? (
 					<div className="rounded-md bg-bg p-3">
@@ -181,7 +187,7 @@ export function AssistantApproval(props: {
 						>
 							{t(kernelMessage("client.assistant.approval.decline"))}
 						</Button>
-						{arrangement === "unreadable" ? null : (
+						{unreadable ? null : (
 							<Button
 								size="sm"
 								onClick={() => send("approve")}
