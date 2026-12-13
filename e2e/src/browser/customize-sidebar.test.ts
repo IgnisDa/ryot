@@ -34,5 +34,17 @@ it.live(
 			yield* page.reload();
 			yield* sidebar.getByRole("link", { exact: true, name: "Books" }).waitFor();
 			expect(yield* movies.count).toBe(0);
+			yield* page.keyboard.press("ControlOrMeta+K");
+			const search = page.getByRole("dialog", { name: "Command center" });
+			yield* search.getByRole("combobox", { name: "Search commands" }).fill("Movies");
+			const wider = search.getByRole("option", { name: /Search everywhere for/ });
+			yield* wider.waitFor();
+			const result = search.getByRole("option", { exact: true, name: "Movies" });
+			expect(yield* result.count).toBe(0);
+			yield* wider.click();
+			yield* result.waitFor();
+			yield* result.click();
+			yield* page.waitForURL((url) => url.pathname === href);
+			expect(yield* movies.count).toBe(0);
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
