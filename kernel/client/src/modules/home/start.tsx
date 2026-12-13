@@ -219,48 +219,6 @@ export function PhotoStart(props: {
 	);
 }
 
-function EmptyStart(props: {
-	readonly readOnly: boolean;
-	readonly catalog: readonly ApplicationDestination[];
-}) {
-	const t = useT();
-	const headingId = useId();
-	const trackers = props.catalog.filter((destination) => destination.tracker !== undefined);
-	return (
-		<section className="grid gap-3" aria-labelledby={headingId}>
-			<h2 id={headingId} className="text-heading font-semibold text-text">
-				{t(kernelMessage("client.app-start.empty.title"))}
-			</h2>
-			<RowGroup>
-				{trackers.map((destination) => (
-					<StartLink
-						key={destination.key}
-						icon={destination.icon}
-						href={destination.href}
-						title={formatDisplayText(t, destination.name)}
-					/>
-				))}
-				{props.readOnly ? null : (
-					<>
-						<StartLink
-							icon="plus"
-							href="/trackers/new"
-							title={t(kernelMessage("client.app-start.empty.create"))}
-							description={kernelMessage("client.app-start.empty.create.description")}
-						/>
-						<StartLink
-							icon="sparkles"
-							href="/assistant"
-							description={kernelMessage("client.app-start.empty.ask.description")}
-							title={t(kernelMessage("client.app-start.empty.ask", { name: ASSISTANT_NAME }))}
-						/>
-					</>
-				)}
-			</RowGroup>
-		</section>
-	);
-}
-
 function JournalSkeleton() {
 	const t = useT();
 	return (
@@ -358,5 +316,47 @@ function PhotoJournal(props: { readonly trackerIds: readonly string[] }) {
 				<JournalEntry entry={entry} key={entry.key} />
 			))}
 		</ol>
+	);
+}
+
+function EmptyStart(props: {
+	readonly readOnly: boolean;
+	readonly catalog: readonly ApplicationDestination[];
+}) {
+	const t = useT();
+	const headingId = useId();
+	const trackers = props.catalog.filter((destination) => destination.tracker !== undefined);
+	return (
+		<section className="grid gap-3" aria-labelledby={headingId}>
+			<h2 id={headingId} className="text-heading font-semibold text-text">
+				{t(kernelMessage("client.app-start.empty.title"))}
+			</h2>
+			<RowGroup>
+				{trackers.map((destination) => (
+					<StartLink
+						key={destination.key}
+						icon={destination.icon}
+						href={destination.href}
+						title={formatDisplayText(t, destination.name)}
+					/>
+				))}
+				{props.readOnly ? null : (
+					<>
+						<StartLink
+							icon="plus"
+							href="/trackers/new"
+							title={t(kernelMessage("client.app-start.empty.create"))}
+							description={kernelMessage("client.app-start.empty.create.description")}
+						/>
+						<StartLink
+							icon="sparkles"
+							href="/assistant"
+							description={kernelMessage("client.app-start.empty.ask.description")}
+							title={t(kernelMessage("client.app-start.empty.ask", { name: ASSISTANT_NAME }))}
+						/>
+					</>
+				)}
+			</RowGroup>
+		</section>
 	);
 }
