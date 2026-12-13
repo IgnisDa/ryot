@@ -4,6 +4,7 @@ import type {
 	AssistantToolCall,
 	DecideAssistantToolCallBody,
 } from "@ryot-io/contract/modules/assistant/schemas";
+import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
 import {
 	AssistantConversationId,
 	AssistantToolCallId,
@@ -17,6 +18,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
+import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAssistantApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 
@@ -196,11 +198,113 @@ it.live(
 				);
 				expect(within(card).queryByText("After this change")).toBeNull();
 				expect(within(card).queryByRole("button", { name: "Approve" })).toBeNull();
+				expect(within(card).queryByRole("button", { name: "Revise" })).toBeNull();
 				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
 				fireEvent.click(within(card).getByRole("button", { name: "Decline" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(decisions.map(({ decision }) => decision)).toEqual(["decline"])),
 				);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"sends written feedback as a declined revision and keeps it after a conflict",
+	() =>
+		Effect.gen(function* () {
+			const decisions: DecideAssistantToolCallBody[] = [];
+			const record = arrangementCall("application.apply", "Arrange destinations", {
+				proposal: { before: [], removed: [], added: ["Notes"], after: ["Notes"] },
+			});
+			const view = mountHostedTestScreen(
+				<AssistantApproval
+					catalog={[]}
+					call={record}
+					state="pending"
+					disabled={false}
+					conversationId={conversationId}
+				/>,
+				{
+					query: empty,
+					layer: makeAssistantApi({
+						decide: (_scope, request) =>
+							Effect.suspend(() => {
+								decisions.push(request.payload);
+								return Effect.fail(
+									new AuthenticatedApiError({
+										cause: new AssistantError({ reason: { code: "decision-conflict" } }),
+									}),
+								);
+							}),
+					}),
+				},
+			);
+			try {
+				const card = yield* Effect.promise(() =>
+					screen.findByRole("region", { name: "Approve Arrange destinations" }),
+				);
+				fireEvent.click(within(card).getByRole("button", { name: "Revise" }));
+				const feedback = within(card).getByRole("textbox", { name: "What should Ryo change?" });
+				expect(document.activeElement).toBe(feedback);
+				expect(feedback.getAttribute("maxlength")).toBe("2000");
+				expect(within(card).queryByRole("button", { name: "Approve" })).toBeNull();
+				expect(within(card).queryByRole("button", { name: "Decline" })).toBeNull();
+				fireEvent.change(feedback, { target: { value: "   " } });
+				expect(within(card).getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(
+					true,
+				);
+				fireEvent.click(within(card).getByRole("button", { name: "Cancel" }));
+				expect(within(card).queryByRole("textbox")).toBeNull();
+				expect(document.activeElement).toBe(within(card).getByRole("button", { name: "Revise" }));
+				fireEvent.click(within(card).getByRole("button", { name: "Revise" }));
+				const reopened = within(card).getByRole("textbox", { name: "What should Ryo change?" });
+				expect(reopened).toHaveProperty("value", "");
+				fireEvent.change(reopened, { target: { value: "  Keep Notes last  " } });
+				fireEvent.click(within(card).getByRole("button", { name: "Send" }));
+				yield* Effect.promise(() => within(card).findByText(/Refresh the conversation/));
+				expect(decisions).toEqual([
+					{
+						turnId,
+						conversationId,
+						decision: "decline",
+						expectedRevision: 2,
+						toolCallId: record.id,
+						revisionRequest: "Keep Notes last",
+					},
+				]);
+				expect(reopened).toHaveProperty("value", "  Keep Notes last  ");
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"offers revising a Home customization",
+	() =>
+		Effect.gen(function* () {
+			const view = mountApproval(
+				arrangementCall("application.customize.apply", "Customize Home", {
+					pages: [],
+					title: "",
+					unit: null,
+					actions: [],
+					summaries: [],
+					expectedRevision: 1,
+					fingerprint: "review",
+					change: { kind: "undo" },
+					submittedAt: "2026-12-12T00:00:00.000Z",
+				}),
+			);
+			try {
+				const card = yield* Effect.promise(() =>
+					screen.findByRole("region", { name: "Approve Customize Home" }),
+				);
+				expect(within(card).getByRole("button", { name: "Revise" })).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

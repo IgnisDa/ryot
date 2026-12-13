@@ -2,6 +2,7 @@ import type { AssistantApprovalDecision } from "@ryot-io/contract/modules/assist
 import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
+import { KERNEL_CAPABILITY_OWNER } from "@ryot-io/contract/schema/capability";
 import { useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
@@ -12,8 +13,10 @@ import {
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
+	Field,
 	JsonSchemaValues,
 	Notice,
+	TextArea,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type {
@@ -22,7 +25,7 @@ import type {
 } from "@ryot-io/ryotql-recipes/assistant";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect } from "effect";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
 	ActivationReview,
@@ -32,6 +35,7 @@ import {
 import { managedInstallationsQuery } from "#/modules/plugins/management/service";
 
 import { arrangementApproval, ArrangementChange } from "./arrangement";
+import { customizationApproval, CustomizationChangeSummary } from "./customization";
 import { ASSISTANT_NAME, catalogSourceName } from "./presentation";
 import { assistantFailureMessage, decideMutation } from "./service";
 import { trackerApproval, TrackerChangeSummary } from "./tracker";
@@ -54,6 +58,9 @@ const settled = {
 	},
 } as const;
 
+const applicationCapabilityPrefix = `${KERNEL_CAPABILITY_OWNER}:application.`;
+const revisionRequestLimit = 2000;
+
 export function AssistantApproval(props: {
 	readonly disabled: boolean;
 	readonly call: AssistantCallRecord;
@@ -65,6 +72,9 @@ export function AssistantApproval(props: {
 	const richText = useRichText(kernelMessage);
 	const decide = useRyotMutation(decideMutation);
 	const [raw, setRaw] = useState(false);
+	const [revising, setRevising] = useState(false);
+	const [revisionRequest, setRevisionRequest] = useState("");
+	const restoreReviseFocus = useRef(false);
 	const { call } = props;
 	const target = call.call;
 	const review = target.kind === "tool" ? target.review : undefined;
@@ -94,13 +104,27 @@ export function AssistantApproval(props: {
 	}
 	const arrangement = arrangementApproval(approvalTarget, target.arguments);
 	const tracker = trackerApproval(approvalTarget, target.arguments);
-	const unreadable = arrangement === "unreadable" || tracker === "unreadable";
-	const generic = review === undefined && arrangement === null && tracker === null;
-	const send = (decision: AssistantApprovalDecision) =>
+	const customization = customizationApproval(approvalTarget, target.arguments);
+	const unreadable =
+		arrangement === "unreadable" || tracker === "unreadable" || customization === "unreadable";
+	const generic =
+		review === undefined && arrangement === null && tracker === null && customization === null;
+	const revisable =
+		!unreadable &&
+		(review !== undefined ||
+			(approvalTarget.kind === "capability" &&
+				approvalTarget.capability.source.kind === "kernel" &&
+				approvalTarget.capability.id.startsWith(applicationCapabilityPrefix)));
+	const deciding = props.disabled || decide.isPending;
+	const trimmedRevisionRequest = revisionRequest.trim();
+	const send = (choice: {
+		readonly revisionRequest?: string;
+		readonly decision: AssistantApprovalDecision;
+	}) =>
 		void Effect.runPromise(
 			decide
 				.mutateEffect({
-					decision,
+					...choice,
 					turnId: call.turnId,
 					toolCallId: call.id,
 					expectedRevision: call.revision,
@@ -140,7 +164,18 @@ export function AssistantApproval(props: {
 						</p>
 					) : null}
 				</div>
-				{review === undefined ? null : <ReviewedActivation review={review} />}
+				{review === undefined ? null : (
+					<>
+						<ReviewedActivation review={review} />
+						<p className="text-label text-text-muted">
+							{t(
+								kernelMessage("client.assistant.approval.activation-home", {
+									name: ASSISTANT_NAME,
+								}),
+							)}
+						</p>
+					</>
+				)}
 				{unreadable ? (
 					<Notice tone="warning">
 						{t(kernelMessage("client.assistant.arrangement.unreadable", { name: ASSISTANT_NAME }))}
@@ -151,6 +186,9 @@ export function AssistantApproval(props: {
 				) : null}
 				{tracker !== null && tracker !== "unreadable" ? (
 					<TrackerChangeSummary proposal={tracker} />
+				) : null}
+				{customization !== null && customization !== "unreadable" ? (
+					<CustomizationChangeSummary proposal={customization} />
 				) : null}
 				{generic ? (
 					<div className="rounded-md bg-bg p-3">
@@ -168,36 +206,110 @@ export function AssistantApproval(props: {
 							</pre>
 						</DisclosurePanel>
 					) : null}
-					<div className="flex flex-wrap items-center gap-2">
-						{generic ? (
-							<DisclosureTrigger variant="inline" className={buttonClassName("ghost", "sm")}>
-								{t(
-									raw
-										? kernelMessage("client.assistant.approval.hide-raw")
-										: kernelMessage("client.assistant.approval.show-raw"),
-								)}
-							</DisclosureTrigger>
-						) : null}
-						<span className="flex-1" />
-						<Button
-							size="sm"
-							variant="secondary"
-							onClick={() => send("decline")}
-							disabled={props.disabled || decide.isPending}
+					{generic || !revising ? (
+						<div className="flex flex-wrap items-center gap-2">
+							{generic ? (
+								<DisclosureTrigger variant="inline" className={buttonClassName("ghost", "sm")}>
+									{t(
+										raw
+											? kernelMessage("client.assistant.approval.hide-raw")
+											: kernelMessage("client.assistant.approval.show-raw"),
+									)}
+								</DisclosureTrigger>
+							) : null}
+							<span className="flex-1" />
+							{revising ? null : (
+								<>
+									{revisable ? (
+										<Button
+											size="sm"
+											variant="ghost"
+											disabled={deciding}
+											onClick={() => setRevising(true)}
+											ref={(button) => {
+												if (button !== null && restoreReviseFocus.current) {
+													restoreReviseFocus.current = false;
+													button.focus();
+												}
+											}}
+										>
+											{t(kernelMessage("client.assistant.approval.revise"))}
+										</Button>
+									) : null}
+									<Button
+										size="sm"
+										variant="secondary"
+										disabled={deciding}
+										onClick={() => send({ decision: "decline" })}
+									>
+										{t(kernelMessage("client.assistant.approval.decline"))}
+									</Button>
+									{unreadable ? null : (
+										<Button
+											size="sm"
+											disabled={deciding}
+											onClick={() => send({ decision: "approve" })}
+										>
+											{t(kernelMessage("client.assistant.approval.approve"))}
+										</Button>
+									)}
+								</>
+							)}
+						</div>
+					) : null}
+				</Disclosure>
+				{revising ? (
+					<form
+						className="grid gap-3"
+						onSubmit={(event) => {
+							event.preventDefault();
+							if (trimmedRevisionRequest !== "") {
+								send({ decision: "decline", revisionRequest: trimmedRevisionRequest });
+							}
+						}}
+					>
+						<Field
+							label={t(
+								kernelMessage("client.assistant.approval.revision-label", { name: ASSISTANT_NAME }),
+							)}
 						>
-							{t(kernelMessage("client.assistant.approval.decline"))}
-						</Button>
-						{unreadable ? null : (
+							{(control) => (
+								<TextArea
+									{...control}
+									rows={3}
+									autoFocus
+									value={revisionRequest}
+									disabled={props.disabled}
+									maxLength={revisionRequestLimit}
+									onChange={(event) => setRevisionRequest(event.target.value)}
+								/>
+							)}
+						</Field>
+						<div className="flex flex-wrap items-center justify-end gap-2">
 							<Button
 								size="sm"
-								onClick={() => send("approve")}
-								disabled={props.disabled || decide.isPending}
+								type="button"
+								variant="ghost"
+								disabled={decide.isPending}
+								onClick={() => {
+									restoreReviseFocus.current = true;
+									setRevising(false);
+									setRevisionRequest("");
+								}}
 							>
-								{t(kernelMessage("client.assistant.approval.approve"))}
+								{t(kernelMessage("common.action.cancel"))}
 							</Button>
-						)}
-					</div>
-				</Disclosure>
+							<Button
+								size="sm"
+								type="submit"
+								loading={decide.isPending}
+								disabled={props.disabled || trimmedRevisionRequest === ""}
+							>
+								{t(kernelMessage("client.assistant.approval.revision-send"))}
+							</Button>
+						</div>
+					</form>
+				) : null}
 				{decide.error === null ? null : (
 					<Notice tone="danger">{t(assistantFailureMessage(decide.error))}</Notice>
 				)}

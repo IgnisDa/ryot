@@ -173,6 +173,7 @@ for (const decision of ["approve", "decline"] as const) {
 					expect(within(card).getByText("Taken")).toBeDefined();
 					expect(within(card).getByText("2026-11-13T08:10:00Z")).toBeDefined();
 					expect(within(card).queryByLabelText("Raw input")).toBeNull();
+					expect(within(card).queryByRole("button", { name: "Revise" })).toBeNull();
 					fireEvent.click(within(card).getByRole("button", { name: "Show raw input" }));
 					expect(within(card).getByLabelText("Raw input").textContent).toContain('"value": 78.4');
 					fireEvent.click(
@@ -348,6 +349,12 @@ it.live(
 				expect(card.textContent).not.toContain("pushed/");
 				expect(card.textContent).not.toContain("draftRevision");
 				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
+				expect(
+					within(card).getByText(
+						"Activating doesn't change Home. Ryo asks for separate approval before placing anything there.",
+					),
+				).toBeDefined();
+				expect(within(card).getByRole("button", { name: "Revise" })).toBeDefined();
 				fireEvent.click(within(card).getByRole("button", { name: "Approve" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -417,6 +424,7 @@ it.live(
 				failure: null,
 				partial: false,
 				status: "completed",
+				installedWithoutHome: null,
 				createdAt: "2026-11-13T10:00:00.000Z",
 				prompt: "How are my entries trending?",
 				completedAt: "2026-11-13T10:00:12.000Z",
@@ -489,6 +497,7 @@ it.live(
 				failure: null,
 				partial: false,
 				status: "completed",
+				installedWithoutHome: null,
 				prompt: "Build a reading tracker",
 				createdAt: "2026-11-13T10:00:00.000Z",
 				completedAt: "2026-11-13T10:00:12.000Z",
@@ -540,6 +549,7 @@ it.live(
 				failure: null,
 				partial: false,
 				status: "completed",
+				installedWithoutHome: null,
 				createdAt: "2026-11-13T10:00:00.000Z",
 				completedAt: "2026-11-13T10:00:12.000Z",
 				entries: [sentCapture("current", "current"), sentCapture("replaced", "replaced")],
