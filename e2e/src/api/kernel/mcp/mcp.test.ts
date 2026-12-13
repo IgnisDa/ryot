@@ -107,6 +107,37 @@ const describeData = (
 
 describe("MCP Streamable HTTP", () => {
 	it.live(
+		"previews navigation without changing it, rejects a substituted selection and applies and undoes the exact proposal",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient();
+				const { key } = yield* client.call((api) =>
+					api.account.createApiKey({
+						payload: { name: "Arrange", expiresInDays: null, writeAccess: "unattended" },
+					}),
+				);
+				const headers = { "x-api-key": key };
+				const session = yield* connectMcp(headers);
+				const run = (code: string) => callMcpTool(headers, session, "execute", { code });
+				const read = () => client.call((api) => api.applications.arrangement());
+				const initial = yield* read();
+				const preview =
+					'const {proposal}=await ryot.call("kernel:application.preview",{selection:[],undo:false});';
+				const invalid = yield* run(
+					preview +
+						'try {await ryot.call("kernel:application.apply",{proposal:{...proposal,selection:null}});return "accepted";}catch{return "declined";}',
+				);
+				expect(invalid.text).toContain("declined");
+				expect((yield* read()).revision).toBe(initial.revision);
+				yield* run(preview + 'return await ryot.call("kernel:application.apply",{proposal});');
+				expect((yield* read()).active).toEqual([]);
+				yield* run(
+					'const {proposal}=await ryot.call("kernel:application.preview",{selection:null,undo:true});return await ryot.call("kernel:application.undo",{proposal});',
+				);
+				expect((yield* read()).active).toEqual(initial.active);
+			}),
+	);
+	it.live(
 		"discovers, lists and calls with an API key while isolating credentials and audiences",
 		() =>
 			Effect.gen(function* () {

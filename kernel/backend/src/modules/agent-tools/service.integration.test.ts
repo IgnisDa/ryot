@@ -757,7 +757,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
-						{ writes: 3, namespace: "kernel" },
+						{ writes: 5, namespace: "kernel" },
 						{ writes: 1, capabilities: 2, namespace: "testing/search-owner" },
 					],
 				});
