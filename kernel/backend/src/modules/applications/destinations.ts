@@ -26,9 +26,9 @@ export function destinations(
 			key,
 			slug: "",
 			search: [],
+			icon: "grid",
 			summary: false,
 			kind: "overview",
-			icon: "layout-grid",
 			packageId: plugin.packageId,
 			href: pluginPath(plugin.packageId),
 			installationId: plugin.installationId,
@@ -67,7 +67,11 @@ export function destinations(
 			installationId: view.pluginInstallationId,
 			name: tracker?.name && plugin ? stampNamespace(plugin.id, tracker.name) : view.name,
 		});
-		if (!view.isHidden) {
+		const suggested =
+			reference.kind === "plugin"
+				? (tracker?.suggested ?? !Object.keys(plugin?.manifest.client?.trackers ?? {}).length)
+				: key !== "k:calendar";
+		if (!view.isHidden && suggested) {
 			defaults.push(key);
 		}
 	}
@@ -85,7 +89,6 @@ export function destinations(
 			installationId: null,
 			href: "/e/" + encodeURIComponent(slug),
 		});
-		defaults.push(key);
 	}
 	return { catalog, defaults, active: selection ?? defaults };
 }

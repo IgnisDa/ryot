@@ -382,6 +382,7 @@ export const PluginClientEntry = strictStruct({
 			strictStruct({
 				name: Schema.optional(ManifestText),
 				search: Schema.Array(pluginManifestSlug),
+				suggested: Schema.optional(Schema.Boolean),
 				action: Schema.optional(pluginManifestSlug),
 				summary: Schema.optional(pluginManifestSlug),
 			}),

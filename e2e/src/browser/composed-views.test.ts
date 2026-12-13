@@ -36,6 +36,7 @@ import { assertCondition, requirePresent, requireString } from "~/support/assert
 import { signInThroughHostedOAuth, waitForSearchParam } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
+import { nowIso } from "~/support/time";
 
 const expectVisibleText = (locator: Playwright.Locator, text: string) =>
 	Effect.gen(function* () {
@@ -147,6 +148,20 @@ it.live("renders a saved view from an installed client plugin page", () =>
 		);
 		const viewRecord = yield* findSavedViewById(client, view.id);
 
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const { catalog, revision } = yield* apps.arrangement();
+		const music = requirePresent(
+			catalog.find((item) => item.slug === "all-music"),
+			"Music destination",
+		);
+		yield* apps.replaceSelection({
+			payload: {
+				submittedAt: nowIso(),
+				selection: [music.key],
+				expectedRevision: revision,
+				idempotencyKey: yield* randomUuid,
+			},
+		});
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password);

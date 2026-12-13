@@ -95,9 +95,15 @@ export const mediaTrackers = {
 			{
 				search: [slug],
 				...(slug === "book"
-					? { summary: "latest-reading", name: catalogMessage("credits.section.book") }
+					? {
+							suggested: true,
+							summary: "latest-reading",
+							name: catalogMessage("credits.section.book"),
+						}
 					: {}),
-				...(slug === "movie" ? { name: catalogMessage("credits.section.movie") } : {}),
+				...(slug === "movie"
+					? { suggested: true, name: catalogMessage("credits.section.movie") }
+					: {}),
 				...(slug === "show" ? { name: catalogMessage("credits.section.show") } : {}),
 			},
 		]),
