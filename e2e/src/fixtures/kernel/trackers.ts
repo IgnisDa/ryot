@@ -20,5 +20,19 @@ export const diary: TrackerDesign = {
 		},
 	],
 };
+export const diaryWithGuest: TrackerDesign = {
+	...diary,
+	fields: [
+		...diary.fields,
+		{
+			id: "friend",
+			name: "Guest",
+			maximum: null,
+			kind: "choice",
+			retired: false,
+			options: [{ id: "maya", name: "Maya", retired: false }],
+		},
+	],
+};
 export const designCode = (design: TrackerDesign, expectedRevision: number) =>
 	`const change=await ryot.call("kernel:application.tracker.preview",${stableStringify({ design, retired: false, expectedRevision })});return await ryot.call("kernel:application.tracker.apply",change);`;

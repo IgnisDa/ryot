@@ -31,7 +31,7 @@ import {
 	mcpToolValue,
 	postJson,
 } from "~/fixtures/kernel/mcp";
-import { designCode, diary } from "~/fixtures/kernel/trackers";
+import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
@@ -175,6 +175,42 @@ describe("MCP Streamable HTTP", () => {
 				})).text;
 			});
 			expect(yield* read()).not.toContain("Saffron");
+			const designs = Effect.fn(function* () {
+				return (yield* callMcpTool(headers, session, "execute", {
+					code: 'return await ryot.call("kernel:application.tracker.list",{});',
+				})).text;
+			});
+			expect(yield* designs()).toContain("Dining diary");
+			const edit = yield* apps.previewTracker({
+				payload: { retired: false, expectedRevision: 3, design: diaryWithGuest },
+			});
+			yield* apps.applyTracker({ payload: edit });
+			expect(yield* designs()).not.toContain("Maya");
+			const privateNavigation = yield* callMcpTool(headers, session, "execute", {
+				code: 'return await ryot.call("kernel:application.read",{});',
+			});
+			expect(privateNavigation.text).not.toContain("Dining diary");
+			expect(privateNavigation.text).not.toContain("t:meals");
+			const preview = yield* callMcpTool(headers, session, "execute", {
+				code: 'return await ryot.call("kernel:application.preview",{selection:[],undo:false});',
+			});
+			expect(preview.text).not.toContain("Dining diary");
+			expect(preview.text).not.toContain("t:meals");
+			const access = yield* apps.designAccess({ query: { trackerId: diary.id } });
+			const grant = yield* apps.setDesignAccess({
+				payload: {
+					grant: { keyId },
+					trackerRevision: 4,
+					trackerId: diary.id,
+					revision: access.revision,
+				},
+			});
+			expect(yield* designs()).toContain("Maya");
+			expect(yield* read()).not.toContain("Saffron");
+			yield* apps.setDesignAccess({
+				payload: { grant: null, trackerRevision: 4, trackerId: diary.id, revision: grant.revision },
+			});
+			expect(yield* designs()).not.toContain("Maya");
 			const entryId = "visit";
 			const ryo = yield* apps.setTrackerAccess({
 				payload: {

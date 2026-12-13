@@ -7,6 +7,7 @@ import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/en
 import { EntitySchemaSlug, type PublicationId } from "@ryot-io/contract/schema/brands";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { webRequest } from "@ryot-io/testing/web-request";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Schema } from "effect";
 
@@ -19,6 +20,7 @@ import {
 	requireRows,
 } from "~/fixtures/kernel";
 import { activateReadingLogPlugin, visitorAddressHeaders } from "~/fixtures/kernel/publications";
+import { diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -86,10 +88,19 @@ describe("publications", () => {
 			expect(page.publication.ownerName).not.toBeNull();
 			expect(page.context.target).toEqual({ route: null, publicationId, kind: "publication" });
 
+			const apps = yield* client.call((c) => Effect.succeed(c.applications));
+			const proposal = yield* apps.previewTracker({
+				payload: { retired: false, expectedRevision: 0, design: diaryWithGuest },
+			});
+			yield* apps.applyTracker({ payload: proposal });
+			const after = yield* visitor.call((c) => c.publicationVisits.page(), headers);
+			expect(after.publication.itemCount).toBe(1);
+			expect(stableStringify(after)).not.toContain("Maya");
 			const result = yield* visitor.call(
 				(c) => c.publicationVisits.ryotql({ payload: { query: "items" } }),
 				headers,
 			);
+			expect(stableStringify(result)).not.toContain("Maya");
 			expect(
 				requireRows(result.data["items"], "items").items.map((item) => item["__entityBrowserId"]),
 			).toEqual([member.id]);

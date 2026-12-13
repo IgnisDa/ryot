@@ -16,7 +16,7 @@ import {
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
-import { designCode, diary } from "~/fixtures/kernel/trackers";
+import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { assert, expect, it } from "~/support/effect-test";
@@ -204,12 +204,28 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 it.live("confirms a private diary design before adding it to Home", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		let proposed = false;
+		let step = 0;
 		const provider = yield* startAssistantProvider(() => {
-			if (proposed) {
+			const turn = step++;
+			if (turn === 1) {
 				return Effect.succeed<AssistantProviderReply>({ text: "Your diary is ready." });
 			}
-			proposed = true;
+			if (turn > 1) {
+				const index = Math.floor(turn / 2);
+				if (turn % 2) {
+					return Effect.succeed<AssistantProviderReply>({
+						text: "Checked design " + String(index),
+					});
+				}
+				return Effect.succeed<AssistantProviderReply>({
+					name: "execute",
+					arguments: {
+						code: `const result=await ryot.call("kernel:application.tracker.list",{});
+if(!result || typeof result!=="object" || !("trackers" in result) || !Array.isArray(result.trackers)) throw new Error("Missing tracker list");
+return "visible-"+${index}+"-"+result.trackers.length+"-"+(JSON.stringify(result).includes("friend")?"shared":"");`,
+					},
+				});
+			}
 			return Effect.succeed<AssistantProviderReply>({
 				name: "execute",
 				arguments: { code: designCode(diary, 0) },
@@ -235,12 +251,38 @@ it.live("confirms a private diary design before adding it to Home", () =>
 			.fill("Track restaurants, orders and whether I would go back");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
 		yield* panel.getByText("Dining diary", { exact: true }).first().waitFor();
+		yield* panel.getByText("Adds it to Home, navigation and search.").waitFor();
 		expect(yield* client.call((api) => api.applications.trackers())).toEqual([]);
 		yield* panel.getByRole("button", { exact: true, name: "Approve" }).click();
 		yield* panel.getByText("Your diary is ready.").waitFor();
-		expect((yield* client.call((api) => api.applications.trackers()))[0]?.name).toBe(
-			"Dining diary",
-		);
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		expect((yield* apps.trackers())[0]?.name).toBe("Dining diary");
+		const inspect = Effect.fn(function* (index: number, expected: string) {
+			yield* panel
+				.getByRole("textbox", { name: "Message Ryo" })
+				.fill("Check available designs again");
+			yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+			yield* panel.getByText("Checked design " + String(index)).waitFor();
+			const request = stableStringify(provider.requests.at(-1)?.body);
+			expect(request).toContain("visible-" + String(index) + "-" + expected);
+		});
+		yield* inspect(1, "1-");
+		const proposal = yield* apps.previewTracker({
+			payload: { retired: false, expectedRevision: 1, design: diaryWithGuest },
+		});
+		yield* apps.applyTracker({ payload: proposal });
+		yield* inspect(2, "0-");
+		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("Maya");
+		const trackerId = diary.id;
+		const access = yield* apps.designAccess({ query: { trackerId } });
+		const grant = yield* apps.setDesignAccess({
+			payload: { trackerId, trackerRevision: 2, grant: { keyId: null }, revision: access.revision },
+		});
+		yield* inspect(3, "1-shared");
+		yield* apps.setDesignAccess({
+			payload: { trackerId, grant: null, trackerRevision: 2, revision: grant.revision },
+		});
+		yield* inspect(4, "0-");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
