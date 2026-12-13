@@ -220,7 +220,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 				readonly sourcePin?: {
 					readonly revisionId: string;
 					readonly installationId: string;
-					readonly configRevisionId: string;
+					readonly configRevisionId: null | string;
 				};
 				readonly identity:
 					| { readonly userId: UserId }

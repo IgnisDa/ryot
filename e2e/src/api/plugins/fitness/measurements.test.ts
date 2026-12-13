@@ -35,6 +35,112 @@ const fitnessReference = (client: Client) =>
 	);
 
 describe("Measurements E2E", () => {
+	it.live("keeps one reading after retrying a Home shortcut and undoing its placement", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const reference = yield* fitnessReference(client);
+			const { entityId: optionId } = yield* createMeasurementMetric(client, { name: "Weight" });
+			const waist = yield* createMeasurementMetric(client, { name: "Waist" });
+			yield* pinMeasurementMetric(client, { pinned: false, metricId: optionId });
+			const applications = yield* client.call((api) => Effect.succeed(api.applications));
+			const initial = yield* applications.get();
+			const { action } = requirePresent(
+				initial.actions.find(
+					(candidate) => candidate.action.operationSlug === "measurement-reading-log",
+				),
+				"Expected measurement action",
+			);
+			const { pin, options } = yield* applications.actionOptions({ query: action });
+			expect(options.find((o) => o.id === optionId)?.name).toBe("Weight");
+			const edit = {
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: initial.revision,
+				home: [{ action, optionId, id: yield* randomUuid }],
+			};
+			const added = yield* applications.replaceHome({ payload: edit });
+			expect(yield* applications.replaceHome({ payload: edit })).toEqual(added);
+			assertTaggedError(
+				yield* Effect.flip(applications.replaceHome({ payload: { ...edit, home: [] } })),
+				"ApplicationConflict",
+			);
+			assertTaggedError(
+				yield* Effect.flip(
+					applications.replaceHome({ payload: { ...edit, idempotencyKey: yield* randomUuid } }),
+				),
+				"ApplicationConflict",
+			);
+			const payload = {
+				pin,
+				action,
+				optionId,
+				value: 72.4,
+				occurredAt: nowIso(),
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+			};
+			assertTaggedError(
+				yield* Effect.flip(
+					applications.invokeAction({
+						payload: { ...payload, pin: { ...pin, revisionId: yield* randomUuid } },
+					}),
+				),
+				"ApplicationActionUnavailable",
+			);
+			const { client: other } = yield* createAuthenticatedClient();
+			const foreign = yield* createMeasurementMetric(other, { name: "Weight" });
+			const otherHome = yield* other.call((api) => api.applications.get());
+			expect(otherHome.home).toEqual([]);
+			expect(otherHome.applicationId).not.toBe(initial.applicationId);
+			assertTaggedError(
+				yield* Effect.flip(other.call((api) => api.applications.invokeAction({ payload }))),
+				"ApplicationActionUnavailable",
+			);
+			assertTaggedError(
+				yield* Effect.flip(
+					applications.invokeAction({
+						payload: { ...payload, pin: { ...pin, configRevisionId: yield* randomUuid } },
+					}),
+				),
+				"ApplicationActionUnavailable",
+			);
+			assertTaggedError(
+				yield* Effect.flip(
+					applications.invokeAction({
+						payload: { ...payload, optionId: foreign.entityId, idempotencyKey: yield* randomUuid },
+					}),
+				),
+				"PluginOperationRejected",
+			);
+			const first = yield* applications.invokeAction({ payload });
+			expect(yield* applications.invokeAction({ payload })).toEqual(first);
+			const undone = yield* applications.undoHome({
+				payload: {
+					submittedAt: nowIso(),
+					expectedRevision: added.revision,
+					idempotencyKey: yield* randomUuid,
+				},
+			});
+			expect(undone.home).toEqual(initial.home);
+			const { items } = yield* readMeasurementLogReadings(client, { reference });
+			expect(items).toHaveLength(1);
+			expect(items[0]?.value).toBe(72.4);
+			const summary = yield* fitnessRecipes.execute(
+				client,
+				measurementSummaryRecipe({ reference }),
+				{},
+			);
+			expect(
+				summary.items.filter((metric) => metric.pinnedAt !== null).map((metric) => metric.id),
+			).toEqual([waist.entityId]);
+			yield* applications.invokeAction({
+				payload: { ...payload, idempotencyKey: yield* randomUuid },
+			});
+			const deliberate = yield* readMeasurementLogReadings(client, { reference });
+			expect(deliberate.items.map((item) => item.value)).toEqual([72.4, 72.4]);
+			expect(new Set(deliberate.items.map((item) => item.entryId)).size).toBe(2);
+		}),
+	);
 	it.live("edits and deletes one of two same-time submissions without changing the other", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
@@ -484,6 +590,18 @@ describe("Measurements E2E", () => {
 			expect(second.items).toHaveLength(1);
 			expect(second.pageInfo.hasMore).toBe(false);
 			const ids = [...first.items, ...second.items].map(({ id }) => id);
+			const home = yield* client.call((api) => api.applications.get());
+			const { action } = requirePresent(
+				home.actions.find(
+					(candidate) => candidate.action.operationSlug === "measurement-reading-log",
+				),
+				"Expected measurement action",
+			);
+			const { options } = yield* client.call((api) =>
+				api.applications.actionOptions({ query: action }),
+			);
+			expect(options.map((option) => option.id)).toEqual(ids);
+
 			expect(ids).toHaveLength(seeded.length);
 			expect(new Set(ids)).toEqual(new Set(seeded.map(({ id }) => id)));
 		}),

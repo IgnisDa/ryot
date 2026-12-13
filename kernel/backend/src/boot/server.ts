@@ -21,6 +21,7 @@ import {
 } from "#modules/accounts/auth/service";
 import { UserSettingsRoutesLive } from "#modules/accounts/preferences/routes";
 import { ReleaseNotesRoutesLive } from "#modules/accounts/release-notes/routes";
+import { ApplicationsRoutesLive } from "#modules/applications/routes";
 import { UploadsRoutesLive, UploadTransfersRoutesLive } from "#modules/assets/routes";
 import { AssistantRoutesLive } from "#modules/assistant/routes";
 import { AutomationsRoutesLive } from "#modules/automations/routes";
@@ -116,7 +117,14 @@ const decodeErrorsAsBadRequest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 	});
 
 const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
-	Layer.provide(Layer.mergeAll(SystemRoutesLive, AutomationsRoutesLive, AssistantRoutesLive)),
+	Layer.provide(
+		Layer.mergeAll(
+			ApplicationsRoutesLive,
+			SystemRoutesLive,
+			AutomationsRoutesLive,
+			AssistantRoutesLive,
+		),
+	),
 	Layer.provide(BackupsRoutesLive),
 	Layer.provide(BackupDownloadsRoutesLive),
 	Layer.provide(Layer.merge(RelationshipsRoutesLive, RemindersRoutesLive)),

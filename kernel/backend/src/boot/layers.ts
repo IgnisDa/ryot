@@ -16,6 +16,8 @@ import {
 } from "#modules/accounts/provisioning/layer";
 import { ReleaseNotesServiceLive } from "#modules/accounts/release-notes/layer";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
+import { ApplicationsRepository } from "#modules/applications/repository";
+import { ApplicationsService } from "#modules/applications/service";
 import {
 	ManagedAssetCollectorLive,
 	ObjectStorageServiceLive,
@@ -91,6 +93,8 @@ import {
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { LiveUpdates } from "#modules/live-updates/hub";
 import { McpServiceLive } from "#modules/mcp/layer";
+import { AccountAdmission } from "#modules/mutations/account-admission";
+import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import {
 	NotificationAdmissionsLive,
 	NotificationDeliveryJobProvidedLive,
@@ -330,10 +334,16 @@ const ServicesLive = Layer.mergeAll(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
 );
 
-const ServicesWithTestSupportLive = Layer.merge(
-	ServicesLive,
-	TestSupportServicesLive.pipe(Layer.provide(StagedRuntimeSandboxExecutorLive)),
-).pipe(
+const ServicesWithTestSupportLive = ApplicationsService.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(ApplicationsRepository.layer, AccountAdmission.layer, IdempotencyKeys.layer),
+	),
+	Layer.provideMerge(
+		Layer.merge(
+			ServicesLive,
+			TestSupportServicesLive.pipe(Layer.provide(StagedRuntimeSandboxExecutorLive)),
+		),
+	),
 	Layer.provide(PluginBootstrapEntitiesRuntimeLive),
 	Layer.provideMerge(Layer.mergeAll(IngestionRetirementLive, PluginRuntimeResolverLive)),
 	Layer.provide(AdmittedWorkflowCatalogueLive),

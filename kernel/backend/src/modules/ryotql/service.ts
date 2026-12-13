@@ -267,6 +267,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				audience: RyotQLAudience,
 				request: ExecutionRequest,
 				authorization: AuthorizationContext,
+				definitionContext?: DefinitionReadContext,
 			) =>
 				authorizeRequest(user.id, request, authorization).pipe(
 					Effect.andThen(
@@ -277,6 +278,7 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 							request,
 							"screen",
 							authorization.accessClass,
+							definitionContext,
 						),
 					),
 				);
@@ -372,7 +374,8 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					user: CurrentUserValue,
 					request: ExecutionRequest,
 					authorization: AuthorizationContext,
-				) => executeAuthorized(user, "plugin", request, authorization),
+					definitionContext?: DefinitionReadContext,
+				) => executeAuthorized(user, "plugin", request, authorization, definitionContext),
 				describe: (
 					user: CurrentUserValue,
 					source: ExecutionSource,

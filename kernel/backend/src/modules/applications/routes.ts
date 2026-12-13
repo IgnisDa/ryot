@@ -1,0 +1,54 @@
+import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
+import { AppContract } from "@ryot-io/contract/contract";
+import { dieOnDbError } from "@ryot-io/contract/errors";
+import { Effect } from "effect";
+import { HttpServerRequest } from "effect/http";
+import { HttpApiBuilder } from "effect/http-api";
+
+import { ApplicationsService } from "./service";
+
+export const ApplicationsRoutesLive = HttpApiBuilder.group(
+	AppContract,
+	"applications",
+	(handlers) =>
+		handlers
+			.handle("get", () =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService).get(user).pipe(dieOnDbError);
+				}),
+			)
+			.handle("replaceHome", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
+				}),
+			)
+			.handle("undoHome", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
+				}),
+			)
+			.handle("actionOptions", ({ query }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					const authorization = yield* AuthorizationContext;
+					return yield* (yield* ApplicationsService)
+						.actionOptions(user, query, authorization)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("invokeAction", ({ payload }) =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					const request = yield* HttpServerRequest.HttpServerRequest;
+					return yield* (yield* ApplicationsService)
+						.invokeAction(user, payload, {
+							headers: request.headers,
+							credentialTarget: { method: request.method },
+						})
+						.pipe(dieOnDbError);
+				}),
+			),
+);
