@@ -51,10 +51,11 @@ const metadata = (sources: ReadonlyArray<string>): ArchiveMetadata => ({
 	})),
 });
 
-const drafted = (
-	files: ArchivePluginDraft["files"],
-	key = packageKey,
-): ArchivePluginDraft => ({ files, packageKey: key, origin: "assistant" });
+const drafted = (files: ArchivePluginDraft["files"], key = packageKey): ArchivePluginDraft => ({
+	files,
+	packageKey: key,
+	origin: "assistant",
+});
 
 const manifestFile = { sha256, size: manifest.byteLength, path: "manifest/plugin.ts" };
 

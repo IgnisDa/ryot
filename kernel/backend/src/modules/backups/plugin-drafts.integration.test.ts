@@ -37,14 +37,14 @@ import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { pluginRoutePublicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PluginSourceBuilder } from "#modules/plugins/builds/builder";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
-import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
-import { PluginBackupRestoreLive } from "#modules/plugins/layer";
-import { fixtureClientArtifact, recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { runPluginDraftBuild } from "#modules/plugins/drafts/build-job";
 import { PluginDraftBuildJob } from "#modules/plugins/drafts/build-queue";
 import { PluginDraftRepository } from "#modules/plugins/drafts/repository";
 import { PluginDraftService } from "#modules/plugins/drafts/service";
+import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
+import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
+import { PluginBackupRestoreLive } from "#modules/plugins/layer";
+import { fixtureClientArtifact, recordedAsBuilt } from "#modules/plugins/source.test-support";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { HmacSigner } from "#platform/storage/hmac-signer";
@@ -252,8 +252,8 @@ const workspaceOf = (userId: UserId, packageId: PluginPackageId) =>
 					pluginId: tables.plugin.id,
 					status: tables.plugin.status,
 					origin: tables.pluginDraft.origin,
-					activeRevisionId: tables.plugin.activeRevisionId,
 					draftRevision: tables.pluginDraft.draftRevision,
+					activeRevisionId: tables.plugin.activeRevisionId,
 					builtRevisionId: tables.pluginDraft.builtRevisionId,
 					builtDraftRevision: tables.pluginDraft.builtDraftRevision,
 				})
@@ -275,9 +275,7 @@ const queuedBuilds = (userId: UserId) =>
 			db
 				.select({ payload: tables.job.payload })
 				.from(tables.job)
-				.where(
-					and(eq(tables.job.kind, PluginDraftBuildJob.name), eq(tables.job.status, "queued")),
-				),
+				.where(and(eq(tables.job.kind, PluginDraftBuildJob.name), eq(tables.job.status, "queued"))),
 		);
 		const payloads = yield* Effect.forEach(jobs, ({ payload }) => decodeBuildPayload(payload));
 		return payloads.filter((payload) => payload.userId === userId);

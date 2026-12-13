@@ -628,31 +628,32 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				return rows.map(({ id }) => id);
 			});
 			/** The user's next workspace after `afterPluginId`, with its plugin's package ID. */
-			const listPluginDrafts = Effect.fn("BackupExportRepository.listPluginDrafts")(
-				function* (userId: UserId, afterPluginId?: string) {
-					return yield* session.run((db) =>
-						db
-							.select({
-								packageId: schema.plugin.packageId,
-								origin: schema.pluginDraft.origin,
-								pluginId: schema.pluginDraft.pluginId,
-								draftSourceHash: schema.pluginDraft.draftSourceHash,
-							})
-							.from(schema.pluginDraft)
-							.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
-							.where(
-								and(
-									eq(schema.pluginDraft.ownerUserId, userId),
-									afterPluginId === undefined
-										? undefined
-										: gt(schema.pluginDraft.pluginId, afterPluginId),
-								),
-							)
-							.orderBy(asc(schema.pluginDraft.pluginId))
-							.limit(1),
-					);
-				},
-			);
+			const listPluginDrafts = Effect.fn("BackupExportRepository.listPluginDrafts")(function* (
+				userId: UserId,
+				afterPluginId?: string,
+			) {
+				return yield* session.run((db) =>
+					db
+						.select({
+							origin: schema.pluginDraft.origin,
+							packageId: schema.plugin.packageId,
+							pluginId: schema.pluginDraft.pluginId,
+							draftSourceHash: schema.pluginDraft.draftSourceHash,
+						})
+						.from(schema.pluginDraft)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
+						.where(
+							and(
+								eq(schema.pluginDraft.ownerUserId, userId),
+								afterPluginId === undefined
+									? undefined
+									: gt(schema.pluginDraft.pluginId, afterPluginId),
+							),
+						)
+						.orderBy(asc(schema.pluginDraft.pluginId))
+						.limit(1),
+				);
+			});
 			const listPluginDraftFiles = Effect.fn("BackupExportRepository.listPluginDraftFiles")(
 				function* (pluginId: string) {
 					return yield* session.run((db) =>
@@ -832,18 +833,18 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				listFoldValues,
 				listPublications,
 				addDependencyIds,
-				listAssistantTurns,
 				listPluginDrafts,
+				listAssistantTurns,
 				assertMetadataBounds,
 				inspectRestoreTarget,
 				discoverDependencies,
 				listAssistantOutputs,
+				listPluginDraftFiles,
 				listAssistantMessages,
 				readAssistantProvider,
 				listAssistantToolCalls,
 				findPublicationSources,
 				listSavedViewOverrides,
-				listPluginDraftFiles,
 				listAssistantConversations,
 				listCalendarSourceOverrides,
 				discoverSnapshotDependencies,
