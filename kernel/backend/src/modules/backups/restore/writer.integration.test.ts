@@ -53,6 +53,7 @@ import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } fro
 
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
 import { AssistantRepository } from "#modules/assistant/repository";
@@ -1138,6 +1139,7 @@ const listedEntity = {
 const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}) =>
 	Layer.provideMerge(
 		Layer.effect(BackupRestoreWriter, BackupRestoreWriter.make).pipe(
+			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					fakeDatabaseSession({}),
@@ -2408,6 +2410,31 @@ describe("account backup restore in PostgreSQL", () => {
 							);
 							sources.push({ sourceId, entityId, packageValue });
 						}
+						const applications = yield* ApplicationsRepository.make;
+						const selected = sources[1];
+						assert(selected);
+						const originalInstallation = yield* installations.findByUserAndPlugin(
+							sourceUser,
+							selected.sourceId,
+						);
+						assert(originalInstallation);
+						const placement = {
+							id: yield* randomUuid,
+							optionId: selected.entityId,
+							action: {
+								operationSlug: "record",
+								installationId: originalInstallation.id,
+								packageId: selected.packageValue.manifest.metadata.packageId,
+							},
+						};
+						yield* applications.save({
+							revision: 2,
+							id: sourceUser,
+							isDefault: true,
+							home: [placement],
+							userId: sourceUser,
+							previousHome: [placement],
+						});
 						const fs = yield* FileSystem.FileSystem;
 						const directory = yield* fs.makeTempDirectoryScoped();
 						const exportRunId = BackupRunId.make(yield* randomUuid);
@@ -2555,6 +2582,13 @@ describe("account backup restore in PostgreSQL", () => {
 							ids,
 							restoredDefinitions,
 						);
+						const restoredHome = yield* applications.defaultFor(destinationUser);
+						assert(restoredHome);
+						const shortcut = restoredHome.home[0];
+						assert(shortcut);
+						expect(shortcut.id).not.toBe(placement.id);
+						expect(shortcut.optionId).not.toBe(placement.optionId);
+						expect(restoredHome.previousHome).toEqual([shortcut]);
 						for (const [index, source] of sources.entries()) {
 							const key = pluginPackageKey({
 								scope: "user",
@@ -2567,6 +2601,17 @@ describe("account backup restore in PostgreSQL", () => {
 								destinationUser,
 								targetId,
 							);
+							if (index === 1) {
+								assert(installation);
+								expect(shortcut.action.installationId).toBe(installation.id);
+								const [restoredOption] = yield* session.run((db) =>
+									db
+										.select({ id: tables.entity.id })
+										.from(tables.entity)
+										.where(eq(tables.entity.id, shortcut.optionId)),
+								);
+								expect(restoredOption?.id).toBe(shortcut.optionId);
+							}
 							expect(installation).toMatchObject({
 								isHidden: index === 1,
 								health: index === 0 ? "incompatible" : "ready",
@@ -2931,6 +2976,7 @@ const assetDefinitions: DefinitionSnapshot = {
 const assetRestoreLayer = (assetOwnerUserId: string) =>
 	Layer.provideMerge(
 		Layer.effect(BackupRestoreWriter, BackupRestoreWriter.make).pipe(
+			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					fakeDatabaseSession({

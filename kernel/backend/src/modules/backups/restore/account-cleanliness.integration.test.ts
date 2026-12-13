@@ -20,9 +20,11 @@ import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
+import { inArray } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesServiceLive } from "#modules/calendar-sources/layer";
 import { CalendarSourcesService } from "#modules/calendar-sources/service";
@@ -510,6 +512,66 @@ layer(
 		Layer.provide(makeAppConfigLayer()),
 	),
 )((test) => {
+	test.effect(
+		"protects a deliberately empty Home while allowing a pristine restore target",
+		() =>
+			Effect.gen(function* () {
+				const cleanliness = yield* BackupAccountCleanliness;
+				const database = yield* DatabaseSession;
+				const userId = UserId.make(yield* randomUuid);
+				yield* database.run((db) =>
+					db
+						.insert(tables.user)
+						.values({ id: userId, name: "Target", email: `${userId}@example.com` }),
+				);
+				const applications = yield* ApplicationsRepository.make;
+				expect(yield* applications.defaultFor(userId)).toBeNull();
+				yield* applications.save({
+					userId,
+					home: [],
+					id: userId,
+					revision: 1,
+					isDefault: true,
+					previousHome: [],
+				});
+				const otherId = yield* randomUuid;
+				yield* applications.save({
+					userId,
+					home: [],
+					id: otherId,
+					revision: 1,
+					isDefault: false,
+					previousHome: null,
+				});
+				yield* applications.save({
+					userId,
+					home: [],
+					id: userId,
+					revision: 2,
+					isDefault: true,
+					previousHome: null,
+				});
+				expect((yield* applications.defaultFor(userId))?.revision).toBe(2);
+				expect(yield* applications.defaultFor(UserId.make(otherId))).toBeNull();
+				const revisions = yield* database.run((db) =>
+					db
+						.select({
+							id: tables.applicationRevision.applicationId,
+							revision: tables.applicationRevision.revision,
+						})
+						.from(tables.applicationRevision)
+						.where(inArray(tables.applicationRevision.applicationId, [userId, otherId])),
+				);
+				expect(revisions).toHaveLength(3);
+				expect(revisions.filter((row) => row.id === otherId)).toEqual([
+					{ id: otherId, revision: 1 },
+				]);
+				expect(yield* Effect.flip(cleanliness.assertAccountIsClean(userId))).toMatchObject({
+					reason: { category: "preferences", code: "account-not-clean" },
+				});
+			}),
+		testTimeout,
+	);
 	test.effect(
 		"checks bootstrap identity and retained reminder fences without loading rows",
 		() =>

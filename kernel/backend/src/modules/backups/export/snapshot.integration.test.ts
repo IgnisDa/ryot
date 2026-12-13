@@ -38,6 +38,7 @@ import { Context, Effect, FileSystem, Layer, Ref, Result } from "effect";
 
 import { collectManagedAssetLocators } from "#lib/domain/managed-asset-locators";
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { BackupStaging } from "#modules/backups/staging";
@@ -579,6 +580,7 @@ const privateRecordsExportLayer = (
 ) =>
 	withExportReads((reads) =>
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
+			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					Layer.mock(ClientArtifactsRepository, {}),
@@ -1124,6 +1126,7 @@ const eventRow = (id: string, note: string) => ({
 
 const eventPagesExportLayer = withExportReads((reads) =>
 	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
+		Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 		Layer.provideMerge(
 			Layer.mergeAll(
 				Layer.mock(ClientArtifactsRepository, {}),

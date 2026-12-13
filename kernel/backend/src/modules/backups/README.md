@@ -54,6 +54,8 @@ format adds its own fixture beside it.
 
 `profile.json` contains the name, image, plugin publisher and complete canonical user preferences. Export decodes the stored value; archive validation and historical restore reject malformed or incomplete preferences instead of filling missing fields.
 
+An edited Home adds the current shortcuts and the previous arrangement for Undo to `profile.json`. Each shortcut refers to an installation by archive package key and an option by entity ID. Restore assigns fresh placement IDs and resolves both references in the destination account. A missing target stays unavailable. Pending saves and drafts remain on the device. An edited Home, including an intentionally empty one, prevents restore over that account.
+
 Shared dependencies use explicit `provider-reference`, `bootstrap-reference`, and `snapshot` records.
 References contain archive-local IDs, exact package/schema ownership, stable provider or bootstrap
 identity, and a fallback name. Provider references are limited to provider roots. A provider child's

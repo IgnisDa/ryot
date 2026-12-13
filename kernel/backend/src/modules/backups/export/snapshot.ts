@@ -37,6 +37,7 @@ import {
 	sortedManagedAssetLocators,
 } from "#lib/domain/managed-asset-locators";
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import { managedAssetLocators } from "#modules/assets/storage/locators";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -420,6 +421,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;
+			const applications = yield* ApplicationsRepository;
 			const pageArtifacts = yield* ClientArtifactsRepository;
 			const events = yield* EventsRepository;
 			const fs = yield* FileSystem.FileSystem;
@@ -918,6 +920,26 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				const referencedInstallationIds = new Set(
 					yield* exportRepository.listReferencedInstallationIds(userId, pluginRecordLimit + 1),
 				);
+				const application = includeMetadata ? yield* applications.defaultFor(userId) : null;
+				const portableHome = (home: NonNullable<typeof application>["home"]) =>
+					home.map(({ action, ...shortcut }) => {
+						const installation = installationById.get(action.installationId);
+						const key = installation && pluginKeyById.get(installation.pluginId);
+						if (key) {
+							referencedInstallationIds.add(action.installationId);
+						}
+						return { ...shortcut, action: { ...action, installationId: key ?? "unavailable" } };
+					});
+				const portableProfile = application
+					? {
+							...profile,
+							application: {
+								home: portableHome(application.home),
+								previousHome:
+									application.previousHome === null ? null : portableHome(application.previousHome),
+							},
+						}
+					: profile;
 				const installationRecords: ArchiveInstallation[] = yield* Effect.forEach(
 					storedInstallations.filter(
 						(state) =>
@@ -1029,10 +1051,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				}
 				let privatePluginBytes = 0;
 				return {
-					profile,
 					propertyRecords,
 					entityDependencies,
 					savedViews: viewRecords,
+					profile: portableProfile,
 					reminders: reminderRecords,
 					foldValues: foldValueRecords,
 					integrations: integrationRecords,
@@ -2210,6 +2232,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 	static readonly layer = Layer.effect(this, this.make).pipe(
 		Layer.provide(
 			Layer.mergeAll(
+				ApplicationsRepository.layer,
 				BackupExportRepository.layer,
 				BackupStaging.layer,
 				ClientArtifactsRepository.layer,

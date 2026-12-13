@@ -61,6 +61,7 @@ import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
 import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -1166,6 +1167,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const newUuid = (yield* SecureRandom.SecureRandom).uuidV4();
 			const assetReferences = yield* ManagedAssetReferenceLocker.make;
 			const auth = yield* AuthRepository;
+			const applications = yield* ApplicationsRepository;
 			const folds = yield* FoldMarks;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
@@ -3725,13 +3727,15 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					"installation",
 					[...installationIdByKey].map(([id, destinationId]) => ({ id, destinationId })),
 				);
-				const { pluginPublisher } = metadata.profile;
+				const { name, image, preferences, pluginPublisher } = metadata.profile;
 				const reserved =
 					pluginPublisher !== null &&
 					(yield* reservedPluginPublisherSet(plugins)).has(pluginPublisher);
 				if (
 					!(yield* auth.setPortableProfile(userId, {
-						...metadata.profile,
+						name,
+						image,
+						preferences,
 						pluginPublisher: reserved ? null : pluginPublisher,
 					}))
 				) {
@@ -3785,6 +3789,43 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					readonly incompatibilityReason: ArchiveInstallation["incompatibilityReason"];
 				}>,
 			) {
+				const application = metadata.profile.application;
+				if (application) {
+					const all = [...application.home, ...(application.previousHome ?? [])];
+					const optionIds = yield* staging.resolveMappings(
+						runId,
+						"entity",
+						all.map(({ optionId }) => optionId),
+					);
+					const placements = new Map<string, string>();
+					const missingInstallations = new Map<string, string>();
+					const remap = Effect.fnUntraced(function* (home: typeof application.home) {
+						return yield* Effect.forEach(
+							home,
+							Effect.fnUntraced(function* ({ id, action, optionId }) {
+								const placement = placements.get(id) ?? (yield* newUuid);
+								placements.set(id, placement);
+								const installationId =
+									installationIdByKey.get(action.installationId) ??
+									missingInstallations.get(action.installationId) ??
+									(yield* newUuid);
+								missingInstallations.set(action.installationId, installationId);
+								const entityId = optionIds.get(optionId) ?? (yield* newUuid);
+								optionIds.set(optionId, entityId);
+								return { id: placement, optionId: entityId, action: { ...action, installationId } };
+							}),
+						);
+					});
+					yield* applications.save({
+						userId,
+						id: userId,
+						revision: 1,
+						isDefault: true,
+						home: yield* remap(application.home),
+						previousHome:
+							application.previousHome === null ? null : yield* remap(application.previousHome),
+					});
+				}
 				const customIds = yield* staging.resolveMappings(
 					runId,
 					"saved-view",
@@ -4083,5 +4124,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make);
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(ApplicationsRepository.layer),
+	);
 }

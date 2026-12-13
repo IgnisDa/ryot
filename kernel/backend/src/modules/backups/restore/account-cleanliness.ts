@@ -16,6 +16,7 @@ import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Result } from "effect";
 
 import { AuthRepository, type PortableUserProfile } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
 import {
 	AutomationsRepository,
 	type StoredNotificationSubscription,
@@ -214,6 +215,7 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;
+			const applications = yield* ApplicationsRepository;
 			const definitions = yield* DefinitionRepository;
 			const savedViews = yield* SavedViewsRepository;
 			const automations = yield* AutomationsRepository;
@@ -225,6 +227,11 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 					const profile = yield* auth.getPortableProfile(userId);
 					if (!profile) {
 						return yield* new BackupBadRequest({ reason: { code: "account-not-found" } });
+					}
+					if (yield* applications.defaultFor(userId)) {
+						return yield* new BackupConflict({
+							reason: { category: "preferences", code: "account-not-clean" },
+						});
 					}
 					const snapshot = yield* definitions.getUserSnapshot(userId, { listed: true });
 					const flags = yield* backupReads.inspectRestoreTarget(userId);
@@ -275,6 +282,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(BackupExportRepository.layer),
+		Layer.provide(Layer.merge(ApplicationsRepository.layer, BackupExportRepository.layer)),
 	);
 }
