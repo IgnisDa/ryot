@@ -12,6 +12,7 @@ import {
 	getOAuthIssuer,
 } from "@ryot-io/contract/oauth";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
+import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { formattersFor } from "@ryot-io/i18n/formatters";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
@@ -35,6 +36,7 @@ import {
 	AgentToolsService,
 	availableAgentTools,
 } from "#modules/agent-tools/service";
+import { SelectionProposal } from "#modules/applications/proposal";
 import { RYOT_VERSION } from "#platform/build-info";
 import { AppConfig } from "#platform/config/service";
 import { EntitlementService } from "#platform/entitlements";
@@ -70,6 +72,33 @@ const writeConfirmationMessage = (
 	input: JsonValue,
 ) => {
 	const { description } = approvalSubject(target, (packageId) => packageId);
+	const { capability } = target;
+	if (
+		capability.source.kind === "kernel" &&
+		(capability.id === kernelCapabilityId("application.apply") ||
+			capability.id === kernelCapabilityId("application.undo"))
+	) {
+		const parsed = Schema.decodeUnknownOption(Schema.Struct({ proposal: SelectionProposal }))(
+			input,
+		);
+		if (Option.isNone(parsed))
+			return confirmationMessage(
+				target,
+				"The proposed navigation change is incomplete. Decline it and preview again.",
+			);
+		const { added, removed, after } = parsed.value.proposal;
+		return confirmationMessage(
+			target,
+			[
+				added.length ? "Adds " + stableStringify(added) : "",
+				removed.length ? "Removes " + stableStringify(removed) : "",
+				after.length ? "New order " + stableStringify(after) : "No pages selected.",
+				"History, shortcuts and imports stay as they are.",
+			]
+				.filter(Boolean)
+				.join("\n"),
+		);
+	}
 	return confirmationMessage(target, `${description}\n\nInput:\n${stableStringify(input)}`);
 };
 
