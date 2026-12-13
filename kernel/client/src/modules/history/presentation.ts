@@ -18,8 +18,14 @@ const markers: Record<HistorySource, TimelineMarker> = {
 
 export const historyMarker = (source: HistorySource) => markers[source];
 
-const dayOf = (row: HistoryRow, timeZone: TimeZone) =>
-	row.occurredAt === null ? null : localDateOf(row.occurredAt, row.dateOnly ? UTC : timeZone);
+export const historyDay = (row: HistoryRow, timeZone: TimeZone) => {
+	if (row.localDate !== undefined) {
+		return row.localDate;
+	}
+	return row.occurredAt === null
+		? null
+		: localDateOf(row.occurredAt, row.dateOnly ? UTC : timeZone);
+};
 
 export const historyDays = (
 	rows: readonly HistoryRow[],
@@ -27,7 +33,7 @@ export const historyDays = (
 ): readonly HistoryDay[] => {
 	const days: { day: null | string; rows: HistoryRow[] }[] = [];
 	for (const row of rows) {
-		const day = dayOf(row, timeZone);
+		const day = historyDay(row, timeZone);
 		const last = days.at(-1);
 		if (last?.day === day) {
 			last.rows.push(row);
@@ -47,6 +53,11 @@ export const formatHistoryTime = (formatters: Formatters, row: HistoryRow) =>
 		: formatters.dateTime({ timeStyle: "short" }).format(Date.parse(row.occurredAt));
 
 export const formatHistoryWhen = (formatters: Formatters, row: HistoryRow) => {
+	if (row.localDate !== undefined && (row.dateOnly || row.occurredAt === null)) {
+		return formatters
+			.dateTime({ timeZone: UTC, dateStyle: "long" })
+			.format(Date.parse(row.localDate));
+	}
 	if (row.occurredAt === null) {
 		return null;
 	}

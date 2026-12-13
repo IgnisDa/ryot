@@ -3,11 +3,7 @@ import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import {
-	paginationItems,
-	useRyotInfiniteQuery,
-	useRyotMutation,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -34,6 +30,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { activateLink } from "#/modules/navigation/link-activation";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
+import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 import { useSettledSearch } from "#/modules/trackers/records-items";
 import { trackerEditFailure } from "#/modules/trackers/service";
 
@@ -47,14 +44,7 @@ import {
 	historyDays,
 	historyMarker,
 } from "./presentation";
-import {
-	type HistoryInput,
-	historyPageInput,
-	historyPageQuery,
-	type HistorySource,
-	historySources,
-	nextHistoryCursor,
-} from "./service";
+import { type HistorySource, historySources, useHistoryPages } from "./service";
 
 type SourceFilter = "all" | HistorySource;
 
@@ -97,20 +87,6 @@ function useLatestRow(rows: readonly HistoryRow[], key: null | string) {
 		setKnown(fresh);
 	}
 	return fresh ?? (known?.key === key ? known : null);
-}
-
-function useHistoryPages(input: HistoryInput) {
-	const query = useRyotInfiniteQuery(historyPageQuery, input, {
-		initialPageParam: undefined,
-		getPageInput: historyPageInput,
-		getNextPageParam: nextHistoryCursor,
-	});
-	const rows = paginationItems(
-		query.pages,
-		(page) => page.entries,
-		(row) => row.key,
-	);
-	return { rows, query };
 }
 
 function HistorySkeleton() {
@@ -275,51 +251,6 @@ function EraseNotes(props: {
 	);
 }
 
-function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () => void }) {
-	const t = useT();
-	const navigate = useNavigate();
-	const { row } = props;
-	const href = row.href;
-	return (
-		<div className="grid gap-6">
-			{row.details.length === 0 ? null : (
-				<RowGroup>
-					<dl className="divide-y divide-border">
-						{row.details.map((detail) => (
-							<div
-								key={JSON.stringify(detail)}
-								className="flex min-h-11 items-baseline justify-between gap-4 px-4 py-2.5"
-							>
-								<dt className="shrink-0 text-label text-text-muted">
-									{formatDisplayText(t, detail.label)}
-								</dt>
-								<dd className="min-w-0 text-right text-body break-words text-text">
-									{detail.value}
-								</dd>
-							</div>
-						))}
-					</dl>
-				</RowGroup>
-			)}
-			{href === null ? null : (
-				<a
-					href={href}
-					onClick={activateLink(() => navigate({ href }))}
-					className={clsx(buttonClassName("secondary", "md"), "justify-self-start")}
-				>
-					<AppIcon name="arrow-right" />
-					{t(kernelMessage("client.history.open-original"))}
-				</a>
-			)}
-			{row.event === null ? null : <PersonalFields notes={row.event} />}
-			{row.item === null ? null : <PersonalFields notes={row.item} />}
-			{row.source === "detached" && row.detachedRevision !== undefined ? (
-				<EraseNotes entryKey={row.key} onErased={props.onErased} revision={row.detachedRevision} />
-			) : null}
-		</div>
-	);
-}
-
 function HistoryEvidence(props: { readonly entryKey: string }) {
 	const t = useT();
 	const navigate = useNavigate();
@@ -362,6 +293,54 @@ function HistoryEvidence(props: { readonly entryKey: string }) {
 					}
 				/>
 			)}
+		</div>
+	);
+}
+
+function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () => void }) {
+	const t = useT();
+	const navigate = useNavigate();
+	const { row } = props;
+	const href = row.href;
+	return (
+		<div className="grid gap-6">
+			{row.details.length === 0 ? null : (
+				<RowGroup>
+					<dl className="divide-y divide-border">
+						{row.details.map((detail) => (
+							<div
+								key={JSON.stringify(detail)}
+								className="flex min-h-11 items-baseline justify-between gap-4 px-4 py-2.5"
+							>
+								<dt className="shrink-0 text-label text-text-muted">
+									{formatDisplayText(t, detail.label)}
+								</dt>
+								<dd className="min-w-0 text-right text-body break-words text-text">
+									{detail.value}
+								</dd>
+							</div>
+						))}
+					</dl>
+				</RowGroup>
+			)}
+			{row.photoIds === undefined || row.photoIds.length === 0 ? null : (
+				<PhotoGallery ids={row.photoIds} />
+			)}
+			{href === null ? null : (
+				<a
+					href={href}
+					onClick={activateLink(() => navigate({ href }))}
+					className={clsx(buttonClassName("secondary", "md"), "justify-self-start")}
+				>
+					<AppIcon name="arrow-right" />
+					{t(kernelMessage("client.history.open-original"))}
+				</a>
+			)}
+			{row.event === null ? null : <PersonalFields notes={row.event} />}
+			{row.item === null ? null : <PersonalFields notes={row.item} />}
+			{row.source === "detached" && row.detachedRevision !== undefined ? (
+				<EraseNotes entryKey={row.key} onErased={props.onErased} revision={row.detachedRevision} />
+			) : null}
 		</div>
 	);
 }

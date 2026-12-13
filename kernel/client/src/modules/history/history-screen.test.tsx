@@ -132,6 +132,27 @@ it.live("groups entries by day and continues from the cursor", () =>
 	}),
 );
 
+it.live("places an entry on its recorded local date", () =>
+	Effect.gen(function* () {
+		const { view } = mountHistory(() => ({
+			nextCursor: null,
+			entries: [
+				row("visit", "Visit", {
+					dateOnly: true,
+					localDate: "2026-10-30",
+					occurredAt: "2026-11-01T00:00:00.000Z",
+				}),
+			],
+		}));
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Visit" }));
+		expect(day("Oct 30, 2026").getByRole("button", { name: "Visit" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Visit" }));
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Visit" }));
+		expect(within(dialog).getByText("October 30, 2026")).toBeTruthy();
+	}),
+);
+
 it.live("searches and filters by where entries came from", () =>
 	Effect.gen(function* () {
 		const { view, reads } = mountHistory((input) => ({
