@@ -18,7 +18,7 @@ export const checkDueRules = Effect.fn("checkDueRules")(function* () {
 	const repository = yield* ApplicationsRepository.make;
 	const auth = yield* AuthRepository.make;
 	const notifications = yield* NotificationAdmissions;
-	const { runQuestion } = questionReader(database, repository);
+	const { runQuestionWithin } = questionReader(database, repository);
 	const now = yield* DateTime.nowAsDate;
 	for (const { id, userId } of yield* repository.dueRules(now)) {
 		yield* database
@@ -35,7 +35,7 @@ export const checkDueRules = Effect.fn("checkDueRules")(function* () {
 						return;
 					}
 					const { record } = row;
-					const result = yield* runQuestion(
+					const result = yield* runQuestionWithin(
 						{ id: userId, preferences },
 						{ question: record.question },
 					);

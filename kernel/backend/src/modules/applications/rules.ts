@@ -29,7 +29,7 @@ export const ruleCommands = (
 	repository: ApplicationsRepository["Service"],
 	admission: AccountAdmission["Service"],
 ) => {
-	const { runQuestion } = questionReader(database, repository);
+	const { runQuestionWithin } = questionReader(database, repository);
 	const ruleLibrary = Effect.fnUntraced(function* (user: CurrentUserValue) {
 		const rules = (yield* repository.rules(user.id)).map((row) => row.record);
 		const channels = (yield* repository.ruleChannels(user.id)).map(({ id, description }) => ({
@@ -51,7 +51,7 @@ export const ruleCommands = (
 		) {
 			return yield* unavailable();
 		}
-		const result = yield* runQuestion(user, { question: draft.question });
+		const result = yield* runQuestionWithin(user, { question: draft.question });
 		const fingerprint = sha256Base64Url(
 			stableStringify({
 				draft,
@@ -65,7 +65,9 @@ export const ruleCommands = (
 	});
 	const previewRule = Effect.fnUntraced(function* (user: CurrentUserValue, draft: RuleDraft) {
 		const previous = (yield* repository.rules(user.id, draft.id))[0];
-		const checked = yield* preview(user, draft, previous?.record.revision ?? 0);
+		const checked = yield* database.transaction(
+			preview(user, draft, previous?.record.revision ?? 0),
+		);
 		yield* repository.rememberDraft(user.id, "owner", "rule", checked.preview.fingerprint);
 		return checked.preview;
 	});

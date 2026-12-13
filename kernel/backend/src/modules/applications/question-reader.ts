@@ -50,46 +50,46 @@ export const questionReader = (
 		const { sources } = yield* readQuestions(user, actor);
 		return { sources };
 	});
-	const runQuestion = (
+	const runQuestionWithin = (
 		user: Pick<CurrentUserValue, "id" | "preferences">,
 		input: typeof QuestionRun.Type,
 		actor?: string,
 	) =>
-		database.transaction(
-			Effect.gen(function* () {
-				const { grants, sources } = yield* readQuestions(user, actor);
-				const q = input.question;
-				if (!validQuestion(sources, q)) {
-					return {
-						rows: [],
-						total: 0,
-						complete: false,
-						nextOffset: null,
-						zone: user.preferences.reportingTimeZone,
-					};
-				}
-				const load = (source: string, fields: (string | undefined)[]) => {
-					const grant = grants.find((g) => g.source === source);
-					if (actor !== undefined && !grant) {
-						return Effect.succeed([]);
-					}
-					return repository.questionFacts(
-						user.id,
-						source,
-						fields.filter((f) => f !== undefined),
-						actor === undefined ? undefined : grant,
-					);
+		Effect.gen(function* () {
+			const { grants, sources } = yield* readQuestions(user, actor);
+			const q = input.question;
+			if (!validQuestion(sources, q)) {
+				return {
+					rows: [],
+					total: 0,
+					complete: false,
+					nextOffset: null,
+					zone: user.preferences.reportingTimeZone,
 				};
-				const primary = yield* load(q.source, [q.filter?.field, q.measure?.field, q.location]);
-				const related = q.related ? yield* load(q.related.source, [q.related.field]) : [];
-				return answerQuestion(
-					input,
-					user.preferences,
-					primary,
-					related,
-					sources.some((s) => s.key === q.related?.source && s.role === "session"),
+			}
+			const load = (source: string, fields: (string | undefined)[]) => {
+				const grant = grants.find((g) => g.source === source);
+				if (actor !== undefined && !grant) {
+					return Effect.succeed([]);
+				}
+				return repository.questionFacts(
+					user.id,
+					source,
+					fields.filter((f) => f !== undefined),
+					actor === undefined ? undefined : grant,
 				);
-			}),
-		);
-	return { runQuestion, readQuestions, questionLibrary, questionSources };
+			};
+			const primary = yield* load(q.source, [q.filter?.field, q.measure?.field, q.location]);
+			const related = q.related ? yield* load(q.related.source, [q.related.field]) : [];
+			return answerQuestion(
+				input,
+				user.preferences,
+				primary,
+				related,
+				sources.some((s) => s.key === q.related?.source && s.role === "session"),
+			);
+		});
+	const runQuestion = (...args: Parameters<typeof runQuestionWithin>) =>
+		database.transaction(runQuestionWithin(...args));
+	return { runQuestion, readQuestions, questionLibrary, questionSources, runQuestionWithin };
 };
