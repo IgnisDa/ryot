@@ -355,7 +355,7 @@
 	"client.assistant.tracker.history": "Entries you've already recorded stay as they are.",
 	"client.assistant.tracker.item": "Item",
 	"client.assistant.tracker.kind": {
-		"message": "{kind, select, text {Text} number {Number} date {Date} boolean {Yes or no} choice {One choice} multiple {Several choices} rating {Rating} other {Answer}}",
+		"message": "{kind, select, text {Text} number {Number} date {Date} boolean {Yes or no} choice {One choice} multiple {Several choices} rating {Rating} ratings {Rated list} location {Location} photos {Photos} links {Links} other {Answer}}",
 		"description": "{kind} is the answer type of a tracker field."
 	},
 	"client.assistant.tracker.no-fields": "No fields",
@@ -1414,6 +1414,42 @@
 	"client.integrations.wizard.loading-detail": "Loading services…",
 	"client.integrations.wizard.step.review": "Review and connect",
 	"client.integrations.wizard.title": "Connect a service",
+	"client.journal-map.cluster": {
+		"message": "{count, plural, one {# entry} other {# entries}}",
+		"description": "Accessible name of a map marker grouping nearby entries, and the heading of their list. {count} is the number of entries."
+	},
+	"client.links.from": {
+		"message": "From",
+		"description": "Label of the optional earliest date used to suggest history entries to link."
+	},
+	"client.links.full": {
+		"message": "{count, plural, one {You've linked # entry, the most allowed.} other {You've linked # entries, the most allowed.}}",
+		"description": "Shown when no more history entries can be linked. {count} is the limit."
+	},
+	"client.links.none": {
+		"message": "Nothing linked",
+		"description": "Shown in a read-only preview when no history entries are linked."
+	},
+	"client.links.remove": {
+		"message": "Remove {title}",
+		"description": "Accessible name of the button that unlinks a history entry. {title} is the entry's title."
+	},
+	"client.links.suggested": {
+		"message": "Entries from these dates",
+		"description": "Heading above history entries suggested by the chosen dates; none are linked until picked."
+	},
+	"client.links.to": {
+		"message": "To",
+		"description": "Label of the optional latest date used to suggest history entries to link."
+	},
+	"client.links.unavailable": {
+		"message": "No longer in history",
+		"description": "Heading for linked entries that were deleted from history."
+	},
+	"client.map.keys": "Use the arrow keys to move the map and plus or minus to zoom.",
+	"client.map.label": "Map",
+	"client.map.zoom-in": "Zoom in",
+	"client.map.zoom-out": "Zoom out",
 	"client.navigation.skip-to-content": "Skip to content",
 	"client.navigation.document-title": {
 		"message": "{title} — {application}",
@@ -1820,6 +1856,34 @@
 		"message": "From 1 to {maximum, number}",
 		"description": "Hint under a rating field. {maximum} is the highest rating."
 	},
+	"client.records.answer.location": {
+		"message": "{latitude, number}, {longitude, number}",
+		"description": "A location answer. {latitude} and {longitude} are its coordinates."
+	},
+	"client.records.answer.photos": {
+		"message": "{count, plural, one {# photo} other {# photos}}",
+		"description": "A photos answer. {count} is how many photos it holds."
+	},
+	"client.records.answer.ratings-invalid": {
+		"message": "Name each row.",
+		"description": "Error under a rated list when a row has a rating or mark but no name."
+	},
+	"client.records.answer.ratings.again": {
+		"message": "again",
+		"description": "Part of a rated row summary, in lowercase: the person would choose it again."
+	},
+	"client.records.answer.ratings.favorite": {
+		"message": "favorite",
+		"description": "Part of a rated row summary, in lowercase: the person marked the row as a favorite."
+	},
+	"client.records.answer.ratings.not-again": {
+		"message": "not again",
+		"description": "Part of a rated row summary, in lowercase: the person would not choose it again."
+	},
+	"client.records.answer.ratings.row": {
+		"message": "{name} ({details})",
+		"description": "One row of a rated list summary. {name} is the row's name and {details} lists its rating and marks."
+	},
 	"client.records.answer.required": "Add an answer.",
 	"client.records.draft.discard": {
 		"message": "Discard",
@@ -1847,6 +1911,10 @@
 		"description": "Confirmation detail before deleting an entry. {item} is the item's name and {date} is when the entry happened."
 	},
 	"client.records.entry.delete.title": "Delete this entry?",
+	"client.records.entry.edit-label": {
+		"message": "Edit {item}, {when}",
+		"description": "Accessible name of a history row's edit button. {item} is the tracked item's name; {when} is the entry's date and time."
+	},
 	"client.records.entry.item-required": "Choose or add an item.",
 	"client.records.entry.kept-answers": {
 		"message": "No longer asked",
@@ -1896,6 +1964,30 @@
 	"client.records.item.rename": "Rename",
 	"client.records.items.load-failed": "Couldn't load items. Try again.",
 	"client.records.items.none": "Nothing added yet",
+	"client.records.journal.again": {
+		"message": "Again",
+		"description": "Marks a rated row the person would choose again."
+	},
+	"client.records.journal.favorite": {
+		"message": "Favorite",
+		"description": "Accessible text for the heart beside a rated row the person marked as a favorite."
+	},
+	"client.records.journal.location": {
+		"message": "{latitude}, {longitude}",
+		"description": "Where an entry happened. {latitude} and {longitude} are formatted coordinates."
+	},
+	"client.records.journal.not-again": {
+		"message": "Not again",
+		"description": "Marks a rated row the person wouldn't choose again."
+	},
+	"client.records.journal.unplaced": {
+		"message": "{count, plural, one {# entry has no location} other {# entries have no location}}",
+		"description": "Below the history map: how many shown entries can't appear on it."
+	},
+	"client.records.journal.yes-only": {
+		"message": "Show only entries answered yes to {field}",
+		"description": "Accessible name of the history filter chip. {field} is the question's name."
+	},
 	"client.records.load-failed": "Couldn't load this tracker. Try again.",
 	"client.records.merge": {
 		"message": "Merge",
@@ -1907,7 +1999,91 @@
 	},
 	"client.records.merge.into": "Merge into",
 	"client.records.no-matches": "No matches",
+	"client.records.photos.add": "Add photo",
+	"client.records.photos.file-name": "Photo",
+	"client.records.photos.load-failed": "Couldn't load this photo. Try again.",
+	"client.records.photos.loading": "Loading photo…",
+	"client.records.photos.next": "Next photo",
+	"client.records.photos.photo": {
+		"message": "Photo {position, number} of {count, number}",
+		"description": "{position} is the photo's place among the {count} photos of an entry."
+	},
+	"client.records.photos.previous": "Previous photo",
+	"client.records.photos.remove": {
+		"message": "Remove photo {position, number}",
+		"description": "{position} is the photo's place among an entry's photos."
+	},
+	"client.records.photos.save-copy": "Save a copy",
+	"client.records.photos.save-failed": "Couldn't save a copy. Try again.",
+	"client.records.photos.too-large": "This photo is too large. Choose a smaller one.",
+	"client.records.photos.unsupported": "Choose a JPEG, PNG, or WebP image.",
+	"client.records.photos.upload-failed": {
+		"message": "{count, plural, one {Couldn't upload a photo.} other {Couldn't upload # photos.}} Try again.",
+		"description": "{count} is how many photos failed to upload."
+	},
+	"client.records.photos.uploading": "Uploading photo…",
+	"client.records.ratings.add": {
+		"message": "Add row",
+		"description": "Button that adds a row to a rated list."
+	},
+	"client.records.ratings.again": {
+		"message": "Again",
+		"description": "Label beside Yes and No for whether the person would choose a row again."
+	},
+	"client.records.ratings.again-label": {
+		"message": "Again for {name}",
+		"description": "Accessible name of the Yes and No choices for a row. {name} is the row's name."
+	},
+	"client.records.ratings.favorite": {
+		"message": "Favorite",
+		"description": "Toggle that marks a row of a rated list as a favorite."
+	},
+	"client.records.ratings.import": {
+		"message": "Use rows from {source}",
+		"description": "Button on an edited entry that turns an earlier text answer into rated rows. {source} is the text field's name."
+	},
+	"client.records.ratings.import-confirm": {
+		"message": "{count, plural, one {Add # row} other {Add # rows}}",
+		"description": "Button that adds the reviewed rows. {count} is how many rows."
+	},
+	"client.records.ratings.import-review": {
+		"message": "Each line becomes a row. {source} keeps its answer.",
+		"description": "Explains importing rows from a text answer. {source} is the text field's name."
+	},
+	"client.records.ratings.move-down": {
+		"message": "Move {name} down",
+		"description": "Accessible name of the button that moves a row down. {name} is the row's name or position."
+	},
+	"client.records.ratings.move-up": {
+		"message": "Move {name} up",
+		"description": "Accessible name of the button that moves a row up. {name} is the row's name or position."
+	},
+	"client.records.ratings.name-label": {
+		"message": "Name of row {position, number}",
+		"description": "Accessible name of a row's name input. {position} is the row's position."
+	},
+	"client.records.ratings.rating": {
+		"message": "Rating for {name}",
+		"description": "Accessible name of a row's rating choices. {name} is the row's name or position."
+	},
+	"client.records.ratings.remove": {
+		"message": "Remove {name}",
+		"description": "Accessible name of the button that removes a row. {name} is the row's name or position."
+	},
 	"client.records.retired": "This tracker is retired. Its history stays available.",
+	"client.records.return.detail": {
+		"message": "{count, plural, one {# time} other {# times}} · last {date}",
+		"description": "Under a row that came up in several entries. {count} is how many entries include it; {date} is the latest one's date."
+	},
+	"client.records.return.favorites": "Favorites",
+	"client.records.return.loved": {
+		"message": "Rated highly each time",
+		"description": "Heading for rows rated four or more stars in every entry that rated them."
+	},
+	"client.records.return.repeated": {
+		"message": "Repeated",
+		"description": "Heading for rows that came up in more than one entry."
+	},
 	"client.records.search.placeholder": "Search by name",
 	"client.records.text-too-long": {
 		"message": "Use {limit, number} characters or fewer.",
@@ -1979,6 +2155,21 @@
 	"client.tracker-forms.status.conditional": "Conditional",
 	"client.tracker-forms.status.hidden": "Hidden",
 	"client.tracker-forms.status.initial": "Prefilled",
+	"client.tracker-location.denied": "Location access is off. Turn it on in your browser or device settings, then try again.",
+	"client.tracker-location.keys": "Use the arrow keys to move the map, plus or minus to zoom, and Enter to place the pin at the center.",
+	"client.tracker-location.latitude": "Latitude",
+	"client.tracker-location.latitude-invalid": {
+		"message": "Enter a latitude from {minimum, number} to {maximum, number}.",
+		"description": "{minimum} and {maximum} are the lowest and highest latitudes in degrees."
+	},
+	"client.tracker-location.locate": "Use my location",
+	"client.tracker-location.longitude": "Longitude",
+	"client.tracker-location.longitude-invalid": {
+		"message": "Enter a longitude from {minimum, number} to {maximum, number}.",
+		"description": "{minimum} and {maximum} are the lowest and highest longitudes in degrees."
+	},
+	"client.tracker-location.remove": "Remove location",
+	"client.tracker-location.unavailable": "Couldn't find your location. Try again.",
 	"client.trackers.access.changed": "This tracker or its design access changed somewhere else. Review it and try again.",
 	"client.trackers.access.description": "Let one agent see its fields and choices, never your entries.",
 	"client.trackers.access.dialog-description": {
@@ -2036,6 +2227,14 @@
 		"message": "Restore field “{field}”",
 		"description": "{field} is the field's name."
 	},
+	"client.trackers.change.filter-removed": {
+		"message": "Remove the filter for “{field}”. Answers stay.",
+		"description": "{field} is the field's name."
+	},
+	"client.trackers.change.filter-shown": {
+		"message": "Add a filter for “{field}”",
+		"description": "{field} is the field's name."
+	},
 	"client.trackers.change.hint-removed": {
 		"message": "Stop showing the previous answer for “{field}”. Past answers stay.",
 		"description": "{field} is the field's name."
@@ -2048,6 +2247,8 @@
 		"message": "Rename items from “{from}” to “{to}”",
 		"description": "{from} and {to} are the old and new names for one tracked thing."
 	},
+	"client.trackers.change.map-removed": "Stop showing the map. Locations stay.",
+	"client.trackers.change.map-shown": "Show entries on a map",
 	"client.trackers.change.option-added": {
 		"message": "Add choice “{option}” to “{field}”",
 		"description": "{option} is the choice's name and {field} the field's name."
@@ -2112,6 +2313,9 @@
 	"client.trackers.fields.archived": "Archived fields",
 	"client.trackers.fields.archived-hint": "Archived fields keep their answers and stop appearing on new entries.",
 	"client.trackers.fields.description": "What you fill in for each entry.",
+	"client.trackers.filter": "Filter",
+	"client.trackers.filter.description": "Lets you show only entries answered Yes.",
+	"client.trackers.filter.none": "No filter",
 	"client.trackers.hidden": "Hidden",
 	"client.trackers.hidden.description": "They stay out of navigation and search. Imports continue.",
 	"client.trackers.hide": "Hide",
@@ -2141,13 +2345,19 @@
 	"client.trackers.kind.boolean": "Yes or no",
 	"client.trackers.kind.choice": "One choice",
 	"client.trackers.kind.date": "Date",
+	"client.trackers.kind.links": "Links",
+	"client.trackers.kind.location": "Location",
 	"client.trackers.kind.multiple": "Several choices",
 	"client.trackers.kind.number": "Number",
+	"client.trackers.kind.photos": "Photos",
 	"client.trackers.kind.rating": "Rating",
+	"client.trackers.kind.ratings": "Rated list",
 	"client.trackers.kind.text": "Text",
 	"client.trackers.load-failed": "Couldn't load trackers.",
 	"client.trackers.loading": "Loading trackers…",
 	"client.trackers.manage.description": "Create, change or archive trackers.",
+	"client.trackers.map": "Map",
+	"client.trackers.map.description": "Shows entries that have a location on a map. Entries without one stay in the list.",
 	"client.trackers.name": "Name",
 	"client.trackers.new": "New tracker",
 	"client.trackers.not-found": "Tracker not found",
@@ -2179,6 +2389,10 @@
 		"message": "One of {choices}",
 		"description": "{choices} is a formatted list of choice names."
 	},
+	"client.trackers.preview.filter": {
+		"message": "Filter by “{field}”",
+		"description": "{field} is the name of a yes-or-no field."
+	},
 	"client.trackers.preview.hint": "Shows previous answer",
 	"client.trackers.preview.item": "Pick or add one",
 	"client.trackers.preview.multiple": {
@@ -2189,8 +2403,11 @@
 		"message": "Rating out of {maximum, number}",
 		"description": "{maximum} is the highest rating."
 	},
+	"client.trackers.preview.ratings": "Name and rate several things",
 	"client.trackers.preview.when": "When",
 	"client.trackers.preview.when-description": "Date and time",
+	"client.trackers.privacy.location": "Optional. It's never looked up with another service.",
+	"client.trackers.privacy.photos": "Only you can see these photos.",
 	"client.trackers.record": "Record",
 	"client.trackers.record.named": {
 		"message": "Record in {name}",
