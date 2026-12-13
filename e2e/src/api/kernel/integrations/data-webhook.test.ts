@@ -17,6 +17,7 @@ import {
 	pollImportRunUntilTerminal,
 	sendDataWebhook,
 } from "~/fixtures/kernel";
+import { copyPersonal } from "~/fixtures/kernel/apps";
 import { assertCompleted, assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
@@ -79,6 +80,7 @@ describe("Native data JSON webhooks", () => {
 				],
 			};
 
+			yield* copyPersonal(client);
 			const runIds = yield* Effect.forEach(
 				[0, 1],
 				() => sendDataWebhook(client, integration, document, "concurrent-retry"),

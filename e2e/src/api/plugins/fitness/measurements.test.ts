@@ -13,6 +13,7 @@ import {
 	listSavedViews,
 	requireEventSchemaBySlug,
 } from "~/fixtures/kernel";
+import { copyPersonal } from "~/fixtures/kernel/apps";
 import type { Client } from "~/fixtures/kernel/auth";
 import {
 	createMeasurementMetric,
@@ -112,7 +113,11 @@ describe("Measurements E2E", () => {
 				),
 				"PluginOperationRejected",
 			);
+			const copy = yield* copyPersonal(client);
 			const first = yield* applications.invokeAction({ payload });
+			expect(
+				yield* client.call((api) => api.applications.invokeAction({ payload }), copy.headers),
+			).toEqual(first);
 			expect(yield* applications.invokeAction({ payload })).toEqual(first);
 			const undone = yield* applications.undoHome({
 				payload: {

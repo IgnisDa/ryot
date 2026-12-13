@@ -20,6 +20,7 @@ import {
 	testPluginManifest,
 	updateFixtureClientPlugin,
 } from "~/fixtures/kernel";
+import { copyPersonal } from "~/fixtures/kernel/apps";
 import { requirePresent } from "~/support/assertions";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 import { startIsolatedHarness } from "~/support/isolated-harness";
@@ -92,6 +93,11 @@ describe("plugin catalog events", () => {
 			yield* outsiderEvents.drainQueuedEvents();
 
 			const before = yield* fixtureCatalogEntry(owner.client);
+			const copy = yield* copyPersonal(owner.client);
+			const read = () => owner.client.call((api) => api.applications.arrangement(), copy.headers);
+			const copied = yield* read();
+			expect(copied.catalog.some((row) => row.installationId === installed.id)).toBe(true);
+
 			expect(before).toMatchObject({
 				sortOrder: 2,
 				icon: "puzzle",
@@ -102,6 +108,9 @@ describe("plugin catalog events", () => {
 			yield* outsiderEvents.assertNoInvalidation();
 			const after = yield* fixtureCatalogEntry(owner.client);
 			expect(after.contentHash).not.toBe(before.contentHash);
+			const refreshed = yield* read();
+			expect(refreshed.active).toEqual(copied.active);
+			expect(refreshed.catalog.some((row) => row.installationId === installed.id)).toBe(true);
 
 			yield* ownerEvents.drainQueuedEvents();
 			const heldVersion = yield* settledVersion(owner.client);
