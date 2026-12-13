@@ -6,6 +6,7 @@ import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { diary } from "~/fixtures/kernel/trackers";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
+import { getFrontendUrl } from "~/support/harness-target";
 import { nowIso } from "~/support/time";
 
 it.live("logs from a private tracker on the phone and shows the previous answer on desktop", () =>
@@ -94,5 +95,84 @@ it.live("creates a second kind of tracker by hand from the sidebar", () =>
 		expect((yield* client.call((api) => api.applications.trackers()))[0]?.fields[0]?.name).toBe(
 			"Notes",
 		);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("resumes a visit after the response is lost and undoes creation without losing it", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const apps = yield* client.call((c) => Effect.succeed(c.applications));
+		const proposal = yield* apps.previewTracker({
+			payload: { design: diary, retired: false, expectedRevision: 0 },
+		});
+		yield* apps.applyTracker({ payload: proposal });
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/trackers/meals" });
+		yield* page.goto(getFrontendUrl() + "/p/fixture/missing");
+		yield* page.getByText("Your entries are still available.").waitFor();
+		yield* page.getByRole("link", { exact: true, name: "Backups" }).waitFor();
+		yield* page.getByRole("link", { exact: true, name: "Trackers" }).click();
+		yield* page
+			.getByRole("link", { name: /Dining diary/ })
+			.first()
+			.click();
+		yield* page.getByRole("link", { exact: true, name: "Edit" }).waitFor();
+		yield* page.getByRole("button", { name: "Log", exact: true }).click();
+		const form = page.getByRole("dialog", { name: "Visit" });
+		yield* form.getByRole("searchbox", { name: "Restaurant" }).fill("Corner Cafe");
+		yield* form.getByRole("button", { name: "Add “Corner Cafe”" }).click();
+		yield* form.getByRole("textbox", { name: "Order" }).fill("Lemon tart");
+		let sent = 0;
+		yield* page.use((native) =>
+			native.route(
+				"**/api/application/trackers/write",
+				// oxlint-disable-next-line effecttsgo/async-function -- Playwright owns this network callback.
+				async (route) => {
+					sent += 1;
+					if (sent === 2) {
+						await route.fetch();
+						await route.abort("connectionfailed");
+						return;
+					}
+					await route.continue();
+				},
+			),
+		);
+		yield* form.getByRole("button", { name: "Log", exact: true }).click();
+		yield* form.getByRole("button", { name: "Try again" }).waitFor();
+		yield* page.reload();
+		yield* page.getByRole("button", { name: "Resume" }).waitFor();
+		yield* page.getByRole("button", { name: "Resume" }).click();
+		yield* form.getByRole("button", { name: "Try again" }).click();
+		yield* form.waitFor({ state: "hidden" });
+		expect(sent).toBe(3);
+		const query = { trackerId: diary.id };
+		const saved = yield* apps.trackerPage({ query });
+		expect(saved.items).toHaveLength(1);
+		expect(saved.entries).toHaveLength(1);
+		yield* page.getByRole("radio", { name: "History" }).click();
+		yield* page.getByRole("button", { name: /Lemon tart/ }).click();
+		yield* form.getByRole("button", { exact: true, name: "Delete" }).click();
+		const alert = page.getByRole("alertdialog", { name: "Delete this entry?" });
+		yield* alert.waitFor();
+		yield* alert.getByRole("button", { name: "Cancel" }).click();
+		yield* page.reload();
+		yield* page.getByRole("link", { exact: true, name: "Edit" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Manage" }).click();
+		yield* page.getByRole("radio", { name: "Ryo" }).click();
+		yield* page.getByRole("button", { name: "Give access" }).click();
+		yield* page.getByRole("dialog").waitFor({ state: "hidden" });
+		const desktop = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(desktop, email, password, { entryPath: "/home" });
+		yield* desktop.getByRole("button", { name: /Undo latest change/ }).click();
+		const undo = desktop.getByRole("alertdialog");
+		yield* undo.waitFor();
+		yield* undo.getByRole("button", { exact: true, name: "Undo" }).click();
+		yield* desktop.getByText("Undid your latest change.").waitFor();
+		const restored = yield* apps.trackerPage({ query });
+		expect(restored.definition.retired).toBe(true);
+		expect(restored.entries).toEqual(saved.entries);
+		expect((yield* apps.designAccess({ query })).grant).toBeNull();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
