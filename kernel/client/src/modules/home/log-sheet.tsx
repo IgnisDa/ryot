@@ -53,6 +53,7 @@ const failureMessages: Record<Exclude<LogFailure["kind"], "rejected">, Message> 
 	expired: kernelMessage("client.home.log.expired"),
 	unknown: kernelMessage("client.home.log.unconfirmed"),
 	unavailable: kernelMessage("client.home.log.unavailable"),
+	changed: kernelMessage("client.tracker-forms.failure.changed"),
 };
 
 const failureMessage = (failure: LogFailure, kept: boolean) => {
@@ -150,6 +151,7 @@ export function LogShortcutSheet(props: {
 			option={option}
 			form={form.data}
 			pin={options.data.pin}
+			onChanged={form.refetch}
 			draft={draft.data?.origin === origin ? draft.data : null}
 		/>
 	);
@@ -159,6 +161,7 @@ function LogForm(
 	props: Parameters<typeof LogShortcutSheet>[0] & {
 		readonly origin: string;
 		readonly pin: Payload["pin"];
+		readonly onChanged: () => void;
 		readonly form: null | CaptureForm;
 		readonly draft: null | ActionDraft;
 		readonly option: NumericActionOption;
@@ -240,8 +243,11 @@ function LogForm(
 						if (next.kind !== "unknown") {
 							pending.current = null;
 						}
-						if (next.kind === "rejected") {
+						if (next.kind === "rejected" || next.kind === "changed") {
 							void Effect.runPromise(keepDraft(text));
+						}
+						if (next.kind === "changed") {
+							props.onChanged();
 						}
 						setKept(error.kept);
 						setFailure(next);

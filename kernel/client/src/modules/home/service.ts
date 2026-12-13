@@ -202,6 +202,7 @@ export const homeEditFailure = (error: unknown): HomeEditFailure => {
 
 export type LogFailure =
 	| { readonly kind: "unknown" }
+	| { readonly kind: "changed" }
 	| { readonly kind: "expired" }
 	| { readonly kind: "unavailable" }
 	| { readonly reason: Message; readonly kind: "rejected" };
@@ -216,6 +217,9 @@ export const logFailure = (error: unknown): LogFailure => {
 	}
 	if (Schema.is(ApplicationActionUnavailable)(cause)) {
 		return { kind: "unavailable" };
+	}
+	if (Schema.is(ApplicationConflict)(cause) && cause.reason.code === "application-stale") {
+		return { kind: "changed" };
 	}
 	return Schema.is(SubmissionExpired)(cause) ? { kind: "expired" } : { kind: "unknown" };
 };

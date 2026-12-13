@@ -58,11 +58,11 @@ const mountHome = (
 	options_: {
 		readonly pin?: typeof pin;
 		readonly writable?: boolean;
-		readonly form?: null | CaptureForm;
 		readonly stored?: Map<string, string>;
 		readonly home?: readonly ApplicationShortcut[];
 		readonly lookup?: Effect.Effect<void, AuthenticatedApiError>;
 		readonly replace?: (attempt: number) => undefined | AuthenticatedApiError;
+		readonly form?: null | CaptureForm | ((request: number) => null | CaptureForm);
 		readonly invoke?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
@@ -91,10 +91,6 @@ const mountHome = (
 				makeApplicationsApi({
 					actionOptions: () =>
 						(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
-					captureForm: (_scope, request) => {
-						forms.push(request);
-						return Effect.succeed(options_.form ?? null);
-					},
 					get: () =>
 						Effect.succeed({
 							...snapshot(),
@@ -104,6 +100,13 @@ const mountHome = (
 						invoked.push(request);
 						return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
 							Effect.as({ result: null, committed: { events: [] } }),
+						);
+					},
+					captureForm: (_scope, request) => {
+						forms.push(request);
+						return Effect.succeed(
+							(typeof options_.form === "function" ? options_.form(forms.length) : options_.form) ??
+								null,
 						);
 					},
 					replaceHome: (_scope, request) =>
@@ -128,6 +131,14 @@ const mountHome = (
 };
 
 const connectionLost = () => new AuthenticatedApiError({ cause: "Connection lost" });
+
+const storedKinds = (stored: Map<string, string>) =>
+	[...stored.keys()].map((key) => key.split(":")[1]);
+
+const captureChanged = () =>
+	new AuthenticatedApiError({
+		cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
+	});
 
 const openShortcut = Effect.fnUntraced(function* () {
 	fireEvent.click(
@@ -255,6 +266,37 @@ it.live("saves a shortcut's form answers with the value and retries them unchang
 	}),
 );
 
+it.live("reloads changed questions and keeps the value for a new submission", () =>
+	Effect.gen(function* () {
+		const energy = { ...form.fields[0], id: "energy", name: "Energy" };
+		const home = mountHome({
+			home: [shortcut],
+			invoke: (attempt) => (attempt === 1 ? Effect.fail(captureChanged()) : Effect.void),
+			form: (request) =>
+				request === 1 ? form : { ...form, revision: 3, fields: [...form.fields, energy] },
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const sheet = yield* openShortcut();
+		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
+		fireEvent.change(within(sheet).getByLabelText("Mood"), { target: { value: "Calm" } });
+		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => within(sheet).findByText("Your forms changed on another device."));
+		yield* Effect.promise(() => within(sheet).findByLabelText("Energy"));
+		const input = within(sheet).getByLabelText<HTMLInputElement>("Room temperature");
+		expect(input.value).toBe("19");
+		expect(input.closest("fieldset")?.disabled).toBe(false);
+		expect(within(sheet).queryByRole("button", { name: "Try again" })).toBeNull();
+		yield* Effect.promise(() =>
+			waitFor(() => expect(storedKinds(home.stored)).toEqual(["action-drafts"])),
+		);
+		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
+		expect(home.invoked[1].payload.value).toBe(19);
+		expect(home.invoked[1].payload.capture?.revision).toBe(3);
+		expect(home.invoked[1].payload.idempotencyKey).not.toBe(home.invoked[0].payload.idempotencyKey);
+	}),
+);
+
 it.live("retries an unconfirmed save with the same submission", () =>
 	Effect.gen(function* () {
 		const home = mountHome({
@@ -352,9 +394,6 @@ it.live("reports a Home changed elsewhere instead of overwriting it", () =>
 		expect(screen.getByRole("button", { name: /^Room temperature/ })).toBeTruthy();
 	}),
 );
-
-const storedKinds = (stored: Map<string, string>) =>
-	[...stored.keys()].map((key) => key.split(":")[1]);
 
 const storeUnconfirmedSave = Effect.fnUntraced(function* () {
 	const first = mountHome({ home: [shortcut], invoke: () => Effect.fail(connectionLost()) });
@@ -490,30 +529,30 @@ for (const [outcome, cause] of [
 	);
 }
 
-it.live("stops keeping an unconfirmed save the server no longer accepts", () =>
-	Effect.gen(function* () {
-		const stored = yield* storeUnconfirmedSave();
-		const reloaded = mountHome({
-			stored,
-			home: [shortcut],
-			invoke: () =>
-				Effect.fail(
-					new AuthenticatedApiError({
-						cause: new SubmissionExpired({ reason: testMessage("Expired") }),
-					}),
-				),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		yield* retryWhenReady();
-		yield* Effect.promise(() =>
-			screen.findByText(
-				"This entry took too long to confirm. Check your history before saving it again.",
-			),
-		);
-		expect(reloaded.stored.size).toBe(0);
-		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-	}),
-);
+for (const [outcome, error, message] of [
+	[
+		"no longer accepts",
+		new AuthenticatedApiError({ cause: new SubmissionExpired({ reason: testMessage("Expired") }) }),
+		"This entry took too long to confirm. Check your history before saving it again.",
+	],
+	[
+		"rejects after its questions changed",
+		captureChanged(),
+		"This entry can't be sent again. Check your history to see whether it was saved.",
+	],
+] as const) {
+	it.live(`stops keeping an unconfirmed save the server ${outcome}`, () =>
+		Effect.gen(function* () {
+			const stored = yield* storeUnconfirmedSave();
+			const reloaded = mountHome({ stored, home: [shortcut], invoke: () => Effect.fail(error) });
+			yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
+			yield* retryWhenReady();
+			yield* Effect.promise(() => screen.findByText(message));
+			expect(reloaded.stored.size).toBe(0);
+			expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+		}),
+	);
+}
 
 it.live("forgets a dismissed unconfirmed save without sending it", () =>
 	Effect.gen(function* () {

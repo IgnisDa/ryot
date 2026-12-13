@@ -368,6 +368,7 @@ function HomeFeedback(props: { readonly feedback: Feedback }) {
 
 const notSavedMessages = {
 	expired: kernelMessage("client.home.log.expired"),
+	changed: kernelMessage("client.home.pending.unavailable"),
 	unavailable: kernelMessage("client.home.pending.unavailable"),
 } as const;
 
