@@ -33,15 +33,13 @@ export const TrackerDefinition = strictStruct({
 	retired: Schema.Boolean,
 });
 export type TrackerDefinition = typeof TrackerDefinition.Type;
-export const TrackerAnswers = Schema.Record(
-	id,
-	Schema.Union([
-		Schema.String.check(Schema.isMaxLength(4096)),
-		Schema.Finite,
-		Schema.Boolean,
-		Schema.Array(id).check(Schema.isMaxLength(64)),
-	]),
-);
+export const TrackerAnswer = Schema.Union([
+	Schema.String.check(Schema.isMaxLength(4096)),
+	Schema.Finite,
+	Schema.Boolean,
+	Schema.Array(id).check(Schema.isMaxLength(64)),
+]);
+export const TrackerAnswers = Schema.Record(id, TrackerAnswer);
 export type TrackerAnswers = typeof TrackerAnswers.Type;
 export const TrackerItem = strictStruct({ id, revision, name: label, itemTypeId: id });
 export const TrackerEntry = strictStruct({
@@ -102,6 +100,7 @@ export const TrackerWrite = strictStruct({
 			answers: TrackerAnswers,
 			occurredAt: IsoUtcString,
 			kind: Schema.Literal("entry"),
+			presetId: Schema.optionalKey(id),
 		}),
 		strictStruct({ id, revision, into: id, intoRevision: revision, kind: Schema.Literal("merge") }),
 	]),
