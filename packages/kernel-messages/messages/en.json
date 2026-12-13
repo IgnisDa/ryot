@@ -130,6 +130,19 @@
 		"message": "{name} wants to make a change",
 		"description": "{name} is the assistant's name."
 	},
+	"client.assistant.arrangement.added": "Added",
+	"client.assistant.arrangement.adds": "Adds",
+	"client.assistant.arrangement.after": "After this change",
+	"client.assistant.arrangement.nothing-left": "Nothing left",
+	"client.assistant.arrangement.order": "Order",
+	"client.assistant.arrangement.rearranged": "Rearranged",
+	"client.assistant.arrangement.removes": "Removes",
+	"client.assistant.arrangement.unaffected": "Your history and imports stay as they are.",
+	"client.assistant.arrangement.undo": "Puts back your earlier arrangement.",
+	"client.assistant.arrangement.unreadable": {
+		"message": "Couldn't read this change. Decline it and ask {name} again.",
+		"description": "{name} is the assistant's name."
+	},
 	"client.assistant.composer.label": {
 		"message": "Message {name}",
 		"description": "{name} is the assistant's name."
@@ -715,6 +728,7 @@
 		"description": "{name} is the assistant's name and {text} is the text typed into the search field."
 	},
 	"client.command-center.close": "Close command center",
+	"client.command-center.everywhere": "Everywhere",
 	"client.command-center.filter-label": "Filter results",
 	"client.command-center.go-to": "Go to",
 	"client.command-center.label": "Command center",
@@ -726,6 +740,10 @@
 	"client.command-center.pages": "Pages",
 	"client.command-center.recent": "Recent",
 	"client.command-center.results": "Results",
+	"client.command-center.search-everywhere": {
+		"message": "Search everywhere for \"{query}\"",
+		"description": "{query} is the text typed into the search field."
+	},
 	"client.command-center.search-failed": {
 		"message": "Couldn't search {sources}.",
 		"description": "{sources} is a list of the places whose search failed."
@@ -747,6 +765,7 @@
 		"description": "Name of the Android notification channel for alerts without sound, shown in system settings."
 	},
 	"client.device.return-shortcuts": "Return shortcuts",
+	"client.home.add-tracker": "Add tracker",
 	"client.home.add.action": "Action",
 	"client.home.add.action-unavailable": "This action is no longer available.",
 	"client.home.add.choice": "What to record",
@@ -766,6 +785,9 @@
 	"client.home.empty.description": "Put what you record most often one tap away.",
 	"client.home.empty.title": "No shortcuts yet",
 	"client.home.full": "Home is full. Remove a shortcut to add another.",
+	"client.home.history": "History",
+	"client.home.import": "Import data",
+	"client.home.import.description": "Bring your history from another app.",
 	"client.home.load-failed": "Couldn't load Home.",
 	"client.home.loading": "Loading Home…",
 	"client.home.log.expired": "This entry took too long to confirm. Check your history before saving it again.",
@@ -782,6 +804,13 @@
 		"message": "{hasUnit, select, yes {The unit is now {unit}.} no {This no longer has a unit.} other {This no longer has a unit.}} Check the value, then save.",
 		"description": "Shown when a shortcut's unit changed while its form was open. {unit} is the new unit, such as kg; {hasUnit} is yes when there is a unit."
 	},
+	"client.home.page.unavailable": "Page unavailable",
+	"client.home.pages": "Pages",
+	"client.home.pages.empty.description": "Add a tracker to open its pages from Home.",
+	"client.home.pages.empty.title": "No pages yet",
+	"client.home.pages.load-failed": "Couldn't load your pages.",
+	"client.home.pages.loading": "Loading pages…",
+	"client.home.pages.use-suggested": "Use suggested pages",
 	"client.home.pending.dismiss": "Dismiss",
 	"client.home.pending.unavailable": "This entry can't be sent again. Check your history to see whether it was saved.",
 	"client.home.pending.unconfirmed": {
@@ -792,6 +821,7 @@
 		"message": "Removed {name} from Home",
 		"description": "{name} is the shortcut's name."
 	},
+	"client.home.settings": "Settings",
 	"client.home.shortcut.fallback-title": "Shortcut",
 	"client.home.shortcut.needs-attention": "Needs attention",
 	"client.home.shortcut.options": {
@@ -800,6 +830,9 @@
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
+	"client.home.summaries": "Latest",
+	"client.home.summary.empty": "Nothing here yet",
+	"client.home.summary.load-failed": "Couldn't load the latest item.",
 	"client.home.undo": "Undo",
 	"client.imports.activity.count": {
 		"message": "{count, number} {unit}",
@@ -1227,21 +1260,6 @@
 		"message": "{title} — {application}",
 		"description": "Browser tab title. {title} is the current page title and {application} the application name."
 	},
-	"client.navigation.workspace-switcher.current": {
-		"message": "{name} workspace",
-		"description": "{name} is the current workspace name."
-	},
-	"client.navigation.workspace-switcher.customize": "Customize sidebar…",
-	"client.navigation.workspace-switcher.empty": "No views",
-	"client.navigation.workspace-switcher.more": {
-		"message": "{names} +{remaining, number}",
-		"description": "{names} is a list of view names and {remaining} the number of views not listed."
-	},
-	"client.navigation.workspace-switcher.none": "No workspace",
-	"client.navigation.workspace-switcher.switch": {
-		"message": "Switch to {name} workspace",
-		"description": "{name} is a workspace name."
-	},
 	"client.notifications.add": "Add a channel",
 	"client.notifications.channel.apprise.base-url-help": "Where your Apprise API server is reachable.",
 	"client.notifications.channel.apprise.description": "Send through your Apprise API server.",
@@ -1492,29 +1510,37 @@
 	"client.plugins.health.incompatible": "Incompatible",
 	"client.plugins.health.installing": "Installing",
 	"client.plugins.health.needs-configuration": "Needs configuration",
-	"client.plugins.hidden": "Hidden",
 	"client.plugins.needs-update": "Needs updating",
+	"client.plugins.panel.allowed": {
+		"message": "Allowed",
+		"description": "Technical detail value: the plugin may run its actions, imports and automations."
+	},
 	"client.plugins.panel.backup": "Back up data",
 	"client.plugins.panel.completed": "Completed",
 	"client.plugins.panel.configuration": "Configuration",
 	"client.plugins.panel.export": "Export",
-	"client.plugins.panel.hide": "Hide",
 	"client.plugins.panel.intro": "Plugins add workspaces, views, and data types to Ryot. A package name doesn't prove who published it.",
 	"client.plugins.panel.needs-update": "This plugin needs a newer version to work with this version of Ryot or with the plugins it uses, and parts of it may not run until then. Update it here with a newer version of the plugin.",
 	"client.plugins.panel.none": "No plugins installed.",
 	"client.plugins.panel.not-completed": "Not completed",
 	"client.plugins.panel.package": "Manage",
+	"client.plugins.panel.pause": "Pause",
+	"client.plugins.panel.pause-detail": "Pausing stops its actions, imports and automations everywhere. To only hide its pages, edit your navigation.",
+	"client.plugins.panel.paused-detail": "Its actions, imports and automations stay stopped until you resume it.",
 	"client.plugins.panel.preferences": "Preferences",
 	"client.plugins.panel.quarantined": "This plugin was turned off because a built-in plugin uses the same package ID. Its data is kept. Turning it back on checks this copy again; it won't switch to the built-in one.",
 	"client.plugins.panel.re-enable": "Turn on",
 	"client.plugins.panel.rebuild-required": "This plugin was turned off because it was built for another version of Ryot. Its data is kept. Rebuild it with `ryot plugin build` and update it here.",
+	"client.plugins.panel.resume": "Resume",
 	"client.plugins.panel.ryot-upgrade-required": "This plugin was turned off because it needs a newer version of Ryot. Its data is kept. Turn it back on once Ryot is updated.",
 	"client.plugins.panel.save-configuration": "Save configuration",
-	"client.plugins.panel.show": "Show",
-	"client.plugins.panel.shown": "Shown",
 	"client.plugins.panel.system-note": "This is a built-in plugin. Your server administrator manages its configuration, updates, and removal.",
 	"client.plugins.panel.technical": "Technical details",
 	"client.plugins.panel.technical.content-hash": "Content hash",
+	"client.plugins.panel.technical.execution": {
+		"message": "Execution",
+		"description": "Technical detail label for whether the plugin may run."
+	},
 	"client.plugins.panel.technical.incompatibility": "Incompatibility reason",
 	"client.plugins.panel.technical.initialization": "Initialization",
 	"client.plugins.panel.technical.installation-id": "Installation ID",
@@ -1522,7 +1548,6 @@
 	"client.plugins.panel.technical.plugin-id": "Plugin ID",
 	"client.plugins.panel.technical.revision-id": "Active revision ID",
 	"client.plugins.panel.technical.version": "Version",
-	"client.plugins.panel.technical.visibility": "Visibility",
 	"client.plugins.panel.uninstall": "Uninstall",
 	"client.plugins.panel.uninstall-action": "Uninstall plugin",
 	"client.plugins.panel.uninstall-detail": "You can't uninstall a plugin while your items, views, or integrations still use it.",
@@ -1532,6 +1557,7 @@
 	},
 	"client.plugins.panel.uninstalling": "Uninstalling…",
 	"client.plugins.panel.update-package": "Update",
+	"client.plugins.paused": "Paused",
 	"client.plugins.pending.approve": "Approve",
 	"client.plugins.pending.approve-named": {
 		"message": "Approve {name}",
@@ -2127,9 +2153,6 @@
 	"client.route.entity.not-found": "Item not found",
 	"client.route.entity.page-not-registered": "This item can't be shown",
 	"client.route.entity.plugin-unavailable": "Required plugin unavailable",
-	"client.route.no-workspaces.account-settings": "Account settings",
-	"client.route.no-workspaces.detail": "Turn on a workspace in your account settings.",
-	"client.route.no-workspaces.title": "No workspaces",
 	"client.route.oauth-consent.access-request": {
 		"message": "{clientName} wants to access your Ryot account.",
 		"description": "{clientName} is the name an application registered for itself."
@@ -2446,35 +2469,50 @@
 		"message": "{name}'s avatar",
 		"description": "Alternative text of a user's profile picture. {name} is the user's display name."
 	},
-	"client.shell.customize.always-shown": "Always shown",
-	"client.shell.customize.cancel-label": "Cancel sidebar customization",
-	"client.shell.customize.close-label": "Close customize sidebar",
-	"client.shell.customize.collections-note": "Collections are always shown.",
-	"client.shell.customize.empty-workspaces": "No workspaces available.",
-	"client.shell.customize.save-failed": "Couldn't save sidebar changes.",
-	"client.shell.customize.save-label": "Save sidebar changes",
-	"client.shell.customize.section-heading": {
-		"message": "{title} · {shown, number} of {total, number} shown",
-		"description": "{title} is a sidebar section name, {shown} the number of items shown and {total} the number of items in it."
+	"client.shell.customize.add-label": {
+		"message": "Add {name}",
+		"description": "{name} is the name of a page in the person's navigation."
 	},
-	"client.shell.customize.subtitle": "Reorder and choose which workspaces and views appear in your sidebar.",
-	"client.shell.customize.title": "Customize sidebar",
+	"client.shell.customize.available": "Available",
+	"client.shell.customize.cancel-label": "Cancel navigation changes",
+	"client.shell.customize.changed": "Navigation changed on another device.",
+	"client.shell.customize.close-label": "Close navigation editor",
+	"client.shell.customize.empty-available": "Everything available is already in navigation.",
+	"client.shell.customize.empty-shown": "Home, History and search stay available.",
+	"client.shell.customize.keep-mine": "Keep my changes",
+	"client.shell.customize.remove-label": {
+		"message": "Remove {name}",
+		"description": "{name} is the name of a page in the person's navigation."
+	},
+	"client.shell.customize.reset": "Reset to defaults",
+	"client.shell.customize.reset-done": "Navigation reset to defaults.",
+	"client.shell.customize.save-failed": "Couldn't save navigation. Try again.",
+	"client.shell.customize.save-label": "Save navigation",
+	"client.shell.customize.shown": "In navigation",
+	"client.shell.customize.title": "Edit navigation",
+	"client.shell.customize.unavailable": {
+		"message": "Unavailable",
+		"description": "Badge on a navigation entry whose page can't be opened right now."
+	},
+	"client.shell.customize.unavailable-name": "Unavailable page",
+	"client.shell.customize.undo": "Undo",
+	"client.shell.customize.use-latest": "Use latest",
 	"client.shell.discard.confirm": "Discard",
-	"client.shell.discard.detail": "Your unsaved sidebar changes will be lost.",
+	"client.shell.discard.detail": "Your unsaved navigation changes will be lost.",
 	"client.shell.discard.keep": "Keep editing",
-	"client.shell.discard.title": "Discard sidebar changes?",
-	"client.shell.empty-saved-views": "No saved views yet.",
+	"client.shell.discard.title": "Discard navigation changes?",
 	"client.shell.home": "Home",
-	"client.shell.overview": "Overview",
 	"client.shell.impersonation.banner": {
 		"message": "Impersonating {name} ({email}) until {expiration, date, ::yMMMdjm}.",
 		"description": "{name} and {email} identify the user being impersonated and {expiration} is when impersonation ends."
 	},
 	"client.shell.impersonation.stop": "Stop impersonating",
 	"client.shell.impersonation.stopping": "Stopping…",
-	"client.shell.section.saved-views": "Saved views",
-	"client.shell.section.views": "Views",
-	"client.shell.section.workspaces": "Workspaces",
+	"client.shell.phone-bar": {
+		"message": "Quick navigation",
+		"description": "Accessible name of the bar of shortcuts at the bottom of the phone screen."
+	},
+	"client.shell.sidebar.add-tracker": "Add tracker",
 	"client.shell.sidebar.ask": {
 		"message": "Ask {name}",
 		"description": "{name} is the assistant's name."
@@ -2483,29 +2521,16 @@
 		"message": "{status} · {count, number}",
 		"description": "Assistant status in the sidebar. {status} is the assistant's state and {count} how many conversations need attention."
 	},
-	"client.shell.sidebar.collections": "Collections",
 	"client.shell.sidebar.edit": "Edit",
 	"client.shell.sidebar.edit-section": {
 		"message": "Edit {title} section",
 		"description": "{title} is the name of a sidebar section."
 	},
-	"client.shell.sidebar.empty-collections": "No collections yet.",
+	"client.shell.sidebar.history": "History",
+	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
-	"client.shell.sidebar.show-less": "Show less",
-	"client.shell.sidebar.show-more": {
-		"message": "Show {count, number} more",
-		"description": "{count} is the number of hidden sidebar items."
-	},
-	"client.shell.sidebar.workspace": "Workspace",
-	"client.shell.sidebar.workspace-summary": {
-		"message": "{count, plural, one {# view} other {# views}}",
-		"description": "{count} is the number of views in the workspace."
-	},
-	"client.shell.workspace-overview": {
-		"message": "{workspace} overview",
-		"description": "Sidebar link to a workspace's own start page. {workspace} is the workspace's name, such as Fitness."
-	},
+	"client.shell.sidebar.pages": "Pages",
 	"client.ui.catalog.installation": {
 		"message": "{scope, select, system {{name}} user {{name} · Private} unavailable {{name} · Unavailable} other {{name} · Unavailable}}",
 		"description": "Catalog group heading. {name} is the plugin's name; {scope} is system, user (a private plugin) or unavailable; system plugins show the name alone."
