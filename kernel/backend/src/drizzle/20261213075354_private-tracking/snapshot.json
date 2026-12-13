@@ -1,1128 +1,996 @@
 {
-  "type": "diff",
-  "version": "10",
-  "dialect": "postgres",
-  "id": "c5b4bedc-ff38-4186-adb1-6baa22e24e6f",
-  "prevIds": [
-    "6366b00e-bd71-47c0-9732-4b3a4fb41e18"
-  ],
-  "footprints": [
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_entry"
-      ],
-      "writes": [
-        "s|tbl|public.personal_entry",
-        "n|tbl|public.personal_entry",
-        "e|tbl|public.personal_entry",
-        "n|rel|public.personal_entry",
-        "n|type|public.personal_entry",
-        "n|rel|public.personal_entry_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_item"
-      ],
-      "writes": [
-        "s|tbl|public.personal_item",
-        "n|tbl|public.personal_item",
-        "e|tbl|public.personal_item",
-        "n|rel|public.personal_item",
-        "n|type|public.personal_item",
-        "n|rel|public.personal_item_pkey",
-        "n|rel|public.personal_item_user_id_id_item_type_id_unique"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_tracker"
-      ],
-      "writes": [
-        "s|tbl|public.personal_tracker",
-        "n|tbl|public.personal_tracker",
-        "e|tbl|public.personal_tracker",
-        "n|rel|public.personal_tracker",
-        "n|type|public.personal_tracker",
-        "n|rel|public.personal_tracker_pkey",
-        "n|rel|public.personal_tracker_user_id_id_item_type_id_unique"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_type"
-      ],
-      "writes": [
-        "s|tbl|public.personal_type",
-        "n|tbl|public.personal_type",
-        "e|tbl|public.personal_type",
-        "n|rel|public.personal_type",
-        "n|type|public.personal_type",
-        "n|rel|public.personal_type_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "personal_entry",
-        "personal_history_idx"
-      ],
-      "writes": [
-        "s|idx|public.personal_history_idx",
-        "n|idx|public.personal_history_idx",
-        "e|idx|public.personal_history_idx",
-        "n|rel|public.personal_history_idx"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.personal_entry.tracker_id",
-        "n|col|public.personal_entry.occurred_at",
-        "n|col|public.personal_entry.created_at",
-        "n|col|public.personal_entry.id"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "personal_entry",
-        "personal_previous_idx"
-      ],
-      "writes": [
-        "s|idx|public.personal_previous_idx",
-        "n|idx|public.personal_previous_idx",
-        "e|idx|public.personal_previous_idx",
-        "n|rel|public.personal_previous_idx"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.personal_entry.tracker_id",
-        "n|col|public.personal_entry.item_id",
-        "n|col|public.personal_entry.occurred_at",
-        "n|col|public.personal_entry.created_at",
-        "n|col|public.personal_entry.id"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "personal_item",
-        "personal_item_user_id_item_type_id_name_id_index"
-      ],
-      "writes": [
-        "s|idx|public.personal_item_user_id_item_type_id_name_id_index",
-        "n|idx|public.personal_item_user_id_item_type_id_name_id_index",
-        "e|idx|public.personal_item_user_id_item_type_id_name_id_index",
-        "n|rel|public.personal_item_user_id_item_type_id_name_id_index"
-      ],
-      "reads": [
-        "n|tbl|public.personal_item",
-        "n|sch|public",
-        "n|col|public.personal_item.user_id",
-        "n|col|public.personal_item.item_type_id",
-        "n|col|public.personal_item.name",
-        "n|col|public.personal_item.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_entry"
-      ],
-      "writes": [
-        "s|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
-        "n|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
-        "e|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
-        "n|con|public.personal_entry.personal_entry_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_entry"
-      ],
-      "writes": [
-        "s|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
-        "n|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
-        "e|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
-        "n|con|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|tbl|public.personal_tracker",
-        "n|sch|public",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.personal_entry.tracker_id",
-        "n|col|public.personal_entry.item_type_id",
-        "n|col|public.personal_tracker.user_id",
-        "n|col|public.personal_tracker.id",
-        "n|col|public.personal_tracker.item_type_id",
-        "e|uniqueness|public.personal_tracker.id.item_type_id.user_id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_entry"
-      ],
-      "writes": [
-        "s|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
-        "n|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
-        "e|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
-        "n|con|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_entry",
-        "n|sch|public",
-        "n|tbl|public.personal_item",
-        "n|sch|public",
-        "n|col|public.personal_entry.user_id",
-        "n|col|public.personal_entry.item_id",
-        "n|col|public.personal_entry.item_type_id",
-        "n|col|public.personal_item.user_id",
-        "n|col|public.personal_item.id",
-        "n|col|public.personal_item.item_type_id",
-        "e|uniqueness|public.personal_item.id.item_type_id.user_id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_item"
-      ],
-      "writes": [
-        "s|fk|public.personal_item.personal_item_user_id_user_id_fkey",
-        "n|fk|public.personal_item.personal_item_user_id_user_id_fkey",
-        "e|fk|public.personal_item.personal_item_user_id_user_id_fkey",
-        "n|con|public.personal_item.personal_item_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_item",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.personal_item.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_item"
-      ],
-      "writes": [
-        "s|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
-        "n|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
-        "e|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
-        "n|con|public.personal_item.personal_item_0FR8mn3UaQhh_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_item",
-        "n|sch|public",
-        "n|tbl|public.personal_type",
-        "n|sch|public",
-        "n|col|public.personal_item.user_id",
-        "n|col|public.personal_item.item_type_id",
-        "n|col|public.personal_type.user_id",
-        "n|col|public.personal_type.id",
-        "e|uniqueness|public.personal_type.id.user_id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_tracker"
-      ],
-      "writes": [
-        "s|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
-        "n|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
-        "e|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
-        "n|con|public.personal_tracker.personal_tracker_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_tracker",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.personal_tracker.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_tracker"
-      ],
-      "writes": [
-        "s|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
-        "n|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
-        "e|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
-        "n|con|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_tracker",
-        "n|sch|public",
-        "n|tbl|public.personal_type",
-        "n|sch|public",
-        "n|col|public.personal_tracker.user_id",
-        "n|col|public.personal_tracker.item_type_id",
-        "n|col|public.personal_type.user_id",
-        "n|col|public.personal_type.id",
-        "e|uniqueness|public.personal_type.id.user_id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "personal_type"
-      ],
-      "writes": [
-        "s|fk|public.personal_type.personal_type_user_id_user_id_fkey",
-        "n|fk|public.personal_type.personal_type_user_id_user_id_fkey",
-        "e|fk|public.personal_type.personal_type_user_id_user_id_fkey",
-        "n|con|public.personal_type.personal_type_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.personal_type",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.personal_type.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    }
-  ],
-  "deltas": [
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "personal_entry",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "personal_item",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "personal_tracker",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "name": "personal_type",
-        "isRlsEnabled": false,
-        "entityType": "tables"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "item_type_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "item_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "tracker_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "revision",
-        "type": "integer",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "occurred_at",
-        "type": "timestamp(3) with time zone",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "created_at",
-        "type": "timestamp(3) with time zone",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "answers",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "item_type_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "name",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "revision",
-        "type": "integer",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "item_type_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "definition",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_type",
-        "name": "user_id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_type",
-        "name": "id",
-        "type": "text",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_history_idx",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "user_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "tracker_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "occurred_at",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "created_at",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_previous_idx",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "user_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "tracker_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "item_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "occurred_at",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "created_at",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "personal_item_user_id_item_type_id_name_id_index",
-        "nameExplicit": false,
-        "columns": [
-          {
-            "value": "user_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "item_type_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "name",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_entry_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_entry_Amo62yG4Pevo_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "tracker_id",
-          "item_type_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "personal_tracker",
-        "columnsTo": [
-          "user_id",
-          "id",
-          "item_type_id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "NO ACTION",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_entry_JLeNqcaEngmE_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "item_id",
-          "item_type_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "personal_item",
-        "columnsTo": [
-          "user_id",
-          "id",
-          "item_type_id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "NO ACTION",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "personal_item_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "personal_item_0FR8mn3UaQhh_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "item_type_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "personal_type",
-        "columnsTo": [
-          "user_id",
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "NO ACTION",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "personal_tracker_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "personal_tracker_YRrEt3oVT3zi_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "item_type_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "personal_type",
-        "columnsTo": [
-          "user_id",
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "NO ACTION",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_type",
-        "name": "personal_type_user_id_user_id_fkey",
-        "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "CASCADE",
-        "entityType": "fks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_entry",
-        "name": "personal_entry_pkey",
-        "columns": [
-          "user_id",
-          "id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "personal_item_pkey",
-        "columns": [
-          "user_id",
-          "id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "personal_tracker_pkey",
-        "columns": [
-          "user_id",
-          "id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_type",
-        "name": "personal_type_pkey",
-        "columns": [
-          "user_id",
-          "id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_item",
-        "name": "personal_item_user_id_id_item_type_id_unique",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "id",
-          "item_type_id"
-        ],
-        "nullsNotDistinct": false,
-        "entityType": "uniques"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "personal_tracker_user_id_id_item_type_id_unique",
-        "nameExplicit": false,
-        "columns": [
-          "user_id",
-          "id",
-          "item_type_id"
-        ],
-        "nullsNotDistinct": false,
-        "entityType": "uniques"
-      }
-    }
-  ]
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "c5b4bedc-ff38-4186-adb1-6baa22e24e6f",
+	"prevIds": ["6366b00e-bd71-47c0-9732-4b3a4fb41e18"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "personal_entry"],
+			"writes": [
+				"s|tbl|public.personal_entry",
+				"n|tbl|public.personal_entry",
+				"e|tbl|public.personal_entry",
+				"n|rel|public.personal_entry",
+				"n|type|public.personal_entry",
+				"n|rel|public.personal_entry_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "personal_item"],
+			"writes": [
+				"s|tbl|public.personal_item",
+				"n|tbl|public.personal_item",
+				"e|tbl|public.personal_item",
+				"n|rel|public.personal_item",
+				"n|type|public.personal_item",
+				"n|rel|public.personal_item_pkey",
+				"n|rel|public.personal_item_user_id_id_item_type_id_unique"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "personal_tracker"],
+			"writes": [
+				"s|tbl|public.personal_tracker",
+				"n|tbl|public.personal_tracker",
+				"e|tbl|public.personal_tracker",
+				"n|rel|public.personal_tracker",
+				"n|type|public.personal_tracker",
+				"n|rel|public.personal_tracker_pkey",
+				"n|rel|public.personal_tracker_user_id_id_item_type_id_unique"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "personal_type"],
+			"writes": [
+				"s|tbl|public.personal_type",
+				"n|tbl|public.personal_type",
+				"e|tbl|public.personal_type",
+				"n|rel|public.personal_type",
+				"n|type|public.personal_type",
+				"n|rel|public.personal_type_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "personal_entry", "personal_history_idx"],
+			"writes": [
+				"s|idx|public.personal_history_idx",
+				"n|idx|public.personal_history_idx",
+				"e|idx|public.personal_history_idx",
+				"n|rel|public.personal_history_idx"
+			],
+			"reads": [
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.tracker_id",
+				"n|col|public.personal_entry.occurred_at",
+				"n|col|public.personal_entry.created_at",
+				"n|col|public.personal_entry.id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "personal_entry", "personal_previous_idx"],
+			"writes": [
+				"s|idx|public.personal_previous_idx",
+				"n|idx|public.personal_previous_idx",
+				"e|idx|public.personal_previous_idx",
+				"n|rel|public.personal_previous_idx"
+			],
+			"reads": [
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.tracker_id",
+				"n|col|public.personal_entry.item_id",
+				"n|col|public.personal_entry.occurred_at",
+				"n|col|public.personal_entry.created_at",
+				"n|col|public.personal_entry.id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"personal_item",
+				"personal_item_user_id_item_type_id_name_id_index"
+			],
+			"writes": [
+				"s|idx|public.personal_item_user_id_item_type_id_name_id_index",
+				"n|idx|public.personal_item_user_id_item_type_id_name_id_index",
+				"e|idx|public.personal_item_user_id_item_type_id_name_id_index",
+				"n|rel|public.personal_item_user_id_item_type_id_name_id_index"
+			],
+			"reads": [
+				"n|tbl|public.personal_item",
+				"n|sch|public",
+				"n|col|public.personal_item.user_id",
+				"n|col|public.personal_item.item_type_id",
+				"n|col|public.personal_item.name",
+				"n|col|public.personal_item.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_entry"],
+			"writes": [
+				"s|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
+				"n|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
+				"e|fk|public.personal_entry.personal_entry_user_id_user_id_fkey",
+				"n|con|public.personal_entry.personal_entry_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_entry"],
+			"writes": [
+				"s|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
+				"n|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
+				"e|fk|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey",
+				"n|con|public.personal_entry.personal_entry_Amo62yG4Pevo_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|tbl|public.personal_tracker",
+				"n|sch|public",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.tracker_id",
+				"n|col|public.personal_entry.item_type_id",
+				"n|col|public.personal_tracker.user_id",
+				"n|col|public.personal_tracker.id",
+				"n|col|public.personal_tracker.item_type_id",
+				"e|uniqueness|public.personal_tracker.id.item_type_id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_entry"],
+			"writes": [
+				"s|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
+				"n|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
+				"e|fk|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey",
+				"n|con|public.personal_entry.personal_entry_JLeNqcaEngmE_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_entry",
+				"n|sch|public",
+				"n|tbl|public.personal_item",
+				"n|sch|public",
+				"n|col|public.personal_entry.user_id",
+				"n|col|public.personal_entry.item_id",
+				"n|col|public.personal_entry.item_type_id",
+				"n|col|public.personal_item.user_id",
+				"n|col|public.personal_item.id",
+				"n|col|public.personal_item.item_type_id",
+				"e|uniqueness|public.personal_item.id.item_type_id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_item"],
+			"writes": [
+				"s|fk|public.personal_item.personal_item_user_id_user_id_fkey",
+				"n|fk|public.personal_item.personal_item_user_id_user_id_fkey",
+				"e|fk|public.personal_item.personal_item_user_id_user_id_fkey",
+				"n|con|public.personal_item.personal_item_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_item",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.personal_item.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_item"],
+			"writes": [
+				"s|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
+				"n|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
+				"e|fk|public.personal_item.personal_item_0FR8mn3UaQhh_fkey",
+				"n|con|public.personal_item.personal_item_0FR8mn3UaQhh_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_item",
+				"n|sch|public",
+				"n|tbl|public.personal_type",
+				"n|sch|public",
+				"n|col|public.personal_item.user_id",
+				"n|col|public.personal_item.item_type_id",
+				"n|col|public.personal_type.user_id",
+				"n|col|public.personal_type.id",
+				"e|uniqueness|public.personal_type.id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_tracker"],
+			"writes": [
+				"s|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
+				"n|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
+				"e|fk|public.personal_tracker.personal_tracker_user_id_user_id_fkey",
+				"n|con|public.personal_tracker.personal_tracker_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_tracker",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.personal_tracker.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_tracker"],
+			"writes": [
+				"s|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
+				"n|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
+				"e|fk|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey",
+				"n|con|public.personal_tracker.personal_tracker_YRrEt3oVT3zi_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_tracker",
+				"n|sch|public",
+				"n|tbl|public.personal_type",
+				"n|sch|public",
+				"n|col|public.personal_tracker.user_id",
+				"n|col|public.personal_tracker.item_type_id",
+				"n|col|public.personal_type.user_id",
+				"n|col|public.personal_type.id",
+				"e|uniqueness|public.personal_type.id.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "personal_type"],
+			"writes": [
+				"s|fk|public.personal_type.personal_type_user_id_user_id_fkey",
+				"n|fk|public.personal_type.personal_type_user_id_user_id_fkey",
+				"e|fk|public.personal_type.personal_type_user_id_user_id_fkey",
+				"n|con|public.personal_type.personal_type_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.personal_type",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.personal_type.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "personal_entry",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "personal_item",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "personal_tracker",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "personal_type",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "item_type_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "item_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "tracker_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "occurred_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "created_at",
+				"type": "timestamp(3) with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "answers",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "item_type_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "name",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "item_type_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "definition",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_type",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_type",
+				"name": "id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_history_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "tracker_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "occurred_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "created_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_previous_idx",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "tracker_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "item_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "occurred_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "created_at",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "personal_item_user_id_item_type_id_name_id_index",
+				"nameExplicit": false,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "item_type_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "name",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": false,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_entry_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_entry_Amo62yG4Pevo_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "tracker_id", "item_type_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_tracker",
+				"columnsTo": ["user_id", "id", "item_type_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_entry_JLeNqcaEngmE_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "item_id", "item_type_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_item",
+				"columnsTo": ["user_id", "id", "item_type_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "personal_item_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "personal_item_0FR8mn3UaQhh_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "item_type_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_type",
+				"columnsTo": ["user_id", "id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "personal_tracker_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "personal_tracker_YRrEt3oVT3zi_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id", "item_type_id"],
+				"schemaTo": "public",
+				"tableTo": "personal_type",
+				"columnsTo": ["user_id", "id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "NO ACTION",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_type",
+				"name": "personal_type_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "personal_entry_pkey",
+				"columns": ["user_id", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "personal_item_pkey",
+				"columns": ["user_id", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "personal_tracker_pkey",
+				"columns": ["user_id", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_type",
+				"name": "personal_type_pkey",
+				"columns": ["user_id", "id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_item",
+				"name": "personal_item_user_id_id_item_type_id_unique",
+				"nameExplicit": false,
+				"columns": ["user_id", "id", "item_type_id"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "personal_tracker_user_id_id_item_type_id_unique",
+				"nameExplicit": false,
+				"columns": ["user_id", "id", "item_type_id"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		}
+	]
 }
