@@ -1,6 +1,7 @@
 import { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import { QuestionLibrary } from "@ryot-io/contract/modules/applications/questions";
+import { RuleRecord } from "@ryot-io/contract/modules/applications/rules";
 import {
 	ApplicationPagePreferences,
 	ApplicationSelection,
@@ -223,6 +224,7 @@ export const ArchiveProfile = strictStruct({
 	name: Schema.String,
 	preferences: UserPreferences,
 	image: Schema.NullOr(Schema.String),
+	rules: Schema.optionalKey(Schema.Array(RuleRecord)),
 	application: Schema.optionalKey(ArchiveApplication),
 	pluginPublisher: Schema.NullOr(PluginPackageSegment),
 	additionalApps: Schema.optionalKey(Schema.Array(ArchiveApplication)),

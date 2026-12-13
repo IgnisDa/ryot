@@ -582,6 +582,7 @@ const privateRecordsExportLayer = (
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 			Layer.provide(
 				Layer.mock(ApplicationsRepository, {
+					rules: () => Effect.succeed([]),
 					exportNotes: () => Effect.succeed([]),
 					defaultFor: () => Effect.succeed(null),
 					loadLibrary: (owner) =>
@@ -1135,6 +1136,7 @@ const eventPagesExportLayer = withExportReads((reads) =>
 	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 		Layer.provide(
 			Layer.mock(ApplicationsRepository, {
+				rules: () => Effect.succeed([]),
 				exportNotes: () => Effect.succeed([]),
 				defaultFor: () => Effect.succeed(null),
 				loadLibrary: (owner) =>

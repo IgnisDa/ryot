@@ -959,6 +959,11 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						summaries: layout.summaries?.map(portableDestination) ?? null,
 					},
 				});
+				const rules = includeMetadata
+					? (yield* applications.rules(userId)).map(({ record }) =>
+							Object.assign({}, record, { channelId: null }),
+						)
+					: [];
 				const questions = includeMetadata ? (yield* applications.loadLibrary(userId)).saved : [];
 				const portableApp = (app: NonNullable<typeof application>) => ({
 					...(app.settings ? { settings: app.settings } : {}),
@@ -1121,10 +1126,14 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					relationships: relationshipRecords,
 					notificationSubscriptions: subscriptionRecords,
 					calendarSourceOverrides: calendarSourceOverrideRecords,
-					profile: questions.length ? { ...portableProfile, questions } : portableProfile,
 					entities: yield* Effect.forEach(userEntities, (entity) =>
 						toArchiveEntity(entity, pluginKeyById),
 					),
+					profile: {
+						...portableProfile,
+						...(questions.length ? { questions } : {}),
+						...(rules.length ? { rules } : {}),
+					},
 					hasRecords:
 						userEntities.length +
 							dependencyRows.length +
