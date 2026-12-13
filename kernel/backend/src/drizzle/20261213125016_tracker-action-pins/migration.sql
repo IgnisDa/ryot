@@ -1,0 +1,2 @@
+ALTER TABLE "application_revision" ADD COLUMN "pinned_actions" jsonb DEFAULT '[]' NOT NULL;--> statement-breakpoint
+ALTER TABLE "application_revision" ADD COLUMN "previous_pinned_actions" jsonb DEFAULT '[]' NOT NULL;

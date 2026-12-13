@@ -24,7 +24,9 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							pagePreferences: application.pagePreferences,
 							undoTracker: applicationRevision.undoTracker,
 							previousHome: applicationRevision.previousHome,
+							pinnedActions: applicationRevision.pinnedActions,
 							previousSelection: applicationRevision.previousSelection,
+							previousPinnedActions: applicationRevision.previousPinnedActions,
 						})
 						.from(application)
 						.innerJoin(
@@ -42,10 +44,25 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				row: typeof application.$inferInsert &
 					Pick<
 						typeof applicationRevision.$inferInsert,
-						"home" | "selection" | "undoTracker" | "previousHome" | "previousSelection"
+						| "home"
+						| "selection"
+						| "undoTracker"
+						| "previousHome"
+						| "pinnedActions"
+						| "previousSelection"
+						| "previousPinnedActions"
 					>,
 			) {
-				const { home, selection, undoTracker, previousHome, previousSelection, ...head } = row;
+				const {
+					home,
+					selection,
+					undoTracker,
+					previousHome,
+					pinnedActions,
+					previousSelection,
+					previousPinnedActions,
+					...head
+				} = row;
 				const updated = yield* session.run((db) =>
 					db
 						.insert(application)
@@ -70,7 +87,9 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							selection,
 							undoTracker,
 							previousHome,
+							pinnedActions,
 							previousSelection,
+							previousPinnedActions,
 							applicationId: row.id,
 							revision: row.revision,
 						}),

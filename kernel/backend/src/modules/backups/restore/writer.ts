@@ -3876,8 +3876,13 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						home: yield* remap(application.home),
 						selection: yield* remapSelection(application.selection),
 						previousSelection: yield* remapSelection(application.previousSelection),
+						pinnedActions: yield* Effect.forEach(application.pinnedActions, remapDestination),
 						previousHome:
 							application.previousHome === null ? null : yield* remap(application.previousHome),
+						previousPinnedActions: yield* Effect.forEach(
+							application.previousPinnedActions,
+							remapDestination,
+						),
 						pagePreferences: yield* Effect.forEach(application.pagePreferences, (item) =>
 							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),
 						),

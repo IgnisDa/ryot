@@ -1,0 +1,63 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "8653f7d3-6e43-4343-a1e0-37f395dd3450",
+	"prevIds": ["9794a313-d670-429e-b5f9-5068361a18b7"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "pinned_actions"],
+			"writes": [
+				"s|col|public.application_revision.pinned_actions",
+				"n|col|public.application_revision.pinned_actions",
+				"e|col|public.application_revision.pinned_actions"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "previous_pinned_actions"],
+			"writes": [
+				"s|col|public.application_revision.previous_pinned_actions",
+				"n|col|public.application_revision.previous_pinned_actions",
+				"e|col|public.application_revision.previous_pinned_actions"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "pinned_actions",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'[]'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "previous_pinned_actions",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'[]'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

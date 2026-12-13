@@ -951,7 +951,11 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							...profile,
 							application: {
 								home: portableHome(application.home),
+								pinnedActions: application.pinnedActions.map(portableDestination),
 								selection: application.selection?.map(portableDestination) ?? null,
+								previousPinnedActions: application.undoTracker
+									? []
+									: application.previousPinnedActions.map(portableDestination),
 								previousSelection: application.undoTracker
 									? null
 									: (application.previousSelection?.map(portableDestination) ?? null),
