@@ -196,16 +196,13 @@ it.live("renders a saved view from an installed client plugin page", () =>
 
 		yield* page
 			.getByTestId("desktop-sidebar")
-			.getByRole("link", { exact: true, name: "All music" })
+			.getByRole("link", { exact: true, name: "Music" })
 			.click();
 		yield* page.waitForURL(
 			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-music", packageId: mediaPlugin.metadata.packageId })}`,
 		);
 		const mediaFrame = activeClientFrame(page);
-		yield* mediaFrame
-			.contentFrame()
-			.getByRole("heading", { level: 1, name: "All music" })
-			.waitFor();
+		yield* mediaFrame.contentFrame().getByRole("heading", { level: 1, name: "Music" }).waitFor();
 		expect(yield* clientImportUrl(mediaFrame, "@ryot-io/plugin-client-sdk/plugin")).toBe(
 			runtimeUrl,
 		);
