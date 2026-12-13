@@ -11,6 +11,7 @@ import {
 	buildReportSql,
 	type ResolvedLotEntityMigrationTarget,
 } from "./shared";
+import { authoredItemOutcomes } from "./upgrade-outcomes";
 
 const metadataMigrationTargetValuesSql = sql.join(
 	metadataMigrationTargets.map(
@@ -371,6 +372,7 @@ BEGIN
 		cursor_id := next_cursor_id;
 	END LOOP;
 
+	${authoredItemOutcomes("metadata")}
 	${buildReportSql("metadata -> entity", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
 `;

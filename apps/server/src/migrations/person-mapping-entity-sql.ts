@@ -4,6 +4,7 @@ import {
 	buildReportSql,
 	type ResolvedEntityMigrationTarget,
 } from "./shared";
+import { authoredItemOutcomes } from "./upgrade-outcomes";
 
 type EntityMigrationInput = {
 	kind: "person" | "company";
@@ -171,6 +172,7 @@ BEGIN
 		cursor_id := next_cursor_id;
 	END LOOP;
 
+	${authoredItemOutcomes("person", isCompany ? legacyPersonCompanyPredicateSql("src") : `NOT ${legacyPersonCompanyPredicateSql("src")}`)}
 	${buildReportSql(`${kindNotice} -> entity`, [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
 `;

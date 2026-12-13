@@ -13,6 +13,7 @@ import {
 	type ResolvedRelationshipTarget,
 	singletonRelationshipConflict,
 } from "./shared";
+import { authoredItemOutcomes } from "./upgrade-outcomes";
 
 type MetadataGroupRelationshipTarget = { lot: string; relationshipSchemaSlug: string };
 
@@ -246,6 +247,7 @@ BEGIN
 		cursor_id := next_cursor_id;
 	END LOOP;
 
+	${authoredItemOutcomes("metadata_group")}
 	${buildReportSql("metadata_group -> entity", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
 `;

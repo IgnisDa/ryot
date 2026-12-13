@@ -15,6 +15,7 @@ import {
 	quoteSqlString,
 	type ResolvedEntityMigrationTarget,
 } from "./shared";
+import { authoredItemOutcomes } from "./upgrade-outcomes";
 
 export const exerciseEntityTargets = [
 	{ source: "custom", providerSlug: null, entitySchemaSlug: "exercise" },
@@ -282,6 +283,7 @@ BEGIN
 		cursor_id := next_cursor_id;
 	END LOOP;
 
+	${authoredItemOutcomes("exercise")}
 	${buildReportSql("exercise -> entity", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
 `;
