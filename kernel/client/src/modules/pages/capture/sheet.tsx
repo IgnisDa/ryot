@@ -2,7 +2,7 @@ import type {
 	PluginCapture,
 	PluginCaptureLayout,
 	PluginDraftIdentity,
-} from "@ryot-io/contract/modules/plugins/workspaces";
+} from "@ryot-io/contract/modules/plugins/drafts";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";

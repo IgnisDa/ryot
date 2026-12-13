@@ -28,7 +28,7 @@ import type { PluginRepository } from "../packages/repository";
 import { installRevisionPackage } from "../packages/revision.test-support";
 import type { BuiltPluginPackage } from "../packages/types";
 import { recordedAsBuilt, withCatalogs } from "../source.test-support";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginSourceBuilder } from "./builder";
 import {
 	pluginNeedsUpdate,
@@ -240,7 +240,7 @@ layer(serviceLayer)("plugin revision rebuild", (it) => {
 				expect(updated).toMatchObject({ needsUpdate: false, builtRelease: serverRelease });
 				expect(updated?.contentHash).not.toBe(replaced.contentHash);
 				const session = yield* DatabaseSession;
-				expect(yield* session.run((db) => db.select().from(tables.pluginWorkspace))).toEqual([]);
+				expect(yield* session.run((db) => db.select().from(tables.pluginDraft))).toEqual([]);
 
 				yield* Ref.set(builds, {});
 				yield* rebuild;
@@ -265,7 +265,7 @@ layer(serviceLayer)("plugin revision rebuild of a drafted plugin", (it) => {
 			Effect.gen(function* () {
 				const installed = yield* installBuilt(builtPackage(drafted, builtRelease));
 				const session = yield* DatabaseSession;
-				const workspaces = yield* PluginWorkspaceRepository;
+				const workspaces = yield* PluginDraftRepository;
 				yield* session.transaction(
 					workspaces.replaceBuilt({
 						origin: "user",

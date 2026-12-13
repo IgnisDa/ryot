@@ -833,7 +833,7 @@ const builtRevisionField = (expression: string) =>
 	pluginRevisionField("built_revision_id", expression);
 
 const pluginWorkspace: TableBinding<"pluginWorkspace"> = {
-	relation: "plugin_workspace",
+	relation: "plugin_draft",
 	policies: { user: { type: "owned", includeGlobal: false, column: "owner_user_id" } },
 	fields: {
 		pluginId: column("plugin_id"),
@@ -858,13 +858,13 @@ const pluginWorkspace: TableBinding<"pluginWorkspace"> = {
 };
 
 const pluginWorkspaceFile: TableBinding<"pluginWorkspaceFile"> = {
-	relation: "plugin_workspace_file",
+	relation: "plugin_draft_file",
 	policies: {
 		user: {
 			column: "plugin_id",
 			type: "parentOwned",
 			parentColumn: "plugin_id",
-			parentTable: "plugin_workspace",
+			parentTable: "plugin_draft",
 			parentOwnerColumn: "owner_user_id",
 		},
 	},

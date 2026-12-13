@@ -20,8 +20,8 @@ import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer, recordedUploads } from "../installations/service.test-support";
 import { installRevisionPackage, revisionPackage } from "../packages/revision.test-support";
 import { PluginPublishers } from "../publishers/service";
-import { PluginWorkspaceRepository } from "./repository";
-import { PluginWorkspaceService } from "./service";
+import { PluginDraftRepository } from "./repository";
+import { PluginDraftService } from "./service";
 
 const { upload, layer: uploadsLayer } = recordedUploads("Tracker");
 const text = (value: string) => new TextEncoder().encode(value);
@@ -89,15 +89,15 @@ const mismatch = (publisher: string) =>
 	new PluginConflictError({ reason: { publisher, code: "publisher-mismatch" } });
 
 layer(
-	PluginWorkspaceService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploadsLayer))),
+	PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploadsLayer))),
 )("another publisher's plugin in a workspace", (it) => {
 	it.effect(
 		"installs and updates it from archives, keeps its draft read-only and leaves the publisher free",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const installations = yield* PluginInstallationService;
-				const workspaces = yield* PluginWorkspaceRepository;
+				const workspaces = yield* PluginDraftRepository;
 				const bob = yield* userNamed("Bob");
 				const actor = { userId: bob, kind: "assistant" } as const;
 				const packageId = yield* foreignPackage;
@@ -160,7 +160,7 @@ layer(
 		"lets its author edit its draft once they set their publisher to the plugin's",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const bob = yield* userNamed("Bob");
 				const actor = { userId: bob, kind: "assistant" } as const;
 				const packageId = yield* foreignPackage;
@@ -192,7 +192,7 @@ layer(
 		"keeps its draft read-only while the user's own plugins hold another publisher",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const bob = yield* userNamed("Bob");
 				const actor = { userId: bob, kind: "assistant" } as const;
 				const own = yield* service.create(actor, {

@@ -12,10 +12,10 @@ import {
 	type PluginCapture,
 	type PluginCaptureLayout,
 	type PluginTemplateName,
-	PluginWorkspaceActivation,
-	PluginWorkspaceBuild,
-	PluginWorkspaceDraft,
-} from "@ryot-io/contract/modules/plugins/workspaces";
+	PluginDraftActivation,
+	PluginDraftBuild,
+	PluginDraft,
+} from "@ryot-io/contract/modules/plugins/drafts";
 import {
 	PluginCaptureId,
 	PluginId,
@@ -46,7 +46,7 @@ import {
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
-import type { PluginWorkspaceOrigin, PluginWorkspaceTrialKind } from "#schema/tables/core";
+import type { PluginDraftOrigin, PluginDraftTrialKind } from "#schema/tables/core";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
 import { needsApproval } from "../authority/approval";
@@ -59,13 +59,13 @@ import { structurePluginFailure } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
 import { PluginPublishers } from "../publishers/service";
 import { jpegDimensions } from "./jpeg";
-import { PluginWorkspaceRepository } from "./repository";
+import { PluginDraftRepository } from "./repository";
 import { renderPluginTemplate } from "./templates";
 
 type DraftRevision = { readonly pluginId: string; readonly expectedDraftRevision: number };
 
 /** Who writes a draft: a person, or an assistant acting for them. */
-type PluginWorkspaceActor = { readonly userId: UserId; readonly kind: PluginWorkspaceOrigin };
+type PluginDraftActor = { readonly userId: UserId; readonly kind: PluginDraftOrigin };
 
 const requireFirstParty = (firstParty: boolean) =>
 	firstParty
@@ -123,11 +123,11 @@ type DraftBuild = { readonly pluginId: string; readonly draftRevision: number };
 type TrialEntry = {
 	readonly name: string;
 	readonly signature: string;
-	readonly kind: PluginWorkspaceTrialKind;
+	readonly kind: PluginDraftTrialKind;
 };
 
-type PluginWorkspaceSummary = Effect.Success<
-	ReturnType<PluginWorkspaceRepository["Service"]["summaries"]>
+type PluginDraftSummary = Effect.Success<
+	ReturnType<PluginDraftRepository["Service"]["summaries"]>
 >[number];
 
 const signedEntry = (entry: TrialEntry) =>
@@ -139,11 +139,11 @@ const signedEntry = (entry: TrialEntry) =>
  */
 const trialEntries = (
 	revision: Effect.Success<
-		ReturnType<PluginWorkspaceRepository["Service"]["revisionEntries"]>
+		ReturnType<PluginDraftRepository["Service"]["revisionEntries"]>
 	>[number],
 ): ReadonlyArray<TrialEntry> => {
 	const signed = (
-		kind: PluginWorkspaceTrialKind,
+		kind: PluginDraftTrialKind,
 		name: string,
 		entry: unknown,
 		scriptSlug: string | undefined,
@@ -173,15 +173,15 @@ const trialEntries = (
  * plugin revision, activates a build, keeps the latest capture of a build's preview in each layout, and
  * discards a plugin that was never activated.
  */
-export class PluginWorkspaceService extends Context.Service<PluginWorkspaceService>()(
-	"@ryot-io/kernel-backend/modules/plugins/workspaces/service/PluginWorkspaceService",
+export class PluginDraftService extends Context.Service<PluginDraftService>()(
+	"@ryot-io/kernel-backend/modules/plugins/drafts/service/PluginDraftService",
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const keys = yield* IdempotencyKeys.make;
 			const admission = yield* AccountAdmission.make;
 			const repository = yield* PluginRepository;
-			const workspaces = yield* PluginWorkspaceRepository;
+			const workspaces = yield* PluginDraftRepository;
 			const publishers = yield* PluginPublishers;
 			const ingestionLock = yield* PluginIngestionLock;
 			const installations = yield* PluginInstallationService;
@@ -242,7 +242,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 							.pipe(Effect.catchTag("IdempotencyConflict", () => Effect.fail(keyReused())));
 
 			const createDraft = Effect.fn(function* (
-				actor: PluginWorkspaceActor,
+				actor: PluginDraftActor,
 				input: {
 					readonly slug: string;
 					readonly request: unknown;
@@ -291,15 +291,15 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					actor.userId,
 					Effect.gen(function* () {
 						yield* fence(actor.userId, true);
-						return yield* once(identity, PluginWorkspaceDraft, write);
+						return yield* once(identity, PluginDraft, write);
 					}),
 				);
 			});
 
 			/** Creates a plugin as `<publisher>/<slug>` whose draft is `tree`. */
-			const create = Effect.fn("PluginWorkspaceService.create")(
+			const create = Effect.fn("PluginDraftService.create")(
 				(
-					actor: PluginWorkspaceActor,
+					actor: PluginDraftActor,
 					input: { readonly slug: string; readonly tree: PluginSourceTree },
 					idempotencyKey?: string,
 				) =>
@@ -315,9 +315,9 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			);
 
 			/** Creates a plugin from `template`, named `name`, as `<publisher>/<slug>`. */
-			const createFromTemplate = Effect.fn("PluginWorkspaceService.createFromTemplate")(
+			const createFromTemplate = Effect.fn("PluginDraftService.createFromTemplate")(
 				(
-					actor: PluginWorkspaceActor,
+					actor: PluginDraftActor,
 					input: {
 						readonly name: string;
 						readonly slug: string;
@@ -338,7 +338,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			);
 
 			const writeDraft = <E, R>(
-				actor: PluginWorkspaceActor,
+				actor: PluginDraftActor,
 				input: DraftRevision,
 				command: { readonly kind: string; readonly request: unknown },
 				change: (tree: PluginSourceTree) => Effect.Effect<PluginSourceTree, E, R>,
@@ -390,7 +390,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 										actor,
 										input: command.request,
 									}),
-									PluginWorkspaceDraft,
+									PluginDraft,
 									write(publisher),
 								);
 							}),
@@ -403,9 +403,9 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			 * Creates or replaces the given files of the draft. The draft of a plugin under another
 			 * publisher than the user's is read-only and answers `publisher-mismatch`, as `editFiles` does.
 			 */
-			const writeFiles = Effect.fn("PluginWorkspaceService.writeFiles")(
+			const writeFiles = Effect.fn("PluginDraftService.writeFiles")(
 				(
-					actor: PluginWorkspaceActor,
+					actor: PluginDraftActor,
 					input: DraftRevision & { readonly files: PluginSourceTree },
 					idempotencyKey?: string,
 				) =>
@@ -431,9 +431,9 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			);
 
 			/** Applies `change` to the draft's files; `request` identifies the change for idempotent replay. */
-			const editFiles = Effect.fn("PluginWorkspaceService.editFiles")(
+			const editFiles = Effect.fn("PluginDraftService.editFiles")(
 				(
-					actor: PluginWorkspaceActor,
+					actor: PluginDraftActor,
 					input: DraftRevision,
 					change: {
 						readonly request: unknown;
@@ -450,13 +450,13 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					),
 			);
 
-			/** The caller's workspaces, as `PluginWorkspaceRepository.summaries` describes them. */
-			const list = Effect.fn("PluginWorkspaceService.list")((userId: UserId) =>
+			/** The caller's workspaces, as `PluginDraftRepository.summaries` describes them. */
+			const list = Effect.fn("PluginDraftService.list")((userId: UserId) =>
 				workspaces.summaries({ ownerUserId: userId }),
 			);
 
 			/** The caller's workspace, described as `list` describes it. */
-			const summary = Effect.fn("PluginWorkspaceService.summary")(function* (
+			const summary = Effect.fn("PluginDraftService.summary")(function* (
 				userId: UserId,
 				pluginId: string,
 			) {
@@ -515,7 +515,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			 * the built revision and records the build. A build of a draft that moved meanwhile records
 			 * nothing and answers `draft-revision-stale`.
 			 */
-			const build = Effect.fn("PluginWorkspaceService.build")(function* (
+			const build = Effect.fn("PluginDraftService.build")(function* (
 				userId: UserId,
 				input: { readonly pluginId: string; readonly draftRevision: number },
 				idempotencyKey?: string,
@@ -527,7 +527,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					identity === undefined
 						? null
 						: yield* keys
-								.read(identity, PluginWorkspaceBuild)
+								.read(identity, PluginDraftBuild)
 								.pipe(Effect.catchTag("IdempotencyConflict", () => Effect.fail(keyReused())));
 				if (replay) {
 					return replay.response;
@@ -575,13 +575,13 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* fence(userId, true);
-						return yield* once(identity, PluginWorkspaceBuild, write);
+						return yield* once(identity, PluginDraftBuild, write);
 					}),
 				);
 			});
 
 			const untriedOf = Effect.fn(function* (
-				workspace: PluginWorkspaceSummary,
+				workspace: PluginDraftSummary,
 				draftRevision: number,
 			) {
 				const built = workspace.builtRevisionId;
@@ -613,7 +613,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					untriedOf(workspace, input.draftRevision),
 				);
 
-			const activationUntried = Effect.fn("PluginWorkspaceService.activationUntried")(function* (
+			const activationUntried = Effect.fn("PluginDraftService.activationUntried")(function* (
 				userId: UserId,
 				input: DraftBuild & { readonly acknowledgeUntried?: null | boolean | undefined },
 			) {
@@ -624,7 +624,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					: yield* untriedOf(workspace, input.draftRevision);
 			});
 
-			const answerUntried = Effect.fn("PluginWorkspaceService.answerUntried")(function* (
+			const answerUntried = Effect.fn("PluginDraftService.answerUntried")(function* (
 				userId: UserId,
 				input: DraftBuild,
 			) {
@@ -632,13 +632,13 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				yield* workspaces.recordUntriedAnswer(workspace.pluginId, input.draftRevision);
 			});
 
-			const recordTrial = Effect.fn("PluginWorkspaceService.recordTrial")(function* (
+			const recordTrial = Effect.fn("PluginDraftService.recordTrial")(function* (
 				userId: UserId,
 				input: {
 					readonly name: string;
 					readonly pluginId: string;
 					readonly revisionId: string;
-					readonly kind: PluginWorkspaceTrialKind;
+					readonly kind: PluginDraftTrialKind;
 				},
 			) {
 				const workspace = yield* summary(userId, input.pluginId);
@@ -664,7 +664,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				}
 			});
 
-			const review = Effect.fn("PluginWorkspaceService.review")(function* (
+			const review = Effect.fn("PluginDraftService.review")(function* (
 				userId: UserId,
 				input: DraftBuild,
 			) {
@@ -681,7 +681,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			 * and queries are untried, as `PluginInstallationService.activateDraft` does. A retry with the
 			 * same key answers the first outcome.
 			 */
-			const activate = Effect.fn("PluginWorkspaceService.activate")(function* (
+			const activate = Effect.fn("PluginDraftService.activate")(function* (
 				userId: UserId,
 				input: {
 					readonly pluginId: string;
@@ -697,7 +697,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					identity === undefined
 						? null
 						: yield* keys
-								.read(identity, PluginWorkspaceActivation)
+								.read(identity, PluginDraftActivation)
 								.pipe(Effect.catchTag("IdempotencyConflict", () => Effect.fail(keyReused())));
 				if (replay) {
 					return replay.response;
@@ -712,7 +712,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 					draftRevision: input.draftRevision,
 					pluginId: PluginId.make(input.pluginId),
 				};
-				const outcome: PluginWorkspaceActivation =
+				const outcome: PluginDraftActivation =
 					activated.status === "active"
 						? { ...draft, status: "active", contentHash: activated.contentHash }
 						: {
@@ -721,7 +721,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 								review: { impact: activated.review.impact, changes: activated.review.changes },
 							};
 				if (identity !== undefined) {
-					yield* keys.record(identity, PluginWorkspaceActivation, outcome);
+					yield* keys.record(identity, PluginDraftActivation, outcome);
 				}
 				return outcome;
 			});
@@ -731,7 +731,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 			 * activation pending for it; an uninstalled plugin keeps its last revision. A retry with the same
 			 * key succeeds once it is gone.
 			 */
-			const discard = Effect.fn("PluginWorkspaceService.discard")(function* (
+			const discard = Effect.fn("PluginDraftService.discard")(function* (
 				input: {
 					readonly userId: UserId;
 					readonly pluginId: string;
@@ -773,7 +773,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				);
 			});
 
-			const saveCapture = Effect.fn("PluginWorkspaceService.saveCapture")(function* (input: {
+			const saveCapture = Effect.fn("PluginDraftService.saveCapture")(function* (input: {
 				readonly userId: UserId;
 				readonly pluginId: string;
 				readonly image: Uint8Array;
@@ -828,7 +828,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				);
 			});
 
-			const ownedCapture = Effect.fn("PluginWorkspaceService.ownedCapture")(function* (
+			const ownedCapture = Effect.fn("PluginDraftService.ownedCapture")(function* (
 				userId: UserId,
 				captureId: string,
 			) {
@@ -836,7 +836,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				return yield* workspaces.capture({ captureId, ownerUserId: userId });
 			});
 
-			const captureImage = Effect.fn("PluginWorkspaceService.captureImage")(function* (input: {
+			const captureImage = Effect.fn("PluginDraftService.captureImage")(function* (input: {
 				readonly userId: UserId;
 				readonly firstParty: boolean;
 				readonly captureId: PluginCaptureId;
@@ -851,7 +851,7 @@ export class PluginWorkspaceService extends Context.Service<PluginWorkspaceServi
 				return capture.contents;
 			});
 
-			const latestCapture = Effect.fn("PluginWorkspaceService.latestCapture")(function* (
+			const latestCapture = Effect.fn("PluginDraftService.latestCapture")(function* (
 				userId: UserId,
 				input: { readonly pluginId: string; readonly layout: null | PluginCaptureLayout },
 			) {

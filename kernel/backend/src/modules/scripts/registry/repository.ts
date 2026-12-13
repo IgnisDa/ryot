@@ -156,9 +156,9 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 							installationHealth: schema.pluginInstallation.health,
 							pluginRevisionId: schema.sandboxScript.pluginRevisionId,
 							installationIsHidden: schema.pluginInstallation.isHidden,
-							workspaceOwnerUserId: schema.pluginWorkspace.ownerUserId,
+							workspaceOwnerUserId: schema.pluginDraft.ownerUserId,
 							configOwnerUserId: schema.pluginConfigRevision.ownerUserId,
-							workspaceBuiltRevisionId: schema.pluginWorkspace.builtRevisionId,
+							workspaceBuiltRevisionId: schema.pluginDraft.builtRevisionId,
 							installationIsInitialized: schema.pluginInstallation.isInitialized,
 							installationUninstalledAt: schema.pluginInstallation.uninstalledAt,
 							configPluginRevisionId: schema.pluginConfigRevision.pluginRevisionId,
@@ -196,8 +196,8 @@ export class SandboxRepository extends Context.Service<SandboxRepository>()(
 						)
 						.leftJoin(installationUser, eq(installationUser.id, schema.pluginInstallation.userId))
 						.leftJoin(
-							schema.pluginWorkspace,
-							eq(schema.pluginWorkspace.pluginId, schema.pluginRevision.pluginId),
+							schema.pluginDraft,
+							eq(schema.pluginDraft.pluginId, schema.pluginRevision.pluginId),
 						)
 						.leftJoin(
 							schema.pluginConfigRevision,

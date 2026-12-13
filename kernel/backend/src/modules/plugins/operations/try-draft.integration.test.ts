@@ -41,7 +41,7 @@ import {
 } from "../installations/service.test-support";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { recordedAsBuilt } from "../source.test-support";
-import { PluginWorkspaceService } from "../workspaces/service";
+import { PluginDraftService } from "../drafts/service";
 import { IntegrationOperationScopeResolver, OperationsService } from "./service";
 
 const other = UserId.make("try-draft-other");
@@ -212,7 +212,7 @@ const runtimeLayer = Layer.unwrap(
 const testLayer = Layer.mergeAll(
 	OperationsService.layer,
 	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
-	PluginWorkspaceService.layer,
+	PluginDraftService.layer,
 ).pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
@@ -231,7 +231,7 @@ const testLayer = Layer.mergeAll(
  */
 const builtDraft = (slug: string, draft = trackerManifest(slug)) =>
 	Effect.gen(function* () {
-		const service = yield* PluginWorkspaceService;
+		const service = yield* PluginDraftService;
 		const actor = { userId: owner, kind: "assistant" } as const;
 		const created = yield* service.create(actor, { slug, tree: sourceOf(trackerManifest(slug)) });
 		const { pluginId } = created;

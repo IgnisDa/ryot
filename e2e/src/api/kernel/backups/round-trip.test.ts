@@ -15,9 +15,9 @@ import {
 	pluginUserSettingsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import {
-	pluginWorkspaceFileRecipe,
-	pluginWorkspacesRecipe,
-} from "@ryot-io/ryotql-recipes/plugin-workspaces";
+	pluginDraftFileRecipe,
+	pluginDraftsRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -233,7 +233,7 @@ describe("backup export and restore round trip", () => {
 
 			const workspaces = yield* pollUntil(
 				"the restored drafts' builds",
-				executeRyotQLRecipe(target.client, pluginWorkspacesRecipe, {}).pipe(
+				executeRyotQLRecipe(target.client, pluginDraftsRecipe, {}).pipe(
 					Effect.map(({ items }) =>
 						items.length === 2 && items.every(({ build }) => build.status === "built")
 							? items
@@ -252,7 +252,7 @@ describe("backup export and restore round trip", () => {
 			);
 			expect(restoredLog.pluginId).not.toBe(readingLog.pluginId);
 			expect(restoredWishlist.pluginId).not.toBe(wishlist.pluginId);
-			const messages = yield* executeRyotQLRecipe(target.client, pluginWorkspaceFileRecipe, {
+			const messages = yield* executeRyotQLRecipe(target.client, pluginDraftFileRecipe, {
 				pluginId: restoredLog.pluginId,
 				path: "shared/messages/en.json",
 			});

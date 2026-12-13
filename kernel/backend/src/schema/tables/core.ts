@@ -10,7 +10,7 @@ import type {
 	PluginDiagnostic,
 	PluginInstallationIncompatibilityReason,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/drafts";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
@@ -244,18 +244,18 @@ export const pluginPendingActivation = snakeCase.table(
 	],
 );
 
-export type PluginWorkspaceOrigin = "user" | "assistant";
+export type PluginDraftOrigin = "user" | "assistant";
 
-export type PluginWorkspaceTrialKind = "query" | "operation";
+export type PluginDraftTrialKind = "query" | "operation";
 
-type PluginWorkspaceBuild = {
+type PluginDraftBuild = {
 	readonly draftRevision: number;
 	readonly status: "built" | "failed";
 	readonly diagnostics: ReadonlyArray<PluginDiagnostic>;
 };
 
-export const pluginWorkspace = snakeCase.table(
-	"plugin_workspace",
+export const pluginDraft = snakeCase.table(
+	"plugin_draft",
 	{
 		builtRevisionId: text(),
 		updatedAt: updatedAtColumn(),
@@ -264,9 +264,9 @@ export const pluginWorkspace = snakeCase.table(
 		draftSourceHash: text().notNull(),
 		draftRevision: integer().notNull().default(1),
 		createdAt: timestamptz().defaultNow().notNull(),
-		lastBuild: jsonb().$type<PluginWorkspaceBuild>(),
+		lastBuild: jsonb().$type<PluginDraftBuild>(),
 		builtPreviewable: boolean().notNull().default(false),
-		origin: text().$type<PluginWorkspaceOrigin>().notNull(),
+		origin: text().$type<PluginDraftOrigin>().notNull(),
 		ownerUserId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
@@ -275,52 +275,52 @@ export const pluginWorkspace = snakeCase.table(
 			.references(() => plugin.id, { onDelete: "cascade" }),
 	},
 	(table) => [
-		check("plugin_workspace_origin_check", sql`${table.origin} in ('user', 'assistant')`),
+		check("plugin_draft_origin_check", sql`${table.origin} in ('user', 'assistant')`),
 		check(
-			"plugin_workspace_built_check",
+			"plugin_draft_built_check",
 			sql`(${table.builtRevisionId} is null) = (${table.builtDraftRevision} is null) and ${table.builtDraftRevision} <= ${table.draftRevision}`,
 		),
-		index("plugin_workspace_owner_user_id_idx").on(table.ownerUserId),
-		index("plugin_workspace_built_revision_id_idx").on(table.builtRevisionId),
+		index("plugin_draft_owner_user_id_idx").on(table.ownerUserId),
+		index("plugin_draft_built_revision_id_idx").on(table.builtRevisionId),
 		foreignKey({
-			name: "plugin_workspace_built_revision_fk",
+			name: "plugin_draft_built_revision_fk",
 			columns: [table.builtRevisionId, table.pluginId],
 			foreignColumns: [pluginRevision.id, pluginRevision.pluginId],
 		}),
 	],
 );
 
-export const pluginWorkspaceFile = snakeCase.table(
-	"plugin_workspace_file",
+export const pluginDraftFile = snakeCase.table(
+	"plugin_draft_file",
 	{
 		path: text().notNull(),
 		isText: boolean().notNull(),
 		contents: bytea().notNull(),
 		pluginId: text()
 			.notNull()
-			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+			.references(() => pluginDraft.pluginId, { onDelete: "cascade" }),
 	},
 	(table) => [primaryKey({ columns: [table.pluginId, table.path] })],
 );
 
-export const pluginWorkspaceTrial = snakeCase.table(
-	"plugin_workspace_trial",
+export const pluginDraftTrial = snakeCase.table(
+	"plugin_draft_trial",
 	{
 		name: text().notNull(),
 		signature: text().notNull(),
-		kind: text().$type<PluginWorkspaceTrialKind>().notNull(),
+		kind: text().$type<PluginDraftTrialKind>().notNull(),
 		pluginId: text()
 			.notNull()
-			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+			.references(() => pluginDraft.pluginId, { onDelete: "cascade" }),
 	},
 	(table) => [
-		check("plugin_workspace_trial_kind_check", sql`${table.kind} in ('operation', 'query')`),
+		check("plugin_draft_trial_kind_check", sql`${table.kind} in ('operation', 'query')`),
 		primaryKey({ columns: [table.pluginId, table.kind, table.name, table.signature] }),
 	],
 );
 
-export const pluginWorkspaceCapture = snakeCase.table(
-	"plugin_workspace_capture",
+export const pluginDraftCapture = snakeCase.table(
+	"plugin_draft_capture",
 	{
 		width: integer().notNull(),
 		height: integer().notNull(),
@@ -335,10 +335,10 @@ export const pluginWorkspaceCapture = snakeCase.table(
 			.$defaultFn(() => generateId()),
 		pluginId: text()
 			.notNull()
-			.references(() => pluginWorkspace.pluginId, { onDelete: "cascade" }),
+			.references(() => pluginDraft.pluginId, { onDelete: "cascade" }),
 	},
 	(table) => [
-		check("plugin_workspace_capture_layout_check", sql`${table.layout} in ('phone', 'full')`),
+		check("plugin_draft_capture_layout_check", sql`${table.layout} in ('phone', 'full')`),
 		primaryKey({ columns: [table.pluginId, table.layout] }),
 	],
 );

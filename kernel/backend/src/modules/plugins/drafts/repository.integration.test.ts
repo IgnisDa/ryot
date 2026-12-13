@@ -13,7 +13,7 @@ import * as tables from "#schema/tables/combined";
 
 import { PluginRepository } from "../packages/repository";
 import { revisionDatabaseLayer } from "../packages/revision.test-support";
-import { PluginWorkspaceRepository } from "./repository";
+import { PluginDraftRepository } from "./repository";
 
 const text = (value: string) => new TextEncoder().encode(value);
 
@@ -21,7 +21,7 @@ const createWorkspace = (tree: Readonly<Record<string, Uint8Array>>) =>
 	Effect.gen(function* () {
 		const session = yield* DatabaseSession;
 		const plugins = yield* PluginRepository;
-		const workspaces = yield* PluginWorkspaceRepository;
+		const workspaces = yield* PluginDraftRepository;
 		return yield* session.transaction(
 			Effect.gen(function* () {
 				const pluginId = yield* plugins.reservePrivatePlugin({
@@ -39,17 +39,17 @@ const storedFiles = (pluginId: string) =>
 		session.run((db) =>
 			db
 				.select({
-					path: tables.pluginWorkspaceFile.path,
-					isText: tables.pluginWorkspaceFile.isText,
-					version: sql<string>`${tables.pluginWorkspaceFile}.xmin::text`,
+					path: tables.pluginDraftFile.path,
+					isText: tables.pluginDraftFile.isText,
+					version: sql<string>`${tables.pluginDraftFile}.xmin::text`,
 				})
-				.from(tables.pluginWorkspaceFile)
-				.where(eq(tables.pluginWorkspaceFile.pluginId, pluginId))
-				.orderBy(asc(tables.pluginWorkspaceFile.path)),
+				.from(tables.pluginDraftFile)
+				.where(eq(tables.pluginDraftFile.pluginId, pluginId))
+				.orderBy(asc(tables.pluginDraftFile.path)),
 		),
 	);
 
-layer(PluginWorkspaceRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))(
+layer(PluginDraftRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)))(
 	"plugin workspace repository",
 	(it) => {
 		it.effect(
@@ -57,7 +57,7 @@ layer(PluginWorkspaceRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLa
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const workspaces = yield* PluginWorkspaceRepository;
+					const workspaces = yield* PluginDraftRepository;
 					const created = yield* createWorkspace({
 						"client/icon.png": new Uint8Array([0xff, 0xfe]),
 						"manifest/plugin.ts": text("export default {};\n"),
@@ -109,7 +109,7 @@ layer(PluginWorkspaceRepository.layer.pipe(Layer.provideMerge(revisionDatabaseLa
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
-					const workspaces = yield* PluginWorkspaceRepository;
+					const workspaces = yield* PluginDraftRepository;
 					const tree = { "manifest/plugin.ts": text("export default {};\n") };
 					const created = yield* createWorkspace(tree);
 					const write = workspaces.writeTree({

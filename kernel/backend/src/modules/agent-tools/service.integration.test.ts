@@ -88,8 +88,8 @@ import {
 	pluginExportPath,
 	PluginSources,
 } from "#modules/plugins/sources/service";
-import { jpegOf } from "#modules/plugins/workspaces/jpeg.test-support";
-import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { jpegOf } from "#modules/plugins/drafts/jpeg.test-support";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";
@@ -188,9 +188,9 @@ const servicesLayer = Layer.unwrap(
 			session
 				.run((db) =>
 					db
-						.select({ revisionId: tables.pluginWorkspace.builtRevisionId })
-						.from(tables.pluginWorkspace)
-						.where(eq(tables.pluginWorkspace.pluginId, pluginId)),
+						.select({ revisionId: tables.pluginDraft.builtRevisionId })
+						.from(tables.pluginDraft)
+						.where(eq(tables.pluginDraft.pluginId, pluginId)),
 				)
 				.pipe(
 					Effect.map(([row]) => {
@@ -416,7 +416,7 @@ const registryLayer = AgentToolsService.layer.pipe(
 			IdempotencyKeys.layer,
 		),
 	),
-	Layer.provideMerge(PluginWorkspaceService.layer),
+	Layer.provideMerge(PluginDraftService.layer),
 	Layer.provideMerge(
 		PluginSources.layer.pipe(
 			Layer.provideMerge(SignedTickets.layer),
@@ -1319,7 +1319,7 @@ layer(registryLayer)("agent tools", (test) => {
 		"returns a draft's newest preview capture with its image, marked stale once the draft changes",
 		() =>
 			Effect.gen(function* () {
-				const workspaces = yield* PluginWorkspaceService;
+				const workspaces = yield* PluginDraftService;
 				const created = value(
 					(yield* call(
 						"plugin_create",
@@ -1511,7 +1511,7 @@ layer(registryLayer)("agent tools", (test) => {
 			Effect.gen(function* () {
 				yield* bootstrapped;
 				const registry = yield* AgentToolsService;
-				const workspaces = yield* PluginWorkspaceService;
+				const workspaces = yield* PluginDraftService;
 				const session = yield* DatabaseSession;
 				const invoke = (name: string, args: JsonValue) =>
 					call(name, args, approvingGate).pipe(Effect.map(({ result }): unknown => value(result)));

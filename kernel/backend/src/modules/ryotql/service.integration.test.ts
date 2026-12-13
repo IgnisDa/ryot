@@ -71,10 +71,10 @@ import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-instal
 import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import {
 	pluginPublisherRecipe,
-	pluginWorkspaceFileRecipe,
-	pluginWorkspaceFilesRecipe,
-	pluginWorkspacesRecipe,
-} from "@ryot-io/ryotql-recipes/plugin-workspaces";
+	pluginDraftFileRecipe,
+	pluginDraftFilesRecipe,
+	pluginDraftsRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
@@ -98,8 +98,8 @@ import {
 	pluginInstallation,
 	pluginPendingActivation,
 	pluginRevisionCatalog,
-	pluginWorkspace,
-	pluginWorkspaceFile,
+	pluginDraft,
+	pluginDraftFile,
 	sandboxScript,
 } from "#schema/tables/core";
 import {
@@ -3064,7 +3064,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 										"test.private-description": [{ type: 0, value: "Not a name" }],
 									},
 								});
-							yield* db.insert(pluginWorkspace).values([
+							yield* db.insert(pluginDraft).values([
 								{
 									origin: "user",
 									draftRevision: 2,
@@ -3094,7 +3094,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									draftSourceHash: "other-hash",
 								},
 							]);
-							yield* db.insert(pluginWorkspaceFile).values([
+							yield* db.insert(pluginDraftFile).values([
 								{
 									isText: true,
 									path: "manifest/plugin.ts",
@@ -3131,19 +3131,19 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							"internal",
 						);
 					const workspaces = (userId: string) =>
-						execute(userId, pluginWorkspacesRecipe.document).pipe(
-							Effect.map((response) => Result.getOrThrow(pluginWorkspacesRecipe.decode(response))),
+						execute(userId, pluginDraftsRecipe.document).pipe(
+							Effect.map((response) => Result.getOrThrow(pluginDraftsRecipe.decode(response))),
 						);
 					const files = (pluginId: string) =>
-						execute("owner", pluginWorkspaceFilesRecipe.document, { pluginId }).pipe(
+						execute("owner", pluginDraftFilesRecipe.document, { pluginId }).pipe(
 							Effect.map((response) =>
-								Result.getOrThrow(pluginWorkspaceFilesRecipe.decode(response)),
+								Result.getOrThrow(pluginDraftFilesRecipe.decode(response)),
 							),
 						);
 					const file = (pluginId: string, path: string) =>
-						execute("owner", pluginWorkspaceFileRecipe.document, { path, pluginId }).pipe(
+						execute("owner", pluginDraftFileRecipe.document, { path, pluginId }).pipe(
 							Effect.map((response) =>
-								Result.getOrThrow(pluginWorkspaceFileRecipe.decode(response)),
+								Result.getOrThrow(pluginDraftFileRecipe.decode(response)),
 							),
 						);
 					const publisher = (userId: string) =>

@@ -6,7 +6,7 @@ import {
 	PluginCaptureLayout,
 	PluginDraftRevision,
 	PluginTemplateName,
-} from "../modules/plugins/workspaces";
+} from "../modules/plugins/drafts";
 import { QueryPage } from "../modules/ryotql/request";
 import { PluginPackageSegment } from "./brands";
 import { CapabilityHints, readHints, writeHints } from "./capability";

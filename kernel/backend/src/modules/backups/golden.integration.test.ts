@@ -454,13 +454,13 @@ layer(goldenLayer)((test) => {
 					const [workspace] = yield* session.run((db) =>
 						db
 							.select({
-								origin: tables.pluginWorkspace.origin,
+								origin: tables.pluginDraft.origin,
 								activeRevisionId: tables.plugin.activeRevisionId,
-								builtRevisionId: tables.pluginWorkspace.builtRevisionId,
+								builtRevisionId: tables.pluginDraft.builtRevisionId,
 							})
-							.from(tables.pluginWorkspace)
-							.innerJoin(tables.plugin, eq(tables.plugin.id, tables.pluginWorkspace.pluginId))
-							.where(eq(tables.pluginWorkspace.ownerUserId, userId)),
+							.from(tables.pluginDraft)
+							.innerJoin(tables.plugin, eq(tables.plugin.id, tables.pluginDraft.pluginId))
+							.where(eq(tables.pluginDraft.ownerUserId, userId)),
 					);
 					assert(workspace?.activeRevisionId);
 					expect(workspace).toMatchObject({

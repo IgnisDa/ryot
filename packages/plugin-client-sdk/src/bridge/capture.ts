@@ -1,4 +1,4 @@
-import { PLUGIN_CAPTURE_MAX_EDGE } from "@ryot-io/contract/modules/plugins/workspaces";
+import { PLUGIN_CAPTURE_MAX_EDGE } from "@ryot-io/contract/modules/plugins/drafts";
 import { canvasBlob, CanvasImageError, releaseCanvas } from "@ryot-io/plugin-ui-sdk/canvas";
 import { Effect } from "effect";
 

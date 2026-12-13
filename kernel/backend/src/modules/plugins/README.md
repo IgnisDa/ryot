@@ -518,10 +518,10 @@ manifest queries over the dependency's entity types.
 
 ## Workspaces
 
-`plugin_workspace` holds a private plugin's draft: its fenced `draftRevision`, the `origin` of the
+`plugin_draft` holds a private plugin's draft: its fenced `draftRevision`, the `origin` of the
 last write, the hash of its tree, and its last build with the revision that build staged.
-`plugin_workspace_file` holds the tree's files, each marked `isText` when it decodes as UTF-8.
-`PluginWorkspaceRepository` rewrites only the files a write changes and records a build only while
+`plugin_draft_file` holds the tree's files, each marked `isText` when it decodes as UTF-8.
+`PluginDraftRepository` rewrites only the files a write changes and records a build only while
 its draft revision is current. Installing, updating or pushing a private plugin from an archive
 replaces its draft with the archive's source at the next draft revision, with origin `user`, and
 records the revision it staged as the build, in the same transaction; a plugin without a workspace
@@ -531,13 +531,13 @@ build. Uninstalling deletes the workspace.
 
 Restoring a backup creates each archived workspace through `PluginBackupRestore`, and a workspace
 from its active source for every restored active private plugin without one, at draft revision 1
-(`PluginWorkspaceRepository.createRestored`). A draft whose source matches its plugin's active
+(`PluginDraftRepository.createRestored`). A draft whose source matches its plugin's active
 revision records that revision as the build; any other draft queues a `plugin-workspace-build` job
 (`workspaces/build-queue.ts`, handled in `workspaces/build-job.ts`) that runs `build` after the
 restore commits and does nothing once the draft has moved on or the plugin is gone. See the
 [backups README](../backups/README.md).
 
-`PluginWorkspaceService` (`workspaces/service.ts`) changes workspaces. Its trusted callers supply
+`PluginDraftService` (`workspaces/service.ts`) changes workspaces. Its trusted callers supply
 `{ userId, kind: "user" | "assistant" }`, which each write records as its origin. Every command takes the user's write lock and account admission after the ingestion
 lock: shared for draft writes, exclusive for create, build and discard, which change the user's
 plugins. An optional idempotency key commits the command's result with its change; reusing a key
@@ -577,7 +577,7 @@ with other input answers `validation-failed`. A missing or foreign workspace ans
   answers `draft-revision-stale`. A build or validation failure with diagnostics is the build's
   result and is recorded as the last build; a builder that cannot run answers `build-unavailable` and
   records nothing.
-- `DELETE /plugins/workspaces/:pluginId/:draftRevision` discards a plugin that is not active,
+- `DELETE /plugins/drafts/:pluginId/:draftRevision` discards a plugin that is not active,
   from a first-party app only (`PluginFirstPartyAppRequired` otherwise), fenced on the draft
   revision: it deletes the workspace and any pending activation and makes the plugin `inactive`, for
   the collector to remove; an uninstalled plugin keeps its last revision. An active plugin answers
@@ -589,7 +589,7 @@ with other input answers `validation-failed`. A missing or foreign workspace ans
   leaves it pending, and a replayed key returns its first outcome. Neither changes the draft.
 
 The owner-scoped RyotQL tables `pluginWorkspace` and `pluginWorkspaceFile` back the management
-screen through the `plugin-workspaces` recipes. A workspace's `name`, `icon` and `nameCatalogs` (the
+screen through the `plugin-drafts` recipes. A workspace's `name`, `icon` and `nameCatalogs` (the
 name's message in each locale) come from its built revision. `previewable` is `built_previewable`,
 which recording a build sets from whether the built client's root route resolves to a screen, the
 rule the preview's route resolution and the agent tools' preview outcome share. A file's `text` is
@@ -634,7 +634,7 @@ refuses a dry-run principal as its writer.
 
 ### Trials
 
-`plugin_workspace_trial`, written only by `PluginWorkspaceRepository`, keeps a row per workspace,
+`plugin_draft_trial`, written only by `PluginDraftRepository`, keeps a row per workspace,
 kind (`operation` or `query`), name and signature that a completed dry run tried. An entry's
 signature is the SHA-256 of its manifest entry (`operations[]`, or `queries[name]`) with the content
 hash of its compiled script, if it has one. A recording never replaces another, so a dry run that
@@ -646,27 +646,27 @@ tried, and the collector never waits on them; they cascade with the workspace an
 up. Compiled scripts bundle the backend SDK, so a Ryot upgrade that rebuilds them changes their
 content hashes and resets their trials.
 
-`PluginWorkspaceService.activationUntried` lists the build's `user`-auth operations and declared
+`PluginDraftService.activationUntried` lists the build's `user`-auth operations and declared
 queries whose signature differs from the active revision's (or that it lacks) and from every trial's.
 Integration operations can't be dry-run, so they never count. Once `answerUntried` records that an
-activation of the build at a draft revision answered that list (`plugin_workspace.untried_draft_revision`),
+activation of the build at a draft revision answered that list (`plugin_draft.untried_draft_revision`),
 an activation of that draft revision acknowledging them gets none; an acknowledgement before that
 answer gets the list. Draft reviews, and the review of a draft build left pending, carry the count
 as `untried`.
 
 ### Captures
 
-`plugin_workspace_capture`, written only by `PluginWorkspaceRepository`, keeps a workspace's latest
+`plugin_draft_capture`, written only by `PluginDraftRepository`, keeps a workspace's latest
 capture of its build's preview in each layout (`phone` or `full`): a JPEG with its pixel size and the
 revision and draft revision it shows, kept as plain values. `PUT
-/plugins/workspaces/:pluginId/captures/:layout` saves one from a first-party app with Pro
+/plugins/drafts/:pluginId/captures/:layout` saves one from a first-party app with Pro
 (`PluginFirstPartyAppRequired` and `entitlement-required` otherwise). The image is at most
 `PLUGIN_CAPTURE_MAX_BYTES`; one that is not a JPEG whose frame header (`workspaces/jpeg.ts`) declares
 a size with a long edge of at most `PLUGIN_CAPTURE_MAX_EDGE` pixels answers `validation-failed`.
 Under the draft write fence and the workspace's row lock, a revision and draft revision that are not
 the workspace's build answer `draft-revision-stale` with the current draft revision. Saving replaces
 the layout's row under a new ID, so a capture's ID always names the same image, and `GET
-/plugins/workspaces/captures/:captureId` returns it to its owner until a newer capture replaces it
+/plugins/drafts/captures/:captureId` returns it to its owner until a newer capture replaces it
 (`capture-not-found`). `ownedCapture` is the one read of a capture by ID, for its owner with Pro;
 that route and the assistant build on it. `latestCapture` reads the owner's newest capture of a workspace, in one
 layout or either, with the draft's current draft revision, for the agents'

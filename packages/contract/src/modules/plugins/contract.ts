@@ -56,7 +56,7 @@ import {
 	PluginCaptureLayout,
 	PluginDraftRevision,
 	SavePluginCaptureBody,
-} from "./workspaces";
+} from "./drafts";
 
 export const PLUGIN_CATALOG_CONNECTED_EVENT = "connected";
 export const PLUGIN_CATALOG_INVALIDATED_EVENT = "catalog-invalidated";
@@ -251,7 +251,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		HttpApiEndpoint.delete("discardWorkspace", "/plugins/workspaces/:pluginId/:draftRevision", {
+		HttpApiEndpoint.delete("discardWorkspace", "/plugins/drafts/:pluginId/:draftRevision", {
 			success: Schema.Void.pipe(HttpApiSchema.status(204)),
 			headers: { "idempotency-key": Schema.optional(Schema.NonEmptyString) },
 			params: {
@@ -270,7 +270,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		HttpApiEndpoint.put("saveCapture", "/plugins/workspaces/:pluginId/captures/:layout", {
+		HttpApiEndpoint.put("saveCapture", "/plugins/drafts/:pluginId/captures/:layout", {
 			success: PluginCapture,
 			payload: SavePluginCaptureBody,
 			params: { pluginId: PluginId, layout: PluginCaptureLayout },
@@ -286,7 +286,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("capture", "/plugins/workspaces/captures/:captureId", {
+		HttpApiEndpoint.get("capture", "/plugins/drafts/captures/:captureId", {
 			params: { captureId: PluginCaptureId },
 			success: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/jpeg" })),
 			error: [

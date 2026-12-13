@@ -41,10 +41,10 @@ import { PluginInstallationRepository } from "#modules/plugins/installations/rep
 import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
 import { PluginBackupRestoreLive } from "#modules/plugins/layer";
 import { fixtureClientArtifact, recordedAsBuilt } from "#modules/plugins/source.test-support";
-import { runPluginWorkspaceBuild } from "#modules/plugins/workspaces/build-job";
-import { PluginWorkspaceBuildJob } from "#modules/plugins/workspaces/build-queue";
-import { PluginWorkspaceRepository } from "#modules/plugins/workspaces/repository";
-import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { runPluginDraftBuild } from "#modules/plugins/drafts/build-job";
+import { PluginDraftBuildJob } from "#modules/plugins/drafts/build-queue";
+import { PluginDraftRepository } from "#modules/plugins/drafts/repository";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { HmacSigner } from "#platform/storage/hmac-signer";
@@ -195,7 +195,7 @@ const testLayer = Layer.mergeAll(
 		),
 	),
 	Layer.provideMerge(
-		PluginWorkspaceService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploads))),
+		PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploads))),
 	),
 	Layer.provideMerge(
 		Layer.merge(makeAppConfigLayer({ fileStorage: { localTempDir } }), BunServices.layer),
@@ -205,13 +205,13 @@ const testLayer = Layer.mergeAll(
 const actorOf = (userId: UserId) => ({ userId, kind: "assistant" }) as const;
 
 const createDraft = (userId: UserId, slug: string) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.create(actorOf(userId), { slug, tree: sourceOf(draftManifest(slug)) }),
 	);
 
 const buildAndActivate = (pluginId: string, draftRevision: number) =>
 	Effect.gen(function* () {
-		const service = yield* PluginWorkspaceService;
+		const service = yield* PluginDraftService;
 		const built = yield* service.build(owner, { pluginId, draftRevision });
 		assert(built.build.status === "built");
 		const review = yield* service.review(owner, { pluginId, draftRevision });
@@ -251,22 +251,22 @@ const workspaceOf = (userId: UserId, packageId: PluginPackageId) =>
 				.select({
 					pluginId: tables.plugin.id,
 					status: tables.plugin.status,
-					origin: tables.pluginWorkspace.origin,
+					origin: tables.pluginDraft.origin,
 					activeRevisionId: tables.plugin.activeRevisionId,
-					draftRevision: tables.pluginWorkspace.draftRevision,
-					builtRevisionId: tables.pluginWorkspace.builtRevisionId,
-					builtDraftRevision: tables.pluginWorkspace.builtDraftRevision,
+					draftRevision: tables.pluginDraft.draftRevision,
+					builtRevisionId: tables.pluginDraft.builtRevisionId,
+					builtDraftRevision: tables.pluginDraft.builtDraftRevision,
 				})
-				.from(tables.pluginWorkspace)
-				.innerJoin(tables.plugin, eq(tables.plugin.id, tables.pluginWorkspace.pluginId))
+				.from(tables.pluginDraft)
+				.innerJoin(tables.plugin, eq(tables.plugin.id, tables.pluginDraft.pluginId))
 				.where(and(eq(tables.plugin.ownerId, userId), eq(tables.plugin.packageId, packageId))),
 		);
 		assert(row);
-		return { ...row, tree: yield* (yield* PluginWorkspaceRepository).readTree(row.pluginId) };
+		return { ...row, tree: yield* (yield* PluginDraftRepository).readTree(row.pluginId) };
 	});
 
 const decodeBuildPayload = Schema.decodeUnknownEffect(
-	Schema.toCodecJson(PluginWorkspaceBuildJob.payload),
+	Schema.toCodecJson(PluginDraftBuildJob.payload),
 );
 
 const queuedBuilds = (userId: UserId) =>
@@ -276,7 +276,7 @@ const queuedBuilds = (userId: UserId) =>
 				.select({ payload: tables.job.payload })
 				.from(tables.job)
 				.where(
-					and(eq(tables.job.kind, PluginWorkspaceBuildJob.name), eq(tables.job.status, "queued")),
+					and(eq(tables.job.kind, PluginDraftBuildJob.name), eq(tables.job.status, "queued")),
 				),
 		);
 		const payloads = yield* Effect.forEach(jobs, ({ payload }) => decodeBuildPayload(payload));
@@ -292,7 +292,7 @@ layer(testLayer)((test) => {
 				yield* session.transaction(
 					(yield* DefinitionRepository).replaceKernelDefinitions(kernelDefinitionSource()),
 				);
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const edited = yield* createDraft(owner, "edited");
 				yield* buildAndActivate(edited.pluginId, 1);
 				const editedTree = {
@@ -435,7 +435,7 @@ layer(testLayer)((test) => {
 								baseUrl: "https://provider.test/v1",
 							}),
 						db
-							.insert(tables.pluginWorkspaceCapture)
+							.insert(tables.pluginDraftCapture)
 							.values({
 								width: 1,
 								height: 1,
@@ -560,9 +560,9 @@ layer(testLayer)((test) => {
 				expect(
 					yield* session.run((db) =>
 						db
-							.select({ id: tables.pluginWorkspaceCapture.id })
-							.from(tables.pluginWorkspaceCapture)
-							.where(eq(tables.pluginWorkspaceCapture.pluginId, restoredUnchanged.pluginId)),
+							.select({ id: tables.pluginDraftCapture.id })
+							.from(tables.pluginDraftCapture)
+							.where(eq(tables.pluginDraftCapture.pluginId, restoredUnchanged.pluginId)),
 					),
 				).toEqual([]);
 
@@ -570,10 +570,10 @@ layer(testLayer)((test) => {
 				expect(builds.map(({ pluginId }) => pluginId).sort()).toEqual(
 					[restoredEdited.pluginId, restoredPending.pluginId].sort(),
 				);
-				yield* Effect.forEach(builds, (payload) => runPluginWorkspaceBuild(payload));
+				yield* Effect.forEach(builds, (payload) => runPluginDraftBuild(payload));
 				const resolver = yield* PluginRuntimeResolver;
 				for (const restored of [restoredEdited, restoredPending]) {
-					const workspace = yield* (yield* PluginWorkspaceRepository).find({
+					const workspace = yield* (yield* PluginDraftRepository).find({
 						ownerUserId: recipient,
 						pluginId: restored.pluginId,
 					});

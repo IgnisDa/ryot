@@ -12,7 +12,7 @@ import { SignedTickets, ticketUrl } from "#platform/storage/signed-tickets";
 
 import { PluginInstallationRepository } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 
 export const PLUGIN_EXPORT_TICKET_TTL = Duration.minutes(30);
 
@@ -43,7 +43,7 @@ export class PluginSources extends Context.Service<PluginSources>()(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const plugins = yield* PluginRepository;
-			const workspaces = yield* PluginWorkspaceRepository;
+			const workspaces = yield* PluginDraftRepository;
 			const installations = yield* PluginInstallationRepository;
 			const tickets = yield* SignedTickets;
 

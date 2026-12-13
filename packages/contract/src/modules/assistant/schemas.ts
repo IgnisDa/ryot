@@ -18,7 +18,7 @@ import {
 	PluginCaptureLayout,
 	PluginDraftIdentity,
 	PluginDraftRevision,
-} from "../plugins/workspaces";
+} from "../plugins/drafts";
 
 export const AssistantTurnStatus = Schema.Literals([
 	"queued",

@@ -129,7 +129,7 @@ or plugin activation for every confirmation surface.
 
 ## Drafts and documentation
 
-The plugin tools author private plugins through `PluginWorkspaceService` with assistant origin (see
+The plugin tools author private plugins through `PluginDraftService` with assistant origin (see
 [Workspaces](../plugins/README.md#workspaces)). `plugin_create` takes a template, an English name and
 a package ID segment as the slug, and creates `<publisher>/<slug>`. `plugin_write` upserts UTF-8
 `{ path, text }` files and `plugin_edit` applies `draft-files.ts` edits in order to the draft's file
@@ -170,17 +170,17 @@ or its changes were refused, with the `logs` of a script that ran, so the model 
 draft. Every result carries `timing`, measured with `Effect.timed` on the host clock: `totalMs` for
 the whole call and, for a completed query, `pageMs` for its `executeForUser` page of every named
 query. A completed run records its trial
-through `PluginWorkspaceService.recordTrial` (see [Trials](../plugins/README.md#trials)).
+through `PluginDraftService.recordTrial` (see [Trials](../plugins/README.md#trials)).
 
 `plugin_activate` activates the build of `{ pluginId, draftRevision }` through
-`PluginWorkspaceService.activate` under the key `<key>:activate`, answering `{ status: "active",
+`PluginDraftService.activate` under the key `<key>:activate`, answering `{ status: "active",
 contentHash }` or `{ status: "pending", review, instruction }` with the changes and data impact the
-user must approve in Ryot. Validation first asks `PluginWorkspaceService.activationUntried` for the
+user must approve in Ryot. Validation first asks `PluginDraftService.activationUntried` for the
 build's untried operations and queries; while there are any, the call needs no approval, records
 the answer (`answerUntried`) and answers `{ status: "untried", untried, instruction }`, naming each
 as `{ kind, name }`, for Ryo and MCP alike. Only a later call for that draft revision with
 `acknowledgeUntried: true` goes past them. For `confirm` write access, validation then reviews the
-build (`PluginWorkspaceService.review`, whose `untried` count the user sees), and the call requires
+build (`PluginDraftService.review`, whose `untried` count the user sees), and the call requires
 approval when that review needs it. Ryo is
 an approval channel: `validateTrusted` returns the review, the turn records it on the call, and
 `callTrusted` passes the user's approved review as `approvedActivation`. A review the approval no
@@ -202,7 +202,7 @@ under `FRONTEND_URL` and `/api`, valid for `PLUGIN_EXPORT_TICKET_TTL`. An inacti
 `{ pluginId, status, instruction }` (with the current `draftRevision` for drafts) as an ordinary
 result. It reveals nothing `plugin_read` does not, so every credential sees it.
 
-`plugin_capture` reads `{ pluginId, layout? }` through `PluginWorkspaceService.latestCapture`, under
+`plugin_capture` reads `{ pluginId, layout? }` through `PluginDraftService.latestCapture`, under
 the Pro requirement captures have: the user's newest capture of the workspace's preview in `layout`,
 or in either layout without one. It answers `{ layout, draftRevision, currentDraftRevision,
 capturedAt, width, height, stale }`, where `stale` is true when the draft moved past the captured

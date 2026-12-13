@@ -83,7 +83,7 @@ import type {
 	ArchiveInstallation,
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
-	ArchivePluginWorkspace,
+	ArchivePluginDraft,
 	ArchivePublication,
 	ArchiveRecords,
 	ArchiveRelationship,
@@ -2102,15 +2102,15 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					let afterWorkspace: string | undefined;
 					let hasMoreWorkspaces = true;
 					while (hasMoreWorkspaces) {
-						const rows = yield* exportRepository.listPluginWorkspaces(userId, afterWorkspace);
+						const rows = yield* exportRepository.listPluginDrafts(userId, afterWorkspace);
 						hasMoreWorkspaces = rows.length > 0;
 						for (const row of rows) {
 							const packageKey = pluginPackageKey({ scope: "user", packageId: row.packageId });
-							const files: ArchivePluginWorkspace["files"] =
+							const files: ArchivePluginDraft["files"] =
 								activeSourceHashes.get(packageKey) === row.draftSourceHash
 									? "active-source"
 									: yield* Effect.forEach(
-											yield* exportRepository.listPluginWorkspaceFiles(row.pluginId),
+											yield* exportRepository.listPluginDraftFiles(row.pluginId),
 											({ path, contents }) =>
 												Effect.map(retainBlob(new Uint8Array(contents)), (blob) => ({
 													...blob,

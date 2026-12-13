@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { Exit, Schema } from "effect";
 
-import { PLUGIN_CAPTURE_MAX_BYTES, SavePluginCaptureBody } from "./workspaces";
+import { PLUGIN_CAPTURE_MAX_BYTES, SavePluginCaptureBody } from "./drafts";
 
 const body = (bytes: number) => ({
 	draftRevision: 1,

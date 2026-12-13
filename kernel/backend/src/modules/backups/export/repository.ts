@@ -99,7 +99,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								hasManagedAssets: sql<boolean>`exists (select 1 from ${schema.managedAsset} where ${schema.managedAsset.ownerUserId} = ${userId})`,
 								hasNotificationChannels: sql<boolean>`exists (select 1 from ${schema.notificationChannel} where ${schema.notificationChannel.userId} = ${userId})`,
 								hasCalendarSourceOverrides: sql<boolean>`exists (select 1 from ${schema.calendarSourceOverride} where ${schema.calendarSourceOverride.userId} = ${userId})`,
-								hasPluginDrafts: sql<boolean>`exists (select 1 from ${schema.pluginWorkspace} join ${schema.plugin} on ${schema.plugin.id} = ${schema.pluginWorkspace.pluginId} where ${schema.pluginWorkspace.ownerUserId} = ${userId} and ${schema.plugin.status} <> 'active')`,
+								hasPluginDrafts: sql<boolean>`exists (select 1 from ${schema.pluginDraft} join ${schema.plugin} on ${schema.plugin.id} = ${schema.pluginDraft.pluginId} where ${schema.pluginDraft.ownerUserId} = ${userId} and ${schema.plugin.status} <> 'active')`,
 								hasAssistant: sql<boolean>`exists (select 1 from ${assistantTables.assistantConversation} where ${assistantTables.assistantConversation.userId} = ${userId}) or exists (select 1 from ${assistantTables.assistantProvider} where ${assistantTables.assistantProvider.userId} = ${userId})`,
 								hasNonBootstrapEntities: sql<boolean>`
 								exists (
@@ -628,42 +628,42 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				return rows.map(({ id }) => id);
 			});
 			/** The user's next workspace after `afterPluginId`, with its plugin's package ID. */
-			const listPluginWorkspaces = Effect.fn("BackupExportRepository.listPluginWorkspaces")(
+			const listPluginDrafts = Effect.fn("BackupExportRepository.listPluginDrafts")(
 				function* (userId: UserId, afterPluginId?: string) {
 					return yield* session.run((db) =>
 						db
 							.select({
 								packageId: schema.plugin.packageId,
-								origin: schema.pluginWorkspace.origin,
-								pluginId: schema.pluginWorkspace.pluginId,
-								draftSourceHash: schema.pluginWorkspace.draftSourceHash,
+								origin: schema.pluginDraft.origin,
+								pluginId: schema.pluginDraft.pluginId,
+								draftSourceHash: schema.pluginDraft.draftSourceHash,
 							})
-							.from(schema.pluginWorkspace)
-							.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginWorkspace.pluginId))
+							.from(schema.pluginDraft)
+							.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
 							.where(
 								and(
-									eq(schema.pluginWorkspace.ownerUserId, userId),
+									eq(schema.pluginDraft.ownerUserId, userId),
 									afterPluginId === undefined
 										? undefined
-										: gt(schema.pluginWorkspace.pluginId, afterPluginId),
+										: gt(schema.pluginDraft.pluginId, afterPluginId),
 								),
 							)
-							.orderBy(asc(schema.pluginWorkspace.pluginId))
+							.orderBy(asc(schema.pluginDraft.pluginId))
 							.limit(1),
 					);
 				},
 			);
-			const listPluginWorkspaceFiles = Effect.fn("BackupExportRepository.listPluginWorkspaceFiles")(
+			const listPluginDraftFiles = Effect.fn("BackupExportRepository.listPluginDraftFiles")(
 				function* (pluginId: string) {
 					return yield* session.run((db) =>
 						db
 							.select({
-								path: schema.pluginWorkspaceFile.path,
-								contents: schema.pluginWorkspaceFile.contents,
+								path: schema.pluginDraftFile.path,
+								contents: schema.pluginDraftFile.contents,
 							})
-							.from(schema.pluginWorkspaceFile)
-							.where(eq(schema.pluginWorkspaceFile.pluginId, pluginId))
-							.orderBy(asc(schema.pluginWorkspaceFile.path)),
+							.from(schema.pluginDraftFile)
+							.where(eq(schema.pluginDraftFile.pluginId, pluginId))
+							.orderBy(asc(schema.pluginDraftFile.path)),
 					);
 				},
 			);
@@ -833,7 +833,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				listPublications,
 				addDependencyIds,
 				listAssistantTurns,
-				listPluginWorkspaces,
+				listPluginDrafts,
 				assertMetadataBounds,
 				inspectRestoreTarget,
 				discoverDependencies,
@@ -843,7 +843,7 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				listAssistantToolCalls,
 				findPublicationSources,
 				listSavedViewOverrides,
-				listPluginWorkspaceFiles,
+				listPluginDraftFiles,
 				listAssistantConversations,
 				listCalendarSourceOverrides,
 				discoverSnapshotDependencies,

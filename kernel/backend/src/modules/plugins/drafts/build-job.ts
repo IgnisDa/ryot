@@ -4,19 +4,19 @@ import { Effect, Layer } from "effect";
 import { DatabaseSession } from "#platform/db/session";
 import { registerJobHandler } from "#platform/jobs/worker";
 
-import { PluginWorkspaceBuildJob } from "./build-queue";
-import { PluginWorkspaceRepository } from "./repository";
-import { PluginWorkspaceService } from "./service";
+import { PluginDraftBuildJob } from "./build-queue";
+import { PluginDraftRepository } from "./repository";
+import { PluginDraftService } from "./service";
 
 /**
  * Builds the draft revision, skipping a draft that has since moved on or been discarded. A refusal
  * another attempt would repeat is recorded as the draft's failed build; only unavailable hosts retry.
  */
-export const runPluginWorkspaceBuild = Effect.fn("runPluginWorkspaceBuild")(function* (
-	payload: typeof PluginWorkspaceBuildJob.payload.Type,
+export const runPluginDraftBuild = Effect.fn("runPluginDraftBuild")(function* (
+	payload: typeof PluginDraftBuildJob.payload.Type,
 ) {
-	const workspaces = yield* PluginWorkspaceService;
-	const repository = yield* PluginWorkspaceRepository;
+	const workspaces = yield* PluginDraftService;
+	const repository = yield* PluginDraftRepository;
 	const session = yield* DatabaseSession;
 	const { pluginId, draftRevision } = payload;
 	const recordFailure = (diagnostics: ReadonlyArray<PluginDiagnostic>) =>
@@ -40,7 +40,7 @@ export const runPluginWorkspaceBuild = Effect.fn("runPluginWorkspaceBuild")(func
 		);
 });
 
-export const PluginWorkspaceBuildJobLive = registerJobHandler(
-	PluginWorkspaceBuildJob,
-	runPluginWorkspaceBuild,
-).pipe(Layer.provide(PluginWorkspaceRepository.layer));
+export const PluginDraftBuildJobLive = registerJobHandler(
+	PluginDraftBuildJob,
+	runPluginDraftBuild,
+).pipe(Layer.provide(PluginDraftRepository.layer));

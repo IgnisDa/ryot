@@ -2,7 +2,7 @@ import {
 	PLUGIN_CAPTURE_MAX_BYTES,
 	PLUGIN_CAPTURE_MAX_EDGE,
 	PluginCapture,
-} from "@ryot-io/contract/modules/plugins/workspaces";
+} from "@ryot-io/contract/modules/plugins/drafts";
 import { Effect, Fiber, Option, Schema, Stream } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 import { Base64 } from "effect/encoding";

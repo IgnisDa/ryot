@@ -9,12 +9,12 @@ import { PluginActivationApproval, PluginDiagnostic } from "./schemas";
 export const PluginDraftRevision = Schema.Int.check(Schema.isGreaterThan(0));
 
 /** A workspace's draft as a write left it. */
-export const PluginWorkspaceDraft = Schema.Struct({
+export const PluginDraft = Schema.Struct({
 	pluginId: PluginId,
 	packageId: PluginPackageId,
 	draftRevision: PluginDraftRevision,
 });
-export type PluginWorkspaceDraft = typeof PluginWorkspaceDraft.Type;
+export type PluginDraft = typeof PluginDraft.Type;
 
 /** A workspace's built draft, as a preview of it names it. */
 export const PluginDraftIdentity = Schema.Struct({
@@ -28,7 +28,7 @@ export type PluginDraftIdentity = typeof PluginDraftIdentity.Type;
  * A build of a draft revision: the staged revision with what it may do that the active revision may
  * not, and its warnings, or why it failed.
  */
-export const PluginWorkspaceBuild = Schema.Struct({
+export const PluginDraftBuild = Schema.Struct({
 	pluginId: PluginId,
 	draftRevision: PluginDraftRevision,
 	build: Schema.Union([
@@ -44,7 +44,7 @@ export const PluginWorkspaceBuild = Schema.Struct({
 		}),
 	]),
 });
-export type PluginWorkspaceBuild = typeof PluginWorkspaceBuild.Type;
+export type PluginDraftBuild = typeof PluginDraftBuild.Type;
 
 const activatedDraft = { pluginId: PluginId, draftRevision: PluginDraftRevision };
 
@@ -52,7 +52,7 @@ const activatedDraft = { pluginId: PluginId, draftRevision: PluginDraftRevision 
  * An activation of a draft revision's build: active, or waiting for the owner's approval in Ryot of
  * the authority it adds and the stored data it changes.
  */
-export const PluginWorkspaceActivation = Schema.Union([
+export const PluginDraftActivation = Schema.Union([
 	Schema.Struct({
 		...activatedDraft,
 		contentHash: Schema.String,
@@ -64,7 +64,7 @@ export const PluginWorkspaceActivation = Schema.Union([
 		status: Schema.Literal("pending"),
 	}),
 ]);
-export type PluginWorkspaceActivation = typeof PluginWorkspaceActivation.Type;
+export type PluginDraftActivation = typeof PluginDraftActivation.Type;
 
 /** The templates a workspace can start from. */
 export const PluginTemplateName = Schema.Literals(["blank", "tracker", "screen", "provider"]);

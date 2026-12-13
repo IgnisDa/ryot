@@ -102,7 +102,7 @@ import {
 import { PluginUserSettingsWriter } from "../preferences/user-settings-writer";
 import { PluginPublishers } from "../publishers/service";
 import { activeDependencyRevision } from "../sources/service";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationRepository, type PluginInstallationRow } from "./repository";
 
@@ -334,7 +334,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const definitions = yield* DefinitionRepository;
 			const ingestionLock = yield* PluginIngestionLock;
 			const pendingActivations = yield* PluginPendingActivationRepository;
-			const workspaces = yield* PluginWorkspaceRepository;
+			const workspaces = yield* PluginDraftRepository;
 			const retirements = yield* PluginActivationRetirements;
 			const ingestionRetirement = yield* PluginIngestionRetirement;
 			const uploadIntents = yield* UploadIntentsService;

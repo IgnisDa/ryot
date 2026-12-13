@@ -1,4 +1,4 @@
-import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";

@@ -43,8 +43,8 @@ import { SystemPluginBootstrap } from "./packages/system-bootstrap";
 import { PluginValidationWorker } from "./packages/validation-worker";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
-import { PluginWorkspaceRepository } from "./workspaces/repository";
-import { PluginWorkspaceService } from "./workspaces/service";
+import { PluginDraftRepository } from "./drafts/repository";
+import { PluginDraftService } from "./drafts/service";
 
 export const PluginRevisionActivationLive = Layer.effect(
 	PluginRevisionActivation,
@@ -79,7 +79,7 @@ export const PluginSourcesLive = PluginSources.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			PluginRepository.layer,
-			PluginWorkspaceRepository.layer,
+			PluginDraftRepository.layer,
 			PluginInstallationRepository.layer,
 		),
 	),
@@ -123,7 +123,7 @@ export const PluginIngestionServiceLive = PluginIngestionService.layer.pipe(
 const installationRepositories = Layer.mergeAll(
 	DefinitionRepository.layer,
 	PluginPendingActivationRepository.layer,
-	PluginWorkspaceRepository.layer,
+	PluginDraftRepository.layer,
 	PluginIngestionLockLive,
 	PluginPublishersLive,
 	PluginRepository.layer,
@@ -185,7 +185,7 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 	),
 );
 
-export const PluginWorkspaceServiceLive = PluginWorkspaceService.layer.pipe(
+export const PluginDraftServiceLive = PluginDraftService.layer.pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			installationRepositories,

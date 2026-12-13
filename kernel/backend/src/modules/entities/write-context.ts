@@ -228,13 +228,13 @@ export class DomainWriteChecks extends Context.Service<DomainWriteChecks>()(
 									dryRun
 										? exists(
 												db
-													.select({ pluginId: tables.pluginWorkspace.pluginId })
-													.from(tables.pluginWorkspace)
+													.select({ pluginId: tables.pluginDraft.pluginId })
+													.from(tables.pluginDraft)
 													.where(
 														and(
-															eq(tables.pluginWorkspace.pluginId, tables.plugin.id),
-															eq(tables.pluginWorkspace.ownerUserId, tables.plugin.ownerId),
-															eq(tables.pluginWorkspace.builtRevisionId, tables.pluginRevision.id),
+															eq(tables.pluginDraft.pluginId, tables.plugin.id),
+															eq(tables.pluginDraft.ownerUserId, tables.plugin.ownerId),
+															eq(tables.pluginDraft.builtRevisionId, tables.pluginRevision.id),
 														),
 													),
 											)

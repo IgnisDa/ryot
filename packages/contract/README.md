@@ -119,9 +119,9 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
 
 ### Plugin workspaces
 
-`modules/plugins/workspaces` holds the schemas of a private plugin's authoring workspace that agent
+`modules/plugins/drafts` holds the schemas of a private plugin's authoring workspace that agent
 tools and first-party routes share: the `PluginDraftRevision` fence each draft write increments,
-`PluginWorkspaceDraft` and `PluginWorkspaceBuild` results, `PluginWorkspaceActivation` outcomes,
+`PluginDraft` and `PluginDraftBuild` results, `PluginDraftActivation` outcomes,
 the `PluginDraftIdentity` a draft preview names, the `PluginTemplateName`s a workspace starts
 from, and preview captures: the `PluginCaptureLayout`, the `SavePluginCaptureBody` JPEG bounded by
 `PLUGIN_CAPTURE_MAX_BYTES` and `PLUGIN_CAPTURE_MAX_EDGE`, and the stored `PluginCapture`.

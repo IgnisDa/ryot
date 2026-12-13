@@ -16,8 +16,8 @@ import * as tables from "#schema/tables/combined";
 
 import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer, recordedUploads } from "../installations/service.test-support";
-import { PluginWorkspaceRepository } from "./repository";
-import { PluginWorkspaceService } from "./service";
+import { PluginDraftRepository } from "./repository";
+import { PluginDraftService } from "./service";
 
 const owner = UserId.make("owner");
 const { upload, layer: uploadsLayer } = recordedUploads("Pushed");
@@ -42,7 +42,7 @@ const push = (token: string) =>
 
 const readWorkspace = (pluginId: string) =>
 	Effect.gen(function* () {
-		const workspaces = yield* PluginWorkspaceRepository;
+		const workspaces = yield* PluginDraftRepository;
 		const [workspace] = yield* workspaces.summaries({ pluginId, ownerUserId: owner });
 		assert(workspace);
 		return { ...workspace, files: yield* workspaces.readTree(pluginId) };
@@ -77,7 +77,7 @@ const pluginRow = (pluginId: string) =>
 	});
 
 layer(
-	PluginWorkspaceService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploadsLayer))),
+	PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(uploadsLayer))),
 )("private plugin archives in workspaces", (it) => {
 	it.effect(
 		"replaces the draft with each pushed source and records the revision the push staged",
@@ -115,7 +115,7 @@ layer(
 		"overwrites an assistant's edit with a later push, leaving that edit's draft revision stale",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const packageId = testPluginPackageId();
 				const pushed = yield* push(upload(versioned(packageId, "1.0.0")));
 				const edited = yield* service.writeFiles(
@@ -159,7 +159,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PluginInstallationService;
-				const workspaces = yield* PluginWorkspaceRepository;
+				const workspaces = yield* PluginDraftRepository;
 				const packageId = testPluginPackageId();
 				const installed = yield* service.installPrivatePlugin({
 					config: {},

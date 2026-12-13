@@ -598,8 +598,8 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 				);
 				yield* session.run((db) =>
 					db
-						.delete(tables.pluginWorkspace)
-						.where(eq(tables.pluginWorkspace.pluginId, pending.pluginId)),
+						.delete(tables.pluginDraft)
+						.where(eq(tables.pluginDraft.pluginId, pending.pluginId)),
 				);
 
 				yield* decline(pending);

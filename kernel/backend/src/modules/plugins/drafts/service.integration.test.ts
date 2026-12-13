@@ -41,10 +41,10 @@ import { PluginInstallationRepository } from "../installations/repository";
 import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer } from "../installations/service.test-support";
 import { recordedAsBuilt } from "../source.test-support";
-import { runPluginWorkspaceBuild } from "./build-job";
+import { runPluginDraftBuild } from "./build-job";
 import { jpegOf } from "./jpeg.test-support";
-import { PluginWorkspaceRepository } from "./repository";
-import { PluginWorkspaceService } from "./service";
+import { PluginDraftRepository } from "./repository";
+import { PluginDraftService } from "./service";
 
 const owner = UserId.make("owner");
 const actor = { userId: owner, kind: "assistant" } as const;
@@ -108,7 +108,7 @@ const draftManifest = (slug: string): PluginManifest => ({
 });
 
 const create = (slug: string, tree: PluginSourceTree, idempotencyKey?: string) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.create(actor, { slug, tree }, idempotencyKey),
 	);
 
@@ -118,17 +118,17 @@ const writeFiles = (
 	files: PluginSourceTree,
 	idempotencyKey?: string,
 ) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.writeFiles(actor, { files, pluginId, expectedDraftRevision }, idempotencyKey),
 	);
 
 const build = (pluginId: string, draftRevision: number) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.build(owner, { pluginId, draftRevision }),
 	);
 
 const workspace = (pluginId: string) =>
-	Effect.flatMap(PluginWorkspaceRepository, (workspaces) =>
+	Effect.flatMap(PluginDraftRepository, (workspaces) =>
 		workspaces.find({ pluginId, ownerUserId: owner }),
 	);
 
@@ -145,7 +145,7 @@ const pluginStatus = (pluginId: string) =>
 /** Builds a draft revision and activates its build, approving what its review asks for. */
 const buildAndActivate = (pluginId: string, draftRevision: number) =>
 	Effect.gen(function* () {
-		const service = yield* PluginWorkspaceService;
+		const service = yield* PluginDraftService;
 		const built = yield* build(pluginId, draftRevision);
 		assert(built.build.status === "built");
 		const review = yield* service.review(owner, { pluginId, draftRevision });
@@ -170,13 +170,13 @@ const builtDraft = Effect.gen(function* () {
 	return { pluginId: created.pluginId, revisionId: built.build.revisionId };
 });
 
-type CaptureInput = Parameters<PluginWorkspaceService["Service"]["saveCapture"]>[0];
+type CaptureInput = Parameters<PluginDraftService["Service"]["saveCapture"]>[0];
 
 const capture = (
 	input: { readonly pluginId: string; readonly revisionId: string },
 	overrides: Partial<CaptureInput> = {},
 ) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.saveCapture({
 			...input,
 			userId: owner,
@@ -189,7 +189,7 @@ const capture = (
 	);
 
 const captureImage = (captureId: string, userId = owner) =>
-	Effect.flatMap(PluginWorkspaceService, (service) =>
+	Effect.flatMap(PluginDraftService, (service) =>
 		service.captureImage({ userId, firstParty: true, captureId: PluginCaptureId.make(captureId) }),
 	);
 
@@ -203,16 +203,16 @@ const storedCaptures = (pluginId: string) =>
 		session.run((db) =>
 			db
 				.select({
-					layout: tables.pluginWorkspaceCapture.layout,
-					draftRevision: tables.pluginWorkspaceCapture.draftRevision,
+					layout: tables.pluginDraftCapture.layout,
+					draftRevision: tables.pluginDraftCapture.draftRevision,
 				})
-				.from(tables.pluginWorkspaceCapture)
-				.where(eq(tables.pluginWorkspaceCapture.pluginId, pluginId)),
+				.from(tables.pluginDraftCapture)
+				.where(eq(tables.pluginDraftCapture.pluginId, pluginId)),
 		),
 	);
 
 layer(
-	PluginWorkspaceService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(builderLayer))),
+	PluginDraftService.layer.pipe(Layer.provideMerge(privatePluginServiceLayer(builderLayer))),
 )("plugin workspace service", (it) => {
 	it.effect(
 		"lets one of two writes of the same draft revision through and refuses the other as stale",
@@ -246,7 +246,7 @@ layer(
 			Effect.gen(function* () {
 				const slug = draftSlug();
 				const created = yield* create(slug, sourceOf(draftManifest(slug)));
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				duringBuilds.push(
 					service
 						.writeFiles(actor, {
@@ -330,7 +330,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const mismatched = yield* create(draftSlug(), sourceOf(draftManifest(draftSlug())));
-				yield* runPluginWorkspaceBuild({
+				yield* runPluginDraftBuild({
 					userId: owner,
 					draftRevision: 1,
 					pluginId: mismatched.pluginId,
@@ -343,7 +343,7 @@ layer(
 				const unavailable = yield* create(draftSlug(), unavailableSource);
 				assertExitFails(
 					yield* Effect.exit(
-						runPluginWorkspaceBuild({
+						runPluginDraftBuild({
 							userId: owner,
 							draftRevision: 1,
 							pluginId: unavailable.pluginId,
@@ -401,7 +401,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const slug = draftSlug();
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const first = yield* create(slug, brokenSource);
 				yield* service.discard({
 					userId: owner,
@@ -459,7 +459,7 @@ layer(
 		"answers another user's plugin as not found",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const slug = draftSlug();
 				const created = yield* create(slug, sourceOf(draftManifest(slug)));
 				yield* build(created.pluginId, 1);
@@ -492,7 +492,7 @@ layer(
 		"discards a draft that was never activated only from a first-party app at its draft revision",
 		() =>
 			Effect.gen(function* () {
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const created = yield* create(draftSlug(), brokenSource);
 				const discard = (draftRevision: number, firstParty = true) =>
 					service.discard(
@@ -589,7 +589,7 @@ layer(
 					yield* Effect.exit(captureImage(saved.captureId, other)),
 					captureNotFound(saved.captureId),
 				);
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				const firstPartyRequired = new PluginFirstPartyAppRequired({
 					reason: { code: "first-party-app-required" },
 				});
@@ -603,7 +603,7 @@ layer(
 					),
 					firstPartyRequired,
 				);
-				const withoutPro = yield* PluginWorkspaceService.make.pipe(provideEntitlements([]));
+				const withoutPro = yield* PluginDraftService.make.pipe(provideEntitlements([]));
 				const attempts: ReadonlyArray<Effect.Effect<unknown, { readonly message: string }>> = [
 					withoutPro.captureImage({ userId: owner, firstParty: true, captureId: saved.captureId }),
 					withoutPro.saveCapture({
@@ -632,7 +632,7 @@ layer(
 				const draft = yield* builtDraft;
 				yield* capture(draft);
 				yield* capture(draft, { layout: "full" });
-				yield* (yield* PluginWorkspaceService).discard({
+				yield* (yield* PluginDraftService).discard({
 					userId: owner,
 					firstParty: true,
 					draftRevision: 1,

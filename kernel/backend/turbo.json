@@ -19,7 +19,7 @@
 				"src/modules/definitions/*.generated.ts",
 				"src/modules/definitions/kernel-scripts/shared/messages.generated.ts",
 				"src/modules/agent-tools/*.generated.ts",
-				"src/modules/plugins/workspaces/*.generated.ts"
+				"src/modules/plugins/drafts/*.generated.ts"
 			]
 		}
 	}

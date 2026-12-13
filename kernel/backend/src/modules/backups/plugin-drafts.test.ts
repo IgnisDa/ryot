@@ -12,9 +12,9 @@ import { Effect, Stream } from "effect";
 
 import type { ValidatedArchiveBinary } from "./archive/archive";
 import { archiveError } from "./archive/error";
-import type { ArchivePluginWorkspace } from "./archive/schemas";
+import type { ArchivePluginDraft } from "./archive/schemas";
 import type { ArchiveMetadata } from "./archive/sections";
-import { readArchivedWorkspace } from "./plugin-workspaces";
+import { readArchivedWorkspace } from "./plugin-drafts";
 
 const packageId = PluginPackageId.make("owner/tracker");
 const packageKey = pluginPackageKey({ packageId, scope: "user" });
@@ -52,9 +52,9 @@ const metadata = (sources: ReadonlyArray<string>): ArchiveMetadata => ({
 });
 
 const drafted = (
-	files: ArchivePluginWorkspace["files"],
+	files: ArchivePluginDraft["files"],
 	key = packageKey,
-): ArchivePluginWorkspace => ({ files, packageKey: key, origin: "assistant" });
+): ArchivePluginDraft => ({ files, packageKey: key, origin: "assistant" });
 
 const manifestFile = { sha256, size: manifest.byteLength, path: "manifest/plugin.ts" };
 

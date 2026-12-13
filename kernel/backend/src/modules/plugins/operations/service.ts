@@ -62,7 +62,7 @@ import { EntitlementService } from "#platform/entitlements";
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { validationDiagnostics } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { userOperationAccessFailure } from "./access";
 
 type IntegrationOperationScope = {
@@ -164,7 +164,7 @@ export class OperationsService extends Context.Service<OperationsService>()(
 			const entitlements = yield* EntitlementService;
 			const calls = yield* ScriptCalls;
 			const changes = yield* ScriptChanges;
-			const workspaces = yield* PluginWorkspaceRepository;
+			const workspaces = yield* PluginDraftRepository;
 
 			const dispatch = Effect.fn("OperationsService.dispatch")(function* (input: AdmittedDispatch) {
 				const result = yield* calls.run(

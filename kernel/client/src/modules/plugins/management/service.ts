@@ -30,12 +30,12 @@ import {
 import {
 	type PluginPublisher,
 	pluginPublisherRecipe,
-	pluginWorkspaceFileRecipe,
-	type PluginWorkspaceFilesPage,
-	pluginWorkspaceFilesRecipe,
-	type PluginWorkspacesPage,
-	pluginWorkspacesRecipe,
-} from "@ryot-io/ryotql-recipes/plugin-workspaces";
+	pluginDraftFileRecipe,
+	type PluginDraftFilesPage,
+	pluginDraftFilesRecipe,
+	type PluginDraftsPage,
+	pluginDraftsRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -48,7 +48,7 @@ import { KernelHostServices } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 import { DownloadsLive } from "#/modules/downloads/layer";
 
-export type PluginWorkspace = PluginWorkspacesPage["items"][number];
+export type PluginDraft = PluginDraftsPage["items"][number];
 
 export type ManagedPluginInstallation = PluginInstallationsPage["items"][number];
 
@@ -72,7 +72,7 @@ export type PluginArchiveSubmission = {
 export type PluginManagementAction =
 	| (PluginArchiveSubmission & { readonly kind: "install" })
 	| { readonly kind: "publisher"; readonly publisher: string }
-	| { readonly kind: "discard"; readonly workspace: PluginWorkspace }
+	| { readonly kind: "discard"; readonly workspace: PluginDraft }
 	| { readonly kind: "approve"; readonly activation: PendingPluginActivation }
 	| { readonly kind: "decline"; readonly activation: PendingPluginActivation }
 	| { readonly kind: "uninstall"; readonly installation: ManagedPluginInstallation }
@@ -112,7 +112,7 @@ type PluginArchiveInspectionRequest = {
 
 type ManagedPlugins = {
 	readonly publisher: PluginPublisher;
-	readonly workspaces: readonly PluginWorkspace[];
+	readonly workspaces: readonly PluginDraft[];
 	readonly installations: readonly ManagedPluginInstallation[];
 	readonly pendingActivations: readonly PendingPluginActivation[];
 };
@@ -263,7 +263,7 @@ export class PluginManagementService extends Context.Service<PluginManagementSer
 					);
 					const { items: workspaces } = yield* readAllPages((after) =>
 						client.data.query(
-							pluginWorkspacesRecipe,
+							pluginDraftsRecipe,
 							{},
 							{ pages: { workspaces: { after, limit: 100 } } },
 						),
@@ -438,11 +438,11 @@ export const managedInstallationsQuery = createRyotQuery<
 );
 export const pluginSourceFilesQuery = createRyotQuery<
 	{ readonly pluginId: string; readonly after: string | undefined },
-	PluginWorkspaceFilesPage,
+	PluginDraftFilesPage,
 	PluginManagementError
 >(({ client, input: { after, pluginId } }) =>
 	client.data
-		.query(pluginWorkspaceFilesRecipe, { pluginId }, { pages: { files: { after, limit: 100 } } })
+		.query(pluginDraftFilesRecipe, { pluginId }, { pages: { files: { after, limit: 100 } } })
 		.pipe(
 			Effect.mapError(
 				() =>
@@ -457,4 +457,4 @@ export const pluginSourceFilesQuery = createRyotQuery<
 export const pluginSourceFileQuery = createRyotQuery<
 	{ readonly path: string; readonly pluginId: string },
 	undefined | { readonly path: string; readonly text: null | string }
->(({ input, client }) => client.data.query(pluginWorkspaceFileRecipe, input));
+>(({ input, client }) => client.data.query(pluginDraftFileRecipe, input));

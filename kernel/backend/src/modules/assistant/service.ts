@@ -19,7 +19,7 @@ import { agentExecutionId, agentWriteDecision } from "#modules/agent-tools/execu
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
-import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { DeferredCompletions } from "#platform/jobs/completion";
@@ -37,7 +37,7 @@ export const makeAssistantService = Effect.fn(function* (
 		>,
 		Effect.Error<ReturnType<AuthService["Service"]["resolveTrustedAccount"]>>
 	>,
-	captures: Pick<PluginWorkspaceService["Service"], "ownedCapture">,
+	captures: Pick<PluginDraftService["Service"], "ownedCapture">,
 ) {
 	const repository = yield* AssistantRepository;
 	const session = yield* DatabaseSession;
@@ -255,7 +255,7 @@ export class AssistantService extends Context.Service<AssistantService>()(
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
-			return yield* makeAssistantService(auth.resolveTrustedAccount, yield* PluginWorkspaceService);
+			return yield* makeAssistantService(auth.resolveTrustedAccount, yield* PluginDraftService);
 		}),
 	},
 ) {

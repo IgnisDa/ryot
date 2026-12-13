@@ -6,7 +6,7 @@ import {
 	type PluginActivationReview,
 	PluginConflictError,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import type { PluginWorkspaceDraft } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginDraft } from "@ryot-io/contract/modules/plugins/drafts";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AuthorizationContext, WriteAccess } from "@ryot-io/contract/oauth";
 import {
@@ -51,7 +51,7 @@ import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsService } from "#modules/plugins/operations/service";
 import { PluginSources } from "#modules/plugins/sources/service";
-import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
@@ -178,12 +178,12 @@ const keyed = (key: string | undefined, suffix: string) =>
 
 const encoder = new TextEncoder();
 
-type PluginWorkspaceSummary = Effect.Success<
-	ReturnType<PluginWorkspaceService["Service"]["list"]>
+type PluginDraftSummary = Effect.Success<
+	ReturnType<PluginDraftService["Service"]["list"]>
 >[number];
 
 /** A workspace as models read it, its plugin named in English by its built or active revision. */
-const pluginDraftSummary = (workspace: PluginWorkspaceSummary) => ({
+const pluginDraftSummary = (workspace: PluginDraftSummary) => ({
 	pluginId: workspace.pluginId,
 	packageId: workspace.packageId,
 	lastBuild: workspace.lastBuild,
@@ -208,7 +208,7 @@ const pluginDraftSummary = (workspace: PluginWorkspaceSummary) => ({
 
 /** The content hash of the active revision, or of the draft's current build at `draftRevision`. */
 const exportedContentHash = (
-	workspace: PluginWorkspaceSummary,
+	workspace: PluginDraftSummary,
 	draftRevision: null | number | undefined,
 ) => {
 	if (draftRevision == null) {
@@ -255,7 +255,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
 			const catalog = yield* CapabilityCatalog;
-			const workspaces = yield* PluginWorkspaceService;
+			const workspaces = yield* PluginDraftService;
 			const sources = yield* PluginSources;
 			const config = yield* AppConfig;
 			const pluginRuntime = yield* PluginRuntimeResolver;
@@ -451,7 +451,7 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const changePluginDraft = <E, R>(
 				account: AgentAccount,
 				pluginId: string,
-				change: Effect.Effect<PluginWorkspaceDraft, E, R>,
+				change: Effect.Effect<PluginDraft, E, R>,
 				idempotencyKey: string | undefined,
 			) =>
 				change.pipe(

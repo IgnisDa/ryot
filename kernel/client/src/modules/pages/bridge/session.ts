@@ -1,7 +1,7 @@
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import type { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
 import type { PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
-import { PLUGIN_CAPTURE_MAX_EDGE } from "@ryot-io/contract/modules/plugins/workspaces";
+import { PLUGIN_CAPTURE_MAX_EDGE } from "@ryot-io/contract/modules/plugins/drafts";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { catalogLocale, catalogLocales, type CatalogRegistry } from "@ryot-io/i18n/catalog";
 import { textDirection } from "@ryot-io/i18n/locale";

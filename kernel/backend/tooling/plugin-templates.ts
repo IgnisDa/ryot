@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { PluginTemplateName } from "@ryot-io/contract/modules/plugins/workspaces";
+import { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";
 import { PLUGIN_SOURCE_ROOTS, pluginSourcePathIssue } from "@ryot-io/plugin-archive/source";
 import { encodeJsonString } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -48,10 +48,10 @@ const program = Effect.gen(function* () {
 	yield* fs.writeFileString(
 		path.resolve(
 			path.dirname(scriptPath),
-			"../src/modules/plugins/workspaces/templates.generated.ts",
+			"../src/modules/plugins/drafts/templates.generated.ts",
 		),
 		[
-			`import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/workspaces";`,
+			`import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";`,
 			"",
 			"export const pluginTemplateSources: Readonly<",
 			"\tRecord<PluginTemplateName, Readonly<Record<string, string>>>",

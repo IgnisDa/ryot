@@ -1,4 +1,4 @@
-import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";

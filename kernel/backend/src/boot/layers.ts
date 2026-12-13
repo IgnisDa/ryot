@@ -128,7 +128,7 @@ import {
 	PluginInvalidationSubscriberLive,
 	PluginPublishersLive,
 	PluginSourcesLive,
-	PluginWorkspaceServiceLive,
+	PluginDraftServiceLive,
 } from "#modules/plugins/layer";
 import {
 	OperationsServiceLive,
@@ -136,7 +136,7 @@ import {
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
-import { PluginWorkspaceBuildJobLive } from "#modules/plugins/workspaces/build-job";
+import { PluginDraftBuildJobLive } from "#modules/plugins/drafts/build-job";
 import {
 	PublicationArtifactGrantsLive,
 	PublicationsServiceLive,
@@ -297,7 +297,7 @@ const ServicesLive = Layer.mergeAll(
 	PluginInstallationRuntimeLive,
 	PluginPublishersLive,
 	PluginSourcesLive,
-	PluginWorkspaceServiceLive,
+	PluginDraftServiceLive,
 	ProviderEntitySearchServiceLive,
 	RelationshipsServiceLive,
 	ScriptExecutionServiceLive,
@@ -407,7 +407,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			UserBootstrapJobProvidedLive.pipe(Layer.provide(PluginBootstrapEntitiesRuntimeLive)),
 			PluginInstallationJobLive,
 			PluginRevisionRebuildJobLive,
-			PluginWorkspaceBuildJobLive,
+			PluginDraftBuildJobLive,
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,

@@ -134,7 +134,7 @@ const ArchivePublicationComposition = strictStruct({
 
 type ArchivePublicationComposition = typeof ArchivePublicationComposition.Type;
 
-export const ArchivePluginWorkspace = strictStruct({
+export const ArchivePluginDraft = strictStruct({
 	packageKey: Schema.String,
 	origin: Schema.Literals(["user", "assistant"]),
 	files: Schema.Union([
@@ -142,7 +142,7 @@ export const ArchivePluginWorkspace = strictStruct({
 		Schema.Array(strictStruct({ sha256, path: Schema.String, size: nonNegativeInteger })),
 	]),
 });
-export type ArchivePluginWorkspace = typeof ArchivePluginWorkspace.Type;
+export type ArchivePluginDraft = typeof ArchivePluginDraft.Type;
 
 const ArchivePluginDefinitionContract = strictStruct({
 	client: PluginManifest.fields.client,
@@ -782,7 +782,7 @@ export const ARCHIVE_CODECS = {
 	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,
-	"plugin-workspaces.ndjson": ArchivePluginWorkspace,
+	"plugin-workspaces.ndjson": ArchivePluginDraft,
 	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,

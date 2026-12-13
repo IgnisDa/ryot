@@ -24,7 +24,7 @@ import { AgentGuidance } from "#modules/agent-tools/guidance";
 import { AgentToolsService } from "#modules/agent-tools/service";
 import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { PluginWorkspaceService } from "#modules/plugins/workspaces/service";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 import { truncateJsonResult } from "#platform/tool-result";
@@ -134,7 +134,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 }: {
 	readonly guidance: string;
 	readonly model: AssistantModel["Service"];
-	readonly captures: Pick<PluginWorkspaceService["Service"], "ownedCapture">;
+	readonly captures: Pick<PluginDraftService["Service"], "ownedCapture">;
 	readonly providers: Pick<AssistantProviderConfiguration["Service"], "effective">;
 	readonly tools: Pick<
 		AgentToolsService["Service"],
@@ -970,7 +970,7 @@ export class AssistantTurnRuntime extends Context.Service<AssistantTurnRuntime>(
 				model: yield* AssistantModel,
 				guidance: yield* AgentGuidance,
 				tools: yield* AgentToolsService,
-				captures: yield* PluginWorkspaceService,
+				captures: yield* PluginDraftService,
 				providers: yield* AssistantProviderConfiguration,
 				checkAccount: (userId) => auth.resolveTrustedAccount(userId).pipe(Effect.asVoid),
 			});

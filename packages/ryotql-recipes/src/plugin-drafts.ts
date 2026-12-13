@@ -1,5 +1,5 @@
 import { PluginDiagnostic, PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
-import { PluginDraftRevision } from "@ryot-io/contract/modules/plugins/workspaces";
+import { PluginDraftRevision } from "@ryot-io/contract/modules/plugins/drafts";
 import {
 	PluginId,
 	PluginPackageId,
@@ -84,7 +84,7 @@ const draftBuild = (row: WorkspaceRow) => {
  * keeps its last revision but is not activated, so its workspace lists as a draft. A workspace's name and icon are its built
  * revision's, with the catalogs that render the name.
  */
-export const pluginWorkspacesRecipe = defineRecipe({
+export const pluginDraftsRecipe = defineRecipe({
 	map: ({ workspaces }) =>
 		Result.succeed({
 			...workspaces,
@@ -141,10 +141,10 @@ export const pluginWorkspacesRecipe = defineRecipe({
 	},
 });
 
-export type PluginWorkspacesPage = Recipe.Success<typeof pluginWorkspacesRecipe>;
+export type PluginDraftsPage = Recipe.Success<typeof pluginDraftsRecipe>;
 
 /** The paths of a workspace's files, in path order, and whether each is text. */
-export const pluginWorkspaceFilesRecipe = (() => {
+export const pluginDraftFilesRecipe = (() => {
 	const recipeParameters = parameters({ fields: { pluginId: pluginParameter } });
 	return defineRecipe({
 		parameters: recipeParameters.schema,
@@ -163,10 +163,10 @@ export const pluginWorkspaceFilesRecipe = (() => {
 	});
 })();
 
-export type PluginWorkspaceFilesPage = Recipe.Success<typeof pluginWorkspaceFilesRecipe>;
+export type PluginDraftFilesPage = Recipe.Success<typeof pluginDraftFilesRecipe>;
 
 /** One workspace file's text, `null` when it isn't text. */
-export const pluginWorkspaceFileRecipe = (() => {
+export const pluginDraftFileRecipe = (() => {
 	const recipeParameters = parameters({
 		fields: {
 			pluginId: pluginParameter,

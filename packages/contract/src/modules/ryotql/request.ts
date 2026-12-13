@@ -6,7 +6,7 @@ import { strictStruct } from "../../schema/utils";
 import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
 import { BrowseSort } from "../filters/sort";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
-import { PluginDraftIdentity } from "../plugins/workspaces";
+import { PluginDraftIdentity } from "../plugins/drafts";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
 import { argumentEntitlements, ParameterSchema } from "./parameters";
 

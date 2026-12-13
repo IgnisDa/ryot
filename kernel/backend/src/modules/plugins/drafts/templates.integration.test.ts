@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { pluginPackageIdFromSegments, UserId } from "@ryot-io/contract/schema/brands";
 import { writePluginArchive } from "@ryot-io/plugin-archive";
@@ -21,7 +21,7 @@ import * as tables from "#schema/tables/combined";
 import { pluginSourceBuilderTestLayer } from "../builds/builder.test-support";
 import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer } from "../installations/service.test-support";
-import { PluginWorkspaceService } from "./service";
+import { PluginDraftService } from "./service";
 import { renderPluginTemplate } from "./templates";
 
 const owner = UserId.make("owner");
@@ -97,7 +97,7 @@ const installTemplate = (template: PluginTemplateName, slug: string) =>
 	});
 
 layer(
-	PluginWorkspaceService.layer.pipe(
+	PluginDraftService.layer.pipe(
 		Layer.provideMerge(privatePluginServiceLayer(uploadsLayer)),
 		Layer.merge(Layer.succeed(ServerRelease, WORKSPACE_VERSION)),
 	),
@@ -128,7 +128,7 @@ layer(
 			`builds a plugin created from the ${template} template and activates it`,
 			() =>
 				Effect.gen(function* () {
-					const service = yield* PluginWorkspaceService;
+					const service = yield* PluginDraftService;
 					const slug = `${template}-${yield* randomUuid}`;
 					const created = yield* service.createFromTemplate(actor, {
 						slug,

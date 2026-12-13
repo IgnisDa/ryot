@@ -17,6 +17,6 @@ only queries a shared screen's visitors can run.
 
 `bun run messages` writes each template's git-ignored `shared/messages.generated.ts`, as
 `ryot plugin messages` does for a plugin. The kernel backend build embeds the templates in
-`kernel/backend/src/modules/plugins/workspaces/templates.generated.ts`; creating a plugin from a
+`kernel/backend/src/modules/plugins/drafts/templates.generated.ts`; creating a plugin from a
 template replaces its placeholder package ID and its English `plugin.name` (see the plugins module
 README).

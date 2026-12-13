@@ -75,7 +75,7 @@ import { SystemPlugins } from "../packages/system";
 import type { StoredPlugin } from "../packages/types";
 import { decodeRetainedManifest } from "../packages/validation";
 import { PluginPublishers } from "../publishers/service";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import {
 	type PluginInstallationHydratedState,
@@ -499,7 +499,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 						),
 				}),
 				Layer.mock(PluginPublishers)({ adopt: () => Effect.void }),
-				Layer.mock(PluginWorkspaceRepository)({
+				Layer.mock(PluginDraftRepository)({
 					remove: () => Effect.void,
 					replaceBuilt: () => Effect.void,
 					exists: () => Effect.succeed(false),

@@ -2,7 +2,7 @@ import { expect, it } from "bun:test";
 
 import { Result } from "effect";
 
-import { pluginWorkspacesRecipe } from "./plugin-workspaces";
+import { pluginDraftsRecipe } from "./plugin-drafts";
 import { bindRecipe, rowsResponse } from "./test-utils";
 
 const pageInfo = { limit: 20, hasMore: false, nextCursor: null };
@@ -26,7 +26,7 @@ const row = (overrides: Readonly<Record<string, unknown>>) => ({
 
 const builds = (rows: readonly Readonly<Record<string, unknown>>[]) =>
 	Result.getOrThrow(
-		bindRecipe(pluginWorkspacesRecipe).decode(rowsResponse("workspaces", rows, pageInfo)),
+		bindRecipe(pluginDraftsRecipe).decode(rowsResponse("workspaces", rows, pageInfo)),
 	).items.map(({ build, isActivated }) => ({ build, isActivated }));
 
 const diagnostic = { code: "TS2304", phase: "compile", severity: "error", message: "Missing" };

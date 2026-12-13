@@ -1,4 +1,4 @@
-import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
 import {
 	type ExecutionSource,
 	stampExecutionSource,

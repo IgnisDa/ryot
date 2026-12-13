@@ -10,7 +10,7 @@ import {
 	definitionSignalSchema,
 	plugin,
 	pluginRevision,
-	pluginWorkspace,
+	pluginDraft,
 } from "#schema/tables/combined";
 
 /**
@@ -34,7 +34,7 @@ export const isOwnDraftRevision = (
 	userId: SQL | string,
 	draftRevision?: number,
 ) =>
-	sql`EXISTS (SELECT 1 FROM ${pluginWorkspace} WHERE ${pluginWorkspace.pluginId} = ${context.pluginId} AND ${pluginWorkspace.ownerUserId} = ${userId} AND ${pluginWorkspace.builtRevisionId} = ${context.pluginRevisionId}${draftRevision === undefined ? sql`` : sql` AND ${pluginWorkspace.builtDraftRevision} = ${draftRevision}`})`;
+	sql`EXISTS (SELECT 1 FROM ${pluginDraft} WHERE ${pluginDraft.pluginId} = ${context.pluginId} AND ${pluginDraft.ownerUserId} = ${userId} AND ${pluginDraft.builtRevisionId} = ${context.pluginRevisionId}${draftRevision === undefined ? sql`` : sql` AND ${pluginDraft.builtDraftRevision} = ${draftRevision}`})`;
 
 const ownerFields = {
 	pluginId: sql<(typeof plugin.$inferSelect)["id"]>`${plugin.id}`.as("plugin_id"),

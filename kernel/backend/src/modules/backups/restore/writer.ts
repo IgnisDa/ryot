@@ -134,7 +134,7 @@ import {
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
 	archivePluginDefinitionContract,
-	ArchivePluginWorkspace,
+	ArchivePluginDraft,
 	ArchivePublication,
 	type ArchiveRecords,
 	ArchiveRelationship,
@@ -153,7 +153,7 @@ import {
 	type StreamedSectionPath,
 } from "../archive/sections";
 import { ArchiveAssistantRecord, assistantArchiveId, assistantReferences } from "../assistant";
-import { readArchivedWorkspace } from "../plugin-workspaces";
+import { readArchivedWorkspace } from "../plugin-drafts";
 import {
 	checkPublishedComposition,
 	importPublicationComposition,
@@ -2199,7 +2199,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								case "plugin-workspaces.ndjson": {
 									for (const row of rows) {
 										yield* readArchivedWorkspace(
-											yield* Schema.decodeUnknownEffect(ArchivePluginWorkspace)(row.value),
+											yield* Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value),
 											metadata,
 											blobs,
 										);
@@ -4150,7 +4150,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				).pipe(
 					Stream.mapEffect((row) =>
 						Effect.flatMap(
-							Schema.decodeUnknownEffect(ArchivePluginWorkspace)(row.value),
+							Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value),
 							(workspace) => readArchivedWorkspace(workspace, metadata, blobs),
 						),
 					),

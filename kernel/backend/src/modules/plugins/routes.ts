@@ -16,7 +16,7 @@ import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
-import { PluginWorkspaceService } from "./workspaces/service";
+import { PluginDraftService } from "./drafts/service";
 
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
 	input: Parameters<PluginRevisionClients["Service"]["forUser"]>[0],
@@ -167,7 +167,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
 				const authorization = yield* AuthorizationContext;
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				yield* service
 					.discard(
 						{
@@ -185,7 +185,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
 				const authorization = yield* AuthorizationContext;
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				return yield* service
 					.saveCapture({
 						...payload,
@@ -201,7 +201,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
 				const authorization = yield* AuthorizationContext;
-				const service = yield* PluginWorkspaceService;
+				const service = yield* PluginDraftService;
 				return yield* service
 					.captureImage({
 						userId: user.id,

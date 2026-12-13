@@ -21,10 +21,10 @@ import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-instal
 import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import {
 	pluginPublisherRecipe,
-	pluginWorkspaceFileRecipe,
-	pluginWorkspaceFilesRecipe,
-	pluginWorkspacesRecipe,
-} from "@ryot-io/ryotql-recipes/plugin-workspaces";
+	pluginDraftFileRecipe,
+	pluginDraftFilesRecipe,
+	pluginDraftsRecipe,
+} from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import {
 	passkeyCountRecipe,
@@ -47,9 +47,9 @@ const recipes = [
 	["backup run", backupRunRecipe.document, userAccess],
 	["plugin installations", pluginInstallationsRecipe.document, userAccess],
 	["plugin pending activations", pluginPendingActivationsRecipe.document, userAccess],
-	["plugin workspaces", pluginWorkspacesRecipe.document, userAccess],
-	["plugin workspace files", pluginWorkspaceFilesRecipe.document, userAccess],
-	["plugin workspace file", pluginWorkspaceFileRecipe.document, userAccess],
+	["plugin workspaces", pluginDraftsRecipe.document, userAccess],
+	["plugin workspace files", pluginDraftFilesRecipe.document, userAccess],
+	["plugin workspace file", pluginDraftFileRecipe.document, userAccess],
 	["plugin publisher", pluginPublisherRecipe.document, userAccess],
 	["entities", entityDefinitionsRecipe.document, userAccess],
 	["relationships", relationshipDefinitionsRecipe.document, userAccess],

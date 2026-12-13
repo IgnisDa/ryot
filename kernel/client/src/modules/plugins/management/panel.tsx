@@ -20,7 +20,7 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import type { PluginPublisher } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import type { PluginPublisher } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import clsx from "clsx";
 import { Schema } from "effect";
 import { type ReactNode, useMemo, useRef, useState } from "react";
@@ -39,7 +39,7 @@ import type {
 	ManagedPluginInstallation,
 	PendingPluginActivation,
 	PluginManagementAction,
-	PluginWorkspace,
+	PluginDraft,
 } from "#/modules/plugins/management/service";
 import { PluginSourceDialog } from "#/modules/plugins/management/source-view";
 
@@ -77,7 +77,7 @@ const draftStates = {
 
 /** The state of a workspace's draft that differs from what the plugin runs, if any. */
 const draftState = (
-	workspace: undefined | PluginWorkspace,
+	workspace: undefined | PluginDraft,
 	pendingActivations: readonly PendingPluginActivation[],
 ) => {
 	if (workspace === undefined) {
@@ -95,7 +95,7 @@ const draftState = (
 };
 
 /** Where a built draft that differs from the active revision opens its preview, if it has one. */
-const draftPreview = ({ build }: PluginWorkspace) =>
+const draftPreview = ({ build }: PluginDraft) =>
 	build.status === "built" && !build.isActive && build.preview !== null
 		? pluginDraftPreviewHref(build.preview, { path: "/", search: "" })
 		: undefined;
@@ -110,7 +110,7 @@ export type PluginManagementFeedback = {
 
 type InstallationProps = {
 	readonly pending: boolean;
-	readonly workspace: undefined | PluginWorkspace;
+	readonly workspace: undefined | PluginDraft;
 	readonly installation: ManagedPluginInstallation;
 	readonly feedback: undefined | PluginManagementFeedback;
 	readonly onAction: (action: PluginManagementAction) => void;
@@ -121,7 +121,7 @@ type InstallationProps = {
 export function PluginManagementPanel(props: {
 	readonly pending: boolean;
 	readonly publisher: PluginPublisher;
-	readonly workspaces: readonly PluginWorkspace[];
+	readonly workspaces: readonly PluginDraft[];
 	readonly feedback: undefined | PluginManagementFeedback;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
@@ -269,7 +269,7 @@ function PendingActivationReview(props: {
 }
 
 /** Registers a never-activated draft's name catalogs under its plugin's namespace. */
-function DraftI18n(props: { readonly children: ReactNode; readonly workspace: PluginWorkspace }) {
+function DraftI18n(props: { readonly children: ReactNode; readonly workspace: PluginDraft }) {
 	const { locale, registry } = useI18nSnapshot();
 	const { pluginId, nameCatalogs } = props.workspace;
 	const draftRegistry = useMemo(
@@ -465,7 +465,7 @@ function InstallationCard(props: InstallationProps) {
 
 function DraftRow(props: {
 	readonly pending: boolean;
-	readonly workspace: PluginWorkspace;
+	readonly workspace: PluginDraft;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly pendingActivations: readonly PendingPluginActivation[];
 }) {
@@ -530,7 +530,7 @@ function DraftActions(props: {
 	readonly name: Text;
 	readonly pending: boolean;
 	readonly children?: ReactNode;
-	readonly workspace: PluginWorkspace;
+	readonly workspace: PluginDraft;
 	readonly installationId: string | undefined;
 	readonly onAction: (action: PluginManagementAction) => void;
 }) {

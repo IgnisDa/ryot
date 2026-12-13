@@ -20,12 +20,12 @@ import { archiveError } from "#modules/backups/archive/error";
 import type { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { JobQueue } from "#platform/jobs/queue";
-import type { PluginWorkspaceOrigin } from "#schema/tables/core";
+import type { PluginDraftOrigin } from "#schema/tables/core";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
 import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
-import { PluginWorkspaceBuildJob } from "../workspaces/build-queue";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftBuildJob } from "../drafts/build-queue";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionLock } from "./ingestion-lock";
 import { checkedPluginSource, checkPluginSource, normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
@@ -53,7 +53,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 			const pendingActivations = yield* PluginPendingActivationRepository;
 			const definitions = yield* DefinitionRepository;
 			const jobs = yield* JobQueue;
-			const workspaces = yield* PluginWorkspaceRepository;
+			const workspaces = yield* PluginDraftRepository;
 			const ingestionLock = yield* PluginIngestionLock;
 
 			const prepare = Effect.fn("PluginBackupRestore.prepare")(function* (
@@ -175,7 +175,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				workspace: {
 					readonly tree: PluginSourceTree;
 					readonly packageId: PluginPackageId;
-					readonly origin: PluginWorkspaceOrigin;
+					readonly origin: PluginDraftOrigin;
 				},
 				pluginIdByKey: ReadonlyMap<string, string>,
 				reservedPackageIds: ReadonlySet<string>,
@@ -203,7 +203,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				});
 				if (!restored.built) {
 					yield* jobs
-						.enqueue(PluginWorkspaceBuildJob, {
+						.enqueue(PluginDraftBuildJob, {
 							userId,
 							pluginId,
 							draftRevision: restored.draftRevision,
@@ -277,7 +277,7 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
 		Layer.provide(
-			Layer.merge(PluginPendingActivationRepository.layer, PluginWorkspaceRepository.layer),
+			Layer.merge(PluginPendingActivationRepository.layer, PluginDraftRepository.layer),
 		),
 	);
 }

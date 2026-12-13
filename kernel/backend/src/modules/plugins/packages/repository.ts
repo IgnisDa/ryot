@@ -291,7 +291,7 @@ const pendingRevisionScript = sql<boolean>`exists (
 )`;
 
 const workspaceBuiltScript = sql<boolean>`exists (
-	select 1 from ${schema.pluginWorkspace} w
+	select 1 from ${schema.pluginDraft} w
 	where w.built_revision_id = ${schema.sandboxScript.pluginRevisionId}
 )`;
 
@@ -2475,9 +2475,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 								),
 								notExists(
 									db
-										.select({ pluginId: schema.pluginWorkspace.pluginId })
-										.from(schema.pluginWorkspace)
-										.where(eq(schema.pluginWorkspace.pluginId, schema.plugin.id)),
+										.select({ pluginId: schema.pluginDraft.pluginId })
+										.from(schema.pluginDraft)
+										.where(eq(schema.pluginDraft.pluginId, schema.plugin.id)),
 								),
 								notExists(
 									db
@@ -2584,7 +2584,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					where r.activated_at is null
 					and not exists (select 1 from plugin p where p.active_revision_id = r.id)
 					and not exists (select 1 from plugin_pending_activation a where r.id in (a.revision_id, a.base_revision_id))
-					and not exists (select 1 from plugin_workspace w where w.built_revision_id = r.id)
+					and not exists (select 1 from plugin_draft w where w.built_revision_id = r.id)
 					and not exists (select 1 from plugin_installation i join plugin_config_revision c on c.id = i.active_config_revision_id where c.plugin_revision_id = r.id)
 					and not exists (select 1 from script_run s where s.plugin_revision_id = r.id)
 					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id where s.plugin_revision_id = r.id)

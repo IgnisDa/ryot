@@ -4,7 +4,7 @@ import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import type {
 	ManagedPluginInstallation,
 	PendingPluginActivation,
-	PluginWorkspace,
+	PluginDraft,
 } from "#/modules/plugins/management/service";
 
 export const managedInstallation = (
@@ -67,7 +67,7 @@ export const pendingActivation = (
 
 export const lockedPublisher = { canChange: false, publisher: "test" };
 
-export const pluginWorkspace = (overrides: Partial<PluginWorkspace> = {}): PluginWorkspace => ({
+export const pluginWorkspace = (overrides: Partial<PluginDraft> = {}): PluginDraft => ({
 	icon: "puzzle",
 	draftRevision: 3,
 	isActivated: true,

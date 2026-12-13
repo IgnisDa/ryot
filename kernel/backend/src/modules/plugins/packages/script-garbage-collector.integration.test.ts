@@ -22,7 +22,7 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { recordedAsBuilt } from "#modules/plugins/source.test-support";
-import { PluginWorkspaceRepository } from "#modules/plugins/workspaces/repository";
+import { PluginDraftRepository } from "#modules/plugins/drafts/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
@@ -41,7 +41,7 @@ const collectorRepositories = Layer.mergeAll(
 	PluginConfigRevisions.layer,
 	PluginInstallationRepository.layer,
 	SandboxWorkflowReferenceRepository.layer,
-	PluginWorkspaceRepository.layer,
+	PluginDraftRepository.layer,
 );
 const collectorDatabaseLayer = Layer.effectDiscard(
 	Effect.gen(function* () {
@@ -370,7 +370,7 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const pending = yield* PluginPendingActivationRepository;
-				const workspaces = yield* PluginWorkspaceRepository;
+				const workspaces = yield* PluginDraftRepository;
 				const collector = yield* ScriptGarbageCollector;
 				const packageId = testPluginPackageId();
 				const installed = yield* installRevisionPackage(
@@ -457,7 +457,7 @@ layer(realCollectorLayer, { excludeTestServices: true })((test) => {
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
 				const repository = yield* PluginRepository;
-				const workspaces = yield* PluginWorkspaceRepository;
+				const workspaces = yield* PluginDraftRepository;
 				const collector = yield* ScriptGarbageCollector;
 				const pluginId = yield* session.transaction(
 					Effect.gen(function* () {

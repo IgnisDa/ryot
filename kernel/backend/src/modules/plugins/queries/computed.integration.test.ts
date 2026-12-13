@@ -44,7 +44,7 @@ import { PluginSourceBuilder } from "../builds/builder";
 import { privatePluginServiceLayer } from "../installations/service.test-support";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { recordedAsBuilt } from "../source.test-support";
-import { PluginWorkspaceService } from "../workspaces/service";
+import { PluginDraftService } from "../drafts/service";
 import { ComputedQueriesLive } from "./computed";
 
 const owner = UserId.make("owner");
@@ -229,7 +229,7 @@ const scriptsLayer = Layer.unwrap(
 
 const testLayer = Layer.mergeAll(
 	RyotQLService.layer,
-	PluginWorkspaceService.layer,
+	PluginDraftService.layer,
 	ryotqlSandboxHostLayer,
 ).pipe(
 	Layer.provide(ComputedQueriesLive),
@@ -241,7 +241,7 @@ const testLayer = Layer.mergeAll(
 
 const builtPlugin = (slug: string) =>
 	Effect.gen(function* () {
-		const service = yield* PluginWorkspaceService;
+		const service = yield* PluginDraftService;
 		const actor = { userId: owner, kind: "assistant" } as const;
 		const created = yield* service.create(actor, { slug, tree: sourceOf(queryManifest(slug)) });
 		const { pluginId } = created;

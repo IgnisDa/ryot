@@ -10,7 +10,7 @@ import { Effect, Schema, Stream } from "effect";
 
 import type { ValidatedArchiveBinary } from "./archive/archive";
 import { archiveError } from "./archive/error";
-import type { ArchivePluginWorkspace } from "./archive/schemas";
+import type { ArchivePluginDraft } from "./archive/schemas";
 import type { ArchiveMetadata } from "./archive/sections";
 
 const path = "plugin-workspaces.ndjson";
@@ -22,7 +22,7 @@ const UserPackageKey = Schema.fromJsonString(
 const invalid = (message: string) => archiveError("invalid_entry", message, path);
 
 const readFile = Effect.fn(function* (
-	file: Extract<ArchivePluginWorkspace["files"], ReadonlyArray<unknown>>[number],
+	file: Extract<ArchivePluginDraft["files"], ReadonlyArray<unknown>>[number],
 	blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
 ) {
 	const blob = blobs.get(file.sha256);
@@ -50,7 +50,7 @@ const readFile = Effect.fn(function* (
  * the private plugin the archive restores when the draft is that source.
  */
 export const readArchivedWorkspace = Effect.fn(function* (
-	workspace: ArchivePluginWorkspace,
+	workspace: ArchivePluginDraft,
 	metadata: ArchiveMetadata,
 	blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
 ) {

@@ -16,7 +16,7 @@ import { PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
-import { PluginDraftIdentity } from "../plugins/workspaces";
+import { PluginDraftIdentity } from "../plugins/drafts";
 import { RyotQLDocument } from "../ryotql/authored";
 
 export const ClientRendererFile = strictStruct({ path: Schema.String, content: CanonicalBase64 });

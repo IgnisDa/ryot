@@ -33,7 +33,7 @@ import { workflowExecution, workflowStep } from "#schema/tables/workflow-executi
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginRepository } from "../packages/repository";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { OperationsService } from "./service";
 
 const epoch = new Date(0);
@@ -166,7 +166,7 @@ layer(
 	Layer.provideMerge(
 		OperationsService.layer.pipe(
 			Layer.provide(IntegrationOperationScopeResolverLive),
-			Layer.provide(PluginWorkspaceRepository.layer),
+			Layer.provide(PluginDraftRepository.layer),
 			Layer.provide(
 				Layer.succeed(
 					ScriptChanges,

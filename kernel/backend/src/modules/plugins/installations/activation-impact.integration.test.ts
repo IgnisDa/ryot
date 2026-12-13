@@ -334,8 +334,8 @@ layer(retiringPluginServiceLayer(uploadsLayer, PluginActivationRetirementsLive))
 					const workspaceOf = session.run((db) =>
 						db
 							.select()
-							.from(tables.pluginWorkspace)
-							.where(eq(tables.pluginWorkspace.pluginId, installed.pluginId)),
+							.from(tables.pluginDraft)
+							.where(eq(tables.pluginDraft.pluginId, installed.pluginId)),
 					);
 					const [workspace] = yield* workspaceOf;
 					assert(workspace?.builtDraftRevision != null);

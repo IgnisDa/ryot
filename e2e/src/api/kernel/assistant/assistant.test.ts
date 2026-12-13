@@ -7,7 +7,7 @@ import {
 	assistantUsageRecipe,
 	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
-import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { pluginDraftsRecipe } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
 
@@ -146,7 +146,7 @@ it.live(
 				Effect.map((views) => views.some(({ id }) => id === view.id)),
 			);
 			const activate = (acknowledgeUntried: boolean) =>
-				executeRyotQLRecipe(client, pluginWorkspacesRecipe, {}).pipe(
+				executeRyotQLRecipe(client, pluginDraftsRecipe, {}).pipe(
 					Effect.map((workspaces) => ({
 						name: "plugin_activate",
 						arguments: {
@@ -190,7 +190,7 @@ it.live(
 			yield* submit("Build a habits tracker");
 			const drafted = yield* finished();
 			expect(pendingCall(drafted)).toBeNull();
-			const workspaces = yield* executeRyotQLRecipe(client, pluginWorkspacesRecipe, {});
+			const workspaces = yield* executeRyotQLRecipe(client, pluginDraftsRecipe, {});
 			expect(
 				workspaces.items.map(({ build, isActivated }) => ({ isActivated, build: build.status })),
 			).toEqual([{ build: "built", isActivated: false }]);

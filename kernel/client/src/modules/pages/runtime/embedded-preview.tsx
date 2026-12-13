@@ -5,7 +5,7 @@ import type {
 import type {
 	PluginCaptureLayout,
 	PluginDraftIdentity,
-} from "@ryot-io/contract/modules/plugins/workspaces";
+} from "@ryot-io/contract/modules/plugins/drafts";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";

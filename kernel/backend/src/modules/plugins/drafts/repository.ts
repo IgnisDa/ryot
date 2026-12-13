@@ -1,6 +1,6 @@
 import { DbError } from "@ryot-io/contract/errors";
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
-import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/workspaces";
+import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/drafts";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { pluginSourceHash, type PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -22,9 +22,9 @@ import { Context, Effect, Layer, Result } from "effect";
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
-import type { PluginWorkspaceOrigin, PluginWorkspaceTrialKind } from "#schema/tables/core";
+import type { PluginDraftOrigin, PluginDraftTrialKind } from "#schema/tables/core";
 
-type PluginWorkspaceBuildResult =
+type PluginDraftBuildResult =
 	| { readonly status: "failed"; readonly diagnostics: ReadonlyArray<PluginDiagnostic> }
 	| {
 			readonly status: "built";
@@ -60,7 +60,7 @@ const revisionContentHash = (revisionId: SQLWrapper) =>
 	>`(select ${schema.pluginRevision.contentHash} from ${schema.pluginRevision} where ${schema.pluginRevision.id} = ${revisionId})`;
 
 const workspaceColumns = {
-	...getTableColumns(schema.pluginWorkspace),
+	...getTableColumns(schema.pluginDraft),
 	packageId: schema.plugin.packageId,
 };
 
@@ -72,23 +72,23 @@ const summaryColumns = {
 	activeRevisionId: schema.plugin.activeRevisionId,
 	pendingRevisionId: schema.pluginPendingActivation.revisionId,
 	activeContentHash: revisionContentHash(schema.plugin.activeRevisionId),
-	builtContentHash: revisionContentHash(schema.pluginWorkspace.builtRevisionId),
+	builtContentHash: revisionContentHash(schema.pluginDraft.builtRevisionId),
 	activeSourceHash: sql<null | string>`${revisionSourceHash(schema.plugin.activeRevisionId)}`,
 };
 
 const owned = (input: { readonly pluginId: string; readonly ownerUserId: string }) =>
 	and(
-		eq(schema.pluginWorkspace.pluginId, input.pluginId),
-		eq(schema.pluginWorkspace.ownerUserId, input.ownerUserId),
+		eq(schema.pluginDraft.pluginId, input.pluginId),
+		eq(schema.pluginDraft.ownerUserId, input.ownerUserId),
 	);
 
 /** Owns each private plugin's draft workspace: its fenced draft revision, source files and last build. */
-export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRepository>()(
-	"@ryot-io/kernel-backend/modules/plugins/workspaces/repository/PluginWorkspaceRepository",
+export class PluginDraftRepository extends Context.Service<PluginDraftRepository>()(
+	"@ryot-io/kernel-backend/modules/plugins/drafts/repository/PluginDraftRepository",
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const insertFiles = Effect.fn("PluginWorkspaceRepository.insertFiles")(function* (
+			const insertFiles = Effect.fn("PluginDraftRepository.insertFiles")(function* (
 				pluginId: string,
 				tree: PluginSourceTree,
 				paths: ReadonlyArray<string>,
@@ -99,26 +99,26 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				}
 				yield* database.run((db) =>
 					db
-						.insert(schema.pluginWorkspaceFile)
+						.insert(schema.pluginDraftFile)
 						.values(rows)
 						.onConflictDoUpdate({
 							set: { isText: sql`excluded.is_text`, contents: sql`excluded.contents` },
-							target: [schema.pluginWorkspaceFile.pluginId, schema.pluginWorkspaceFile.path],
+							target: [schema.pluginDraftFile.pluginId, schema.pluginDraftFile.path],
 						}),
 				);
 			});
 
 			/** Creates the workspace of a plugin row the caller has just reserved, at draft revision 1. */
-			const create = Effect.fn("PluginWorkspaceRepository.create")(function* (input: {
+			const create = Effect.fn("PluginDraftRepository.create")(function* (input: {
 				readonly pluginId: string;
 				readonly ownerUserId: string;
 				readonly tree: PluginSourceTree;
-				readonly origin: PluginWorkspaceOrigin;
+				readonly origin: PluginDraftOrigin;
 			}) {
 				yield* database.requireTransaction;
 				const [row] = yield* database.run((db) =>
 					db
-						.insert(schema.pluginWorkspace)
+						.insert(schema.pluginDraft)
 						.values({
 							origin: input.origin,
 							pluginId: input.pluginId,
@@ -134,22 +134,22 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				return row;
 			});
 
-			const find = Effect.fn("PluginWorkspaceRepository.find")(function* (input: {
+			const find = Effect.fn("PluginDraftRepository.find")(function* (input: {
 				readonly pluginId: string;
 				readonly ownerUserId: string;
 			}) {
 				const [row] = yield* database.run((db) =>
 					db
 						.select(workspaceColumns)
-						.from(schema.pluginWorkspace)
-						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginWorkspace.pluginId))
+						.from(schema.pluginDraft)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
 						.where(owned(input))
 						.limit(1),
 				);
 				return row ?? null;
 			});
 
-			const lock = Effect.fn("PluginWorkspaceRepository.lock")(function* (input: {
+			const lock = Effect.fn("PluginDraftRepository.lock")(function* (input: {
 				readonly pluginId: string;
 				readonly ownerUserId: string;
 			}) {
@@ -157,11 +157,11 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				const [row] = yield* database.run((db) =>
 					db
 						.select(workspaceColumns)
-						.from(schema.pluginWorkspace)
-						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginWorkspace.pluginId))
+						.from(schema.pluginDraft)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
 						.where(owned(input))
 						.limit(1)
-						.for("update", { of: schema.pluginWorkspace }),
+						.for("update", { of: schema.pluginDraft }),
 				);
 				return row ?? null;
 			});
@@ -172,24 +172,24 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			 * active revision's source hash, and the name of its built revision, or else its active one,
 			 * with that revision's source-locale catalog.
 			 */
-			const summaries = Effect.fn("PluginWorkspaceRepository.summaries")(function* (input: {
+			const summaries = Effect.fn("PluginDraftRepository.summaries")(function* (input: {
 				readonly pluginId?: string;
 				readonly ownerUserId: string;
 			}) {
 				return yield* database.run((db) =>
 					db
 						.select(summaryColumns)
-						.from(schema.pluginWorkspace)
-						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginWorkspace.pluginId))
+						.from(schema.pluginDraft)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
 						.leftJoin(
 							schema.pluginPendingActivation,
-							eq(schema.pluginPendingActivation.pluginId, schema.pluginWorkspace.pluginId),
+							eq(schema.pluginPendingActivation.pluginId, schema.pluginDraft.pluginId),
 						)
 						.leftJoin(
 							schema.pluginRevision,
 							eq(
 								schema.pluginRevision.id,
-								sql`coalesce(${schema.pluginWorkspace.builtRevisionId}, ${schema.plugin.activeRevisionId})`,
+								sql`coalesce(${schema.pluginDraft.builtRevisionId}, ${schema.plugin.activeRevisionId})`,
 							),
 						)
 						.leftJoin(
@@ -201,38 +201,38 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 						)
 						.where(
 							and(
-								eq(schema.pluginWorkspace.ownerUserId, input.ownerUserId),
+								eq(schema.pluginDraft.ownerUserId, input.ownerUserId),
 								input.pluginId === undefined
 									? undefined
-									: eq(schema.pluginWorkspace.pluginId, input.pluginId),
+									: eq(schema.pluginDraft.pluginId, input.pluginId),
 							),
 						)
 						.orderBy(asc(schema.plugin.packageId)),
 				);
 			});
 
-			const exists = Effect.fn("PluginWorkspaceRepository.exists")(function* (pluginId: string) {
+			const exists = Effect.fn("PluginDraftRepository.exists")(function* (pluginId: string) {
 				const [row] = yield* database.run((db) =>
 					db
-						.select({ pluginId: schema.pluginWorkspace.pluginId })
-						.from(schema.pluginWorkspace)
-						.where(eq(schema.pluginWorkspace.pluginId, pluginId))
+						.select({ pluginId: schema.pluginDraft.pluginId })
+						.from(schema.pluginDraft)
+						.where(eq(schema.pluginDraft.pluginId, pluginId))
 						.limit(1),
 				);
 				return row !== undefined;
 			});
 
-			const readTree = Effect.fn("PluginWorkspaceRepository.readTree")(function* (
+			const readTree = Effect.fn("PluginDraftRepository.readTree")(function* (
 				pluginId: string,
 			) {
 				const rows = yield* database.run((db) =>
 					db
 						.select({
-							path: schema.pluginWorkspaceFile.path,
-							contents: schema.pluginWorkspaceFile.contents,
+							path: schema.pluginDraftFile.path,
+							contents: schema.pluginDraftFile.contents,
 						})
-						.from(schema.pluginWorkspaceFile)
-						.where(eq(schema.pluginWorkspaceFile.pluginId, pluginId)),
+						.from(schema.pluginDraftFile)
+						.where(eq(schema.pluginDraftFile.pluginId, pluginId)),
 				);
 				const tree: PluginSourceTree = Object.fromEntries(
 					rows
@@ -247,25 +247,25 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			 * the files that changed, and returns the workspace at its next draft revision, or `null` when
 			 * the revision moved.
 			 */
-			const writeTree = Effect.fn("PluginWorkspaceRepository.writeTree")(function* (input: {
+			const writeTree = Effect.fn("PluginDraftRepository.writeTree")(function* (input: {
 				readonly pluginId: string;
 				readonly tree: PluginSourceTree;
-				readonly origin: PluginWorkspaceOrigin;
+				readonly origin: PluginDraftOrigin;
 				readonly expectedDraftRevision: number;
 			}) {
 				yield* database.requireTransaction;
 				const [row] = yield* database.run((db) =>
 					db
-						.update(schema.pluginWorkspace)
+						.update(schema.pluginDraft)
 						.set({
 							origin: input.origin,
 							draftSourceHash: pluginSourceHash(input.tree),
-							draftRevision: sql`${schema.pluginWorkspace.draftRevision} + 1`,
+							draftRevision: sql`${schema.pluginDraft.draftRevision} + 1`,
 						})
 						.where(
 							and(
-								eq(schema.pluginWorkspace.pluginId, input.pluginId),
-								eq(schema.pluginWorkspace.draftRevision, input.expectedDraftRevision),
+								eq(schema.pluginDraft.pluginId, input.pluginId),
+								eq(schema.pluginDraft.draftRevision, input.expectedDraftRevision),
 							),
 						)
 						.returning(),
@@ -277,22 +277,22 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 					(yield* database.run((db) =>
 						db
 							.select({
-								path: schema.pluginWorkspaceFile.path,
-								digest: sql<string>`encode(sha256(${schema.pluginWorkspaceFile.contents}), 'hex')`,
+								path: schema.pluginDraftFile.path,
+								digest: sql<string>`encode(sha256(${schema.pluginDraftFile.contents}), 'hex')`,
 							})
-							.from(schema.pluginWorkspaceFile)
-							.where(eq(schema.pluginWorkspaceFile.pluginId, input.pluginId)),
+							.from(schema.pluginDraftFile)
+							.where(eq(schema.pluginDraftFile.pluginId, input.pluginId)),
 					)).map(({ path, digest }) => [path, digest]),
 				);
 				const removed = [...stored.keys()].filter((path) => input.tree[path] === undefined);
 				if (removed.length > 0) {
 					yield* database.run((db) =>
 						db
-							.delete(schema.pluginWorkspaceFile)
+							.delete(schema.pluginDraftFile)
 							.where(
 								and(
-									eq(schema.pluginWorkspaceFile.pluginId, input.pluginId),
-									inArray(schema.pluginWorkspaceFile.path, removed),
+									eq(schema.pluginDraftFile.pluginId, input.pluginId),
+									inArray(schema.pluginDraftFile.path, removed),
 								),
 							),
 					);
@@ -308,10 +308,10 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			});
 
 			/** Records a build of `draftRevision`, returning false when the draft has moved on since. */
-			const recordBuild = Effect.fn("PluginWorkspaceRepository.recordBuild")(function* (input: {
+			const recordBuild = Effect.fn("PluginDraftRepository.recordBuild")(function* (input: {
 				readonly pluginId: string;
 				readonly draftRevision: number;
-				readonly build: PluginWorkspaceBuildResult;
+				readonly build: PluginDraftBuildResult;
 			}) {
 				yield* database.requireTransaction;
 				const { build, draftRevision } = input;
@@ -327,7 +327,7 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 						: [];
 				const [row] = yield* database.run((db) =>
 					db
-						.update(schema.pluginWorkspace)
+						.update(schema.pluginDraft)
 						.set({
 							lastBuild: { draftRevision, status: build.status, diagnostics: build.diagnostics },
 							...(build.status === "built"
@@ -340,11 +340,11 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 						})
 						.where(
 							and(
-								eq(schema.pluginWorkspace.pluginId, input.pluginId),
-								eq(schema.pluginWorkspace.draftRevision, draftRevision),
+								eq(schema.pluginDraft.pluginId, input.pluginId),
+								eq(schema.pluginDraft.draftRevision, draftRevision),
 							),
 						)
-						.returning({ pluginId: schema.pluginWorkspace.pluginId }),
+						.returning({ pluginId: schema.pluginDraft.pluginId }),
 				);
 				return row !== undefined;
 			});
@@ -354,12 +354,12 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			 * next draft revision, and records that revision as its build. A plugin without a workspace
 			 * gets one.
 			 */
-			const replaceBuilt = Effect.fn("PluginWorkspaceRepository.replaceBuilt")(function* (input: {
+			const replaceBuilt = Effect.fn("PluginDraftRepository.replaceBuilt")(function* (input: {
 				readonly pluginId: string;
 				readonly revisionId: string;
 				readonly ownerUserId: string;
 				readonly tree: PluginSourceTree;
-				readonly origin: PluginWorkspaceOrigin;
+				readonly origin: PluginDraftOrigin;
 			}) {
 				const current = yield* lock(input);
 				const written =
@@ -382,12 +382,12 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			 * source of the plugin's active revision, that revision is recorded as its build; returns
 			 * whether it was.
 			 */
-			const createRestored = Effect.fn("PluginWorkspaceRepository.createRestored")(
+			const createRestored = Effect.fn("PluginDraftRepository.createRestored")(
 				function* (input: {
 					readonly pluginId: string;
 					readonly ownerUserId: string;
 					readonly tree: PluginSourceTree;
-					readonly origin: PluginWorkspaceOrigin;
+					readonly origin: PluginDraftOrigin;
 				}) {
 					const created = yield* create(input);
 					const [active] = yield* database.run((db) =>
@@ -418,24 +418,24 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			 * Points the plugin's workspace at `revisionId`, a revision of the plugin just activated, when
 			 * the workspace's build is another build of the same source, such as the one a rebuild replaced.
 			 */
-			const adoptActivatedBuild = Effect.fn("PluginWorkspaceRepository.adoptActivatedBuild")(
+			const adoptActivatedBuild = Effect.fn("PluginDraftRepository.adoptActivatedBuild")(
 				function* (input: { readonly pluginId: string; readonly revisionId: string }) {
 					yield* database.run((db) =>
 						db
-							.update(schema.pluginWorkspace)
+							.update(schema.pluginDraft)
 							.set({ builtRevisionId: input.revisionId })
 							.where(
 								and(
-									eq(schema.pluginWorkspace.pluginId, input.pluginId),
-									ne(schema.pluginWorkspace.builtRevisionId, input.revisionId),
-									sql`${revisionSourceHash(schema.pluginWorkspace.builtRevisionId)} = ${revisionSourceHash(sql`${input.revisionId}`)}`,
+									eq(schema.pluginDraft.pluginId, input.pluginId),
+									ne(schema.pluginDraft.builtRevisionId, input.revisionId),
+									sql`${revisionSourceHash(schema.pluginDraft.builtRevisionId)} = ${revisionSourceHash(sql`${input.revisionId}`)}`,
 								),
 							),
 					);
 				},
 			);
 
-			const revisionEntries = Effect.fn("PluginWorkspaceRepository.revisionEntries")(function* (
+			const revisionEntries = Effect.fn("PluginDraftRepository.revisionEntries")(function* (
 				pluginId: string,
 				revisionIds: ReadonlyArray<string>,
 			) {
@@ -481,55 +481,55 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				}));
 			});
 
-			const trials = Effect.fn("PluginWorkspaceRepository.trials")(function* (pluginId: string) {
+			const trials = Effect.fn("PluginDraftRepository.trials")(function* (pluginId: string) {
 				return yield* database.run((db) =>
 					db
 						.select({
-							kind: schema.pluginWorkspaceTrial.kind,
-							name: schema.pluginWorkspaceTrial.name,
-							signature: schema.pluginWorkspaceTrial.signature,
+							kind: schema.pluginDraftTrial.kind,
+							name: schema.pluginDraftTrial.name,
+							signature: schema.pluginDraftTrial.signature,
 						})
-						.from(schema.pluginWorkspaceTrial)
-						.where(eq(schema.pluginWorkspaceTrial.pluginId, pluginId)),
+						.from(schema.pluginDraftTrial)
+						.where(eq(schema.pluginDraftTrial.pluginId, pluginId)),
 				);
 			});
 
-			const recordTrial = Effect.fn("PluginWorkspaceRepository.recordTrial")(function* (
+			const recordTrial = Effect.fn("PluginDraftRepository.recordTrial")(function* (
 				input: {
 					readonly name: string;
 					readonly pluginId: string;
 					readonly signature: string;
-					readonly kind: PluginWorkspaceTrialKind;
+					readonly kind: PluginDraftTrialKind;
 				},
 				kept: ReadonlyArray<string>,
 			) {
 				yield* database.run((db) =>
-					db.insert(schema.pluginWorkspaceTrial).values(input).onConflictDoNothing(),
+					db.insert(schema.pluginDraftTrial).values(input).onConflictDoNothing(),
 				);
 				yield* database.run((db) =>
 					db
-						.delete(schema.pluginWorkspaceTrial)
+						.delete(schema.pluginDraftTrial)
 						.where(
 							and(
-								eq(schema.pluginWorkspaceTrial.pluginId, input.pluginId),
-								notInArray(schema.pluginWorkspaceTrial.signature, [...kept]),
+								eq(schema.pluginDraftTrial.pluginId, input.pluginId),
+								notInArray(schema.pluginDraftTrial.signature, [...kept]),
 							),
 						),
 				);
 			});
 
-			const recordUntriedAnswer = Effect.fn("PluginWorkspaceRepository.recordUntriedAnswer")(
+			const recordUntriedAnswer = Effect.fn("PluginDraftRepository.recordUntriedAnswer")(
 				function* (pluginId: string, draftRevision: number) {
 					yield* database.run((db) =>
 						db
-							.update(schema.pluginWorkspace)
+							.update(schema.pluginDraft)
 							.set({ untriedDraftRevision: draftRevision })
-							.where(eq(schema.pluginWorkspace.pluginId, pluginId)),
+							.where(eq(schema.pluginDraft.pluginId, pluginId)),
 					);
 				},
 			);
 
-			const putCapture = Effect.fn("PluginWorkspaceRepository.putCapture")(function* (input: {
+			const putCapture = Effect.fn("PluginDraftRepository.putCapture")(function* (input: {
 				readonly width: number;
 				readonly height: number;
 				readonly pluginId: string;
@@ -540,12 +540,12 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 			}) {
 				const [row] = yield* database.run((db) =>
 					db
-						.insert(schema.pluginWorkspaceCapture)
+						.insert(schema.pluginDraftCapture)
 						.values({ ...input, contents: Buffer.from(input.contents) })
 						.onConflictDoUpdate({
 							target: [
-								schema.pluginWorkspaceCapture.pluginId,
-								schema.pluginWorkspaceCapture.layout,
+								schema.pluginDraftCapture.pluginId,
+								schema.pluginDraftCapture.layout,
 							],
 							set: {
 								id: sql`excluded.id`,
@@ -558,8 +558,8 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 							},
 						})
 						.returning({
-							id: schema.pluginWorkspaceCapture.id,
-							createdAt: schema.pluginWorkspaceCapture.createdAt,
+							id: schema.pluginDraftCapture.id,
+							createdAt: schema.pluginDraftCapture.createdAt,
 						}),
 				);
 				if (!row) {
@@ -568,27 +568,27 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				return row;
 			});
 
-			const capture = Effect.fn("PluginWorkspaceRepository.capture")(function* (input: {
+			const capture = Effect.fn("PluginDraftRepository.capture")(function* (input: {
 				readonly captureId: string;
 				readonly ownerUserId: string;
 			}) {
 				const [row] = yield* database.run((db) =>
 					db
 						.select({
-							layout: schema.pluginWorkspaceCapture.layout,
-							contents: schema.pluginWorkspaceCapture.contents,
-							pluginId: schema.pluginWorkspaceCapture.pluginId,
-							draftRevision: schema.pluginWorkspaceCapture.draftRevision,
+							layout: schema.pluginDraftCapture.layout,
+							contents: schema.pluginDraftCapture.contents,
+							pluginId: schema.pluginDraftCapture.pluginId,
+							draftRevision: schema.pluginDraftCapture.draftRevision,
 						})
-						.from(schema.pluginWorkspaceCapture)
+						.from(schema.pluginDraftCapture)
 						.innerJoin(
-							schema.pluginWorkspace,
-							eq(schema.pluginWorkspace.pluginId, schema.pluginWorkspaceCapture.pluginId),
+							schema.pluginDraft,
+							eq(schema.pluginDraft.pluginId, schema.pluginDraftCapture.pluginId),
 						)
 						.where(
 							and(
-								eq(schema.pluginWorkspaceCapture.id, input.captureId),
-								eq(schema.pluginWorkspace.ownerUserId, input.ownerUserId),
+								eq(schema.pluginDraftCapture.id, input.captureId),
+								eq(schema.pluginDraft.ownerUserId, input.ownerUserId),
 							),
 						)
 						.limit(1),
@@ -596,39 +596,39 @@ export class PluginWorkspaceRepository extends Context.Service<PluginWorkspaceRe
 				return row ? { ...row, contents: new Uint8Array(row.contents) } : null;
 			});
 
-			const latestCapture = Effect.fn("PluginWorkspaceRepository.latestCapture")(function* (input: {
+			const latestCapture = Effect.fn("PluginDraftRepository.latestCapture")(function* (input: {
 				readonly pluginId: string;
 				readonly layout: null | PluginCaptureLayout;
 			}) {
 				const [row] = yield* database.run((db) =>
 					db
 						.select({
-							id: schema.pluginWorkspaceCapture.id,
-							width: schema.pluginWorkspaceCapture.width,
-							height: schema.pluginWorkspaceCapture.height,
-							layout: schema.pluginWorkspaceCapture.layout,
-							contents: schema.pluginWorkspaceCapture.contents,
-							createdAt: schema.pluginWorkspaceCapture.createdAt,
-							draftRevision: schema.pluginWorkspaceCapture.draftRevision,
+							id: schema.pluginDraftCapture.id,
+							width: schema.pluginDraftCapture.width,
+							height: schema.pluginDraftCapture.height,
+							layout: schema.pluginDraftCapture.layout,
+							contents: schema.pluginDraftCapture.contents,
+							createdAt: schema.pluginDraftCapture.createdAt,
+							draftRevision: schema.pluginDraftCapture.draftRevision,
 						})
-						.from(schema.pluginWorkspaceCapture)
+						.from(schema.pluginDraftCapture)
 						.where(
 							and(
-								eq(schema.pluginWorkspaceCapture.pluginId, input.pluginId),
+								eq(schema.pluginDraftCapture.pluginId, input.pluginId),
 								input.layout === null
 									? undefined
-									: eq(schema.pluginWorkspaceCapture.layout, input.layout),
+									: eq(schema.pluginDraftCapture.layout, input.layout),
 							),
 						)
-						.orderBy(desc(schema.pluginWorkspaceCapture.createdAt))
+						.orderBy(desc(schema.pluginDraftCapture.createdAt))
 						.limit(1),
 				);
 				return row ? { ...row, contents: new Uint8Array(row.contents) } : null;
 			});
 
-			const remove = Effect.fn("PluginWorkspaceRepository.remove")(function* (pluginId: string) {
+			const remove = Effect.fn("PluginDraftRepository.remove")(function* (pluginId: string) {
 				yield* database.run((db) =>
-					db.delete(schema.pluginWorkspace).where(eq(schema.pluginWorkspace.pluginId, pluginId)),
+					db.delete(schema.pluginDraft).where(eq(schema.pluginDraft.pluginId, pluginId)),
 				);
 			});
 

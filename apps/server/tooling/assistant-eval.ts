@@ -19,7 +19,7 @@ import {
 	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
-import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { pluginDraftsRecipe } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {
@@ -314,7 +314,7 @@ const program = Effect.gen(function* () {
 		];
 		const pluginId = workedPlugin(calls);
 		if (task.plugin !== undefined) {
-			const workspace = (yield* recipe(pluginWorkspacesRecipe, {})).items.find(
+			const workspace = (yield* recipe(pluginDraftsRecipe, {})).items.find(
 				(item) => item.pluginId === pluginId,
 			);
 			let actual: string = workspace?.build.status ?? "absent";

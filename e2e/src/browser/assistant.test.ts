@@ -4,7 +4,7 @@ import {
 	assistantToolResultRecipe,
 	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
-import { pluginWorkspacesRecipe } from "@ryot-io/ryotql-recipes/plugin-workspaces";
+import { pluginDraftsRecipe } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -43,7 +43,7 @@ it.live(
 						text: "Your recap is ready to preview.",
 					});
 				}
-				return executeRyotQLRecipe(client, pluginWorkspacesRecipe, {}).pipe(
+				return executeRyotQLRecipe(client, pluginDraftsRecipe, {}).pipe(
 					Effect.map((workspaces): AssistantProviderReply => {
 						const workspace = workspaces.items[0];
 						assert(workspace !== undefined, "The draft should exist before it is edited");

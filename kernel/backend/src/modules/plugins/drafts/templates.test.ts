@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { PluginTemplateName } from "@ryot-io/contract/modules/plugins/workspaces";
+import { PluginTemplateName } from "@ryot-io/contract/modules/plugins/drafts";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { compilePluginCatalogs } from "@ryot-io/plugin-build/catalogs";
 import { it } from "@voila.dev/effect-bun-test";

@@ -30,7 +30,7 @@ import { SystemPlugins } from "../packages/system";
 import type { BuiltPluginPackage } from "../packages/types";
 import { PluginPublishers } from "../publishers/service";
 import { recordedAsBuilt } from "../source.test-support";
-import { PluginWorkspaceRepository } from "../workspaces/repository";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginHomeSavedViewReferences } from "./home-saved-view-references";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationService } from "./service";
@@ -149,7 +149,7 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 				entitlementsLayer(["pro"]),
 				PluginCatalogInvalidator.layer,
 				PluginPendingActivationRepository.layer,
-				PluginWorkspaceRepository.layer,
+				PluginDraftRepository.layer,
 				PluginInstallationLifecycleDispatcher.layer,
 				Layer.effect(PluginSavedViewReferences, PluginSavedViewReferences.make),
 				Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),
