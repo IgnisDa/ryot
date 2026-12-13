@@ -966,6 +966,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					: [];
 				const questions = includeMetadata ? (yield* applications.loadLibrary(userId)).saved : [];
 				const portableApp = (app: NonNullable<typeof application>) => ({
+					...(app.origin ? { origin: app.origin } : {}),
 					...(app.settings ? { settings: app.settings } : {}),
 					home: portableHome(app.home),
 					presentation: portablePresentation(app.presentation),

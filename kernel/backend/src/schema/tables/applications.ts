@@ -5,6 +5,7 @@ import type {
 	ApplicationShortcut,
 	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
+import type { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { sql } from "drizzle-orm";
 import {
@@ -26,6 +27,7 @@ export const application = snakeCase.table(
 		revision: integer().notNull(),
 		isDefault: boolean().notNull(),
 		settings: jsonb().$type<AppSettings>(),
+		origin: jsonb().$type<TemplateOrigin>(),
 		userId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
@@ -77,6 +79,7 @@ export const applicationRevision = snakeCase.table(
 			NonNullable<typeof ApplicationHome.Type.undoTracker> & {
 				id: string;
 				revision: number;
+				origin?: TemplateOrigin;
 				previous: null | TrackerDefinition;
 			}
 		>(),

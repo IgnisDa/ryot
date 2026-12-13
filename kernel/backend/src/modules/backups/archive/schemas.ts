@@ -9,6 +9,7 @@ import {
 	DestinationKeys,
 	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
+import { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
 import {
 	PhotoUpload,
 	TrackerAnswers,
@@ -216,6 +217,7 @@ const ArchiveApplication = strictStruct({
 	previousPinnedActions: DestinationKeys,
 	previousSelection: ApplicationSelection,
 	settings: Schema.optionalKey(AppSettings),
+	origin: Schema.optionalKey(TemplateOrigin),
 	pagePreferences: ApplicationPagePreferences,
 	previousPresentation: Schema.NullOr(Presentation),
 	previousHome: Schema.NullOr(ApplicationShortcuts),

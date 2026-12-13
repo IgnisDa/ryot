@@ -21,6 +21,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 					db
 						.select({
 							id: application.id,
+							origin: application.origin,
 							settings: application.settings,
 							revision: application.revision,
 							home: applicationRevision.home,
@@ -90,7 +91,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.values(head)
 						.onConflictDoUpdate({
 							target: application.id,
-							set: { revision: row.revision, settings: row.settings },
+							set: { origin: row.origin, revision: row.revision, settings: row.settings },
 							setWhere: sql`${application.userId} = ${row.userId} AND ${application.revision} = ${row.revision - 1}`,
 						})
 						.returning({ id: application.id }),
@@ -186,6 +187,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						db
 							.select({
 								id: application.id,
+								origin: application.origin,
 								revision: application.revision,
 								settings: application.settings,
 								isDefault: application.isDefault,

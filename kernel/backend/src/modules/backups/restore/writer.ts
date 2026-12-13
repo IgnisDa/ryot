@@ -3923,6 +3923,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						isDefault: index === 0,
 						home: yield* remap(application.home),
 						selection: yield* remapSelection(application.selection),
+						origin: index === 0 ? null : (application.origin ?? null),
 						presentation: yield* remapPresentation(application.presentation),
 						previousSelection: yield* remapSelection(application.previousSelection),
 						pinnedActions: yield* Effect.forEach(application.pinnedActions, remapDestination),
