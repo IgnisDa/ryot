@@ -76,9 +76,11 @@ const mountHome = (
 		readonly undo?: (attempt: number) => undefined | AuthenticatedApiError;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly selected?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
+		readonly unpinned?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
 	const selections: Array<ContractRequest<"applications", "replaceSelection">> = [];
+	const pins: Array<ContractRequest<"applications", "pinAction">> = [];
 	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
 	let application: Application = {
 		revision: 7,
@@ -122,6 +124,7 @@ const mountHome = (
 			catalogs: [testMessageCatalog("Record a reading")],
 			routes: {
 				"/trackers/new": <p>New tracker editor</p>,
+				"/trackers/movies/new": <p>New movie entry</p>,
 				"/v/p/test/garden/seedlings": <p>Seedlings page</p>,
 			},
 			layer: Layer.mergeAll(
@@ -146,6 +149,13 @@ const mountHome = (
 							pin: { configRevisionId: null, revisionId: "revision-1" },
 							options: [{ unit: "°C", id: "temperature", name: "Room temperature" }],
 						}),
+					pinAction: (_scope, request) =>
+						Effect.suspend(() => {
+							pins.push(request);
+							return options.unpinned?.(pins.length) ?? Effect.void;
+						}).pipe(
+							Effect.as({ home: [], revision: 8, canUndo: true, applicationId: "application-1" }),
+						),
 					replaceSelection: (_scope, request) =>
 						Effect.suspend(() => {
 							selections.push(request);
@@ -170,7 +180,7 @@ const mountHome = (
 	const replaceApplication = (next: Partial<Application>) => {
 		application = { ...application, ...next };
 	};
-	return { view, undone, selections, summaryAttempts, replaceApplication };
+	return { view, pins, undone, selections, summaryAttempts, replaceApplication };
 };
 
 const pageNames = () =>
@@ -188,7 +198,13 @@ it.live("shows arranged pages in order with their latest items", () =>
 			screen.findByRole("link", { name: "Tomato, cherry" }),
 		);
 		expect(latest.getAttribute("href")).toBe("/e/entity-seedlings");
-		yield* Effect.promise(() => screen.findByText("Nothing here yet"));
+		yield* Effect.promise(() => waitFor(() => expect(home.summaryAttempts.size).toBe(2)));
+		expect(
+			within(screen.getByRole("list", { name: "Latest" }))
+				.getAllByRole("link")
+				.map((link) => link.textContent),
+		).toEqual(["Seedlings", "Tomato, cherry"]);
+		expect(screen.queryByText("Nothing here yet")).toBeNull();
 		expect(pageNames()).toEqual(["Seedlings", "Page unavailable", "Harvests", "Garden"]);
 		expect(screen.getByRole("link", { name: /^Page unavailable/ }).getAttribute("href")).toBe(
 			"/navigation?section=shown",
@@ -558,5 +574,134 @@ it.live("offers one Undo for a shortcut change and restores the shortcut", () =>
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
 		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([8]);
 		expect(screen.queryByText("Removed Room temperature from Home")).toBeNull();
+	}),
+);
+
+const movies = destination("movies", "Movies", {
+	kind: "tracker",
+	href: "/trackers/movies",
+	tracker: { fields: true, actionHref: "/trackers/movies/new" },
+});
+const books = destination("books", "Books", {
+	kind: "tracker",
+	href: "/trackers/books",
+	tracker: { fields: true, actionHref: "/trackers/books/new" },
+});
+
+it.live("puts pinned trackers first and removes one from Home", () =>
+	Effect.gen(function* () {
+		let current: Arrangement = {
+			...arranged,
+			active: ["seedlings", "movies"],
+			catalog: [...catalog, movies, books],
+			pinnedActions: ["missing", "books", "movies"],
+		};
+		const home = mountHome({
+			arrangement: () => Effect.succeed(current),
+			unpinned: (attempt) =>
+				attempt === 1
+					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+					: Effect.sync(() => {
+							current = { ...current, revision: 8, pinnedActions: ["missing", "books"] };
+						}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const pinned = yield* Effect.promise(() => screen.findByRole("list", { name: "Pinned" }));
+		expect(screen.getAllByRole("heading").map((heading) => heading.textContent)[0]).toBe("Pinned");
+		const record = within(pinned).getByRole("link", { name: "Record in Movies" });
+		expect(within(pinned).getAllByRole("link")).toEqual([record]);
+		expect(record.getAttribute("href")).toBe("/trackers/movies/new");
+		const remove = Effect.fnUntraced(function* () {
+			fireEvent.click(within(pinned).getByRole("button", { name: "Options for Movies" }));
+			fireEvent.click(
+				yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Remove from Home" })),
+			);
+		});
+		yield* remove();
+		yield* Effect.promise(() => screen.findByText("Couldn't update Home. Try again."));
+		yield* remove();
+		yield* Effect.promise(() =>
+			waitFor(() => expect(screen.queryByRole("list", { name: "Pinned" })).toBeNull()),
+		);
+		const [first, second] = home.pins.map((request) => request.payload);
+		expect(first).toMatchObject({ key: "movies", pinned: false, expectedRevision: 7 });
+		expect(second.idempotencyKey).toBe(first.idempotencyKey);
+		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
+	}),
+);
+
+it.live("opens a pinned tracker's entry form", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					active: ["movies"],
+					pinnedActions: ["movies"],
+					catalog: [...catalog, movies],
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("link", { name: "Record in Movies" })),
+		);
+		yield* Effect.promise(() => screen.findByText("New movie entry"));
+	}),
+);
+
+it.live("leaves out the latest section when nothing has been recorded", () =>
+	Effect.gen(function* () {
+		const home = mountHome();
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => waitFor(() => expect(home.summaryAttempts.size).toBe(2)));
+		yield* Effect.promise(() => screen.findByRole("list", { name: "Pages" }));
+		expect(screen.queryByRole("heading", { name: "Latest" })).toBeNull();
+		expect(screen.queryByText("Nothing here yet")).toBeNull();
+	}),
+);
+
+it.live("starts a new account with choosing pages and importing", () =>
+	Effect.gen(function* () {
+		const home = mountHome({ application: { home: [], actions: [] } });
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Choose pages" }));
+		yield* Effect.promise(() =>
+			waitFor(() =>
+				expect(screen.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+					"Pages",
+				]),
+			),
+		);
+		const pages = screen.getByRole("list", { name: "Pages" });
+		const importData = screen.getByRole("link", { name: /^Import data/ });
+		expect(pages.compareDocumentPosition(importData)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(importData.parentElement).not.toBe(
+			screen.getByRole("link", { name: /^Trackers/ }).parentElement,
+		);
+		expect(screen.queryByText("No shortcuts yet")).toBeNull();
+	}),
+);
+
+it.live("offers trackers first and keeps other pages under More pages", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () => Effect.succeed({ ...arranged, catalog: [...catalog, movies, books] }),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Choose pages" })),
+		);
+		expect(choices()).toHaveLength(2);
+		expect(screen.getByRole("checkbox", { name: "Movies" })).toBeTruthy();
+		expect(screen.queryByRole("checkbox", { name: "Harvests" })).toBeNull();
+		fireEvent.click(screen.getByRole("checkbox", { name: "Books" }));
+		fireEvent.click(screen.getByRole("button", { name: "More pages" }));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("checkbox", { name: "Harvests" })),
+		);
+		expect(choices()).toHaveLength(5);
+		fireEvent.click(screen.getByRole("button", { name: "Use 2 pages" }));
+		yield* Effect.promise(() => waitFor(() => expect(home.selections).toHaveLength(1)));
+		expect(home.selections[0].payload.selection).toEqual(["harvests", "books"]);
 	}),
 );

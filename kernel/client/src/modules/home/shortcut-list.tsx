@@ -58,7 +58,11 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 	unavailable: kernelMessage("client.home.add.action-unavailable"),
 };
 
-export function ShortcutList(props: { readonly compact: boolean; readonly readOnly: boolean }) {
+export function ShortcutList(props: {
+	readonly compact: boolean;
+	readonly readOnly: boolean;
+	readonly collapseEmpty: boolean;
+}) {
 	const t = useT();
 	const headingId = useId();
 	const schedule = useRyotSchedule();
@@ -159,6 +163,15 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 		);
 	}
 
+	if (
+		data.home.length === 0 &&
+		data.actions.length === 0 &&
+		(pending.data ?? []).length === 0 &&
+		feedback === null
+	) {
+		return null;
+	}
+
 	const actionFor = (action: ApplicationActionReference) =>
 		data.actions.find((candidate) => sameAction(candidate.action, action));
 	const writable = !props.readOnly && !mutation.isPending;
@@ -187,7 +200,7 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 				<h2 id={headingId} className="text-label font-semibold text-text-muted">
 					{t(kernelMessage("client.home.shortcuts"))}
 				</h2>
-				{data.home.length === 0 ? null : (
+				{data.home.length === 0 && !props.collapseEmpty ? null : (
 					<Button
 						size="sm"
 						variant="ghost"
@@ -226,7 +239,8 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 				<HomeFeedback feedback={feedback} />
 			)}
 			{data.home.length === 0 ? (
-				<RowGroup>
+				props.collapseEmpty ? null : (
+					<RowGroup>
 					<EmptyState
 						icon={<AppIcon size="lg" name="zap" />}
 						title={t(kernelMessage("client.home.empty.title"))}
@@ -238,7 +252,8 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 							</Button>
 						}
 					/>
-				</RowGroup>
+					</RowGroup>
+				)
 			) : (
 				<RowGroup>
 					<ul aria-labelledby={headingId} className="divide-y divide-border">

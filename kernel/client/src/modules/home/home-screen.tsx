@@ -24,6 +24,8 @@ import {
 import { HomeLink } from "./home-link";
 import { UndoLatestChange } from "./latest-change";
 import { HomePages, type PageSelection } from "./pages";
+import { PinnedActions, pinnedActions } from "./pinned-actions";
+import { homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
 import { HomeSummaries, SUMMARY_LIMIT } from "./summaries";
 
@@ -58,21 +60,36 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 		) : (
 			<HomePages pages={pages} catalog={catalog} selection={selection} compact={props.compact} />
 		);
-	const firstUse = pages?.length === 0;
+	const home = useRyotQuery(homeQuery);
+	const pins = data === undefined ? [] : pinnedActions(data);
+	const startHere =
+		pages?.length === 0 ||
+		(data?.selection === null && pins.length === 0 && home.data?.home.length === 0);
+	const importLink = (
+		<MoreLink
+			icon="download"
+			href="/settings/import-data"
+			title={kernelMessage("client.home.import")}
+			description={kernelMessage("client.home.import.description")}
+		/>
+	);
 	return (
 		<div className="grid gap-8">
-			{firstUse ? pagesSection : null}
-			<ShortcutList compact={props.compact} readOnly={props.readOnly} />
+			{data === undefined ? null : (
+				<PinnedActions arrangement={data} readOnly={props.readOnly} reload={arrangement.refetch} />
+			)}
+			{startHere ? pagesSection : null}
+			{startHere ? <RowGroup>{importLink}</RowGroup> : null}
+			<ShortcutList
+				compact={props.compact}
+				readOnly={props.readOnly}
+				collapseEmpty={pins.length > 0}
+			/>
 			<HomeSummaries destinations={summaries} />
-			{firstUse ? null : pagesSection}
+			{startHere ? null : pagesSection}
 			<UndoLatestChange readOnly={props.readOnly} />
 			<RowGroup>
-				<MoreLink
-					icon="download"
-					href="/settings/import-data"
-					title={kernelMessage("client.home.import")}
-					description={kernelMessage("client.home.import.description")}
-				/>
+				{startHere ? null : importLink}
 				<MoreLink
 					icon="layers-3"
 					href="/trackers"

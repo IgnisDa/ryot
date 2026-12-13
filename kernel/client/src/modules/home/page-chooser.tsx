@@ -2,9 +2,17 @@ import type { ApplicationDestination } from "@ryot-io/contract/modules/applicati
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Checkbox } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Checkbox,
+	Disclosure,
+	DisclosurePanel,
+	DisclosureTrigger,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+
+import { groupByTracker } from "#/modules/shell/navigation-editor/draft";
 
 import type { PageSelection } from "./pages";
 
@@ -18,6 +26,7 @@ export function PageChooser(props: {
 	const group = useRef<HTMLFieldSetElement>(null);
 	const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
 	const chosen = props.catalog.flatMap(({ key }) => (picked.has(key) ? [key] : []));
+	const { others, trackers } = groupByTracker(props.catalog);
 	useEffect(() => group.current?.focus(), []);
 	const toggle = (key: string, checked: boolean) =>
 		setPicked((current) => {
@@ -29,6 +38,22 @@ export function PageChooser(props: {
 			}
 			return next;
 		});
+	const choice = (destination: ApplicationDestination) => (
+		<Checkbox
+			disabled={props.selection.pending}
+			checked={picked.has(destination.key)}
+			onChange={(checked) => toggle(destination.key, checked)}
+			label={
+				<>
+					<AppIcon name={destination.icon} className="-order-1 shrink-0 text-text-muted" />
+					<span className="min-w-0 basis-full font-medium wrap-break-word">
+						{formatDisplayText(t, destination.name)}
+					</span>
+				</>
+			}
+			className="h-full min-h-14 w-full min-w-0 cursor-pointer flex-wrap content-start justify-between rounded-lg border border-border-card bg-surface px-3.5 py-3 transition-colors duration-100 hover:bg-hover has-data-checked:border-accent-border has-data-checked:bg-accent-soft motion-reduce:transition-none"
+		/>
+	);
 	return (
 		<form
 			className="grid gap-4"
@@ -47,29 +72,20 @@ export function PageChooser(props: {
 				<p id={hintId} className="text-label text-text-muted">
 					{t(kernelMessage("client.home.pages.choose.hint"))}
 				</p>
-				<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-					{props.catalog.map((destination) => (
-						<li className="min-w-0" key={destination.key}>
-							<Checkbox
-								disabled={props.selection.pending}
-								checked={picked.has(destination.key)}
-								onChange={(checked) => toggle(destination.key, checked)}
-								className="h-full min-h-14 w-full min-w-0 cursor-pointer flex-wrap content-start justify-between rounded-lg border border-border-card bg-surface px-3.5 py-3 transition-colors duration-100 hover:bg-hover has-data-checked:border-accent-border has-data-checked:bg-accent-soft motion-reduce:transition-none"
-								label={
-									<>
-										<AppIcon
-											name={destination.icon}
-											className="-order-1 shrink-0 text-text-muted"
-										/>
-										<span className="min-w-0 basis-full font-medium wrap-break-word">
-											{formatDisplayText(t, destination.name)}
-										</span>
-									</>
-								}
-							/>
-						</li>
-					))}
-				</ul>
+				<ChoiceList choice={choice} destinations={trackers.length === 0 ? others : trackers} />
+				{trackers.length === 0 || others.length === 0 ? null : (
+					<Disclosure className="grid gap-3">
+						<DisclosureTrigger
+							variant="inline"
+							className="self-start text-label font-semibold text-text-muted transition-colors duration-100 hover:text-text motion-reduce:transition-none"
+						>
+							{t(kernelMessage("client.home.pages.choose.more"))}
+						</DisclosureTrigger>
+						<DisclosurePanel>
+							<ChoiceList choice={choice} destinations={others} />
+						</DisclosurePanel>
+					</Disclosure>
+				)}
 			</fieldset>
 			<div className="flex flex-wrap gap-2">
 				<Button type="submit" loading={props.selection.pending} disabled={props.selection.disabled}>
@@ -85,5 +101,20 @@ export function PageChooser(props: {
 				</Button>
 			</div>
 		</form>
+	);
+}
+
+function ChoiceList(props: {
+	readonly destinations: readonly ApplicationDestination[];
+	readonly choice: (destination: ApplicationDestination) => ReactNode;
+}) {
+	return (
+		<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+			{props.destinations.map((destination) => (
+				<li className="min-w-0" key={destination.key}>
+					{props.choice(destination)}
+				</li>
+			))}
+		</ul>
 	);
 }

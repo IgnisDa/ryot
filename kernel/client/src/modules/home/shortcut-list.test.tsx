@@ -53,7 +53,7 @@ const mountHome = (
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
-	const view = mountHostedTestScreen(<ShortcutList compact={false} readOnly={false} />, {
+	const view = mountHostedTestScreen(<ShortcutList compact={false} readOnly={false} collapseEmpty={false} />, {
 		query: () => Effect.succeed({ data: {} }),
 		catalogs: [testMessageCatalog("Record a reading")],
 		layer: Layer.merge(
