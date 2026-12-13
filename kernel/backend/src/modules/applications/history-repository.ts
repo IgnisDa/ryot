@@ -32,8 +32,10 @@ type Occurrence = {
 	eventRevision: number;
 	eventId: null | string;
 	itemScope: null | string;
+	localDate: null | string;
 	occurredAt: null | string;
 	eventScope: null | string;
+	photoIds: null | string[];
 	source: HistoryRow["source"];
 	label: null | HistoryRow["label"];
 	details: null | HistoryRow["details"];
@@ -53,7 +55,7 @@ coalesce(p.package_id,'')||':'||x.entity_schema_slug||':'||e.event_schema_slug a
 e.revision as "eventRevision",x.content_generation as "itemRevision",
 (select jsonb_agg(jsonb_build_object('label',d.properties_schema->'fields'->k->'label','value',e.properties->>k))
 from jsonb_array_elements_text(d.history->'details') t(k)
-where e.properties->>k is not null and d.properties_schema->'fields'->k->'label' is not null) as details
+where e.properties->>k is not null and d.properties_schema->'fields'->k->'label' is not null) as details,null::text as "localDate",null::jsonb as "photoIds"
 from event e inner join entity x on e.entity_id=x.id
 left join plugin p on p.id=e.event_schema_plugin_id
 left join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
@@ -66,7 +68,8 @@ select 't:'||e.id,x.name,to_jsonb(t.definition->>'entryName'),'personal',false,
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 '/trackers/'||t.id||'?entry='||e.id,null,null,null,null,0,0,
-(select jsonb_agg(jsonb_build_object('label',label,'value',value)) from (${displayAnswers}) answers)
+(select jsonb_agg(jsonb_build_object('label',label,'value',value)) from (${displayAnswers}) answers), e.local_date,
+(select jsonb_agg(id) from jsonb_each(e.answers) a cross join lateral jsonb_array_elements_text(a.value->'ids') ids(id) where a.value->>'kind'='photos')
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
 
@@ -76,7 +79,7 @@ to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 null,null,null,null,null,n.revision,0,
 (select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (n.answers->(f->>'id')) ? (opt->>'id')),'') else n.answers->>(f->>'id') end))
-from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id'))
+from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id')),null,null
 from history_notes n where n.user_id=${userId} and n.target<>'' and n.answers<>'{}'::jsonb
 and not exists(select 1 from event e where e.user_id=n.user_id and (n.target='event:'||e.id or n.target='item:'||e.entity_id))`;
 
@@ -222,6 +225,26 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 					},
 				}),
 		);
+	const validLinks = Effect.fnUntraced(function* (
+		userId: UserId,
+		id: string,
+		links: readonly { key: string; title: string }[],
+	) {
+		const rows = yield* session.run((db) =>
+			db.execute<{ key: string; title: string }>(
+				sql`select key,title from (${occurrences(userId)} union all ${personal(userId)}) records where ${inArray(
+					sql`key`,
+					links.map((l) => l.key),
+				)}`,
+				"objects",
+			),
+		);
+		return links.every(
+			(link) =>
+				link.key !== "t:" + id &&
+				rows.some((row) => row.key === link.key && row.title === link.title),
+		);
+	});
 	const history = Effect.fnUntraced(function* (userId: UserId, query: typeof HistoryRequest.Type) {
 		const rows = yield* session.run((db) =>
 			db.execute<Occurrence>(
@@ -260,6 +283,8 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 						occurredAt: row.occurredAt,
 						details: row.details ?? [],
 						event: forRow(row, "event"),
+						photoIds: row.photoIds ?? undefined,
+						localDate: row.localDate ?? undefined,
 						label: row.label ?? kernelMessage("client.home.history"),
 						detachedRevision: row.source === "detached" ? row.eventRevision : undefined,
 					}) satisfies HistoryRow,
@@ -380,6 +405,7 @@ order by "sortTime" desc,key desc limit 10001`,
 		saveNote,
 		eraseNote,
 		targetRow,
+		validLinks,
 		mergeNotes,
 		exportNotes,
 		captureItem,

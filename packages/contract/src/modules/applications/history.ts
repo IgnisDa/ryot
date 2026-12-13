@@ -35,9 +35,9 @@ export const HistoryRow = strictStruct({
 	item: Schema.NullOr(PersonalNotes),
 	event: Schema.NullOr(PersonalNotes),
 	occurredAt: Schema.NullOr(IsoUtcString),
-	localDate: Schema.optionalKey(Schema.String),
+	localDate: Schema.optional(Schema.String),
 	detachedRevision: Schema.optional(Schema.Int),
-	photoIds: Schema.optionalKey(Schema.Array(Schema.String)),
+	photoIds: Schema.optional(Schema.Array(Schema.String)),
 	details: Schema.Array(strictStruct({ label: DisplayText, value: Schema.String })),
 	source: Schema.Literals(["recorded", "imported", "calculated", "personal", "detached"]),
 });

@@ -25,10 +25,12 @@ export const displayAnswers = sql`
 			from jsonb_array_elements(f->'options') opt
 			where (e.answers->(f->>'id')) ? (opt->>'id')
 		), '')
-		else e.answers->>(f->>'id')
+		when f->>'kind'='ratings' then (select string_agg(r->>'name',', ') from jsonb_array_elements(e.answers->(f->>'id')->'rows') r)
+when f->>'kind'='links' then (select string_agg(r->>'title',', ') from jsonb_array_elements(e.answers->(f->>'id')->'entries') r)
+else e.answers->>(f->>'id')
 	end as value
 	from jsonb_array_elements(t.definition->'fields') f
-	where e.answers ? (f->>'id')`;
+	where f->>'kind' not in ('location','photos') and e.answers ? (f->>'id')`;
 
 const pageSize = 40;
 const entryColumns = {
@@ -37,6 +39,7 @@ const entryColumns = {
 	answers: personalEntry.answers,
 	revision: personalEntry.revision,
 	trackerId: personalEntry.trackerId,
+	localDate: personalEntry.localDate,
 	occurredAt: personalEntry.occurredAt,
 };
 const itemColumns = {
@@ -45,8 +48,12 @@ const itemColumns = {
 	revision: personalItem.revision,
 	itemTypeId: personalItem.itemTypeId,
 };
-const entryTime = <T extends { occurredAt: Date }>(row: T) => ({
+const entryTime = <T extends { occurredAt: Date; localDate: null | string }>({
+	localDate,
+	...row
+}: T) => ({
 	...row,
+	...(localDate ? { localDate } : {}),
 	occurredAt: row.occurredAt.toISOString(),
 });
 const trackerWhere = (userId: UserId, id: string) =>
@@ -238,6 +245,7 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 						itemId: row.itemId,
 						answers: row.answers,
 						revision: row.revision,
+						localDate: row.localDate,
 						occurredAt: row.occurredAt,
 						accessRevision: sql`${personalEntry.accessRevision} + 1`,
 					},
