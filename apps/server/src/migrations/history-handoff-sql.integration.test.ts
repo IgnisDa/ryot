@@ -9,8 +9,10 @@ import {
 	userAEvents,
 } from "./history-handoff.test-support";
 import { legacyDatabaseLayer, mediaPluginId } from "./legacy-database.test-support";
+import { buildReviewConsumptionMigrationSql } from "./review-consumption-mapping";
 import { buildReviewMigrationSql } from "./review-mapping";
 import { withReservedConnection } from "./shared";
+import { authoredItemOutcomes } from "./upgrade-outcomes";
 
 const sourceRecord = Schema.Struct({
 	id: Schema.String,
@@ -290,6 +292,26 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 						{ populated: true, id: "other-show" },
 						{ id: "show", populated: false },
 					]);
+					yield* connection.executeRaw(
+						`UPDATE seen SET review_id='review-present' WHERE id='seen-custom'`,
+						[],
+					);
+					yield* connection.executeRaw(buildReviewConsumptionMigrationSql(mediaPluginId), []);
+					expect(
+						yield* connection.execute(
+							`SELECT status, reason, entity_id FROM upgrade_outcome WHERE source_id='review-present'`,
+							[],
+							undefined,
+						),
+					).toEqual([{ reason: "unlinked", status: "attention", entity_id: "show-s1e1" }]);
+					yield* connection.executeRaw(authoredItemOutcomes("metadata"), []);
+					expect(
+						yield* connection.execute(
+							`SELECT user_id,entity_id FROM upgrade_outcome WHERE source_kind='metadata'`,
+							[],
+							undefined,
+						),
+					).toEqual([{ user_id: "user-a", entity_id: "custom-show" }]);
 				}),
 			),
 	);

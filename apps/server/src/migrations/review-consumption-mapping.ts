@@ -145,6 +145,15 @@ BEGIN
 			"Some reviews named a watch or read whose migrated record could not be found on the reviewed title. Those reviews are kept without a link to a specific record; they are listed below.",
 	})}
 
+	UPDATE "upgrade_outcome" outcome SET status = 'attention', reason = 'unlinked'
+	FROM (
+		SELECT user_id, seen_id AS source_id, 'seen' AS kind FROM _review_consumption_shared
+		UNION ALL
+		SELECT user_id, review_id, 'review' FROM _review_consumption_unresolved
+	) missing
+	WHERE outcome.user_id = missing.user_id AND outcome.source_kind = missing.kind
+		AND outcome.source_id = missing.source_id AND outcome.status = 'transferred';
+
 	${buildReportSql(reviewConsumptionPhase, [
 		{ count: "linked_rows", message: "review(s) linked to the record they are about" },
 	])}
