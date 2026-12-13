@@ -36,9 +36,23 @@ export const application = snakeCase.table(
 	],
 );
 
+export const applicationDraft = snakeCase.table(
+	"application_draft",
+	{
+		actor: text().notNull(),
+		family: text().notNull(),
+		fingerprint: text().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.actor, table.family] })],
+);
+
 export const applicationRevision = snakeCase.table(
 	"application_revision",
 	{
+		author: text(),
 		revision: integer().notNull(),
 		selection: jsonb().$type<readonly string[]>(),
 		previousPresentation: jsonb().$type<Presentation>(),
@@ -51,6 +65,12 @@ export const applicationRevision = snakeCase.table(
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),
+		addedFields: jsonb().$type<{
+			key: string;
+			scope: string;
+			title: string;
+			ids: readonly string[];
+		}>(),
 		undoTracker: jsonb().$type<
 			NonNullable<typeof ApplicationHome.Type.undoTracker> & {
 				id: string;

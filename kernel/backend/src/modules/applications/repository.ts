@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
-import { application, applicationRevision } from "#schema/tables/applications";
+import { application, applicationDraft, applicationRevision } from "#schema/tables/applications";
 
 import { historyRepository } from "./history-repository";
 import { trackerRepository } from "./tracker-repository";
@@ -20,7 +20,9 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							id: application.id,
 							revision: application.revision,
 							home: applicationRevision.home,
+							author: applicationRevision.author,
 							selection: applicationRevision.selection,
+							addedFields: applicationRevision.addedFields,
 							pagePreferences: application.pagePreferences,
 							undoTracker: applicationRevision.undoTracker,
 							previousHome: applicationRevision.previousHome,
@@ -47,7 +49,9 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 					Pick<
 						typeof applicationRevision.$inferInsert,
 						| "home"
+						| "author"
 						| "selection"
+						| "addedFields"
 						| "undoTracker"
 						| "previousHome"
 						| "presentation"
@@ -59,8 +63,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 			) {
 				const {
 					home,
+					author,
 					selection,
 					undoTracker,
+					addedFields,
 					previousHome,
 					presentation,
 					pinnedActions,
@@ -90,8 +96,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.insert(applicationRevision)
 						.values({
 							home,
+							author,
 							selection,
 							undoTracker,
+							addedFields,
 							previousHome,
 							presentation,
 							pinnedActions,
@@ -114,9 +122,42 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.set({ pagePreferences })
 						.where(and(eq(application.userId, userId), application.isDefault)),
 				);
+			const rememberDraft = (userId: UserId, actor: string, family: string, fingerprint: string) =>
+				session.run((db) =>
+					db
+						.insert(applicationDraft)
+						.values({ actor, userId, family, fingerprint })
+						.onConflictDoUpdate({
+							set: { fingerprint },
+							target: [applicationDraft.userId, applicationDraft.actor, applicationDraft.family],
+						}),
+				);
+			const matchesDraft = Effect.fnUntraced(function* (
+				userId: UserId,
+				actor: string,
+				family: string,
+				fingerprint: string,
+			) {
+				const [draft] = yield* session.run((db) =>
+					db
+						.select()
+						.from(applicationDraft)
+						.where(
+							and(
+								eq(applicationDraft.userId, userId),
+								eq(applicationDraft.actor, actor),
+								eq(applicationDraft.family, family),
+							),
+						)
+						.for("update"),
+				);
+				return draft?.fingerprint === fingerprint;
+			});
 			return {
 				save,
 				defaultFor,
+				matchesDraft,
+				rememberDraft,
 				savePreferences,
 				...trackerRepository(session),
 				...historyRepository(session),

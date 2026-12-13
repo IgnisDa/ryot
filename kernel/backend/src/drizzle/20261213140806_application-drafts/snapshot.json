@@ -1,0 +1,200 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "a4e6c98f-caa5-4370-845c-8c9335601bc5",
+	"prevIds": ["fa7eb8ca-7af2-4722-94bb-7fa6b035a18e"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "application_draft"],
+			"writes": [
+				"s|tbl|public.application_draft",
+				"n|tbl|public.application_draft",
+				"e|tbl|public.application_draft",
+				"n|rel|public.application_draft",
+				"n|type|public.application_draft",
+				"n|rel|public.application_draft_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "author"],
+			"writes": [
+				"s|col|public.application_revision.author",
+				"n|col|public.application_revision.author",
+				"e|col|public.application_revision.author"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "added_fields"],
+			"writes": [
+				"s|col|public.application_revision.added_fields",
+				"n|col|public.application_revision.added_fields",
+				"e|col|public.application_revision.added_fields"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "application_draft"],
+			"writes": [
+				"s|fk|public.application_draft.application_draft_user_id_user_id_fkey",
+				"n|fk|public.application_draft.application_draft_user_id_user_id_fkey",
+				"e|fk|public.application_draft.application_draft_user_id_user_id_fkey",
+				"n|con|public.application_draft.application_draft_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.application_draft",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.application_draft.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "application_draft",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "actor",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "family",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "fingerprint",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "author",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "added_fields",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "application_draft_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_draft",
+				"name": "application_draft_pkey",
+				"columns": ["user_id", "actor", "family"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "columns\u0000[\"public\",\"application_revision\",\"presentation\"]",
+			"set": { "default": "'{\"forms\":[],\"layout\":null}'" }
+		}
+	]
+}
