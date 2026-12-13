@@ -1,14 +1,10 @@
-import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
-import {
-	type PluginId,
-	pluginPackageIdFromSegments,
-	SavedViewId,
-} from "@ryot-io/contract/schema/brands";
+import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { KERNEL_SHORTCUTS, type KernelShortcut } from "@ryot-io/plugin-client-contract";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DestructiveConfirmation,
@@ -17,7 +13,6 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 import {
-	useMatch,
 	useNavigate,
 	useParams,
 	useRouteContext,
@@ -27,6 +22,7 @@ import {
 import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { arrangementQuery } from "#/modules/applications/service";
 import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assistant/activity";
 import {
 	AssistantPanel,
@@ -35,66 +31,58 @@ import {
 } from "#/modules/assistant/panel";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
-import { CollectionEditor } from "#/modules/collections/collection-editor";
 import { CommandCenter } from "#/modules/command-center/command-center";
 import { useIsDemoSession } from "#/modules/demo-protection";
-import { impactHaptic } from "#/modules/device/haptics";
 import { DeviceScope, ReturnShortcutBar } from "#/modules/device/lifecycle";
 import { IosLiveActivityScope } from "#/modules/ios-live-activities/lifecycle";
 import { EdgeGesture } from "#/modules/navigation/edge-gesture";
 import {
-	hasWorkspaceChrome,
+	hasNavigationChrome,
 	isApplicationHomePath,
-	isCustomizeSidebarPath,
+	isNavigationEditorPath,
 	isSettingsPath,
 	resolveEdge,
 } from "#/modules/navigation/edge-intent";
 import { historyEntry } from "#/modules/navigation/history-entry";
-import {
-	isWorkspaceRoot,
-	preparedPageInstallationId,
-	resolveRememberedWorkspace,
-	type WorkspaceTarget,
-} from "#/modules/navigation/workspace-state";
-import { effectiveCatalogPlugin, toNavigationRequest } from "#/modules/plugins/catalog/location";
+import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import {
 	ClientPagePresentationContext,
 	createClientPagePresentationController,
-	CustomizeContext,
-	type CustomizeController,
 	EdgeContext,
 	emptyClientPagePresentation,
 	matchesEntry,
+	NavigationEditorContext,
+	type NavigationEditorController,
 	PluginTitleContext,
-	RememberedWorkspaceContext,
 	type ShellChrome,
 	ShellChromeContext,
 } from "#/modules/shell/authenticated-shell-context";
 import { useDesktopEffect, useIsDesktop } from "#/modules/shell/breakpoint";
-import { CustomizeSidebarPanel } from "#/modules/shell/customize/customize-sidebar-panel";
-import {
-	customizeSearchSection,
-	type CustomizeSection,
-} from "#/modules/shell/customize/customize-state";
-import { useCustomizeDraft } from "#/modules/shell/customize/use-customize-draft";
 import { DesktopSidebar } from "#/modules/shell/desktop-sidebar";
-import { MobileDrawer } from "#/modules/shell/mobile-drawer";
-import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import {
-	navigationViewHref,
-	type SidebarEntry,
-	sidebarSections,
-} from "#/modules/shell/sidebar-sections";
-import { useSidebarExpansion } from "#/modules/shell/use-sidebar-expansion";
+	activeDestinationKey,
+	HISTORY_HREF,
+	HOME_HREF,
+	isDestinationRoot,
+	shownDestinations,
+} from "#/modules/shell/destinations";
+import { MobileDrawer } from "#/modules/shell/mobile-drawer";
+import { NavigationEditorSidebarPanel } from "#/modules/shell/navigation-editor/editor-frames";
+import {
+	type NavigationEditorSection,
+	navigationEditorSection,
+} from "#/modules/shell/navigation-editor/editor-panel";
+import { useNavigationEditor } from "#/modules/shell/navigation-editor/use-navigation-editor";
+import { PhoneBar } from "#/modules/shell/phone-bar";
+import { useSafeAreaInsets } from "#/modules/shell/safe-area";
+import type { SidebarDestinations, SidebarNavProps } from "#/modules/shell/sidebar-nav";
 import { useStableHandler } from "#/modules/ui/use-stable-handler";
-import { ClientStorage } from "#/persistence/storage";
 
 export function AuthenticatedShell(props: {
 	readonly isPro: boolean;
 	readonly children: ReactNode;
 	readonly navigation: NavigationData;
-	readonly initialRememberedPluginId: null | PluginId;
 }) {
 	const t = useT();
 	const drawerId = useId();
@@ -106,6 +94,7 @@ export function AuthenticatedShell(props: {
 	const isDesktop = useIsDesktop();
 	const safeAreaInsets = useSafeAreaInsets();
 	const { catalog } = usePluginCatalog();
+	const arrangement = useRyotQuery(arrangementQuery);
 	const { state, search, pathname, searchStr } = useRouterState({
 		select: (routerState) => routerState.resolvedLocation ?? routerState.location,
 	});
@@ -120,59 +109,20 @@ export function AuthenticatedShell(props: {
 	};
 	const [drawerOpen, setDrawerOpen] = useState(false);
 	const [searchOpen, setSearchOpen] = useState(false);
-	const [creatingCollection, setCreatingCollection] = useState(false);
-	const [workspaceSwitcherOpen, setWorkspaceSwitcherOpen] = useState(false);
 	const [presentationState, setPresentationState] = useState(emptyClientPagePresentation);
 	const [discarding, setDiscarding] = useState(false);
-	const [rememberedPluginId, setRememberedPluginId] = useState(props.initialRememberedPluginId);
 	const settingsActive = isSettingsPath(pathname);
-	const customizeActive = isCustomizeSidebarPath(pathname);
-	const customizeSection = customizeSearchSection(search);
-	const workspaceChrome = hasWorkspaceChrome(pathname);
-	const committedPathname = pathname;
-	const routePackageId = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/p/$publisher/$name",
-		select: ({ params }) => pluginPackageIdFromSegments(params),
-	});
-	const routeWorkspace =
-		routePackageId === undefined ? null : (effectiveCatalogPlugin(catalog, routePackageId) ?? null);
-	const activeKey = useActiveSidebarKey();
-	const routeView = props.navigation.savedViews.find(
-		(view) => `view:${navigationViewHref(view)}` === activeKey,
+	const editorActive = isNavigationEditorPath(pathname);
+	const editorSection = navigationEditorSection(search);
+	const navigationChrome = hasNavigationChrome(pathname);
+	const destinations = useMemo(
+		() => (arrangement.data === undefined ? [] : shownDestinations(arrangement.data)),
+		[arrangement.data],
 	);
-	const viewWorkspace = routeView?.pluginInstallationId
-		? catalog.find(({ installationId }) => installationId === routeView.pluginInstallationId)
-		: undefined;
-	const entityInstallationId = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/e/$entityId",
-		select: ({ loaderData }) =>
-			loaderData?.preparation.kind === "ready"
-				? preparedPageInstallationId(loaderData.preparation.prepared)
-				: undefined,
-	});
-	const entityWorkspace =
-		entityInstallationId === undefined
-			? undefined
-			: catalog.find(({ installationId }) => installationId === entityInstallationId);
-	const current =
-		routeWorkspace ??
-		viewWorkspace ??
-		entityWorkspace ??
-		resolveRememberedWorkspace(catalog, rememberedPluginId);
-	const homeActive = isWorkspaceRoot(pathname, current);
-	const applicationHomeActive = isApplicationHomePath(pathname);
-	const sidebarExpansion = useSidebarExpansion({
-		scope,
-		runtime,
-		workspace: current?.installationId ?? "none",
-	});
-	const sections = useMemo(
-		() =>
-			sidebarSections({ data: props.navigation, workspaceInstallationId: current?.installationId }),
-		[current?.installationId, props.navigation],
-	);
+	const sidebarDestinations = destinationsState(arrangement, destinations);
+	const activeKey = activeDestinationKey(destinations, pathname);
+	const homeActive = isApplicationHomePath(pathname);
+	const activeFixed = fixedDestination(pathname);
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -182,7 +132,7 @@ export function AuthenticatedShell(props: {
 		readiness: pluginScreenState,
 		overlayCount: pluginOverlayCount,
 	} = presentationState;
-	useValueChange(workspaceChrome, (chrome) => {
+	useValueChange(navigationChrome, (chrome) => {
 		if (!chrome) {
 			setDrawerOpen(false);
 		}
@@ -194,28 +144,7 @@ export function AuthenticatedShell(props: {
 	const { session, stopError, stopPending, authSnapshot, impersonation, stopImpersonation } =
 		useAuthenticatedSession(runtime, server);
 	const isDemo = useIsDemoSession(session);
-	const selectWorkspace = ({ pluginId, packageId }: WorkspaceTarget) => {
-		Effect.runFork(impactHaptic);
-		return runtime.runPromise(
-			Effect.gen(function* () {
-				yield* Effect.flatMap(ClientStorage, (storage) =>
-					storage.setLastWorkspace(scope, pluginId),
-				);
-				setRememberedPluginId(pluginId);
-				yield* Effect.promise(() => navigate({ replace: true, href: pluginPath(packageId) }));
-			}),
-		);
-	};
-	const navigateHome = () =>
-		current === null ? undefined : navigate({ href: pluginPath(current.packageId) });
-	const navigateApplicationHome = () => navigate({ to: "/home" });
-	const navigateItem = (item: SidebarEntry) =>
-		item.kind === "collection"
-			? navigate({ to: "/e/$entityId", params: { entityId: item.slug } })
-			: navigate({
-					href: navigationViewHref(item),
-					replace: activeKey?.startsWith("view:") === true,
-				});
+	const navigateTo = (href: string) => void navigate({ href });
 	const toggleAssistant = useStableHandler(assistantPanel.toggle);
 	const sidebarAssistant = {
 		mood: activity.mood,
@@ -226,107 +155,60 @@ export function AuthenticatedShell(props: {
 		(shortcut: KernelShortcut) => {
 			if (shortcut === "command-center") {
 				setSearchOpen(true);
-				return;
-			}
-			if (shortcut === "assistant") {
+			} else if (shortcut === "assistant") {
 				toggleAssistant();
-				return;
-			}
-			if (isDesktop) {
-				setWorkspaceSwitcherOpen(true);
 			}
 		},
-		[isDesktop, toggleAssistant],
+		[toggleAssistant],
 	);
-	const customize = useCustomizeDraft({
-		catalog,
-		data: props.navigation,
-		active: customizeActive,
-		workspaceInstallationId: current?.installationId,
+	const editor = useNavigationEditor({
+		active: editorActive,
+		refetch: arrangement.refetch,
+		arrangement: arrangement.data,
 	});
-	const openCustomize = (section: CustomizeSection) => {
-		void navigate({ search: { section }, to: "/customize-sidebar" });
+	const openEditor = (section: NavigationEditorSection) => {
+		void navigate({ to: "/navigation", search: { section } });
 	};
-	const leaveCustomize = () => {
+	const leaveEditor = () => {
 		setDiscarding(false);
 		if (router.history.canGoBack()) {
 			router.history.back();
 			return;
 		}
-		void (current === null
-			? navigate({ to: "/", replace: true })
-			: navigate({ replace: true, href: pluginPath(current.packageId) }));
+		void navigate({ replace: true, href: HOME_HREF });
 	};
-	const requestLeaveCustomize = useStableHandler(() => {
-		if (customize.isDirty) {
+	const requestLeaveEditor = useStableHandler(() => {
+		if (editor.isDirty) {
 			setDiscarding(true);
 			return true;
 		}
-		leaveCustomize();
+		leaveEditor();
 		return true;
 	});
-	// The refresh must be the last load the router starts, and leaving is not synchronous: a pop
-	// settles through the history listener, so invalidating on either side of the call still races
-	// the navigation, which aborts whatever is in flight and leaves the sidebar rendering the order
-	// the user just changed. Waiting for the router to resolve is the only ordering that holds.
-	const commitCustomize = () =>
-		runtime.runPromise(
-			Effect.gen(function* () {
-				if (!(yield* customize.save())) {
-					return;
-				}
-				const currentDraft = customize.draft.workspaces.find(
-					({ pluginId }) => pluginId === current?.pluginId,
-				);
-				const nextWorkspace = customize.draft.workspaces.find(({ isHidden }) => !isHidden);
-				const unsubscribe = router.subscribe("onResolved", () => {
-					unsubscribe();
-					void router.invalidate();
-				});
-				if (currentDraft?.isHidden !== false) {
-					setDiscarding(false);
-					if (nextWorkspace === undefined) {
-						yield* Effect.promise(() => navigate({ to: "/", replace: true }));
-						return;
+	const saveEditor = useStableHandler(() => {
+		void Effect.runPromise(
+			Effect.tap(editor.save(), (saved) =>
+				Effect.sync(() => {
+					if (saved) {
+						leaveEditor();
 					}
-					yield* Effect.flatMap(ClientStorage, (storage) =>
-						storage.setLastWorkspace(scope, nextWorkspace.pluginId),
-					);
-					setRememberedPluginId(nextWorkspace.pluginId);
-					yield* Effect.promise(() =>
-						navigate({ replace: true, href: pluginPath(nextWorkspace.packageId) }),
-					);
-					return;
-				}
-				leaveCustomize();
-			}),
+				}),
+			),
 		);
-	const saveCustomize = useStableHandler(() => void commitCustomize());
+	});
 	const goBack = useStableHandler(() => {
 		if (backInterceptors.run()) {
 			return;
 		}
-		if (customizeActive) {
-			requestLeaveCustomize();
+		if (editorActive) {
+			requestLeaveEditor();
 			return;
 		}
 		router.history.back();
 	});
-	const customizeController = useMemo<CustomizeController>(
-		() => ({ customize, readOnly: isDemo, onSave: saveCustomize, onLeave: requestLeaveCustomize }),
-		[customize, isDemo, requestLeaveCustomize, saveCustomize],
-	);
-	const shellChrome = useMemo<ShellChrome>(
-		() => ({
-			drawerId,
-			triggerRef,
-			onBack: goBack,
-			...safeAreaInsets,
-			onKernelShortcut,
-			isDrawerOpen: drawerOpen,
-			onOpenDrawer: () => setDrawerOpen(true),
-		}),
-		[drawerId, drawerOpen, goBack, onKernelShortcut, safeAreaInsets],
+	const editorController = useMemo<NavigationEditorController>(
+		() => ({ editor, readOnly: isDemo, onSave: saveEditor, onLeave: requestLeaveEditor }),
+		[editor, isDemo, requestLeaveEditor, saveEditor],
 	);
 	const hasPluginBackScreen =
 		pluginScreenState !== null &&
@@ -334,144 +216,142 @@ export function AuthenticatedShell(props: {
 		pluginScreenState.hasPreviousScreen;
 
 	const edge = resolveEdge({
+		pathname,
 		isDesktop,
 		hasPluginBackScreen,
-		pathname: committedPathname,
 		canGoBack: router.history.canGoBack(),
 		hasIframeOverlay: pluginOverlayCount > 0,
-		atRoot:
-			isWorkspaceRoot(committedPathname, routeWorkspace) ||
-			isApplicationHomePath(committedPathname),
+		atRoot: isDestinationRoot(destinations, pathname),
 	});
+	const phoneBar =
+		!isDesktop && edge.intent === "drawer" && !hasPluginBackScreen && pluginOverlayCount === 0;
+	const safeAreaBottom = phoneBar ? 0 : safeAreaInsets.safeAreaBottom;
+	const shellChrome = useMemo<ShellChrome>(
+		() => ({
+			drawerId,
+			triggerRef,
+			onBack: goBack,
+			...safeAreaInsets,
+			safeAreaBottom,
+			onKernelShortcut,
+			isDrawerOpen: drawerOpen,
+			onOpenDrawer: () => setDrawerOpen(true),
+		}),
+		[drawerId, drawerOpen, goBack, onKernelShortcut, safeAreaBottom, safeAreaInsets],
+	);
 
 	useEffect(() => {
-		if (!customizeActive || !customize.isDirty || discarding) {
+		if (!editorActive || !editor.isDirty || discarding) {
 			return undefined;
 		}
 		return backInterceptors.register(() => {
 			setDiscarding(true);
 			return true;
 		});
-	}, [backInterceptors, customizeActive, customize.isDirty, discarding]);
+	}, [backInterceptors, editorActive, editor.isDirty, discarding]);
 	useDesktopEffect(() => setDrawerOpen(false));
 	useShortcut(KERNEL_SHORTCUTS.commandCenter, () => setSearchOpen(true));
 	useShortcut(KERNEL_SHORTCUTS.assistant, toggleAssistant);
 
+	const navigation = {
+		activeKey,
+		activeFixed,
+		onNavigate: navigateTo,
+		assistant: sidebarAssistant,
+		destinations: sidebarDestinations,
+		onEdit: () => openEditor("shown"),
+		onAddTracker: () => openEditor("add"),
+		onOpenSearch: () => setSearchOpen(true),
+	};
+
 	return (
 		<div data-testid="authenticated-shell" className="flex h-dvh min-h-0 flex-col md:flex-row">
 			<DesktopSidebar
-				current={current}
-				catalog={catalog}
+				{...navigation}
 				session={session}
-				sections={sections}
 				isPro={props.isPro}
-				activeKey={activeKey}
-				activeHome={homeActive}
 				shortcutsEnabled={isDesktop}
-				assistant={sidebarAssistant}
-				navigation={props.navigation}
-				onNavigateHome={navigateHome}
-				onNavigateItem={navigateItem}
-				onEditSection={openCustomize}
 				activeSettings={settingsActive}
-				onSelectWorkspace={selectWorkspace}
-				onOpenSearch={() => setSearchOpen(true)}
-				onToggleSection={sidebarExpansion.toggle}
-				expandedSections={sidebarExpansion.expanded}
-				activeApplicationHome={applicationHomeActive}
-				workspaceSwitcherOpen={workspaceSwitcherOpen}
-				onNavigateApplicationHome={navigateApplicationHome}
-				onCreateCollection={() => setCreatingCollection(true)}
-				onWorkspaceSwitcherOpenChange={setWorkspaceSwitcherOpen}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
-				customizePanel={
-					customizeActive && isDesktop ? (
-						<CustomizeSidebarPanel
+				editorPanel={
+					editorActive && isDesktop ? (
+						<NavigationEditorSidebarPanel
+							editor={editor}
 							readOnly={isDemo}
-							customize={customize}
-							onSave={saveCustomize}
-							onLeave={requestLeaveCustomize}
-							initialSection={customizeSection}
+							onSave={saveEditor}
+							onLeave={requestLeaveEditor}
+							initialSection={editorSection}
 						/>
 					) : null
 				}
 			/>
 			<EdgeGesture edge={edge} onBack={goBack} isOpen={drawerOpen} />
 			<MobileDrawer
-				current={current}
-				catalog={catalog}
+				{...navigation}
 				session={session}
-				sections={sections}
 				isPro={props.isPro}
 				drawerId={drawerId}
 				isOpen={drawerOpen}
-				activeKey={activeKey}
 				triggerRef={triggerRef}
-				activeHome={homeActive}
-				assistant={sidebarAssistant}
-				navigation={props.navigation}
-				onNavigateItem={navigateItem}
-				onNavigateHome={navigateHome}
 				activeSettings={settingsActive}
 				onOpen={() => setDrawerOpen(true)}
-				onSelectWorkspace={selectWorkspace}
 				onClose={() => setDrawerOpen(false)}
-				onOpenSearch={() => setSearchOpen(true)}
-				onToggleSection={sidebarExpansion.toggle}
-				expandedSections={sidebarExpansion.expanded}
-				activeApplicationHome={applicationHomeActive}
-				onCustomize={() => openCustomize("workspaces")}
-				onNavigateApplicationHome={navigateApplicationHome}
-				onCreateCollection={() => setCreatingCollection(true)}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
 				swipeToOpen={edge.intent === "drawer" && edge.owner === "kernel"}
 			/>
-			<RememberedWorkspaceContext value={rememberedPluginId}>
-				<DeviceScope scope={scope} runtime={runtime} onNavigate={navigateDeviceTarget} />
-				<IosLiveActivityScope scope={scope} runtime={runtime} catalog={catalog} />
-				<CustomizeContext value={customizeController}>
-					<ClientPagePresentationContext value={presentation}>
-						<PluginTitleContext value={pluginTitle}>
-							<EdgeContext value={edge}>
-								<ShellChromeContext value={shellChrome}>
-									<div
-										inert={drawerOpen}
-										data-testid="shell-content"
-										data-drawer-open={drawerOpen || undefined}
-										className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-transform duration-150 data-drawer-open:translate-x-[18px] motion-reduce:transition-none"
-									>
-										{impersonation && authSnapshot.status === "authenticated" && (
-											<ImpersonationBanner
-												error={stopError}
-												pending={stopPending}
-												user={authSnapshot.user}
-												onStop={stopImpersonation}
-												expiresAt={impersonation.expiresAt}
-											/>
-										)}
-										<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-											<AssistantPanelContext value={assistantPanel.show}>
-												{props.children}
-											</AssistantPanelContext>
-										</div>
-										<ReturnShortcutBar
-											scope={scope}
-											runtime={runtime}
-											onNavigate={navigateDeviceTarget}
-											safeAreaBottom={safeAreaInsets.safeAreaBottom}
-											isCurrent={(target) =>
-												toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)
-													?.href === `${pathname}${searchStr}`
-											}
+			<DeviceScope scope={scope} runtime={runtime} onNavigate={navigateDeviceTarget} />
+			<IosLiveActivityScope scope={scope} runtime={runtime} catalog={catalog} />
+			<NavigationEditorContext value={editorController}>
+				<ClientPagePresentationContext value={presentation}>
+					<PluginTitleContext value={pluginTitle}>
+						<EdgeContext value={edge}>
+							<ShellChromeContext value={shellChrome}>
+								<div
+									inert={drawerOpen}
+									data-testid="shell-content"
+									data-drawer-open={drawerOpen || undefined}
+									className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-transform duration-150 data-drawer-open:translate-x-[18px] motion-reduce:transition-none"
+								>
+									{impersonation && authSnapshot.status === "authenticated" && (
+										<ImpersonationBanner
+											error={stopError}
+											pending={stopPending}
+											user={authSnapshot.user}
+											onStop={stopImpersonation}
+											expiresAt={impersonation.expiresAt}
 										/>
+									)}
+									<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+										<AssistantPanelContext value={assistantPanel.show}>
+											{props.children}
+										</AssistantPanelContext>
 									</div>
-									<AssistantPanel disabled={isDemo} compact={!isDesktop} panel={assistantPanel} />
-								</ShellChromeContext>
-							</EdgeContext>
-						</PluginTitleContext>
-					</ClientPagePresentationContext>
-				</CustomizeContext>
-			</RememberedWorkspaceContext>
+									<ReturnShortcutBar
+										scope={scope}
+										runtime={runtime}
+										safeAreaBottom={safeAreaBottom}
+										onNavigate={navigateDeviceTarget}
+										isCurrent={(target) =>
+											toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)
+												?.href === `${pathname}${searchStr}`
+										}
+									/>
+									{phoneBar && (
+										<PhoneBar
+											activeKey={activeKey}
+											homeActive={homeActive}
+											onNavigate={navigateTo}
+											destinations={destinations}
+											onOpenSearch={() => setSearchOpen(true)}
+										/>
+									)}
+								</div>
+								<AssistantPanel disabled={isDemo} compact={!isDesktop} panel={assistantPanel} />
+							</ShellChromeContext>
+						</EdgeContext>
+					</PluginTitleContext>
+				</ClientPagePresentationContext>
+			</NavigationEditorContext>
 			<BackgroundSubmissionTrayView
 				catalog={catalog}
 				compact={!isDesktop}
@@ -491,22 +371,12 @@ export function AuthenticatedShell(props: {
 			/>
 			{discarding && (
 				<DestructiveConfirmation
-					onConfirm={leaveCustomize}
+					onConfirm={leaveEditor}
 					onClose={() => setDiscarding(false)}
 					title={t(kernelMessage("client.shell.discard.title"))}
 					detail={t(kernelMessage("client.shell.discard.detail"))}
 					cancelLabel={t(kernelMessage("client.shell.discard.keep"))}
 					actionLabel={t(kernelMessage("client.shell.discard.confirm"))}
-				/>
-			)}
-			{creatingCollection && (
-				<CollectionEditor
-					onClose={() => setCreatingCollection(false)}
-					onDeleted={() => setCreatingCollection(false)}
-					onSaved={(collectionId) => {
-						setCreatingCollection(false);
-						void navigate({ href: `/e/${encodeURIComponent(collectionId)}` });
-					}}
 				/>
 			)}
 			<CommandCenter
@@ -525,6 +395,25 @@ export function AuthenticatedShell(props: {
 		</div>
 	);
 }
+
+const destinationsState = (
+	arrangement: { readonly data: unknown; readonly status: string; readonly refetch: () => void },
+	items: readonly ApplicationDestination[],
+): SidebarDestinations => {
+	if (arrangement.data !== undefined) {
+		return { items, status: "ready" };
+	}
+	return arrangement.status === "error"
+		? { status: "error", retry: arrangement.refetch }
+		: { status: "loading" };
+};
+
+const fixedDestination = (pathname: string): SidebarNavProps["activeFixed"] => {
+	if (isApplicationHomePath(pathname)) {
+		return "home";
+	}
+	return pathname === HISTORY_HREF ? "history" : null;
+};
 
 function ImpersonationBanner(props: {
 	readonly pending: boolean;
@@ -561,38 +450,4 @@ function ImpersonationBanner(props: {
 			</Button>
 		</aside>
 	);
-}
-
-function useActiveSidebarKey() {
-	const customViewPath = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/v/c/$savedViewId",
-		select: ({ params }) =>
-			savedViewPath({ kind: "custom", savedViewId: SavedViewId.make(params.savedViewId) }),
-	});
-	const kernelViewPath = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/v/k/$slug",
-		select: ({ params }) => savedViewPath({ kind: "kernel", slug: params.slug }),
-	});
-	const pluginViewPath = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/v/p/$publisher/$name/$slug",
-		select: ({ params }) =>
-			savedViewPath({
-				kind: "plugin",
-				slug: params.slug,
-				packageId: pluginPackageIdFromSegments(params),
-			}),
-	});
-	const collectionSlug = useMatch({
-		shouldThrow: false,
-		from: "/_authenticated/e/$entityId",
-		select: ({ params }) => params.entityId,
-	});
-	const viewPath = customViewPath ?? kernelViewPath ?? pluginViewPath;
-	if (viewPath !== undefined) {
-		return `view:${viewPath}`;
-	}
-	return collectionSlug === undefined ? null : `collection:${collectionSlug}`;
 }

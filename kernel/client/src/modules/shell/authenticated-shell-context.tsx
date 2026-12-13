@@ -3,11 +3,9 @@ import { createContext, type RefObject, useContext } from "react";
 
 import type { EdgeResolution } from "#/modules/navigation/edge-intent";
 import type { historyEntry } from "#/modules/navigation/history-entry";
-import type { CustomizeDraftState } from "#/modules/shell/customize/use-customize-draft";
+import type { NavigationEditorState } from "#/modules/shell/navigation-editor/use-navigation-editor";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
 import type { SafeAreaInsets } from "#/modules/shell/safe-area";
-
-export const RememberedWorkspaceContext = createContext<null | string | undefined>(undefined);
 
 export const PluginTitleContext = createContext<null | string | undefined>(undefined);
 
@@ -84,14 +82,16 @@ export type ShellChrome = SafeAreaInsets & {
 
 export const ShellChromeContext = createContext<undefined | ShellChrome>(undefined);
 
-export type CustomizeController = {
+export type NavigationEditorController = {
 	readonly readOnly: boolean;
 	readonly onSave: () => void;
 	readonly onLeave: () => void;
-	readonly customize: CustomizeDraftState;
+	readonly editor: NavigationEditorState;
 };
 
-export const CustomizeContext = createContext<undefined | CustomizeController>(undefined);
+export const NavigationEditorContext = createContext<undefined | NavigationEditorController>(
+	undefined,
+);
 
 export const useShellChrome = () => {
 	const chrome = useContext(ShellChromeContext);
@@ -101,10 +101,10 @@ export const useShellChrome = () => {
 	return chrome;
 };
 
-export const useCustomizeController = () => {
-	const controller = useContext(CustomizeContext);
+export const useNavigationEditorController = () => {
+	const controller = useContext(NavigationEditorContext);
 	if (controller === undefined) {
-		throw new Error("useCustomizeController must be used inside AuthenticatedShell");
+		throw new Error("useNavigationEditorController must be used inside AuthenticatedShell");
 	}
 	return controller;
 };
@@ -115,14 +115,6 @@ export const useEdge = () => {
 		throw new Error("useEdge must be used inside AuthenticatedShell");
 	}
 	return edge;
-};
-
-export const useRememberedWorkspacePluginId = () => {
-	const slug = useContext(RememberedWorkspaceContext);
-	if (slug === undefined) {
-		throw new Error("useRememberedWorkspacePluginId must be used inside AuthenticatedShell");
-	}
-	return slug;
 };
 
 export const usePluginTitle = () => {

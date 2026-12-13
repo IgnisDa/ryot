@@ -1,8 +1,7 @@
-import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { isEntitled } from "@ryot-io/contract/schema/entitlement";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Effect, Stream } from "effect";
 import { useEffect, useMemo } from "react";
 
@@ -18,7 +17,6 @@ import { AuthenticatedMessages } from "#/modules/i18n/authenticated-messages";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { NavigationService } from "#/modules/navigation/service";
 import { mainContentProps } from "#/modules/navigation/skip-link";
-import { resolveRememberedWorkspace } from "#/modules/navigation/workspace-state";
 import { ClientPageDocumentProvider } from "#/modules/pages/documents/state";
 import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
@@ -41,37 +39,23 @@ export const Route = createFileRoute("/_authenticated")({
 				}),
 			),
 		),
-	loader: ({ context, location, abortController }) =>
+	loader: ({ context, abortController }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {
-				const [catalog, navigation, rememberedPluginId, settings] = yield* Effect.all(
+				const [catalog, navigation, settings] = yield* Effect.all(
 					[
 						Effect.flatMap(PluginCatalogService, (service) =>
 							service.load(context.ryot, context.scope),
 						),
 						Effect.flatMap(NavigationService, (service) => service.load(context.ryot)),
-						Effect.flatMap(ClientStorage, (service) => service.getLastWorkspace(context.scope)),
 						loadPublicSettings(context.server),
 					],
 					{ concurrency: "unbounded" },
 				);
-				if (location.pathname === "/") {
-					const selected = resolveRememberedWorkspace(catalog.entries, rememberedPluginId);
-					if (selected !== null) {
-						if (selected.pluginId !== rememberedPluginId) {
-							yield* Effect.flatMap(ClientStorage, (service) =>
-								service.setLastWorkspace(context.scope, selected.pluginId),
-							);
-						}
-						throw redirect({ replace: true, href: pluginPath(selected.packageId) });
-					}
-				}
-				return { catalog, settings, navigation, rememberedPluginId };
+				return { catalog, settings, navigation };
 			}),
 			{ signal: abortController.signal },
 		),
-	// oxlint-disable-next-line perfectionist/sort-objects -- TanStack derives route context in declaration order.
-	shouldReload: ({ location }) => location.pathname === "/",
 });
 
 function RestoringSession() {
@@ -111,7 +95,7 @@ function AuthenticatedLoadError() {
 }
 
 function AuthenticatedLayout() {
-	const { catalog, settings, navigation, rememberedPluginId } = Route.useLoaderData();
+	const { catalog, settings, navigation } = Route.useLoaderData();
 	const { entitlements } = settings;
 	const { ryot, i18n, scope, runtime, ryotClients, hostServices } = Route.useRouteContext();
 	const { userId, serverUrl } = scope;
@@ -170,11 +154,7 @@ function AuthenticatedLayout() {
 							runtime={runtime}
 							onSucceeded={() => runtime.runFork(ryot.mutationCompleted.refresh)}
 						>
-							<AuthenticatedShell
-								navigation={navigation}
-								isPro={isEntitled(entitlements, "pro")}
-								initialRememberedPluginId={rememberedPluginId}
-							>
+							<AuthenticatedShell navigation={navigation} isPro={isEntitled(entitlements, "pro")}>
 								<AnalyticsProvider
 									userId={userId}
 									runtime={runtime}

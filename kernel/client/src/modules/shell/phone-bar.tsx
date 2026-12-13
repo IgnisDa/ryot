@@ -1,0 +1,89 @@
+import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { DisplayText } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import clsx from "clsx";
+
+import { activateLink } from "#/modules/navigation/link-activation";
+import { HOME_HREF } from "#/modules/shell/destinations";
+
+export const PHONE_BAR_DESTINATIONS = 3;
+
+export function PhoneBar(props: {
+	readonly homeActive: boolean;
+	readonly onOpenSearch: () => void;
+	readonly activeKey: null | string;
+	readonly onNavigate: (href: string) => void;
+	readonly destinations: readonly ApplicationDestination[];
+}) {
+	const t = useT();
+	return (
+		<nav
+			data-testid="phone-bar"
+			aria-label={t(kernelMessage("client.shell.phone-bar"))}
+			className="ui-chrome shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+		>
+			<ul className="flex h-14 items-stretch">
+				<PhoneBarLink
+					icon="house"
+					href={HOME_HREF}
+					active={props.homeActive}
+					onNavigate={props.onNavigate}
+					name={kernelMessage("client.shell.home")}
+				/>
+				{props.destinations.slice(0, PHONE_BAR_DESTINATIONS).map((destination) => (
+					<PhoneBarLink
+						key={destination.key}
+						href={destination.href}
+						icon={destination.icon}
+						name={destination.name}
+						onNavigate={props.onNavigate}
+						active={props.activeKey === destination.key}
+					/>
+				))}
+				<li className="flex min-w-0 flex-1">
+					<button
+						type="button"
+						onClick={props.onOpenSearch}
+						className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-text-muted"
+					>
+						<AppIcon name="search" />
+						<span className="max-w-full truncate px-1 text-micro font-medium">
+							{t(kernelMessage("common.action.search"))}
+						</span>
+					</button>
+				</li>
+			</ul>
+		</nav>
+	);
+}
+
+function PhoneBarLink(props: {
+	readonly href: string;
+	readonly icon: string;
+	readonly active: boolean;
+	readonly name: DisplayText;
+	readonly onNavigate: (href: string) => void;
+}) {
+	const t = useT();
+	return (
+		<li className="flex min-w-0 flex-1">
+			<a
+				href={props.href}
+				aria-current={props.active ? "page" : undefined}
+				onClick={activateLink(() => props.onNavigate(props.href))}
+				className={clsx(
+					"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5",
+					props.active ? "text-accent-text" : "text-text-muted",
+				)}
+			>
+				<AppIcon name={props.icon} />
+				<span className="max-w-full truncate px-1 text-micro font-medium">
+					{formatDisplayText(t, props.name)}
+				</span>
+			</a>
+		</li>
+	);
+}

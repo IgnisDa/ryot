@@ -1,11 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
-import type {
-	PluginClientCatalog,
-	PluginClientCatalogEntry,
-} from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
@@ -14,38 +9,10 @@ import { Effect } from "effect";
 import { useRef, useState } from "react";
 
 import type { AuthSessionStore } from "#/modules/auth/service";
-import {
-	testI18nWrapper,
-	testMessage,
-	testMessageCatalog,
-} from "#/modules/i18n/provider.test-support";
-import type { WorkspaceTarget } from "#/modules/navigation/workspace-state";
+import { testI18nWrapper, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { MobileDrawer } from "#/modules/shell/mobile-drawer";
-import type { SidebarSections } from "#/modules/shell/sidebar-sections";
 
-const wrapper = testI18nWrapper([testMessageCatalog("Fixture", "Journal")]);
-
-const workspace = (
-	overrides: Partial<PluginClientCatalogEntry> = {},
-): PluginClientCatalogEntry => ({
-	sortOrder: 0,
-	icon: "puzzle",
-	health: "ready",
-	isHidden: false,
-	hasRootRoute: false,
-	clientEntities: null,
-	assistantStarters: null,
-	name: testMessage("Fixture"),
-	contentHash: "source-fixture",
-	installationId: "installation-fixture",
-	...overrides,
-	scope: overrides.scope ?? "system",
-	homeSavedView: overrides.homeSavedView ?? null,
-	packageId: overrides.packageId ?? PluginPackageId.make("ryot/fixture"),
-	pluginId:
-		overrides.pluginId ??
-		PluginId.make(`plugin-${overrides.packageId?.split("/")[1] ?? "fixture"}`),
-});
+const wrapper = testI18nWrapper([testMessageCatalog("Fixture")]);
 
 const snapshot = {
 	status: "authenticated",
@@ -55,36 +22,27 @@ const snapshot = {
 
 const session: AuthSessionStore = { getSnapshot: () => snapshot, subscribe: () => () => undefined };
 
-const sections: SidebarSections = {
-	savedViews: [],
-	collections: [],
-	views: [
-		{
-			name: "Home",
-			slug: "home",
-			sortOrder: 0,
-			kind: "home",
-			icon: "house",
-			reference: null,
-			isHidden: false,
-			packageId: null,
-			pluginInstallationId: null,
-		},
-	],
+const journal: ApplicationDestination = {
+	search: [],
+	icon: "book",
+	summary: false,
+	name: "Journal",
+	slug: "journal",
+	packageId: null,
+	kind: "overview",
+	href: "/p/test/journal",
+	key: "overview:journal",
+	installationId: "installation-journal",
 };
-
-const navigation: NavigationData = { savedViews: [], collections: [] };
 
 type HarnessProps = {
 	readonly hasDrawer?: boolean;
+	readonly onEdit?: () => void;
 	readonly onClose?: () => void;
-	readonly onNavigateHome?: () => void;
-	readonly catalog?: PluginClientCatalog;
-	readonly onSelectWorkspace?: (workspace: WorkspaceTarget) => void;
+	readonly onNavigate?: (href: string) => void;
 };
 
 function Harness(props: HarnessProps) {
-	const current = workspace();
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const [isOpen, setIsOpen] = useState(false);
 	return (
@@ -101,25 +59,18 @@ function Harness(props: HarnessProps) {
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
-				current={current}
-				activeHome={true}
-				sections={sections}
+				activeFixed="home"
 				drawerId="test-drawer"
 				activeSettings={false}
-				navigation={navigation}
 				triggerRef={triggerRef}
-				activeApplicationHome={false}
-				onCustomize={() => undefined}
 				onOpenSearch={() => undefined}
+				onAddTracker={() => undefined}
 				onOpen={() => setIsOpen(true)}
-				onNavigateItem={() => undefined}
-				onCreateCollection={() => undefined}
+				onEdit={() => props.onEdit?.()}
 				onNavigateSettings={() => undefined}
-				catalog={props.catalog ?? [current]}
 				swipeToOpen={props.hasDrawer ?? true}
-				onNavigateApplicationHome={() => undefined}
-				onNavigateHome={() => props.onNavigateHome?.()}
-				onSelectWorkspace={(target) => props.onSelectWorkspace?.(target)}
+				onNavigate={(href) => props.onNavigate?.(href)}
+				destinations={{ status: "ready", items: [journal] }}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
 				onClose={() => {
 					props.onClose?.();
@@ -188,69 +139,29 @@ describe("mobile drawer", () => {
 	});
 
 	it.live(
-		"resets its workspace menu when the drawer closes",
+		"closes before navigating or opening the editor",
 		() =>
 			Effect.gen(function* () {
-				render(<Harness />, { wrapper: wrapper });
+				const events: Array<{ readonly event: string; readonly open: boolean }> = [];
+				const record = (event: string) =>
+					events.push({
+						event,
+						open: screen.queryByRole("dialog", { name: "Navigation" }) !== null,
+					});
+				render(<Harness onNavigate={record} onEdit={() => record("edit")} />, { wrapper });
 				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
-				expect(screen.getByRole("menu", { name: "Workspaces" })).toBeTruthy();
 
-				fireEvent.keyDown(screen.getByRole("menu", { name: "Workspaces" }), { key: "Escape" });
-				fireEvent.keyDown(screen.getByRole("dialog", { name: "Navigation" }), { key: "Escape" });
+				fireEvent.click(screen.getByRole("link", { name: "Journal" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull()),
+					waitFor(() => expect(events).toEqual([{ open: false, event: "/p/test/journal" }])),
 				);
-				yield* Effect.promise(() => openDrawer());
-
-				expect(screen.queryByRole("menu", { name: "Workspaces" })).toBeNull();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"closes before Home and workspace navigation",
-		() =>
-			Effect.gen(function* () {
-				let homeOpen: null | boolean = null;
-				let selected: null | { readonly slug: string; readonly open: boolean } = null;
-				const journal = workspace({
-					sortOrder: 1,
-					name: testMessage("Journal"),
-					contentHash: "source-journal",
-					installationId: "installation-journal",
-					pluginId: PluginId.make("plugin-journal"),
-					packageId: PluginPackageId.make("test/journal"),
-				});
-				render(
-					<Harness
-						catalog={[workspace(), journal]}
-						onNavigateHome={() => {
-							homeOpen = screen.queryByRole("dialog", { name: "Navigation" }) !== null;
-						}}
-						onSelectWorkspace={({ pluginId }) => {
-							selected = {
-								slug: pluginId,
-								open: screen.queryByRole("dialog", { name: "Navigation" }) !== null,
-							};
-						}}
-					/>,
-					{ wrapper: wrapper },
-				);
-				yield* Effect.promise(() => openDrawer());
-
-				fireEvent.click(screen.getByRole("link", { name: "Fixture overview" }));
-				yield* Effect.promise(() => waitFor(() => expect(homeOpen).toBe(false)));
 				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 
 				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: "Fixture workspace" }));
-				fireEvent.click(screen.getByRole("menuitemradio", { name: /^Switch to Journal / }));
-
+				fireEvent.click(screen.getByRole("button", { name: "Edit Pages section" }));
 				yield* Effect.promise(() =>
-					waitFor(() => expect(selected).toEqual({ open: false, slug: "plugin-journal" })),
+					waitFor(() => expect(events.at(-1)).toEqual({ open: false, event: "edit" })),
 				);
-				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 			}),
 		testTimeout,
 	);

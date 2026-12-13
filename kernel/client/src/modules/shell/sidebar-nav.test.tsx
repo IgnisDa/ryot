@@ -1,138 +1,79 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId, SavedViewId } from "@ryot-io/contract/schema/brands";
-import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
-import type { PluginClientCatalogEntry } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { assert } from "@ryot-io/testing/assert";
+import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import axe from "axe-core";
 import { Effect } from "effect";
 
+import { testI18nWrapper, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import {
-	testI18nWrapper,
-	testMessage,
-	testMessageCatalog,
-} from "#/modules/i18n/provider.test-support";
-import { type SidebarAssistant, SidebarNav } from "#/modules/shell/sidebar-nav";
-import type { SidebarSections } from "#/modules/shell/sidebar-sections";
+	type SidebarAssistant,
+	type SidebarDestinations,
+	SidebarNav,
+	type SidebarNavProps,
+} from "#/modules/shell/sidebar-nav";
 
 const wrapper = testI18nWrapper([testMessageCatalog("Fixture")]);
 
-const current: PluginClientCatalogEntry = {
-	sortOrder: 0,
-	icon: "puzzle",
-	health: "ready",
-	isHidden: false,
-	scope: "system",
-	homeSavedView: null,
-	hasRootRoute: false,
-	clientEntities: null,
-	assistantStarters: null,
-	name: testMessage("Fixture"),
-	contentHash: "source-fixture",
+const queue: ApplicationDestination = {
+	search: [],
+	icon: "list",
+	kind: "view",
+	summary: false,
+	slug: "fixture-queue",
+	name: "Fixture Queue",
+	key: "view:fixture-queue",
 	installationId: "installation-fixture",
-	pluginId: PluginId.make("plugin-fixture"),
+	href: "/v/p/ryot/fixture/fixture-queue",
 	packageId: PluginPackageId.make("ryot/fixture"),
 };
 
-const navigation: NavigationData = {
-	collections: [],
-	savedViews: [
-		{
-			icon: "list",
-			sortOrder: 1,
-			isHidden: false,
-			slug: "fixture-queue",
-			name: "Fixture Queue",
-			pluginInstallationId: "installation-fixture",
-			packageId: PluginPackageId.make("ryot/fixture"),
-			reference: {
-				kind: "plugin",
-				slug: "fixture-queue",
-				pluginId: PluginId.make("plugin-fixture"),
-			},
-		},
-	],
-};
-
-const sections: SidebarSections = {
-	savedViews: [],
-	collections: [],
-	views: [
-		{
-			kind: "home",
-			name: "Home",
-			slug: "home",
-			sortOrder: 0,
-			icon: "house",
-			isHidden: false,
-			reference: null,
-			packageId: null,
-			pluginInstallationId: null,
-		},
-		{
-			kind: "view",
-			icon: "list",
-			sortOrder: 1,
-			isHidden: false,
-			name: "Fixture Queue",
-			slug: "fixture-queue",
-			pluginInstallationId: "installation-fixture",
-			packageId: PluginPackageId.make("ryot/fixture"),
-			reference: {
-				kind: "plugin",
-				slug: "fixture-queue",
-				pluginId: PluginId.make("plugin-fixture"),
-			},
-		},
-	],
+const movieNight: ApplicationDestination = {
+	search: [],
+	summary: false,
+	packageId: null,
+	icon: "layers-3",
+	kind: "collection",
+	name: "Movie night",
+	slug: "movie-night",
+	installationId: null,
+	href: "/e/movie-night",
+	key: "collection:movie-night",
 };
 
 const idleAssistant: SidebarAssistant = { attention: 0, mood: "idle", onOpen: () => undefined };
 
-const renderSidebar = (
-	showSearchShortcut: boolean,
-	customize?: {
-		readonly onCustomize?: () => void;
-		readonly onEditSection?: (section: "views" | "savedViews") => void;
-	},
-	onCreateCollection: () => void = () => undefined,
-	assistant: SidebarAssistant = idleAssistant,
-) =>
+const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 	render(
 		<SidebarNav
-			current={current}
-			activeHome={false}
-			catalog={[current]}
-			sections={sections}
-			assistant={assistant}
-			navigation={navigation}
-			activeApplicationHome={false}
-			workspaceSwitcherOpen={false}
+			activeKey={null}
+			activeFixed={null}
+			onEdit={() => undefined}
+			assistant={idleAssistant}
+			showSearchShortcut={false}
+			onNavigate={() => undefined}
+			onAddTracker={() => undefined}
 			onOpenSearch={() => undefined}
-			onNavigateHome={() => undefined}
-			onNavigateItem={() => undefined}
-			onSelectWorkspace={() => undefined}
-			onCustomize={customize?.onCustomize}
-			onCreateCollection={onCreateCollection}
-			showSearchShortcut={showSearchShortcut}
-			onEditSection={customize?.onEditSection}
-			onNavigateApplicationHome={() => undefined}
-			onWorkspaceSwitcherOpenChange={() => undefined}
-			activeKey="view:/v/p/ryot/fixture/fixture-queue"
+			destinations={{ status: "ready", items: [movieNight, queue] }}
+			{...overrides}
 		/>,
-		{ wrapper: wrapper },
+		{ wrapper },
 	);
+
+const pageNames = () =>
+	within(screen.getByRole("heading", { name: "Pages" }).closest("section") ?? document.body)
+		.getAllByRole("link")
+		.map((link) => link.textContent);
 
 describe("sidebar navigation", () => {
 	it("opens the assistant from its row and shows what it is doing", () => {
 		const opened: string[] = [];
-		renderSidebar(true, undefined, undefined, {
-			attention: 2,
-			mood: "waiting",
-			onOpen: () => opened.push("open"),
+		renderSidebar({
+			showSearchShortcut: true,
+			assistant: { attention: 2, mood: "waiting", onOpen: () => opened.push("open") },
 		});
 
 		const ask = screen.getByRole("button", { name: /^Ask Ryo/ });
@@ -142,81 +83,78 @@ describe("sidebar navigation", () => {
 		expect(opened).toEqual(["open"]);
 	});
 
-	it("renders sections, counts, empty messages, and the active row", () => {
-		renderSidebar(true);
+	it("lists pages in the arranged order and marks the current one", () => {
+		const visits: string[] = [];
+		renderSidebar({ activeKey: queue.key, onNavigate: (href) => visits.push(href) });
 
-		expect(screen.getByRole("heading", { name: "Views" })).toBeTruthy();
-		const savedViews = screen.getByRole("heading", { name: "Saved views" }).parentElement;
-		const collections = screen.getByRole("heading", { name: "Collections" }).parentElement;
-		assert(savedViews);
-		assert(collections);
-		expect(within(savedViews).getByText("0")).toBeTruthy();
-		expect(within(collections).getByText("0")).toBeTruthy();
-		expect(screen.getByText("No saved views yet.")).toBeTruthy();
-		expect(screen.getByText("No collections yet.")).toBeTruthy();
-		expect(screen.getByRole("link", { name: "Fixture Queue" }).getAttribute("aria-current")).toBe(
-			"page",
-		);
+		expect(pageNames()).toEqual(["Movie night", "Fixture Queue", "Add tracker"]);
+		const current = screen.getByRole("link", { name: "Fixture Queue" });
+		expect(current.getAttribute("aria-current")).toBe("page");
+		expect(
+			screen.getByRole("link", { name: "Movie night" }).getAttribute("aria-current"),
+		).toBeNull();
+		fireEvent.click(screen.getByRole("link", { name: "Movie night" }));
+		expect(visits).toEqual(["/e/movie-night"]);
+	});
+
+	it("keeps Home, History, search and Add tracker with nothing arranged", () => {
+		const opened: string[] = [];
+		renderSidebar({
+			activeFixed: "home",
+			onAddTracker: () => opened.push("add"),
+			onOpenSearch: () => opened.push("search"),
+			destinations: { items: [], status: "ready" },
+		});
+
+		const home = screen.getByRole("link", { name: "Home" });
+		expect(home.getAttribute("href")).toBe("/home");
+		expect(home.getAttribute("aria-current")).toBe("page");
+		expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBeNull();
+		expect(pageNames()).toEqual(["Add tracker"]);
+		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
+		fireEvent.click(screen.getByRole("link", { name: "Add tracker" }));
+		expect(opened).toEqual(["search", "add"]);
+	});
+
+	it("opens the editor from the pages heading", () => {
+		const edits: string[] = [];
+		renderSidebar({ onEdit: () => edits.push("edit") });
+
+		fireEvent.click(screen.getByRole("button", { name: "Edit Pages section" }));
+		expect(edits).toEqual(["edit"]);
+	});
+
+	it("shows loading placeholders and a retry when the pages can't load", () => {
+		const retries: string[] = [];
+		const loading: SidebarDestinations = { status: "loading" };
+		const view = renderSidebar({ destinations: loading });
+		expect(view.container.querySelector('[aria-busy="true"]')).not.toBeNull();
+		view.unmount();
+
+		renderSidebar({ destinations: { status: "error", retry: () => retries.push("retry") } });
+		expect(screen.getByRole("alert").textContent).toBe("Couldn't load navigation.");
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		expect(retries).toEqual(["retry"]);
+		expect(screen.getByRole("link", { name: "Home" })).toBeTruthy();
+	});
+
+	it("shows search shortcuts only when requested", () => {
+		const view = renderSidebar({ showSearchShortcut: true });
 		expect(screen.getByText("K").tagName).toBe("KBD");
 		expect(
 			screen.getByRole("button", { name: "Open command center" }).getAttribute("aria-keyshortcuts"),
 		).toBe("Mod+K");
-	});
+		view.unmount();
 
-	it("starts a new collection from the collections section", () => {
-		let creating = 0;
-		renderSidebar(false, undefined, () => {
-			creating += 1;
-		});
-
-		fireEvent.click(screen.getByRole("button", { name: "New collection" }));
-
-		expect(creating).toBe(1);
-	});
-
-	it("opens search and hides the shortcut when requested", () => {
-		let opened = false;
-		render(
-			<SidebarNav
-				activeKey={null}
-				current={current}
-				activeHome={true}
-				catalog={[current]}
-				sections={sections}
-				navigation={navigation}
-				assistant={idleAssistant}
-				showSearchShortcut={false}
-				activeApplicationHome={false}
-				workspaceSwitcherOpen={false}
-				onNavigateHome={() => undefined}
-				onNavigateItem={() => undefined}
-				onSelectWorkspace={() => undefined}
-				onCreateCollection={() => undefined}
-				onNavigateApplicationHome={() => undefined}
-				onWorkspaceSwitcherOpenChange={() => undefined}
-				onOpenSearch={() => {
-					opened = true;
-				}}
-			/>,
-			{ wrapper: wrapper },
-		);
-
-		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
-		expect(opened).toBe(true);
+		renderSidebar();
 		expect(screen.queryByText("K")).toBeNull();
-		const applicationHome = screen.getByRole("link", { name: "Home" });
-		expect(applicationHome.getAttribute("href")).toBe("/home");
-		expect(applicationHome.getAttribute("aria-current")).toBeNull();
-		expect(
-			screen.getByRole("link", { name: "Fixture overview" }).getAttribute("aria-current"),
-		).toBe("page");
 	});
 
 	it.live(
 		"has no accessibility violations",
 		() =>
 			Effect.gen(function* () {
-				const view = renderSidebar(true);
+				const view = renderSidebar({ activeKey: queue.key });
 				const results = yield* Effect.promise(() =>
 					axe.run(view.container, { rules: { "color-contrast": { enabled: false } } }),
 				);
@@ -224,114 +162,4 @@ describe("sidebar navigation", () => {
 			}),
 		testTimeout,
 	);
-
-	it("offers no customize affordances when the consumer supplies no handlers", () => {
-		renderSidebar(true);
-
-		expect(screen.queryByRole("button", { name: "Edit Views section" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Edit Saved views section" })).toBeNull();
-	});
-
-	it("names the edited section on each header's Edit control", () => {
-		const edited: string[] = [];
-		renderSidebar(true, { onEditSection: (section) => edited.push(section) });
-
-		fireEvent.click(screen.getByRole("button", { name: "Edit Views section" }));
-		fireEvent.click(screen.getByRole("button", { name: "Edit Saved views section" }));
-
-		expect(edited).toEqual(["views", "savedViews"]);
-	});
-
-	it("offers no Edit control on the Collections section", () => {
-		renderSidebar(true, { onEditSection: () => undefined });
-
-		expect(screen.queryByRole("button", { name: "Edit Collections section" })).toBeNull();
-	});
-});
-
-describe("sidebar overflow", () => {
-	const manySections: SidebarSections = {
-		collections: [],
-		views: sections.views,
-		savedViews: Array.from({ length: 9 }, (_, index) => ({
-			icon: "list",
-			isHidden: false,
-			packageId: null,
-			sortOrder: index,
-			kind: "view" as const,
-			name: `Saved ${index}`,
-			slug: `saved-${index}`,
-			pluginInstallationId: null,
-			reference: { kind: "custom" as const, savedViewId: SavedViewId.make(`saved-${index}`) },
-		})),
-	};
-	const renderMany = (props: {
-		readonly activeKey: null | string;
-		readonly expanded?: boolean | undefined;
-		readonly onToggle?: (section: string, expanded: boolean) => void;
-	}) =>
-		render(
-			<SidebarNav
-				current={current}
-				activeHome={false}
-				catalog={[current]}
-				sections={manySections}
-				navigation={navigation}
-				assistant={idleAssistant}
-				showSearchShortcut={false}
-				activeKey={props.activeKey}
-				activeApplicationHome={false}
-				workspaceSwitcherOpen={false}
-				onOpenSearch={() => undefined}
-				onNavigateHome={() => undefined}
-				onNavigateItem={() => undefined}
-				onToggleSection={props.onToggle}
-				onSelectWorkspace={() => undefined}
-				onCreateCollection={() => undefined}
-				onNavigateApplicationHome={() => undefined}
-				onWorkspaceSwitcherOpenChange={() => undefined}
-				expandedSections={props.expanded === undefined ? {} : { savedViews: props.expanded }}
-			/>,
-			{ wrapper: wrapper },
-		);
-
-	it("shows seven views with a disclosure that reports its toggles", () => {
-		const toggles: Array<readonly [string, boolean]> = [];
-		renderMany({
-			activeKey: null,
-			onToggle: (section, expanded) => toggles.push([section, expanded]),
-		});
-
-		expect(screen.getAllByRole("link", { name: /^Saved / })).toHaveLength(7);
-		expect(screen.queryByRole("link", { name: "Saved 8" })).toBeNull();
-		const toggle = screen.getByRole("button", { name: "Show 2 more" });
-		expect(toggle.getAttribute("aria-expanded")).toBe("false");
-		fireEvent.click(toggle);
-
-		expect(toggles).toEqual([["savedViews", true]]);
-	});
-
-	it("renders every view and offers Show less when expanded", () => {
-		renderMany({ expanded: true, activeKey: null });
-
-		expect(screen.getAllByRole("link", { name: /^Saved / })).toHaveLength(9);
-		expect(screen.getByRole("button", { name: "Show less" }).getAttribute("aria-expanded")).toBe(
-			"true",
-		);
-	});
-
-	it("auto-expands to reveal an active view in the overflow", () => {
-		renderMany({ activeKey: "view:/v/c/saved-8" });
-
-		expect(screen.getByRole("link", { name: "Saved 8" }).getAttribute("aria-current")).toBe("page");
-		expect(screen.getAllByRole("link", { name: /^Saved / })).toHaveLength(9);
-	});
-
-	it("keeps the active overflow view visible when collapsed explicitly", () => {
-		renderMany({ expanded: false, activeKey: "view:/v/c/saved-8" });
-
-		expect(screen.getAllByRole("link", { name: /^Saved / })).toHaveLength(8);
-		expect(screen.getByRole("link", { name: "Saved 8" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Show 1 more" })).toBeTruthy();
-	});
 });

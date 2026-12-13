@@ -434,8 +434,8 @@ function InstallationCard(props: InstallationProps) {
 					</span>
 				</span>
 				{installation.isHidden ? (
-					<Badge size="sm" variant="neutral" className="hidden shrink-0 sm:inline-flex">
-						{t(kernelMessage("client.plugins.hidden"))}
+					<Badge size="sm" variant="warning" className="hidden shrink-0 sm:inline-flex">
+						{t(kernelMessage("client.plugins.paused"))}
 					</Badge>
 				) : null}
 				{health === undefined ? null : (
@@ -624,11 +624,11 @@ function InstallationDetails(props: InstallationProps) {
 		[t(kernelMessage("client.plugins.panel.technical.revision-id")), installation.activeRevisionId],
 		[t(kernelMessage("client.plugins.panel.technical.content-hash")), installation.contentHash],
 		[
-			t(kernelMessage("client.plugins.panel.technical.visibility")),
+			t(kernelMessage("client.plugins.panel.technical.execution")),
 			t(
 				installation.isHidden
-					? kernelMessage("client.plugins.hidden")
-					: kernelMessage("client.plugins.panel.shown"),
+					? kernelMessage("client.plugins.paused")
+					: kernelMessage("client.plugins.panel.allowed"),
 			),
 		],
 		[
@@ -668,6 +668,15 @@ function InstallationDetails(props: InstallationProps) {
 					</div>
 				</Notice>
 			)}
+			{installation.health === "ready" && (
+				<p className="text-label text-text-muted">
+					{t(
+						installation.isHidden
+							? kernelMessage("client.plugins.panel.paused-detail")
+							: kernelMessage("client.plugins.panel.pause-detail"),
+					)}
+				</p>
+			)}
 			<div className="flex flex-wrap items-center gap-2">
 				{installation.isHidden || installation.health !== "ready" ? (
 					<Button
@@ -677,7 +686,7 @@ function InstallationDetails(props: InstallationProps) {
 					>
 						{t(
 							installation.health === "ready"
-								? kernelMessage("client.plugins.panel.show")
+								? kernelMessage("client.plugins.panel.resume")
 								: kernelMessage("client.plugins.panel.re-enable"),
 						)}
 					</Button>
@@ -689,7 +698,7 @@ function InstallationDetails(props: InstallationProps) {
 						className={compactButtonClassName}
 						onClick={() => props.onAction({ installation, kind: "state", isHidden: true })}
 					>
-						{t(kernelMessage("client.plugins.panel.hide"))}
+						{t(kernelMessage("client.plugins.panel.pause"))}
 					</Button>
 				)}
 				<a

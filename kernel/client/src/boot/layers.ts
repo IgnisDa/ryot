@@ -20,7 +20,6 @@ import { PagesLive } from "#/modules/pages/layer";
 import { PluginsLive } from "#/modules/plugins/layer";
 import { ProviderAddLive } from "#/modules/provider-add/layer";
 import { ServerLive } from "#/modules/server/layer";
-import { ShellLive } from "#/modules/shell/layer";
 
 export const ClientLive = Layer.mergeAll(
 	AnalyticsService.layer,
@@ -34,7 +33,6 @@ export const ClientLive = Layer.mergeAll(
 	ImportsService.layer,
 	IntegrationsLive.pipe(Layer.provideMerge(DeepLinkClaims.layer)),
 	NavigationLive,
-	ShellLive,
 	NotificationChannelsService.layer,
 	PagesLive,
 	PluginsLive.pipe(Layer.provideMerge(AuthLive)),
