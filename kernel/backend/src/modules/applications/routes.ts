@@ -28,6 +28,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("eraseNote", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.eraseNote(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("updateNotes", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

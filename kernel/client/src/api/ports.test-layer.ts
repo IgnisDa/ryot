@@ -169,6 +169,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		history: unused,
 		trackers: unused,
 		undoHome: unused,
+		eraseNote: unused,
 		updateNotes: unused,
 		trackerPage: unused,
 		arrangement: unused,

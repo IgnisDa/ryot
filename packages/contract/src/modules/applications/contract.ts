@@ -11,7 +11,7 @@ import {
 	PluginOperationRejected,
 	PluginRequestError,
 } from "../plugins/schemas";
-import { HistoryPage, HistoryRequest, PersonalNotes } from "./history";
+import { EraseNote, HistoryPage, HistoryRequest, PersonalNotes } from "./history";
 import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
@@ -59,6 +59,14 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(
 			OpenApi.Description,
 			"Browse the signed-in person's history and private answers in occurrence order.",
+		),
+		HttpApiEndpoint.post("eraseNote", "/application/history/erase", {
+			error: editErrors,
+			payload: EraseNote,
+			success: Schema.Struct({ erased: Schema.Literal(true) }),
+		}).annotate(
+			OpenApi.Description,
+			"Erase the private answers of a deleted record after confirmation.",
 		),
 		HttpApiEndpoint.post("updateNotes", "/application/history/notes", {
 			error: editErrors,

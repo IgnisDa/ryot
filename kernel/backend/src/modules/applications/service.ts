@@ -1,5 +1,5 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
-import type { PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import {
 	type ApplicationActionReference,
 	ApplicationActionUnavailable,
@@ -114,6 +114,18 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				return { active, canUndo, catalog, revision, selection, applicationId };
 			});
 
+			const eraseNote = (user: CurrentUserValue, input: typeof EraseNote.Type) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						const erased = yield* repository.eraseNote(user.id, input.key, input.revision);
+						if (erased.length !== 1) {
+							return yield* conflict();
+						}
+						return { erased: true } as const;
+					}),
+				);
 			const updateNotes = (user: CurrentUserValue, input: PersonalNotes) =>
 				database.transaction(
 					Effect.gen(function* () {
@@ -815,6 +827,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				edit,
 				preview,
 				summary,
+				eraseNote,
 				arrangement,
 				trackerPage,
 				updateNotes,

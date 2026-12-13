@@ -1,3 +1,4 @@
+import { EventId } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
 import {
@@ -66,6 +67,12 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 			(yield* other.client.call((api) => api.applications.history({ query: { search: "Maya" } })))
 				.entries,
 		).toEqual([]);
+		const eventId = EventId.make(a.target.id);
+		yield* client.call((c) =>
+			c.events.update({ params: { eventId }, payload: { occurredAt: "2026-11-04T13:00:00.000Z" } }),
+		);
+		const changed = yield* apps.history({ query: { key: "e:" + eventId } });
+		expect(changed.entries[0]?.event?.nextDate).toBe("2026-11-18");
 		const backup = yield* exportAndDownloadBackup(client);
 		const restored = yield* restoreBackup(other.client, backup.bytes);
 		assertCompleted(restored.run, "restore history");
@@ -74,7 +81,26 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		);
 		expect(matches.entries).toHaveLength(1);
 		expect(matches.entries[0]?.event?.target.id).not.toBe(a.target.id);
-		expect(matches.entries[0]?.event?.nextDate).toBe("2026-11-15");
+		expect(matches.entries[0]?.event?.nextDate).toBe("2026-11-18");
 		expect(matches.entries[0]?.event?.answers).toEqual(answers);
+		yield* client.call((c) => c.events.delete({ params: { eventId } }));
+		const detached = requirePresent(
+			(yield* apps.history({ query: { source: "detached" } })).entries[0],
+			"missing detached note",
+		);
+		expect(detached.details[0]?.value).toBe("Maya");
+		expect(
+			(yield* apps.history({ query: { source: "recorded" } })).entries[0]?.event?.nextDate,
+		).toBeNull();
+		const erase = {
+			key: detached.key,
+			revision: requirePresent(detached.detachedRevision, "missing revision"),
+		};
+		assertTaggedError(
+			yield* Effect.flip(other.client.call((c) => c.applications.eraseNote({ payload: erase }))),
+			"ApplicationConflict",
+		);
+		yield* apps.eraseNote({ payload: erase });
+		expect((yield* apps.history({ query: { source: "detached" } })).entries).toEqual([]);
 	}),
 );

@@ -20,6 +20,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.history(request)),
 				undoHome: (scope: ApiScope, request: ContractRequest<"applications", "undoHome">) =>
 					api.run(scope, (client) => client.applications.undoHome(request)),
+				eraseNote: (scope: ApiScope, request: ContractRequest<"applications", "eraseNote">) =>
+					api.run(scope, (client) => client.applications.eraseNote(request)),
 				updateNotes: (scope: ApiScope, request: ContractRequest<"applications", "updateNotes">) =>
 					api.run(scope, (client) => client.applications.updateNotes(request)),
 				trackerPage: (scope: ApiScope, request: ContractRequest<"applications", "trackerPage">) =>

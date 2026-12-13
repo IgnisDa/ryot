@@ -72,7 +72,7 @@ const detached = (userId: UserId) => sql`
 select 'n:'||n.target,n.title,null,'detached',false,
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-null,null,null,null,null,0,0,
+null,null,null,null,null,n.revision,0,
 (select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (n.answers->(f->>'id')) ? (opt->>'id')),'') else n.answers->>(f->>'id') end))
 from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id'))
 from history_notes n where n.user_id=${userId} and n.target<>'' and n.answers<>'{}'::jsonb
@@ -209,6 +209,7 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 						details: row.details ?? [],
 						event: forRow(row, "event"),
 						label: row.label ?? kernelMessage("client.home.history"),
+						detachedRevision: row.source === "detached" ? row.eventRevision : undefined,
 					}) satisfies HistoryRow,
 			);
 		const last = rows[29];
@@ -233,6 +234,19 @@ order by "sortTime" desc,key desc limit 10001`,
 		);
 		return groupWeeks(rows, user.preferences, input.count);
 	});
+	const eraseNote = (userId: UserId, key: string, revision: number) =>
+		session.run((db) =>
+			db
+				.delete(historyNotes)
+				.where(
+					and(
+						eq(historyNotes.userId, userId),
+						eq(historyNotes.revision, revision),
+						sql`${historyNotes.target}<>'' and 'n:'||${historyNotes.target}=${key} and not exists(select 1 from event e where e.user_id=${userId} and (${historyNotes.target}='event:'||e.id or ${historyNotes.target}='item:'||e.entity_id))`,
+					),
+				)
+				.returning({ target: historyNotes.target }),
+		);
 	const exportNotes = (userId: UserId, after: string) =>
 		session.run((db) =>
 			db
@@ -300,5 +314,5 @@ order by "sortTime" desc,key desc limit 10001`,
 		}
 		return true;
 	});
-	return { weeks, notes, history, saveNote, targetRow, mergeNotes, exportNotes };
+	return { weeks, notes, history, saveNote, eraseNote, targetRow, mergeNotes, exportNotes };
 };

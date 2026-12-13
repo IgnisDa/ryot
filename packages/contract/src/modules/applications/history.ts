@@ -25,6 +25,7 @@ export const PersonalNotes = strictStruct({
 });
 export type PersonalNotes = typeof PersonalNotes.Type;
 
+export const EraseNote = strictStruct({ revision: Schema.Int, key: Schema.NonEmptyString });
 export const HistoryRow = strictStruct({
 	key: Schema.String,
 	label: DisplayText,
@@ -34,6 +35,7 @@ export const HistoryRow = strictStruct({
 	item: Schema.NullOr(PersonalNotes),
 	event: Schema.NullOr(PersonalNotes),
 	occurredAt: Schema.NullOr(IsoUtcString),
+	detachedRevision: Schema.optional(Schema.Int),
 	details: Schema.Array(strictStruct({ label: DisplayText, value: Schema.String })),
 	source: Schema.Literals(["recorded", "imported", "calculated", "personal", "detached"]),
 });
