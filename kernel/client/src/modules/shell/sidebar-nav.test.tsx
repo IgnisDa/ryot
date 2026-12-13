@@ -65,7 +65,7 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 
 const pageNames = () =>
 	within(screen.getByRole("heading", { name: "Pages" }).closest("section") ?? document.body)
-		.getAllByRole("link")
+		.queryAllByRole("link")
 		.map((link) => link.textContent);
 
 describe("sidebar navigation", () => {
@@ -87,7 +87,7 @@ describe("sidebar navigation", () => {
 		const visits: string[] = [];
 		renderSidebar({ activeKey: queue.key, onNavigate: (href) => visits.push(href) });
 
-		expect(pageNames()).toEqual(["Movie night", "Fixture Queue", "Add tracker"]);
+		expect(pageNames()).toEqual(["Movie night", "Fixture Queue"]);
 		const current = screen.getByRole("link", { name: "Fixture Queue" });
 		expect(current.getAttribute("aria-current")).toBe("page");
 		expect(
@@ -110,9 +110,9 @@ describe("sidebar navigation", () => {
 		expect(home.getAttribute("href")).toBe("/home");
 		expect(home.getAttribute("aria-current")).toBe("page");
 		expect(screen.getByRole("link", { name: "History" }).getAttribute("aria-current")).toBeNull();
-		expect(pageNames()).toEqual(["Add tracker"]);
+		expect(pageNames()).toEqual([]);
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
-		fireEvent.click(screen.getByRole("link", { name: "Add tracker" }));
+		fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
 		expect(opened).toEqual(["search", "add"]);
 	});
 

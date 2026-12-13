@@ -76,6 +76,7 @@ import { useNavigationEditor } from "#/modules/shell/navigation-editor/use-navig
 import { PhoneBar } from "#/modules/shell/phone-bar";
 import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import type { SidebarDestinations, SidebarNavProps } from "#/modules/shell/sidebar-nav";
+import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
 import { useStableHandler } from "#/modules/ui/use-stable-handler";
 
 export function AuthenticatedShell(props: {
@@ -107,6 +108,7 @@ export function AuthenticatedShell(props: {
 	};
 	const [drawerOpen, setDrawerOpen] = useState(false);
 	const [searchOpen, setSearchOpen] = useState(false);
+	const [addingTracker, setAddingTracker] = useState(false);
 	const [presentationState, setPresentationState] = useState(emptyClientPagePresentation);
 	const [discarding, setDiscarding] = useState(false);
 	const settingsActive = isSettingsPath(pathname);
@@ -130,6 +132,7 @@ export function AuthenticatedShell(props: {
 		readiness: pluginScreenState,
 		overlayCount: pluginOverlayCount,
 	} = presentationState;
+	useValueChange(entry.key, () => setAddingTracker(false));
 	useValueChange(navigationChrome, (chrome) => {
 		if (!chrome) {
 			setDrawerOpen(false);
@@ -258,8 +261,8 @@ export function AuthenticatedShell(props: {
 		assistant: sidebarAssistant,
 		destinations: sidebarDestinations,
 		onEdit: () => openEditor("shown"),
-		onAddTracker: () => openEditor("add"),
 		onOpenSearch: () => setSearchOpen(true),
+		onAddTracker: () => setAddingTracker(true),
 	};
 
 	return (
@@ -376,6 +379,9 @@ export function AuthenticatedShell(props: {
 					cancelLabel={t(kernelMessage("client.shell.discard.keep"))}
 					actionLabel={t(kernelMessage("client.shell.discard.confirm"))}
 				/>
+			)}
+			{addingTracker && (
+				<AddTrackerDialog compact={!isDesktop} onClose={() => setAddingTracker(false)} />
 			)}
 			<CommandCenter
 				scope={scope}

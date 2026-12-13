@@ -123,16 +123,16 @@ export function SidebarNav(props: SidebarNavProps) {
 					</button>
 				</header>
 				<DestinationList {...props} />
-				<a
-					href="/navigation?section=add"
-					onClick={activateLink(props.onAddTracker)}
-					className="flex min-h-8 items-center gap-2.5 rounded-md px-2.5 text-text-muted transition-colors duration-100 hover:bg-hover hover:text-text motion-reduce:transition-none"
+				<button
+					type="button"
+					onClick={props.onAddTracker}
+					className="flex min-h-8 items-center gap-2.5 rounded-md px-2.5 text-left text-text-muted transition-colors duration-100 hover:bg-hover hover:text-text motion-reduce:transition-none"
 				>
 					<AppIcon name="plus" />
 					<span className="min-w-0 flex-1 truncate text-body font-medium">
 						{t(kernelMessage("client.shell.sidebar.add-tracker"))}
 					</span>
-				</a>
+				</button>
 			</section>
 		</nav>
 	);

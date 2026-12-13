@@ -39,6 +39,7 @@ type HarnessProps = {
 	readonly hasDrawer?: boolean;
 	readonly onEdit?: () => void;
 	readonly onClose?: () => void;
+	readonly onAddTracker?: () => void;
 	readonly onNavigate?: (href: string) => void;
 };
 
@@ -64,11 +65,11 @@ function Harness(props: HarnessProps) {
 				activeSettings={false}
 				triggerRef={triggerRef}
 				onOpenSearch={() => undefined}
-				onAddTracker={() => undefined}
 				onOpen={() => setIsOpen(true)}
 				onEdit={() => props.onEdit?.()}
 				onNavigateSettings={() => undefined}
 				swipeToOpen={props.hasDrawer ?? true}
+				onAddTracker={() => props.onAddTracker?.()}
 				onNavigate={(href) => props.onNavigate?.(href)}
 				destinations={{ status: "ready", items: [journal] }}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
@@ -139,7 +140,7 @@ describe("mobile drawer", () => {
 	});
 
 	it.live(
-		"closes before navigating or opening the editor",
+		"closes before navigating, opening the editor, or adding a tracker",
 		() =>
 			Effect.gen(function* () {
 				const events: Array<{ readonly event: string; readonly open: boolean }> = [];
@@ -148,7 +149,14 @@ describe("mobile drawer", () => {
 						event,
 						open: screen.queryByRole("dialog", { name: "Navigation" }) !== null,
 					});
-				render(<Harness onNavigate={record} onEdit={() => record("edit")} />, { wrapper });
+				render(
+					<Harness
+						onNavigate={record}
+						onEdit={() => record("edit")}
+						onAddTracker={() => record("add")}
+					/>,
+					{ wrapper },
+				);
 				yield* Effect.promise(() => openDrawer());
 
 				fireEvent.click(screen.getByRole("link", { name: "Journal" }));
@@ -161,6 +169,12 @@ describe("mobile drawer", () => {
 				fireEvent.click(screen.getByRole("button", { name: "Edit Pages section" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(events.at(-1)).toEqual({ open: false, event: "edit" })),
+				);
+
+				yield* Effect.promise(() => openDrawer());
+				fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(events.at(-1)).toEqual({ open: false, event: "add" })),
 				);
 			}),
 		testTimeout,
