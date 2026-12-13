@@ -55,36 +55,51 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			error: editErrors,
 			success: TrackerAccess,
 			query: TrackerAccessQuery,
-		}),
+		}).annotate(OpenApi.Description, "Read the current recipient and shared fields for one entry."),
 		HttpApiEndpoint.post("setTrackerAccess", "/application/trackers/access", {
 			error: editErrors,
 			success: TrackerAccess,
 			payload: SetTrackerAccess,
-		}),
+		}).annotate(
+			OpenApi.Description,
+			"Replace or revoke one entry’s grant after checking the entry and access revisions.",
+		),
 		HttpApiEndpoint.get("trackers", "/application/trackers", {
 			error: editErrors,
 			success: TrackerCatalog,
-		}),
+		}).annotate(OpenApi.Description, "List active and archived tracker designs for this account."),
 		HttpApiEndpoint.get("trackerPage", "/application/tracker", {
 			error: editErrors,
 			query: TrackerRead,
 			success: TrackerPage,
-		}),
+		}).annotate(
+			OpenApi.Description,
+			"Search items and entries or look up the preceding answer for an entry form.",
+		),
 		HttpApiEndpoint.post("previewTracker", "/application/trackers/preview", {
 			error: editErrors,
 			payload: TrackerEdit,
 			success: TrackerProposal,
-		}),
+		}).annotate(
+			OpenApi.Description,
+			"Validate a tracker design and prepare an account-bound proposal without saving it.",
+		),
 		HttpApiEndpoint.post("applyTracker", "/application/trackers/apply", {
 			error: editErrors,
 			success: TrackerResult,
 			payload: TrackerProposal,
-		}),
+		}).annotate(
+			OpenApi.Description,
+			"Apply the reviewed tracker design and its navigation change together.",
+		),
 		HttpApiEndpoint.post("writeTracker", "/application/trackers/write", {
 			error: editErrors,
 			payload: TrackerWrite,
 			success: TrackerResult,
-		}),
+		}).annotate(
+			OpenApi.Description,
+			"Record or correct an entry, rename an item or merge items of the same type.",
+		),
 		HttpApiEndpoint.get("pagePreference", "/application/page-preference", {
 			query: PagePreferenceRequest,
 			success: Schema.NullOr(ApplicationPagePreference),
