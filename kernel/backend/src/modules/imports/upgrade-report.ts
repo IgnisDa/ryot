@@ -26,6 +26,7 @@ const reasons = {
 	unlinked: kernelMessage("upgrade.reason.unlinked"),
 	unsupported: kernelMessage("upgrade.reason.unsupported"),
 	unavailable: kernelMessage("upgrade.reason.unavailable"),
+	"invalid-url": kernelMessage("upgrade.reason.invalid-url"),
 };
 const labels = {
 	preferences: () => kernelMessage("upgrade.label.preferences"),
@@ -45,7 +46,9 @@ const remedyFor = (
 	if (row.category === "preferences") {
 		return "preferences";
 	}
-	return row.reason && row.reason !== "unsupported" && !row.entityId ? "imports" : null;
+	return row.reason && row.reason !== "unsupported" && row.reason !== "invalid-url" && !row.entityId
+		? "imports"
+		: null;
 };
 export class UpgradeReportService extends Context.Service<UpgradeReportService>()(
 	"@ryot-io/kernel-backend/modules/imports/upgrade-report/UpgradeReportService",

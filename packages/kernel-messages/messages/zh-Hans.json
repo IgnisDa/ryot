@@ -2643,5 +2643,6 @@
 	"upgrade.reason.waiting": "正在等待导入匹配此记录。",
 	"upgrade.reason.unsupported": "此功能已不再受支持。请保留原始备份。",
 	"upgrade.reason.unavailable": "导入不可用。请先恢复访问权限再重新导入历史。",
-	"upgrade.reason.unlinked": "条目已保存，但原始关联丢失。请检查相关条目。"
+	"upgrade.reason.unlinked": "条目已保存，但原始关联丢失。请检查相关条目。",
+	"upgrade.reason.invalid-url": "此集成的 URL 无效。请使用有效的 URL 重新设置此集成。"
 }

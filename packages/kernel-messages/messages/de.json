@@ -2643,5 +2643,6 @@
 	"upgrade.reason.waiting": "Warten auf die Zuordnung beim Import.",
 	"upgrade.reason.unsupported": "Diese Funktion ist nicht mehr verfügbar. Bewahre die ursprüngliche Sicherung auf.",
 	"upgrade.reason.unavailable": "Der Import war nicht verfügbar. Stelle vor dem Import den Zugriff wieder her.",
-	"upgrade.reason.unlinked": "Der Eintrag wurde ohne Verknüpfung gespeichert. Prüfe den zugehörigen Eintrag."
+	"upgrade.reason.unlinked": "Der Eintrag wurde ohne Verknüpfung gespeichert. Prüfe den zugehörigen Eintrag.",
+	"upgrade.reason.invalid-url": "Die URL dieser Integration war ungültig. Richte sie mit einer gültigen URL neu ein."
 }

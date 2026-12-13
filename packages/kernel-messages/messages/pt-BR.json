@@ -2643,5 +2643,6 @@
 	"upgrade.reason.waiting": "Aguardando correspondência na importação.",
 	"upgrade.reason.unsupported": "Este recurso foi removido. Guarde o backup original.",
 	"upgrade.reason.unavailable": "A importação não estava disponível. Restaure o acesso antes de importar novamente.",
-	"upgrade.reason.unlinked": "Entrada salva sem o vínculo original. Verifique o item relacionado."
+	"upgrade.reason.unlinked": "Entrada salva sem o vínculo original. Verifique o item relacionado.",
+	"upgrade.reason.invalid-url": "A URL desta integração era inválida. Configure-a novamente com uma URL válida."
 }

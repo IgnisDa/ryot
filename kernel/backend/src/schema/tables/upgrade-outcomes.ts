@@ -26,6 +26,7 @@ export const upgradeOutcome = snakeCase.table(
 			| "stopped"
 			| "waiting"
 			| "unlinked"
+			| "invalid-url"
 			| "unsupported"
 			| "unavailable"
 		>(),

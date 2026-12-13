@@ -4245,5 +4245,6 @@
 	"upgrade.reason.waiting": "Waiting for the import to match this entry.",
 	"upgrade.reason.unsupported": "This feature is no longer supported. Keep your original backup.",
 	"upgrade.reason.unavailable": "The import was unavailable. Restore access before importing your history again.",
-	"upgrade.reason.unlinked": "The entry was saved without its original link. Check the related item."
+	"upgrade.reason.unlinked": "The entry was saved without its original link. Check the related item.",
+	"upgrade.reason.invalid-url": "This integration's URL was invalid. Set it up again with a valid URL."
 }
