@@ -20,6 +20,7 @@ import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
 
+import { PluginDraftRepository } from "../drafts/repository";
 import type { PluginInstallationRepository } from "../installations/repository";
 import { PluginInstallationService } from "../installations/service";
 import { privatePluginServiceLayer } from "../installations/service.test-support";
@@ -28,7 +29,6 @@ import type { PluginRepository } from "../packages/repository";
 import { installRevisionPackage } from "../packages/revision.test-support";
 import type { BuiltPluginPackage } from "../packages/types";
 import { recordedAsBuilt, withCatalogs } from "../source.test-support";
-import { PluginDraftRepository } from "../drafts/repository";
 import { PluginSourceBuilder } from "./builder";
 import {
 	pluginNeedsUpdate,

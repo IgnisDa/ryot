@@ -60,9 +60,9 @@ import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
+import { PluginDraftRepository } from "../drafts/repository";
 import { validationDiagnostics } from "../packages/pipeline";
 import { PluginRepository } from "../packages/repository";
-import { PluginDraftRepository } from "../drafts/repository";
 import { userOperationAccessFailure } from "./access";
 
 type IntegrationOperationScope = {

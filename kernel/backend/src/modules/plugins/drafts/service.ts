@@ -1,5 +1,14 @@
 import { badRequest, DbError, validationFailed } from "@ryot-io/contract/errors";
 import {
+	PLUGIN_CAPTURE_MAX_EDGE,
+	type PluginCapture,
+	type PluginCaptureLayout,
+	PluginDraft,
+	PluginDraftActivation,
+	PluginDraftBuild,
+	type PluginTemplateName,
+} from "@ryot-io/contract/modules/plugins/drafts";
+import {
 	limitPluginDiagnostics,
 	type PluginActivationApproval,
 	PluginConflictError,
@@ -7,15 +16,6 @@ import {
 	PluginNotFoundError,
 	PluginRequestError,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import {
-	PLUGIN_CAPTURE_MAX_EDGE,
-	type PluginCapture,
-	type PluginCaptureLayout,
-	type PluginTemplateName,
-	PluginDraftActivation,
-	PluginDraftBuild,
-	PluginDraft,
-} from "@ryot-io/contract/modules/plugins/drafts";
 import {
 	PluginCaptureId,
 	PluginId,
@@ -62,10 +62,10 @@ import { jpegDimensions } from "./jpeg";
 import { PluginDraftRepository } from "./repository";
 import { renderPluginTemplate } from "./templates";
 
-type DraftRevision = { readonly pluginId: string; readonly expectedDraftRevision: number };
-
 /** Who writes a draft: a person, or an assistant acting for them. */
 type PluginDraftActor = { readonly userId: UserId; readonly kind: PluginDraftOrigin };
+
+type DraftRevision = { readonly pluginId: string; readonly expectedDraftRevision: number };
 
 const requireFirstParty = (firstParty: boolean) =>
 	firstParty
@@ -120,15 +120,15 @@ const checkSourceTree = (tree: PluginSourceTree) => {
 
 type DraftBuild = { readonly pluginId: string; readonly draftRevision: number };
 
+type PluginDraftSummary = Effect.Success<
+	ReturnType<PluginDraftRepository["Service"]["summaries"]>
+>[number];
+
 type TrialEntry = {
 	readonly name: string;
 	readonly signature: string;
 	readonly kind: PluginDraftTrialKind;
 };
-
-type PluginDraftSummary = Effect.Success<
-	ReturnType<PluginDraftRepository["Service"]["summaries"]>
->[number];
 
 const signedEntry = (entry: TrialEntry) =>
 	JSON.stringify([entry.kind, entry.name, entry.signature]);
@@ -138,9 +138,7 @@ const signedEntry = (entry: TrialEntry) =>
  * entry and the content of its script. Integration operations can't be dry-run, so they have none.
  */
 const trialEntries = (
-	revision: Effect.Success<
-		ReturnType<PluginDraftRepository["Service"]["revisionEntries"]>
-	>[number],
+	revision: Effect.Success<ReturnType<PluginDraftRepository["Service"]["revisionEntries"]>>[number],
 ): ReadonlyArray<TrialEntry> => {
 	const signed = (
 		kind: PluginDraftTrialKind,
@@ -580,10 +578,7 @@ export class PluginDraftService extends Context.Service<PluginDraftService>()(
 				);
 			});
 
-			const untriedOf = Effect.fn(function* (
-				workspace: PluginDraftSummary,
-				draftRevision: number,
-			) {
+			const untriedOf = Effect.fn(function* (workspace: PluginDraftSummary, draftRevision: number) {
 				const built = workspace.builtRevisionId;
 				if (built === null || workspace.builtDraftRevision !== draftRevision) {
 					return [];

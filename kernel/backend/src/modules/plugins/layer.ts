@@ -25,6 +25,8 @@ import {
 	PluginInvalidationSubscriber,
 } from "./catalog/events";
 import { PluginCatalogVersions } from "./catalog/version";
+import { PluginDraftRepository } from "./drafts/repository";
+import { PluginDraftService } from "./drafts/service";
 import {
 	PluginInstallationLifecycleDispatcher,
 	PluginInstallationLifecycleDispatcherLive,
@@ -43,8 +45,6 @@ import { SystemPluginBootstrap } from "./packages/system-bootstrap";
 import { PluginValidationWorker } from "./packages/validation-worker";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
-import { PluginDraftRepository } from "./drafts/repository";
-import { PluginDraftService } from "./drafts/service";
 
 export const PluginRevisionActivationLive = Layer.effect(
 	PluginRevisionActivation,

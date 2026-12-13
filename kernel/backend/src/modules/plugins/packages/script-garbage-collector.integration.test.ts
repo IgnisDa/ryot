@@ -14,6 +14,7 @@ import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginPendingActivationRepository } from "#modules/plugins/activations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
+import { PluginDraftRepository } from "#modules/plugins/drafts/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -22,7 +23,6 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { recordedAsBuilt } from "#modules/plugins/source.test-support";
-import { PluginDraftRepository } from "#modules/plugins/drafts/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";

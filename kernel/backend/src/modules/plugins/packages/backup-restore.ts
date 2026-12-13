@@ -174,8 +174,8 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				userId: UserId,
 				workspace: {
 					readonly tree: PluginSourceTree;
-					readonly packageId: PluginPackageId;
 					readonly origin: PluginDraftOrigin;
+					readonly packageId: PluginPackageId;
 				},
 				pluginIdByKey: ReadonlyMap<string, string>,
 				reservedPackageIds: ReadonlySet<string>,

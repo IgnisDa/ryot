@@ -61,9 +61,9 @@ import { DatabaseSession } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
+import { PluginDraftRepository } from "../drafts/repository";
 import type { PluginInstallationHydratedState } from "../installations/repository";
 import { PluginRepository } from "../packages/repository";
-import { PluginDraftRepository } from "../drafts/repository";
 import { OperationsService } from "./service";
 
 const SYSTEM_ID = PluginId.make("fixture-plugin-id");

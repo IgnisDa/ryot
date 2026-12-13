@@ -34,6 +34,7 @@ import * as tables from "#schema/tables/combined";
 
 import { PluginSourceBuilder } from "../builds/builder";
 import { PluginConfigRevisions } from "../configuration/revisions";
+import { PluginDraftService } from "../drafts/service";
 import { PluginInstallationService } from "../installations/service";
 import {
 	retiringPluginServiceLayer,
@@ -41,7 +42,6 @@ import {
 } from "../installations/service.test-support";
 import { revisionCompiledScripts } from "../packages/revision.test-support";
 import { recordedAsBuilt } from "../source.test-support";
-import { PluginDraftService } from "../drafts/service";
 import { IntegrationOperationScopeResolver, OperationsService } from "./service";
 
 const other = UserId.make("try-draft-other");

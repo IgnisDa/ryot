@@ -1,6 +1,6 @@
 import { DbError } from "@ryot-io/contract/errors";
-import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
 import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/drafts";
+import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { pluginSourceHash, type PluginSourceTree } from "@ryot-io/plugin-archive/source";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -102,8 +102,8 @@ export class PluginDraftRepository extends Context.Service<PluginDraftRepository
 						.insert(schema.pluginDraftFile)
 						.values(rows)
 						.onConflictDoUpdate({
-							set: { isText: sql`excluded.is_text`, contents: sql`excluded.contents` },
 							target: [schema.pluginDraftFile.pluginId, schema.pluginDraftFile.path],
+							set: { isText: sql`excluded.is_text`, contents: sql`excluded.contents` },
 						}),
 				);
 			});
@@ -222,9 +222,7 @@ export class PluginDraftRepository extends Context.Service<PluginDraftRepository
 				return row !== undefined;
 			});
 
-			const readTree = Effect.fn("PluginDraftRepository.readTree")(function* (
-				pluginId: string,
-			) {
+			const readTree = Effect.fn("PluginDraftRepository.readTree")(function* (pluginId: string) {
 				const rows = yield* database.run((db) =>
 					db
 						.select({
@@ -382,37 +380,35 @@ export class PluginDraftRepository extends Context.Service<PluginDraftRepository
 			 * source of the plugin's active revision, that revision is recorded as its build; returns
 			 * whether it was.
 			 */
-			const createRestored = Effect.fn("PluginDraftRepository.createRestored")(
-				function* (input: {
-					readonly pluginId: string;
-					readonly ownerUserId: string;
-					readonly tree: PluginSourceTree;
-					readonly origin: PluginDraftOrigin;
-				}) {
-					const created = yield* create(input);
-					const [active] = yield* database.run((db) =>
-						db
-							.select({ revisionId: schema.plugin.activeRevisionId })
-							.from(schema.plugin)
-							.where(
-								and(
-									eq(schema.plugin.id, input.pluginId),
-									sql`${revisionSourceHash(schema.plugin.activeRevisionId)} = ${created.draftSourceHash}`,
-								),
-							)
-							.limit(1),
-					);
-					if (!active?.revisionId) {
-						return { built: false, draftRevision: created.draftRevision };
-					}
-					yield* recordBuild({
-						pluginId: input.pluginId,
-						draftRevision: created.draftRevision,
-						build: { status: "built", diagnostics: [], revisionId: active.revisionId },
-					});
-					return { built: true, draftRevision: created.draftRevision };
-				},
-			);
+			const createRestored = Effect.fn("PluginDraftRepository.createRestored")(function* (input: {
+				readonly pluginId: string;
+				readonly ownerUserId: string;
+				readonly tree: PluginSourceTree;
+				readonly origin: PluginDraftOrigin;
+			}) {
+				const created = yield* create(input);
+				const [active] = yield* database.run((db) =>
+					db
+						.select({ revisionId: schema.plugin.activeRevisionId })
+						.from(schema.plugin)
+						.where(
+							and(
+								eq(schema.plugin.id, input.pluginId),
+								sql`${revisionSourceHash(schema.plugin.activeRevisionId)} = ${created.draftSourceHash}`,
+							),
+						)
+						.limit(1),
+				);
+				if (!active?.revisionId) {
+					return { built: false, draftRevision: created.draftRevision };
+				}
+				yield* recordBuild({
+					pluginId: input.pluginId,
+					draftRevision: created.draftRevision,
+					build: { status: "built", diagnostics: [], revisionId: active.revisionId },
+				});
+				return { built: true, draftRevision: created.draftRevision };
+			});
 
 			/**
 			 * Points the plugin's workspace at `revisionId`, a revision of the plugin just activated, when
@@ -518,16 +514,17 @@ export class PluginDraftRepository extends Context.Service<PluginDraftRepository
 				);
 			});
 
-			const recordUntriedAnswer = Effect.fn("PluginDraftRepository.recordUntriedAnswer")(
-				function* (pluginId: string, draftRevision: number) {
-					yield* database.run((db) =>
-						db
-							.update(schema.pluginDraft)
-							.set({ untriedDraftRevision: draftRevision })
-							.where(eq(schema.pluginDraft.pluginId, pluginId)),
-					);
-				},
-			);
+			const recordUntriedAnswer = Effect.fn("PluginDraftRepository.recordUntriedAnswer")(function* (
+				pluginId: string,
+				draftRevision: number,
+			) {
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginDraft)
+						.set({ untriedDraftRevision: draftRevision })
+						.where(eq(schema.pluginDraft.pluginId, pluginId)),
+				);
+			});
 
 			const putCapture = Effect.fn("PluginDraftRepository.putCapture")(function* (input: {
 				readonly width: number;
@@ -543,10 +540,7 @@ export class PluginDraftRepository extends Context.Service<PluginDraftRepository
 						.insert(schema.pluginDraftCapture)
 						.values({ ...input, contents: Buffer.from(input.contents) })
 						.onConflictDoUpdate({
-							target: [
-								schema.pluginDraftCapture.pluginId,
-								schema.pluginDraftCapture.layout,
-							],
+							target: [schema.pluginDraftCapture.pluginId, schema.pluginDraftCapture.layout],
 							set: {
 								id: sql`excluded.id`,
 								width: sql`excluded.width`,

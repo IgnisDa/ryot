@@ -67,14 +67,14 @@ import {
 	migrationReportRecipe,
 } from "@ryot-io/ryotql-recipes/instance-admin";
 import { oauthConnectionStatusRecipe } from "@ryot-io/ryotql-recipes/oauth-connections";
-import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
-import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import {
-	pluginPublisherRecipe,
 	pluginDraftFileRecipe,
 	pluginDraftFilesRecipe,
 	pluginDraftsRecipe,
+	pluginPublisherRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-drafts";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
@@ -95,11 +95,11 @@ import { backupRun } from "#schema/tables/backups";
 import {
 	plugin,
 	pluginConfigRevision,
+	pluginDraft,
+	pluginDraftFile,
 	pluginInstallation,
 	pluginPendingActivation,
 	pluginRevisionCatalog,
-	pluginDraft,
-	pluginDraftFile,
 	sandboxScript,
 } from "#schema/tables/core";
 import {
@@ -3136,15 +3136,11 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						);
 					const files = (pluginId: string) =>
 						execute("owner", pluginDraftFilesRecipe.document, { pluginId }).pipe(
-							Effect.map((response) =>
-								Result.getOrThrow(pluginDraftFilesRecipe.decode(response)),
-							),
+							Effect.map((response) => Result.getOrThrow(pluginDraftFilesRecipe.decode(response))),
 						);
 					const file = (pluginId: string, path: string) =>
 						execute("owner", pluginDraftFileRecipe.document, { path, pluginId }).pipe(
-							Effect.map((response) =>
-								Result.getOrThrow(pluginDraftFileRecipe.decode(response)),
-							),
+							Effect.map((response) => Result.getOrThrow(pluginDraftFileRecipe.decode(response))),
 						);
 					const publisher = (userId: string) =>
 						execute(userId, pluginPublisherRecipe.document).pipe(

@@ -597,9 +597,7 @@ layer(privatePluginServiceLayer(uploadsLayer))("private plugin activation routin
 					upload(manifest(packageId, { httpOrigins: [reached] })),
 				);
 				yield* session.run((db) =>
-					db
-						.delete(tables.pluginDraft)
-						.where(eq(tables.pluginDraft.pluginId, pending.pluginId)),
+					db.delete(tables.pluginDraft).where(eq(tables.pluginDraft.pluginId, pending.pluginId)),
 				);
 
 				yield* decline(pending);

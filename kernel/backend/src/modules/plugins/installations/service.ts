@@ -66,6 +66,7 @@ import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
 import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { resolvePluginConfig } from "../configuration/revisions";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionFence } from "../packages/ingestion-fence";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import {
@@ -102,7 +103,6 @@ import {
 import { PluginUserSettingsWriter } from "../preferences/user-settings-writer";
 import { PluginPublishers } from "../publishers/service";
 import { activeDependencyRevision } from "../sources/service";
-import { PluginDraftRepository } from "../drafts/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationRepository, type PluginInstallationRow } from "./repository";
 

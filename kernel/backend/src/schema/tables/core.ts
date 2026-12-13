@@ -1,4 +1,5 @@
 import type { PluginActivationSource } from "@ryot-io/contract/modules/plugins/authority";
+import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/drafts";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredPropertySchema,
@@ -10,7 +11,6 @@ import type {
 	PluginDiagnostic,
 	PluginInstallationIncompatibilityReason,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import type { PluginCaptureLayout } from "@ryot-io/contract/modules/plugins/drafts";
 import type {
 	ProviderInformation,
 	SandboxScriptMetadata,
@@ -262,11 +262,11 @@ export const pluginDraft = snakeCase.table(
 		builtDraftRevision: integer(),
 		untriedDraftRevision: integer(),
 		draftSourceHash: text().notNull(),
+		lastBuild: jsonb().$type<PluginDraftBuild>(),
 		draftRevision: integer().notNull().default(1),
 		createdAt: timestamptz().defaultNow().notNull(),
-		lastBuild: jsonb().$type<PluginDraftBuild>(),
-		builtPreviewable: boolean().notNull().default(false),
 		origin: text().$type<PluginDraftOrigin>().notNull(),
+		builtPreviewable: boolean().notNull().default(false),
 		ownerUserId: text()
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),

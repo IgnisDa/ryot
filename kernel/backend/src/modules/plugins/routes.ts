@@ -12,11 +12,11 @@ import { streamDownloadResponse } from "#platform/http/download-response";
 import { PluginCatalogHub } from "./catalog/events";
 import { PluginMessageCatalogs } from "./catalog/messages";
 import { PluginRevisionClients } from "./catalog/revision-client";
+import { PluginDraftService } from "./drafts/service";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
-import { PluginDraftService } from "./drafts/service";
 
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
 	input: Parameters<PluginRevisionClients["Service"]["forUser"]>[0],

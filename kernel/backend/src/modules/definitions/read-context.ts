@@ -9,8 +9,8 @@ import {
 	definitionRelationshipSchema,
 	definitionSignalSchema,
 	plugin,
-	pluginRevision,
 	pluginDraft,
+	pluginRevision,
 } from "#schema/tables/combined";
 
 /**

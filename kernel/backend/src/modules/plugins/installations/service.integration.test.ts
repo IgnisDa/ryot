@@ -66,6 +66,7 @@ import { PluginSourceBuilder } from "../builds/builder";
 import { pluginSourceBuilderTestLayer } from "../builds/builder.test-support";
 import { PluginCatalogInvalidator } from "../catalog/events";
 import { PluginSavedViewReferences } from "../catalog/saved-view-references";
+import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import { PluginIngestionRetirement } from "../packages/ingestion-retirement";
 import { pluginContentHash } from "../packages/pipeline";
@@ -75,7 +76,6 @@ import { SystemPlugins } from "../packages/system";
 import type { StoredPlugin } from "../packages/types";
 import { decodeRetainedManifest } from "../packages/validation";
 import { PluginPublishers } from "../publishers/service";
-import { PluginDraftRepository } from "../drafts/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import {
 	type PluginInstallationHydratedState,

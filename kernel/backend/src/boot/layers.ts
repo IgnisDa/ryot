@@ -118,17 +118,18 @@ import { PluginRevisionClients } from "#modules/plugins/catalog/revision-client"
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
+import { PluginDraftBuildJobLive } from "#modules/plugins/drafts/build-job";
 import { PluginInstallationJobLive } from "#modules/plugins/installations/job";
 import { PluginInstallationSweepDispatcherLive } from "#modules/plugins/installations/sweep";
 import {
 	PluginCatalogHubLive,
+	PluginDraftServiceLive,
 	PluginIngestionServiceLive,
 	PluginInstallationMigrationLive,
 	PluginInstallationRuntimeLive,
 	PluginInvalidationSubscriberLive,
 	PluginPublishersLive,
 	PluginSourcesLive,
-	PluginDraftServiceLive,
 } from "#modules/plugins/layer";
 import {
 	OperationsServiceLive,
@@ -136,7 +137,6 @@ import {
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
-import { PluginDraftBuildJobLive } from "#modules/plugins/drafts/build-job";
 import {
 	PublicationArtifactGrantsLive,
 	PublicationsServiceLive,
