@@ -114,6 +114,7 @@ export type TrackerGrant = typeof TrackerGrant.Type;
 export const TrackerAccess = strictStruct({ revision, grant: Schema.NullOr(TrackerGrant) });
 export const SetTrackerAccess = strictStruct({
 	...TrackerAccessQuery.fields,
+	entryRevision: revision,
 	...TrackerAccess.fields,
 });
 export const SharedAnswers = strictStruct({

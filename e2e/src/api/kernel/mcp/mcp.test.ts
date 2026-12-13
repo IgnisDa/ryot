@@ -159,18 +159,28 @@ describe("MCP Streamable HTTP", () => {
 			expect(yield* read()).not.toContain("Saffron");
 			const entryId = "visit";
 			const ryo = yield* apps.setTrackerAccess({
-				payload: { entryId, revision: 0, grant: { keyId: null, fieldIds: ["order"] } },
+				payload: {
+					entryId,
+					revision: 0,
+					entryRevision: 1,
+					grant: { keyId: null, fieldIds: ["order"] },
+				},
 			});
 			expect(yield* read()).not.toContain("Saffron");
 			const shared = yield* apps.setTrackerAccess({
-				payload: { entryId, revision: ryo.revision, grant: { keyId, fieldIds: ["order"] } },
+				payload: {
+					entryId,
+					entryRevision: 1,
+					revision: ryo.revision,
+					grant: { keyId, fieldIds: ["order"] },
+				},
 			});
 			const answers = yield* read();
 			expect(answers).toContain("Saffron");
 			expect(answers).not.toContain("Secret location");
 			expect(answers).not.toContain('"return"');
 			yield* apps.setTrackerAccess({
-				payload: { entryId, grant: null, revision: shared.revision },
+				payload: { entryId, grant: null, entryRevision: 1, revision: shared.revision },
 			});
 			expect(yield* read()).not.toContain("Saffron");
 		}),

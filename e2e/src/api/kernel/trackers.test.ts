@@ -75,9 +75,23 @@ it.live("isolates private visits, looks back before each occurrence and restores
 		]);
 		const queryAccess = { entryId: "soup" };
 		const access = yield* apps.trackerAccess({ query: queryAccess });
+		assertTaggedError(
+			yield* Effect.flip(
+				apps.setTrackerAccess({
+					payload: {
+						...queryAccess,
+						entryRevision: 1,
+						revision: access.revision,
+						grant: { keyId: null, fieldIds: ["order"] },
+					},
+				}),
+			),
+			"ApplicationConflict",
+		);
 		yield* apps.setTrackerAccess({
 			payload: {
 				...queryAccess,
+				entryRevision: 3,
 				revision: access.revision,
 				grant: { keyId: null, fieldIds: ["order"] },
 			},

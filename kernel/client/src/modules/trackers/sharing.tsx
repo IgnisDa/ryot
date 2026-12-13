@@ -95,18 +95,25 @@ export function EntrySharing(props: {
 		setAction(grant === null ? "stop" : "save");
 		setFailure(null);
 		void Effect.runPromise(
-			mutation.mutateEffect({ grant, revision, entryId: props.entry.id }).pipe(
-				Effect.match({
-					onSuccess: props.onClose,
-					onFailure: (error) => {
-						const next = trackerEditFailure(error);
-						if (next.kind === "changed") {
-							access.refetch();
-						}
-						setFailure(next);
-					},
-				}),
-			),
+			mutation
+				.mutateEffect({
+					grant,
+					revision,
+					entryId: props.entry.id,
+					entryRevision: props.entry.revision,
+				})
+				.pipe(
+					Effect.match({
+						onSuccess: props.onClose,
+						onFailure: (error) => {
+							const next = trackerEditFailure(error);
+							if (next.kind === "changed") {
+								access.refetch();
+							}
+							setFailure(next);
+						},
+					}),
+				),
 		);
 	};
 	const data = access.data;

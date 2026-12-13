@@ -172,7 +172,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			});
 			const setTrackerAccess = (
 				user: CurrentUserValue,
-				{ grant, entryId, revision }: typeof SetTrackerAccess.Type,
+				{ grant, entryId, revision, entryRevision }: typeof SetTrackerAccess.Type,
 			) =>
 				database.transaction(
 					Effect.gen(function* () {
@@ -182,7 +182,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						if (!entry) {
 							return yield* unavailable();
 						}
-						if (entry.accessRevision !== revision) {
+						if (entry.accessRevision !== revision || entry.revision !== entryRevision) {
 							return yield* conflict();
 						}
 						if (

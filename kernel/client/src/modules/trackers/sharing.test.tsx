@@ -162,7 +162,12 @@ it.live(
 			fireEvent.click(within(sharing).getByRole("button", { name: "Share" }));
 			yield* Effect.promise(() => waitFor(() => expect(view.closed()).toBe(1)));
 			expect(view.writes).toEqual([
-				{ revision: 2, entryId: "e1", grant: { keyId: homeKey, fieldIds: ["note"] } },
+				{
+					revision: 2,
+					entryId: "e1",
+					entryRevision: 3,
+					grant: { keyId: homeKey, fieldIds: ["note"] },
+				},
 			]);
 		}),
 	testTimeout,
@@ -190,7 +195,7 @@ it.live(
 			expect(within(sharing).queryByRole("button", { name: "Cancel" })).toBeNull();
 			fireEvent.click(within(sharing).getByRole("button", { name: "Stop sharing" }));
 			yield* Effect.promise(() => waitFor(() => expect(view.closed()).toBe(1)));
-			expect(view.writes).toEqual([{ revision: 4, grant: null, entryId: "e1" }]);
+			expect(view.writes).toEqual([{ revision: 4, grant: null, entryId: "e1", entryRevision: 3 }]);
 		}),
 	testTimeout,
 );
@@ -230,7 +235,10 @@ it.live(
 			);
 			fireEvent.click(within(sharing).getByRole("button", { name: "Save changes" }));
 			yield* Effect.promise(() => waitFor(() => expect(view.closed()).toBe(1)));
-			expect(view.writes.map((write) => write.revision)).toEqual([2, 5]);
+			expect(view.writes.map((write) => [write.revision, write.entryRevision])).toEqual([
+				[2, 3],
+				[5, 3],
+			]);
 			expect(view.writes[1].grant).toEqual({ keyId: homeKey, fieldIds: ["note"] });
 		}),
 	testTimeout,
