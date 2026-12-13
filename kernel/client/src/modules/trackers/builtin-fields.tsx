@@ -213,7 +213,7 @@ export function BuiltinFieldsEditor(props: {
 						</h2>
 						<p className="text-label text-text-muted">{t(scopeDescriptions[set.kind])}</p>
 					</div>
-					{set.kind === "event" && set.fields.some((field) => !field.retired) ? (
+					{set.capture === true && set.fields.some((field) => !field.retired) ? (
 						<CustomizeFormButton
 							scope={set.scope}
 							fields={set.fields}

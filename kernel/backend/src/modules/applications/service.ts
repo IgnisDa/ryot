@@ -259,11 +259,18 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					return yield* unavailable();
 				}
 				const targets = yield* repository.questionTargets(plugin.pluginRevisionId, tracker.search);
-				const names = new Map<string, Pick<TrackerFieldSet, "kind" | "name">>();
+				const names = new Map<string, Pick<TrackerFieldSet, "kind" | "name" | "capture">>();
 				for (const target of targets) {
 					const scope = plugin.packageId + ":" + target.item;
 					names.set(scope, { kind: "item", name: target.itemName });
-					names.set(scope + ":" + target.event, { kind: "event", name: target.eventName });
+					names.set(scope + ":" + target.event, {
+						kind: "event",
+						name: target.eventName,
+						...(tracker.capture?.entitySchemaSlug === target.item &&
+						tracker.capture.eventSchemaSlug === target.event
+							? { capture: true }
+							: {}),
+					});
 				}
 				const rows = yield* repository.questionDefinitions(user.id, [...names.keys()]);
 				const sets = Array.from(names, ([scope, target]) => {
@@ -995,6 +1002,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
 						});
 					}
+					return yield* Effect.void;
 				}),
 			});
 			type OperationCredential = Pick<
@@ -1255,7 +1263,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 												(row) => !row.retired && "t:" + row.id === key && scope === "entry",
 											)?.fields
 										: (yield* trackerFields(user, { key })).find(
-												(row) => row.kind === "event" && row.scope === scope,
+												(row) => row.capture && row.scope === scope,
 											)?.fields;
 									if (!fields || !validPresets(fields, presets)) {
 										return yield* unavailable();

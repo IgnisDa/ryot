@@ -169,6 +169,7 @@ export const TrackerFieldSet = strictStruct({
 	scope: Schema.NonEmptyString,
 	fields: TrackerDesign.fields.fields,
 	kind: Schema.Literals(["item", "event"]),
+	capture: Schema.optionalKey(Schema.Boolean),
 });
 export type TrackerFieldSet = typeof TrackerFieldSet.Type;
 export const TrackerFieldSets = Schema.Array(TrackerFieldSet);

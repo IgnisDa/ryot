@@ -41,11 +41,13 @@ const sets: readonly TrackerFieldSet[] = [
 	{ fields: [], revision: 2, kind: "item", name: "Movie", scope: "scope-movie" },
 	{
 		revision: 5,
+		capture: true,
 		kind: "event",
 		name: "Watch",
 		scope: "scope-watch",
 		fields: [venue, company, mood],
 	},
+	{ revision: 1, kind: "event", name: "Rewatch", fields: [venue], scope: "scope-rewatch" },
 ];
 
 const wideEdge = { compact: false, intent: "none", owner: "kernel" } as const;
@@ -121,6 +123,11 @@ it.live("edits, adds, archives and restores fields for the chosen type", () =>
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Watch" }));
 		expect(screen.getByText("Asked each time you record an entry.")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Customize form" })).toBeTruthy();
+		chooseOption(/^Fields for/, /^Rewatch/);
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "Rewatch" }));
+		expect(screen.queryByRole("button", { name: "Customize form" })).toBeNull();
+		chooseOption(/^Fields for/, /^Watch/);
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "Watch" }));
 		expect(isDisabled(screen.getByRole("button", { name: "Save changes" }))).toBe(true);
 		fireEvent.change(screen.getAllByLabelText("Field name")[0], { target: { value: " Cinema " } });
 		fireEvent.click(screen.getByRole("button", { name: "Restore" }));
@@ -164,7 +171,7 @@ it.live("keeps the person's changes after another device changes the same fields
 		chooseOption(/^Fields for/, /^Watch/);
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Watch" }));
 		fireEvent.change(screen.getAllByLabelText("Field name")[0], { target: { value: "Cinema" } });
-		const [movie, watch] = sets;
+		const [movie, watch, rewatch] = sets;
 		const rating: TrackerField = {
 			...venue,
 			maximum: 5,
@@ -172,7 +179,7 @@ it.live("keeps the person's changes after another device changes the same fields
 			name: "Rating",
 			id: "field-rating",
 		};
-		fields.replace([movie, { ...watch, revision: 6, fields: [...watch.fields, rating] }]);
+		fields.replace([movie, { ...watch, revision: 6, fields: [...watch.fields, rating] }, rewatch]);
 		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 		yield* Effect.promise(() => screen.findByText("Your trackers changed on another device."));
 		yield* Effect.promise(() => waitFor(() => expect(fields.reads).toHaveLength(2)));
