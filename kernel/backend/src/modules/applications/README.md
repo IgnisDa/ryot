@@ -102,3 +102,24 @@ requires one recorded event for the expected item and scope, validates the curre
 questions and stores the answers against that event ID. A mismatch rolls back the
 write. A retry with the same identity returns the committed result. Matching on
 title or timestamp would conflate separate occurrences.
+
+## Saved questions
+
+The account owns a revisioned library of query definitions. Backup carries those
+definitions alone. Every run resolves current field definitions, records and the
+reporting calendar. The first-party route and both agent clients share the same
+evaluator. Only the owner can edit the library.
+
+Each source and recipient pair can have a standing grant. The grant names field IDs
+and selected record keys, with an optional extension to entries created after the
+grant. Backdating a new occurrence does not turn it into an older record. Each read
+checks the grant again. SQL restricts eligible records and projects only the requested
+fields. An explicit link contributes evidence only when both ends are visible.
+The one-off sharing tool retains its own consent and correction behavior.
+
+The evaluator counts eligible entries before filtering answers. Summaries, pins and
+evidence come from the matching entries. A related session count uses distinct items
+by session start. Grouping runs before pagination. Each response returns up to 30
+groups with up to 100 evidence records per group. Truncated evidence, unavailable
+fields and unknown period dates produce incomplete results. Above 10,000 eligible
+entries per source the query declines to calculate a partial aggregate.

@@ -108,10 +108,51 @@ proposal to `kernel:application.tracker.apply`. On later edits preserve IDs and 
 unused fields and options. Set `hintFieldId` to show a previous answer or clear it with
 `null`. The form can show the hint privately without sending any answer to the agent.
 
-Only `kernel:application.tracker.shared` returns personal answers. The person chooses
+For a one-off share, use `kernel:application.tracker.shared`. The person chooses
 specific answers from an entry and a recipient in History. Ask for access only when the
 task requires those answers. A design change never grants access. Item names and the
 number of entries for each item require a separate choice in the sharing dialog.
+
+## Save and share questions
+
+Open **History → Questions**. Choose a tracker, group the entries, then select
+**Ask**. Expand a result to see the entries behind it. **Save question** keeps
+the choices. **Run** recalculates from current entries without contacting a model.
+Backups include the questions. Restoring them gives no agent access.
+
+For example, group Places by item, include visits where **Visit again** is Yes,
+and set **How often** to exactly one. Frequency counts all eligible visits before
+checking for a matching answer. To see favorite dishes by trip, group by Trips,
+choose the trip tracker and its links, then select the rated list under **Only
+include**. Only visits explicitly linked to the trip qualify. Numeric measurements
+can be summed or averaged. The unit is a label, so use one consistent unit.
+
+**Manage access** gives Ryo or a named key permission to use selected records,
+their titles and dates, and chosen fields. Edits to those records are visible.
+Select **Include future entries** separately to add new records automatically.
+New fields stay private. Photos are always excluded. Revoke a grant to stop
+subsequent queries. This cannot retract answers already returned.
+
+Agents use `kernel:application.questions.sources` to list authorized sources and
+fields, then `kernel:application.questions.run` with a `question`. For the Places
+example, substitute the keys returned by discovery.
+
+```json
+{
+  "question": {
+    "source": "t:places",
+    "group": "item",
+    "filter": { "field": "return", "op": "equals", "value": true },
+    "count": { "op": "equals", "value": 1 }
+  }
+}
+```
+
+Follow each `nextOffset` as `offset`. Cite the evidence by opening
+`/history?key=` with the URL-encoded entry key. Describe the scope as shared
+records. An incomplete result cannot establish absence. A weekly comparison uses
+the reporting time zone and week start, preserving entries with a local day.
+To count distinct sessions, set `related.source` to the authorized session source.
 
 Use `kernel:application.history.weeks` to find completions in weeks with an exact number
 of completed sessions. For example, pass `completion` as `ryot/media:book`, `session` as
