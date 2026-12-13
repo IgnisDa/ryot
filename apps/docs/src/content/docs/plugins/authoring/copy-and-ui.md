@@ -133,6 +133,14 @@ The Fitness plugin uses these terms:
 | Last done                   |         | For exercises and templates                    |
 | Set timer                   |         | The timer during a workout                     |
 
+## Destinations
+
+Name each destination for the activity or items people expect to find there. Use
+`client.trackers` keyed by saved view slug to declare a short name, searchable entity
+schemas, and an optional numeric action or summary query. A summary returns one row
+with `name` and `entityId` in `latest`. Keep each summary useful on its own. The person
+can remove any destination while continuing to use a separately added shortcut.
+
 ## Layout and visuals
 
 Ryot uses one font (Geist), neutral grays and an orange accent. Don't add display fonts, serif

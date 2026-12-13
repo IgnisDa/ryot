@@ -30,6 +30,20 @@ writes are refused instead. When the plugin tools are available, activating a pl
 do more than the active plugin, or that changes stored data, needs approval too. Plugin drafts need
 no approval: they stay private until activated.
 
+## Arrange Home and navigation
+
+For a request like “only show Books and Workouts”, start with `kernel:application.read`.
+Use the returned keys in order with `kernel:application.preview` and `undo: false`.
+An empty selection removes all destinations. A null selection restores defaults.
+Explain what goes away, what stays and how search changes. Imports, history and separately
+added shortcuts keep working. Pass the returned proposal unchanged to `kernel:application.apply`.
+Preview again if it expires or the targets change. To undo the latest navigation edit, preview
+with `undo: true` and `selection: null`, then pass that proposal to `kernel:application.undo`.
+
+Prefer configuring an existing action in Home over building a new screen. If a new plugin
+really is needed, review its activation separately. If the layout changes during activation,
+tell the person which step succeeded and preview the layout again.
+
 ## Build plugins
 
 When the plugin tools are available, build a plugin when the work needs its own screens, item
