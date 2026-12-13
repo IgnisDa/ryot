@@ -1,3 +1,4 @@
+import type { CaptureAnswers } from "@ryot-io/contract/modules/applications/schemas";
 import type {
 	ClientPageOperationTarget,
 	PreparedClientPage,
@@ -71,6 +72,7 @@ type SubmissionRecord = {
 	readonly label: Message;
 	readonly session: object;
 	state: BackgroundSubmissionState;
+	readonly capture?: CaptureAnswers;
 	readonly request: PluginOperationRequest;
 	readonly target: BackgroundSubmissionTarget;
 	fiber: undefined | Fiber.Fiber<unknown, unknown>;
@@ -153,6 +155,7 @@ export type BackgroundSubmissionTray = {
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly retry: (id: string, catalog: PluginClientCatalog) => boolean;
 	readonly reserve: (submission: {
+		readonly capture?: CaptureAnswers;
 		readonly target: BackgroundSubmissionTarget;
 		readonly binding: BackgroundSubmissionBinding;
 		readonly request: PluginBackgroundOperationRequest;
@@ -281,6 +284,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						operations
 							.invoke({
 								request: record.request,
+								...(record.capture ? { capture: record.capture } : {}),
 								contentHash: record.target.contentHash,
 								scope: record.target.readOnlyFrame
 									? { ...options.scope, readOnlyFrame: record.target.readOnlyFrame }
@@ -378,7 +382,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						publish();
 						return true;
 					},
-					reserve: ({ target, binding, request }) => {
+					reserve: ({ target, binding, request, capture }) => {
 						syncLogin();
 						if (
 							disposed ||
@@ -389,6 +393,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							return undefined;
 						}
 						const record: SubmissionRecord = {
+							...(capture ? { capture } : {}),
 							target,
 							reserved: true,
 							fiber: undefined,
