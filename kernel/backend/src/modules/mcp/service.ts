@@ -81,12 +81,13 @@ const writeConfirmationMessage = (
 		const parsed = Schema.decodeUnknownOption(Schema.Struct({ proposal: SelectionProposal }))(
 			input,
 		);
-		if (Option.isNone(parsed))
+		if (Option.isNone(parsed)) {
 			return confirmationMessage(
 				target,
 				"The proposed navigation change is incomplete. Decline it and preview again.",
 			);
-		const { added, removed, after } = parsed.value.proposal;
+		}
+		const { added, after, removed } = parsed.value.proposal;
 		return confirmationMessage(
 			target,
 			[

@@ -5,6 +5,7 @@ import {
 	schemaValidationFailed,
 	validationFailed,
 } from "@ryot-io/contract/errors";
+import { ApplicationSelection } from "@ryot-io/contract/modules/applications/schemas";
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -265,6 +266,9 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					input: strictStruct({ proposal: SelectionProposal }),
 					slug: undo ? "application.undo" : "application.apply",
 					title: undo ? "Undo the latest navigation change" : "Change navigation",
+					output: toAgentJsonSchema(
+						strictStruct({ revision: Schema.Int, active: Schema.Array(Schema.String) }),
+					),
 					description:
 						"Use the complete proposal from application.preview. The order also changes Home and search. History, shortcuts and imports stay as they are.",
 					handle: Effect.fnUntraced(function* (
@@ -297,6 +301,16 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					title: "Read navigation",
 					description:
 						"List available destinations, their keys and the current order for Home and search. A null selection uses defaults.",
+					output: toAgentJsonSchema(
+						strictStruct({
+							selection: ApplicationSelection,
+							revision: Schema.Int,
+							active: Schema.Array(Schema.String),
+							catalog: Schema.Array(
+								strictStruct({ name: Schema.String, key: Schema.String, summary: Schema.Boolean }),
+							),
+						}),
+					),
 					handle: ({ user }) =>
 						applications.arrangement(user).pipe(
 							Effect.mapError(arrangementError),
@@ -315,6 +329,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					input: PreviewSelection,
 					slug: "application.preview",
 					title: "Preview navigation",
+					output: toAgentJsonSchema(strictStruct({ proposal: SelectionProposal })),
 					handle: ({ user }, input) =>
 						Effect.gen(function* () {
 							const proposal = yield* applications
