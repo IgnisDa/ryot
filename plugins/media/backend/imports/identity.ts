@@ -10,9 +10,6 @@ export const mediaLibraryMembershipOperationId = (itemIndex: number) =>
 export const mediaCollectionOperationId = (itemIndex: number, collectionName: string) =>
 	JSON.stringify(["media", itemIndex, "collection", collectionName]);
 
-export const mediaEventOperationId = (rowIndex: number, eventIndex: number) =>
-	JSON.stringify(["media-event", rowIndex, eventIndex]);
-
 export const mediaMembershipOperationId = (rowIndex: number, collectionName: string) =>
 	JSON.stringify(["media-membership", rowIndex, collectionName]);
 

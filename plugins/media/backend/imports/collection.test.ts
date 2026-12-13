@@ -6,6 +6,7 @@ import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { mediaEventOperationId } from "../../shared/media-history";
 import anilist from "./anilist.sandbox";
 import {
 	compareMediaRecords,
@@ -14,7 +15,6 @@ import {
 	serializeMediaRecords,
 } from "./collection";
 import type { MediaSourceRecord } from "./collection-schemas";
-import { mediaEventOperationId } from "./identity";
 import imdb from "./imdb.sandbox";
 import {
 	mediaFilesystem,

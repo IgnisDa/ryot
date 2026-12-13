@@ -33,3 +33,6 @@ export const MediaHistoryItem = Schema.Struct({
 export type MediaHistoryItem = typeof MediaHistoryItem.Type;
 
 export const MediaHistoryDocument = Schema.Array(MediaHistoryItem);
+
+export const mediaEventOperationId = (rowIndex: number, eventIndex: number) =>
+	JSON.stringify(["media-event", rowIndex, eventIndex]);

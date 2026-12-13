@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
+import { mediaEventOperationId } from "../../shared/media-history";
 import { catalogMessage } from "../../shared/messages.generated";
 import { loadMediaApiState, type MediaApiTask, writeMediaApiState } from "./api-collection";
 import {
@@ -21,7 +22,6 @@ import {
 } from "./collection-schemas";
 import { consumptionDatePrecision, parseDateInput } from "./dates";
 import { createCompleteEvent, createReviewEvent, normalizeLifecycleStatus } from "./helpers";
-import { mediaEventOperationId } from "./identity";
 import {
 	Details,
 	entityRef,

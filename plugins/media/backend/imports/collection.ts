@@ -19,6 +19,7 @@ import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
+import { mediaEventOperationId } from "../../shared/media-history";
 import { catalogMessage } from "../../shared/messages.generated";
 import {
 	type MediaSourceInput,
@@ -29,7 +30,6 @@ import { importEntityRefIdentifier } from "./groups";
 import {
 	mediaAssociationOperationId,
 	mediaCopyOperationId,
-	mediaEventOperationId,
 	mediaMembershipOperationId,
 	mediaSourceFailureOperationId,
 	mediaSourceRecordId,
