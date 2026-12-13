@@ -1,14 +1,21 @@
+import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	column,
+	defineRecipe,
+	descending,
 	eq,
+	eventSchemaPredicate,
 	exists,
 	inArray,
+	join,
 	literal,
 	parameters,
 	reportingParameterFields,
 	reportingPeriodPredicate,
 	schemaOwnerPredicate,
+	selectedField,
+	selectedRows,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 
@@ -102,7 +109,38 @@ const reviewParameters = parameters({
 const entity = table("entity", "reviewTitle"),
 	event = table("event", reviews.from.alias);
 
+const recentEvent = table("event", "recentEvent");
+const recentItem = table("entity", "recentItem");
 export const mediaDeclaredQueries = {
+	"latest-reading": {
+		kind: "document" as const,
+		title: "Read the most recent book with reading progress",
+		description: "Return the most recent book with reading progress for Home.",
+		document: defineRecipe({
+			queries: {
+				latest: selectedRows(recentEvent, {
+					limit: 1,
+					where: eventSchemaPredicate(recentEvent, recentItem, "book", "progress", reference),
+					orderBy: [
+						descending(column(recentEvent, "occurredAt")),
+						descending(column(recentEvent, "id")),
+					],
+					joins: [
+						join(
+							"inner",
+							recentItem,
+							eq(column(recentEvent, "entityId"), column(recentItem, "id")),
+						),
+					],
+					selection: {
+						name: selectedField(column(recentItem, "name"), Schema.String),
+						entityId: selectedField(column(recentItem, "id"), Schema.String),
+					},
+				}),
+			},
+		}).document,
+	},
+
 	"owned-copies": {
 		kind: "document" as const,
 		title: "Find owned copies",

@@ -30,7 +30,7 @@ import { mediaBrowse } from "./browse";
 import { mediaCalendarSources } from "./calendar-sources";
 import { mediaConfigSchema } from "./config";
 import { mediaDeclaredQueries } from "./queries";
-import { mediaSavedViews } from "./saved-views";
+import { mediaSavedViews, mediaTrackers } from "./saved-views";
 import {
 	hasConsumptionProjection,
 	mediaConsumptionProjection,
@@ -431,6 +431,7 @@ export const mediaPlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
+		trackers: mediaTrackers,
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {
 			media: {

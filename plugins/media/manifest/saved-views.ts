@@ -86,6 +86,24 @@ const mediaViews: Record<
 	},
 };
 
+export const mediaTrackers = {
+	"all-people": { search: ["person"] },
+	"all-companies": { search: ["company"] },
+	...Object.fromEntries(
+		mediaEntitySchemaSlugs.map((slug) => [
+			mediaViews[slug].slug,
+			{
+				search: [slug],
+				...(slug === "book"
+					? { summary: "latest-reading", name: catalogMessage("credits.section.book") }
+					: {}),
+				...(slug === "movie" ? { name: catalogMessage("credits.section.movie") } : {}),
+				...(slug === "show" ? { name: catalogMessage("credits.section.show") } : {}),
+			},
+		]),
+	),
+};
+
 const savedViewOrderBy = (slug: string) => {
 	const entity = table("entity", "entity");
 	if (slug === "person" || slug === "company") {
