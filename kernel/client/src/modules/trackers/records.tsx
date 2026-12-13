@@ -7,6 +7,7 @@ import {
 	Button,
 	Dialog,
 	EmptyState,
+	IconButton,
 	LoadMoreButton,
 	Notice,
 	RowGroup,
@@ -34,11 +35,13 @@ import {
 	type TrackerRecordItem,
 } from "./records-service";
 import { trackerEditFailure } from "./service";
+import { EntrySharing } from "./sharing";
 
 type View = "items" | "history";
 type Overlay =
 	| { readonly kind: "name"; readonly item?: TrackerRecordItem }
 	| { readonly kind: "merge"; readonly item: TrackerRecordItem }
+	| { readonly kind: "share"; readonly entry: TrackerRecordEntry }
 	| {
 			readonly kind: "entry";
 			readonly item?: TrackerRecordItem;
@@ -201,6 +204,7 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 					showItem
 					entries={entries}
 					definition={definition}
+					onShare={(entry) => setOverlay({ entry, kind: "share" })}
 					onOpen={writable ? (entry) => setOverlay({ entry, kind: "entry" }) : undefined}
 				/>
 			) : null}
@@ -223,6 +227,14 @@ export function TrackerRecords(props: { readonly trackerId: string }) {
 					onSaved={close}
 					onReload={reload}
 					item={overlay.item}
+					entry={overlay.entry}
+					placement={placement}
+					definition={definition}
+				/>
+			) : null}
+			{overlay?.kind === "share" ? (
+				<EntrySharing
+					onClose={close}
 					entry={overlay.entry}
 					placement={placement}
 					definition={definition}
@@ -291,6 +303,7 @@ function EntryList(props: {
 	readonly showItem: boolean;
 	readonly definition: TrackerDefinition;
 	readonly entries: readonly TrackerRecordEntry[];
+	readonly onShare: (entry: TrackerRecordEntry) => void;
 	readonly onOpen: undefined | ((entry: TrackerRecordEntry) => void);
 }) {
 	const t = useT();
@@ -315,9 +328,9 @@ function EntryList(props: {
 						</span>
 					);
 					return (
-						<li key={entry.id}>
+						<li key={entry.id} className="flex items-center">
 							{props.onOpen === undefined ? (
-								<div className="flex px-4 py-3">{content}</div>
+								<div className="flex min-w-0 flex-1 px-4 py-3">{content}</div>
 							) : (
 								<button
 									type="button"
@@ -327,6 +340,17 @@ function EntryList(props: {
 									{content}
 								</button>
 							)}
+							{answers.length > 0 ? (
+								<IconButton
+									className="mr-2 shrink-0"
+									onClick={() => props.onShare(entry)}
+									label={t(
+										kernelMessage("client.sharing.open-label", { when, item: entry.itemName }),
+									)}
+								>
+									<AppIcon name="share" />
+								</IconButton>
+							) : null}
 						</li>
 					);
 				})}
@@ -395,6 +419,7 @@ function ItemHistory(props: {
 						showItem={false}
 						entries={entries}
 						definition={props.definition}
+						onShare={(entry) => props.onOpen({ entry, kind: "share" })}
 						onOpen={props.writable ? (entry) => props.onOpen({ entry, kind: "entry" }) : undefined}
 					/>
 				) : null}
