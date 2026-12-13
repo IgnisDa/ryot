@@ -17,6 +17,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UpdateRequiredRouteImport } from './routes/update-required'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedApplicationsRouteImport } from './routes/_authenticated/applications'
 import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authenticated/assistant/route'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -113,6 +114,12 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedApplicationsRoute =
+  AuthenticatedApplicationsRouteImport.update({
+    id: '/applications',
+    path: '/applications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAssistantRouteRoute =
   AuthenticatedAssistantRouteRouteImport.update({
     id: '/assistant',
@@ -442,6 +449,7 @@ export interface FileRoutesByFullPath {
   '/update-required': typeof UpdateRequiredRoute
   '/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/applications': typeof AuthenticatedApplicationsRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
@@ -503,6 +511,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
+  '/applications': typeof AuthenticatedApplicationsRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
@@ -569,6 +578,7 @@ export interface FileRoutesById {
   '/update-required': typeof UpdateRequiredRoute
   '/_authenticated/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
+  '/_authenticated/applications': typeof AuthenticatedApplicationsRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
@@ -637,6 +647,7 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/assistant'
     | '/settings'
+    | '/applications'
     | '/history'
     | '/home'
     | '/navigation'
@@ -698,6 +709,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
+    | '/applications'
     | '/history'
     | '/home'
     | '/navigation'
@@ -763,6 +775,7 @@ export interface FileRouteTypes {
     | '/update-required'
     | '/_authenticated/assistant'
     | '/_authenticated/settings'
+    | '/_authenticated/applications'
     | '/_authenticated/history'
     | '/_authenticated/home'
     | '/_authenticated/navigation'
@@ -895,6 +908,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/applications': {
+      id: '/_authenticated/applications'
+      path: '/applications'
+      fullPath: '/applications'
+      preLoaderRoute: typeof AuthenticatedApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/assistant': {
@@ -1398,6 +1418,7 @@ const AuthenticatedPPublisherNameRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssistantRouteRoute: typeof AuthenticatedAssistantRouteRouteWithChildren
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
+  AuthenticatedApplicationsRoute: typeof AuthenticatedApplicationsRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNavigationRoute: typeof AuthenticatedNavigationRoute
@@ -1420,6 +1441,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAssistantRouteRoute:
     AuthenticatedAssistantRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
+  AuthenticatedApplicationsRoute: AuthenticatedApplicationsRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNavigationRoute: AuthenticatedNavigationRoute,
