@@ -226,3 +226,24 @@ without loading the compiler or the docs. Tool descriptions state only what each
 advice lives in the guidance, and only results whose status needs a specific next step carry an
 `instruction`.
 `read_docs` splits topics into line-aligned pages that fit the default result budget.
+
+## Reviewing application changes
+
+Navigation, personal tracker design and customization each keep one current preview
+fingerprint per account and author. Previewing changes no application data. Writing
+compares the saved fingerprint and reconstructs the proposal under the account write
+lock. A changed definition, target, author or application revision requires another
+preview. A confirmed retry uses the original submission receipt. The draft table
+contains neither answers nor executable code.
+
+Ryo sends revision feedback together with a decline. The decision and the message
+for the running turn commit together. A replacement requires its own approval. MCP
+form requests for application changes include a digest of the capability and input
+in the request key. A client can decline and request a new preview. Unattended keys
+still follow the configured write policy.
+
+Question discovery returns scopes and action options. Adding questions appends to
+the owner's definition without returning the previous fields. A form change must
+supply the active field definitions exactly. Undo is limited to the author's latest
+application change and requires continued design access for a tracker. Undoing a
+question addition retires the questions and retains their answers.
