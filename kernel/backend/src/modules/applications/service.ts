@@ -1,4 +1,5 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import type { PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import {
 	type ApplicationActionReference,
 	ApplicationActionUnavailable,
@@ -45,7 +46,7 @@ import { MessageRegistry } from "#platform/messages";
 import { destinations } from "./destinations";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
-import { validAnswers, validDesign } from "./tracker-values";
+import { validAnswers, validDesign, validFields } from "./tracker-values";
 
 const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const unavailable = () =>
@@ -113,6 +114,48 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				return { active, canUndo, catalog, revision, selection, applicationId };
 			});
 
+			const updateNotes = (user: CurrentUserValue, input: PersonalNotes) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* plugins.lockCatalog([user.id]);
+						yield* database.acquireUserWriteLock(user.id);
+						const row = yield* repository.targetRow(user.id, input.target);
+						if (!row) {
+							return yield* unavailable();
+						}
+						const scope = input.target.kind === "item" ? row.itemScope : row.eventScope;
+						const old = yield* repository.notes(user.id, row, input.target.kind);
+						if (!old || !scope) {
+							return yield* unavailable();
+						}
+						if (old.revision !== input.revision || old.recordRevision !== input.recordRevision) {
+							return yield* conflict();
+						}
+						if (
+							!validFields(input.fields, old.fields) ||
+							!validAnswers(input, input.answers, old.answers)
+						) {
+							return yield* unavailable();
+						}
+						const revision = old.revision + 1;
+						const common = {
+							scope,
+							revision,
+							userId: user.id,
+							title: row.title,
+							fields: input.fields,
+							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
+						};
+						yield* repository.saveNote({ ...common, target: "", answers: {} });
+						yield* repository.saveNote({
+							...common,
+							answers: input.answers,
+							target: input.target.kind + ":" + input.target.id,
+						});
+						return { ...input, revision };
+					}),
+				);
 			const listTrackers = (user: CurrentUserValue) => repository.list(user.id);
 			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
 				user: CurrentUserValue,
@@ -755,6 +798,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				summary,
 				arrangement,
 				trackerPage,
+				updateNotes,
 				invokeAction,
 				actionOptions,
 				commitTracker,
@@ -764,6 +808,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				setTrackerAccess,
 				updatePagePreference,
 				trackers: listTrackers,
+				history: repository.history,
 				sharedAnswers: repository.sharedAnswers,
 			};
 		}),

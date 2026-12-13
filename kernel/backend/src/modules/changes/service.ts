@@ -48,6 +48,7 @@ import { Context, DateTime, Effect, Function, Layer, Ref, Result, Schema } from 
 import { zip } from "effect/Array";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
+import { historyRepository } from "#modules/applications/history-repository";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import {
@@ -700,6 +701,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
+			const history = historyRepository(session);
 			const entities = yield* EntitiesService;
 			const entityRows = yield* EntitiesRepository;
 			const userData = yield* EntityUserDataService;
@@ -1634,10 +1636,19 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				retirements: NonNullable<Changes["retirements"]>,
 			) {
 				const { manifest } = retirements;
-const protectedHistory=()=>new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"});
-for(const impact of retirements.impacts){
-if(impact.kind==="type-removed" && impact.target.type==="entity" && (yield* eventRows.hasLinkedEvents(pluginId,impact.target.slug))){return yield* protectedHistory();}
-}
+				const protectedHistory = new ChangeSetRejected({
+					part: "retirements",
+					message: "The update would alter recorded history",
+				});
+				for (const impact of retirements.impacts) {
+					if (
+						impact.kind === "type-removed" &&
+						impact.target.type === "entity" &&
+						(yield* eventRows.hasLinkedEvents(pluginId, impact.target.slug))
+					) {
+						return yield* protectedHistory;
+					}
+				}
 				const retired: Array<CommitResult["retired"][number]> = [];
 				const propertyOf = (target: SchemaImpactTarget, property: string) => {
 					const definition = impactTargetDefinition(manifest, target)?.propertiesSchema.fields[
@@ -1705,8 +1716,10 @@ if(impact.kind==="type-removed" && impact.target.type==="entity" && (yield* even
 						});
 					}
 					if (count > 0) {
-						if(impact.kind!=="settings-dropped" && impact.target.type==="event"){return yield* protectedHistory();}
-retired.push({ count, impact });
+						if (impact.kind !== "settings-dropped" && impact.target.type === "event") {
+							return yield* protectedHistory;
+						}
+						retired.push({ count, impact });
 					}
 				}
 				return retired;
@@ -1767,7 +1780,17 @@ retired.push({ count, impact });
 				}
 				const merged = [];
 				for (const merge of prepared.merges) {
-					merged.push(yield* merge.write(transaction, accept));
+					const result = yield* merge.write(transaction, accept);
+					if (
+						writer.actorUserId &&
+						!(yield* history.mergeNotes(writer.actorUserId, result.mergeFrom, result.mergeInto))
+					) {
+						return yield* new ChangeSetRejected({
+							part: "merges",
+							message: "Resolve conflicting personal answers before merging.",
+						});
+					}
+					merged.push(result);
 				}
 				if (sources.entities.length > 0) {
 					yield* entities.planEntityBatch(transaction, entityBatch(command));

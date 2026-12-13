@@ -14,18 +14,10 @@ const uniqueIds = (items: readonly { readonly id: string }[]) =>
 export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinition[]) => {
 	const { design, retired, expectedRevision } = edit;
 	const previous = existing.find((row) => row.id === design.id);
-	if (
-		(previous?.revision ?? 0) !== expectedRevision ||
-		(!previous && retired) ||
-		!uniqueIds(design.fields)
-	) {
+	if ((previous?.revision ?? 0) !== expectedRevision || (!previous && retired)) {
 		return false;
 	}
-	if (
-		previous &&
-		(previous.itemTypeId !== design.itemTypeId ||
-			previous.fields.some((field) => !design.fields.some((next) => next.id === field.id)))
-	) {
+	if (previous && previous.itemTypeId !== design.itemTypeId) {
 		return false;
 	}
 	if (
@@ -44,8 +36,16 @@ export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinit
 	) {
 		return false;
 	}
-	return design.fields.every((field) => {
-		const old = previous?.fields.find((item) => item.id === field.id);
+	return validFields(design.fields, previous?.fields);
+};
+export const validFields = (
+	fields: readonly TrackerField[],
+	previous: readonly TrackerField[] = [],
+) =>
+	uniqueIds(fields) &&
+	previous.every((field) => fields.some((next) => next.id === field.id)) &&
+	fields.every((field) => {
+		const old = previous.find((item) => item.id === field.id);
 		const choice = field.kind === "choice" || field.kind === "multiple";
 		return (
 			!Object.hasOwn(Object.prototype, field.id) &&
@@ -60,7 +60,6 @@ export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinit
 					old.options.every((option) => field.options.some((next) => next.id === option.id))))
 		);
 	});
-};
 const property = (field: TrackerField): AppPropertyDefinition => {
 	const base = { description: "", label: field.name };
 	if (field.kind === "text") {
@@ -83,7 +82,7 @@ const property = (field: TrackerField): AppPropertyDefinition => {
 	return field.kind === "multiple" ? { ...base, items: item, type: "array" } : item;
 };
 export const validAnswers = (
-	definition: TrackerDefinition,
+	definition: Pick<TrackerDefinition, "fields">,
 	answers: TrackerAnswers,
 	previous?: TrackerAnswers,
 	restore = false,
