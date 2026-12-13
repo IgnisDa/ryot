@@ -84,6 +84,7 @@ const builderLayer = Layer.mergeAll(
 					}
 					return {
 						warnings: [],
+						dependencySources: [],
 						pluginPackage: recordedAsBuilt({
 							manifest,
 							compiledScripts: [],

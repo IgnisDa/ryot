@@ -1481,6 +1481,7 @@ CREATE TABLE "two_factor" (
 --> statement-breakpoint
 CREATE TABLE "upload_intent" (
 	"claim_id" text,
+	"derivative_key" text,
 	"token" text UNIQUE,
 	"id" text PRIMARY KEY,
 	"size" integer NOT NULL,

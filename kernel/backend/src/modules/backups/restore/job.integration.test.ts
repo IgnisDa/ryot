@@ -301,6 +301,7 @@ layer(
 			claimTemporaryUpload: (_token, _userId, claimant) =>
 				record(`claimant:${claimant}`).pipe(
 					Effect.as({
+						derivative: null,
 						intentId: "intent-id",
 						fileName: "archive.zip",
 						resolvedPath: "/isolated-test/archive.zip",

@@ -32,6 +32,7 @@ import {
 	revisionClientPackage,
 	revisionPackage,
 } from "../packages/revision.test-support";
+import { fixturePluginSource } from "../source.test-support";
 import { PLUGIN_EXPORT_TICKET_TTL, pluginExportPath, PluginSources } from "./service";
 
 const owner = UserId.make("owner");
@@ -265,6 +266,7 @@ layer(
 				const missing = { scope: "user", packageId: testPluginPackageId() } as const;
 				const librarySource = {
 					exports: { card },
+					sourceHash: pluginSourceHash(files),
 					files: {
 						"client/card.tsx": files["client/card.tsx"],
 						"shared/messages/en.json": files["shared/messages/en.json"],
@@ -272,7 +274,11 @@ layer(
 				};
 
 				expect(yield* sources.dependency(owner, library)).toEqual(librarySource);
-				expect(yield* sources.dependency(owner, notes)).toEqual({ files: {}, exports: {} });
+				expect(yield* sources.dependency(owner, notes)).toEqual({
+					files: {},
+					exports: {},
+					sourceHash: fixturePluginSource.hash,
+				});
 				expect(yield* sources.dependency(owner, missing)).toBeNull();
 				expect(yield* sources.dependency(recipient, library)).toEqual(librarySource);
 				expect(yield* sources.dependency(recipient, notes)).toBeNull();

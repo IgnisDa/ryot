@@ -131,6 +131,7 @@ const uploads = Layer.mergeAll(
 				assert(manifest?.client);
 				return Effect.succeed({
 					warnings: [],
+					dependencySources: [],
 					pluginPackage: recordedAsBuilt({
 						manifest,
 						compiledScripts: [],

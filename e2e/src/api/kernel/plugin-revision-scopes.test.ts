@@ -19,6 +19,8 @@ import {
 	updateTestSupportSystemPlugin,
 } from "~/fixtures/kernel";
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
+import { reviewedApproval } from "~/fixtures/kernel/plugin-approval";
+import { uploadPrivatePluginPackage } from "~/fixtures/kernel/temporary-archive";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { runFileOnIsolatedServer } from "~/support/isolated-harness";
@@ -49,12 +51,31 @@ describe("plugin revision scopes", () => {
 					),
 					"Pinned retained writer missing",
 				);
-				const update = yield* compilePluginPackage(packages.a2);
+				const uploadToken = yield* uploadPrivatePluginPackage(
+					client,
+					yield* compilePluginPackage(packages.a2),
+				);
+				const approved = yield* client.call((contract) =>
+					reviewedApproval(contract, { uploadToken, installationId: a.id }),
+				);
+				// The admitted script's held request times out, so only the update, reusing the
+				// inspection's build, may run while it waits.
 				const admitted = yield* Effect.forkChild(
 					invokeRetainedWriter(client, a.installation.packageId, upstream.url),
 				);
 				yield* Deferred.await(entered);
-				yield* updateNamespacePackage(client, a, update, { writerMarker: "after" });
+				const updated = yield* client.call((contract) =>
+					contract.plugins.update({
+						params: { installationId: a.id },
+						payload: {
+							approved,
+							uploadToken,
+							config: { writerMarker: "after" },
+							contentHash: a.installation.contentHash,
+						},
+					}),
+				);
+				expect(updated.status).toBe("active");
 				yield* Deferred.succeed(release, undefined);
 				expect((yield* Fiber.join(admitted)).result).toEqual<unknown>({
 					label: "A1",

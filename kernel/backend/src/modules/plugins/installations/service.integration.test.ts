@@ -750,9 +750,11 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 						),
 				}),
 				Layer.mock(UploadIntentsService)({
+					storeTemporaryDerivative: () => Effect.void,
 					readTemporaryUpload: (token, ownerId) =>
 						record(recordings, "readUploads", { token, userId: ownerId }).pipe(
 							Effect.as({
+								derivative: null,
 								fileName: "plugin.zip",
 								locator: { key: "plugin-upload", type: "local" as const },
 							}),
@@ -771,6 +773,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 								options.claimUploadFails
 									? Effect.fail(new UploadBadRequest({ reason: { code: "token-invalid" } }))
 									: Effect.succeed({
+											derivative: null,
 											fileName: "plugin.zip",
 											resolvedPath: "/tmp/plugin.zip",
 											intentId: "plugin-upload-intent",
@@ -811,7 +814,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 									return built instanceof PluginBuildFailure ||
 										built instanceof PluginBuildUnavailable
 										? Effect.fail(built)
-										: Effect.succeed({ warnings: [], pluginPackage: built });
+										: Effect.succeed({ warnings: [], pluginPackage: built, dependencySources: [] });
 								}),
 							),
 					});

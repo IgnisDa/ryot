@@ -34,6 +34,10 @@ export class UploadIntentsRepository extends Context.Service<UploadIntentsReposi
 					session
 						.run((db) => db.delete(table).where(eq(table.id, id)))
 						.pipe(Effect.asVoid, Effect.orDie),
+				setDerivativeKey: (id: string, derivativeKey: null | string) =>
+					session
+						.run((db) => db.update(table).set({ derivativeKey }).where(eq(table.id, id)))
+						.pipe(Effect.asVoid, Effect.orDie),
 				claim: (id: string, claimId: string, deadline: Date) =>
 					session
 						.run((db) =>

@@ -37,6 +37,7 @@ const uploadsLayer = Layer.mergeAll(
 		claimTemporaryUpload: (token) =>
 			Effect.succeed({
 				intentId: token,
+				derivative: null,
 				fileName: "plugin.zip",
 				resolvedPath: "/tmp/plugin.zip",
 				leaseExpiresAt: "2026-08-27T00:00:00.000Z",

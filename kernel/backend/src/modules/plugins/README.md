@@ -145,7 +145,7 @@ for an import source, `webhook`, `sync` or `push` for a sink, yank or push integ
 `PluginSourceBuilder.build({ tree, ryotRelease, owner, lane })` (`builds/builder.ts`) runs the
 `@ryot-io/plugin-build` pipeline over a source tree and returns the `PluginArchivePackage` that
 the cache of an archive `ryot plugin build --cache` wrote from the same tree holds, byte for byte,
-with the build's warnings. It provides the pipeline's ports so no authored code runs in the server process:
+with the build's warnings and the active source hash each dependency reference resolved to. It provides the pipeline's ports so no authored code runs in the server process:
 
 - `builds/backend-compiler.ts` compiles the backend and manifest modules in the plugin package
   compiler worker pool (`makePluginPackageCompilerSupervisor`), whose waiting queue is bounded.
@@ -378,7 +378,12 @@ revision's manifest text, which `baseCatalogs` carries limited to those keys.
 Private installs, package updates, pushes, and `POST /plugins/inspect` build the package with
 `PluginSourceBuilder` on the interactive lane as the owner. Uploads read the archive with
 `ServerRelease` and `ignoreCache`, so its cache is never read, and `ryot-upgrade-required` and
-`rebuild-required` answer before any build, which uses that release. Retained recovery builds
+`rebuild-required` answer before any build, which uses that release. Inspect keeps its build beside
+the temporary upload (`UploadIntentsService.storeTemporaryDerivative`) as an archive with that
+cache, written by the server only, keyed by the release and each dependency's resolved source hash.
+The install, update or push that claims the token reuses it while the release matches and every
+dependency still resolves to the same source for the owner, and otherwise rebuilds; an unreadable or
+unkept build also rebuilds. The kept build goes with the upload when it is claimed or expires. Retained recovery builds
 nothing: it re-checks the active revision from its stored artifacts
 (`listCompiledPackageArtifacts`) and answers `source-revision-stale` unless they reproduce the
 revision's content hash. A failing build answers `build-failed` with its diagnostics; a compiler worker or sandbox that cannot run
@@ -393,7 +398,8 @@ dependencies: each is available with the exports the candidate imports, and none
 (`findDependencyCycle`, which `validateSystemPluginDeployment`, page composition and backup restore
 share; restore refuses an archive whose private plugins and the active system plugins form a cycle). Inspect also checks dependencies and
 returns the manifest summary and an activation review (see [Authority](#authority)) without persisting anything. It reads the temporary upload without
-claiming it, so the same token can then install or update; install, update and push claim and delete it.
+claiming it, so the same token can then install or update; install, update and push claim and delete it,
+reusing the build inspect kept when it is still current.
 
 `POST /plugins/push`, which `ryot plugin push` calls, reads the content hashes of the caller's private
 plugins, builds the upload once, and then takes the install path with an empty `config` when the

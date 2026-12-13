@@ -368,6 +368,7 @@ const draftBuilderLayer = Layer.mergeAll(
 		};
 		return Effect.succeed({
 			warnings: [],
+			dependencySources: [],
 			pluginPackage: recordedAsBuilt({
 				manifest,
 				catalogs: manifestCatalogs(manifest, { "test.fixture": "Notes" }),

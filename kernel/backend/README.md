@@ -106,7 +106,8 @@ rows, so deleting an intent or retiring an asset releases its bytes. Clients sen
 intent's signed-ticket URL, never to the provider. `ObjectStorageService` enforces every write's byte
 limit for both providers, and the transfer must match the declared size exactly. That request
 completes the intent: a permanent upload becomes a managed asset and its intent row is deleted in the
-same transaction; a temporary upload returns a token for one claim.
+same transaction; a temporary upload returns a token for one claim. Before that claim the server may store one derivative of a
+temporary upload beside it, such as a plugin build, which is deleted with the upload.
 
 Clients never delete managed assets. The frequent cron rechecks each asset's references 24 hours
 after registration and every 24 hours after that, so in-flight work and open editors keep their

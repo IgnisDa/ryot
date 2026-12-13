@@ -21622,6 +21622,19 @@
 		{
 			"schema": "public",
 			"table": "upload_intent",
+			"name": "derivative_key",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "upload_intent",
 			"name": "token",
 			"type": "text",
 			"typeSchema": null,

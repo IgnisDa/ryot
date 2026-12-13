@@ -64,6 +64,7 @@ const builderLayer = Layer.mergeAll(
 				assert(manifest);
 				return Effect.succeed({
 					warnings: [],
+					dependencySources: [],
 					pluginPackage: recordedAsBuilt({
 						manifest,
 						compiledScripts: revisionCompiledScripts(manifest, "v1"),

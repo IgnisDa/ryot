@@ -38,6 +38,7 @@ export const uploadIntent = snakeCase.table(
 	"upload_intent",
 	{
 		claimId: text(),
+		derivativeKey: text(),
 		token: text().unique(),
 		id: text().primaryKey(),
 		size: integer().notNull(),

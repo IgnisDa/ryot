@@ -80,17 +80,23 @@ export const recordedUploads = (name: string) => {
 				build: ({ tree }) => {
 					const pluginPackage = packages.get(new TextDecoder().decode(tree[manifestEntry]));
 					assert(pluginPackage);
-					return Effect.succeed({ warnings: [], pluginPackage });
+					return Effect.succeed({ warnings: [], pluginPackage, dependencySources: [] });
 				},
 			}),
 		),
 		Layer.mock(UploadIntentsService)({
 			deleteTemporaryUpload: () => Effect.void,
+			storeTemporaryDerivative: () => Effect.void,
 			readTemporaryUpload: (token) =>
-				Effect.succeed({ fileName: "plugin.zip", locator: { key: token, type: "local" as const } }),
+				Effect.succeed({
+					derivative: null,
+					fileName: "plugin.zip",
+					locator: { key: token, type: "local" as const },
+				}),
 			claimTemporaryUpload: (token) =>
 				Effect.succeed({
 					intentId: token,
+					derivative: null,
 					fileName: "plugin.zip",
 					resolvedPath: "/tmp/plugin.zip",
 					leaseExpiresAt: "2026-08-27T00:00:00.000Z",

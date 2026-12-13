@@ -50,6 +50,16 @@ const intentLocator = (intent: UploadIntentRecord): ManagedAssetLocator => ({
 	type: intent.provider,
 });
 
+const derivativeLocator = (intent: UploadIntentRecord): ManagedAssetLocator => ({
+	type: intent.provider,
+	key: intent.objectKey.replace(/\.[a-z0-9]+$/, "-derivative$&"),
+});
+
+const temporaryDerivative = (intent: UploadIntentRecord) =>
+	intent.derivativeKey === null
+		? null
+		: { key: intent.derivativeKey, locator: derivativeLocator(intent) };
+
 const resolveExtension = (contentType: UploadContentType) =>
 	uploadContentTypeExtensions[contentType][0];
 
@@ -155,6 +165,7 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 					size: input.size,
 					id: generateId(),
 					state: "pending",
+					derivativeKey: null,
 					deadline: after(yield* now, UPLOAD_URL_TTL),
 					objectKey: `${input.kind}/${generateId()}.${resolveExtension(contentType)}`,
 					provider:
@@ -309,7 +320,12 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 
 			const removeIntent = (intent: UploadIntentRecord) =>
 				Effect.andThen(
-					objectStorage.deleteObject(intentLocator(intent)),
+					Effect.andThen(
+						objectStorage.deleteObject(intentLocator(intent)),
+						intent.kind === "temporary"
+							? objectStorage.deleteObject(derivativeLocator(intent))
+							: Effect.void,
+					),
 					intents.remove(intent.id),
 				);
 
@@ -364,7 +380,11 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 				userId: UserId,
 			) {
 				const { intent } = yield* completedTemporaryIntent(token, userId);
-				return { fileName: intent.fileName, locator: intentLocator(intent) };
+				return {
+					fileName: intent.fileName,
+					locator: intentLocator(intent),
+					derivative: temporaryDerivative(intent),
+				};
 			});
 
 			const claimTemporaryUpload = Effect.fn("UploadIntentsService.claimTemporaryUpload")(
@@ -396,8 +416,37 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 								intentId: intent.id,
 								fileName: intent.fileName,
 								locator: intentLocator(intent),
+								derivative: temporaryDerivative(intent),
 								leaseExpiresAt: formatIso(leaseExpiresAt),
 							};
+						}),
+					);
+				},
+			);
+
+			// The earlier key is cleared before the object is replaced, so a key never describes another derivative's bytes.
+			const storeTemporaryDerivative = Effect.fn("UploadIntentsService.storeTemporaryDerivative")(
+				function* (token: string, userId: UserId, key: string, bytes: Uint8Array) {
+					const { intent: found } = yield* completedTemporaryIntent(token, userId);
+					yield* withIntentLease(
+						found.id,
+						CLEANUP_LEASE,
+						uploadError({ code: "token-busy" }),
+						Effect.fnUntraced(function* () {
+							const { intent } = yield* completedTemporaryIntent(token, userId);
+							if (intent.state !== "completed") {
+								return;
+							}
+							if (intent.derivativeKey !== null) {
+								yield* intents.setDerivativeKey(intent.id, null);
+							}
+							yield* objectStorage.writeObject(
+								derivativeLocator(intent),
+								Stream.make(bytes),
+								"application/octet-stream",
+								{ exactBytes: bytes.byteLength },
+							);
+							yield* intents.setDerivativeKey(intent.id, key);
 						}),
 					);
 				},
@@ -428,6 +477,7 @@ export class UploadIntentsService extends Context.Service<UploadIntentsService>(
 				claimTemporaryUpload,
 				deleteTemporaryUpload,
 				cleanupPendingIntents,
+				storeTemporaryDerivative,
 			};
 		}),
 	},

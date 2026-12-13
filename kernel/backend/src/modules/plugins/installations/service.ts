@@ -6,7 +6,10 @@ import {
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
-import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
+import {
+	pluginPackageKey,
+	PluginPackageReference,
+} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type PluginActivationApproval,
 	type PluginActivationReview,
@@ -31,7 +34,7 @@ import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-io/i18n/message";
 import { loadKernelCatalog } from "@ryot-io/kernel-messages/catalog";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { readPluginArchiveStream } from "@ryot-io/plugin-archive";
+import { readPluginArchiveStream, writePluginArchive } from "@ryot-io/plugin-archive";
 import { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import type { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -98,11 +101,23 @@ import {
 } from "../packages/validation";
 import { PluginUserSettingsWriter } from "../preferences/user-settings-writer";
 import { PluginPublishers } from "../publishers/service";
+import { activeDependencyRevision } from "../sources/service";
 import { PluginWorkspaceRepository } from "../workspaces/repository";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationRepository, type PluginInstallationRow } from "./repository";
 
 type PrivatePluginPackageInput = BuiltPluginPackage | { readonly uploadToken: string };
+
+const KeptUploadBuild = Schema.fromJsonString(
+	Schema.Struct({
+		ryotRelease: Schema.String,
+		dependencySources: Schema.Array(
+			Schema.Struct({ ...PluginPackageReference.fields, sourceHash: Schema.String }),
+		),
+	}),
+);
+const encodeKeptUploadBuild = Schema.encodeEffect(KeptUploadBuild);
+const decodeKeptUploadBuild = Schema.decodeEffect(KeptUploadBuild);
 
 /** What submitted a candidate revision, and the review its caller approved if it can approve. */
 type ActivationInitiator = ActivationRequest & { readonly source: PluginActivationSource };
@@ -129,6 +144,11 @@ type DraftActivationTarget = {
 
 type HomeSavedViewTarget = NonNullable<
 	Effect.Success<ReturnType<PluginInstallationRepository["Service"]["findHomeSavedView"]>>
+>;
+
+type PluginUpload = Pick<
+	Effect.Success<ReturnType<UploadIntentsService["Service"]["claimTemporaryUpload"]>>,
+	"locator" | "derivative"
 >;
 
 /** A revision a person reviews: what it declares, runs and imports, and its messages. */
@@ -444,37 +464,99 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				},
 			);
 
-			// Private plugins always build from their source; an archive's cache is never trusted.
-			const buildPrivatePackage = Effect.fn("PluginInstallationService.buildPrivatePackage")(
-				function* (userId: UserId, source: PluginSourceFiles, ryotRelease: string) {
-					const { pluginPackage } = yield* builder.build({
-						ryotRelease,
-						owner: userId,
-						tree: source.files,
-						lane: "interactive",
-					});
-					const built: BuiltPluginPackage = { ...pluginPackage, source };
-					return built;
-				},
-			);
-
-			const openPluginArchive = (
-				locator: Parameters<typeof objectStorage.openObject>[0],
+			const keptUploadBuild = Effect.fn("PluginInstallationService.keptUploadBuild")(function* (
 				userId: UserId,
-			) =>
-				Effect.flatMap(
-					Effect.zip(objectStorage.openObject(locator), ServerRelease),
-					([stream, release]) =>
-						readPluginArchiveStream(stream, release, { ignoreCache: true }).pipe(
-							Effect.flatMap((archive) =>
-								buildPrivatePackage(
-									userId,
-									{ files: archive.source, hash: archive.sourceHash },
-									release,
-								),
-							),
-						),
+				derivative: PluginUpload["derivative"],
+				release: string,
+			) {
+				if (derivative === null) {
+					return undefined;
+				}
+				const kept = yield* decodeKeptUploadBuild(derivative.key);
+				if (kept.ryotRelease !== release) {
+					return undefined;
+				}
+				for (const dependency of kept.dependencySources) {
+					const current = yield* activeDependencyRevision(repository, userId, dependency);
+					if (current?.sourceHash !== dependency.sourceHash) {
+						return undefined;
+					}
+				}
+				const archive = yield* readPluginArchiveStream(
+					yield* objectStorage.openObject(derivative.locator),
+					release,
 				);
+				if (archive.cache === undefined) {
+					return undefined;
+				}
+				const built: BuiltPluginPackage = {
+					...archive.cache,
+					source: { files: archive.source, hash: archive.sourceHash },
+				};
+				return built;
+			});
+
+			// An upload's own cache is never trusted: only the server writes a kept build.
+			const buildUpload = Effect.fn("PluginInstallationService.buildUpload")(function* (
+				userId: UserId,
+				upload: PluginUpload,
+			) {
+				const release = yield* ServerRelease;
+				const kept = yield* keptUploadBuild(userId, upload.derivative, release).pipe(
+					Effect.catch((error) =>
+						Effect.logWarning("kept plugin upload build is unreadable").pipe(
+							Effect.annotateLogs({ error: String(error) }),
+							Effect.as(undefined),
+						),
+					),
+				);
+				if (kept !== undefined) {
+					return { built: kept, fresh: undefined };
+				}
+				const archive = yield* readPluginArchiveStream(
+					yield* objectStorage.openObject(upload.locator),
+					release,
+					{ ignoreCache: true },
+				);
+				const source: PluginSourceFiles = { files: archive.source, hash: archive.sourceHash };
+				const { pluginPackage, dependencySources } = yield* builder.build({
+					owner: userId,
+					tree: source.files,
+					lane: "interactive",
+					ryotRelease: release,
+				});
+				const built: BuiltPluginPackage = { ...pluginPackage, source };
+				return { built, fresh: { release, dependencySources } };
+			});
+
+			const keepUploadBuild = Effect.fn("PluginInstallationService.keepUploadBuild")(function* (
+				userId: UserId,
+				uploadToken: string,
+				{ built, fresh }: Effect.Success<ReturnType<typeof buildUpload>>,
+			) {
+				if (fresh === undefined) {
+					return;
+				}
+				const { source, ...cache } = built;
+				yield* Effect.gen(function* () {
+					const key = yield* encodeKeptUploadBuild({
+						ryotRelease: fresh.release,
+						dependencySources: fresh.dependencySources,
+					});
+					const bytes = yield* Effect.try({
+						catch: String,
+						try: () =>
+							writePluginArchive({ cache, source: source.files, ryotRelease: fresh.release }),
+					});
+					yield* uploadIntents.storeTemporaryDerivative(uploadToken, userId, key, bytes);
+				}).pipe(
+					Effect.catch((error) =>
+						Effect.logWarning("plugin upload build could not be kept").pipe(
+							Effect.annotateLogs({ error: String(error) }),
+						),
+					),
+				);
+			});
 
 			const withPrivatePluginPackage = <A, E, R>(
 				input: PrivatePluginPackageInput,
@@ -492,8 +574,8 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					)
 					.pipe(
 						Effect.flatMap((claimed) =>
-							openPluginArchive(claimed.locator, userId).pipe(
-								Effect.flatMap(consume),
+							buildUpload(userId, claimed).pipe(
+								Effect.flatMap(({ built }) => consume(built)),
 								Effect.ensuring(
 									uploadIntents.deleteTemporaryUpload(claimed.intentId).pipe(Effect.ignore),
 								),
@@ -1493,7 +1575,9 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							input.uploadToken,
 							input.userId,
 						);
-						const pluginPackage = yield* openPluginArchive(upload.locator, input.userId);
+						const build = yield* buildUpload(input.userId, upload);
+						yield* keepUploadBuild(input.userId, input.uploadToken, build);
+						const pluginPackage = build.built;
 						const target =
 							installed ??
 							(yield* findReinstallTarget(input.userId, pluginPackage.manifest.metadata.packageId));

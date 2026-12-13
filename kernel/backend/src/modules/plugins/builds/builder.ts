@@ -1,5 +1,6 @@
 import { BunServices } from "@effect/platform-bun";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { PluginArchivePackage } from "@ryot-io/plugin-archive";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
@@ -14,7 +15,7 @@ import {
 	type PluginSourceLinter,
 } from "@ryot-io/plugin-build/ports";
 import { SandboxExecutor } from "@ryot-io/sandbox/host/executor";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Ref } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { PluginSources } from "../sources/service";
@@ -22,18 +23,32 @@ import { PluginBackendCompilerLive } from "./backend-compiler";
 import { ClientPluginCompiler, PluginClientCompilerLive } from "./client-compiler";
 import { sandboxPluginDeclarer } from "./declaration-runner";
 
+export type PluginBuildDependencySource = PluginPackageReference & { readonly sourceHash: string };
+
 /** Resolves a build's dependencies to the plugins they name for its owner, as activation does. */
-const ownerDependencySources = (sources: PluginSources["Service"], owner: UserId) =>
+const ownerDependencySources = (
+	sources: PluginSources["Service"],
+	owner: UserId,
+	resolved: Ref.Ref<ReadonlyArray<PluginBuildDependencySource>>,
+) =>
 	PluginDependencySources.of({
 		resolve: (reference) =>
-			sources
-				.dependency(owner, reference)
-				.pipe(
-					Effect.mapBoth({
-						onSuccess: (source) => source ?? undefined,
-						onFailure: (error) => new PluginBuildUnavailable({ message: error.message }),
-					}),
+			sources.dependency(owner, reference).pipe(
+				Effect.mapError((error) => new PluginBuildUnavailable({ message: error.message })),
+				Effect.tap((source) =>
+					source === null
+						? Effect.void
+						: Ref.update(resolved, (current) => [
+								...current,
+								{
+									scope: reference.scope,
+									sourceHash: source.sourceHash,
+									packageId: reference.packageId,
+								},
+							]),
 				),
+				Effect.map((source) => source ?? undefined),
+			),
 	});
 
 /**
@@ -57,11 +72,12 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 				readonly ryotRelease: string;
 				readonly tree: PluginSourceTree;
 			}) {
+				const resolved = yield* Ref.make<ReadonlyArray<PluginBuildDependencySource>>([]);
 				const { warnings, compiledClient, ...built } = yield* buildPluginSource(input).pipe(
 					Effect.provideService(PluginDeclarer, sandboxPluginDeclarer({ random, sandbox }, input)),
 					Effect.provideService(
 						PluginDependencySources,
-						ownerDependencySources(sources, input.owner),
+						ownerDependencySources(sources, input.owner, resolved),
 					),
 					Effect.provide(tools),
 				);
@@ -71,7 +87,7 @@ export class PluginSourceBuilder extends Context.Service<PluginSourceBuilder>()(
 					recordedManifest: built.manifest,
 					...(compiledClient === undefined ? {} : { compiledClient }),
 				};
-				return { warnings, pluginPackage };
+				return { warnings, pluginPackage, dependencySources: yield* Ref.get(resolved) };
 			});
 			return { build };
 		}),

@@ -23,6 +23,17 @@ type PluginRevisionAddress = { readonly pluginId: PluginId; readonly contentHash
 export const pluginExportPath = (revision: PluginRevisionAddress) =>
 	`/plugins/revisions/${encodeURIComponent(revision.pluginId)}/${encodeURIComponent(revision.contentHash)}/export`;
 
+/** The active revision of the plugin a dependency reference names for the user: a system one or their own. */
+export const activeDependencyRevision = (
+	plugins: PluginRepository["Service"],
+	userId: UserId,
+	reference: PluginPackageReference,
+) =>
+	plugins.findActiveRevisionByPackageId({
+		packageId: reference.packageId,
+		ownerId: reference.scope === "system" ? null : userId,
+	});
+
 const notFound = (pluginId: PluginId) =>
 	new PluginNotFoundError({ reason: { pluginId, code: "plugin-not-found" } });
 
@@ -101,25 +112,22 @@ export class PluginSources extends Context.Service<PluginSources>()(
 				return yield* exportArchive({ ...input, ownerId: UserId.make(claims.subject) });
 			});
 
-			/** The active plugin a dependency reference names for the user: a system one or their own. */
-			const resolveDependency = (userId: UserId, reference: PluginPackageReference) =>
-				plugins.findActiveRevisionByPackageId({
-					packageId: reference.packageId,
-					ownerId: reference.scope === "system" ? null : userId,
-				});
-
 			/**
-			 * The client exports and `client/` and `shared/` sources of the active revision of the plugin
-			 * a dependency reference names for the user, or null when there is none.
+			 * The client exports, `client/` and `shared/` sources and source hash of the active revision of
+			 * the plugin a dependency reference names for the user, or null when there is none.
 			 */
 			const dependency = Effect.fn("PluginSources.dependency")(function* (
 				userId: UserId,
 				reference: PluginPackageReference,
 			) {
-				const plugin = yield* resolveDependency(userId, reference);
+				const plugin = yield* activeDependencyRevision(plugins, userId, reference);
 				return plugin === null
 					? null
-					: { exports: plugin.exports, files: yield* plugins.loadClientSource(plugin.sourceHash) };
+					: {
+							exports: plugin.exports,
+							sourceHash: plugin.sourceHash,
+							files: yield* plugins.loadClientSource(plugin.sourceHash),
+						};
 			});
 
 			/**
@@ -130,7 +138,7 @@ export class PluginSources extends Context.Service<PluginSources>()(
 				const resolved = yield* Effect.forEach(
 					Object.entries(manifest.dependencies ?? {}),
 					Effect.fnUntraced(function* ([alias, reference]) {
-						const plugin = yield* resolveDependency(userId, reference);
+						const plugin = yield* activeDependencyRevision(plugins, userId, reference);
 						return {
 							alias,
 							scope: reference.scope,

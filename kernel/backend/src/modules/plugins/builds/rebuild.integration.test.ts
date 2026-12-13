@@ -145,6 +145,7 @@ const builderLayer = Layer.effect(
 					};
 					return {
 						warnings: [],
+						dependencySources: [],
 						pluginPackage: builtPackage(packageId, input.ryotRelease, "", overrides[packageId]),
 					};
 				}),
@@ -159,6 +160,7 @@ const serviceLayer = privatePluginServiceLayer(
 			deleteTemporaryUpload: () => Effect.void,
 			claimTemporaryUpload: () =>
 				Effect.succeed({
+					derivative: null,
 					fileName: "plugin.zip",
 					intentId: "push-intent",
 					resolvedPath: "/tmp/plugin.zip",

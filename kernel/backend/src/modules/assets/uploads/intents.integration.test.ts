@@ -389,7 +389,7 @@ layer(makeUploadIntentsLayer())((test) => {
 
 layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 	test.effect(
-		"keeps temporary uploads local and holds a claimed upload for its processing lease",
+		"keeps temporary uploads local, with the latest derivative stored before their claim, and holds a claimed upload for its processing lease",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* UploadIntentsService;
@@ -400,8 +400,13 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 				const [written] = yield* fake.writes;
 				assert(written);
 				const locator = { type: "local", key: written.key } as const;
+				const derivativeLocator = {
+					type: "local",
+					key: written.key.replace(/\.png$/, "-derivative.png"),
+				} as const;
 				expect(yield* service.readTemporaryUpload(completion.token, user.id)).toEqual({
 					locator,
+					derivative: null,
 					fileName: "photo.png",
 				});
 				assertExitFails(
@@ -410,15 +415,32 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 					),
 					new UploadBadRequest({ reason: { code: "token-forbidden" } }),
 				);
+				yield* service.storeTemporaryDerivative(completion.token, user.id, "first", bytes);
+				yield* service.storeTemporaryDerivative(
+					completion.token,
+					user.id,
+					"second",
+					new Uint8Array([4]),
+				);
+				const derivative = { key: "second", locator: derivativeLocator };
+				expect((yield* service.readTemporaryUpload(completion.token, user.id)).derivative).toEqual(
+					derivative,
+				);
 				yield* TestClock.adjust("100 seconds");
 				const claimed = yield* service.claimTemporaryUpload(completion.token, user.id, "first");
 				expect(claimed).toEqual({
 					locator,
+					derivative,
 					fileName: "photo.png",
 					intentId: intent.intentId,
 					leaseExpiresAt: "1970-01-02T00:01:40.000Z",
 					resolvedPath: `/isolated-test/${written.key}`,
 				});
+				yield* service.storeTemporaryDerivative(completion.token, user.id, "late", bytes);
+				expect((yield* fake.writes).slice(1)).toEqual([
+					{ bytes: [1, 2, 3], key: derivativeLocator.key },
+					{ bytes: [4], key: derivativeLocator.key },
+				]);
 				yield* TestClock.adjust("1000 seconds");
 				expect(yield* service.claimTemporaryUpload(completion.token, user.id, "first")).toEqual(
 					claimed,
@@ -436,7 +458,7 @@ layer(makeUploadIntentsLayer({ provider: "s3" }))((test) => {
 				);
 				yield* service.cleanupPendingIntents(100);
 				expect(yield* storedIntent(intent.intentId)).toBeNull();
-				expect(yield* fake.deletedObjects).toEqual([locator]);
+				expect(yield* fake.deletedObjects).toEqual([locator, derivativeLocator]);
 			}),
 		testTimeout,
 	);
