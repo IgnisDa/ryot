@@ -5,6 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, MenuButton, Notice, Row, RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { useId, useState } from "react";
@@ -20,11 +21,14 @@ import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/
 
 import {
 	changesNotes,
+	draftFollowUp,
 	draftPayload,
+	followUpChoices,
 	keepDraftOn,
 	type PersonalDraft,
 	startDraft,
 } from "./personal-draft";
+import { FollowUpDate, FollowUpEditor } from "./personal-follow-up";
 import {
 	keepPersonalDraftMutation,
 	personalDraftQuery,
@@ -64,7 +68,9 @@ function PersonalForm(props: {
 	const { kind } = latest.target;
 	const current = draft ?? startDraft(latest);
 	const issues = fieldIssues(current.fields);
-	const { payload, problems } = draftPayload(latest, current);
+	const { payload, problems, followUpInvalid } = draftPayload(latest, current);
+	const followUpOptions = kind === "event" ? followUpChoices(current.fields) : [];
+	const followUp = kind === "event" ? draftFollowUp(latest, current) : null;
 	const savedFields = new Map(latest.fields.map((field) => [field.id, field]));
 	const activeFields = current.fields.filter((field) => !field.retired);
 	const archivedFields = current.fields.filter((field) => field.retired);
@@ -91,9 +97,9 @@ function PersonalForm(props: {
 		setEditingFields(false);
 	};
 	const submit = () => {
-		if (issues.size > 0 || problems.size > 0) {
+		if (issues.size > 0 || problems.size > 0 || followUpInvalid) {
 			setShowIssues(true);
-			setEditingFields(issues.size > 0);
+			setEditingFields(issues.size > 0 || followUpInvalid);
 			return;
 		}
 		setFailure(null);
@@ -197,6 +203,13 @@ function PersonalForm(props: {
 						/>
 					))}
 					{addFieldMenu}
+					<FollowUpEditor
+						value={followUp}
+						disabled={disabled}
+						showIssue={showIssues}
+						choices={followUpOptions}
+						onChange={(next) => change((value) => ({ ...value, followUp: next }))}
+					/>
 					{archivedFields.length === 0 ? null : (
 						<div className="grid gap-2">
 							<h4 className="text-label font-semibold text-text-muted">
@@ -268,6 +281,14 @@ function PersonalForm(props: {
 								);
 							})}
 						</fieldset>
+					)}
+					{followUp === null ? null : (
+						<FollowUpDate
+							value={followUp}
+							choices={followUpOptions}
+							nextDate={latest.nextDate ?? null}
+							pending={!jsonValueEquals(payload.followUp ?? null, latest.followUp ?? null)}
+						/>
 					)}
 					{kept.length === 0 ? null : (
 						<div className="grid gap-2">

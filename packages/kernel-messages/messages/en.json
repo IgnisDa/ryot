@@ -1456,6 +1456,33 @@
 	},
 	"client.personal.fields.archived-hint": "Archived fields keep their answers and stop being asked.",
 	"client.personal.fields.edit": "Edit fields",
+	"client.personal.follow-up.add": "Add follow-up date",
+	"client.personal.follow-up.choice": {
+		"message": "Counted from",
+		"description": "Label of the answer whose latest entry starts the count toward the follow-up date."
+	},
+	"client.personal.follow-up.days": {
+		"message": "Days later",
+		"description": "Label of how many days after that entry the follow-up date falls."
+	},
+	"client.personal.follow-up.hint": "Shows a date counted from your latest entry with a particular answer.",
+	"client.personal.follow-up.none": {
+		"message": "No date yet",
+		"description": "Shown in place of the follow-up date while none of your entries has the chosen answer."
+	},
+	"client.personal.follow-up.pending": {
+		"message": "Save to see the date",
+		"description": "Shown in place of the follow-up date while its unsaved settings change it."
+	},
+	"client.personal.follow-up.remove": "Remove follow-up date",
+	"client.personal.follow-up.summary": {
+		"message": "{days, plural, one {# day} other {# days}} after your latest entry with {option}",
+		"description": "Under the follow-up date. {days} is how many days are added; {option} is the answer whose latest entry starts the count."
+	},
+	"client.personal.follow-up.title": {
+		"message": "Follow-up date",
+		"description": "Heading of a date counted from your latest entry with a chosen answer, shown on entries of the same kind."
+	},
 	"client.personal.title": {
 		"message": "{kind, select, event {This entry} item {This item} other {This item}}",
 		"description": "Heading of private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries."
@@ -2817,8 +2844,14 @@
 		"message": "{item}, {when}",
 		"description": "{item} is the tracked item's name; {when} is the entry's date and time."
 	},
+	"client.sharing.extra": "Also share",
 	"client.sharing.fields": "Answers to share",
 	"client.sharing.fields-required": "Choose at least one answer.",
+	"client.sharing.item": "Item and entry count",
+	"client.sharing.item-detail": {
+		"message": "{item} and how many entries it has in this tracker",
+		"description": "Hint under the option that also shares the tracked item. {item} is the tracked item's name."
+	},
 	"client.sharing.keys-failed": "Couldn't load your API keys. Try again.",
 	"client.sharing.load-failed": "Couldn't load sharing for this entry. Try again.",
 	"client.sharing.open-label": {

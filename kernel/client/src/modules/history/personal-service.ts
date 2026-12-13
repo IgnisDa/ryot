@@ -33,6 +33,15 @@ const StoredDraft = Schema.fromJsonString(
 			Schema.String,
 			Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean, Schema.Array(Schema.String)])),
 		),
+		followUp: Schema.optionalKey(
+			Schema.NullOr(
+				Schema.Struct({
+					fieldId: Schema.String,
+					optionId: Schema.String,
+					days: Schema.NullOr(Schema.Int),
+				}),
+			),
+		),
 	}),
 );
 const decodeDraft = Schema.decodeUnknownOption(StoredDraft);
