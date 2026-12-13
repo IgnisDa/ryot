@@ -48,7 +48,10 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
-		HttpApiEndpoint.get("trackers", "/application/trackers", { success: TrackerCatalog }),
+		HttpApiEndpoint.get("trackers", "/application/trackers", {
+			error: editErrors,
+			success: TrackerCatalog,
+		}),
 		HttpApiEndpoint.get("trackerPage", "/application/tracker", {
 			error: editErrors,
 			query: TrackerRead,

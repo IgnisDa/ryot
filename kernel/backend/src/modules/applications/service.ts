@@ -13,6 +13,14 @@ import {
 	type UndoApplicationHome,
 	type UpdatePagePreference,
 } from "@ryot-io/contract/modules/applications/schemas";
+import {
+	TrackerAnswers,
+	type TrackerEdit,
+	type TrackerProposal,
+	type TrackerRead,
+	TrackerResult,
+	type TrackerWrite,
+} from "@ryot-io/contract/modules/applications/trackers";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -21,7 +29,7 @@ import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/naviga
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -36,7 +44,9 @@ import { MessageRegistry } from "#platform/messages";
 import { destinations } from "./destinations";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
+import { validAnswers, validDesign } from "./tracker-values";
 
+const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const unavailable = () =>
 	new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } });
 
@@ -86,16 +96,225 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						? Effect.succeed(first.collections)
 						: Effect.map(load({ collections: { after } }), (page) => page.collections),
 				).pipe(Effect.orDie);
-				return { installed, data: navigationData(views.items, collections.items) };
+				return {
+					installed,
+					definitions: yield* repository.list(user.id),
+					data: navigationData(views.items, collections.items),
+				};
 			});
 			const arrangement = Effect.fn("ApplicationsService.arrangement")(function* (
 				user: CurrentUserValue,
 			) {
 				const { current, canUndo, revision, applicationId } = yield* state(user);
-				const { data, installed } = yield* catalogFor(user);
+				const { data, installed, definitions } = yield* catalogFor(user);
 				const selection = current?.selection ?? null;
-				const { active, catalog } = destinations(data, installed, selection);
+				const { active, catalog } = destinations(data, installed, selection, definitions);
 				return { active, canUndo, catalog, revision, selection, applicationId };
+			});
+
+			const listTrackers = (user: CurrentUserValue) => repository.list(user.id);
+			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
+				user: CurrentUserValue,
+				query: typeof TrackerRead.Type,
+			) {
+				const definition = (yield* listTrackers(user)).find((row) => row.id === query.trackerId);
+				if (!definition) {
+					return yield* unavailable();
+				}
+				if (
+					query.itemId &&
+					(yield* repository.item(user.id, query.itemId))?.itemTypeId !== definition.itemTypeId
+				) {
+					return yield* unavailable();
+				}
+				const editing = query.entryId ? yield* repository.entry(user.id, query.entryId) : undefined;
+				if (query.entryId && editing?.trackerId !== definition.id) {
+					return yield* unavailable();
+				}
+				return yield* repository.page(user.id, definition, query, editing);
+			});
+
+			const previewTracker = Effect.fn("ApplicationsService.previewTracker")(function* (
+				user: CurrentUserValue,
+				edit: TrackerEdit,
+				actor: string,
+				original?: typeof TrackerProposal.Type,
+			) {
+				const existing = yield* listTrackers(user);
+				if (!validDesign(edit, existing)) {
+					return yield* conflict();
+				}
+				const { revision, applicationId } = yield* state(user);
+				const submittedAt = original?.submittedAt ?? (yield* DateTime.nowAsDate).toISOString();
+				const idempotencyKey = sha256Base64Url(
+					stableStringify({ edit, actor, revision, submittedAt, applicationId }),
+				);
+				const proposal = {
+					edit,
+					submittedAt,
+					idempotencyKey,
+					expectedApplicationRevision: revision,
+				};
+				return {
+					...proposal,
+					fingerprint: sha256Base64Url(
+						stableStringify({ actor, proposal, applicationId, userId: user.id }),
+					),
+				};
+			});
+			const commitTracker = Effect.fnUntraced(function* (
+				user: CurrentUserValue,
+				body: typeof TrackerWrite.Type | typeof TrackerProposal.Type,
+				actor: string,
+			) {
+				yield* requireOpenSubmission(body.submittedAt);
+				const identity = idempotencyIdentity({
+					userId: user.id,
+					key: body.idempotencyKey,
+					request: { body, actor },
+					kind: "application:tracker",
+				});
+				return yield* database
+					.transaction(
+						keys.once(
+							identity,
+							TrackerResult,
+							Effect.gen(function* () {
+								yield* admission.admitAccount(user.id);
+								yield* plugins.lockCatalog([user.id]);
+								yield* database.acquireUserWriteLock(user.id);
+								if ("edit" in body) {
+									const checked = yield* previewTracker(user, body.edit, actor, body);
+									if (stableStringify(checked) !== stableStringify(body)) {
+										return yield* conflict();
+									}
+									const { design, retired, expectedRevision } = body.edit;
+									const { home, current, revision, applicationId } = yield* state(user);
+									const definitions = yield* listTrackers(user);
+									const prior = definitions.find((row) => row.id === design.id);
+									const next = { ...design, retired, revision: expectedRevision + 1 };
+									const key = "t:" + design.id;
+									let selection = current?.selection ?? null;
+									if (!prior || prior.retired !== retired) {
+										const { active } = yield* arrangement(user);
+										const others = active.filter((value) => value !== key);
+										selection = retired ? others : [...others, key];
+										if (selection.length > 256) {
+											return yield* unavailable();
+										}
+									}
+									yield* repository.define(user.id, next);
+									yield* repository.save({
+										home,
+										selection,
+										isDefault: true,
+										userId: user.id,
+										id: applicationId,
+										revision: revision + 1,
+									});
+									yield* publishDerivedDataUpdated(user.id).pipe(
+										Effect.provideService(DatabaseSession, database),
+									);
+									return { id: design.id, revision: next.revision };
+								}
+								const { change, trackerId, expectedRevision } = body;
+								const definition = (yield* listTrackers(user)).find((row) => row.id === trackerId);
+								if (!definition || definition.retired) {
+									return yield* unavailable();
+								}
+								if (definition.revision !== expectedRevision) {
+									return yield* conflict();
+								}
+								const { id } = change;
+								const revision = change.revision + 1;
+								const { itemTypeId } = definition;
+								if (change.kind === "entry") {
+									const item = yield* repository.item(user.id, change.itemId);
+									const previous = yield* repository.entry(user.id, id);
+									if (
+										item?.itemTypeId !== itemTypeId ||
+										(previous && previous.trackerId !== trackerId)
+									) {
+										return yield* unavailable();
+									}
+									if ((previous?.revision ?? 0) !== change.revision) {
+										return yield* conflict();
+									}
+									const answers = {
+										...Object.fromEntries(
+											definition.fields
+												.filter(
+													(field) =>
+														field.retired && previous && Object.hasOwn(previous.answers, field.id),
+												)
+												.map((field) => [field.id, previous?.answers[field.id]]),
+										),
+										...change.answers,
+									};
+									if (
+										!Schema.is(TrackerAnswers)(answers) ||
+										!validAnswers(definition, answers, previous?.answers)
+									) {
+										return yield* unavailable();
+									}
+									yield* repository.saveEntry({
+										id,
+										answers,
+										revision,
+										trackerId,
+										itemTypeId,
+										userId: user.id,
+										itemId: change.itemId,
+										createdAt: previous?.createdAt ?? (yield* DateTime.nowAsDate),
+										occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(change.occurredAt)),
+									});
+								} else {
+									const previous = yield* repository.item(user.id, id);
+									if (previous && previous.itemTypeId !== itemTypeId) {
+										return yield* unavailable();
+									}
+									if ((previous?.revision ?? 0) !== change.revision) {
+										return yield* conflict();
+									}
+									if (change.kind === "merge") {
+										const target = yield* repository.item(user.id, change.into);
+										if (
+											!previous ||
+											!target ||
+											target.id === id ||
+											target.itemTypeId !== itemTypeId
+										) {
+											return yield* unavailable();
+										}
+										if (target.revision !== change.intoRevision) {
+											return yield* conflict();
+										}
+										yield* repository.merge(user.id, id, target.id);
+										yield* repository.saveItem({
+											...target,
+											userId: user.id,
+											revision: target.revision + 1,
+										});
+										return { id: target.id, revision: target.revision + 1 };
+									}
+									yield* repository.saveItem({
+										id,
+										revision,
+										itemTypeId,
+										userId: user.id,
+										name: change.name,
+									});
+								}
+								return { id, revision };
+							}),
+						),
+					)
+					.pipe(
+						Effect.catchTag(
+							"IdempotencyConflict",
+							() => new ApplicationConflict({ reason: { code: "submission-key-conflict" } }),
+						),
+					);
 			});
 			const pagePreference = Effect.fn("ApplicationsService.pagePreference")(function* (
 				user: CurrentUserValue,
@@ -341,11 +560,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				submittedAt: string,
 			) {
 				const { home, current, revision, applicationId } = yield* state(user);
-				const { data, installed } = yield* catalogFor(user);
+				const { data, installed, definitions } = yield* catalogFor(user);
 				const { active, catalog, defaults } = destinations(
 					data,
 					installed,
 					current?.selection ?? null,
+					definitions,
 				);
 				if (
 					input.undo &&
@@ -500,10 +720,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				preview,
 				summary,
 				arrangement,
+				trackerPage,
 				invokeAction,
 				actionOptions,
+				commitTracker,
 				pagePreference,
+				previewTracker,
 				updatePagePreference,
+				trackers: listTrackers,
 			};
 		}),
 	},

@@ -1,17 +1,61 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
 import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
+import { ApplicationActionUnavailable } from "@ryot-io/contract/modules/applications/schemas";
+import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import { Effect } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { ApplicationsService } from "./service";
 
+const privateAccess = Effect.gen(function* () {
+	const authorization = yield* AuthorizationContext;
+	if (!isFirstPartyCredential(authorization.credential)) {
+		return yield* new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } });
+	}
+	return yield* CurrentUser;
+});
 export const ApplicationsRoutesLive = HttpApiBuilder.group(
 	RyotHttpApi,
 	"applications",
 	(handlers) =>
 		handlers
+			.handle("trackers", () =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.trackers(yield* privateAccess)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("trackerPage", ({ query }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.trackerPage(yield* privateAccess, query)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("previewTracker", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.previewTracker(yield* privateAccess, payload, "owner")
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("applyTracker", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.commitTracker(yield* privateAccess, payload, "owner")
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("writeTracker", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.commitTracker(yield* privateAccess, payload, "owner")
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("get", () =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;

@@ -2,6 +2,7 @@ import type {
 	ApplicationDestination,
 	ApplicationSelection,
 } from "@ryot-io/contract/modules/applications/schemas";
+import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
@@ -12,6 +13,7 @@ export function destinations(
 	data: NavigationData,
 	plugins: readonly AvailablePlugin[],
 	selection: ApplicationSelection,
+	definitions: readonly TrackerDefinition[] = [],
 ) {
 	const catalog: ApplicationDestination[] = [];
 	const defaults: string[] = [];
@@ -89,6 +91,25 @@ export function destinations(
 			installationId: null,
 			href: "/e/" + encodeURIComponent(slug),
 		});
+	}
+	for (const tracker of definitions) {
+		if (tracker.retired) {
+			continue;
+		}
+		const key = "t:" + tracker.id;
+		catalog.push({
+			key,
+			search: [],
+			icon: "list",
+			summary: false,
+			kind: "tracker",
+			packageId: null,
+			slug: tracker.id,
+			name: tracker.name,
+			installationId: null,
+			href: "/trackers/" + tracker.id,
+		});
+		defaults.push(key);
 	}
 	return { catalog, defaults, active: selection ?? defaults };
 }
