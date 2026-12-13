@@ -53,3 +53,35 @@ it("replaces a draft by entry and forgets it when discarded", () => {
 	keepTrackerDraft(storage, owner, draft.entryId, null);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([]);
 });
+
+it("keeps unfinished rated rows and the entry's local day", () => {
+	const storage = memoryStorage();
+	const rated: TrackerDraft = {
+		...draft,
+		edited: {
+			list: {
+				kind: "ratings",
+				rows: [{ id: "r1", name: "", rating: 3, again: null, favorite: true }],
+			},
+		},
+		pending: [
+			{
+				expectedRevision: 1,
+				trackerId: "tracker-1",
+				idempotencyKey: "key-1",
+				submittedAt: "2026-01-02T00:00:00.000Z",
+				change: {
+					answers: {},
+					revision: 0,
+					kind: "entry",
+					id: "entry-1",
+					itemId: "item-1",
+					localDate: "2026-01-01",
+					occurredAt: "2026-01-02T00:00:00.000Z",
+				},
+			},
+		],
+	};
+	keepTrackerDraft(storage, owner, draft.entryId, rated);
+	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([rated]);
+});

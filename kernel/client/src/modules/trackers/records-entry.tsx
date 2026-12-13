@@ -21,7 +21,15 @@ import { Effect } from "effect";
 import { useRef, useState } from "react";
 
 import { PresetPicker, QuestionList } from "./preset-fields";
-import { type AnswerDraft, answerSummary, formatAnswer } from "./records-answers";
+import { newRatingRow } from "./ratings-input";
+import {
+	type AnswerDraft,
+	answerSummary,
+	formatAnswer,
+	isStructuredAnswer,
+	ratingNamesFromText,
+	type RatingRow,
+} from "./records-answers";
 import { ItemPicker, RecordFailureNotice } from "./records-items";
 import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
 import {
@@ -141,6 +149,8 @@ export function EntryForm(props: {
 		original,
 	);
 	const occurredIso = occurredAt.resolution.iso;
+	const localDate =
+		occurredIso === entry?.occurredAt ? entry.localDate : occurredAt.value.slice(0, 10);
 	const chooseItem = (next: null | ItemChoice) => {
 		setItem(next);
 		remember({ item: next });
@@ -191,6 +201,7 @@ export function EntryForm(props: {
 				answers: built.answers,
 				occurredAt: occurredIso,
 				revision: entry?.revision ?? 0,
+				...(localDate === undefined ? {} : { localDate }),
 				...(preset === null ? {} : { presetId: preset.id }),
 			});
 			return changes;
@@ -215,17 +226,52 @@ export function EntryForm(props: {
 	const hintField = definition.fields.find(
 		(field) => !field.retired && field.id === definition.hintFieldId,
 	);
-	const hint =
-		hintField !== undefined && item !== null && !item.isNew && occurredIso !== null ? (
+	const previousHint = (field: TrackerField) =>
+		item !== null && !item.isNew && occurredIso !== null ? (
 			<PreviousHint
+				field={field}
 				key={item.id}
 				itemId={item.id}
-				field={hintField}
 				entryId={entry?.id}
 				before={occurredIso}
 				definition={definition}
 			/>
 		) : null;
+	const hint = hintField === undefined ? null : previousHint(hintField);
+	const textSources = definition.fields.flatMap((field) => {
+		const value = original[field.id];
+		const names =
+			field.kind === "text" && typeof value === "string" ? ratingNamesFromText(value) : [];
+		return names.length === 0 ? [] : [{ names, field }];
+	});
+	const notes = Object.fromEntries(
+		built.shown.flatMap(({ field }) => {
+			if (field.kind !== "ratings") {
+				return [];
+			}
+			const draft = built.drafts[field.id];
+			const empty =
+				!isStructuredAnswer(draft) || draft.kind !== "ratings" || draft.rows.length === 0;
+			return [
+				[
+					field.id,
+					<>
+						{field.id === hintField?.id ? null : previousHint(field)}
+						{entry !== undefined && empty
+							? textSources.map((source) => (
+									<RowsImport
+										names={source.names}
+										key={source.field.id}
+										source={formatDisplayText(t, source.field.name)}
+										onImport={(rows) => answer(field, { rows, kind: "ratings" })}
+									/>
+								))
+							: null}
+					</>,
+				],
+			];
+		}),
+	);
 	return (
 		<Dialog
 			onClose={props.onClose}
@@ -290,6 +336,7 @@ export function EntryForm(props: {
 						label={t(kernelMessage("client.records.entry.occurred-at"))}
 					/>
 					<QuestionList
+						notes={notes}
 						onAnswer={answer}
 						shown={built.shown}
 						drafts={built.drafts}
@@ -332,6 +379,53 @@ export function EntryForm(props: {
 	);
 }
 
+function RowsImport(props: {
+	readonly source: string;
+	readonly names: readonly string[];
+	readonly onImport: (rows: readonly RatingRow[]) => void;
+}) {
+	const t = useT();
+	const [reviewing, setReviewing] = useState<null | readonly RatingRow[]>(null);
+	if (reviewing === null) {
+		return (
+			<Button
+				size="sm"
+				type="button"
+				variant="secondary"
+				className="justify-self-start"
+				onClick={() => setReviewing(props.names.map((name) => newRatingRow(name)))}
+			>
+				{t(kernelMessage("client.records.ratings.import", { source: props.source }))}
+			</Button>
+		);
+	}
+	return (
+		<section
+			className="grid gap-3 rounded-md border border-border bg-surface-2 p-3"
+			aria-label={t(kernelMessage("client.records.ratings.import", { source: props.source }))}
+		>
+			<p className="text-label text-text-muted">
+				{t(kernelMessage("client.records.ratings.import-review", { source: props.source }))}
+			</p>
+			<ol className="grid list-inside list-decimal gap-0.5 text-body text-text">
+				{reviewing.map((row) => (
+					<li key={row.id} className="break-words">
+						{row.name}
+					</li>
+				))}
+			</ol>
+			<div className="flex flex-wrap justify-end gap-2">
+				<Button size="sm" type="button" variant="ghost" onClick={() => setReviewing(null)}>
+					{t(kernelMessage("common.action.cancel"))}
+				</Button>
+				<Button size="sm" type="button" onClick={() => props.onImport(reviewing)}>
+					{t(kernelMessage("client.records.ratings.import-confirm", { count: props.names.length }))}
+				</Button>
+			</div>
+		</section>
+	);
+}
+
 function PreviousHint(props: {
 	readonly itemId: string;
 	readonly before: string;
@@ -352,13 +446,16 @@ function PreviousHint(props: {
 		setShown(result.data);
 	}
 	const previous = (result.data ?? shown)?.previous ?? null;
+	const answer = previous?.answers[props.field.id];
+	const order =
+		props.field.kind === "ratings" && isStructuredAnswer(answer) && answer.kind === "ratings"
+			? answer.rows
+			: null;
 	const value =
-		previous === null
-			? null
-			: formatAnswer(t, formatters, props.field, previous.answers[props.field.id]);
+		previous === null || order !== null ? null : formatAnswer(t, formatters, props.field, answer);
 	return (
 		<div aria-live="polite" className="empty:hidden">
-			{previous !== null && value !== null ? (
+			{previous !== null && (value !== null || order !== null) ? (
 				<div role="note" className="flex items-start gap-2.5 rounded-md bg-surface-2 px-3 py-2">
 					<AppIcon size="sm" name="history" className="mt-0.5 shrink-0 text-text-muted" />
 					<div className="grid min-w-0 gap-0.5">
@@ -369,7 +466,17 @@ function PreviousHint(props: {
 								}),
 							)}
 						</span>
-						<span className="text-body break-words whitespace-pre-wrap text-text">{value}</span>
+						{order === null ? (
+							<span className="text-body break-words whitespace-pre-wrap text-text">{value}</span>
+						) : (
+							<ol className="grid list-inside list-decimal gap-0.5 text-body text-text">
+								{order.map((row) => (
+									<li key={row.id} className="break-words">
+										{row.name}
+									</li>
+								))}
+							</ol>
+						)}
 					</div>
 				</div>
 			) : null}

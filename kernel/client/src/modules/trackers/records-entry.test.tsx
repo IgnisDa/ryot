@@ -1,0 +1,183 @@
+import { expect } from "bun:test";
+
+import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect } from "effect";
+
+import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { mountHostedTestScreen } from "#/host-screen.test-support";
+import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
+
+import { type TrackerFocus, TrackerRecords } from "./records";
+import type { TrackerPageData, TrackerRecordEntry, TrackerWriteInput } from "./records-service";
+
+const edge = { compact: false, intent: "none", owner: "kernel" } as const;
+const chosenTime = new Date("2026-02-03T00:30").toISOString();
+
+const definition: TrackerDefinition = {
+	revision: 7,
+	retired: false,
+	id: "tracker-1",
+	name: "Tracker",
+	hintFieldId: null,
+	itemName: "Subject",
+	entryName: "Session",
+	itemTypeId: "type-1",
+	fields: [
+		{ id: "list", options: [], name: "List", maximum: null, retired: false, kind: "ratings" },
+		{ id: "old", options: [], kind: "text", maximum: null, retired: true, name: "Earlier" },
+	],
+};
+
+const alpha = { id: "alpha", revision: 2, name: "Alpha", itemTypeId: "type-1" };
+
+const rated: TrackerRecordEntry = {
+	id: "e1",
+	revision: 1,
+	itemId: "alpha",
+	itemName: "Alpha",
+	trackerId: "tracker-1",
+	occurredAt: "2026-01-01T08:00:00.000Z",
+	answers: {
+		list: {
+			kind: "ratings",
+			rows: [
+				{ id: "r1", rating: 5, again: true, name: "Usual", favorite: true },
+				{ id: "r2", again: null, name: "Side", rating: null, favorite: false },
+			],
+		},
+	},
+};
+
+const written: TrackerRecordEntry = {
+	id: "e2",
+	revision: 3,
+	itemId: "alpha",
+	itemName: "Alpha",
+	trackerId: "tracker-1",
+	localDate: "2026-01-02",
+	answers: { old: "1. Soup\n2. Bread" },
+	occurredAt: "2026-01-02T22:00:00.000Z",
+};
+
+const page = (previous: null | TrackerRecordEntry): TrackerPageData => ({
+	definition,
+	items: [alpha],
+	nextItems: null,
+	nextEntries: null,
+	entries: [written, rated],
+	previous: previous === null ? null : { ...previous },
+});
+
+const mountRecords = (focus?: TrackerFocus) => {
+	const writes: TrackerWriteInput[] = [];
+	const view = mountHostedTestScreen(
+		<EdgeContext.Provider value={edge}>
+			<TrackerRecords focus={focus} trackerId="tracker-1" />
+		</EdgeContext.Provider>,
+		{
+			query: () => Effect.succeed({ data: {} }),
+			layer: makeApplicationsApi({
+				trackerPage: (_scope, request) =>
+					Effect.succeed(page(request.query.before === undefined ? null : rated)),
+				writeTracker: (_scope, request) =>
+					Effect.sync(() => {
+						writes.push(request.payload);
+						return { revision: 1, id: request.payload.change.id };
+					}),
+			}),
+		},
+	);
+	return { ...view, writes };
+};
+
+it.live(
+	"shows the earlier order without copying it and records the chosen local day",
+	() =>
+		Effect.gen(function* () {
+			const view = mountRecords();
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			yield* Effect.promise(() => view.advance(Date.parse("2026-03-01T00:00:00.000Z")));
+			fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" })));
+			const history = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Alpha" }));
+			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			const order = yield* Effect.promise(() => within(form).findByRole("note"));
+			expect(
+				within(order)
+					.getAllByRole("listitem")
+					.map((item) => item.textContent),
+			).toEqual(["Usual", "Side"]);
+			expect(within(form).queryByRole("textbox", { name: "Name of row 1" })).toBeNull();
+			fireEvent.change(within(form).getByLabelText("When"), {
+				target: { value: "2026-02-03T00:30" },
+			});
+			fireEvent.click(within(form).getByRole("button", { name: "Add row" }));
+			fireEvent.click(
+				within(within(form).getByRole("group", { name: "Rating for 1" })).getByRole("button", {
+					name: "3 of 5",
+				}),
+			);
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => within(form).findByText("Name each row."));
+			fireEvent.click(within(form).getByRole("button", { name: "Remove 1" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Log" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({
+				answers: {},
+				kind: "entry",
+				occurredAt: chosenTime,
+				localDate: "2026-02-03",
+			});
+		}),
+	testTimeout,
+);
+
+it.live(
+	"imports reviewed rows from an earlier text answer and keeps that answer and its day",
+	() =>
+		Effect.gen(function* () {
+			const view = mountRecords({ id: "e2", kind: "entry" });
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
+			fireEvent.click(within(form).getByRole("button", { name: "Use rows from Earlier" }));
+			const review = within(form).getByRole("region", { name: "Use rows from Earlier" });
+			expect(
+				within(review)
+					.getAllByRole("listitem")
+					.map((item) => item.textContent),
+			).toEqual(["Soup", "Bread"]);
+			expect(within(form).queryByRole("textbox", { name: "Name of row 1" })).toBeNull();
+			fireEvent.click(within(review).getByRole("button", { name: "Add 2 rows" }));
+			expect(within(form).queryByRole("button", { name: "Use rows from Earlier" })).toBeNull();
+			fireEvent.click(within(form).getByRole("button", { name: "Move Bread up" }));
+			fireEvent.click(
+				within(within(form).getByRole("group", { name: "Again for Soup" })).getByRole("button", {
+					name: "No",
+				}),
+			);
+			fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.writes).toHaveLength(1)));
+			expect(view.writes[0].change).toMatchObject({
+				id: "e2",
+				revision: 3,
+				kind: "entry",
+				itemId: "alpha",
+				localDate: "2026-01-02",
+				occurredAt: "2026-01-02T22:00:00.000Z",
+				answers: {
+					old: "1. Soup\n2. Bread",
+					list: {
+						kind: "ratings",
+						rows: [
+							{ again: null, rating: null, name: "Bread", favorite: false },
+							{ name: "Soup", again: false, rating: null, favorite: false },
+						],
+					},
+				},
+			});
+		}),
+	testTimeout,
+);

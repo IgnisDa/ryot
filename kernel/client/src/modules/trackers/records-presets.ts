@@ -1,7 +1,13 @@
 import type { FormPreset, FormRule } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerAnswers, TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 
-import { type AnswerDraft, answerDraft, buildAnswers } from "./records-answers";
+import {
+	type AnswerDraft,
+	answerDraft,
+	buildAnswers,
+	isAnswerList,
+	isStructuredAnswer,
+} from "./records-answers";
 
 export type PresetChoice = null | string | undefined;
 
@@ -48,6 +54,9 @@ const activeOption = (field: TrackerField, id: string) =>
 	field.options.some((option) => option.id === id && !option.retired);
 
 const kindMatches = (field: TrackerField, value: Answer) => {
+	if (isStructuredAnswer(value)) {
+		return value.kind === field.kind;
+	}
 	if (field.kind === "boolean") {
 		return typeof value === "boolean";
 	}
@@ -55,7 +64,7 @@ const kindMatches = (field: TrackerField, value: Answer) => {
 		return typeof value === "number";
 	}
 	if (field.kind === "multiple") {
-		return typeof value === "object" && value.every((id) => activeOption(field, id));
+		return isAnswerList(value) && value.every((id) => activeOption(field, id));
 	}
 	return typeof value === "string" && (field.kind !== "choice" || activeOption(field, value));
 };

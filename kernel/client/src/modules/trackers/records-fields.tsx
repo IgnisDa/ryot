@@ -14,11 +14,21 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useId } from "react";
 
-import { type AnswerDraft, offeredOptions } from "./records-answers";
+import { LinksInput } from "./links-input";
+import { LocationInput } from "./location-input";
+import { PhotoInput } from "./photo-input";
+import { RatingsInput } from "./ratings-input";
+import {
+	type AnswerDraft,
+	isAnswerList,
+	isStructuredAnswer,
+	offeredOptions,
+} from "./records-answers";
 
 const CHIP_RATING_LIMIT = 10;
 
 export function AnswerControl(props: {
+	readonly sample?: boolean;
 	readonly draft: AnswerDraft;
 	readonly before?: ReactNode;
 	readonly field: TrackerField;
@@ -30,6 +40,52 @@ export function AnswerControl(props: {
 	const { field, draft } = props;
 	const label = formatDisplayText(t, field.name);
 	const text = typeof draft === "string" ? draft : "";
+	const structured = isStructuredAnswer(draft) ? draft : undefined;
+	const sample = props.sample ?? false;
+	if (field.kind === "ratings") {
+		return (
+			<ChoiceShell label={label} error={props.error} before={props.before}>
+				<RatingsInput
+					label={label}
+					onChange={props.onChange}
+					value={structured?.kind === "ratings" ? structured : { rows: [], kind: "ratings" }}
+				/>
+			</ChoiceShell>
+		);
+	}
+	if (field.kind === "photos") {
+		return (
+			<ChoiceShell label={label} error={props.error} before={props.before}>
+				<PhotoInput
+					disabled={sample}
+					onChange={props.onChange}
+					value={structured?.kind === "photos" ? structured : undefined}
+				/>
+			</ChoiceShell>
+		);
+	}
+	if (field.kind === "location") {
+		return (
+			<ChoiceShell label={label} error={props.error} before={props.before}>
+				<LocationInput
+					disabled={sample}
+					onChange={props.onChange}
+					value={structured?.kind === "location" ? structured : undefined}
+				/>
+			</ChoiceShell>
+		);
+	}
+	if (field.kind === "links") {
+		return (
+			<ChoiceShell label={label} error={props.error} before={props.before}>
+				<LinksInput
+					disabled={sample}
+					onChange={props.onChange}
+					value={structured?.kind === "links" ? structured : undefined}
+				/>
+			</ChoiceShell>
+		);
+	}
 	if (field.kind === "text") {
 		return (
 			<Field label={label} error={props.error}>
@@ -142,7 +198,7 @@ export function AnswerControl(props: {
 					label={label}
 					overflow="wrap"
 					onChange={(value) => props.onChange(value === "true")}
-					value={draft === undefined ? undefined : String(draft)}
+					value={typeof draft === "boolean" ? String(draft) : undefined}
 					options={[
 						{ value: "true", label: t(kernelMessage("common.value.yes")) },
 						{ value: "false", label: t(kernelMessage("common.value.no")) },
@@ -151,7 +207,7 @@ export function AnswerControl(props: {
 			</ChoiceShell>
 		);
 	}
-	const selected = typeof draft === "object" ? draft : [];
+	const selected = draft !== undefined && isAnswerList(draft) ? draft : [];
 	return (
 		<ChoiceShell label={label} error={props.error} before={props.before}>
 			<div role="group" aria-label={label} className="flex flex-wrap gap-2">

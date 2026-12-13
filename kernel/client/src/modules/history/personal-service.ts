@@ -11,6 +11,7 @@ import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { KernelHostServices } from "#/host-services";
+import { StoredAnswerDraft } from "#/modules/trackers/records-storage";
 
 import type { PersonalDraft } from "./personal-draft";
 
@@ -47,10 +48,7 @@ const StoredDraft = Schema.fromJsonString(
 		revision: Schema.Int,
 		recordRevision: Schema.Int,
 		fields: Schema.Array(TrackerField),
-		edited: Schema.Record(
-			Schema.String,
-			Schema.NullOr(Schema.Union([Schema.String, Schema.Boolean, Schema.Array(Schema.String)])),
-		),
+		edited: Schema.Record(Schema.String, StoredAnswerDraft),
 		followUp: Schema.optionalKey(
 			Schema.NullOr(
 				Schema.Struct({

@@ -1,4 +1,10 @@
-import { TrackerEntry, TrackerWrite } from "@ryot-io/contract/modules/applications/trackers";
+import {
+	TrackerEntry,
+	TrackerLinks,
+	TrackerLocation,
+	TrackerPhotos,
+	TrackerWrite,
+} from "@ryot-io/contract/modules/applications/trackers";
 import { Option, Schema } from "effect";
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
@@ -9,16 +15,36 @@ type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const DRAFT_LIMIT = 20;
 
-const StoredAnswer = Schema.NullOr(
-	Schema.Union([Schema.String, Schema.Boolean, Schema.Array(Schema.String)]),
+const StoredRatings = Schema.Struct({
+	kind: Schema.Literal("ratings"),
+	rows: Schema.Array(
+		Schema.Struct({
+			id: Schema.String,
+			name: Schema.String,
+			favorite: Schema.Boolean,
+			again: Schema.NullOr(Schema.Boolean),
+			rating: Schema.NullOr(Schema.Finite),
+		}),
+	),
+});
+export const StoredAnswerDraft = Schema.NullOr(
+	Schema.Union([
+		Schema.String,
+		Schema.Boolean,
+		Schema.Array(Schema.String),
+		StoredRatings,
+		TrackerLinks,
+		TrackerPhotos,
+		TrackerLocation,
+	]),
 );
 const StoredDraft = Schema.Struct({
 	entryId: Schema.String,
 	trackerId: Schema.String,
 	occurredAt: Schema.String,
 	pending: Schema.Array(TrackerWrite),
-	edited: Schema.Record(Schema.String, StoredAnswer),
 	form: Schema.optionalKey(Schema.NullOr(Schema.String)),
+	edited: Schema.Record(Schema.String, StoredAnswerDraft),
 	entry: Schema.NullOr(Schema.Struct({ ...TrackerEntry.fields, itemName: Schema.String })),
 	item: Schema.NullOr(
 		Schema.Struct({ id: Schema.String, name: Schema.String, isNew: Schema.Boolean }),

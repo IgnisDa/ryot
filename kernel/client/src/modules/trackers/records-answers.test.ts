@@ -1,8 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import type { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 
-import { answerDraft, buildAnswers, offeredOptions } from "./records-answers";
+import {
+	answerDraft,
+	answerSummary,
+	buildAnswers,
+	offeredOptions,
+	ratingNamesFromText,
+} from "./records-answers";
 
 const field = (overrides: Partial<TrackerField> & Pick<TrackerField, "id" | "kind">) => ({
 	options: [],
@@ -26,7 +33,17 @@ const level = field({
 		{ id: "high", name: "High", retired: true },
 	],
 });
-const fields = [note, count, again, score, day, old, level];
+const list = field({ id: "list", kind: "ratings" });
+const spot = field({ id: "spot", kind: "location" });
+const fields = [note, count, again, score, day, old, level, list, spot];
+
+const row = (id: string, name: string, rating: null | number = null) => ({
+	id,
+	name,
+	rating,
+	again: null,
+	favorite: false,
+});
 
 describe("record answers", () => {
 	it("keeps untouched and retired answers exactly while applying edits", () => {
@@ -69,5 +86,73 @@ describe("record answers", () => {
 	it("offers a retired option only while the answer still holds it", () => {
 		expect(offeredOptions(level, undefined).map((option) => option.id)).toEqual(["low"]);
 		expect(offeredOptions(level, "high").map((option) => option.id)).toEqual(["low", "high"]);
+	});
+
+	it("keeps rated rows in order, drops blank rows and asks for names", () => {
+		expect(answerDraft(list, undefined)).toEqual({ rows: [], kind: "ratings" });
+		expect(answerDraft(spot, "text")).toBeUndefined();
+		const rows = [
+			row("b", " Second ", 4),
+			row("blank", " "),
+			{ ...row("a", "First"), again: false, favorite: true },
+		];
+		expect(buildAnswers(fields, {}, { list: { rows, kind: "ratings" } }).answers).toEqual({
+			list: {
+				kind: "ratings",
+				rows: [row("b", "Second", 4), { ...row("a", "First"), again: false, favorite: true }],
+			},
+		});
+		expect(
+			buildAnswers(
+				fields,
+				{ list: { kind: "ratings", rows: [row("a", "Kept")] } },
+				{ list: { kind: "ratings", rows: [row("blank", "")] } },
+			).answers,
+		).toEqual({});
+		const unnamed = buildAnswers(
+			fields,
+			{},
+			{ list: { kind: "ratings", rows: [row("a", "", 3)] } },
+		);
+		expect([...unnamed.problems]).toEqual([["list", "ratings"]]);
+	});
+
+	it("summarizes rated rows and places", () => {
+		const location = { latitude: 1.5, longitude: -2, kind: "location" } as const;
+		const ratings = {
+			kind: "ratings",
+			rows: [{ ...row("a", "First", 4), again: true }, row("b", "Second")],
+		} as const;
+		expect(
+			answerSummary(
+				testKernelText,
+				testFormatters,
+				{
+					fields,
+					id: "t",
+					name: "T",
+					revision: 0,
+					itemName: "I",
+					retired: false,
+					entryName: "E",
+					itemTypeId: "i",
+					hintFieldId: null,
+				},
+				{ list: ratings, spot: location },
+			),
+		).toEqual([
+			{ id: "list", name: "list", value: "First (4 of 5, again) and Second" },
+			{ id: "spot", name: "spot", value: "1.5, -2" },
+		]);
+	});
+
+	it("turns an earlier text answer into row names", () => {
+		expect(ratingNamesFromText("1. First\n- Second\n\n  Third  ")).toEqual([
+			"First",
+			"Second",
+			"Third",
+		]);
+		expect(ratingNamesFromText("First, Second; Third")).toEqual(["First", "Second", "Third"]);
+		expect(ratingNamesFromText("  ")).toEqual([]);
 	});
 });
