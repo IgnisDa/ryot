@@ -777,6 +777,8 @@
 		"description": "{query} is the text typed into the search field."
 	},
 	"client.command-center.top-results": "Top results",
+	"client.command-center.trackers": "Trackers",
+	"client.command-center.trackers-source": "your trackers",
 	"client.demo-protection.unavailable": "This action isn't available in the demo.",
 	"client.device.alert-channel.audible": {
 		"message": "Timer alerts",
@@ -861,6 +863,7 @@
 	"client.home.pages.choose": "Choose pages",
 	"client.home.pages.choose.hint": "Only the pages you select show on Home and in navigation.",
 	"client.home.pages.choose.keep": "Keep suggested",
+	"client.home.pages.choose.more": "More pages",
 	"client.home.pages.choose.submit": {
 		"message": "{count, plural, =0 {Start empty} one {Use # page} other {Use # pages}}",
 		"description": "{count} is the number of pages selected."
@@ -877,6 +880,11 @@
 		"message": "{hasUnit, select, yes {Couldn't confirm your {name} entry of {value, number} {unit} was saved.} no {Couldn't confirm your {name} entry of {value, number} was saved.} other {Couldn't confirm your {name} entry of {value, number} was saved.}}",
 		"description": "Shown on Home for an entry whose save wasn't confirmed before the app closed. {name} is what was recorded, such as Weight; {value} the number entered and {unit} its unit, such as kg; {hasUnit} is yes when there is a unit."
 	},
+	"client.home.pinned": "Pinned",
+	"client.home.pinned.record": {
+		"message": "Record in {name}",
+		"description": "Accessible name of a pinned action on Home. {name} is the tracker's name."
+	},
 	"client.home.removed": {
 		"message": "Removed {name} from Home",
 		"description": "{name} is the shortcut's name."
@@ -891,7 +899,6 @@
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
 	"client.home.summaries": "Latest",
-	"client.home.summary.empty": "Nothing here yet",
 	"client.home.summary.load-failed": "Couldn't load the latest item.",
 	"client.home.undo": "Undo",
 	"client.home.undo-latest": "Undo latest change",
@@ -1819,6 +1826,20 @@
 	"client.records.write.unavailable": "This is no longer available.",
 	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
+	"client.tracker-fields.choose": "Fields for",
+	"client.tracker-fields.discard": "Discard changes",
+	"client.tracker-fields.empty": "This tracker has no fields you can change.",
+	"client.tracker-fields.failure.save": "Couldn't save fields. Try again.",
+	"client.tracker-fields.history": "Changes apply from now on. Answers you already recorded stay in your history, including answers to archived fields.",
+	"client.tracker-fields.kind.event": "Entry",
+	"client.tracker-fields.kind.item": "Item",
+	"client.tracker-fields.load-failed": "Couldn't load fields.",
+	"client.tracker-fields.loading": "Loading fields…",
+	"client.tracker-fields.saved": "Changes saved.",
+	"client.tracker-fields.scope.event": "Asked each time you record an entry.",
+	"client.tracker-fields.scope.item": "Kept for each item, wherever you track it.",
+	"client.tracker-fields.title": "Fields",
+	"client.tracker-fields.unsaved": "Unsaved changes",
 	"client.trackers.access.changed": "This tracker or its design access changed somewhere else. Review it and try again.",
 	"client.trackers.access.description": "Let one agent see its fields and choices, never your entries.",
 	"client.trackers.access.dialog-description": {
@@ -1919,6 +1940,7 @@
 		"description": "{trackers} is a formatted list of tracker names."
 	},
 	"client.trackers.create.title": "New tracker",
+	"client.trackers.directory.failed": "Couldn't update your trackers. Try again.",
 	"client.trackers.edit": "Edit",
 	"client.trackers.edit.title": "Edit tracker",
 	"client.trackers.empty.description": "A tracker keeps a list of things you follow and a record of each time.",
@@ -1948,6 +1970,9 @@
 	"client.trackers.fields.archived": "Archived fields",
 	"client.trackers.fields.archived-hint": "Archived fields keep their answers and stop appearing on new entries.",
 	"client.trackers.fields.description": "What you fill in for each entry.",
+	"client.trackers.hidden": "Hidden",
+	"client.trackers.hidden.description": "They stay out of navigation and search. Imports continue.",
+	"client.trackers.hide": "Hide",
 	"client.trackers.hint": "Show previous answer",
 	"client.trackers.hint.description": "Appears above the field when you add another entry for the same item.",
 	"client.trackers.hint.none": "Don't show",
@@ -2002,6 +2027,12 @@
 		"message": "Restore {name}",
 		"description": "Accessible name of a button. {name} is the choice's name."
 	},
+	"client.trackers.options": {
+		"message": "Options for {name}",
+		"description": "Accessible name of a menu button. {name} is the tracker's name."
+	},
+	"client.trackers.pin": "Pin to Home",
+	"client.trackers.pinned": "On Home",
 	"client.trackers.preview.choice": {
 		"message": "One of {choices}",
 		"description": "{choices} is a formatted list of choice names."
@@ -2018,6 +2049,11 @@
 	},
 	"client.trackers.preview.when": "When",
 	"client.trackers.preview.when-description": "Date and time",
+	"client.trackers.record": "Record",
+	"client.trackers.record.named": {
+		"message": "Record in {name}",
+		"description": "Accessible name of a button that opens a tracker's main action. {name} is the tracker's name."
+	},
 	"client.trackers.restore": "Restore",
 	"client.trackers.review.back": "Back to editing",
 	"client.trackers.review.changes": "Changes",
@@ -2026,11 +2062,16 @@
 	"client.trackers.review.form": "What you'll fill in",
 	"client.trackers.review.open": "Review changes",
 	"client.trackers.review.title": "Review changes",
-	"client.trackers.row.summary": {
-		"message": "{item} · {count, plural, =0 {No fields} one {# field} other {# fields}}",
-		"description": "{item} is what the tracker follows, as the person named it. {count} is the number of fields."
+	"client.trackers.search": "Search trackers",
+	"client.trackers.search.empty": "No matching trackers",
+	"client.trackers.show": "Show",
+	"client.trackers.show.named": {
+		"message": "Show {name}",
+		"description": "Accessible name of a button. {name} is a hidden tracker's name."
 	},
+	"client.trackers.shown": "Shown trackers",
 	"client.trackers.title": "Trackers",
+	"client.trackers.unpin": "Remove from Home",
 	"client.upgrade-report.empty.all": "Nothing from before the upgrade",
 	"client.upgrade-report.empty.attention": "Nothing needs attention",
 	"client.upgrade-report.empty.omitted": "Nothing omitted",
@@ -2949,6 +2990,7 @@
 	"client.shell.customize.empty-available": "Everything available is already in navigation.",
 	"client.shell.customize.empty-shown": "Home, History and search stay available.",
 	"client.shell.customize.keep-mine": "Keep my changes",
+	"client.shell.customize.more-pages": "More pages",
 	"client.shell.customize.remove-label": {
 		"message": "Remove {name}",
 		"description": "{name} is the name of a page in the person's navigation."
@@ -2959,6 +3001,7 @@
 	"client.shell.customize.save-label": "Save navigation",
 	"client.shell.customize.shown": "In navigation",
 	"client.shell.customize.title": "Edit navigation",
+	"client.shell.customize.trackers": "Trackers",
 	"client.shell.customize.unavailable": {
 		"message": "Unavailable",
 		"description": "Badge on a navigation entry whose page can't be opened right now."
