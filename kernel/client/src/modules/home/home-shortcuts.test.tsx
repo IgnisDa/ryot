@@ -99,12 +99,12 @@ const mountHome = (
 			fakeClientStorageLayer(),
 
 			makeApplicationsApi({
+				arrangement: () =>
+					Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
 				summary: (scope, request) =>
 					makeAuthenticatedApi(tokens, http).run(scope, (client) =>
 						client.applications.summary(request),
 					),
-				arrangement: () =>
-					Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
 				replaceSelection: (_scope, request) =>
 					Effect.sync(() => {
 						selections.push(request);

@@ -169,12 +169,12 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 	Layer.succeed(ApplicationsApi, {
 		get: unused,
 		summary: unused,
-		arrangement: unused,
-		replaceSelection: unused,
 		undoHome: unused,
+		arrangement: unused,
 		replaceHome: unused,
 		invokeAction: unused,
 		actionOptions: unused,
+		replaceSelection: unused,
 		...overrides,
 	});
 
