@@ -46,7 +46,7 @@ all, so the backup fails as `ryot-upgrade-required` naming the plugin's release.
 release, a later minor and the next major, checking the profile, private plugin and its installation
 health, entities, event, relationships, saved view and reminder, and refuses on an earlier release.
 The same file's export test writes it when run with
-`RYOT_WRITE_GOLDEN_BACKUP=1 bun --cwd kernel/backend run test:integration src/modules/backups/golden.integration.test.ts`,
+`RYOT_WRITE_GOLDEN_BACKUP=1 bun run --cwd kernel/backend test:integration src/modules/backups/golden.integration.test.ts`,
 and refuses to replace an existing file: delete it first. Regenerate it only on purpose, never to
 make a failing restore pass: until `v11.0.0` ships, when the archive format deliberately changes;
 afterwards it is frozen, a change that breaks it adds an upgrade step, and a release that changes the
