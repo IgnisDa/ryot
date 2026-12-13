@@ -106,6 +106,14 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		expect(annotated.event?.target.id).not.toBe(a.target.id);
 		expect(annotated.event?.nextDate).toBe("2026-11-18");
 		expect(annotated.event?.answers).toEqual(answers);
+		const restoredEvent = requirePresent(annotated.event, "no viewing");
+		const hidden = yield* other.client.call((c) =>
+			c.applications.updateNotes({
+				payload: { ...restoredEvent, fields: [{ ...fields[0], retired: true }] },
+			}),
+		);
+		expect(hidden.nextDate).toBe("2026-11-18");
+		expect(hidden.answers).toEqual(answers);
 		yield* client.call((c) => c.events.delete({ params: { eventId } }));
 		const detached = requirePresent(
 			(yield* apps.history({ query: { source: "detached" } })).entries[0],
@@ -208,3 +216,71 @@ it.live("pages equal timestamps without dropping or repeating entries", () =>
 		expect(second.nextCursor).toBeNull();
 	}),
 );
+
+for (const newerSource of [false, true]) {
+	it.live(
+		`restores merged item answers with ${newerSource ? "a newer" : "an older"} source definition`,
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient();
+				const apps = yield* client.call((api) => Effect.succeed(api.applications));
+				const movies = yield* Effect.forEach([1, 2], () =>
+					createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" }),
+				);
+				const fields = ["Venue", "Recommendation"].map((name) => ({
+					name,
+					id: name,
+					kind: "text" as const,
+					options: [],
+					maximum: null,
+					retired: false,
+				}));
+				for (const [index, movie] of movies.entries()) {
+					yield* client.call((c) =>
+						c.events.create({
+							payload: [
+								{
+									occurredAt: "2026-11-01T13:00:00.000Z",
+									entityId: movie.entityId,
+									properties: { timeSpent: 90 },
+									eventSchemaSlug: movie.completeEventSchemaSlug,
+								},
+							],
+						}),
+					);
+					const item = requirePresent(
+						(yield* apps.history({ query: {} })).entries.find(
+							(r) => r.item?.target.id === movie.entityId,
+						)?.item,
+						"no movie",
+					);
+					yield* apps.updateNotes({
+						payload: {
+							...item,
+							fields: fields.slice(0, index + 1),
+							answers: { [requirePresent(fields[index], "field").id]: "Saved" },
+						},
+					});
+				}
+				const [source, target] = newerSource ? movies.reverse() : movies;
+				yield* mergeEntityUserData(client, {
+					mergeFrom: EntityId.make(requirePresent(source, "source").entityId),
+					mergeInto: EntityId.make(requirePresent(target, "target").entityId),
+				});
+				const backup = yield* exportAndDownloadBackup(client);
+				const other = yield* createAuthenticatedClient();
+				assertCompleted((yield* restoreBackup(other.client, backup.bytes)).run, "merged answers");
+				const restored = yield* other.client.call((c) =>
+					c.applications.history({ query: { search: "Saved" } }),
+				);
+				const notes = requirePresent(restored.entries[0]?.item, "no restored answer");
+				expect(notes.fields).toEqual(fields);
+				expect(notes.answers).toEqual({ Venue: "Saved", Recommendation: "Saved" });
+				yield* other.client.call((c) =>
+					c.applications.updateNotes({
+						payload: { ...notes, answers: { ...notes.answers, Venue: "Changed" } },
+					}),
+				);
+			}),
+	);
+}

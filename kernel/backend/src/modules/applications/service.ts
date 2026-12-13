@@ -156,7 +156,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							(input.target.kind !== "event" ||
 								!input.fields.some(
 									(f) =>
-										!f.retired &&
+										(!f.retired ||
+											(old.followUp?.fieldId === f.id &&
+												old.followUp.optionId === followUp.optionId)) &&
 										f.id === followUp.fieldId &&
 										(f.kind === "choice" || f.kind === "multiple") &&
 										f.options.some((o) => o.id === followUp.optionId),

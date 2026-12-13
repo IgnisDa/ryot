@@ -268,7 +268,7 @@ order by "sortTime" desc,key desc limit 10001`,
 				.where(
 					and(
 						eq(historyNotes.userId, userId),
-						sql`${historyNotes.target} in (${source},${target})`,
+						sql`${historyNotes.target} in ('',${source},${target})`,
 					),
 				),
 		);
@@ -284,7 +284,15 @@ order by "sortTime" desc,key desc limit 10001`,
 			) {
 				return false;
 			}
-			yield* saveNote({ ...row, target, answers: { ...row.answers, ...other?.answers } });
+			const current = rows.find((r) => r.target === "" && r.scope === row.scope);
+			if (!current) return false;
+			yield* saveNote({
+				...(other ?? row),
+				target,
+				fields: current.fields,
+				revision: current.revision + 1,
+				answers: { ...row.answers, ...other?.answers },
+			});
 			yield* session.run((db) =>
 				db
 					.delete(historyNotes)
