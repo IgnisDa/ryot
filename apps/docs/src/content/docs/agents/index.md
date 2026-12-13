@@ -164,3 +164,41 @@ Write code the build and the person can rely on:
   data, which always comes from queries.
 - Present data as [Present data](/plugins/authoring/screens#present-data) describes, and write copy
   by [Copy and UI](/plugins/authoring/copy-and-ui).
+
+## Build a places journal
+
+Try this request in Ryo or a connected MCP client.
+
+> Make a tracker called Places. Each Place has many Visits. Ask for Dishes as a
+> rated list, Visit again as yes or no, Location, Photos and Notes. Show the
+> previous order, put visits on a map and let me filter by Visit again.
+
+You can also open **Trackers → New tracker**, name the item **Place** and the entry
+**Visit**, and add those five fields. Choose **Dishes** for **Show previous answer**,
+turn on **Map**, and choose **Visit again** for **Filter**. Review before creating.
+A name is enough to start. On a return visit, log from the same place to see the
+previous order. Use a consistent dish name to compare ratings. Mark a favorite
+independently of what you rated highly.
+
+For an agent, use the personal tracker preview and apply calls above. Set
+`hintFieldId` to the rated list, `map` to true and `revisitFieldId` to the yes or no
+field. The four additional field kinds are `ratings`, `location`, `photos` and
+`links`. Give each empty `options` and a null `maximum`. Keep existing field IDs
+when revising. If orders started as text, add a rated list and keep the old text.
+Edit an earlier visit to review the proposed rows before accepting them.
+
+**Location is optional.** Tap the map, enter coordinates, or choose **Use my location**
+to request device access. The map uses built-in coastlines for orientation. Use
+coordinates for precise locations. Ryot doesn't send names or coordinates to an
+address lookup service. Turning off the map leaves saved locations intact.
+
+**Photos are private.** Attach up to eight JPEG, PNG or WebP images per question,
+up to 5 MiB each. Backups include original files with their metadata. Protect the
+archive accordingly. **Save a copy** re-encodes the picture without the original
+metadata. The picture itself can still reveal a location.
+
+For a holiday journal, make a second tracker named **Trips** with **Trip** as the
+item, **Day** as the entry and a **Links** question called **Memories**. Choose
+visits and book completions from History. Dates help narrow the suggestions.
+Only entries you choose appear on the linked timeline. Archiving Trips leaves
+the original visits and completions in History.
