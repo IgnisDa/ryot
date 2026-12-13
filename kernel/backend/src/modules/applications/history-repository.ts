@@ -5,6 +5,7 @@ import type {
 	HistoryTarget,
 	PersonalNotes,
 } from "@ryot-io/contract/modules/applications/history";
+import type { TrackerLinks } from "@ryot-io/contract/modules/applications/trackers";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -228,10 +229,10 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 	const validLinks = Effect.fnUntraced(function* (
 		userId: UserId,
 		id: string,
-		links: readonly { key: string; title: string }[],
+		links: TrackerLinks["entries"],
 	) {
 		const rows = yield* session.run((db) =>
-			db.execute<{ key: string; title: string }>(
+			db.execute<TrackerLinks["entries"][number]>(
 				sql`select key,title from (${occurrences(userId)} union all ${personal(userId)}) records where ${inArray(
 					sql`key`,
 					links.map((l) => l.key),

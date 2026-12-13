@@ -3,7 +3,6 @@ import type {
 	TrackerAnswers,
 	TrackerDefinition,
 	TrackerLocation,
-	TrackerRatings,
 } from "@ryot-io/contract/modules/applications/trackers";
 import { fromScale } from "@ryot-io/contract/modules/events/rating-scale";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
@@ -31,12 +30,19 @@ import { formatDateTime } from "#/modules/ui/date-time";
 import { JournalMap } from "./journal-map";
 import { LinkedTimeline } from "./links-input";
 import { PhotoGallery } from "./photo-gallery";
-import { formatAnswer } from "./records-answers";
+import { formatAnswer, isStructuredAnswer, type RatingRow } from "./records-answers";
 import { AnswerList } from "./records-entry";
 import type { TrackerRecordEntry } from "./records-service";
 import { shareableAnswers } from "./sharing";
 
-export type RowStory = {
+type Answer = TrackerAnswers[string];
+type Structured = Extract<Answer, { readonly kind: string }>;
+type LatestOpinion = {
+	readonly day: string;
+	readonly rating: null | number;
+	readonly again: null | boolean;
+};
+type RowStory = {
 	readonly key: string;
 	readonly name: string;
 	readonly visits: number;
@@ -44,24 +50,14 @@ export type RowStory = {
 	readonly favorite: boolean;
 	readonly latest: LatestOpinion;
 };
-type Answer = TrackerAnswers[string];
-type Rating = TrackerRatings["rows"][number];
-type Structured = Extract<Answer, { readonly kind: string }>;
-type LatestOpinion = {
-	readonly day: string;
-	readonly rating: null | number;
-	readonly again: null | boolean;
-};
 
 const STRONG_RATING = 4;
-
-const isStructured = (value: Answer | undefined): value is Structured =>
-	typeof value === "object" && "kind" in value;
 
 const isKind = <K extends Structured["kind"]>(
 	value: Answer | undefined,
 	kind: K,
-): value is Extract<Structured, { readonly kind: K }> => isStructured(value) && value.kind === kind;
+): value is Extract<Structured, { readonly kind: K }> =>
+	isStructuredAnswer(value) && value.kind === kind;
 
 const entryDay = (entry: TrackerRecordEntry) =>
 	localDateOf(entry.localDate ?? entry.occurredAt, deviceTimeZone());
@@ -98,8 +94,7 @@ const dayGroups = (entries: readonly TrackerRecordEntry[]) =>
 		[],
 	);
 
-/** Row stories across visits, newest entry first; a row is the same row when its name matches. */
-export const rowStories = (entries: readonly TrackerRecordEntry[]): readonly RowStory[] => {
+const rowStories = (entries: readonly TrackerRecordEntry[]): readonly RowStory[] => {
 	const stories = new Map<
 		string,
 		{ name: string; visits: number; favorite: boolean; ratings: number[]; latest: LatestOpinion }
@@ -394,7 +389,7 @@ function StoryChips(props: {
 	);
 }
 
-function OpinionTags(props: Pick<Rating, "again" | "rating">) {
+function OpinionTags(props: Pick<RatingRow, "again" | "rating">) {
 	const t = useT();
 	return (
 		<span className="flex shrink-0 items-center gap-2 text-label">
@@ -420,7 +415,7 @@ function OpinionTags(props: Pick<Rating, "again" | "rating">) {
 	);
 }
 
-function RatingRows(props: { readonly name: string; readonly rows: readonly Rating[] }) {
+function RatingRows(props: { readonly name: string; readonly rows: readonly RatingRow[] }) {
 	const t = useT();
 	return (
 		<div className="grid gap-1">
@@ -456,7 +451,7 @@ function EntryContent(props: {
 	const { answers } = props.entry;
 	const plain = props.definition.fields.flatMap((field) => {
 		const answer = answers[field.id];
-		const value = isStructured(answer) ? null : formatAnswer(t, formatters, field, answer);
+		const value = isStructuredAnswer(answer) ? null : formatAnswer(t, formatters, field, answer);
 		return value === null ? [] : [{ value, id: field.id, name: field.name }];
 	});
 	const location = entryLocation(props.definition, props.entry);
@@ -466,7 +461,7 @@ function EntryContent(props: {
 			{plain.length > 0 ? <AnswerList answers={plain} /> : null}
 			{props.definition.fields.map((field) => {
 				const answer = answers[field.id];
-				if (!isStructured(answer)) {
+				if (!isStructuredAnswer(answer)) {
 					return null;
 				}
 				if (answer.kind === "ratings") {

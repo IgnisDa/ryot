@@ -48,7 +48,7 @@ export const unproject = ({ x, y }: MapPoint): Coordinates => ({
 
 const viewSize = (zoom: number) => ({ width: WORLD / zoom, height: WORLD / zoom / ASPECT });
 
-export const clampView = (view: MapView): MapView => {
+const clampView = (view: MapView): MapView => {
 	const zoom = clamp(view.zoom, 1, MAX_ZOOM);
 	const { width, height } = viewSize(zoom);
 	return {

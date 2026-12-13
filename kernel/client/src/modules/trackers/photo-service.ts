@@ -1,4 +1,4 @@
-import { PhotoUpload } from "@ryot-io/contract/modules/applications/trackers";
+import { type PhotoRead, PhotoUpload } from "@ryot-io/contract/modules/applications/trackers";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
@@ -17,7 +17,6 @@ import { KernelHostServices } from "#/host-services";
 import { FileDownloads } from "#/modules/downloads/file";
 import { fitLongEdge } from "#/modules/pages/capture/service";
 
-export type PhotoSize = "original" | "thumbnail";
 export type PhotoMime = (typeof PhotoUpload.Type)["mime"];
 
 export const PHOTO_LIMIT = 8;
@@ -139,7 +138,7 @@ export const uploadPhotoMutation = createRyotHostMutation<
 );
 
 export const photoQuery = createRyotHostQuery<
-	{ readonly id: string; readonly size: PhotoSize },
+	typeof PhotoRead.Type,
 	Blob,
 	KernelHostServices,
 	PhotoError
