@@ -6,7 +6,7 @@ import type { TimelineMarker } from "@ryot-io/plugin-ui-sdk";
 
 import type { HistorySource } from "./service";
 
-export type HistoryDay = { readonly day: null | string; readonly rows: readonly HistoryRow[] };
+type HistoryDay = { readonly day: null | string; readonly rows: readonly HistoryRow[] };
 
 const markers: Record<HistorySource, TimelineMarker> = {
 	imported: { tone: "info" },
