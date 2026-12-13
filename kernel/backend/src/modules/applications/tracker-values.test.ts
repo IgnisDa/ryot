@@ -74,3 +74,29 @@ test("keeps field meaning and retired options across revisions", () => {
 		),
 	).toBe(false);
 });
+
+test("preserves ordered opinions and rejects incompatible answers or map settings", () => {
+	const design: TrackerDefinition = {
+		...definition,
+		map: true,
+		fields: [
+			{ ...field, id: "where", name: "Where", kind: "location" },
+			{ ...field, id: "scores", name: "Scores", kind: "ratings" },
+			{ ...field, id: "photos", name: "Images", kind: "photos" },
+			{ ...field, id: "links", name: "Links", kind: "links" },
+		],
+	};
+	const row = { id: "one", rating: 4, again: false, name: "Sample", favorite: true };
+	const edit = { design, retired: false, expectedRevision: 0 };
+	expect(validDesign(edit, [])).toBe(true);
+	expect(validDesign({ ...edit, design: { ...design, revisitFieldId: "where" } }, [])).toBe(false);
+	expect(validDesign({ ...edit, design: { ...design, fields: [] } }, [])).toBe(false);
+	expect(
+		validAnswers(design, { scores: { kind: "ratings", rows: [row, { ...row, id: "two" }] } }),
+	).toBe(true);
+	expect(validAnswers(design, { scores: { kind: "ratings", rows: [row, row] } })).toBe(false);
+	expect(validAnswers(design, { where: "nowhere" })).toBe(false);
+	expect(validAnswers(design, { photos: { kind: "photos", ids: ["a", "a"] } })).toBe(false);
+	const link = { key: "t:one", title: "One" };
+	expect(validAnswers(design, { links: { kind: "links", entries: [link, link] } })).toBe(false);
+});

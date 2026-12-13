@@ -23,7 +23,11 @@ export const validPresets = (fields: readonly TrackerField[], presets: readonly 
 		const seen = new Set<string>();
 		for (const rule of preset.rules) {
 			const field = fields.find((row) => row.id === rule.fieldId && !row.retired);
-			if (!field || seen.has(field.id)) {
+			if (
+				!field ||
+				seen.has(field.id) ||
+				(typeof rule.initial === "object" && rule.initial !== null && "kind" in rule.initial)
+			) {
 				return false;
 			}
 			seen.add(field.id);

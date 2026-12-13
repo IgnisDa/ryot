@@ -57,11 +57,21 @@ export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinit
 	) {
 		return false;
 	}
-	return validFields(design.fields, previous?.fields);
+	if (design.map && !design.fields.some((f) => !f.retired && f.kind === "location")) {
+		return false;
+	}
+	if (
+		design.revisitFieldId &&
+		!design.fields.some((f) => !f.retired && f.kind === "boolean" && f.id === design.revisitFieldId)
+	) {
+		return false;
+	}
+	return validFields(design.fields, previous?.fields, true);
 };
 export const validFields = (
 	fields: readonly TrackerField[],
 	previous: readonly TrackerField[] = [],
+	journal = false,
 ) =>
 	uniqueIds(fields) &&
 	previous.every((field) => fields.some((next) => next.id === field.id)) &&
@@ -69,6 +79,7 @@ export const validFields = (
 		const old = previous.find((item) => item.id === field.id);
 		const choice = field.kind === "choice" || field.kind === "multiple";
 		return (
+			(journal || !structured(field)) &&
 			!Object.hasOwn(Object.prototype, field.id) &&
 			(field.kind === "rating") === (field.maximum !== null) &&
 			uniqueIds(field.options) &&
@@ -81,6 +92,19 @@ export const validFields = (
 					old.options.every((option) => field.options.some((next) => next.id === option.id))))
 		);
 	});
+const structured = (field: TrackerField) =>
+	["links", "photos", "ratings", "location"].includes(field.kind);
+export const photoIds = (answers: TrackerAnswers) =>
+	Object.values(answers).flatMap((value) =>
+		typeof value === "object" && "kind" in value && value.kind === "photos" ? value.ids : [],
+	);
+export const validLocalDate = (value: string | undefined) => {
+	if (value === undefined) {
+		return true;
+	}
+	const date = new Date(value);
+	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 const property = (field: TrackerField): AppPropertyDefinition => {
 	const base = { description: "", label: field.name };
 	if (field.kind === "text") {
@@ -89,7 +113,7 @@ const property = (field: TrackerField): AppPropertyDefinition => {
 	if (field.kind === "rating") {
 		return { ...base, type: "integer", validation: { minimum: 1, maximum: field.maximum ?? 1 } };
 	}
-	if (field.kind !== "choice" && field.kind !== "multiple") {
+	if (field.kind === "number" || field.kind === "boolean" || field.kind === "date") {
 		return { ...base, type: field.kind };
 	}
 	const item: AppPropertyDefinition = {
@@ -108,10 +132,19 @@ export const validAnswers = (
 	previous?: TrackerAnswers,
 	restore = false,
 ) => {
-	const fields = Object.fromEntries(definition.fields.map((field) => [field.id, property(field)]));
+	const fields = Object.fromEntries(
+		definition.fields.filter((f) => !structured(f)).map((field) => [field.id, property(field)]),
+	);
+	const ordinary = Object.fromEntries(
+		Object.entries(answers).filter(([key]) => Object.hasOwn(fields, key)),
+	);
+	const photos = photoIds(answers);
+	if (new Set(photos).size !== photos.length) {
+		return false;
+	}
 	if (
-		Object.keys(answers).some((key) => !Object.hasOwn(fields, key)) ||
-		Result.isFailure(decodePropertyValues({ fields, unknownKeys: "strict" }, answers))
+		Object.keys(answers).some((key) => !definition.fields.some((f) => f.id === key)) ||
+		Result.isFailure(decodePropertyValues({ fields, unknownKeys: "strict" }, ordinary))
 	) {
 		return false;
 	}
@@ -124,9 +157,20 @@ export const validAnswers = (
 		if (value === undefined) {
 			return true;
 		}
+		if (structured(field)) {
+			if (typeof value !== "object" || !("kind" in value) || value.kind !== field.kind) {
+				return false;
+			}
+			if (value.kind === "ratings") {
+				return uniqueIds(value.rows);
+			}
+			if (value.kind === "links") {
+				return new Set(value.entries.map((e) => e.key)).size === value.entries.length;
+			}
+			return true;
+		}
 		if (field.kind === "date" && typeof value === "string") {
-			const date = new Date(value);
-			return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+			return validLocalDate(value);
 		}
 		if (field.kind !== "choice" && field.kind !== "multiple") {
 			return true;
