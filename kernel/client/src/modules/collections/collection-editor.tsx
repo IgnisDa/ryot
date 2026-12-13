@@ -60,12 +60,13 @@ const saveCollection = createRyotHostMutation<
 	KernelHostServices,
 	AuthenticatedApiError
 >(
-	({ input, hostServices }) =>
+	({ input, client, hostServices }) =>
 		Effect.gen(function* () {
 			const api = hostServices.runtime.runSync(CollectionsApi);
 			const saved = yield* input.save.action === "create"
 				? api.create(hostServices.scope, input.save.request)
 				: api.update(hostServices.scope, input.save.request);
+			yield* client.mutationCompleted.refresh;
 			yield* Effect.promise(input.invalidate).pipe(Effect.ignoreCause);
 			input.onSaved(saved.id);
 		}),
@@ -82,11 +83,12 @@ const deleteCollection = createRyotHostMutation<
 	KernelHostServices,
 	AuthenticatedApiError
 >(
-	({ input, hostServices }) =>
+	({ input, client, hostServices }) =>
 		hostServices.runtime
 			.runSync(CollectionsApi)
 			.delete(hostServices.scope, { payload: { collectionId: input.collectionId } })
 			.pipe(
+				Effect.tap(() => client.mutationCompleted.refresh),
 				Effect.andThen(() => Effect.promise(input.invalidate).pipe(Effect.ignoreCause)),
 				Effect.andThen(() => Effect.sync(input.onDeleted)),
 			),
