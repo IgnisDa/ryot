@@ -1,5 +1,9 @@
 import type { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import type {
+	QuestionGrant,
+	SavedQuestion,
+} from "@ryot-io/contract/modules/applications/questions";
+import type {
 	DesignGrant,
 	PhotoUpload,
 	TrackerAnswers,
@@ -142,3 +146,10 @@ export const journalPhoto = snakeCase.table(
 		index().on(t.userId, t.entryId),
 	],
 );
+
+export const questionLibrary = snakeCase.table("question_library", {
+	userId: owner().primaryKey(),
+	revision: integer().notNull(),
+	saved: jsonb().$type<readonly SavedQuestion[]>().notNull(),
+	grants: jsonb().$type<readonly (QuestionGrant & { since: string })[]>().notNull(),
+});
