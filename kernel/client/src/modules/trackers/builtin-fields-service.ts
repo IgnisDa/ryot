@@ -1,6 +1,8 @@
 import type {
 	TrackerField,
 	TrackerFieldSets,
+	TrackerFieldsQuery,
+	UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "effect";
@@ -14,7 +16,7 @@ import { designFields } from "./draft";
 type FieldSets = typeof TrackerFieldSets.Type;
 
 export const trackerFieldsQuery = createRyotHostQuery<
-	{ readonly key: string },
+	typeof TrackerFieldsQuery.Type,
 	FieldSets,
 	KernelHostServices,
 	AuthenticatedApiError
@@ -22,19 +24,12 @@ export const trackerFieldsQuery = createRyotHostQuery<
 	({ input, hostServices }) =>
 		hostServices.runtime
 			.runSync(ApplicationsApi)
-			.trackerFields(hostServices.scope, { query: { key: input.key } }),
+			.trackerFields(hostServices.scope, { query: input }),
 	{ hostServices: KernelHostServices },
 );
 
-export type TrackerFieldsUpdate = {
-	readonly key: string;
-	readonly scope: string;
-	readonly revision: number;
-	readonly fields: readonly TrackerField[];
-};
-
 export const updateTrackerFieldsMutation = createRyotHostMutation<
-	TrackerFieldsUpdate,
+	typeof UpdateTrackerFields.Type,
 	FieldSets,
 	KernelHostServices,
 	AuthenticatedApiError
