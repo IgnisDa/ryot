@@ -297,6 +297,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 								context.user,
 								undo ? base : { ...base, selection: proposal.selection },
 								proposal,
+								context.actor,
 							)
 							.pipe(Effect.mapError(arrangementError));
 						return { active: proposal.after, revision: result.revision };
@@ -320,8 +321,8 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 							),
 						}),
 					),
-					handle: ({ user }) =>
-						applications.arrangement(user).pipe(
+					handle: ({ user, actor }) =>
+						applications.arrangement(user, actor).pipe(
 							Effect.mapError(arrangementError),
 							Effect.flatMap(({ active, catalog, revision, selection }) =>
 								messages.valueForModel({
@@ -339,15 +340,15 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					slug: "application.preview",
 					title: "Preview navigation",
 					output: toAgentJsonSchema(strictStruct({ proposal: SelectionProposal })),
-					handle: ({ user }, input) =>
+					description:
+						"Preview an ordered list of destination keys. Use null for defaults or [] for no destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
+					handle: ({ user, actor }, input) =>
 						Effect.gen(function* () {
 							const proposal = yield* applications
-								.preview(user, input, (yield* DateTime.nowAsDate).toISOString())
+								.preview(user, input, (yield* DateTime.nowAsDate).toISOString(), actor)
 								.pipe(Effect.mapError(arrangementError));
 							return { proposal };
 						}),
-					description:
-						"Preview an ordered list of destination keys. Use null for defaults or [] for no destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
 				}),
 				define({
 					hints: readHints,
@@ -356,10 +357,10 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					slug: "application.tracker.list",
 					output: toAgentJsonSchema(strictStruct({ trackers: TrackerCatalog })),
 					description:
-						"Read private tracker designs, field IDs and revisions. Does not return items, entries or answers.",
-					handle: ({ user }) =>
+						"Read explicitly shared tracker designs, field IDs and revisions. Does not return items, entries or answers.",
+					handle: ({ user, actor }) =>
 						applications
-							.trackers(user)
+							.trackers(user, actor)
 							.pipe(
 								Effect.mapBoth({
 									onFailure: arrangementError,

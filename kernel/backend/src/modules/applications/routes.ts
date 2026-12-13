@@ -42,6 +42,20 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("designAccess", ({ query }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.designAccess(yield* privateAccess, query.trackerId)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("setDesignAccess", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.setDesignAccess(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("trackerAccess", ({ query }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
@@ -93,13 +107,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 			)
 			.handle("get", () =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).get(user).pipe(dieOnDbError);
 				}),
 			)
 			.handle("replaceSelection", ({ payload }) =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
 				}),
 			)
@@ -121,7 +135,7 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 			)
 			.handle("arrangement", () =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).arrangement(user).pipe(dieOnDbError);
 				}),
 			)
@@ -135,13 +149,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 			)
 			.handle("replaceHome", ({ payload }) =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
 				}),
 			)
 			.handle("undoHome", ({ payload }) =>
 				Effect.gen(function* () {
-					const user = yield* CurrentUser;
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
 				}),
 			)

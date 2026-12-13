@@ -15,6 +15,8 @@ import {
 	type UpdatePagePreference,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	type DesignGrant,
+	type SetDesignAccess,
 	type SetTrackerAccess,
 	TrackerAnswers,
 	type TrackerEdit,
@@ -24,7 +26,7 @@ import {
 	type TrackerWrite,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
-import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
@@ -46,7 +48,7 @@ import { MessageRegistry } from "#platform/messages";
 import { destinations } from "./destinations";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
-import { validAnswers, validDesign, validFields } from "./tracker-values";
+import { restoreDesign, validAnswers, validDesign, validFields } from "./tracker-values";
 
 const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const unavailable = () =>
@@ -106,12 +108,27 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			});
 			const arrangement = Effect.fn("ApplicationsService.arrangement")(function* (
 				user: CurrentUserValue,
+				actor = "owner",
 			) {
 				const { current, canUndo, revision, applicationId } = yield* state(user);
 				const { data, installed, definitions } = yield* catalogFor(user);
-				const selection = current?.selection ?? null;
-				const { active, catalog } = destinations(data, installed, selection, definitions);
-				return { active, canUndo, catalog, revision, selection, applicationId };
+				const visible = actor === "owner" ? definitions : yield* repository.list(user.id, actor);
+				const selection =
+					current?.selection?.filter(
+						(key) =>
+							actor === "owner" ||
+							!key.startsWith("t:") ||
+							visible.some((row) => "t:" + row.id === key),
+					) ?? null;
+				const { active, catalog } = destinations(data, installed, selection, visible);
+				return {
+					active,
+					catalog,
+					revision,
+					selection,
+					applicationId,
+					canUndo: canUndo && !current?.undoTracker,
+				};
 			});
 
 			const eraseNote = (user: CurrentUserValue, input: typeof EraseNote.Type) =>
@@ -189,7 +206,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return saved;
 					}),
 				);
-			const listTrackers = (user: CurrentUserValue) => repository.list(user.id);
+			const listTrackers = (user: CurrentUserValue, actor?: string) =>
+				repository.list(user.id, actor);
 			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
 				user: CurrentUserValue,
 				query: typeof TrackerRead.Type,
@@ -218,6 +236,17 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				original?: typeof TrackerProposal.Type,
 			) {
 				const existing = yield* listTrackers(user);
+				const { design, retired } = edit;
+				const prior = existing.find((row) => row.id === design.id);
+				const shared = existing.filter(
+					(row) => row.id !== design.id && row.itemTypeId === design.itemTypeId,
+				);
+				if (actor !== "owner") {
+					const visible = new Set((yield* listTrackers(user, actor)).map((row) => row.id));
+					if ((prior && !visible.has(prior.id)) || shared.some((row) => !visible.has(row.id))) {
+						return yield* conflict();
+					}
+				}
 				if (!validDesign(edit, existing)) {
 					return yield* conflict();
 				}
@@ -226,11 +255,21 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const idempotencyKey = sha256Base64Url(
 					stableStringify({ edit, actor, revision, submittedAt, applicationId }),
 				);
+				let placement: typeof TrackerProposal.Type.placement = "unchanged";
+				if (prior?.retired !== retired) {
+					if (!retired) {
+						placement = "add";
+					} else if ((yield* arrangement(user)).active.includes("t:" + design.id)) {
+						placement = "remove";
+					}
+				}
 				const proposal = {
 					edit,
+					placement,
 					submittedAt,
 					idempotencyKey,
 					expectedApplicationRevision: revision,
+					sharedWith: shared.map((row) => row.name),
 				};
 				return {
 					...proposal,
@@ -239,6 +278,32 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					),
 				};
 			});
+			const designAccess = Effect.fnUntraced(function* (user: CurrentUserValue, id: string) {
+				const row = yield* repository.designAccess(user.id, id);
+				if (!row) {
+					return yield* unavailable();
+				}
+				return { grant: row.grant, revision: row.revision };
+			});
+			const setDesignAccess = (
+				user: CurrentUserValue,
+				{ grant, revision, trackerId, trackerRevision }: typeof SetDesignAccess.Type,
+			) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						const row = yield* repository.designAccess(user.id, trackerId);
+						if (!row || (grant?.keyId && !(yield* repository.ownsKey(user.id, grant.keyId)))) {
+							return yield* unavailable();
+						}
+						if (row.revision !== revision || row.definition.revision !== trackerRevision) {
+							return yield* conflict();
+						}
+						yield* repository.setDesignAccess(user.id, trackerId, grant, revision + 1);
+						return { grant, revision: revision + 1 };
+					}),
+				);
 			const trackerAccess = Effect.fnUntraced(function* (user: CurrentUserValue, entryId: string) {
 				const entry = yield* repository.entry(user.id, entryId);
 				if (!entry) {
@@ -305,7 +370,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									const next = { ...design, retired, revision: expectedRevision + 1 };
 									const key = "t:" + design.id;
 									let selection = current?.selection ?? null;
-									if (!prior || prior.retired !== retired) {
+									if (body.placement !== "unchanged") {
 										const { active } = yield* arrangement(user);
 										const others = active.filter((value) => value !== key);
 										selection = retired ? others : [...others, key];
@@ -313,14 +378,37 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 											return yield* unavailable();
 										}
 									}
-									yield* repository.define(user.id, next);
+									let grant: null | DesignGrant = null;
+									if (actor === "assistant") {
+										grant = { keyId: null };
+									}
+									if (actor.startsWith("key:")) {
+										grant = { keyId: ApiKeyId.make(actor.slice(4)) };
+									}
+									let kind: "create" | "change" | "archive" | "restore" = "create";
+									if (prior) {
+										kind = "change";
+										if (prior.retired !== retired) {
+											kind = retired ? "archive" : "restore";
+										}
+									}
+									yield* repository.define(user.id, next, grant);
 									yield* repository.save({
 										home,
 										selection,
 										isDefault: true,
 										userId: user.id,
 										id: applicationId,
+										previousHome: home,
 										revision: revision + 1,
+										previousSelection: current?.selection ?? null,
+										undoTracker: {
+											kind,
+											id: next.id,
+											name: next.name,
+											previous: prior ?? null,
+											revision: next.revision,
+										},
 									});
 									yield* publishDerivedDataUpdated(user.id).pipe(
 										Effect.provideService(DatabaseSession, database),
@@ -338,7 +426,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								const { id } = change;
 								const revision = change.revision + 1;
 								const { itemTypeId } = definition;
-								if (change.kind === "entry") {
+								if (change.kind === "delete-entry") {
+									const previous = yield* repository.entry(user.id, id);
+									if (previous?.trackerId !== trackerId) {
+										return yield* unavailable();
+									}
+									if (previous.revision !== change.revision) {
+										return yield* conflict();
+									}
+									yield* repository.deleteEntry(user.id, id);
+								} else if (change.kind === "entry") {
 									const item = yield* repository.item(user.id, change.itemId);
 									const previous = yield* repository.entry(user.id, id);
 									if (
@@ -561,7 +658,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						},
 					];
 				});
-				return { ...home, actions } satisfies typeof ApplicationHome.Type;
+				const undo = current?.undoTracker;
+				return {
+					...home,
+					actions,
+					...(undo ? { undoTracker: { name: undo.name, kind: undo.kind } } : {}),
+				} satisfies typeof ApplicationHome.Type;
 			});
 			const resolve = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
@@ -668,9 +770,21 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				user: CurrentUserValue,
 				input: typeof PreviewSelection.Type,
 				submittedAt: string,
+				actor: string,
 			) {
 				const { home, current, revision, applicationId } = yield* state(user);
-				const { data, installed, definitions } = yield* catalogFor(user);
+				const { data, installed, definitions: all } = yield* catalogFor(user);
+				const definitions = yield* repository.list(user.id, actor);
+				if (
+					all.some(
+						(row) =>
+							!row.retired &&
+							!definitions.some((visible) => visible.id === row.id) &&
+							(current?.selection == null || input.selection === null),
+					)
+				) {
+					return yield* unavailable();
+				}
 				const { active, catalog, defaults } = destinations(
 					data,
 					installed,
@@ -679,7 +793,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				);
 				if (
 					input.undo &&
-					(!current?.previousHome ||
+					(current?.undoTracker ||
+						!current?.previousHome ||
 						stableStringify(current.previousHome) !== stableStringify(home))
 				) {
 					return yield* new ApplicationConflict({ reason: { code: "nothing-to-undo" } });
@@ -696,6 +811,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const label = (key: string) => names.get(key) ?? "";
 				const fingerprint = sha256Base64Url(
 					stableStringify({
+						actor,
 						active,
 						targets,
 						revision,
@@ -725,6 +841,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					| typeof ReplaceApplicationHome.Type
 					| typeof ReplaceApplicationSelection.Type,
 				proposal?: SelectionProposal,
+				actor?: string,
 			) {
 				yield* requireOpenSubmission(body.submittedAt);
 				const identity = idempotencyIdentity({
@@ -747,7 +864,12 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									return yield* new ApplicationConflict({ reason: { code: "application-stale" } });
 								}
 								if (proposal) {
-									const checked = yield* preview(user, proposal, body.submittedAt);
+									const checked = yield* preview(
+										user,
+										proposal,
+										body.submittedAt,
+										actor ?? "owner",
+									);
 									if (stableStringify(checked) !== stableStringify(proposal)) {
 										return yield* new ApplicationConflict({
 											reason: { code: "application-stale" },
@@ -778,6 +900,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										(shortcut) => resolve(user, shortcut.action),
 										{ discard: true },
 									);
+								}
+								if (undo && current?.undoTracker) {
+									const { id, previous, revision: expected } = current.undoTracker;
+									const latest = (yield* listTrackers(user)).find((row) => row.id === id);
+									if (!latest || latest.revision !== expected || proposal) {
+										return yield* conflict();
+									}
+									yield* repository.define(user.id, restoreDesign(latest, previous));
 								}
 								const previousHome = undo ? null : home;
 								let selection = (undo ? current?.previousSelection : current?.selection) ?? null;
@@ -834,11 +964,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				trackerPage,
 				updateNotes,
 				invokeAction,
+				designAccess,
 				actionOptions,
 				commitTracker,
 				trackerAccess,
 				pagePreference,
 				previewTracker,
+				setDesignAccess,
 				setTrackerAccess,
 				updatePagePreference,
 				trackers: listTrackers,

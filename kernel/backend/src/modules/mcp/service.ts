@@ -90,6 +90,13 @@ const writeConfirmationMessage = (
 			[
 				(retired ? "Retire " : verb) + design.name,
 				design.itemName + " / " + design.entryName,
+				{
+					unchanged: "Placement stays the same.",
+					add: "Adds to Home, navigation and search.",
+					remove: "Removes from Home, navigation and search.",
+				}[result.value.placement],
+				...result.value.sharedWith.map((name) => "Shares items with " + name + "."),
+				"An API key applying this design can read it until you change it or revoke access.",
 				...design.fields.map(
 					(field) =>
 						field.name +

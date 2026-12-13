@@ -285,7 +285,9 @@ order by "sortTime" desc,key desc limit 10001`,
 				return false;
 			}
 			const current = rows.find((r) => r.target === "" && r.scope === row.scope);
-			if (!current) return false;
+			if (!current) {
+				return false;
+			}
 			yield* saveNote({
 				...(other ?? row),
 				target,

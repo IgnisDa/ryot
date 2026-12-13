@@ -11,6 +11,27 @@ import { Result } from "effect";
 
 const uniqueIds = (items: readonly { readonly id: string }[]) =>
 	new Set(items.map((item) => item.id)).size === items.length;
+const retire = <T extends { retired: boolean }>(value: T) => ({ ...value, retired: true });
+export const restoreDesign = (
+	latest: TrackerDefinition,
+	previous: null | TrackerDefinition,
+): TrackerDefinition => {
+	const revision = latest.revision + 1;
+	if (!previous) {
+		return { ...latest, revision, retired: true };
+	}
+	const fields = previous.fields.map((field) => {
+		const added =
+			latest.fields
+				.find((row) => row.id === field.id)
+				?.options.filter((option) => !field.options.some((old) => old.id === option.id)) ?? [];
+		return { ...field, options: [...field.options, ...added.map(retire)] };
+	});
+	const added = latest.fields.filter(
+		(field) => !previous.fields.some((old) => old.id === field.id),
+	);
+	return { ...previous, revision, fields: [...fields, ...added.map(retire)] };
+};
 export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinition[]) => {
 	const { design, retired, expectedRevision } = edit;
 	const previous = existing.find((row) => row.id === design.id);
