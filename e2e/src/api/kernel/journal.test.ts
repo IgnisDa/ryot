@@ -50,8 +50,11 @@ it.live(
 			const payload = {
 				id: "pic",
 				mime: "image/jpeg",
-				original: journalImage,
 				thumbnail: journalImage,
+				original: Buffer.concat([
+					Buffer.from([255, 216, 255, 254, 0, 6, 116, 101, 115, 116]),
+					Buffer.from(journalImage, "base64").subarray(2),
+				]).toString("base64"),
 			} as const;
 			yield* apps.uploadPhoto({ payload });
 			yield* apps.uploadPhoto({ payload });
@@ -79,6 +82,20 @@ it.live(
 				},
 			} as const;
 			yield* write({ ...first, answers });
+			const access = yield* apps.trackerAccess({ query: { entryId: first.id } });
+			assertTaggedError(
+				yield* Effect.flip(
+					apps.setTrackerAccess({
+						payload: {
+							entryRevision: 1,
+							entryId: first.id,
+							revision: access.revision,
+							grant: { keyId: null, fieldIds: ["images"] },
+						},
+					}),
+				),
+				"ApplicationActionUnavailable",
+			);
 			const corrected = {
 				...answers,
 				dishes: {
@@ -177,6 +194,9 @@ it.live(
 			expect(page.previous?.answers).toEqual(corrected);
 			expect(page.entries.map((row) => row.localDate)).toEqual([second.localDate, first.localDate]);
 			expect((yield* restored.photo({ query })).data).toBe(payload.original);
+			expect((yield* restored.photo({ query: { ...query, size: "thumbnail" } })).data).toBe(
+				journalImage,
+			);
 			const links = (yield* restored.trackerPage({ query: { trackerId: trip.id } })).entries[0]
 				?.answers["memories"];
 			const history = (yield* restored.history({ query: {} })).entries;
@@ -193,6 +213,14 @@ it.live(
 					},
 				],
 			});
+			yield* restored.applyTracker({
+				payload: yield* restored.previewTracker({
+					payload: { design: trip, retired: true, expectedRevision: 1 },
+				}),
+			});
+			expect((yield* restored.history({ query: { key: visit.key } })).entries[0]?.photoIds).toEqual(
+				["pic"],
+			);
 			yield* restored.applyTracker({
 				payload: yield* restored.previewTracker({
 					payload: { design: places, retired: false, expectedRevision: 2 },
