@@ -96,3 +96,102 @@ it.live("isolates private visits, looks back before each occurrence and restores
 		).toEqual(before);
 	}),
 );
+
+it.live(
+	"reuses items across trackers without confusing identically named items of another type",
+	() =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const apps = yield* client.call((api) => Effect.succeed(api.applications));
+			const define = Effect.fn(function* (
+				design: typeof diary,
+				expectedRevision: number,
+				retired: boolean,
+			) {
+				const payload = yield* apps.previewTracker({
+					payload: { design, retired, expectedRevision },
+				});
+				yield* apps.applyTracker({ payload });
+			});
+			const travel = { ...diary, id: "travel", name: "Travel" };
+			const beans = {
+				...diary,
+				id: "beans",
+				name: "Coffee",
+				itemName: "Bean",
+				hintFieldId: null,
+				itemTypeId: "beans",
+				entryName: "Tasting",
+				fields: [
+					{ maximum: 5, id: "score", options: [], name: "Score", kind: "rating", retired: false },
+				],
+			} as const;
+			yield* define(diary, 0, false);
+			yield* define(beans, 0, false);
+			yield* define(travel, 0, false);
+			const write = Effect.fn(function* (
+				trackerId: string,
+				change: typeof TrackerWrite.Type.change,
+			) {
+				return yield* apps.writeTracker({
+					payload: {
+						change,
+						trackerId,
+						expectedRevision: 1,
+						submittedAt: nowIso(),
+						idempotencyKey: yield* randomUuid,
+					},
+				});
+			});
+			const item = { revision: 0, kind: "item", name: "Central" } as const;
+			yield* write(beans.id, { ...item, id: "bean" });
+			yield* write(diary.id, { ...item, id: "cafe" });
+			const visit = {
+				id: "first",
+				revision: 0,
+				kind: "entry",
+				itemId: "bean",
+				occurredAt: nowIso(),
+				answers: { order: "Tea" },
+			} as const;
+			assertTaggedError(yield* Effect.flip(write(diary.id, visit)), "ApplicationActionUnavailable");
+			yield* write(diary.id, { ...visit, itemId: "cafe" });
+			assertTaggedError(
+				yield* Effect.flip(write(diary.id, { ...visit, revision: 1 })),
+				"ApplicationActionUnavailable",
+			);
+			assertTaggedError(
+				yield* Effect.flip(
+					write(diary.id, {
+						id: "cafe",
+						revision: 1,
+						into: "bean",
+						kind: "merge",
+						intoRevision: 1,
+					}),
+				),
+				"ApplicationActionUnavailable",
+			);
+			yield* write(beans.id, { ...visit, id: "tasting", answers: { score: 4 } });
+			yield* define(diary, 1, true);
+			expect((yield* apps.arrangement()).active).not.toContain("t:meals");
+			const page = Effect.fn(function* (trackerId: string) {
+				return yield* apps.trackerPage({ query: { trackerId } });
+			});
+			expect((yield* page(diary.id)).entries[0]?.answers).toEqual({ order: "Tea" });
+			expect((yield* page(beans.id)).entries[0]?.answers).toEqual({ score: 4 });
+			yield* write(travel.id, { ...visit, id: "second", itemId: "cafe" });
+			yield* define(diary, 2, false);
+			expect((yield* apps.arrangement()).active.filter((v) => v === "t:meals")).toHaveLength(1);
+			expect((yield* page(diary.id)).entries).toHaveLength(1);
+			expect((yield* page(travel.id)).entries).toHaveLength(1);
+			for (let i = 0; i < 40; i++) {
+				yield* write(travel.id, { ...item, id: "cafe-" + i });
+			}
+			const first = yield* page(travel.id);
+			expect(first.nextItems).toBe(40);
+			const second = yield* apps.trackerPage({ query: { offset: 40, trackerId: travel.id } });
+			expect(new Set([...first.items, ...second.items].map((row) => row.id)).size).toBe(41);
+			expect(second.nextItems).toBeNull();
+		}),
+);
