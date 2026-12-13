@@ -43,6 +43,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer, ManagedRuntime, Schema } from "effect";
 
+import type { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import type { CollectionsApi } from "#/api/collections";
 import { PagesApi } from "#/api/pages";
@@ -200,17 +201,55 @@ const collectionResponse = (id: string, name: string) => ({
 	entitySchemaSlug: EntitySchemaSlug.make("collection"),
 });
 
+const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) => {
+	const target = request.payload.target;
+	if (target.kind !== "saved-view") {
+		return Effect.die("not used");
+	}
+	const prepared = preparedSavedView(SavedViewId.make("internal-id"));
+	return Effect.succeed({
+		...prepared,
+		context: {
+			...prepared.context,
+			target,
+			renderer: { kind: "kernel", name: "Entity browser" },
+			settings: {
+				pageSize: 20,
+				controls: {},
+				tableColumns: null,
+				sourceName: "items",
+				defaultLayout: "list",
+				layouts: ["grid", "list"],
+				summary: { image: null, subtitle: null },
+				subject: {
+					entityAlias: "entity",
+					schemas: [{ slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } }],
+				},
+				addAction: {
+					type: "provider-search",
+					schema: { slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } },
+					library: {
+						entryEvent: null,
+						librarySchemaSlug: "fixture-library",
+						relationshipSlug: "in-fixture-library",
+					},
+				},
+			},
+		},
+	});
+};
+
 function mount(options: {
 	readonly entry: string;
 	readonly pendingMs?: number;
 	readonly entries?: PluginClientCatalog;
-	readonly storage?: ClientStorage["Service"];
 	readonly auth?: ReturnType<typeof makeAuthStub>;
 	readonly prepare?: PagesApi["Service"]["prepare"];
 	readonly ryotql?: RyotQLApi["Service"]["execute"];
 	readonly catalogs?: readonly PluginBridgeCatalog[];
 	readonly check?: ClientPageFreshness["Service"]["check"];
 	readonly collections?: Partial<CollectionsApi["Service"]>;
+	readonly applications?: Partial<ApplicationsApi["Service"]>;
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
 	readonly loadProviders?: ProviderAddService["Service"]["loadProviders"];
@@ -301,6 +340,7 @@ function mount(options: {
 						navigationLoads += 1;
 						return arrangement;
 					}),
+				...options.applications,
 			}),
 			Layer.succeed(PagesApi, {
 				prepare,
@@ -319,7 +359,7 @@ function mount(options: {
 			makeRyotQLApi(options.ryotql === undefined ? {} : { execute: options.ryotql }),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(Layer.succeed(ClientStorage, options.storage ?? makeStorageStub())),
+			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub())),
 		),
 	);
 	const router = getRouter(
@@ -348,6 +388,30 @@ function mount(options: {
 
 const noProviders = () =>
 	Effect.succeed({ items: [], pageInfo: { limit: 100, hasMore: false, nextCursor: null } });
+
+function mountRememberedView(entry: string) {
+	const hrefs: string[] = [];
+	const updates: unknown[] = [];
+	const view = mount({
+		entry,
+		prepare: prepareEntityBrowser,
+		applications: {
+			updatePagePreference: (_scope, request) =>
+				Effect.sync(() => {
+					updates.push(request.payload);
+					return { sort: null, layout: null, ...request.payload };
+				}),
+			pagePreference: (_scope, request) =>
+				Effect.sync(() => {
+					hrefs.push(request.query.href);
+					return { layout: "grid", sort: "name-desc", key: "fixture-view" } as const;
+				}),
+		},
+	});
+	const search = () =>
+		Object.fromEntries(new URLSearchParams(view.router.state.location.searchStr));
+	return Object.assign(view, { hrefs, search, updates });
+}
 
 const connectReadyFrame = Effect.fnUntraced(function* (frame: HTMLIFrameElement) {
 	const bridge = yield* connectFrame(frame);
@@ -573,70 +637,88 @@ describe("client page routes", () => {
 	);
 
 	it.live(
+		"opens a page with remembered controls and saves only deliberate changes",
+		() =>
+			Effect.gen(function* () {
+				const view = mountRememberedView("/v/c/fixture-view?keep=1");
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(view.search()).toEqual({ keep: "1", layout: "grid", sort: "name-desc" }),
+					),
+				);
+				expect(view.hrefs).toEqual(["/v/c/fixture-view"]);
+				const bridge = yield* connectReadyFrame(
+					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture View plugin")),
+				);
+				const replace = (update: Record<string, null | string>, search: Record<string, string>) => {
+					bridge.port.postMessage({ update, mode: "replace", type: "page-search" });
+					return Effect.promise(() => waitFor(() => expect(view.search()).toEqual(search)));
+				};
+				yield* replace(
+					{ filters: null, search: "dune", sort: "name-desc" },
+					{ keep: "1", layout: "grid", search: "dune", sort: "name-desc" },
+				);
+				yield* replace(
+					{ layout: "list" },
+					{ keep: "1", layout: "list", search: "dune", sort: "name-desc" },
+				);
+				yield* replace({ sort: null, search: null, filters: null }, { keep: "1", layout: "list" });
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(view.updates).toEqual([
+							{ layout: "list", key: "fixture-view" },
+							{ sort: null, key: "fixture-view" },
+						]),
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps controls from an opened link without saving them",
+		() =>
+			Effect.gen(function* () {
+				const view = mountRememberedView("/v/c/fixture-view?sort=name-asc");
+				const bridge = yield* connectReadyFrame(
+					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture View plugin")),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.search()).toEqual({ layout: "grid", sort: "name-asc" })),
+				);
+				bridge.port.postMessage({
+					mode: "replace",
+					type: "page-search",
+					update: { filters: null, search: "dune", sort: "name-asc" },
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(view.search()).toEqual({ layout: "grid", search: "dune", sort: "name-asc" }),
+					),
+				);
+				expect(view.updates).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"uses prepared saved-view metadata and preserves the active provider search",
 		() =>
 			Effect.gen(function* () {
-				const layoutKeys: string[] = [];
-				const storage = makeStorageStub();
 				const view = mount({
 					entry: "/v/c/fixture-view",
+					prepare: prepareEntityBrowser,
 					loadProviders: () =>
 						Effect.succeed({
 							items: [],
 							pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 						}),
-					storage: {
-						...storage,
-						getSavedViewLayout: (_scope, slug) =>
-							Effect.sync(() => {
-								layoutKeys.push(slug);
-								return "grid" as const;
-							}),
-					},
-					prepare: (_scope, request) => {
-						const target = request.payload.target;
-						if (target.kind !== "saved-view") {
-							return Effect.die("not used");
-						}
-						const prepared = preparedSavedView(SavedViewId.make("internal-id"));
-						return Effect.succeed({
-							...prepared,
-							context: {
-								...prepared.context,
-								target,
-								renderer: { kind: "kernel", name: "Entity browser" },
-								settings: {
-									pageSize: 20,
-									controls: {},
-									tableColumns: null,
-									sourceName: "items",
-									defaultLayout: "list",
-									layouts: ["grid", "list"],
-									summary: { image: null, subtitle: null },
-									subject: {
-										entityAlias: "entity",
-										schemas: [{ slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } }],
-									},
-									addAction: {
-										type: "provider-search",
-										schema: { slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } },
-										library: {
-											entryEvent: null,
-											librarySchemaSlug: "fixture-library",
-											relationshipSlug: "in-fixture-library",
-										},
-									},
-								},
-							},
-						});
-					},
 				});
 				const frame = yield* Effect.promise(() =>
 					screen.findByTitle<HTMLIFrameElement>("Fixture View plugin"),
 				);
 				const bridge = yield* connectReadyFrame(frame);
-				expect(layoutKeys).toEqual(["/v/c/fixture-view"]);
-				expect(bridge.init.page?.settings).toMatchObject({ defaultLayout: "grid" });
+				expect(bridge.init.page?.settings).toMatchObject({ defaultLayout: "list" });
 				expect(view.router.state.location.pathname).toBe("/v/c/fixture-view");
 				bridge.port.postMessage({
 					type: "pick-entity-screen",

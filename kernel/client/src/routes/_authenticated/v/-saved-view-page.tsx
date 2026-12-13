@@ -3,10 +3,7 @@ import {
 	sameDeclaration,
 	type SavedViewReference,
 } from "@ryot-io/contract/modules/plugins/references";
-import {
-	EntityBrowserLayout,
-	EntityBrowserSavedViewSettings,
-} from "@ryot-io/contract/modules/saved-views/schemas";
+import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -14,14 +11,17 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	PickEntityOutcome,
 	PluginBridgePickEntityScreen,
+	PluginPageSearchUpdate,
 } from "@ryot-io/plugin-client-contract";
 import { Button } from "@ryot-io/plugin-ui-sdk";
 import { useNavigate, useRouteContext, useRouter, useRouterState } from "@tanstack/react-router";
-import { Effect, Result, Schema } from "effect";
-import { useEffect, useRef } from "react";
+import { Effect, Schema } from "effect";
+import { useEffect, useEffectEvent, useRef } from "react";
 
+import { ApplicationsApi } from "#/api/applications";
 import { PagesApi } from "#/api/pages";
 import type { ApiScope } from "#/api/scope";
+import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
 import { useCollectionReviewScreen } from "#/modules/collections/review-screen";
 import { useCollectionScreens } from "#/modules/collections/screens";
 import { historyEntry } from "#/modules/navigation/history-entry";
@@ -34,7 +34,6 @@ import { EntityPickerModal } from "#/modules/provider-add/modal";
 import { useEntityPickerSession } from "#/modules/provider-add/picker-session";
 import { useShareScreen } from "#/modules/publications/share-screen";
 import { useReminderScreen } from "#/modules/reminders/screens";
-import { ClientStorage } from "#/persistence/storage";
 
 const entityBrowserRendererNames = new Set(["Entity browser", "Collection browser"]);
 
@@ -74,31 +73,29 @@ export const loadSavedView = Effect.fn("loadSavedView")(function* (
 	reference: SavedViewReference,
 	viewPath: string,
 ) {
-	let prepared = yield* Effect.flatMap(PagesApi, (api) =>
-		api.prepare(scope, { payload: { target: { reference, kind: "saved-view" } } }),
+	const [prepared, preference] = yield* Effect.all(
+		[
+			Effect.flatMap(PagesApi, (api) =>
+				api.prepare(scope, { payload: { target: { reference, kind: "saved-view" } } }),
+			),
+			Effect.flatMap(ApplicationsApi, (api) =>
+				api.pagePreference(scope, { query: { href: viewPath } }),
+			),
+		],
+		{ concurrency: "unbounded" },
 	);
-	const settings = yield* entityBrowserSettings(prepared);
-	if (settings !== null) {
-		const storedLayout = yield* Effect.flatMap(ClientStorage, (storage) =>
-			storage.getSavedViewLayout(scope, viewPath),
-		);
-		if (settings.layouts.includes(storedLayout)) {
-			prepared = {
-				...prepared,
-				context: { ...prepared.context, settings: { ...settings, defaultLayout: storedLayout } },
-			};
-		}
-	}
-	return { prepared, viewPath, entityBrowser: settings };
+	const entityBrowser = yield* entityBrowserSettings(prepared);
+	return { prepared, preference, entityBrowser };
 });
 
 export function SavedViewPage({
 	loaded,
-	search: { q, add, layout },
+	search,
 }: {
 	readonly search: SavedViewSearch;
 	readonly loaded: Effect.Success<ReturnType<typeof loadSavedView>>;
 }) {
+	const { q, add } = search;
 	const t = useT();
 	const router = useRouter();
 	const navigate = useNavigate();
@@ -118,6 +115,36 @@ export function SavedViewPage({
 			location,
 			entryKey: historyEntry(location.state).key,
 		});
+	const applyPreference = useEffectEvent((current: typeof loaded) => {
+		const update =
+			current.entityBrowser === null
+				? null
+				: preferredPageSearch(current.preference, current.entityBrowser.layouts, search);
+		if (update !== null) {
+			const { location: entry } = router.state;
+			navigatePageSearch(navigate, {
+				update,
+				replace: true,
+				location: entry,
+				entryKey: historyEntry(entry.state).key,
+			});
+		}
+	});
+	const rememberControls = (update: PluginPageSearchUpdate) => {
+		const { preference, entityBrowser } = loaded;
+		if (preference === null || entityBrowser === null) {
+			return;
+		}
+		const change = pagePreferenceChange(update, entityBrowser.layouts, search);
+		if (change === null) {
+			return;
+		}
+		runtime.runFork(
+			Effect.flatMap(ApplicationsApi, (api) =>
+				api.updatePagePreference(scope, { payload: { key: preference.key, ...change } }),
+			).pipe(Effect.ignore),
+		);
+	};
 	const closeAdd = () => {
 		if (pushedAdd.current) {
 			pushedAdd.current = false;
@@ -145,25 +172,7 @@ export function SavedViewPage({
 			pushedAdd.current = false;
 		}
 	}, [addOpen]);
-	useEffect(() => {
-		if (layout === undefined) {
-			return;
-		}
-		const settings = loaded.entityBrowser;
-		const decodedLayout = Schema.decodeUnknownResult(EntityBrowserLayout)(layout);
-		if (
-			settings === null ||
-			Result.isFailure(decodedLayout) ||
-			!settings.layouts.includes(decodedLayout.success)
-		) {
-			return;
-		}
-		void runtime.runPromise(
-			Effect.flatMap(ClientStorage, (storage) =>
-				storage.setSavedViewLayout(scope, loaded.viewPath, decodedLayout.success),
-			),
-		);
-	}, [layout, loaded.entityBrowser, loaded.viewPath, runtime, scope]);
+	useEffect(() => applyPreference(loaded), [loaded]);
 	const collections = useCollectionScreens();
 	const reminders = useReminderScreen();
 	const reviews = useCollectionReviewScreen();
@@ -171,6 +180,7 @@ export function SavedViewPage({
 	useClientPageDocument({
 		onPickEntity: openAdd,
 		prepared: loaded.prepared,
+		onPageSearch: rememberControls,
 		onSharePublication: share.onSharePublication,
 		onEditCollection: collections.onEditCollection,
 		onManageReminders: reminders.onManageReminders,
