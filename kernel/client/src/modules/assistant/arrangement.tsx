@@ -22,7 +22,7 @@ const arrangementCapabilities = new Map([
 const kept = (names: readonly string[], other: readonly string[]) =>
 	names.filter((name) => other.includes(name));
 
-export type ArrangementProposal = {
+type ArrangementProposal = {
 	readonly undo: boolean;
 	readonly reordered: boolean;
 	readonly after: readonly string[];

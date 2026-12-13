@@ -73,9 +73,6 @@ export const makeCollectionsApi = (overrides: Partial<CollectionsApi["Service"]>
 export const makeCalendarSourcesApi = (overrides: Partial<CalendarSourcesApi["Service"]> = {}) =>
 	Layer.succeed(CalendarSourcesApi, { setVisibility: unused, ...overrides });
 
-export const makeSavedViewsApi = (overrides: Partial<SavedViewsApi["Service"]> = {}) =>
-	Layer.succeed(SavedViewsApi, { create: unused, update: unused, reorder: unused, ...overrides });
-
 export const makePluginInstallationsApi = (
 	overrides: Partial<PluginInstallationsApi["Service"]> = {},
 ) =>
@@ -292,7 +289,7 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	makeBackupsApi(),
 	makeUploadsApi(),
 	makePluginsApi(),
-	makeSavedViewsApi(),
+	Layer.succeed(SavedViewsApi, { create: unused, update: unused, reorder: unused }),
 	makeAccountApi(),
 	makeAssistantApi(),
 	makeIntegrationsApi(),

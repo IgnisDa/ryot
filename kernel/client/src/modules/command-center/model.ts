@@ -38,8 +38,6 @@ type Arrangement = typeof ApplicationArrangement.Type;
 export const ALL_FILTER = "all";
 export const PAGES_FILTER = "pages";
 
-export type SearchScope = null | readonly string[];
-
 export type CommandFilter = {
 	readonly key: string;
 	readonly label: Text;
@@ -90,6 +88,8 @@ export type CommandOption = {
 	readonly description?: string | undefined;
 	readonly art?: undefined | { readonly image: null | AssetLocator };
 };
+
+type SearchScope = null | readonly string[];
 
 type ViewOutcome = Result.Result<LibrarySearchResult, "failed">;
 
