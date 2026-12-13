@@ -1,46 +1,47 @@
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
-import { createTestUser } from "~/fixtures/kernel";
+import { createAuthenticatedClient } from "~/fixtures/kernel";
+import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
+import { nowIso } from "~/support/time";
 
-it.live("opens the desktop workspace switcher with its keyboard shortcut", () =>
+it.live("opens one ordered set of Media and Fitness pages from Home", () =>
 	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const arrangement = yield* client.call((api) => api.applications.arrangement());
+		const picked = ["all-books", "all-workouts", "all-measurements"].map((slug) =>
+			requirePresent(
+				arrangement.catalog.find((row) => row.slug === slug),
+				slug,
+			),
+		);
+		const idempotencyKey = yield* randomUuid;
+		yield* client.call((api) =>
+			api.applications.replaceSelection({
+				payload: {
+					idempotencyKey,
+					submittedAt: nowIso(),
+					expectedRevision: arrangement.revision,
+					selection: picked.map((row) => row.key),
+				},
+			}),
+		);
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		const { email, password } = yield* createTestUser();
-		yield* signInThroughHostedOAuth(page, email, password);
-
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
+		yield* page.waitForURL((url) => url.pathname === "/home");
 		const sidebar = page.getByTestId("desktop-sidebar");
-		const shortcut = "Mod+Shift+Space";
-		const trigger = sidebar.getByRole("button", { name: / workspace$/ });
-		expect(yield* trigger.getAttribute("aria-keyshortcuts")).toBe(shortcut);
-		const primaryModifier = yield* page.evaluate(() =>
-			/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control",
-		);
-		const keycap = trigger.locator("kbd");
-		expect(yield* keycap.isVisible()).toBe(true);
-		expect(yield* keycap.textContent()).toBe(primaryModifier === "Meta" ? "Space" : "CtrlSpace");
-		if (primaryModifier === "Meta") {
-			expect(yield* trigger.locator('[data-app-icon="command"]').isVisible()).toBe(true);
-		} else {
-			expect(yield* trigger.getByText("Ctrl", { exact: true }).isVisible()).toBe(true);
-			expect(yield* trigger.locator('[data-app-icon="command"]').count).toBe(0);
+		const links = sidebar.locator('a[href^="/v/p/"]');
+		yield* links.first().waitFor();
+		expect(yield* links.allInnerTexts()).toEqual(["Books", "Workouts", "Measurements"]);
+		for (const target of picked.slice(0, 2)) {
+			yield* sidebar.locator(`a[href="${target.href}"]`).click();
+			yield* page.waitForURL((url) => url.pathname === target.href);
+			yield* sidebar.getByRole("link", { exact: true, name: "Home" }).click();
+			yield* page.waitForURL((url) => url.pathname === "/home");
 		}
-		expect(yield* trigger.locator('[data-app-icon="arrow-big-up"]').isVisible()).toBe(true);
-
-		yield* page.keyboard.press(`${primaryModifier}+Shift+Space`);
-
-		const menu = page.getByRole("menu", { name: "Workspaces" });
-		yield* menu.waitFor({ state: "visible" });
-		const currentWorkspace = menu.getByRole("menuitemradio", { checked: true });
-		yield* currentWorkspace.waitForFunction((element) => document.activeElement === element);
-
-		yield* page.keyboard.press(`${primaryModifier}+Shift+Space`);
-		expect(yield* menu.isVisible()).toBe(true);
-
-		yield* page.keyboard.press("Escape");
-		yield* menu.waitFor({ state: "hidden" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

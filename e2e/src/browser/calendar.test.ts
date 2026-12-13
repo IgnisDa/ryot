@@ -82,30 +82,27 @@ it.live("shows a new fixture entity today, navigates months, and keeps hidden st
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("hides the Calendar view from the sidebar and keeps it hidden after a reload", () =>
+it.live("keeps History reachable even with no chosen pages", () =>
 	Effect.gen(function* () {
-		const { email, password } = yield* createAuthenticatedClient();
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const idempotencyKey = yield* randomUuid;
+		yield* client.call((api) =>
+			api.applications.replaceSelection({
+				payload: {
+					selection: [],
+					idempotencyKey,
+					expectedRevision: 0,
+					submittedAt: new Date().toISOString(),
+				},
+			}),
+		);
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password);
-		const sidebar = page.getByTestId("desktop-sidebar");
-		const link = sidebar.getByRole("link", { exact: true, name: "Calendar" });
-		yield* link.waitFor({ state: "visible" });
-
-		yield* page.getByRole("button", { name: / workspace$/ }).click();
-		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
-		yield* page.getByRole("switch", { exact: true, name: "Calendar" }).click();
-		yield* page.getByRole("button", { name: "Save sidebar changes" }).click();
-		yield* page.waitForURL((url) => url.pathname !== "/customize-sidebar");
-		yield* link.waitFor({ state: "detached" });
-
-		yield* page.reload();
-		yield* page.getByTestId("authenticated-shell").waitFor({ state: "visible" });
-		yield* page.getByRole("button", { name: / workspace$/ }).click();
-		yield* page.getByRole("menuitem", { name: "Customize sidebar" }).click();
-		const restored = page.getByRole("switch", { exact: true, name: "Calendar" });
-		yield* restored.waitFor({ state: "visible" });
-		expect(yield* restored.getAttribute("aria-checked")).toBe("false");
-		expect(yield* link.count).toBe(0);
+		yield* page
+			.getByTestId("desktop-sidebar")
+			.getByRole("link", { exact: true, name: "History" })
+			.click();
+		yield* page.waitForURL((url) => url.pathname === "/v/k/calendar");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
