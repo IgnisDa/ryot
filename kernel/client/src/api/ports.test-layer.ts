@@ -22,6 +22,7 @@ import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
 import { SavedViewsApi } from "#/api/saved-views";
+import { UpgradeReportApi } from "#/api/upgrade-report";
 import { UploadsApi } from "#/api/uploads";
 import { AnalyticsService } from "#/modules/analytics/service";
 import { Uploads } from "#/modules/assets/uploads";
@@ -174,6 +175,9 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		...overrides,
 	});
 
+export const makeUpgradeReportApi = (overrides: Partial<UpgradeReportApi["Service"]> = {}) =>
+	Layer.succeed(UpgradeReportApi, { list: unused, ...overrides });
+
 export const makeRemindersApi = (overrides: Partial<RemindersApi["Service"]> = {}) =>
 	Layer.succeed(RemindersApi, {
 		edit: unused,
@@ -268,6 +272,7 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	Layer.succeed(FileDownloads, { download: unused }),
 	makeRemindersApi(),
 	makeApplicationsApi(),
+	makeUpgradeReportApi(),
 	makeAutomationsApi(),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),
 	Layer.succeed(ExternalLinks, {
