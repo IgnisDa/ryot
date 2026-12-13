@@ -161,3 +161,25 @@ outcome. An interrupted send with an unknown outcome needs manual review.
 Backups omit channel bindings. Restored rules have no scheduled check or pending
 job. Marking a rule reviewed never sends a message. Follow-up dates remain
 independent of notification delivery.
+
+## Sharing a tracker
+
+Manage apps exports one personal tracker as JSON. Names and active choices are
+visible to the recipient. The author can include a fictional example and suggest
+a report. No records, files, credentials, code, connections, forms or access grants
+travel with a design. The dependency list must be empty. An example stays in the
+preview. A report requires separate setup and approval under Questions → Rules.
+
+An import creates an independent app, item type and tracker. A source key matches
+later files to installed copies. It cannot authenticate the author, so accept
+updates only from trusted sources. The server compares the incoming design with
+the last imported design and the current tracker. It keeps local edits on conflicts
+at the question level, including choices. Removed questions and choices are
+archived so old answers still have labels. Approval covers the exact plan,
+account, app revision, tracker revision and design access reviewed. Updating ends
+design access. Undo restores the previous design and comparison point.
+
+Deleting the app leaves the tracker and records available under Trackers. Export
+entries downloads private JSON with photo references. A full backup includes
+the photos. Download page in Questions produces a separate offline HTML file
+of selected result labels and aggregates. A recipient can keep either file.

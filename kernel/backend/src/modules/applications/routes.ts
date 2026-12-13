@@ -49,6 +49,27 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("exportTemplate", ({ query }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.exportTemplate(yield* privateAccess, query.trackerId)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("previewTemplate", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.previewTemplate(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("applyTemplate", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.applyTemplate(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("changeApp", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

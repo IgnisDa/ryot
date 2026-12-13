@@ -62,6 +62,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.invokeAction(request)),
 				designAccess: (scope: ApiScope, request: ContractRequest<"applications", "designAccess">) =>
 					api.run(scope, (client) => client.applications.designAccess(request)),
+				applyTemplate: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "applyTemplate">,
+				) => api.run(scope, (client) => client.applications.applyTemplate(request)),
 				editQuestions: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "editQuestions">,
@@ -78,6 +82,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
 				) => api.run(scope, (client) => client.applications.actionOptions(request)),
+				exportTemplate: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "exportTemplate">,
+				) => api.run(scope, (client) => client.applications.exportTemplate(request)),
 				searchTrackers: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "searchTrackers">,
@@ -90,6 +98,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "pagePreference">,
 				) => api.run(scope, (client) => client.applications.pagePreference(request)),
+				previewTemplate: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "previewTemplate">,
+				) => api.run(scope, (client) => client.applications.previewTemplate(request)),
 				setDesignAccess: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "setDesignAccess">,

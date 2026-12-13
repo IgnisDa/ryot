@@ -78,6 +78,7 @@ import { questionReader } from "./question-reader";
 import { validQuestion } from "./questions";
 import { ApplicationsRepository } from "./repository";
 import { ruleCommands } from "./rules";
+import { templateCommands } from "./templates";
 import {
 	photoIds,
 	restoreDesign,
@@ -231,7 +232,15 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					...rows.flatMap((row) =>
 						row.isDefault || !row.settings
 							? []
-							: [{ ...row.settings, id: row.id, isDefault: false, revision: row.revision }],
+							: [
+									{
+										...row.settings,
+										...(row.origin ? { templateSource: row.origin.source } : {}),
+										id: row.id,
+										isDefault: false,
+										revision: row.revision,
+									},
+								],
 					),
 				];
 				return { apps };
@@ -1922,6 +1931,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								yield* repository.save({
 									selection,
 									home: next,
+									...(undo && current?.undoTracker?.origin
+										? { origin: current.undoTracker.origin }
+										: {}),
 									addedFields,
 									previousHome,
 									presentation,
@@ -1970,6 +1982,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				runQuestion,
 				invokeAction,
 				designAccess,
+				...templateCommands(database, repository, admission),
 				...ruleCommands(database, repository, admission),
 				appDirectory,
 				trackerFields,
