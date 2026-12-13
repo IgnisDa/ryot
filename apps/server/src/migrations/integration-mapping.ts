@@ -182,6 +182,14 @@ BEGIN
 	INTO generic_json_rows
 	FROM "old_integration"
 	WHERE provider = 'generic_json';
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT oi.user_id, 'integration', oi.id, 'integration', coalesce(oi.name, oi.provider::text),
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'unsupported' END, NULL
+	FROM "old_integration" oi
+	LEFT JOIN "integration" dest ON dest.id = oi.id AND dest.user_id = oi.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("old_integration -> integration", [{ count: "rows_inserted", message: "row(s) migrated" }])}
 	${buildReportSql("old_integration -> integration", [{ count: "generic_json_rows", message: "generic_json integration row(s) skipped because the provider was removed in V2" }])}
 END $$;

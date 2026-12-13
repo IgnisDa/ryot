@@ -165,6 +165,14 @@ BEGIN
 		RAISE EXCEPTION 'legacy saved-view state: % expected built-in saved view(s) have no effective definition, so their hidden state cannot be migrated (sample: %). Use a build whose saved-view set covers these slugs, then start the server again.', missing_count, missing_sample;
 	END IF;
 
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	WITH ${desiredCtes}
+	SELECT DISTINCT user_id, 'interests', user_id, 'preferences', '', 'transferred', NULL, NULL
+	FROM desired
+	JOIN "old_user" source ON source.id = desired.user_id
+	WHERE source.preferences -> 'features_enabled' IS NOT NULL
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("legacy saved-view state", [{ count: "rows_inserted", message: "built-in saved view override(s) migrated" }])}
 END $$;
 `;
