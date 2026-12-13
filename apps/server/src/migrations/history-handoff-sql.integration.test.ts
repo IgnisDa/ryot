@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import {
 	migrateLegacyHistory,
@@ -9,8 +9,23 @@ import {
 	userAEvents,
 } from "./history-handoff.test-support";
 import { legacyDatabaseLayer, mediaPluginId } from "./legacy-database.test-support";
+import { buildReviewMigrationSql } from "./review-mapping";
 import { withReservedConnection } from "./shared";
 
+const sourceRecord = Schema.Struct({
+	id: Schema.String,
+	kind: Schema.String,
+	userId: Schema.String,
+});
+const nullableText = Schema.NullOr(Schema.String);
+const reconciledRecord = Schema.Struct({
+	...sourceRecord.fields,
+	issue: nullableText,
+	eventKind: nullableText,
+	eventOwner: nullableText,
+	eventTarget: nullableText,
+	pendingOwner: nullableText,
+});
 const handedOffSentence =
 	"so this watch was handed to a Media history import run for its user, which fetches the title from its provider before recording it.";
 
@@ -21,6 +36,16 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 			withReservedConnection((connection) =>
 				Effect.gen(function* () {
 					yield* seedLegacyHistory(connection);
+					const sourceRecords = yield* connection
+						.execute(
+							`SELECT 'seen' AS kind, id, user_id AS "userId" FROM "seen"
+						UNION ALL
+						SELECT 'review', id, user_id FROM "review"
+						ORDER BY kind, id`,
+							[],
+							undefined,
+						)
+						.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(sourceRecord))));
 					yield* migrateLegacyHistory(connection);
 
 					const staged = () =>
@@ -125,6 +150,63 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 					];
 					expect(yield* events()).toEqual(expectedEvents);
 
+					const reconcile = () =>
+						connection
+							.execute(
+								`WITH sources AS (
+								SELECT 'seen' AS kind, id, user_id FROM "seen"
+								UNION ALL
+								SELECT 'review', id, user_id FROM "review"
+							), issues AS (
+								SELECT DISTINCT details.detail ->> 'key' AS id, report.code
+								FROM "migration_report_detail" details
+								JOIN "migration_report" report ON report.seq = details.report_seq
+								WHERE report.level = 'warning'
+							)
+							SELECT source.kind, source.id, source.user_id AS "userId",
+								event.user_id AS "eventOwner", event.entity_id AS "eventTarget",
+								event.event_schema_slug AS "eventKind",
+								staged.user_id AS "pendingOwner", issues.code AS "issue"
+							FROM sources source
+							LEFT JOIN "event" event ON
+								(source.kind = 'review' AND event.id = source.id)
+								OR (source.kind = 'seen' AND event.properties ->> 'sourceRun' = 'seen:' || source.id)
+							LEFT JOIN "legacy_history_handoff" staged
+								ON staged.legacy_kind = source.kind AND staged.legacy_record_id = source.id
+							LEFT JOIN issues ON issues.id = source.id
+							ORDER BY source.kind, source.id`,
+								[],
+								undefined,
+							)
+							.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(reconciledRecord))));
+					const reconciled = yield* reconcile();
+					expect(reconciled.map(({ id, kind, userId }) => ({ id, kind, userId }))).toEqual([
+						...sourceRecords,
+					]);
+					expect(
+						reconciled.map(({ id, issue, eventKind, eventOwner, eventTarget, pendingOwner }) => [
+							id,
+							eventOwner,
+							eventTarget,
+							eventKind,
+							pendingOwner,
+							issue,
+						]),
+					).toEqual([
+						["review-custom", null, null, null, null, "review-episode-absent"],
+						["review-episode", null, null, null, "user-a", "review-episode-handed-off"],
+						["review-present", "user-a", "show-s1e1", "review", null, null],
+						["review-season", null, null, null, "user-a", "review-season-handed-off"],
+						["seen-b", null, null, null, "user-b", "seen-episode-handed-off"],
+						["seen-c", null, null, null, "user-c", "seen-episode-handed-off"],
+						["seen-complete", null, null, null, "user-a", "seen-episode-handed-off"],
+						["seen-custom", null, null, null, null, "seen-episode-absent"],
+						["seen-disabled", null, null, null, "user-d", "seen-episode-handed-off"],
+						["seen-dropped", "user-a", "show", "dropped", null, "seen-episode-absent"],
+						["seen-present", "user-a", "show-s1e1", "complete", null, null],
+						["seen-progress", null, null, null, "user-a", "seen-episode-handed-off"],
+					]);
+
 					const populated = () =>
 						connection.execute(
 							`SELECT "id", "populated_at" IS NOT NULL AS "populated" FROM "entity"
@@ -198,7 +280,9 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 						},
 					]);
 
+					yield* connection.executeRaw(buildReviewMigrationSql(mediaPluginId), []);
 					yield* migrateLegacyHistory(connection);
+					expect(yield* reconcile()).toEqual(reconciled);
 					expect(yield* staged()).toEqual(expectedStaged);
 					expect(yield* events()).toEqual(expectedEvents);
 					expect(yield* populated()).toEqual([
