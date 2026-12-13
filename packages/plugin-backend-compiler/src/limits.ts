@@ -25,7 +25,7 @@ export const SANDBOX_COMPILER_LIMITS = {
 export const PLUGIN_PACKAGE_COMPILER_LIMITS = {
 	queueSize: 4,
 	concurrency: 1,
-	cpuTimeMs: 60_000,
+	cpuTimeMs: 120_000,
 	timeoutMs: 180_000,
 	idleTimeoutMs: 60_000,
 	sourceBytes: 16 * MiB,

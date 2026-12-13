@@ -174,8 +174,8 @@ heap and make the Go collector dominate warm compiles. This is a soft Go GC budg
 kills the worker when the full process tree exceeds the hard memory limit.
 
 `PLUGIN_PACKAGE_COMPILER_LIMITS` size the package pool for the largest first-party package, Media,
-whose compile takes about 22 seconds of process-tree CPU, a 1.9 GiB process-tree peak and a 27 MB
-response, with its warm worker otherwise idle. The pool runs one worker with 60 seconds of CPU time
+whose compile takes about 28 seconds of process-tree CPU, a 1.9 GiB process-tree peak and a 27 MB
+response, with its warm worker otherwise idle. The pool runs one worker with 2 minutes of CPU time
 and 3 minutes elapsed per job, 3 GiB hard memory with recycling above 1.5 GiB, a 64 MiB response,
 16 MiB of total source and a 1-minute idle timeout. At most four jobs wait for it; another job fails
 at once with `CompilerWorkerUnavailable`. Its `GOMEMLIMIT` is 1 GiB: at 512 MiB the native
