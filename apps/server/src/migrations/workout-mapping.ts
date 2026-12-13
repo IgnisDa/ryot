@@ -333,7 +333,7 @@ BEGIN
 	})}
 
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
-	SELECT src.user_id, 'workout', src.id, 'workout', src.name,
+	SELECT src.user_id, 'workout', src.id, 'session', src.name,
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
 		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
 	FROM "workout" src

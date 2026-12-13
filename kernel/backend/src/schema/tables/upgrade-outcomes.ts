@@ -36,7 +36,7 @@ export const upgradeOutcome = snakeCase.table(
 				| "link"
 				| "list"
 				| "review"
-				| "workout"
+				| "session"
 				| "activity"
 				| "template"
 				| "preferences"

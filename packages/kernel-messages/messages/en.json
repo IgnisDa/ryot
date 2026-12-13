@@ -3780,8 +3780,8 @@
 		"message": "Measurement · {name}",
 		"description": "{name} is the original item name or date."
 	},
-	"upgrade.label.workout": {
-		"message": "Workout · {name}",
+	"upgrade.label.session": {
+		"message": "Session · {name}",
 		"description": "{name} is the original item name or date."
 	},
 	"upgrade.label.item": {
@@ -3804,7 +3804,7 @@
 		"message": "Template · {name}",
 		"description": "{name} is the original item name or date."
 	},
-	"upgrade.reason.partial": "Your status was saved, but we couldn't match the episode. Check the title and add the episode manually.",
+	"upgrade.reason.partial": "Your status was saved. Open the item to add the missing details manually.",
 	"upgrade.reason.setup": "Ask your administrator to check the import settings and restart the server.",
 	"upgrade.reason.missing": "No matching entry was saved. Check your history before importing again.",
 	"upgrade.reason.stopped": "The import stopped before this entry was saved. Check the other entries before retrying.",
