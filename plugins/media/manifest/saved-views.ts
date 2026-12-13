@@ -6,6 +6,7 @@ import { column, descending, field, table } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import {
+	builtinMediaEntitySchemaSlugs,
 	mediaBacklogLibraryMembership,
 	mediaLibraryMembership,
 } from "../shared/media-schema-slugs";
@@ -94,17 +95,11 @@ export const mediaTrackers = {
 			mediaViews[slug].slug,
 			{
 				search: [slug],
-				...(slug === "book"
-					? {
-							suggested: true,
-							summary: "latest-reading",
-							name: catalogMessage("credits.section.book"),
-						}
+				...(builtinMediaEntitySchemaSlugs.some((kind) => kind === slug)
+					? { providerSearch: true, name: mediaViews[slug].name }
 					: {}),
-				...(slug === "movie"
-					? { suggested: true, name: catalogMessage("credits.section.movie") }
-					: {}),
-				...(slug === "show" ? { name: catalogMessage("credits.section.show") } : {}),
+				...(slug === "book" ? { suggested: true, summary: "latest-reading" } : {}),
+				...(slug === "movie" ? { suggested: true } : {}),
 			},
 		]),
 	),

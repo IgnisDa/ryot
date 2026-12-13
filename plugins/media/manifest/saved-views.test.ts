@@ -5,7 +5,8 @@ import { bindDocument, validateAuthoredDocument } from "@ryot-io/ryotql/binding"
 import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
 import { Result } from "effect";
 
-import { mediaSavedViews } from "./saved-views";
+import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
+import { mediaSavedViews, mediaTrackers } from "./saved-views";
 
 const source = (slug: string) => {
 	const view = mediaSavedViews().find((candidate) => candidate.slug === slug);
@@ -17,6 +18,34 @@ const source = (slug: string) => {
 };
 
 describe("media saved views", () => {
+	it("names each media kind tracker with its view name and leaves supporting pages unnamed", () => {
+		const views = mediaSavedViews();
+		const named = Object.entries(mediaTrackers).flatMap(([slug, tracker]) =>
+			"name" in tracker ? [{ slug, tracker }] : [],
+		);
+		expect(new Set(named.map(({ tracker }) => tracker.search[0]))).toEqual(
+			new Set(builtinMediaEntitySchemaSlugs),
+		);
+		for (const { slug, tracker } of named) {
+			expect(tracker).toMatchObject({
+				providerSearch: true,
+				name: views.find((view) => view.slug === slug)?.name,
+			});
+		}
+		expect(
+			Object.keys(mediaTrackers).filter((slug) => !named.some((entry) => entry.slug === slug)),
+		).toEqual([
+			"all-people",
+			"all-companies",
+			"all-book-series",
+			"all-movie-series",
+			"all-music-albums",
+			"all-audiobook-series",
+			"all-comic-book-series",
+			"all-video-game-franchises",
+		]);
+	});
+
 	it("selects the show table columns independently of card data", () => {
 		const { output } = source("all-shows");
 
