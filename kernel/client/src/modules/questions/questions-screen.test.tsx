@@ -8,10 +8,11 @@ import type {
 } from "@ryot-io/contract/modules/applications/questions";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
+import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
 import { QuestionsScreen } from "./questions-screen";
@@ -43,6 +44,7 @@ const mount = (options: {
 }) => {
 	const runs: (typeof QuestionRun.Type)[] = [];
 	const edits: QuestionEdit[] = [];
+	const downloads: FileDownloadRequest[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
 			<QuestionsScreen />
@@ -50,22 +52,29 @@ const mount = (options: {
 		{
 			query: () => Effect.succeed({ data: {} }),
 			routes: { "/history": <p>History page</p> },
-			layer: makeApplicationsApi({
-				questionLibrary: () => Effect.succeed(options.library),
-				runQuestion: (_scope, request) =>
-					Effect.sync(() => {
-						runs.push(request.payload);
-						return options.run(request.payload);
-					}),
-				editQuestions: (_scope, request) =>
-					Effect.sync(() => {
-						edits.push(request.payload);
-						return { revision: request.payload.revision + 1 };
-					}),
-			}),
+			layer: Layer.merge(
+				makeApplicationsApi({
+					questionLibrary: () => Effect.succeed(options.library),
+					runQuestion: (_scope, request) =>
+						Effect.sync(() => {
+							runs.push(request.payload);
+							return options.run(request.payload);
+						}),
+					editQuestions: (_scope, request) =>
+						Effect.sync(() => {
+							edits.push(request.payload);
+							return { revision: request.payload.revision + 1 };
+						}),
+				}),
+				Layer.succeed(FileDownloads, {
+					download: (request) => Effect.sync(() => void downloads.push(request)),
+				}),
+			),
 		},
 	);
-	return Effect.acquireRelease(Effect.succeed({ runs, edits }), () => Effect.promise(view.dispose));
+	return Effect.acquireRelease(Effect.succeed({ runs, edits, downloads }), () =>
+		Effect.promise(view.dispose),
+	);
 };
 
 const runSaved = (name: string) =>
@@ -220,5 +229,141 @@ it.live("loads a saved question into the builder and clears results once the dra
 		fireEvent.click(screen.getByRole("radio", { name: "Months" }));
 		expect(screen.queryByText("No matches")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Run again" })).toBeNull();
+	}),
+);
+
+const distances = {
+	group: "month",
+	source: "meals",
+	measure: { unit: "km", aggregate: "sum", field: "distance" },
+} as const;
+
+const measuredLibrary = library({
+	saved: [{ id: "q1", name: "Distances", question: distances }],
+	sources: [
+		{
+			key: "meals",
+			name: "Meals",
+			role: "entry",
+			fields: [
+				{
+					options: [],
+					maximum: null,
+					kind: "number",
+					retired: false,
+					id: "distance",
+					name: "Distance",
+				},
+			],
+		},
+	],
+});
+
+const measuredRows: QuestionResult["rows"] = [
+	{
+		count: 4,
+		value: 12.5,
+		label: "October <b>",
+		evidence: [
+			{
+				key: "meal/1",
+				title: "Pad thai",
+				date: "2026-10-04",
+				favorites: ["Spicy"],
+				location: { latitude: 1, longitude: 2, kind: "location" },
+			},
+		],
+	},
+	{ count: 2, value: null, evidence: [], label: "November" },
+	{ count: 1, value: 3, evidence: [], label: "December" },
+];
+
+const openPublish = Effect.gen(function* () {
+	fireEvent.click(
+		yield* Effect.promise(() => screen.findByRole("button", { name: "Download page" })),
+	);
+	return yield* Effect.promise(() =>
+		screen.findByRole("dialog", { name: "Download a results page" }),
+	);
+});
+
+it.live("downloads only the chosen results as a standalone page", () =>
+	Effect.gen(function* () {
+		const { downloads } = yield* mount({
+			library: measuredLibrary,
+			run: () => result({ total: 3, rows: measuredRows }),
+		});
+		yield* runSaved("Distances");
+		const dialog = yield* openPublish;
+		const boxes = within(dialog).getAllByRole("checkbox");
+		expect(boxes.map((box) => box.getAttribute("aria-checked"))).toEqual([
+			"false",
+			"false",
+			"false",
+		]);
+		const download = within(dialog).getByRole("button", { name: "Download" });
+		expect(download.hasAttribute("disabled")).toBe(true);
+		const preview = within(dialog).getByRole("region", { name: "Preview" });
+		within(preview).getByText("Choose at least one result to include.");
+
+		fireEvent.click(within(dialog).getByRole("checkbox", { name: "December" }));
+		fireEvent.click(within(dialog).getByRole("checkbox", { name: "October <b>" }));
+		expect(download.hasAttribute("disabled")).toBe(true);
+		fireEvent.change(within(dialog).getByLabelText("Title"), {
+			target: { value: " Runs <2026> " },
+		});
+		expect(download.hasAttribute("disabled")).toBe(false);
+		expect(within(preview).getByText("Runs <2026>")).toBeTruthy();
+		expect(within(preview).getByText("2 results")).toBeTruthy();
+		expect(
+			within(preview)
+				.getAllByRole("listitem")
+				.map((item) => item.textContent),
+		).toEqual(["October <b>12.5 km4 times", "December3 km1 time"]);
+
+		fireEvent.click(download);
+		yield* Effect.promise(() => waitFor(() => expect(downloads).toHaveLength(1)));
+		const [request] = downloads;
+		expect(request.fileName).toBe("Runs <2026>.html");
+		if (!("source" in request)) {
+			throw new Error("Expected a generated page");
+		}
+		expect(request.source.type).toBe("text/html;charset=utf-8");
+		const html = yield* Effect.promise(() => request.source.text());
+		expect(html).toContain("<h1>Runs &#60;2026&#62;</h1>");
+		expect(html).toContain("October &#60;b&#62;");
+		expect(html).toContain("12.5 km");
+		expect(html).toContain("4 times");
+		expect(html).toContain("December");
+		for (const hidden of ["November", "Pad thai", "meal/1", "Spicy", "Oct 4", "latitude"]) {
+			expect(html).not.toContain(hidden);
+		}
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+		yield* openPublish;
+		expect(
+			screen.getAllByRole("checkbox").every((box) => box.getAttribute("aria-checked") === "false"),
+		).toBe(true);
+	}),
+);
+
+it.live("drops the selection when the results change", () =>
+	Effect.gen(function* () {
+		const rows = { value: measuredRows };
+		yield* mount({
+			library: measuredLibrary,
+			run: () => result({ rows: rows.value, total: rows.value.length }),
+		});
+		yield* runSaved("Distances");
+		const dialog = yield* openPublish;
+		fireEvent.click(within(dialog).getByRole("checkbox", { name: "November" }));
+		rows.value = measuredRows.slice(1);
+		fireEvent.click(screen.getByRole("button", { hidden: true, name: "Run again" }));
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+		yield* Effect.promise(() => screen.findByText("2 results"));
+		const reopened = yield* openPublish;
+		expect(within(reopened).getAllByRole("checkbox")).toHaveLength(2);
+		expect(
+			within(reopened).getByRole("checkbox", { name: "November" }).getAttribute("aria-checked"),
+		).toBe("false");
 	}),
 );

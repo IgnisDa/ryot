@@ -16,6 +16,7 @@ import { Effect } from "effect";
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
+import { type FileDownloadError, FileDownloads } from "#/modules/downloads/file";
 
 export const libraryQuery = createRyotHostQuery<
 	void,
@@ -52,6 +53,22 @@ export const editQuestionsMutation = createRyotHostMutation<
 			.runSync(ApplicationsApi)
 			.editQuestions(hostServices.scope, { payload: input })
 			.pipe(Effect.ensuring(client.mutationCompleted.refresh)),
+	{ hostServices: KernelHostServices },
+);
+
+export const downloadPublicationMutation = createRyotHostMutation<
+	{ readonly html: string; readonly title: string },
+	void,
+	KernelHostServices,
+	FileDownloadError
+>(
+	({ input, hostServices }) =>
+		hostServices.runtime
+			.runSync(FileDownloads)
+			.download({
+				fileName: `${input.title}.html`,
+				source: new Blob([input.html], { type: "text/html;charset=utf-8" }),
+			}),
 	{ hostServices: KernelHostServices },
 );
 

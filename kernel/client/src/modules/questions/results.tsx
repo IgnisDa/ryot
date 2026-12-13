@@ -14,6 +14,7 @@ import {
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 
@@ -21,6 +22,8 @@ import { activateLink } from "#/modules/navigation/link-activation";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { JournalMap } from "#/modules/trackers/journal-map";
 
+import { measureText } from "./publication";
+import { PublishResults } from "./publish";
 import { resultRowKey, useQuestionPages } from "./service";
 
 type Evidence = ResultRow["evidence"][number];
@@ -94,6 +97,13 @@ export function QuestionResults(props: {
 							<AppIcon name="rotate-ccw" />
 							{t(kernelMessage("client.questions.run-again"))}
 						</Button>
+						{rows.length === 0 ? null : (
+							<PublishResults
+								rows={rows}
+								unit={props.question.measure?.unit}
+								key={stableStringify([props.question, rows])}
+							/>
+						)}
 						{props.actions}
 					</div>
 				</div>
@@ -162,11 +172,7 @@ function Measure(props: { readonly unit: string; readonly row: ResultRow }) {
 	}
 	return (
 		<span className="text-body font-semibold text-text tabular-nums">
-			{props.unit === ""
-				? formatters.number().format(props.row.value)
-				: t(
-						kernelMessage("client.questions.measure", { unit: props.unit, value: props.row.value }),
-					)}
+			{measureText(t, formatters, props.unit, props.row.value)}
 		</span>
 	);
 }
