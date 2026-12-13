@@ -376,6 +376,17 @@ export const PluginClientEntry = strictStruct({
 			}),
 		),
 	),
+	trackers: Schema.optional(
+		Schema.Record(
+			pluginManifestSlug,
+			strictStruct({
+				name: Schema.optional(ManifestText),
+				search: Schema.Array(pluginManifestSlug),
+				action: Schema.optional(pluginManifestSlug),
+				summary: Schema.optional(pluginManifestSlug),
+			}),
+		),
+	),
 });
 
 export type PluginClientEntry = Schema.Schema.Type<typeof PluginClientEntry>;
@@ -1479,6 +1490,14 @@ const hasValidClientManifestReferences = (
 		return false;
 	}
 	const entitySchemaSlugs = new Set(manifest.entitySchemas.map(({ slug }) => slug));
+	for (const [view, tracker] of Object.entries(manifest.client?.trackers ?? {})) {
+		if (
+			!manifest.savedViews.some(({ slug }) => slug === view) ||
+			tracker.search.some((slug) => !entitySchemaSlugs.has(slug))
+		) {
+			return false;
+		}
+	}
 	for (const [entitySchemaSlug, registrations] of Object.entries(manifest.client?.entities ?? {})) {
 		if (
 			registrations.presentation !== undefined &&
@@ -1753,6 +1772,22 @@ const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
 };
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
+	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
+		if (tracker.summary) {
+			const query = manifest.queries?.[tracker.summary];
+			if (query?.kind !== "document" || query.document.queries["latest"]?.output.type !== "rows") {
+				return false;
+			}
+		}
+		if (
+			tracker.action &&
+			!manifest.operations.some(
+				(op) => op.slug === tracker.action && op.auth === "user" && op.numericAction,
+			)
+		) {
+			return false;
+		}
+	}
 	if (
 		!hasValidAuthoredPluginManifestReferences(manifest) ||
 		!hasValidHookTargets(manifest) ||
