@@ -122,3 +122,5 @@ credentials out of repository fixtures and reports shared with developers.
 Record build, source coverage, differences, disposition and recovery result. Keep synthetic
 evidence distinct from dump evidence. A missing dump leaves that part unverified. An
 unexplained loss, duplication or privacy failure blocks release.
+
+See the [U4 rehearsal results](upgrade-rehearsal.md) for verified coverage and open release checks.
