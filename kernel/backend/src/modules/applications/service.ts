@@ -1629,11 +1629,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								}
 								if (undo && current?.undoTracker) {
 									const { id, previous, revision: expected } = current.undoTracker;
-									const latest = (yield* listTrackers(user)).find((row) => row.id === id);
+									const access = yield* repository.designAccess(user.id, id);
+									const latest = access?.definition;
 									if (!latest || latest.revision !== expected || proposal) {
 										return yield* conflict();
 									}
-									yield* repository.define(user.id, restoreDesign(latest, previous));
+									yield* repository.define(
+										user.id,
+										restoreDesign(latest, previous),
+										custom && previous ? access.grant : null,
+									);
 								}
 								const previousHome = undo ? null : home;
 								let selection = (undo ? current?.previousSelection : current?.selection) ?? null;
