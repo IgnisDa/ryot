@@ -1,6 +1,7 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import type { QuestionEdit, QuestionRun } from "@ryot-io/contract/modules/applications/questions";
 import {
 	APPLICATION_SHORTCUT_LIMIT,
 	type ApplicationActionReference,
@@ -71,6 +72,7 @@ import { destinations } from "./destinations";
 import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
+import { answerQuestion, validQuestion } from "./questions";
 import { ApplicationsRepository } from "./repository";
 import {
 	photoIds,
@@ -96,6 +98,133 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ApplicationsRepository;
+			const readQuestions = Effect.fnUntraced(function* (user: CurrentUserValue, actor?: string) {
+				const data = yield* repository.loadLibrary(user.id);
+				const grants = data.grants.filter(
+					(g) =>
+						actor === undefined || (g.keyId === null ? "assistant" : "key:" + g.keyId) === actor,
+				);
+				const all = yield* repository.questionSources(user.id);
+				const sources = all.flatMap((source) => {
+					const grant = grants.find((g) => g.source === source.key);
+					if (actor !== undefined && !grant) {
+						return [];
+					}
+					return [
+						{
+							...source,
+							fields: source.fields.filter(
+								(f) => f.kind !== "photos" && (actor === undefined || grant?.fields.includes(f.id)),
+							),
+						},
+					];
+				});
+				return { data, grants, sources };
+			});
+			const questionLibrary = Effect.fnUntraced(function* (user: CurrentUserValue) {
+				const { data, sources } = yield* readQuestions(user);
+				const grants = data.grants.map(({ keys, keyId, source, fields, future }) => ({
+					keys,
+					keyId,
+					source,
+					fields,
+					future,
+				}));
+				return { grants, sources, saved: data.saved, revision: data.revision };
+			});
+			const questionSources = Effect.fnUntraced(function* (user: CurrentUserValue, actor: string) {
+				const { sources } = yield* readQuestions(user, actor);
+				return { sources };
+			});
+			const runQuestion = (
+				user: CurrentUserValue,
+				input: typeof QuestionRun.Type,
+				actor?: string,
+			) =>
+				database.transaction(
+					Effect.gen(function* () {
+						const { grants, sources } = yield* readQuestions(user, actor);
+						const q = input.question;
+						if (!validQuestion(sources, q)) {
+							return {
+								rows: [],
+								total: 0,
+								complete: false,
+								nextOffset: null,
+								zone: user.preferences.reportingTimeZone,
+							};
+						}
+						const load = (source: string) =>
+							repository.questionFacts(
+								user.id,
+								source,
+								actor === undefined ? undefined : grants.find((g) => g.source === source),
+							);
+						const primary = yield* load(q.source);
+						const related = q.related ? yield* load(q.related.source) : [];
+						return answerQuestion(
+							input,
+							user.preferences,
+							primary,
+							related,
+							sources.some((s) => s.key === q.related?.source && s.role === "session"),
+						);
+					}),
+				);
+			const editQuestions = (user: CurrentUserValue, { change, revision }: QuestionEdit) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						const { data, sources } = yield* readQuestions(user);
+						if (data.revision !== revision) {
+							return yield* conflict();
+						}
+						let { saved, grants } = data;
+						if (change.kind === "save" || change.kind === "delete") {
+							const id = change.kind === "save" ? change.saved.id : change.id;
+							saved = saved.filter((s) => s.id !== id);
+							if (change.kind === "save") {
+								if (saved.length >= 100 || !validQuestion(sources, change.saved.question)) {
+									return yield* unavailable();
+								}
+								saved = [...saved, change.saved];
+							}
+						} else {
+							const scope = change.kind === "grant" ? change.grant : change;
+							grants = grants.filter((g) => g.source !== scope.source || g.keyId !== scope.keyId);
+							if (change.kind === "grant") {
+								const grant = change.grant;
+								const source = sources.find((s) => s.key === grant.source);
+								if (
+									!source ||
+									grants.length >= 100 ||
+									(!grant.keys.length && !grant.future) ||
+									grant.fields.some((id) => !source.fields.some((f) => f.id === id)) ||
+									(grant.keyId !== null && !(yield* repository.ownsKey(user.id, grant.keyId)))
+								) {
+									return yield* unavailable();
+								}
+								const records = yield* repository.questionFacts(user.id, grant.source);
+								const keys = new Set(records.map((r) => r.key));
+								if (grant.keys.some((k) => !keys.has(k))) {
+									return yield* conflict();
+								}
+								grants = [
+									...grants,
+									{ ...grant, since: (yield* DateTime.nowAsDate).toISOString() },
+								];
+							}
+						}
+						yield* repository.saveLibrary({
+							saved,
+							grants,
+							userId: user.id,
+							revision: revision + 1,
+						});
+						return { revision: revision + 1 };
+					}),
+				);
 			const messages = yield* MessageRegistry;
 			const database = yield* DatabaseSession;
 			const keys = yield* IdempotencyKeys;
@@ -1777,16 +1906,20 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				trackerPage,
 				updateNotes,
 				captureForm,
+				runQuestion,
 				invokeAction,
 				designAccess,
 				trackerFields,
 				actionOptions,
 				commitTracker,
 				trackerAccess,
+				editQuestions,
 				searchTrackers,
 				pagePreference,
 				previewTracker,
 				setDesignAccess,
+				questionLibrary,
+				questionSources,
 				captureOperation,
 				setTrackerAccess,
 				updateTrackerFields,
