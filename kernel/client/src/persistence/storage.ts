@@ -1,3 +1,4 @@
+import { InvokeApplicationAction } from "@ryot-io/contract/modules/applications/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityBrowserLayout,
@@ -12,7 +13,7 @@ import { JsonValue } from "@ryot-io/contract/schema/json";
 import { LocaleTag } from "@ryot-io/i18n/locale";
 import { DEVICE_STORAGE_PLUGIN_MAX_BYTES } from "@ryot-io/plugin-client-contract";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option, Schema } from "effect";
 
 import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
@@ -33,6 +34,10 @@ export const recentDestinationsKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`;
 const sidebarSectionExpandedKey = (scope: ApiScope, workspace: string, section: string) =>
 	`${RYOT_STORAGE_PREFIX}sidebar-expanded:${apiScopeKey(scope)}:${workspace}:${section}`;
+export const pendingActionsKey = (scope: ApiScope) =>
+	`${RYOT_STORAGE_PREFIX}pending-actions:${apiScopeKey(scope)}`;
+export const actionDraftsKey = (scope: ApiScope) =>
+	`${RYOT_STORAGE_PREFIX}action-drafts:${apiScopeKey(scope)}`;
 export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 	`${RYOT_STORAGE_PREFIX}remembered-provider:${apiScopeKey(scope)}:${schemaKey}`;
 
@@ -46,6 +51,18 @@ const deviceStorageOwnerPrefix = (...owner: readonly string[]) =>
 	`${DEVICE_STORAGE_PREFIX}${identityTupleKey(...owner).slice(0, -1)},`;
 
 export type BrowserStorage = Pick<Storage, "key" | "length" | "getItem" | "setItem" | "removeItem">;
+
+type PendingAction = typeof InvokeApplicationAction.Type;
+
+const ActionDraft = Schema.Struct({
+	value: Schema.String,
+	origin: Schema.String,
+	savedAt: Schema.Finite,
+	shortcutId: Schema.String,
+	unit: Schema.NullOr(Schema.String),
+});
+export type ActionDraft = Omit<typeof ActionDraft.Type, "savedAt">;
+const ACTION_DRAFT_LIFETIME = Duration.toMillis(Duration.days(1));
 export class DeviceStorageQuotaError extends Schema.TaggedError<
 	DeviceStorageQuotaError,
 	{ readonly brand: unique symbol }
@@ -92,6 +109,12 @@ const isSavedViewLayout = Schema.is(EntityBrowserLayout);
 const isSandboxProviderId = Schema.is(SandboxProviderId);
 const decodeDeviceState = Schema.decodeUnknownEffect(Schema.fromJsonString(DeviceState));
 const encodeDeviceState = Schema.encodeEffect(Schema.fromJsonString(DeviceState));
+const PendingActions = Schema.fromJsonString(Schema.Array(InvokeApplicationAction));
+const decodePendingActions = Schema.decodeUnknownOption(PendingActions);
+const encodePendingActions = Schema.encodeEffect(PendingActions);
+const ActionDrafts = Schema.fromJsonString(Schema.Array(ActionDraft));
+const decodeActionDrafts = Schema.decodeUnknownOption(ActionDrafts);
+const encodeActionDrafts = Schema.encodeEffect(ActionDrafts);
 const decodeDeviceStorageValue = Schema.decodeUnknownOption(Schema.fromJsonString(JsonValue));
 const encodeDeviceStorageValue = Schema.encodeEffect(Schema.fromJsonString(JsonValue));
 const deviceStateAccessError = (cause: unknown) => new DeviceStateAccessError({ cause });
@@ -110,9 +133,82 @@ const keysWithPrefix = (storage: BrowserStorage, prefix: string) =>
 		key.startsWith(prefix),
 	);
 
+const readList = <A>(
+	storage: undefined | BrowserStorage,
+	key: string,
+	decode: (value: string) => Option.Option<readonly A[]>,
+): readonly A[] => {
+	try {
+		const value = storage?.getItem(key);
+		return value === null || value === undefined ? [] : Option.getOrElse(decode(value), () => []);
+	} catch {
+		return [];
+	}
+};
+
+const writeList = <A, E>(
+	storage: undefined | BrowserStorage,
+	key: string,
+	items: readonly A[],
+	encode: (items: readonly A[]) => Effect.Effect<string, E>,
+) =>
+	encode(items).pipe(
+		Effect.flatMap((encoded) =>
+			bestEffort(false, () => {
+				if (!storage) {
+					return false;
+				}
+				if (items.length === 0) {
+					storage.removeItem(key);
+				} else {
+					storage.setItem(key, encoded);
+				}
+				return true;
+			}),
+		),
+		Effect.orElseSucceed(() => false),
+	);
+
+const readPendingActions = (storage: undefined | BrowserStorage, scope: ApiScope) =>
+	readList(storage, pendingActionsKey(scope), decodePendingActions);
+
+const writePendingActions = (
+	storage: undefined | BrowserStorage,
+	scope: ApiScope,
+	actions: readonly PendingAction[],
+) => writeList(storage, pendingActionsKey(scope), actions, encodePendingActions);
+
+const liveActionDrafts = (storage: undefined | BrowserStorage, scope: ApiScope, now: number) =>
+	readList(storage, actionDraftsKey(scope), decodeActionDrafts).filter(
+		({ savedAt }) => savedAt <= now && now - savedAt < ACTION_DRAFT_LIFETIME,
+	);
+
+const replaceActionDraft = (
+	storage: undefined | BrowserStorage,
+	scope: ApiScope,
+	shortcutId: string,
+	draft: null | ActionDraft,
+) =>
+	Effect.flatMap(Clock.currentTimeMillis, (now) =>
+		writeList(
+			storage,
+			actionDraftsKey(scope),
+			[
+				...liveActionDrafts(storage, scope, now).filter(
+					(stored) => stored.shortcutId !== shortcutId,
+				),
+				...(draft === null ? [] : [{ ...draft, savedAt: now }]),
+			],
+			encodeActionDrafts,
+		),
+	).pipe(Effect.asVoid);
+
 const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Service"] => ({
 	clearServerSelection: Effect.sync(() => storage?.removeItem(SERVER_SELECTION_KEY)),
 	remove: (keys) => Effect.sync(() => keys.forEach((key) => storage?.removeItem(key))),
+	getPendingActions: (scope) => bestEffort([], () => readPendingActions(storage, scope)),
+	keepActionDraft: (scope, draft) => replaceActionDraft(storage, scope, draft.shortcutId, draft),
+	discardActionDraft: (scope, shortcutId) => replaceActionDraft(storage, scope, shortcutId, null),
 	setServerSelection: (origin) => Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
 	setThemePreference: (preference) =>
 		Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
@@ -154,18 +250,17 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 		bestEffort(undefined, () =>
 			storage?.setItem(sidebarSectionExpandedKey(scope, workspace, section), String(expanded)),
 		),
+	getActionDraft: (scope, shortcutId) =>
+		Effect.map(
+			Clock.currentTimeMillis,
+			(now) =>
+				liveActionDrafts(storage, scope, now).find((draft) => draft.shortcutId === shortcutId) ??
+				null,
+		),
 	getRememberedProvider: (scope, schemaKey) =>
 		Effect.sync(() => {
 			const value = storage?.getItem(rememberedProviderKey(scope, schemaKey));
 			return isSandboxProviderId(value) ? value : null;
-		}),
-	clearDeviceStorage: (scope) =>
-		bestEffort(undefined, () => {
-			if (storage) {
-				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
-					(key) => storage.removeItem(key),
-				);
-			}
 		}),
 	removeDeviceStorageValue: (scope, pluginId, key) => {
 		if (!storage) {
@@ -183,6 +278,25 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 		const result = parseServerOrigin(value);
 		return result.ok ? result.origin : null;
 	}),
+	retainPendingAction: (scope, action) =>
+		Effect.suspend(() =>
+			writePendingActions(storage, scope, [
+				...readPendingActions(storage, scope).filter(
+					({ idempotencyKey }) => idempotencyKey !== action.idempotencyKey,
+				),
+				action,
+			]),
+		),
+	releasePendingAction: (scope, idempotencyKey) =>
+		Effect.suspend(() =>
+			writePendingActions(
+				storage,
+				scope,
+				readPendingActions(storage, scope).filter(
+					(action) => action.idempotencyKey !== idempotencyKey,
+				),
+			),
+		).pipe(Effect.asVoid),
 	setDeviceState: (state) =>
 		encodeDeviceState(state).pipe(
 			Effect.mapError(deviceStateAccessError),
@@ -218,6 +332,16 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 				: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
 		),
 	),
+	clearAccountStorage: (scope) =>
+		bestEffort(undefined, () => {
+			if (storage) {
+				storage.removeItem(pendingActionsKey(scope));
+				storage.removeItem(actionDraftsKey(scope));
+				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
+					(key) => storage.removeItem(key),
+				);
+			}
+		}),
 	getDeviceStorageValue: (scope, pluginId, key) => {
 		if (!storage) {
 			return Effect.fail(unavailableDeviceStorageError());
@@ -283,18 +407,33 @@ export class ClientStorage extends Context.Service<
 		readonly getThemePreference: Effect.Effect<ThemePreference>;
 		readonly getServerSelection: Effect.Effect<null | ServerOrigin>;
 		readonly remove: (keys: readonly string[]) => Effect.Effect<void>;
-		readonly clearDeviceStorage: (scope: ApiScope) => Effect.Effect<void>;
+		/** Removes what this device keeps for one account: plugin device storage, action drafts, and unconfirmed actions. */
+		readonly clearAccountStorage: (scope: ApiScope) => Effect.Effect<void>;
 		readonly setServerSelection: (origin: ServerOrigin) => Effect.Effect<void>;
 		readonly getDeviceState: Effect.Effect<DeviceState, DeviceStateAccessError>;
 		readonly setInterfaceLocale: (locale: null | string) => Effect.Effect<void>;
 		readonly getLastWorkspace: (scope: ApiScope) => Effect.Effect<null | PluginId>;
 		readonly setThemePreference: (preference: ThemePreference) => Effect.Effect<void>;
+		readonly keepActionDraft: (scope: ApiScope, draft: ActionDraft) => Effect.Effect<void>;
 		readonly setLastWorkspace: (scope: ApiScope, pluginId: PluginId) => Effect.Effect<void>;
+		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;
+		readonly discardActionDraft: (scope: ApiScope, shortcutId: string) => Effect.Effect<void>;
 		readonly setDeviceState: (state: DeviceState) => Effect.Effect<void, DeviceStateAccessError>;
 		readonly getSavedViewLayout: (scope: ApiScope, slug: string) => Effect.Effect<SavedViewLayout>;
+		readonly releasePendingAction: (scope: ApiScope, idempotencyKey: string) => Effect.Effect<void>;
 		readonly getRecentDestinations: (
 			scope: ApiScope,
 		) => Effect.Effect<readonly RecentDestination[]>;
+		/** Keeps an action until its outcome is known; false when this device cannot keep it. */
+		readonly retainPendingAction: (
+			scope: ApiScope,
+			action: PendingAction,
+		) => Effect.Effect<boolean>;
+		/** An unsent entry for a shortcut, kept briefly so a reload can resume it. */
+		readonly getActionDraft: (
+			scope: ApiScope,
+			shortcutId: string,
+		) => Effect.Effect<null | ActionDraft>;
 		readonly getRememberedProvider: (
 			scope: ApiScope,
 			schemaKey: string,

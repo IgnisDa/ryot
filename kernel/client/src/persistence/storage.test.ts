@@ -1,18 +1,21 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Cause, Effect, Exit } from "effect";
+import { Cause, Duration, Effect, Exit } from "effect";
+import { TestClock } from "effect/testing";
 
 import { ServerOrigin } from "#/api/origin";
 import {
+	actionDraftsKey,
 	ClientStorage,
 	clientStorageLayer,
 	DeviceStorageAccessError,
 	deviceStorageKey,
 	DeviceStorageQuotaError,
 	INTERFACE_LOCALE_KEY,
+	pendingActionsKey,
 	recentDestinationsKey,
 	rememberedProviderKey,
 	savedViewLayoutKey,
@@ -28,6 +31,19 @@ const unavailable = () => {
 const oneOrigin = ServerOrigin.make("https://one.example.com");
 const twoOrigin = ServerOrigin.make("https://two.example.com");
 const signedOut = { userId: "user-1", serverUrl: oneOrigin };
+const pendingAction = {
+	value: 72.4,
+	optionId: "weight",
+	idempotencyKey: "submission-1",
+	occurredAt: "2026-12-13T08:00:00.000Z",
+	submittedAt: "2026-12-13T08:00:00.000Z",
+	pin: { configRevisionId: null, revisionId: "revision-1" },
+	action: {
+		operationSlug: "record-reading",
+		installationId: "installation-1",
+		packageId: PluginPackageId.make("test/readings"),
+	},
+};
 
 describe("browser persistence", () => {
 	layer(
@@ -391,6 +407,9 @@ describe("browser persistence", () => {
 		fakeClientStorageLayer({
 			entries: [
 				[THEME_PREFERENCE_KEY, "dark"],
+				[pendingActionsKey(signedOut), "[]"],
+				[actionDraftsKey(signedOut), "[]"],
+				[pendingActionsKey({ ...signedOut, userId: "user-10" }), "[]"],
 				[deviceStorageKey(signedOut, PluginId.make("fixture"), "order"), "1"],
 				[deviceStorageKey(signedOut, PluginId.make("other"), "order"), "2"],
 				[
@@ -409,15 +428,16 @@ describe("browser persistence", () => {
 		}),
 	)((test) => {
 		test.effect(
-			"clears device values only for the signed-out server and user",
+			"clears device values, drafts, and unconfirmed actions only for the signed-out server and user",
 			() =>
 				Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const storage = yield* FakeBrowserStorage;
-					yield* service.clearDeviceStorage(signedOut);
+					yield* service.clearAccountStorage(signedOut);
 
 					expect(Object.fromEntries(yield* storage.values)).toEqual({
 						[THEME_PREFERENCE_KEY]: "dark",
+						[pendingActionsKey({ ...signedOut, userId: "user-10" })]: "[]",
 						[deviceStorageKey(
 							{ ...signedOut, userId: "user-10" },
 							PluginId.make("fixture"),
@@ -600,6 +620,77 @@ describe("browser persistence", () => {
 					yield* service.setSidebarSectionExpanded(storageScope, "a", "views", true);
 				});
 			},
+			testTimeout,
+		);
+	});
+
+	layer(fakeClientStorageLayer())((test) => {
+		test.effect(
+			"keeps unconfirmed actions per account until each is released",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					const storage = yield* FakeBrowserStorage;
+					const otherUser = { ...signedOut, userId: "user-2" };
+					const second = { ...pendingAction, value: 73, idempotencyKey: "submission-2" };
+					expect(yield* service.retainPendingAction(signedOut, pendingAction)).toBe(true);
+					expect(yield* service.retainPendingAction(signedOut, second)).toBe(true);
+					expect(yield* service.retainPendingAction(signedOut, pendingAction)).toBe(true);
+					expect(yield* service.getPendingActions(signedOut)).toEqual([second, pendingAction]);
+					expect(yield* service.getPendingActions(otherUser)).toEqual([]);
+
+					yield* service.releasePendingAction(signedOut, "submission-2");
+					expect(yield* service.getPendingActions(signedOut)).toEqual([pendingAction]);
+					yield* service.releasePendingAction(signedOut, "submission-1");
+					expect((yield* storage.values).has(pendingActionsKey(signedOut))).toBe(false);
+
+					yield* storage.seed(pendingActionsKey(signedOut), '[{"value":"heavy"}]');
+					expect(yield* service.getPendingActions(signedOut)).toEqual([]);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(fakeClientStorageLayer())((test) => {
+		test.effect(
+			"keeps one short-lived draft per shortcut and account",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					const storage = yield* FakeBrowserStorage;
+					const draft = { unit: "kg", value: "72.4", origin: "origin-1", shortcutId: "shortcut-1" };
+					yield* service.keepActionDraft(signedOut, draft);
+					yield* service.keepActionDraft(signedOut, { ...draft, value: "72.5" });
+					yield* service.keepActionDraft(signedOut, { ...draft, shortcutId: "shortcut-2" });
+					expect(yield* service.getActionDraft(signedOut, "shortcut-1")).toMatchObject({
+						...draft,
+						value: "72.5",
+					});
+					expect(
+						yield* service.getActionDraft({ ...signedOut, userId: "user-2" }, "shortcut-1"),
+					).toBeNull();
+
+					yield* service.discardActionDraft(signedOut, "shortcut-2");
+					expect(yield* service.getActionDraft(signedOut, "shortcut-2")).toBeNull();
+
+					yield* TestClock.adjust(Duration.days(1));
+					expect(yield* service.getActionDraft(signedOut, "shortcut-1")).toBeNull();
+					yield* service.discardActionDraft(signedOut, "shortcut-1");
+					expect((yield* storage.values).has(actionDraftsKey(signedOut))).toBe(false);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(fakeClientStorageLayer({ setItem: unavailable }))((test) => {
+		test.effect(
+			"reports when an unconfirmed action cannot be kept",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* ClientStorage;
+					expect(yield* service.retainPendingAction(signedOut, pendingAction)).toBe(false);
+					expect(yield* service.getPendingActions(signedOut)).toEqual([]);
+				}),
 			testTimeout,
 		);
 	});

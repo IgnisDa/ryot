@@ -109,7 +109,7 @@ const authLayer = (
 					Layer.provide(
 						makeClientStorage({
 							clearServerSelection: recordClear("clear-server"),
-							clearDeviceStorage: (scope) =>
+							clearAccountStorage: (scope) =>
 								recordClear(`clear-device:${scope.serverUrl}:${scope.userId}`),
 						}),
 					),
