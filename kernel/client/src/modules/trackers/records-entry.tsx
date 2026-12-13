@@ -70,39 +70,6 @@ export function AnswerList(props: {
 	);
 }
 
-function CorrectionChoice(props: {
-	readonly mine: EntryVersion;
-	readonly latest: LatestVersion;
-}) {
-	const t = useT();
-	const { entry, definition } = props.latest;
-	return (
-		<div className="grid gap-4">
-			<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
-				{t(
-					kernelMessage(
-						entry === null ? "client.records.conflict.deleted" : "client.records.conflict.changed",
-					),
-				)}
-			</Notice>
-			<div className="grid gap-3 sm:grid-cols-2">
-				<VersionCard title={t(kernelMessage("client.records.conflict.latest"))}>
-					{entry === null ? (
-						<p className="text-body text-text-muted">
-							{t(kernelMessage("client.records.conflict.latest-deleted"))}
-						</p>
-					) : (
-						<VersionAnswers version={entry} definition={definition} />
-					)}
-				</VersionCard>
-				<VersionCard title={t(kernelMessage("client.records.conflict.mine"))}>
-					<VersionAnswers version={props.mine} definition={definition} />
-				</VersionCard>
-			</div>
-		</div>
-	);
-}
-
 export function EntryForm(props: {
 	readonly onClose: () => void;
 	readonly onSaved: () => void;
@@ -575,6 +542,36 @@ function VersionAnswers(props: {
 				...answerSummary(t, formatters, definition, version.answers),
 			]}
 		/>
+	);
+}
+
+function CorrectionChoice(props: { readonly mine: EntryVersion; readonly latest: LatestVersion }) {
+	const t = useT();
+	const { entry, definition } = props.latest;
+	return (
+		<div className="grid gap-4">
+			<Notice tone="warning" icon={<AppIcon name="circle-alert" />}>
+				{t(
+					kernelMessage(
+						entry === null ? "client.records.conflict.deleted" : "client.records.conflict.changed",
+					),
+				)}
+			</Notice>
+			<div className="grid gap-3 sm:grid-cols-2">
+				<VersionCard title={t(kernelMessage("client.records.conflict.latest"))}>
+					{entry === null ? (
+						<p className="text-body text-text-muted">
+							{t(kernelMessage("client.records.conflict.latest-deleted"))}
+						</p>
+					) : (
+						<VersionAnswers version={entry} definition={definition} />
+					)}
+				</VersionCard>
+				<VersionCard title={t(kernelMessage("client.records.conflict.mine"))}>
+					<VersionAnswers version={props.mine} definition={definition} />
+				</VersionCard>
+			</div>
+		</div>
 	);
 }
 
