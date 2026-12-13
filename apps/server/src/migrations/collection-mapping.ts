@@ -104,6 +104,16 @@ BEGIN
 	ON CONFLICT DO NOTHING;
 
 	GET DIAGNOSTICS events_inserted = ROW_COUNT;
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT c.user_id, 'membership', membership.id::text, 'link', concat_ws(' · ', c.name, item.name),
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.target_entity_id
+	FROM "collection_to_entity" membership
+	JOIN "collection" c ON c.id = membership.collection_id
+	LEFT JOIN "entity" item ON item.id = membership.entity_id AND (item.user_id IS NULL OR item.user_id = c.user_id)
+	LEFT JOIN "relationship" dest ON dest.id = md5(membership.id::text || ':member-of') AND dest.user_id = c.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("collection_to_entity -> relationship", [
 		{ count: "relationships_inserted", message: "relationship(s) migrated" },
 		{ count: "events_inserted", message: "add event(s) migrated" },
@@ -514,6 +524,14 @@ BEGIN
 	ON CONFLICT ("id") DO NOTHING;
 
 	GET DIAGNOSTICS rows_inserted = ROW_COUNT;
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT src.user_id, 'collection', src.id, 'list', src.name,
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
+	FROM "collection" src
+	LEFT JOIN "entity" dest ON dest.id = src.id AND dest.user_id = src.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("collection -> entity", [{ count: "rows_inserted", message: "row(s) migrated" }])}
 END $$;
 `;

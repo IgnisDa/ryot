@@ -148,6 +148,18 @@ BEGIN
 			: ""
 	}
 
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT ute.user_id, 'library', ute.id::text, 'link', src.name,
+		CASE WHEN rel.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN rel.id IS NULL THEN 'missing' END, rel.source_entity_id
+	FROM "user_to_entity" ute
+	JOIN "entity" src ON src.id = ute.entity_id AND (src.user_id IS NULL OR src.user_id = ute.user_id)
+		AND src.entity_schema_slug IN (${input.libraryEligibleEntitySchemaSlugs.map(quoteSqlString).join(", ")})
+		AND src.entity_schema_plugin_id IS NOT DISTINCT FROM ${quoteNullableSqlString(input.libraryEntitySchema.pluginId)}
+	LEFT JOIN "relationship" rel ON rel.id = md5(ute.entity_id || ${quoteSqlString(`:${input.inLibraryRelationshipSchema.slug}:`)} || ute.user_id)
+		AND rel.user_id = ute.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql(phase, [
 		{ count: "rows_inserted", message: "row(s) migrated total" },
 		...(media
