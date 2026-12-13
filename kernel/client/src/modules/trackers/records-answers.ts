@@ -179,6 +179,45 @@ type AnswerFormat = (context: {
 	readonly t: (message: Message) => Text;
 }) => null | string;
 
+export const ratingRowSummary = (
+	t: (message: Message) => Text,
+	formatters: Formatters,
+	row: RatingRow,
+) => {
+	const details = [
+		...(row.rating === null
+			? []
+			: [
+					t(
+						kernelMessage("client.records.answer.rating", {
+							value: row.rating,
+							maximum: RATING_MAXIMUM,
+						}),
+					),
+				]),
+		...(row.again === null
+			? []
+			: [
+					t(
+						kernelMessage(
+							row.again
+								? "client.records.answer.ratings.again"
+								: "client.records.answer.ratings.not-again",
+						),
+					),
+				]),
+		...(row.favorite ? [t(kernelMessage("client.records.answer.ratings.favorite"))] : []),
+	];
+	return details.length === 0
+		? row.name
+		: t(
+				kernelMessage("client.records.answer.ratings.row", {
+					name: row.name,
+					details: formatters.list({ type: "unit" }).format(details),
+				}),
+			);
+};
+
 const answerFormats: Readonly<Record<TrackerField["kind"], AnswerFormat>> = {
 	text: ({ value }) => (typeof value === "string" ? value : null),
 	choice: ({ field, value }) =>
@@ -207,6 +246,12 @@ const answerFormats: Readonly<Record<TrackerField["kind"], AnswerFormat>> = {
 					.dateTime({ timeZone: "UTC", dateStyle: "medium" })
 					.format(new Date(`${value}T00:00:00Z`))
 			: null,
+	ratings: ({ t, value, formatters }) =>
+		isStructuredAnswer(value) && value.kind === "ratings"
+			? formatters
+					.list({ type: "conjunction" })
+					.format(value.rows.map((row) => ratingRowSummary(t, formatters, row)))
+			: null,
 	location: ({ t, value }) =>
 		isStructuredAnswer(value) && value.kind === "location"
 			? t(
@@ -223,45 +268,6 @@ const answerFormats: Readonly<Record<TrackerField["kind"], AnswerFormat>> = {
 		const names = value.flatMap((id) => optionName(field, id) ?? []);
 		return names.length === 0 ? null : formatters.list({ type: "conjunction" }).format(names);
 	},
-	ratings: ({ t, value, formatters }) =>
-		isStructuredAnswer(value) && value.kind === "ratings"
-			? formatters.list({ type: "conjunction" }).format(
-					value.rows.map((row) => {
-						const details = [
-							...(row.rating === null
-								? []
-								: [
-										t(
-											kernelMessage("client.records.answer.rating", {
-												value: row.rating,
-												maximum: RATING_MAXIMUM,
-											}),
-										),
-									]),
-							...(row.again === null
-								? []
-								: [
-										t(
-											kernelMessage(
-												row.again
-													? "client.records.answer.ratings.again"
-													: "client.records.answer.ratings.not-again",
-											),
-										),
-									]),
-							...(row.favorite ? [t(kernelMessage("client.records.answer.ratings.favorite"))] : []),
-						];
-						return details.length === 0
-							? row.name
-							: t(
-									kernelMessage("client.records.answer.ratings.row", {
-										name: row.name,
-										details: formatters.list({ type: "unit" }).format(details),
-									}),
-								);
-					}),
-				)
-			: null,
 };
 
 export const ratingNamesFromText = (text: string): readonly string[] => {

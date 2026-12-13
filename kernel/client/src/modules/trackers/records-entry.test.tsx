@@ -91,13 +91,18 @@ const mountRecords = (focus?: TrackerFocus, fields?: readonly TrackerField[]) =>
 			layer: Layer.mergeAll(
 				makeApplicationsApi({
 					uploadPhoto: () => Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" })),
-					trackerPage: (_scope, request) =>
-						Effect.succeed(page(request.query.before === undefined ? null : rated, tracker)),
 					writeTracker: (_scope, request) =>
 						Effect.sync(() => {
 							writes.push(request.payload);
 							return { revision: 1, id: request.payload.change.id };
 						}),
+					trackerPage: (_scope, request) =>
+						Effect.succeed(
+							page(
+								request.query.before === undefined ? null : { ...rated, localDate: "2025-12-31" },
+								tracker,
+							),
+						),
 				}),
 				Layer.succeed(PhotoImages, {
 					copy: () => Effect.die("unused"),
@@ -110,7 +115,7 @@ const mountRecords = (focus?: TrackerFocus, fields?: readonly TrackerField[]) =>
 };
 
 it.live(
-	"shows the earlier order without copying it and records the chosen local day",
+	"shows the earlier order with its opinions and day without copying it, and records the chosen local day",
 	() =>
 		Effect.gen(function* () {
 			const view = mountRecords();
@@ -121,11 +126,12 @@ it.live(
 			fireEvent.click(within(history).getByRole("button", { name: "Log" }));
 			const form = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Session" }));
 			const order = yield* Effect.promise(() => within(form).findByRole("note"));
+			expect(within(order).getByText("Last time, Dec 31, 2025")).toBeTruthy();
 			expect(
 				within(order)
 					.getAllByRole("listitem")
 					.map((item) => item.textContent),
-			).toEqual(["Usual", "Side"]);
+			).toEqual(["Usual (5 of 5, again, favorite)", "Side"]);
 			expect(within(form).queryByRole("textbox", { name: "Name of row 1" })).toBeNull();
 			fireEvent.change(within(form).getByLabelText("When"), {
 				target: { value: "2026-02-03T00:30" },

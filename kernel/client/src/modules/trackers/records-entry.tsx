@@ -1,8 +1,10 @@
+import { startOfLocalDay } from "@ryot-io/contract/modules/analytics/calendar";
 import type { FormPreset } from "@ryot-io/contract/modules/applications/schemas";
 import type {
 	TrackerDefinition,
 	TrackerField,
 } from "@ryot-io/contract/modules/applications/trackers";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -29,6 +31,7 @@ import {
 	isStructuredAnswer,
 	ratingNamesFromText,
 	type RatingRow,
+	ratingRowSummary,
 } from "./records-answers";
 import { ItemPicker, RecordFailureNotice } from "./records-items";
 import { choosePreset, presetAnswers, resolveQuestions } from "./records-presets";
@@ -480,7 +483,11 @@ function PreviousHint(props: {
 						<span className="text-label text-text-muted">
 							{t(
 								kernelMessage("client.records.entry.previous", {
-									date: new Date(previous.occurredAt),
+									date: new Date(
+										previous.localDate === undefined
+											? previous.occurredAt
+											: startOfLocalDay(previous.localDate, deviceTimeZone()),
+									),
 								}),
 							)}
 						</span>
@@ -490,7 +497,7 @@ function PreviousHint(props: {
 							<ol className="grid list-inside list-decimal gap-0.5 text-body text-text">
 								{order.map((row) => (
 									<li key={row.id} className="break-words">
-										{row.name}
+										{ratingRowSummary(t, formatters, row)}
 									</li>
 								))}
 							</ol>
