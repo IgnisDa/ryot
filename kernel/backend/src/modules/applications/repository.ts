@@ -5,6 +5,8 @@ import { Context, Effect, Layer } from "effect";
 import { DatabaseSession } from "#platform/db/session";
 import { application, applicationRevision } from "#schema/tables/applications";
 
+import { trackerRepository } from "./tracker-repository";
+
 export class ApplicationsRepository extends Context.Service<ApplicationsRepository>()(
 	"@ryot-io/kernel-backend/modules/applications/repository/ApplicationsRepository",
 	{
@@ -82,7 +84,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.set({ pagePreferences })
 						.where(and(eq(application.userId, userId), application.isDefault)),
 				);
-			return { save, defaultFor, savePreferences };
+			return { save, defaultFor, savePreferences, ...trackerRepository(session) };
 		}),
 	},
 ) {
