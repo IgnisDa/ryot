@@ -209,11 +209,16 @@ export const SubmitAssistantTurnResult = strictStruct({
 });
 export const InterruptAssistantTurnBody = SubmitAssistantTurnResult;
 export const DecideAssistantToolCallBody = strictStruct({
+	revisionRequest: Schema.optionalKey(
+		Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(2000)),
+	),
 	...SubmitAssistantTurnResult.fields,
 	toolCallId: AssistantToolCallId,
 	decision: AssistantApprovalDecision,
 	expectedRevision: Schema.Int.check(Schema.isGreaterThan(0)),
-});
+}).check(
+	Schema.makeFilter((input) => input.revisionRequest === undefined || input.decision === "decline"),
+);
 export const AnswerAssistantQuestionBody = strictStruct({
 	...SubmitAssistantTurnResult.fields,
 	toolCallId: AssistantToolCallId,

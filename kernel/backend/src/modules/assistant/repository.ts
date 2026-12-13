@@ -684,6 +684,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					toolCallId: string;
 					conversationId: string;
 					expectedRevision: number;
+					revisionRequest?: string;
 					decision: AssistantApprovalDecision;
 				},
 			) {
@@ -739,6 +740,22 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 						revision: call.revision + 1,
 					},
 				]);
+				const { revisionRequest } = input;
+				if (revisionRequest) {
+					yield* session.run((db) =>
+						db
+							.insert(inbox)
+							.values({
+								userId,
+								capture: null,
+								id: generateId(),
+								turnId: input.turnId,
+								text: revisionRequest,
+								requestId: generateId(),
+								conversationId: input.conversationId,
+							}),
+					);
+				}
 				yield* bumpTurn(input.turnId, {});
 				return updated;
 			});
