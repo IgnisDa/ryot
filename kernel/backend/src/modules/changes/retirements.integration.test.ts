@@ -137,6 +137,7 @@ const seed = Effect.fn(function* () {
 						{ properties: {}, slug: "changed", entityId: first.id },
 						{ slug: "changed", entityId: elsewhere.id, properties: { value: "z" } },
 						{ slug: "noted", properties: {}, entityId: first.id },
+{ slug:"noted", properties:{},entityId:first.id },
 						{ slug: "noted", properties: {}, entityId: elsewhere.id },
 					].map(({ slug, entityId, properties }, index) => ({
 						userId,
@@ -249,7 +250,7 @@ const retire = Effect.fn(function* (
 
 layer(relationshipChangeSetsLayer())((test) => {
 	test.effect(
-		"retires every impact of the owner's rows, removing invalid values before backfilling",
+		"protects both occurrences and rolls back earlier changes on event retirement",
 		() =>
 			Effect.gen(function* () {
 				const { base, next, pluginId } = yield* seed();
@@ -264,46 +265,12 @@ layer(relationshipChangeSetsLayer())((test) => {
 					{ kind: "type-removed", target: { slug: "notes-link", type: "relationship" } },
 					{ kind: "type-removed", target: { ...event, slug: "noted" } },
 				];
-				const recorded: Array<CommitResult["retired"]> = [];
-				const result = yield* retire(pluginId, { base, impacts, manifest: next }, (written) =>
-					Effect.sync(() => {
-						recorded.push(written.retired);
-					}),
-				);
-				expect(result.retired).toEqual<unknown>([
-					{ count: 1, impact: impacts[6] },
-					{ count: 1, impact: impacts[7] },
-					{ count: 1, impact: impacts[8] },
-					{ count: 2, impact: impacts[5] },
-					{ count: 2, impact: impacts[3] },
-					{ count: 1, impact: impacts[4] },
-					{ count: 2, impact: impacts[1] },
-					{ count: 3, impact: impacts[2] },
-					{ count: 1, impact: impacts[0] },
-				]);
-				expect(recorded).toEqual([result.retired]);
-				expect(yield* stored(pluginId)).toEqual({
-					triggers: [],
-					references: [],
-					subscriptions: [],
-					relationships: [],
-					settings: [{ settings: { theme: "dark" } }],
-					entities: [
-						{ properties: {}, name: "Elsewhere" },
-						{ name: "First", properties: { kind: "one", added: "added" } },
-						{ name: "Foreign", properties: { name: "zz", kind: "two" } },
-						{ name: "Second", properties: { kind: "one", added: "added" } },
-						{ name: "Third", properties: { kind: "one", added: "added" } },
-					],
-					events: [
-						{ revision: 1, properties: {}, slug: "changed" },
-						{ revision: 0, slug: "changed", properties: { value: 5 } },
-						{ revision: 0, properties: {}, slug: "changed" },
-						{ revision: 0, slug: "changed", properties: { value: "z" } },
-						{ revision: 0, slug: "noted", properties: {} },
-						{ revision: 1, properties: {}, slug: "changed" },
-					],
-				});
+				const before=yield* stored(pluginId);
+for(const changes of [impacts,impacts.filter(row=>row.kind==="values-removed")]){
+assertExitFails(yield* Effect.exit(retire(pluginId,{base,manifest:next,impacts:changes})),new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"}));
+expect(yield* stored(pluginId)).toEqual(before);
+}
+
 			}),
 		testTimeout,
 	);
@@ -334,34 +301,12 @@ layer(relationshipChangeSetsLayer())((test) => {
 						message: "Retirements require a plugin owner",
 					}),
 				);
-				assertExitFails(
-					yield* Effect.exit(
-						retire(pluginId, retirements, () => Effect.fail(new ActivationRefused())),
-					),
-					new ActivationRefused(),
-				);
-				expect(yield* stored(pluginId)).toEqual(before);
-				const result = yield* retire(pluginId, retirements);
-				expect(result.retired).toEqual<unknown>([{ count: 3, impact: retirements.impacts[0] }]);
-				const after = yield* stored(pluginId);
-				expect({
-					events: after.events,
-					entities: after.entities,
-					references: after.references,
-					relationships: after.relationships,
-				}).toEqual({
-					references: [],
-					relationships: [],
-					entities: [
-						{ properties: {}, name: "Elsewhere" },
-						{ name: "Foreign", properties: { name: "zz", kind: "two" } },
-					],
-					events: [
-						{ revision: 0, slug: "changed", properties: { value: "z" } },
-						{ revision: 0, slug: "noted", properties: {} },
-						{ revision: 1, properties: {}, slug: "changed" },
-					],
-				});
+				assertExitFails(yield* Effect.exit(retire(pluginId,retirements)),new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"}));
+expect(yield* stored(pluginId)).toEqual(before);
+const safe={...retirements,impacts:[{kind:"settings-dropped"}] as const};
+assertExitFails(yield* Effect.exit(retire(pluginId,safe,()=>Effect.fail(new ActivationRefused()))),new ActivationRefused());
+expect(yield* stored(pluginId)).toEqual(before);
+
 			}),
 		testTimeout,
 	);

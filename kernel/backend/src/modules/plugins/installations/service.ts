@@ -816,6 +816,9 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 					return yield* new PluginRequestError({ reason: { code: "data-used-by-other-plugins" } });
 				}
 				const { counted } = result;
+if(counted.some(({impact,count})=> count>0 && (impact.kind==="linked-events-removed" || (impact.kind!=="settings-dropped" && impact.target.type==="event")))){
+return yield* new PluginRequestError({reason:{code:"recorded-history-at-risk"}});
+}
 				if (
 					counted.length > PLUGIN_ACTIVATION_REVIEW_LIMITS.impact ||
 					counted.reduce((total, { count }) => total + count, 0) > PLUGIN_DATA_IMPACT_LIMIT

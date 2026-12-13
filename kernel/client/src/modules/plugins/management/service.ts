@@ -173,6 +173,7 @@ const failureDetails: Record<
 	"schema-evolution-failed": kernelMessage("client.plugins.error.schema-evolution-failed"),
 	"reserved-system-identity": kernelMessage("client.plugins.error.reserved-system-identity"),
 	"first-party-app-required": kernelMessage("client.plugins.error.first-party-app-required"),
+	"recorded-history-at-risk": kernelMessage("client.plugins.error.recorded-history-at-risk"),
 	"approval-in-ryot-required": kernelMessage("client.plugins.error.approval-in-ryot-required"),
 	"operation-scope-not-found": kernelMessage("client.plugins.error.operation-scope-not-found"),
 	"package-identity-conflict": kernelMessage("client.plugins.error.package-identity-conflict"),

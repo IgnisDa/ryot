@@ -455,28 +455,16 @@ layer(retiringPluginServiceLayer(uploadsLayer, PluginActivationRetirementsLive))
 		);
 
 		it.effect(
-			"counts and deletes the events and collection entries linked to a removed type's items",
-			() =>
-				Effect.gen(function* () {
-					const packageId = testPluginPackageId();
-					const installed = yield* installApproved(upload(withSessions(packageId)));
-					const linked = yield* addSessionItems(installed.pluginId);
-					expect((yield* sessionRows(linked)).events).toHaveLength(2);
-
-					expect((yield* push(upload(manifest(packageId)))).status).toBe("pending");
-					const { pending } = yield* pluginState(packageId);
-					assert(pending);
-					expect(counted(pending.review.impact)).toEqual([
-						{ count: 1, kind: "type-removed" },
-						{ count: 2, kind: "linked-events-removed" },
-						{ count: 1, kind: "collection-memberships-removed" },
-					]);
-
-					yield* approve(pending);
-					expect(yield* sessionRows(linked)).toEqual({ events: [], memberships: [] });
-					expect((yield* pluginState(packageId)).items).toEqual([
-						{ name: "Logged", properties: {} },
-					]);
+			"blocks an update that would cascade to recorded events",
+()=>Effect.gen(function*(){
+const packageId=testPluginPackageId();
+const installed=yield* installApproved(upload(withSessions(packageId)));
+const linked=yield* addSessionItems(installed.pluginId);
+const before=yield* sessionRows(linked);
+expect(before.events).toHaveLength(2);
+expect(yield* Effect.flip(push(upload(manifest(packageId))))).toEqual(new PluginRequestError({reason:{code:"recorded-history-at-risk"}}));
+expect(yield* sessionRows(linked)).toEqual(before);
+expect((yield* pluginState(packageId)).pending).toBeUndefined();
 				}),
 			testTimeout,
 		);

@@ -951,12 +951,11 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 					),
 				);
 			});
-			/**
-			 * Retires every user's events of one plugin event schema on entities of `entitySchemaSlug`:
-			 * deletes them, or rewrites one property, advancing their scopes and releasing the references
-			 * the change removes. Answers how many events it deleted or rewrote.
-			 */
-			const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* (
+const hasLinkedEvents = Effect.fnUntraced(function*(pluginId:string,slug:string){
+const [row]=yield* session.run(db=>db.select({id:schema.event.id}).from(schema.event).innerJoin(schema.entity,or(eq(schema.entity.id,schema.event.entityId),eq(schema.entity.id,schema.event.sessionEntityId))).where(and(eq(schema.entity.entitySchemaPluginId,pluginId),eq(schema.entity.entitySchemaSlug,slug))).limit(1));
+return row!==undefined;
+});
+const writeRetirement = Effect.fn("EventsRepository.writeRetirement")(function* (
 				transaction: WriteTransaction,
 				target: RetiredEventSchema,
 				retirement: PropertyRetirement | { readonly kind: "type-removed" },
@@ -1021,7 +1020,7 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				getEventOrder,
 				getEventOwners,
 				clearReferences,
-				writeRetirement,
+ hasLinkedEvents,writeRetirement,
 				insertReferences,
 				getEventSnapshot,
 				getScopeRevision,

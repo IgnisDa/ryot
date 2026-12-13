@@ -1634,6 +1634,10 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				retirements: NonNullable<Changes["retirements"]>,
 			) {
 				const { manifest } = retirements;
+const protectedHistory=()=>new ChangeSetRejected({part:"retirements",message:"The update would alter recorded history"});
+for(const impact of retirements.impacts){
+if(impact.kind==="type-removed" && impact.target.type==="entity" && (yield* eventRows.hasLinkedEvents(pluginId,impact.target.slug))){return yield* protectedHistory();}
+}
 				const retired: Array<CommitResult["retired"][number]> = [];
 				const propertyOf = (target: SchemaImpactTarget, property: string) => {
 					const definition = impactTargetDefinition(manifest, target)?.propertiesSchema.fields[
@@ -1701,7 +1705,8 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						});
 					}
 					if (count > 0) {
-						retired.push({ count, impact });
+						if(impact.kind!=="settings-dropped" && impact.target.type==="event"){return yield* protectedHistory();}
+retired.push({ count, impact });
 					}
 				}
 				return retired;
