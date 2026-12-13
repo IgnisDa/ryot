@@ -388,6 +388,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return yield* conflict();
 					}
 				}
+				if (
+					actor !== "owner" &&
+					prior &&
+					stableStringify(prior) ===
+						stableStringify({ ...design, retired, revision: edit.expectedRevision })
+				) {
+					return yield* conflict();
+				}
 				if (!validDesign(edit, existing)) {
 					return yield* conflict();
 				}

@@ -369,9 +369,11 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					input: CustomizationProposal,
 					title: "Apply customization",
 					slug: "application.customize.apply",
-					output: toAgentJsonSchema(strictStruct({ revision: Schema.Int })),
+					output: toAgentJsonSchema(
+						strictStruct({ revision: Schema.Int, target: Schema.String, applied: Schema.String }),
+					),
 					description:
-						"Confirm only the exact latest customization preview. No access to recorded answers.",
+						"Confirm only the exact latest customization preview. The result identifies the applied operation and target. After undo, verify the resulting tracker with application.tracker.list if needed. No access to recorded answers.",
 					handle: ({ user, actor, authorization, idempotencyKey }, review) =>
 						idempotencyKey
 							? applications
@@ -389,7 +391,11 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									.pipe(
 										Effect.mapBoth({
 											onFailure: arrangementError,
-											onSuccess: ({ revision }) => ({ revision }),
+											onSuccess: ({ revision }) => ({
+												revision,
+												target: review.title,
+												applied: review.change.kind,
+											}),
 										}),
 									)
 							: Effect.fail({ message: "A confirmed change is required." }),

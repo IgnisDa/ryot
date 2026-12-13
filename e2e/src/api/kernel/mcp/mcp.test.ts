@@ -133,6 +133,7 @@ describe("MCP Streamable HTTP", () => {
 					"const draft=" + preview + stableStringify({ change }) + ");return " + apply + "draft);",
 				);
 				expect(result.text).toContain('"revision"');
+				return result.text;
 			});
 			const options = 'return await ryot.call("kernel:application.customize.options",{});';
 			const found = yield* run(options);
@@ -201,8 +202,11 @@ describe("MCP Streamable HTTP", () => {
 			yield* run(designCode(diary, 0));
 			yield* run(designCode({ ...diary, hintFieldId: null }, 1));
 			expect((yield* apps.trackers())[0]?.hintFieldId).toBeNull();
-			yield* perform({ kind: "undo" });
-			expect((yield* apps.trackers())[0]?.hintFieldId).toBe("order");
+			const undone = yield* perform({ kind: "undo" });
+			expect(undone).toContain('"target":"Dining diary"');
+			expect(undone).toContain('"applied":"undo"');
+			yield* run(designCode(diary, 3));
+			expect((yield* apps.trackers())[0]).toMatchObject({ revision: 3, hintFieldId: "order" });
 			const list = 'return await ryot.call("kernel:application.tracker.list",{});';
 			expect((yield* run(list)).text).toContain("Dining diary");
 			yield* run(designCode({ ...diary, hintFieldId: null }, 3));
