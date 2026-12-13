@@ -2448,6 +2448,21 @@ describe("account backup restore in PostgreSQL", () => {
 								},
 							],
 						});
+						yield* applications.save({
+							home: [],
+							revision: 1,
+							id: "alternate",
+							isDefault: false,
+							userId: sourceUser,
+							selection: ["p:" + originalInstallation.id],
+							settings: {
+								rule: null,
+								theme: "dark",
+								readOnly: true,
+								start: "session",
+								name: "Workspace",
+							},
+						});
 						const fs = yield* FileSystem.FileSystem;
 						const directory = yield* fs.makeTempDirectoryScoped();
 						const exportRunId = BackupRunId.make(yield* randomUuid);
@@ -2595,6 +2610,12 @@ describe("account backup restore in PostgreSQL", () => {
 							ids,
 							restoredDefinitions,
 						);
+						const restoredApps = yield* applications.listApps(destinationUser);
+						const extra = restoredApps.find((app) => !app.isDefault);
+						assert(extra);
+						expect(extra.settings?.name).toBe("Workspace");
+						expect(extra.settings?.readOnly).toBe(true);
+						expect(extra.id).not.toBe("alternate");
 						const restoredHome = yield* applications.defaultFor(destinationUser);
 						assert(restoredHome);
 						const shortcut = restoredHome.home[0];
@@ -2602,6 +2623,8 @@ describe("account backup restore in PostgreSQL", () => {
 						expect(shortcut.id).not.toBe(placement.id);
 						expect(shortcut.optionId).not.toBe(placement.optionId);
 						expect(restoredHome.previousHome).toEqual([shortcut]);
+						const restoredCopy = yield* applications.defaultFor(destinationUser, extra.id);
+						expect(restoredCopy?.selection).toEqual(restoredHome.selection?.slice(0, 1) ?? []);
 						for (const [index, source] of sources.entries()) {
 							const key = pluginPackageKey({
 								scope: "user",
