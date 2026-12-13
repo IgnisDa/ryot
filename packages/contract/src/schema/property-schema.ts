@@ -205,6 +205,8 @@ type AppPropertyRoundNormalization = { readonly scale: number };
 
 type AppPropertyValidationBase = { readonly required?: true | undefined };
 
+type RuleOperand<T> = [T] extends [never] ? object : { readonly value: T };
+
 type AppObjectPropertyValidation = AppPropertyValidationBase & {
 	readonly asset?: true | undefined;
 };
@@ -220,7 +222,7 @@ type PropertySchemaRuleBase = {
 	readonly when: PropertySchemaRuleCondition;
 };
 
-type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = ([TValue] extends [never] ? object : { readonly value: TValue }) & {
+type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = RuleOperand<TValue> & {
 	readonly operator: T;
 	readonly path: PropertySchemaRulePath;
 };

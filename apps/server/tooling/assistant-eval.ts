@@ -18,8 +18,8 @@ import {
 	assistantUsageRecipe,
 	projectAssistantTranscript,
 } from "@ryot-io/ryotql-recipes/assistant";
-import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
 import { pluginDraftsRecipe } from "@ryot-io/ryotql-recipes/plugin-drafts";
+import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import {

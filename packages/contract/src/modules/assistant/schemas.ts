@@ -13,12 +13,8 @@ import { Capability } from "../../schema/capability";
 import { JsonValue } from "../../schema/json";
 import { AgentToolResult } from "../../schema/tool-result";
 import { HttpUrl, strictStruct } from "../../schema/utils";
+import { PluginCaptureLayout, PluginDraftIdentity, PluginDraftRevision } from "../plugins/drafts";
 import { PluginActivationReview } from "../plugins/schemas";
-import {
-	PluginCaptureLayout,
-	PluginDraftIdentity,
-	PluginDraftRevision,
-} from "../plugins/drafts";
 
 export const AssistantTurnStatus = Schema.Literals([
 	"queued",

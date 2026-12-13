@@ -12,11 +12,11 @@ import {
 import { JsonValue } from "../../schema/json";
 import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
+import { PluginDraftIdentity } from "../plugins/drafts";
 import { PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
-import { PluginDraftIdentity } from "../plugins/drafts";
 import { RyotQLDocument } from "../ryotql/authored";
 
 export const ClientRendererFile = strictStruct({ path: Schema.String, content: CanonicalBase64 });

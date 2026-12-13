@@ -25,6 +25,12 @@ import { EntitlementRequired } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { ReadOnlyFrame } from "../pages/read-only-frame";
 import {
+	PluginCapture,
+	PluginCaptureLayout,
+	PluginDraftRevision,
+	SavePluginCaptureBody,
+} from "./drafts";
+import {
 	ApprovePluginActivationBody,
 	InspectPluginBody,
 	InstallPluginBody,
@@ -51,12 +57,6 @@ import {
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
 } from "./schemas";
-import {
-	PluginCapture,
-	PluginCaptureLayout,
-	PluginDraftRevision,
-	SavePluginCaptureBody,
-} from "./drafts";
 
 export const PLUGIN_CATALOG_CONNECTED_EVENT = "connected";
 export const PLUGIN_CATALOG_INVALIDATED_EVENT = "catalog-invalidated";

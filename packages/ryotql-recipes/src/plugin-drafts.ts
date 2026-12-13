@@ -1,5 +1,5 @@
-import { PluginDiagnostic, PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginDraftRevision } from "@ryot-io/contract/modules/plugins/drafts";
+import { PluginDiagnostic, PluginMessageCatalogs } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	PluginId,
 	PluginPackageId,

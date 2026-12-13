@@ -1,12 +1,12 @@
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
-import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
 import {
 	PluginCaptureLayout,
 	PluginDraftRevision,
 	PluginTemplateName,
 } from "../modules/plugins/drafts";
+import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
 import { QueryPage } from "../modules/ryotql/request";
 import { PluginPackageSegment } from "./brands";
 import { CapabilityHints, readHints, writeHints } from "./capability";
