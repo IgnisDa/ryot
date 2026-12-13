@@ -693,6 +693,10 @@ restoring a package discards any activation pending over its plugin. A review wi
 `approval-in-ryot-required` (403), so configuration is only entered in Ryot. Activating deletes the
 pending row.
 
+Review blocks changes that would rewrite or remove stored events. The final transaction
+also guards against cascades that would remove recorded history. The existing revision
+stays active when Ryot refuses the update.
+
 An approved activation with data impact applies it through the `PluginActivationRetirements` port:
 one `ChangeSets` commit of a `retirements` part by a kernel writer naming the plugin, so the stored
 rows and the active revision change together or not at all. Its precondition's `lock` takes the

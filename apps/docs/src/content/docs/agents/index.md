@@ -56,7 +56,14 @@ unused fields and options. Set `hintFieldId` to show a previous answer or clear 
 
 Only `kernel:application.tracker.shared` returns personal answers. The person chooses
 specific answers from an entry and a recipient in History. Ask for access only when the
-task requires those answers. A design change never grants access.
+task requires those answers. A design change never grants access. Item names and the
+number of entries for each item require a separate choice in the sharing dialog.
+
+Use `kernel:application.history.weeks` to find completions in weeks with an exact number
+of completed sessions. For example, pass `completion` as `ryot/media:book`, `session` as
+`ryot/fitness:workout` and `count` as `3`. Include the returned week boundaries and
+History links in the answer. If coverage is incomplete, say why and avoid claiming
+that there were no matches.
 
 ## Build plugins
 

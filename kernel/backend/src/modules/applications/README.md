@@ -21,3 +21,23 @@ Ryo or the requesting API key. A new grant replaces the previous recipient. Corr
 an entry or merging its parent clears the grant. The grant revision protects a newer
 decision against a stale editor. Revocation stops future reads. Previously disclosed
 answers may remain in a model's conversation.
+
+## History
+
+The account timeline combines events, personal tracker entries and detached notes. Its cursor
+orders by the stored occurrence instant and a unique key. Date-only and unknown values keep
+their display precision. A linked item opens the owning screen for corrections. Declared
+calculated rows cannot receive entry answers.
+
+The empty target holds the current fields and optional follow-up rule for a package and type.
+Individual targets hold answers and a snapshot of their meaning. Writes check the definition
+revision and the target revision under the account lock. Follow-up dates are computed from live
+events in the reporting calendar. No notification is scheduled. The tracker backup stream
+carries both kinds of rows and restore remaps record IDs. A missing record leaves a detached
+note that the owner can erase with a revision check.
+
+Personal answers never enter the event properties. A diary grant can additionally disclose
+the item name and the number of entries for that item in that tracker. The weekly evidence
+capability reads only active domain records, groups sessions by their owner's start property
+and exposes links back to History. It declines exact counts above 10,000 occurrences and
+reports incomplete coverage for unknown dates and capped output.
