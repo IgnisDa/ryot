@@ -6,6 +6,8 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";
+import { copyPersonal } from "~/fixtures/kernel/apps";
+import { configureViewingForms } from "~/fixtures/kernel/viewing-forms";
 import { seedWeeks } from "~/fixtures/kernel/weekly-history";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
@@ -94,5 +96,29 @@ it.live("keeps app layouts and interpretations independent over the same workout
 			month,
 		);
 		expect((yield* apps.arrangement()).active).toEqual(initial.active);
+	}),
+);
+
+it.live("copies form structure once and keeps later edits local to each app", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const { key, scope, presets } = yield* configureViewingForms(client);
+		const { headers } = yield* copyPersonal(client);
+		const personal = yield* client.call((api) => Effect.succeed(api.applications));
+		const copy = yield* client.call((api) => Effect.succeed(api.applications), headers);
+		const current = yield* copy.arrangement();
+		expect(current.forms).toEqual([{ key, scope, presets }]);
+		yield* copy.editForms({
+			payload: {
+				key,
+				scope,
+				presets: [],
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: current.revision,
+			},
+		});
+		expect((yield* copy.arrangement()).forms).toEqual([]);
+		expect((yield* personal.arrangement()).forms).toEqual(current.forms);
 	}),
 );
