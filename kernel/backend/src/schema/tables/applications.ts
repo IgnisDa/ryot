@@ -1,0 +1,43 @@
+import type { ApplicationShortcut } from "@ryot-io/contract/modules/applications/schemas";
+import { sql } from "drizzle-orm";
+import {
+	boolean,
+	integer,
+	jsonb,
+	primaryKey,
+	snakeCase,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+import { user } from "./auth";
+
+export const application = snakeCase.table(
+	"application",
+	{
+		id: text().primaryKey(),
+		revision: integer().notNull(),
+		isDefault: boolean().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+	},
+	(table) => [
+		uniqueIndex("application_default_account_idx")
+			.on(table.userId)
+			.where(sql`${table.isDefault}`),
+	],
+);
+
+export const applicationRevision = snakeCase.table(
+	"application_revision",
+	{
+		revision: integer().notNull(),
+		previousHome: jsonb().$type<readonly ApplicationShortcut[]>(),
+		home: jsonb().$type<readonly ApplicationShortcut[]>().notNull(),
+		applicationId: text()
+			.notNull()
+			.references(() => application.id, { onDelete: "cascade" }),
+	},
+	(table) => [primaryKey({ columns: [table.applicationId, table.revision] })],
+);
