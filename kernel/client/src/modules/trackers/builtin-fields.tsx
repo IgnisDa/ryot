@@ -34,6 +34,7 @@ import {
 } from "./builtin-fields-service";
 import { designFields, FIELD_KINDS, FIELD_LIMIT, fieldIssues, newField } from "./draft";
 import { FieldCard } from "./field-card";
+import { CustomizeFormButton } from "./form-editor";
 import { fieldKindLabels } from "./presentation";
 import { type TrackerEditFailure, trackerEditFailure } from "./service";
 
@@ -205,11 +206,21 @@ export function BuiltinFieldsEditor(props: {
 				</Field>
 			) : null}
 			<section className="grid gap-3" aria-labelledby={headingId}>
-				<div className="grid gap-0.5">
-					<h2 id={headingId} className="text-heading font-semibold text-text">
-						{formatDisplayText(t, set.name)}
-					</h2>
-					<p className="text-label text-text-muted">{t(scopeDescriptions[set.kind])}</p>
+				<div className="flex flex-wrap items-start justify-between gap-3">
+					<div className="grid min-w-0 gap-0.5">
+						<h2 id={headingId} className="text-heading font-semibold text-text">
+							{formatDisplayText(t, set.name)}
+						</h2>
+						<p className="text-label text-text-muted">{t(scopeDescriptions[set.kind])}</p>
+					</div>
+					{set.kind === "event" && set.fields.some((field) => !field.retired) ? (
+						<CustomizeFormButton
+							scope={set.scope}
+							fields={set.fields}
+							readOnly={props.readOnly}
+							formKey={props.trackerKey}
+						/>
+					) : null}
 				</div>
 				{activeFields.map((field) => (
 					<FieldCard

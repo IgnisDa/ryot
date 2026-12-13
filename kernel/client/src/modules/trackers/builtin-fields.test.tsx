@@ -116,9 +116,11 @@ it.live("edits, adds, archives and restores fields for the chosen type", () =>
 		expect(fields.reads[0]).toBe("movies");
 		expect(screen.getByText("Kept for each item, wherever you track it.")).toBeTruthy();
 		expect(screen.queryByText(/scope-|field-/)).toBeNull();
+		expect(screen.queryByRole("button", { name: "Customize form" })).toBeNull();
 		chooseOption(/^Fields for/, /^Watch/);
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Watch" }));
 		expect(screen.getByText("Asked each time you record an entry.")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Customize form" })).toBeTruthy();
 		expect(isDisabled(screen.getByRole("button", { name: "Save changes" }))).toBe(true);
 		fireEvent.change(screen.getAllByLabelText("Field name")[0], { target: { value: " Cinema " } });
 		fireEvent.click(screen.getByRole("button", { name: "Restore" }));

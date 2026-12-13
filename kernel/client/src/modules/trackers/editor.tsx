@@ -39,6 +39,7 @@ import {
 	trackerChanges,
 } from "./draft";
 import { FieldCard, issueMessage } from "./field-card";
+import { CustomizeFormButton } from "./form-editor";
 import { fieldKindLabels } from "./presentation";
 import { TrackerChanges, TrackerFormPreview } from "./review";
 import {
@@ -376,13 +377,23 @@ export function TrackerEditor(props: {
 				</div>
 			</section>
 			<section className="grid gap-3" aria-labelledby={fieldsHeadingId}>
-				<div className="grid gap-0.5">
-					<h2 id={fieldsHeadingId} className="text-label font-semibold text-text-muted">
-						{t(kernelMessage("client.trackers.fields"))}
-					</h2>
-					<p className="text-label text-text-subtle">
-						{t(kernelMessage("client.trackers.fields.description"))}
-					</p>
+				<div className="flex flex-wrap items-start justify-between gap-3">
+					<div className="grid min-w-0 gap-0.5">
+						<h2 id={fieldsHeadingId} className="text-label font-semibold text-text-muted">
+							{t(kernelMessage("client.trackers.fields"))}
+						</h2>
+						<p className="text-label text-text-subtle">
+							{t(kernelMessage("client.trackers.fields.description"))}
+						</p>
+					</div>
+					{base !== null && base.fields.some((field) => !field.retired) ? (
+						<CustomizeFormButton
+							scope="entry"
+							fields={base.fields}
+							formKey={`t:${base.id}`}
+							readOnly={props.readOnly}
+						/>
+					) : null}
 				</div>
 				{activeFields.map((field) => (
 					<FieldCard

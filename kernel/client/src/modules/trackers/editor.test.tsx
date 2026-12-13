@@ -122,6 +122,7 @@ it.live("creates a tracker with a choice field and a previous-answer hint", () =
 		yield* Effect.addFinalizer(() => Effect.promise(editor.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Review/ }));
 		expect(screen.queryByText("Design access")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Customize form" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Review tracker" }));
 		expect(screen.getAllByText("Enter a name.")).toHaveLength(3);
 		expect(editor.previews).toEqual([]);
@@ -199,6 +200,7 @@ it.live("keeps saved field types and archives instead of deleting", () =>
 		yield* Effect.addFinalizer(() => Effect.promise(editor.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Review/ }));
 		expect(screen.getByText("Design access")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Customize form" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Review changes" }).hasAttribute("disabled")).toBe(
 			true,
 		);
