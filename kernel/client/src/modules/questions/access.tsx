@@ -45,8 +45,8 @@ const disclosures = [
 	kernelMessage("client.question-access.disclose.titles"),
 	kernelMessage("client.question-access.disclose.counts"),
 	kernelMessage("client.question-access.disclose.fields"),
-	kernelMessage("client.question-access.disclose.related"),
 	kernelMessage("client.question-access.disclose.photos"),
+	kernelMessage("client.question-access.disclose.related"),
 ];
 
 const grantId = (source: string, keyId: null | ApiKeyId) => JSON.stringify([source, keyId]);

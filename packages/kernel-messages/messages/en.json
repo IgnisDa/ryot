@@ -1837,6 +1837,48 @@
 		"message": "{name} source",
 		"description": "Title of a plugin's read-only draft source. {name} is the plugin's name."
 	},
+	"client.question-access.changed": "Question access changed somewhere else. Review it and try again.",
+	"client.question-access.current": "Current access",
+	"client.question-access.description": "Let an agent answer questions using only the records you choose.",
+	"client.question-access.disclose.counts": "Counts and totals use only the chosen records",
+	"client.question-access.disclose.fields": "The design of the chosen details, including later changes",
+	"client.question-access.disclose.photos": "Never your photos",
+	"client.question-access.disclose.related": "Links to related records only when you've shared those too",
+	"client.question-access.disclose.title": "What they'll see",
+	"client.question-access.disclose.titles": "Titles and dates of the chosen records",
+	"client.question-access.fields": "Details to include",
+	"client.question-access.future": "Include future entries",
+	"client.question-access.future-detail": "New entries are shared as you add them.",
+	"client.question-access.grant": "Give access",
+	"client.question-access.grant-scope": {
+		"message": "{records, plural, =0 {No past records} one {# record} other {# records}}{future, select, yes {, plus future entries} no {} other {}}",
+		"description": "{records} is how many records are shared; {future} is yes when new entries are shared too."
+	},
+	"client.question-access.grant-title": {
+		"message": "{recipient} · {source}",
+		"description": "{recipient} is who has access; {source} is the kind of record shared."
+	},
+	"client.question-access.manage": "Manage access",
+	"client.question-access.no-sources": "There's nothing to share yet.",
+	"client.question-access.recipient": "Who can see them",
+	"client.question-access.recipient-required": "Choose who can see these records.",
+	"client.question-access.records": "Records",
+	"client.question-access.records-empty": "Nothing recorded here yet.",
+	"client.question-access.records-failed": "Couldn't load records. Try again.",
+	"client.question-access.records-required": "Choose at least one record or include future entries.",
+	"client.question-access.revoke": "Revoke",
+	"client.question-access.revoke-label": {
+		"message": "Revoke access for {recipient} to {source}",
+		"description": "{recipient} is who has access; {source} is the kind of record shared."
+	},
+	"client.question-access.select-all": {
+		"message": "All {count, plural, one {# record} other {# records}}",
+		"description": "{count} is how many records exist."
+	},
+	"client.question-access.source": "Records from",
+	"client.question-access.title": "Question access",
+	"client.question-access.unknown-agent": "Another agent",
+	"client.question-access.unknown-source": "Records no longer available",
 	"client.records.answer.clear": "Clear",
 	"client.records.answer.clear-label": {
 		"message": "Clear {field}",
@@ -2827,6 +2869,92 @@
 	"client.publications.visit.unavailable.revoked.detail": "The owner stopped sharing this page.",
 	"client.publications.visit.unavailable.session-expired.detail": "Open the full link you were given to view this page again.",
 	"client.publications.visit.unavailable.snapshot-needs-refresh.detail": "This shared page needs to be refreshed by its owner.",
+	"client.question-builder.compare": "Comparison",
+	"client.question-builder.compare.at-least": "At least",
+	"client.question-builder.compare.at-most": "At most",
+	"client.question-builder.compare.equals": "Exactly",
+	"client.question-builder.count": "How often",
+	"client.question-builder.count.any": "Any",
+	"client.question-builder.count.hint": "Counts every entry in each group, then keeps groups with at least one match.",
+	"client.question-builder.count.of": "Count",
+	"client.question-builder.count.some": "Set a number",
+	"client.question-builder.count.times": "Times",
+	"client.question-builder.empty": "No trackers to ask about yet.",
+	"client.question-builder.error.count": {
+		"message": "Enter a whole number from {minimum, number} to {maximum, number}.",
+		"description": "Error for an invalid count. {minimum} and {maximum} are the allowed range."
+	},
+	"client.question-builder.error.number": "Enter a number.",
+	"client.question-builder.error.required": "Fill this in.",
+	"client.question-builder.filter": "Only include",
+	"client.question-builder.filter.favorite": "Favorites",
+	"client.question-builder.filter.none": "All entries",
+	"client.question-builder.filter.value": "Answer",
+	"client.question-builder.group": "Group by",
+	"client.question-builder.group.entry": "Entries",
+	"client.question-builder.group.item": "Items",
+	"client.question-builder.group.month": "Months",
+	"client.question-builder.group.trip": "Trips",
+	"client.question-builder.group.week": "Weeks",
+	"client.question-builder.location": "Map",
+	"client.question-builder.location.none": "No map",
+	"client.question-builder.measure": "Add up",
+	"client.question-builder.measure.aggregate": "Combine as",
+	"client.question-builder.measure.average": "Average",
+	"client.question-builder.measure.none": "Nothing",
+	"client.question-builder.measure.sum": "Total",
+	"client.question-builder.measure.unit": "Unit",
+	"client.question-builder.no": "No",
+	"client.question-builder.run": "Ask",
+	"client.question-builder.source": "Tracker",
+	"client.question-builder.trip.field": "Linked by",
+	"client.question-builder.trip.source": "Trips from",
+	"client.question-builder.yes": "Yes",
+	"client.questions.changed": "Your saved questions changed somewhere else. Try again.",
+	"client.questions.count": {
+		"message": "{count, plural, one {# time} other {# times}}",
+		"description": "How many times a result group matched. {count} is the number of matches."
+	},
+	"client.questions.delete-detail": "Your entries stay in History.",
+	"client.questions.delete-failed": "Couldn't delete this question. Try again.",
+	"client.questions.delete-label": {
+		"message": "Delete {name}",
+		"description": "Accessible name of the button that deletes one saved question. {name} is the question's name."
+	},
+	"client.questions.delete-title": "Delete this question?",
+	"client.questions.evidence": {
+		"message": "{label}, {count, plural, one {# entry} other {# entries}}",
+		"description": "Accessible name of a result that expands to its entries. {label} is the result group; {count} is how many entries it lists."
+	},
+	"client.questions.favorites": {
+		"message": "Favorites: {names}",
+		"description": "Favorite answers recorded on one entry. {names} is a formatted list of those answers."
+	},
+	"client.questions.incomplete": "Some of your history couldn't be read, so these results may be incomplete.",
+	"client.questions.load-failed": "Couldn't load questions. Try again.",
+	"client.questions.measure": {
+		"message": "{value, number} {unit}",
+		"description": "A measured total or average. {value} is the number; {unit} is the unit the person chose, such as km."
+	},
+	"client.questions.name": "Name",
+	"client.questions.no-matches": "No matches",
+	"client.questions.results": "Results",
+	"client.questions.run": "Run",
+	"client.questions.run-again": "Run again",
+	"client.questions.run-failed": "Couldn't answer this question. Try again.",
+	"client.questions.run-label": {
+		"message": "Run {name}",
+		"description": "Accessible name of the button that runs one saved question. {name} is the question's name."
+	},
+	"client.questions.save": "Save question",
+	"client.questions.save-failed": "Couldn't save this question. Try again.",
+	"client.questions.save-title": "Name this question",
+	"client.questions.saved": "Saved questions",
+	"client.questions.title": "Questions",
+	"client.questions.total": {
+		"message": "{count, plural, one {# result} other {# results}}",
+		"description": "How many result groups a question returned. {count} is the number of groups."
+	},
 	"client.release-notes.title": "What's new",
 	"client.release-notes.version": {
 		"message": "Version {version}",
