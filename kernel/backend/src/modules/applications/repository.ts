@@ -17,7 +17,9 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							id: application.id,
 							revision: application.revision,
 							home: applicationRevision.home,
+							selection: applicationRevision.selection,
 							previousHome: applicationRevision.previousHome,
+							previousSelection: applicationRevision.previousSelection,
 						})
 						.from(application)
 						.innerJoin(
@@ -33,9 +35,12 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 			});
 			const save = Effect.fnUntraced(function* (
 				row: typeof application.$inferInsert &
-					Pick<typeof applicationRevision.$inferSelect, "home" | "previousHome">,
+					Pick<
+						typeof applicationRevision.$inferInsert,
+						"home" | "selection" | "previousHome" | "previousSelection"
+					>,
 			) {
-				const { home, previousHome, ...head } = row;
+				const { home, selection, previousHome, previousSelection, ...head } = row;
 				const updated = yield* session.run((db) =>
 					db
 						.insert(application)
@@ -55,7 +60,14 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				yield* session.run((db) =>
 					db
 						.insert(applicationRevision)
-						.values({ home, previousHome, applicationId: row.id, revision: row.revision }),
+						.values({
+							home,
+							selection,
+							previousHome,
+							previousSelection,
+							applicationId: row.id,
+							revision: row.revision,
+						}),
 				);
 				return undefined;
 			});

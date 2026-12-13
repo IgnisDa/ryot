@@ -33,6 +33,8 @@ export const applicationRevision = snakeCase.table(
 	"application_revision",
 	{
 		revision: integer().notNull(),
+		selection: jsonb().$type<readonly string[]>(),
+		previousSelection: jsonb().$type<readonly string[]>(),
 		previousHome: jsonb().$type<readonly ApplicationShortcut[]>(),
 		home: jsonb().$type<readonly ApplicationShortcut[]>().notNull(),
 		applicationId: text()

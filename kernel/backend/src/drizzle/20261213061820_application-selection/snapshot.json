@@ -1,0 +1,63 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "684ad6fa-dadc-4502-ac8c-3864da553c73",
+	"prevIds": ["d65d4f4b-1020-4e91-bfe2-f95ee24c44de"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "selection"],
+			"writes": [
+				"s|col|public.application_revision.selection",
+				"n|col|public.application_revision.selection",
+				"e|col|public.application_revision.selection"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "previous_selection"],
+			"writes": [
+				"s|col|public.application_revision.previous_selection",
+				"n|col|public.application_revision.previous_selection",
+				"e|col|public.application_revision.previous_selection"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "selection",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "previous_selection",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}
