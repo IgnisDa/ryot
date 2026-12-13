@@ -153,7 +153,7 @@ export function AuthenticatedShell(props: {
 		(shortcut: KernelShortcut) => {
 			if (shortcut === "command-center") {
 				setSearchOpen(true);
-			} else if (shortcut === "assistant") {
+			} else {
 				toggleAssistant();
 			}
 		},

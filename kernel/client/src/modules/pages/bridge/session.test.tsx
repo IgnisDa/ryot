@@ -1650,7 +1650,7 @@ describe("plugin bridge", () => {
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(readies).toHaveLength(1)));
 				pluginPort.postMessage({ type: "kernel-shortcut", shortcut: "command-center" });
-				pluginPort.postMessage({ type: "kernel-shortcut", shortcut: "assistant" });
+				pluginPort.postMessage({ shortcut: "assistant", type: "kernel-shortcut" });
 
 				yield* Effect.promise(() =>
 					waitFor(() => expect(shortcuts).toEqual(["command-center", "assistant"])),
