@@ -1,16 +1,9 @@
-import { BunRuntime } from "@effect/platform-bun";
-import { Effect, Layer, Logger, Schema, Stream } from "effect";
+import { BunRuntime, BunStdio } from "@effect/platform-bun";
+import { Effect, Layer, Logger, Stdio, Stream } from "effect";
 
 import { COMPILER_WORKER_READY, VERIFY_ENVIRONMENT_ARGUMENT } from "./protocol";
 
 type CompilerWorkerEnvironment = { readonly verifyEnvironment: boolean };
-
-class CompilerWorkerInputFailed extends Schema.TaggedError<
-	CompilerWorkerInputFailed,
-	{ readonly brand: unique symbol }
->()("CompilerWorkerInputFailed", { message: Schema.String }) {}
-
-const writeLine = (line: string) => Effect.promise(() => Bun.write(Bun.stdout, `${line}\n`));
 
 export const runCompilerWorker = <R, E>(options: {
 	readonly warmUp: Effect.Effect<unknown, unknown, R>;
@@ -19,17 +12,19 @@ export const runCompilerWorker = <R, E>(options: {
 }) => {
 	const environment = { verifyEnvironment: process.argv.includes(VERIFY_ENVIRONMENT_ARGUMENT) };
 	const program = Effect.gen(function* () {
+		const stdio = yield* Stdio.Stdio;
 		yield* options.warmUp;
-		yield* writeLine(COMPILER_WORKER_READY);
-		yield* Stream.fromReadableStream({
-			evaluate: () => Bun.stdin.stream(),
-			onError: (error) => new CompilerWorkerInputFailed({ message: String(error) }),
-		}).pipe(
-			Stream.decodeText(),
-			Stream.splitLines,
-			Stream.runForEach((request) =>
-				request === "" ? Effect.void : options.handle(request).pipe(Effect.flatMap(writeLine)),
+		yield* Stream.make(COMPILER_WORKER_READY).pipe(
+			Stream.concat(
+				stdio.stdin.pipe(
+					Stream.decodeText(),
+					Stream.splitLines,
+					Stream.filter((request) => request !== ""),
+					Stream.mapEffect(options.handle),
+				),
 			),
+			Stream.map((line) => `${line}\n`),
+			Stream.run(stdio.stdout()),
 		);
 	});
 	// Stdout carries only protocol lines, so diagnostics and startup failures go to stderr.
@@ -38,8 +33,9 @@ export const runCompilerWorker = <R, E>(options: {
 		program.pipe(
 			Effect.tapCause(Effect.logError),
 			Effect.provide(
-				Layer.merge(
+				Layer.mergeAll(
 					logToStderr,
+					BunStdio.layer,
 					options
 						.layer(environment)
 						.pipe(Layer.tapCause(Effect.logError), Layer.provide(logToStderr)),
