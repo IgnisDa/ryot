@@ -40,7 +40,7 @@ import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { formatDateTime } from "#/modules/ui/date-time";
 
-import { answerSummary } from "./records-answers";
+import { answerSummary, isStructuredField } from "./records-answers";
 import type { TrackerRecordEntry } from "./records-service";
 import { recordFailureMessage } from "./records-write";
 import { type TrackerEditFailure, trackerEditFailure } from "./service";
@@ -302,7 +302,15 @@ function SharingForm(props: {
 }) {
 	const t = useT();
 	const formatters = useFormatters();
-	const answers = answerSummary(t, formatters, props.definition, props.entry.answers);
+	const answers = answerSummary(
+		t,
+		formatters,
+		{
+			...props.definition,
+			fields: props.definition.fields.filter((field) => !isStructuredField(field)),
+		},
+		props.entry.answers,
+	);
 	const granted = props.data.grant;
 	const [recipient, setRecipient] = useState<null | Recipient>(
 		granted === null ? null : { keyId: granted.keyId },

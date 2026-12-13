@@ -38,6 +38,8 @@ const definition: TrackerDefinition = {
 		{ id: "note", options: [], name: "Note", kind: "text", maximum: null, retired: false },
 		{ id: "again", options: [], name: "Again", maximum: null, retired: false, kind: "boolean" },
 		{ options: [], kind: "text", id: "skipped", maximum: null, retired: false, name: "Skipped" },
+		{ id: "list", options: [], name: "List", maximum: null, retired: false, kind: "ratings" },
+		{ id: "spot", options: [], name: "Spot", maximum: null, retired: false, kind: "location" },
 	],
 };
 
@@ -48,7 +50,15 @@ const entry: TrackerRecordEntry = {
 	itemName: "Alpha",
 	trackerId: "tracker-1",
 	occurredAt: "2026-01-03T10:00:00.000Z",
-	answers: { again: true, note: "Second note" },
+	answers: {
+		again: true,
+		note: "Second note",
+		spot: { latitude: 1, longitude: 2, kind: "location" },
+		list: {
+			kind: "ratings",
+			rows: [{ id: "r1", rating: 4, again: null, name: "First", favorite: false }],
+		},
+	},
 };
 
 const key = (id: string, name: null | string, expiresAt: null | string = null) => ({
@@ -153,6 +163,8 @@ it.live(
 			expect(within(sharing).getAllByRole("radio")).toHaveLength(2);
 			expect(within(sharing).getAllByRole("checkbox")).toHaveLength(3);
 			expect(within(sharing).queryByText("Skipped")).toBeNull();
+			expect(within(sharing).queryByText("List")).toBeNull();
+			expect(within(sharing).queryByText("Spot")).toBeNull();
 			const item = within(sharing).getByRole("checkbox", { name: /^Item and entry count/ });
 			expect(item.getAttribute("aria-checked")).toBe("false");
 			fireEvent.click(item);
