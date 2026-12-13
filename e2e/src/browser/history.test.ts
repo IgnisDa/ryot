@@ -15,7 +15,7 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 		});
 		yield* client.call((c) =>
 			c.events.create({
-				payload: ["13", "19"].map((hour) => ({
+				payload: ["09", "13"].map((hour) => ({
 					entityId: movie.entityId,
 					properties: { timeSpent: 90 },
 					occurredAt: `2026-11-01T${hour}:00:00.000Z`,
@@ -29,8 +29,8 @@ it.live("annotates one viewing on a phone and finds it on desktop", () =>
 			yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/history" });
 			const movies = page.getByRole("button", { name: "Before Sunrise" });
 			yield* movies.nth(1).waitFor();
-			expect(yield* movies.count).toBe(2);
-			yield* movies.first().click();
+			expect(yield* movies.count).toBe(3);
+			yield* movies.nth(1).click();
 			const dialog = page.getByRole("dialog");
 			yield* dialog.getByText("This entry", { exact: true }).waitFor();
 			if (width === 390) {
