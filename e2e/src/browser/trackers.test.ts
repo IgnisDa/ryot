@@ -47,6 +47,14 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 			yield* form.getByRole("button", { name: "Log", exact: true }).click();
 			yield* form.waitFor({ state: "detached" });
 			yield* history.getByText(answer, { exact: true }).first().waitFor();
+			if (width === 390) {
+				yield* history.getByRole("button", { name: /Share answers from Corner Cafe/ }).click();
+				const sharing = page.getByRole("dialog", { name: "Share answers" });
+				yield* sharing.getByRole("radio", { name: "Ryo" }).click();
+				yield* sharing.getByRole("checkbox", { name: /^Order/ }).click();
+				yield* sharing.getByRole("button", { exact: true, name: "Share" }).click();
+				yield* sharing.waitFor({ state: "detached" });
+			}
 		}
 		expect(
 			(yield* apps.trackerPage({ query: { trackerId: diary.id } })).entries.map(
@@ -56,5 +64,35 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 			{ return: true, order: "Rice" },
 			{ order: "Soup", return: false },
 		]);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("creates a second kind of tracker by hand from the sidebar", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/trackers" });
+		yield* page.getByRole("button", { exact: true, name: "Add tracker" }).first().click();
+		const create = page.getByRole("link", { name: /Create a tracker/ });
+		yield* create.waitFor();
+		yield* create.click();
+		for (const [name, value] of [
+			["Name", "Coffee journal"],
+			["Item name", "Bean"],
+			["Entry name", "Tasting"],
+		] as const) {
+			yield* page.getByRole("textbox", { name, exact: true }).fill(value);
+		}
+		yield* page.getByRole("button", { name: "Add field" }).click();
+		yield* page.getByRole("menuitem", { exact: true, name: "Text" }).click();
+		yield* page.getByRole("textbox", { exact: true, name: "Field name" }).fill("Notes");
+		yield* page.getByRole("button", { name: "Review tracker" }).click();
+		yield* page.getByRole("heading", { name: "Review new tracker" }).waitFor();
+		yield* page.getByRole("button", { exact: true, name: "Create tracker" }).click();
+		yield* page.getByRole("heading", { name: "Coffee journal" }).waitFor();
+		expect((yield* client.call((api) => api.applications.trackers()))[0]?.fields[0]?.name).toBe(
+			"Notes",
+		);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
