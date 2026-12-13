@@ -1,14 +1,14 @@
 # Implementing a personal Ryot
 
-**Start with [U1, the upgrade baseline](implementation/upgrade.md#u1-account-for-the-source-records).
-Then put Log weight on a phone.** The first change establishes what a real upgrade must
-preserve. The next three changes prove that one small piece of Fitness can work anywhere
-in Ryot. Try that shortcut in daily use before replacing the rest of navigation.
+This is the original sequence for phases 1–7, starting at `447834ed10`. The Phase 8
+audit examined `a27f32269c`. See the [long-term proposal](long-term-plan.md) for remaining
+gaps, the Places journal and possible v11 release boundaries. The
+[upgrade rehearsal](implementation/upgrade-rehearsal.md) separates verified results from
+open release checks.
 
-This is the proposed order for one maintainer. All work below is **planned**. The
-[product specification](specification.md) defines the experience, the [architecture](target-architecture.md)
-defines ownership and the [investigation](tracker-definitions.md) records what has actually
-been tested. The starting checkout is `447834ed10`.
+The [product specification](specification.md) defines the experience, the
+[architecture](target-architecture.md) defines ownership and the
+[investigation](tracker-definitions.md) records the initial experiments.
 
 ## Working order
 
