@@ -133,7 +133,7 @@ describe("demo entry route", () => {
 				const mounted = mountDemo({ accessClass });
 
 				yield* Effect.promise(() =>
-					waitFor(() => expect(mounted.router.state.location.pathname).toBe("/")),
+					waitFor(() => expect(mounted.router.state.location.pathname).toBe("/home")),
 				);
 				expect(mounted.hostedCallCount()).toBe(0);
 				expect(mounted.prepared).toEqual([]);

@@ -56,7 +56,7 @@ it("shows a retained private identity separately from the system copy without lo
 	expect(row.getByText("private-owner")).toBeDefined();
 	expect(row.getAllByText(retained.packageId)).toHaveLength(1);
 	expect(row.getByText("Completed")).toBeDefined();
-	expect(row.getByText("Shown")).toBeDefined();
+	expect(row.getByText("Allowed")).toBeDefined();
 	expect(row.getByText("package-identity-conflict")).toBeDefined();
 	fireEvent.click(row.getByRole("button", { name: "Turn on" }));
 	expect(actions).toEqual([{ kind: "state", isHidden: false, installation: retained }]);
