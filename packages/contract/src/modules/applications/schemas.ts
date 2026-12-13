@@ -242,3 +242,43 @@ export class ApplicationConflict extends Schema.TaggedError<
 		code: Schema.Literals(["application-stale", "submission-key-conflict", "nothing-to-undo"]),
 	}),
 }) {}
+
+export const Customization = Schema.Union([
+	strictStruct({
+		remove: Schema.Boolean,
+		optionId: Schema.NonEmptyString,
+		kind: Schema.Literal("shortcut"),
+		action: ApplicationActionReference,
+		presetId: Schema.optionalKey(presetId),
+	}),
+	strictStruct({ key: destinationKey, pinned: Schema.Boolean, kind: Schema.Literal("pin") }),
+	strictStruct({ layout: HomeLayout, kind: Schema.Literal("layout") }),
+	strictStruct({
+		key: destinationKey,
+		scope: Schema.NonEmptyString,
+		kind: Schema.Literal("fields"),
+		fields: Schema.Array(TrackerField).check(Schema.isMinLength(1), Schema.isMaxLength(32)),
+	}),
+	strictStruct({
+		preset: FormPreset,
+		key: destinationKey,
+		remove: Schema.Boolean,
+		kind: Schema.Literal("form"),
+		scope: Schema.NonEmptyString,
+		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
+	}),
+	strictStruct({ kind: Schema.Literal("undo") }),
+]);
+export type Customization = typeof Customization.Type;
+export const CustomizationProposal = strictStruct({
+	title: Schema.String,
+	change: Customization,
+	submittedAt: IsoUtcString,
+	expectedRevision: Revision,
+	pages: Schema.Array(Schema.String),
+	unit: Schema.NullOr(Schema.String),
+	fingerprint: Schema.NonEmptyString,
+	actions: Schema.Array(Schema.String),
+	summaries: Schema.Array(Schema.String),
+});
+export type CustomizationProposal = typeof CustomizationProposal.Type;
