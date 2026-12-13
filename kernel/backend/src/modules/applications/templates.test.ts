@@ -45,7 +45,7 @@ test("an update keeps the labels of removed questions and choices for earlier an
 	const update = { ...base, hintFieldId: null, fields: [{ ...choice, options: [b] }] };
 	const review = mergeTemplate(update, base, current);
 	expect(review.archived).toEqual(["Note"]);
-	expect(review.changed).toEqual(["Tag"]);
+	expect(review.changed).toEqual(["Tag", "Journal"]);
 	expect(review.design.fields).toEqual([
 		{ ...choice, options: [b, { ...a, retired: true }] },
 		{ ...note, retired: true },
