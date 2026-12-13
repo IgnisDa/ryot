@@ -1,1 +1,0 @@
-ALTER TABLE "history_notes" ADD COLUMN "follow_up" jsonb;
