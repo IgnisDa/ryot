@@ -318,6 +318,10 @@
 	},
 	"client.assistant.todo.label": "Plan",
 	"client.assistant.tracker.creates": "Creates a tracker",
+	"client.assistant.tracker.design-access": {
+		"message": "Approving lets {name} see the resulting fields and choices until someone else changes them or you revoke access. {name} still can't read or change your entries.",
+		"description": "{name} is the assistant's name."
+	},
 	"client.assistant.tracker.entry": "Entry",
 	"client.assistant.tracker.fields": "Fields",
 	"client.assistant.tracker.hint": "Shows your last answer when you add an entry.",
@@ -326,10 +330,6 @@
 	"client.assistant.tracker.kind": {
 		"message": "{kind, select, text {Text} number {Number} date {Date} boolean {Yes or no} choice {One choice} multiple {Several choices} rating {Rating} other {Answer}}",
 		"description": "{kind} is the answer type of a tracker field."
-	},
-	"client.assistant.tracker.no-access": {
-		"message": "This doesn't let {name} read or change your entries.",
-		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.tracker.no-fields": "No fields",
 	"client.assistant.tracker.rating": {
@@ -894,6 +894,17 @@
 	"client.home.summary.empty": "Nothing here yet",
 	"client.home.summary.load-failed": "Couldn't load the latest item.",
 	"client.home.undo": "Undo",
+	"client.home.undo-latest": "Undo latest change",
+	"client.home.undo-latest.confirm-detail": {
+		"message": "{kind, select, create {{name} will be archived. Its pages leave Home and navigation. Entries stay in your history.} change {{name} will go back to how it was before your latest change. Entries stay in your history.} archive {{name} will be restored. Entries stay in your history.} restore {{name} will be archived again. Its pages leave Home and navigation. Entries stay in your history.} home {Home and navigation will go back to how they were before your latest change. Entries stay in your history.} other {Home and navigation will go back to how they were before your latest change. Entries stay in your history.}}",
+		"description": "Confirmation before undoing the latest change to Home, navigation or a tracker. {kind} is home when no tracker changed, otherwise what happened to the tracker: create, change, archive or restore. {name} is the tracker's name."
+	},
+	"client.home.undo-latest.confirm-title": "Undo your latest change?",
+	"client.home.undo-latest.done": "Undid your latest change.",
+	"client.home.undo-latest.tracker": {
+		"message": "{kind, select, create {Created {name}} change {Changed {name}} archive {Archived {name}} restore {Restored {name}} other {Changed {name}}}",
+		"description": "Describes the change undo would reverse. {kind} is what happened to the tracker: create, change, archive or restore. {name} is the tracker's name."
+	},
 	"client.imports.activity.count": {
 		"message": "{count, number} {unit}",
 		"description": "{count} is how many items finished and {unit} names what is counted."
@@ -1453,6 +1464,10 @@
 	"client.pages.preview.layout-phone": "Phone",
 	"client.pages.preview.loading": "Loading preview…",
 	"client.pages.preview.unavailable": "This preview is unavailable or has changed.",
+	"client.pages.recovery.detail": {
+		"message": "Your entries are still available.",
+		"description": "Shown when a page can't open, above links to trackers, History and backups."
+	},
 	"client.personal.changed": "These notes changed somewhere else.",
 	"client.personal.description": {
 		"message": "{kind, select, event {Only you see these. Answers apply to this entry alone; the fields appear on all your entries.} item {Only you see these. Answers apply to this item; the fields appear on all your items.} other {Only you see these. Answers apply to this item; the fields appear on all your items.}}",
@@ -1465,6 +1480,10 @@
 	"client.personal.fields.archived-hint": "Archived fields keep their answers and stop being asked.",
 	"client.personal.fields.edit": "Edit fields",
 	"client.personal.follow-up.add": "Add follow-up date",
+	"client.personal.follow-up.archived": {
+		"message": "{option} is no longer asked. Earlier entries still count.",
+		"description": "Hint under the follow-up choice after it is archived. {option} is the archived answer; the follow-up date still counts from earlier entries with it."
+	},
 	"client.personal.follow-up.choice": {
 		"message": "Counted from",
 		"description": "Label of the answer whose latest entry starts the count toward the follow-up date."
@@ -1708,7 +1727,32 @@
 		"message": "From 1 to {maximum, number}",
 		"description": "Hint under a rating field. {maximum} is the highest rating."
 	},
+	"client.records.draft.discard": {
+		"message": "Discard",
+		"description": "Button on a notice that drops an unfinished or unconfirmed entry kept on this device."
+	},
+	"client.records.draft.resume": {
+		"message": "Resume",
+		"description": "Button on a notice that reopens an unfinished or unconfirmed entry."
+	},
+	"client.records.draft.unconfirmed": {
+		"message": "An entry for {item} may not have been saved.",
+		"description": "Notice on a tracker when an entry was sent but its save was never confirmed. {item} is the item's name."
+	},
+	"client.records.draft.unsaved": {
+		"message": "You didn't finish an entry for {item}.",
+		"description": "Notice on a tracker when an entry form was closed with unsaved changes. {item} is the item's name."
+	},
+	"client.records.draft.unsaved-unnamed": {
+		"message": "You didn't finish an entry.",
+		"description": "Notice on a tracker when an entry form was closed with unsaved changes before an item was chosen."
+	},
 	"client.records.empty.title": "Nothing here yet",
+	"client.records.entry.delete.detail": {
+		"message": "This deletes the entry for {item} from {date, date, medium}. It can't be undone.",
+		"description": "Confirmation detail before deleting an entry. {item} is the item's name and {date} is when the entry happened."
+	},
+	"client.records.entry.delete.title": "Delete this entry?",
 	"client.records.entry.item-required": "Choose or add an item.",
 	"client.records.entry.kept-answers": {
 		"message": "No longer asked",
@@ -1775,6 +1819,20 @@
 	"client.records.write.unavailable": "This is no longer available.",
 	"client.records.write.unconfirmed": "Couldn't confirm the save. Try again.",
 	"client.settings.section.upgrade-report": "Upgrade report",
+	"client.trackers.access.changed": "This tracker or its design access changed somewhere else. Review it and try again.",
+	"client.trackers.access.description": "Let one agent see its fields and choices, never your entries.",
+	"client.trackers.access.dialog-description": {
+		"message": "The agent can see the fields and choices of “{tracker}”. It can't see your entries.",
+		"description": "{tracker} is the tracker's name."
+	},
+	"client.trackers.access.edit-note": "Any change to this tracker ends access, unless the agent with access made it.",
+	"client.trackers.access.grant": "Give access",
+	"client.trackers.access.load-failed": "Couldn't load design access. Try again.",
+	"client.trackers.access.manage": "Manage",
+	"client.trackers.access.recipient": "Who can see it",
+	"client.trackers.access.recipient-required": "Choose who can see this tracker's design.",
+	"client.trackers.access.revoke": "Revoke access",
+	"client.trackers.access.title": "Design access",
 	"client.trackers.add.create": "Create a tracker",
 	"client.trackers.add.create.description": "Choose what you follow and what you note each time.",
 	"client.trackers.add.existing": "Show existing pages",
@@ -1790,7 +1848,7 @@
 	"client.trackers.archive.description": "Its pages leave navigation. Entries stay in your history.",
 	"client.trackers.archived": "Archived",
 	"client.trackers.archived-notice": "This tracker is archived. Its entries stay in your history.",
-	"client.trackers.change.archive": "Archive this tracker. Its pages leave navigation and its entries stay in your history.",
+	"client.trackers.change.archive": "Archive this tracker. Its entries stay in your history.",
 	"client.trackers.change.create": {
 		"message": "Create “{name}”",
 		"description": "{name} is the new tracker's name."
@@ -1847,13 +1905,17 @@
 		"message": "Rate “{field}” out of {maximum, number}",
 		"description": "{field} is the field's name. {maximum} is the highest rating."
 	},
+	"client.trackers.change.placement": {
+		"message": "{placement, select, add {Adds it to Home, navigation and search.} remove {Removes it from Home, navigation and search.} unchanged {Home, navigation and search stay the same.} other {Home, navigation and search stay the same.}}",
+		"description": "{placement} says whether applying the change adds the tracker to Home, navigation and search, removes it from all three, or leaves them unchanged."
+	},
 	"client.trackers.change.renamed": {
 		"message": "Rename tracker “{from}” to “{to}”",
 		"description": "{from} and {to} are the tracker's old and new names."
 	},
-	"client.trackers.change.restore": "Restore this tracker and its pages",
+	"client.trackers.change.restore": "Restore this tracker",
 	"client.trackers.change.shared": {
-		"message": "Use the same items as {trackers}",
+		"message": "Shares its items with {trackers}.",
 		"description": "{trackers} is a formatted list of tracker names."
 	},
 	"client.trackers.create.title": "New tracker",
