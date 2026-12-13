@@ -160,7 +160,7 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 			});
 
 			const listEnabledForUser = Effect.fn("NotificationsRepository.listEnabledForUser")(
-				function* (input: { userId: UserId; limit?: number }) {
+				function* (input: { userId: UserId; limit?: number; channelId?: NotificationChannelId }) {
 					const rows = yield* database.run((db) => {
 						const query = db
 							.select()
@@ -169,6 +169,9 @@ export class NotificationsRepository extends Context.Service<NotificationsReposi
 								and(
 									eq(schema.notificationChannel.userId, input.userId),
 									eq(schema.notificationChannel.isDisabled, false),
+									input.channelId !== undefined
+										? eq(schema.notificationChannel.id, input.channelId)
+										: undefined,
 								),
 							)
 							.orderBy(desc(schema.notificationChannel.createdAt));

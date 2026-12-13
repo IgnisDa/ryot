@@ -57,6 +57,7 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 					const selected = yield* channels.listEnabledForUser({
 						userId: input.userId,
 						limit: NOTIFICATION_CHANNEL_LIMIT + 1,
+						...(input.channelId !== undefined ? { channelId: input.channelId } : {}),
 					});
 					yield* repository.insert({ ...source, now, admission: input, channels: selected });
 					if (selected.length > 0) {

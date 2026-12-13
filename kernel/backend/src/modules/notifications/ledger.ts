@@ -3,7 +3,7 @@ import {
 	type NotificationOutcome,
 	NotificationRequest,
 } from "@ryot-io/contract/modules/notifications/delivery";
-import { UserId } from "@ryot-io/contract/schema/brands";
+import { NotificationChannelId, UserId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
 
 export const NOTIFICATION_BATCH_SIZE = 50;
@@ -18,6 +18,7 @@ const NotificationAdmission = Schema.Struct({
 	request: NotificationRequest,
 	sourceRunId: Schema.NullOr(Schema.String),
 	sourceSubmittedAt: Schema.NullOr(Schema.String),
+	channelId: Schema.optionalKey(NotificationChannelId),
 });
 export type NotificationAdmission = typeof NotificationAdmission.Type;
 

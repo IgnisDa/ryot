@@ -10,6 +10,7 @@ import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preference
 import { unavailableMessage } from "@ryot-io/i18n/message";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -19,6 +20,8 @@ import { Context, DateTime, Effect, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
+import { ApplicationsRepository } from "#modules/applications/repository";
+import { checkDueRules } from "#modules/applications/rule-worker";
 import { resolveEntityMessage } from "#modules/entities/localization/message";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
@@ -31,6 +34,7 @@ import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
 import { user } from "#schema/tables/auth";
 import { entity, entityTranslation } from "#schema/tables/combined";
 import { job } from "#schema/tables/jobs";
+import { personalRule, personalTracker, personalType } from "#schema/tables/trackers";
 import { makeAppConfigLayer } from "#testing/effect";
 
 import { NotificationAdmissions } from "./admission";
@@ -115,6 +119,102 @@ const services = NotificationAdmissions.layer.pipe(
 );
 
 layer(services)((test) => {
+	test.effect(
+		"checks a due rule once and delivers only to the reviewed channel",
+		() =>
+			Effect.gen(function* () {
+				const { userId } = yield* freshInput("personal");
+				const session = yield* DatabaseSession;
+				const apps = yield* ApplicationsRepository.make;
+				const channels = yield* NotificationsRepository;
+				const chosen = yield* channels.createForUser({
+					userId,
+					isDisabled: false,
+					channelSpecifics: { kind: "ntfy", topic: "chosen" },
+				});
+				yield* channels.createForUser({
+					userId,
+					isDisabled: false,
+					channelSpecifics: { kind: "telegram", botToken: "other", chatId: "1234567890" },
+				});
+				const recipient = (yield* apps.ruleChannels(userId)).find((c) => c.id === chosen.id);
+				assert(recipient);
+				yield* session.run((db) => db.insert(personalType).values({ userId, id: "type" }));
+				yield* session.run((db) =>
+					db
+						.insert(personalTracker)
+						.values({
+							userId,
+							id: "one",
+							itemTypeId: "type",
+							definition: {
+								id: "one",
+								fields: [],
+								revision: 1,
+								retired: false,
+								name: "Journal",
+								itemName: "Item",
+								hintFieldId: null,
+								itemTypeId: "type",
+								entryName: "Entry",
+							},
+						}),
+				);
+				const now = yield* DateTime.nowAsDate;
+				for (const id of ["check", "changed", "paused", "goal"]) {
+					const goal = id === "goal";
+					yield* apps.saveRule({
+						id,
+						userId,
+						nextCheck: now,
+						channelUpdatedAt: id === "changed" ? null : recipient.updatedAt,
+						record: {
+							id,
+							target: 1,
+							revision: 1,
+							total: null,
+							outcome: null,
+							name: "Review",
+							checkedAt: null,
+							comparison: "below",
+							questionName: "Entries",
+							dueAt: now.toISOString(),
+							kind: goal ? "goal" : "reminder",
+							channelId: goal ? null : chosen.id,
+							message: goal ? "" : "Check history",
+							recipient: goal ? null : chosen.description,
+							state: id === "paused" ? "paused" : "active",
+							question: { group: "entry", source: "t:one" },
+						},
+					});
+				}
+				yield* Effect.all([checkDueRules(), checkDueRules()], { concurrency: 2 });
+				expect((yield* apps.rules(userId)).map((row) => row.record.state)).toEqual([
+					"incomplete",
+					"queued",
+					"met",
+					"paused",
+				]);
+				const [row] = yield* session.run((db) =>
+					db
+						.select()
+						.from(personalRule)
+						.where(eq(personalRule.userId, userId))
+						.orderBy(personalRule.id)
+						.offset(1),
+				);
+				assert(row?.notificationId);
+				const delivery = { accountUserId: userId, notificationId: row.notificationId };
+				const evidence = yield* DeliveryEvidence;
+				const before = (yield* evidence.sent).length;
+				yield* deliverEnabledChannels(delivery);
+				yield* deliverEnabledChannels(delivery);
+				expect((yield* evidence.sent).slice(before)).toEqual(["ntfy"]);
+				expect((yield* evidence.texts).at(-1)?.body).toBe(Text("Check history"));
+				expect((yield* apps.rules(userId, "check"))[0]?.record.outcome).toBe("accepted");
+			}),
+		testTimeout,
+	);
 	test.effect(
 		"resolves nested entity arguments with recipient visibility and fresh content translations",
 		() =>

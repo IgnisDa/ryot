@@ -3,6 +3,7 @@ import type {
 	QuestionGrant,
 	SavedQuestion,
 } from "@ryot-io/contract/modules/applications/questions";
+import type { RuleRecord } from "@ryot-io/contract/modules/applications/rules";
 import type {
 	DesignGrant,
 	PhotoUpload,
@@ -153,3 +154,19 @@ export const questionLibrary = snakeCase.table("question_library", {
 	saved: jsonb().$type<readonly SavedQuestion[]>().notNull(),
 	grants: jsonb().$type<readonly (QuestionGrant & { since: string })[]>().notNull(),
 });
+
+export const personalRule = snakeCase.table(
+	"personal_rule",
+	{
+		userId: owner(),
+		id: text().notNull(),
+		notificationId: text(),
+		nextCheck: timestamptz(),
+		channelUpdatedAt: timestamptz(),
+		record: jsonb().$type<RuleRecord>().notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.userId, t.id] }),
+		index("personal_rule_due_idx").on(t.nextCheck),
+	],
+);

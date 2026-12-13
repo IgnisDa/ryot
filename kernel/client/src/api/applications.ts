@@ -14,6 +14,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 				trackers: (scope: ApiScope) => api.run(scope, (client) => client.applications.trackers()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),
+				ruleLibrary: (scope: ApiScope) =>
+					api.run(scope, (client) => client.applications.ruleLibrary()),
 				appDirectory: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.appDirectory()),
 				questionLibrary: (scope: ApiScope) =>
@@ -36,6 +38,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.changeApp(request)),
 				editLayout: (scope: ApiScope, request: ContractRequest<"applications", "editLayout">) =>
 					api.run(scope, (client) => client.applications.editLayout(request)),
+				changeRule: (scope: ApiScope, request: ContractRequest<"applications", "changeRule">) =>
+					api.run(scope, (client) => client.applications.changeRule(request)),
 				runQuestion: (scope: ApiScope, request: ContractRequest<"applications", "runQuestion">) =>
 					api.run(scope, (client) => client.applications.runQuestion(request)),
 				captureForm: (scope: ApiScope, request: ContractRequest<"applications", "captureForm">) =>
@@ -48,6 +52,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.trackerPage(request)),
 				replaceHome: (scope: ApiScope, request: ContractRequest<"applications", "replaceHome">) =>
 					api.run(scope, (client) => client.applications.replaceHome(request)),
+				previewRule: (scope: ApiScope, request: ContractRequest<"applications", "previewRule">) =>
+					api.run(scope, (client) => client.applications.previewRule(request)),
 				writeTracker: (scope: ApiScope, request: ContractRequest<"applications", "writeTracker">) =>
 					api.run(scope, (client) => client.applications.writeTracker(request)),
 				applyTracker: (scope: ApiScope, request: ContractRequest<"applications", "applyTracker">) =>

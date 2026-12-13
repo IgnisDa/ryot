@@ -141,3 +141,23 @@ by session start. Grouping runs before pagination. Each response returns up to 3
 groups with up to 100 evidence records per group. Truncated evidence, unavailable
 fields and unknown period dates produce incomplete results. Above 10,000 eligible
 entries per source the query declines to calculate a partial aggregate.
+
+## Scheduled rules
+
+From Questions, the account owner can schedule a one-time check of a saved
+question. The rule holds a copy of the question. Its threshold counts matching
+groups across all pages. A goal only records the outcome. A reminder sends the
+owner's message to one enabled channel. An action also includes the result count.
+
+Preview and activation evaluate the same question. The review fingerprint binds
+the account, rule revision, draft, channel update time and preview result. A
+changed result requires another preview. Pausing cancels a pending check.
+Resuming requires a new preview with a future time.
+
+The frequent worker locks the account and rechecks the schedule before reading
+history. Incomplete results and changed or unavailable channels prevent dispatch.
+The rule and its delivery job commit together. The delivery ledger records the
+outcome. An interrupted send with an unknown outcome needs manual review.
+Backups omit channel bindings. Restored rules have no scheduled check or pending
+job. Marking a rule reviewed never sends a message. Follow-up dates remain
+independent of notification delivery.

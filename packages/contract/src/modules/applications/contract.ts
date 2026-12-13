@@ -15,6 +15,7 @@ import {
 import { EraseNote, HistoryPage, HistoryRequest, PersonalNotes } from "./history";
 import { AppChange, AppDirectory } from "./profiles";
 import { QuestionEdit, QuestionLibrary, QuestionResult, QuestionRun } from "./questions";
+import { RuleChange, RuleDraft, RuleLibrary, RulePreview } from "./rules";
 import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
@@ -73,6 +74,27 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("ruleLibrary", "/application/rules", {
+			error: editErrors,
+			success: RuleLibrary,
+		}).annotate(OpenApi.Description, "Inspect personal rules, recipients and delivery outcomes."),
+		HttpApiEndpoint.post("previewRule", "/application/rules/preview", {
+			error: editErrors,
+			payload: RuleDraft,
+			success: RulePreview,
+		}).annotate(
+			OpenApi.Description,
+			"Check a proposed rule against history without sending anything.",
+		),
+		HttpApiEndpoint.post("changeRule", "/application/rules/change", {
+			error: editErrors,
+			payload: RuleChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(
+			OpenApi.Description,
+			"Enable a checked rule, pause it, reconcile its outcome or remove it.",
+		),
+
 		HttpApiEndpoint.get("appDirectory", "/application/apps", {
 			error: editErrors,
 			success: AppDirectory,

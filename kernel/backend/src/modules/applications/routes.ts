@@ -28,6 +28,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("ruleLibrary", () =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.ruleLibrary(yield* privateAccess)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("questionLibrary", () =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
@@ -46,6 +53,20 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
 						.changeApp(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("changeRule", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.changeRule(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("previewRule", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.previewRule(yield* privateAccess, payload)
 						.pipe(dieOnDbError);
 				}),
 			)
