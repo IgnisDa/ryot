@@ -6,12 +6,13 @@ import type { ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Badge } from "@ryot-io/plugin-ui-sdk";
+import { Badge, Disclosure, DisclosurePanel, DisclosureTrigger } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Option, Schema } from "effect";
 import { useId } from "react";
 
+import { PresetFields } from "#/modules/trackers/preset-fields";
 import { PLACEMENT_ICON, placementMessage, sharedItemsMessage } from "#/modules/trackers/review";
 
 import { ASSISTANT_NAME } from "./presentation";
@@ -42,6 +43,8 @@ const changes = {
 	revise: { icon: "pencil", label: kernelMessage("client.assistant.tracker.revises") },
 	retire: { icon: "archive", label: kernelMessage("client.assistant.tracker.retires") },
 } as const;
+
+const ignoreSample = () => undefined;
 
 const changeKind = (edit: TrackerChange) => {
 	if (edit.retired) {
@@ -95,6 +98,9 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 					)}
 				</section>
 			)}
+			{kind === "retire" || design.fields.every((field) => field.retired) ? null : (
+				<SampleEntry fields={design.fields} />
+			)}
 			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-subtle">
 				<p className="flex items-center gap-2">
 					<AppIcon size="xs" name="history" />
@@ -116,6 +122,23 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 				</p>
 			</div>
 		</div>
+	);
+}
+
+function SampleEntry(props: { readonly fields: readonly TrackerField[] }) {
+	const t = useT();
+	return (
+		<Disclosure className="grid gap-3 border-t border-border pt-3">
+			<DisclosureTrigger variant="row" className="text-label font-semibold text-text-muted">
+				{t(kernelMessage("client.assistant.tracker.sample"))}
+			</DisclosureTrigger>
+			<DisclosurePanel className="grid gap-4">
+				<p className="text-micro text-text-subtle">
+					{t(kernelMessage("client.assistant.tracker.sample-local"))}
+				</p>
+				<PresetFields presets={[]} fields={props.fields} onChange={ignoreSample} />
+			</DisclosurePanel>
+		</Disclosure>
 	);
 }
 

@@ -1,6 +1,7 @@
 import type { AssistantPreviewCapturePart } from "@ryot-io/contract/modules/assistant/schemas";
+import { REVIEW_NAMESPACE } from "@ryot-io/contract/modules/plugins/activation-review";
 import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
-import type { Message } from "@ryot-io/i18n/message";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyot, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
@@ -18,6 +19,7 @@ import { Effect } from "effect";
 
 import { previewCaptureImageQuery } from "#/modules/pages/capture/service";
 import { CaptureImage } from "#/modules/pages/capture/sheet";
+import { ReviewI18n } from "#/modules/plugins/management/activation-review";
 
 import { AssistantApproval } from "./approval";
 import { AssistantPluginDraft } from "./plugin-draft";
@@ -154,6 +156,11 @@ export function AssistantTurn(props: {
 					{t(kernelMessage("client.assistant.turn.partial"))}
 				</p>
 			) : null}
+			{turn.installedWithoutHome === null ? null : (
+				<ReviewI18n review={turn.installedWithoutHome.review}>
+					<InstalledWithoutHome outcome={turn.installedWithoutHome} />
+				</ReviewI18n>
+			)}
 			{turn.status === "failed" ? (
 				<Notice tone="danger">{t(turnFailureMessage(turn.failure))}</Notice>
 			) : null}
@@ -164,6 +171,28 @@ export function AssistantTurn(props: {
 				</p>
 			) : null}
 		</article>
+	);
+}
+
+function InstalledWithoutHome(props: {
+	readonly outcome: NonNullable<AssistantTranscriptTurn["installedWithoutHome"]>;
+}) {
+	const t = useT();
+	const { reason, review } = props.outcome;
+	const plugin = stampNamespace(REVIEW_NAMESPACE, review.metadata.name);
+	return reason === "failed" ? (
+		<Notice tone="warning">
+			{t(
+				kernelMessage("client.assistant.turn.installed-home-failed", {
+					plugin,
+					name: ASSISTANT_NAME,
+				}),
+			)}
+		</Notice>
+	) : (
+		<Notice tone="info">
+			{t(kernelMessage("client.assistant.turn.installed-home-declined", { plugin }))}
+		</Notice>
 	);
 }
 

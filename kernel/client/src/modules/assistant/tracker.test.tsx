@@ -163,6 +163,44 @@ it.live(
 );
 
 it.live(
+	"tries an entry against the proposed fields without deciding or saving it",
+	() =>
+		Effect.gen(function* () {
+			const decisions: DecideAssistantToolCallBody[] = [];
+			const view = mountApproval(trackerCall(proposal(3, false, "unchanged")), decisions);
+			try {
+				const card = yield* findCard();
+				const trigger = within(card).getByRole("button", { name: "Try an entry" });
+				expect(trigger.getAttribute("aria-expanded")).toBe("false");
+				expect(within(card).queryByRole("textbox", { name: "Pages" })).toBeNull();
+				fireEvent.click(trigger);
+				const pages = yield* Effect.promise(() =>
+					within(card).findByRole("textbox", { name: "Pages" }),
+				);
+				expect(
+					within(card).getByText(
+						"Answers here stay on this screen. Nothing is saved or added to your history.",
+					),
+				).toBeDefined();
+				fireEvent.change(pages, { target: { value: "42" } });
+				expect(pages).toHaveProperty("value", "42");
+				const mood = within(card).getByRole("radiogroup", { name: "Mood" });
+				fireEvent.click(within(mood).getByRole("radio", { name: "Calm" }));
+				expect(within(mood).getByRole("radio", { name: "Calm" }).getAttribute("aria-checked")).toBe(
+					"true",
+				);
+				expect(within(mood).queryByRole("radio", { name: "Bored" })).toBeNull();
+				expect(within(card).getByRole("radiogroup", { name: "Score" })).toBeDefined();
+				expect(within(card).queryByRole("textbox", { name: "Place" })).toBeNull();
+				expect(decisions).toEqual([]);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
 	"marks a change to an existing tracker as a revision",
 	() =>
 		Effect.gen(function* () {
@@ -191,6 +229,7 @@ it.live(
 				expect(within(card).getByText("Retires a tracker")).toBeDefined();
 				expect(within(card).getByText("Reading log")).toBeDefined();
 				expect(within(card).queryByRole("region", { name: "Fields" })).toBeNull();
+				expect(within(card).queryByRole("button", { name: "Try an entry" })).toBeNull();
 				expect(
 					within(card).getByText("Entries you've already recorded stay as they are."),
 				).toBeDefined();
