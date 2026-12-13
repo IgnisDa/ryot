@@ -62,7 +62,7 @@ An empty account can reach Settings, History and Add tracker. A selected tracker
 its first useful action and relevant import. Give Home and quick capture a direct path
 without opening the drawer. Keep the full workout editor and its return behavior intact.
 
-Replace the [sidebar customization sequence](../../../../kernel/client/src/modules/shell/customize/service.ts)
+Replace the [navigation editor](../../../../kernel/client/src/modules/shell/navigation-editor/service.ts)
 with a single checked save. Expose reorder, add, remove and reset in context. Reflect the
 same choices on desktop, in the [command center](../../../../kernel/client/src/modules/command-center/model.ts)
 and on resume. Sync meaningful preferences, such as a page's chosen sort order. Keep
@@ -72,7 +72,7 @@ Add one bounded summary from each domain, such as the current book and most rece
 Use declared queries and host-rendered controls. Test independent failure, long titles,
 no activity and a missing capability. A failed summary leaves the weight action usable.
 
-**Done when** the [workspace](../../../../e2e/src/browser/workspace-switcher.test.ts)
+**Done when** the [navigation](../../../../e2e/src/browser/application-navigation.test.ts)
 and [customization](../../../../e2e/src/browser/customize-sidebar.test.ts) coverage has
 been rewritten around tasks. Start a book and a workout from one Home. Hide Movies while
 an import is running. Books, the import, its automation and a direct movie link still

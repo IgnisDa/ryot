@@ -7,7 +7,7 @@ same build in Capacitor WebViews.
 
 The kernel owns authentication, server selection, the single global URL and history, artifact grants,
 bridge dispatch, and all native and platform authority. Plugins own domain UI and behavior.
-Routes publish plugin routes, entity pages, saved views, and workspace homes to the shell-owned client
+Routes publish plugin routes, entity pages, saved views, and plugin overviews to the shell-owned client
 page document host. Compatible prepared pages share a compiled React DOM artifact in a sandboxed,
 opaque-origin iframe.
 Plugin and entity pages share `modules/pages/documents/page.tsx` for host entity-picker and collection
@@ -97,14 +97,14 @@ selection or grant route.
 The kernel resolves every committed URL explicitly. Kernel routes render kernel surfaces;
 `/p/<publisher>/<name>/*`, `/v/p/<publisher>/<name>/<slug>`, `/v/c/<savedViewId>`, `/v/k/<slug>`, and
 `/e/:entityId` resolve to client-page targets for plugin routes,
-saved views, and persisted entity provenance. A workspace home resolves to its selected saved-view
-target while retaining the workspace URL. The shell retains up to three iframe runtimes keyed by
+saved views, and persisted entity provenance. A plugin overview resolves to its selected saved-view
+target while retaining the plugin URL. The shell retains up to three iframe runtimes keyed by
 artifact hash. A different page using the same artifact replaces the document context and remounts
 the page React tree while retaining the iframe, bridge, and SDK runtime. Plugin routes that select
 the same page keep its document: the plugin resolves path, search, and route parameters from the
 live location, so only the location updates. Retained frames keep entity
-interests warm, but only the active frame owns shell integrations. Disabled installations stay out of
-workspace discovery but remain reachable through direct plugin and delegated entity URLs.
+interests warm, but only the active frame owns shell integrations. Removing a page from navigation preserves direct access to authorized routes.
+Pausing an installation disables its execution independently of navigation.
 
 There is one global history. Plugins request tagged route or entity navigation, and the kernel writes
 the canonical URL. The kernel sends each accepted location with its history `index` and stable entry
@@ -139,9 +139,8 @@ does not export them. Other modules depend on narrow group ports such as `RyotQL
 
 Authenticated kernel settings and account screens load and change data through the same shared query
 and mutation layer as client pages. Route loaders retain access decisions, redirects, and not-found
-checks. Permanent direct-service exceptions are pre-authentication routes, which have no authenticated
-API scope; Instance Admin, whose administration calls are scoped by its token; and the catalog-dependent
-workspace redirect, which must resolve before rendering.
+checks. Pre-authentication routes have no authenticated API scope. Instance Admin calls use
+the administration token.
 
 `boot/layers.ts` merges feature-owned layers for authentication, server selection, navigation,
 plugin requests, entity interest, client pages, assets, and other features. `api/layer.ts` builds the
@@ -307,9 +306,9 @@ The command center (`modules/command-center`, opened by Mod+K, the sidebar Searc
 forwarded iframe shortcut) is a combobox dialog over the shell's overlay arbitration; Escape and
 hardware Back close it through the shell back interceptor. Groups:
 
-- **Go to**: non-hidden saved views, collections, visible plugin homes, and fixed kernel pages
-  (settings sections, Customize sidebar), matched by case-insensitive substring.
-- **Library**: one group per visible `entity-browser` saved view whose settings declare search
+- **Go to** shows active destinations in order and fixed kernel pages.
+- **Library** searches the selected views and the entity schemas contributed by selected
+  trackers. Everywhere widens the search to all authorized views that declare search
   fields. The view list comes from `savedViewRecordsRecipe`; each view is queried with its own
   `dataSources` and settings through `entityBrowserRecipe` (`searchText`, `pageSize` capped at 5), and
   up to three rows are shown. Searches run on the SDK schedule: a 250ms debounce, interruption of
@@ -323,21 +322,16 @@ hardware Back close it through the shell back interceptor. Groups:
 - **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default
   selection, so Enter still opens the top result.
 
-The sidebar and mobile drawer share one overflow rule: a section with more than seven items shows the
-first seven plus a "Show N more" / "Show less" disclosure. The active item is always visible: it
-auto-expands the section unless the user collapsed it explicitly, in which case it stays pinned.
-Disclosure state is stored per scope, workspace installation, and section.
-
-The workspace switcher derives the current workspace from the route package, the active saved view's
-installation, or the prepared page identity of an entity route (`plugin-page` installation), and
-only then falls back to the remembered workspace.
+Home, the sidebar, the drawer and the phone bar consume the account arrangement. The first
+three destinations have phone bar shortcuts. The editor saves one ordered selection with a
+revision check. An unavailable destination keeps its place. The root URL redirects to Home.
 
 ## Overlays And Back
 
 Overlay dismissal follows ownership:
 
 - React-state overlays register a `BackInterceptor`; Android hardware Back and the kernel's
-  overlay edge-swipe close them before history is popped, including at a workspace root.
+  overlay edge-swipe close them before history is popped, including at a destination root.
 - URL-state overlays push a history entry and close by popping it, with replace only for direct
   entry. They do not register an interceptor.
 

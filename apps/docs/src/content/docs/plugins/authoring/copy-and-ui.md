@@ -93,7 +93,6 @@ such as a plugin's revision in a collapsed **Technical details** section.
 | Use                                   | Not                                          | Notes                                                         |
 | ------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
 | Plugin                                | App                                          | The thing people install                                      |
-| Workspace                             |                                              | The area a plugin adds to the workspace switcher              |
 | Item                                  | Entity                                       | In kernel text; plugins use their own nouns                   |
 | Paused, with **Pause** and **Resume** | Disabled, Inactive                           | Integrations and notification channels                        |
 | **Turn on**, **Turn off**             | Enable, Disable                              | Settings. User accounts are "Disabled".                       |
@@ -137,7 +136,7 @@ The Fitness plugin uses these terms:
 
 Name each destination for the activity or items people expect to find there. Use
 `client.trackers` keyed by saved view slug to declare a short name, searchable entity
-schemas, and an optional numeric action or summary query. A summary returns one row
+schemas, and an optional numeric action or summary query. Mark only the most useful starting pages as `suggested: true`. People can add the others later. A summary returns one row
 with `name` and `entityId` in `latest`. Keep each summary useful on its own. The person
 can remove any destination while continuing to use a separately added shortcut.
 
