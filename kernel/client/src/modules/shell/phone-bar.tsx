@@ -9,7 +9,13 @@ import clsx from "clsx";
 import { activateLink } from "#/modules/navigation/link-activation";
 import { HOME_HREF } from "#/modules/shell/destinations";
 
-export const PHONE_BAR_DESTINATIONS = 3;
+const PHONE_BAR_DESTINATIONS = 3;
+
+const cell = "flex min-w-0 flex-1 basis-0";
+
+const control = "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5";
+
+const label = "max-w-22 truncate px-1 text-micro font-medium";
 
 export function PhoneBar(props: {
 	readonly homeActive: boolean;
@@ -27,6 +33,7 @@ export function PhoneBar(props: {
 		>
 			<ul className="flex h-14 items-stretch">
 				<PhoneBarLink
+					fit={false}
 					icon="house"
 					href={HOME_HREF}
 					active={props.homeActive}
@@ -35,6 +42,7 @@ export function PhoneBar(props: {
 				/>
 				{props.destinations.slice(0, PHONE_BAR_DESTINATIONS).map((destination) => (
 					<PhoneBarLink
+						fit
 						key={destination.key}
 						href={destination.href}
 						icon={destination.icon}
@@ -43,16 +51,14 @@ export function PhoneBar(props: {
 						active={props.activeKey === destination.key}
 					/>
 				))}
-				<li className="flex min-w-0 flex-1">
+				<li className={cell}>
 					<button
 						type="button"
 						onClick={props.onOpenSearch}
-						className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-text-muted"
+						className={clsx(control, "text-text-muted")}
 					>
 						<AppIcon name="search" />
-						<span className="max-w-full truncate px-1 text-micro font-medium">
-							{t(kernelMessage("common.action.search"))}
-						</span>
+						<span className={label}>{t(kernelMessage("common.action.search"))}</span>
 					</button>
 				</li>
 			</ul>
@@ -63,26 +69,22 @@ export function PhoneBar(props: {
 function PhoneBarLink(props: {
 	readonly href: string;
 	readonly icon: string;
+	readonly fit: boolean;
 	readonly active: boolean;
 	readonly name: DisplayText;
 	readonly onNavigate: (href: string) => void;
 }) {
 	const t = useT();
 	return (
-		<li className="flex min-w-0 flex-1">
+		<li className={clsx(cell, props.fit && "min-w-fit")}>
 			<a
 				href={props.href}
 				aria-current={props.active ? "page" : undefined}
 				onClick={activateLink(() => props.onNavigate(props.href))}
-				className={clsx(
-					"flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5",
-					props.active ? "text-accent-text" : "text-text-muted",
-				)}
+				className={clsx(control, props.active ? "text-accent-text" : "text-text-muted")}
 			>
 				<AppIcon name={props.icon} />
-				<span className="max-w-full truncate px-1 text-micro font-medium">
-					{formatDisplayText(t, props.name)}
-				</span>
+				<span className={label}>{formatDisplayText(t, props.name)}</span>
 			</a>
 		</li>
 	);

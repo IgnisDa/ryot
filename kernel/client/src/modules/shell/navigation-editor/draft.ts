@@ -1,5 +1,7 @@
 import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 
+import { isHistoryDestination } from "#/modules/shell/destinations";
+
 export const moveKey = (keys: readonly string[], fromIndex: number, toIndex: number) => {
 	if (fromIndex === toIndex || toIndex < 0 || toIndex >= keys.length) {
 		return keys;
@@ -23,5 +25,7 @@ export const addableDestinations = (
 	keys: readonly string[],
 ) => {
 	const shown = new Set(keys);
-	return catalog.filter(({ key }) => !shown.has(key));
+	return catalog.filter(
+		(destination) => !shown.has(destination.key) && !isHistoryDestination(destination),
+	);
 };

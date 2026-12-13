@@ -22,15 +22,18 @@ export const arrangedDestinations = (
 	return keys.map((key) => ({ key, destination: byKey.get(key) ?? null }));
 };
 
-export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "catalog">) =>
-	arrangedDestinations(arrangement).flatMap(({ destination }) =>
-		destination === null ? [] : [destination],
-	);
-
 const routePath = (href: string) => {
 	const path = href.split(/[?#]/, 1)[0] ?? href;
 	return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 };
+
+export const isHistoryDestination = (destination: ApplicationDestination) =>
+	routePath(destination.href) === HISTORY_HREF;
+
+export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "catalog">) =>
+	arrangedDestinations(arrangement).flatMap(({ destination }) =>
+		destination === null || isHistoryDestination(destination) ? [] : [destination],
+	);
 
 export const activeDestinationKey = (
 	destinations: readonly ApplicationDestination[],
@@ -53,6 +56,11 @@ export const activeDestinationKey = (
 export const isDestinationRoot = (
 	destinations: readonly ApplicationDestination[],
 	pathname: string,
-) =>
-	routePath(pathname) === HOME_HREF ||
-	destinations.some(({ href }) => routePath(href) === routePath(pathname));
+) => {
+	const path = routePath(pathname);
+	return (
+		path === HOME_HREF ||
+		path === HISTORY_HREF ||
+		destinations.some(({ href }) => routePath(href) === path)
+	);
+};
