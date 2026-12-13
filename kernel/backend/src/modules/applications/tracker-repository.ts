@@ -1,5 +1,6 @@
 import type {
 	TrackerDefinition,
+	TrackerGrant,
 	TrackerRead,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { UserId } from "@ryot-io/contract/schema/brands";
@@ -7,6 +8,7 @@ import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
+import { apikey } from "#schema/tables/auth";
 import {
 	personalEntry,
 	personalItem,
@@ -71,11 +73,64 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 	const entry = Effect.fnUntraced(function* (userId: UserId, id: string) {
 		const [row] = yield* session.run((db) =>
 			db
-				.select({ ...entryColumns, createdAt: personalEntry.createdAt })
+				.select({
+					...entryColumns,
+					grant: personalEntry.grant,
+					createdAt: personalEntry.createdAt,
+					accessRevision: personalEntry.accessRevision,
+				})
 				.from(personalEntry)
 				.where(and(eq(personalEntry.userId, userId), eq(personalEntry.id, id))),
 		);
 		return row;
+	});
+	const ownsKey = Effect.fnUntraced(function* (userId: UserId, keyId: string) {
+		const [key] = yield* session.run((db) =>
+			db
+				.select({ id: apikey.id })
+				.from(apikey)
+				.where(and(eq(apikey.referenceId, userId), eq(apikey.id, keyId), eq(apikey.enabled, true))),
+		);
+		return Boolean(key);
+	});
+	const setAccess = (
+		userId: UserId,
+		id: string,
+		grant: null | TrackerGrant,
+		accessRevision: number,
+	) =>
+		session.run((db) =>
+			db
+				.update(personalEntry)
+				.set({ grant, accessRevision })
+				.where(and(eq(personalEntry.id, id), eq(personalEntry.userId, userId))),
+		);
+	const sharedAnswers = Effect.fnUntraced(function* (userId: UserId, actor: string) {
+		const rows = yield* session.run((db) =>
+			db
+				.select({
+					grant: personalEntry.grant,
+					answers: personalEntry.answers,
+					trackerId: personalEntry.trackerId,
+				})
+				.from(personalEntry)
+				.where(
+					and(
+						eq(personalEntry.userId, userId),
+						sql`${personalEntry.grant} is not null and coalesce('key:' || (${personalEntry.grant}->>'keyId'),'assistant') = ${actor}`,
+					),
+				)
+				.orderBy(desc(personalEntry.occurredAt), desc(personalEntry.id))
+				.limit(pageSize),
+		);
+		return {
+			entries: rows.map(({ grant, answers, trackerId }) => ({
+				trackerId,
+				answers: Object.fromEntries(
+					Object.entries(answers).filter(([id]) => grant?.fieldIds.includes(id)),
+				),
+			})),
+		};
 	});
 	const saveItem = (row: typeof personalItem.$inferInsert) =>
 		session.run((db) =>
@@ -95,10 +150,12 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 				.onConflictDoUpdate({
 					target: [personalEntry.userId, personalEntry.id],
 					set: {
+						grant: null,
 						itemId: row.itemId,
 						answers: row.answers,
 						revision: row.revision,
 						occurredAt: row.occurredAt,
+						accessRevision: sql`${personalEntry.accessRevision} + 1`,
 					},
 				}),
 		);
@@ -106,7 +163,12 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		yield* session.run((db) =>
 			db
 				.update(personalEntry)
-				.set({ itemId: into, revision: sql`${personalEntry.revision} + 1` })
+				.set({
+					grant: null,
+					itemId: into,
+					revision: sql`${personalEntry.revision} + 1`,
+					accessRevision: sql`${personalEntry.accessRevision} + 1`,
+				})
 				.where(and(eq(personalEntry.userId, userId), eq(personalEntry.itemId, id))),
 		);
 		yield* session.run((db) =>
@@ -218,9 +280,12 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		entry,
 		merge,
 		define,
+		ownsKey,
 		saveItem,
 		saveEntry,
+		setAccess,
 		exportItems,
+		sharedAnswers,
 		exportEntries,
 	};
 };

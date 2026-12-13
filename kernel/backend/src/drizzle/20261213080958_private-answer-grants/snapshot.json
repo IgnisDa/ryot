@@ -1,0 +1,63 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "3837c192-c058-413d-af88-1aef40b0355c",
+	"prevIds": ["c5b4bedc-ff38-4186-adb1-6baa22e24e6f"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "personal_entry", "access_revision"],
+			"writes": [
+				"s|col|public.personal_entry.access_revision",
+				"n|col|public.personal_entry.access_revision",
+				"e|col|public.personal_entry.access_revision"
+			],
+			"reads": ["n|tbl|public.personal_entry", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "personal_entry", "grant"],
+			"writes": [
+				"s|col|public.personal_entry.grant",
+				"n|col|public.personal_entry.grant",
+				"e|col|public.personal_entry.grant"
+			],
+			"reads": ["n|tbl|public.personal_entry", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "access_revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_entry",
+				"name": "grant",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

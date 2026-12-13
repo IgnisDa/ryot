@@ -1,6 +1,7 @@
 import type {
 	TrackerAnswers,
 	TrackerDefinition,
+	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
 import {
 	foreignKey,
@@ -72,6 +73,8 @@ export const personalEntry = snakeCase.table(
 		revision: integer().notNull(),
 		createdAt: timestamptz().notNull(),
 		occurredAt: timestamptz().notNull(),
+		grant: jsonb().$type<TrackerGrant>(),
+		accessRevision: integer().notNull().default(0),
 		answers: jsonb().$type<TrackerAnswers>().notNull(),
 	},
 	(t) => [

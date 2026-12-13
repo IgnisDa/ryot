@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { ApiKeyId } from "../../schema/brands";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 
 const id = Schema.NonEmptyString.check(Schema.isPattern(/^[a-zA-Z0-9_-]{1,96}$/));
@@ -103,3 +104,18 @@ export const TrackerWrite = strictStruct({
 	]),
 });
 export const TrackerResult = strictStruct({ id, revision });
+
+export const TrackerAccessQuery = strictStruct({ entryId: id });
+export const TrackerGrant = strictStruct({
+	keyId: Schema.NullOr(ApiKeyId),
+	fieldIds: Schema.Array(id).check(Schema.isMinLength(1), Schema.isMaxLength(64)),
+});
+export type TrackerGrant = typeof TrackerGrant.Type;
+export const TrackerAccess = strictStruct({ revision, grant: Schema.NullOr(TrackerGrant) });
+export const SetTrackerAccess = strictStruct({
+	...TrackerAccessQuery.fields,
+	...TrackerAccess.fields,
+});
+export const SharedAnswers = strictStruct({
+	entries: Schema.Array(strictStruct({ trackerId: id, answers: TrackerAnswers })),
+});

@@ -30,6 +30,9 @@ import {
 	UpdatePagePreference,
 } from "./schemas";
 import {
+	SetTrackerAccess,
+	TrackerAccess,
+	TrackerAccessQuery,
 	TrackerCatalog,
 	TrackerEdit,
 	TrackerPage,
@@ -48,6 +51,16 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("trackerAccess", "/application/trackers/access", {
+			error: editErrors,
+			success: TrackerAccess,
+			query: TrackerAccessQuery,
+		}),
+		HttpApiEndpoint.post("setTrackerAccess", "/application/trackers/access", {
+			error: editErrors,
+			success: TrackerAccess,
+			payload: SetTrackerAccess,
+		}),
 		HttpApiEndpoint.get("trackers", "/application/trackers", {
 			error: editErrors,
 			success: TrackerCatalog,

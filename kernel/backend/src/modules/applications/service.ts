@@ -14,6 +14,7 @@ import {
 	type UpdatePagePreference,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	type SetTrackerAccess,
 	TrackerAnswers,
 	type TrackerEdit,
 	type TrackerProposal,
@@ -162,6 +163,39 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					),
 				};
 			});
+			const trackerAccess = Effect.fnUntraced(function* (user: CurrentUserValue, entryId: string) {
+				const entry = yield* repository.entry(user.id, entryId);
+				if (!entry) {
+					return yield* unavailable();
+				}
+				return { grant: entry.grant, revision: entry.accessRevision };
+			});
+			const setTrackerAccess = (
+				user: CurrentUserValue,
+				{ grant, entryId, revision }: typeof SetTrackerAccess.Type,
+			) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						const entry = yield* repository.entry(user.id, entryId);
+						if (!entry) {
+							return yield* unavailable();
+						}
+						if (entry.accessRevision !== revision) {
+							return yield* conflict();
+						}
+						if (
+							grant &&
+							(grant.fieldIds.some((id) => !Object.hasOwn(entry.answers, id)) ||
+								(grant.keyId !== null && !(yield* repository.ownsKey(user.id, grant.keyId))))
+						) {
+							return yield* unavailable();
+						}
+						yield* repository.setAccess(user.id, entryId, grant, revision + 1);
+						return { grant, revision: revision + 1 };
+					}),
+				);
 			const commitTracker = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
 				body: typeof TrackerWrite.Type | typeof TrackerProposal.Type,
@@ -724,10 +758,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				invokeAction,
 				actionOptions,
 				commitTracker,
+				trackerAccess,
 				pagePreference,
 				previewTracker,
+				setTrackerAccess,
 				updatePagePreference,
 				trackers: listTrackers,
+				sharedAnswers: repository.sharedAnswers,
 			};
 		}),
 	},
