@@ -1,4 +1,22 @@
-# Tracker directory
+# Applications
+
+Personal is the default app. Its initial revision is virtual until the first
+write. An additional app has its own revision history, presentation, pins,
+navigation, saved page preferences and launch settings. Copying includes the
+current layout and forms. Records, integrations and grants belong to the account.
+Deleting an app cascades only through its revision history.
+
+The client uses a full navigation to `/home?app=<id>` to switch apps and sends
+`x-ryot-application` on authenticated requests. A missing header selects Personal.
+The server checks ownership and rejects writes through missing or read-only apps.
+App choices narrow the signed-in owner's working context. They confer no rights.
+The unscoped `/applications` link provides recovery independently of any tracker.
+
+A rule is a snapshot of a saved question evaluated against current records.
+Its results can differ by app without rewriting events. Session timers live on
+the device. Photo starts use the latest page of each selected personal tracker.
+
+## Tracker directory
 
 A named plugin contribution and a personal definition each supply a tracker
 destination. The active selection orders the directory and scopes ordinary
