@@ -3816,6 +3816,14 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					readonly incompatibilityReason: ArchiveInstallation["incompatibilityReason"];
 				}>,
 			) {
+				if (metadata.profile.questions?.length) {
+					yield* applications.saveLibrary({
+						userId,
+						grants: [],
+						revision: 1,
+						saved: metadata.profile.questions,
+					});
+				}
 				const application = metadata.profile.application;
 				if (application) {
 					const all = [...application.home, ...(application.previousHome ?? [])];

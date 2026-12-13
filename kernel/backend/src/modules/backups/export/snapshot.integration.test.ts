@@ -584,6 +584,8 @@ const privateRecordsExportLayer = (
 				Layer.mock(ApplicationsRepository, {
 					exportNotes: () => Effect.succeed([]),
 					defaultFor: () => Effect.succeed(null),
+					loadLibrary: (owner) =>
+						Effect.succeed({ saved: [], grants: [], revision: 0, userId: owner }),
 				}),
 			),
 			Layer.provideMerge(
@@ -1135,6 +1137,8 @@ const eventPagesExportLayer = withExportReads((reads) =>
 			Layer.mock(ApplicationsRepository, {
 				exportNotes: () => Effect.succeed([]),
 				defaultFor: () => Effect.succeed(null),
+				loadLibrary: (owner) =>
+					Effect.succeed({ saved: [], grants: [], revision: 0, userId: owner }),
 			}),
 		),
 		Layer.provideMerge(

@@ -1,4 +1,5 @@
 import { FollowUp } from "@ryot-io/contract/modules/applications/history";
+import { QuestionLibrary } from "@ryot-io/contract/modules/applications/questions";
 import {
 	ApplicationPagePreferences,
 	ApplicationSelection,
@@ -210,6 +211,7 @@ export const ArchiveProfile = strictStruct({
 	preferences: UserPreferences,
 	image: Schema.NullOr(Schema.String),
 	pluginPublisher: Schema.NullOr(PluginPackageSegment),
+	questions: Schema.optionalKey(QuestionLibrary.fields.saved.check(Schema.isMaxLength(100))),
 	application: Schema.optionalKey(
 		strictStruct({
 			home: ApplicationShortcuts,
