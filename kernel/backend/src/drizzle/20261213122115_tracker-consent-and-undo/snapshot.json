@@ -1,115 +1,89 @@
 {
-  "type": "diff",
-  "version": "10",
-  "dialect": "postgres",
-  "id": "9794a313-d670-429e-b5f9-5068361a18b7",
-  "prevIds": [
-    "bde40a2c-5e95-44bb-a7e9-c1d07f1cb5e7"
-  ],
-  "footprints": [
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "application_revision",
-        "undo_tracker"
-      ],
-      "writes": [
-        "s|col|public.application_revision.undo_tracker",
-        "n|col|public.application_revision.undo_tracker",
-        "e|col|public.application_revision.undo_tracker"
-      ],
-      "reads": [
-        "n|tbl|public.application_revision",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "personal_tracker",
-        "access_revision"
-      ],
-      "writes": [
-        "s|col|public.personal_tracker.access_revision",
-        "n|col|public.personal_tracker.access_revision",
-        "e|col|public.personal_tracker.access_revision"
-      ],
-      "reads": [
-        "n|tbl|public.personal_tracker",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "personal_tracker",
-        "design_grant"
-      ],
-      "writes": [
-        "s|col|public.personal_tracker.design_grant",
-        "n|col|public.personal_tracker.design_grant",
-        "e|col|public.personal_tracker.design_grant"
-      ],
-      "reads": [
-        "n|tbl|public.personal_tracker",
-        "n|sch|public"
-      ]
-    }
-  ],
-  "deltas": [
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "application_revision",
-        "name": "undo_tracker",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "access_revision",
-        "type": "integer",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": "0",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "personal_tracker",
-        "name": "design_grant",
-        "type": "jsonb",
-        "typeSchema": null,
-        "notNull": false,
-        "dimensions": 0,
-        "default": null,
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    }
-  ]
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "9794a313-d670-429e-b5f9-5068361a18b7",
+	"prevIds": ["bde40a2c-5e95-44bb-a7e9-c1d07f1cb5e7"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "application_revision", "undo_tracker"],
+			"writes": [
+				"s|col|public.application_revision.undo_tracker",
+				"n|col|public.application_revision.undo_tracker",
+				"e|col|public.application_revision.undo_tracker"
+			],
+			"reads": ["n|tbl|public.application_revision", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "personal_tracker", "access_revision"],
+			"writes": [
+				"s|col|public.personal_tracker.access_revision",
+				"n|col|public.personal_tracker.access_revision",
+				"e|col|public.personal_tracker.access_revision"
+			],
+			"reads": ["n|tbl|public.personal_tracker", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "personal_tracker", "design_grant"],
+			"writes": [
+				"s|col|public.personal_tracker.design_grant",
+				"n|col|public.personal_tracker.design_grant",
+				"e|col|public.personal_tracker.design_grant"
+			],
+			"reads": ["n|tbl|public.personal_tracker", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "application_revision",
+				"name": "undo_tracker",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "access_revision",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "0",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "personal_tracker",
+				"name": "design_grant",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
 }
