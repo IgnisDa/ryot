@@ -238,9 +238,8 @@ export function ShortcutList(props: {
 			("revision" in feedback && feedback.revision !== data.revision) ? null : (
 				<HomeFeedback feedback={feedback} />
 			)}
-			{data.home.length === 0 ? (
-				props.collapseEmpty ? null : (
-					<RowGroup>
+			{data.home.length === 0 && !props.collapseEmpty ? (
+				<RowGroup>
 					<EmptyState
 						icon={<AppIcon size="lg" name="zap" />}
 						title={t(kernelMessage("client.home.empty.title"))}
@@ -252,9 +251,9 @@ export function ShortcutList(props: {
 							</Button>
 						}
 					/>
-					</RowGroup>
-				)
-			) : (
+				</RowGroup>
+			) : null}
+			{data.home.length === 0 ? null : (
 				<RowGroup>
 					<ul aria-labelledby={headingId} className="divide-y divide-border">
 						{data.home.map((shortcut) => (

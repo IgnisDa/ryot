@@ -53,51 +53,54 @@ const mountHome = (
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
-	const view = mountHostedTestScreen(<ShortcutList compact={false} readOnly={false} collapseEmpty={false} />, {
-		query: () => Effect.succeed({ data: {} }),
-		catalogs: [testMessageCatalog("Record a reading")],
-		layer: Layer.merge(
-			fakeClientStorageLayer({
-				getItem: (key) => stored.get(key) ?? null,
-				removeItem: (key) => void stored.delete(key),
-				setItem: (key, value) => {
-					if (options_.writable === false) {
-						throw new DOMException("Storage is full", "QuotaExceededError");
-					}
-					stored.set(key, value);
-				},
-			}),
-			makeApplicationsApi({
-				actionOptions: () =>
-					(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
-				get: () =>
-					Effect.succeed({
-						...snapshot(),
-						actions: [{ action, title: testMessage("Record a reading") }],
-					}),
-				invokeAction: (_scope, request) => {
-					invoked.push(request);
-					return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
-						Effect.as({ result: null, committed: { events: [] } }),
-					);
-				},
-				replaceHome: (_scope, request) =>
-					Effect.suspend(() => {
-						replaced.push(request);
-						const failure = options_.replace?.(replaced.length);
-						if (failure !== undefined) {
-							return Effect.fail(failure);
+	const view = mountHostedTestScreen(
+		<ShortcutList compact={false} readOnly={false} collapseEmpty={false} />,
+		{
+			query: () => Effect.succeed({ data: {} }),
+			catalogs: [testMessageCatalog("Record a reading")],
+			layer: Layer.merge(
+				fakeClientStorageLayer({
+					getItem: (key) => stored.get(key) ?? null,
+					removeItem: (key) => void stored.delete(key),
+					setItem: (key, value) => {
+						if (options_.writable === false) {
+							throw new DOMException("Storage is full", "QuotaExceededError");
 						}
-						Object.assign(state, {
-							canUndo: true,
-							home: request.payload.home,
-							revision: state.revision + 1,
-						});
-						return Effect.succeed(snapshot());
-					}),
-			}),
-		),
-	});
+						stored.set(key, value);
+					},
+				}),
+				makeApplicationsApi({
+					actionOptions: () =>
+						(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
+					get: () =>
+						Effect.succeed({
+							...snapshot(),
+							actions: [{ action, title: testMessage("Record a reading") }],
+						}),
+					invokeAction: (_scope, request) => {
+						invoked.push(request);
+						return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
+							Effect.as({ result: null, committed: { events: [] } }),
+						);
+					},
+					replaceHome: (_scope, request) =>
+						Effect.suspend(() => {
+							replaced.push(request);
+							const failure = options_.replace?.(replaced.length);
+							if (failure !== undefined) {
+								return Effect.fail(failure);
+							}
+							Object.assign(state, {
+								canUndo: true,
+								home: request.payload.home,
+								revision: state.revision + 1,
+							});
+							return Effect.succeed(snapshot());
+						}),
+				}),
+			),
+		},
+	);
 	return { view, stored, invoked, replaced };
 };
 
