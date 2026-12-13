@@ -311,6 +311,7 @@ function SharingForm(props: {
 		() =>
 			new Set(granted?.fieldIds.filter((id) => answers.some((answer) => answer.id === id)) ?? []),
 	);
+	const [includeItem, setIncludeItem] = useState(granted?.includeItem === true);
 	const [showErrors, setShowErrors] = useState(false);
 	const fieldIds = answers.flatMap((answer) => (selected.has(answer.id) ? [answer.id] : []));
 	const toggle = (id: string, checked: boolean) =>
@@ -328,10 +329,12 @@ function SharingForm(props: {
 			setShowErrors(true);
 			return;
 		}
-		props.onSubmit({ fieldIds, keyId: recipient.keyId });
+		const grant = { fieldIds, keyId: recipient.keyId };
+		props.onSubmit(includeItem ? { ...grant, includeItem } : grant);
 	};
 	const recipientLabel = t(kernelMessage("client.sharing.recipient"));
 	const fieldsLabel = t(kernelMessage("client.sharing.fields"));
+	const extraLabel = t(kernelMessage("client.sharing.extra"));
 	return (
 		<form
 			noValidate
@@ -378,6 +381,30 @@ function SharingForm(props: {
 					{showErrors && fieldIds.length === 0 ? (
 						<FieldMessage>{t(kernelMessage("client.sharing.fields-required"))}</FieldMessage>
 					) : null}
+				</div>
+				<div
+					role="group"
+					aria-label={extraLabel}
+					className="grid min-w-0 gap-2 border-t border-border pt-5"
+				>
+					<span aria-hidden="true" className="text-label font-medium text-text">
+						{extraLabel}
+					</span>
+					<Checkbox
+						checked={includeItem}
+						disabled={props.pending}
+						onChange={setIncludeItem}
+						label={
+							<span className="grid min-w-0 gap-0.5">
+								<span className="text-body text-text">
+									{t(kernelMessage("client.sharing.item"))}
+								</span>
+								<span className="line-clamp-2 text-label break-words text-text-muted">
+									{t(kernelMessage("client.sharing.item-detail", { item: props.entry.itemName }))}
+								</span>
+							</span>
+						}
+					/>
 				</div>
 			</fieldset>
 			<p className="text-label text-text-muted">{t(kernelMessage("client.sharing.edit-note"))}</p>

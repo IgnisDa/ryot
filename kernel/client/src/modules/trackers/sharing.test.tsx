@@ -151,8 +151,11 @@ it.live(
 			expect(within(sharing).getByRole("radio", { name: "Ryo" })).toBeTruthy();
 			expect(within(sharing).queryByRole("radio", { name: "Old laptop" })).toBeNull();
 			expect(within(sharing).getAllByRole("radio")).toHaveLength(2);
-			expect(within(sharing).getAllByRole("checkbox")).toHaveLength(2);
+			expect(within(sharing).getAllByRole("checkbox")).toHaveLength(3);
 			expect(within(sharing).queryByText("Skipped")).toBeNull();
+			const item = within(sharing).getByRole("checkbox", { name: /^Item and entry count/ });
+			expect(item.getAttribute("aria-checked")).toBe("false");
+			fireEvent.click(item);
 			fireEvent.click(within(sharing).getByRole("button", { name: "Share" }));
 			yield* Effect.promise(() => within(sharing).findByText("Choose at least one answer."));
 			expect(within(sharing).getByText("Choose who can see these answers.")).toBeTruthy();
@@ -166,9 +169,33 @@ it.live(
 					revision: 2,
 					entryId: "e1",
 					entryRevision: 3,
-					grant: { keyId: homeKey, fieldIds: ["note"] },
+					grant: { keyId: homeKey, includeItem: true, fieldIds: ["note"] },
 				},
 			]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"keeps a granted item permission until the person revokes it",
+	() =>
+		Effect.gen(function* () {
+			const view = mountSharing({
+				reads: () => ({
+					revision: 6,
+					grant: { keyId: null, includeItem: true, fieldIds: ["again"] },
+				}),
+			});
+			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+			yield* Effect.promise(() => screen.findByRole("radio", { name: "Ryo" }));
+			const sharing = dialog();
+			const item = within(sharing).getByRole("checkbox", { name: /^Item and entry count/ });
+			expect(item.getAttribute("aria-checked")).toBe("true");
+			fireEvent.click(item);
+			fireEvent.click(within(sharing).getByRole("button", { name: "Save changes" }));
+			yield* Effect.promise(() => waitFor(() => expect(view.closed()).toBe(1)));
+			expect(view.writes).toHaveLength(1);
+			expect(view.writes[0].grant).toStrictEqual({ keyId: null, fieldIds: ["again"] });
 		}),
 	testTimeout,
 );

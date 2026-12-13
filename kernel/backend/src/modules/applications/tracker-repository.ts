@@ -109,11 +109,20 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		const rows = yield* session.run((db) =>
 			db
 				.select({
+					name: personalItem.name,
 					grant: personalEntry.grant,
 					answers: personalEntry.answers,
 					trackerId: personalEntry.trackerId,
+					count: sql<number>`(select count(*)::int from personal_entry other where other.user_id=${personalEntry.userId} and other.tracker_id=${personalEntry.trackerId} and other.item_id=${personalEntry.itemId})`,
 				})
 				.from(personalEntry)
+				.innerJoin(
+					personalItem,
+					and(
+						eq(personalItem.userId, personalEntry.userId),
+						eq(personalItem.id, personalEntry.itemId),
+					),
+				)
 				.where(
 					and(
 						eq(personalEntry.userId, userId),
@@ -124,12 +133,15 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 				.limit(pageSize),
 		);
 		return {
-			entries: rows.map(({ grant, answers, trackerId }) => ({
-				trackerId,
-				answers: Object.fromEntries(
-					Object.entries(answers).filter(([id]) => grant?.fieldIds.includes(id)),
-				),
-			})),
+			entries: rows.map(({ name, grant, count, answers, trackerId }) => {
+				const response = {
+					trackerId,
+					answers: Object.fromEntries(
+						Object.entries(answers).filter(([id]) => grant?.fieldIds.includes(id)),
+					),
+				};
+				return grant?.includeItem ? { trackerId, answers: response.answers, item: { name, count } } : response;
+			}),
 		};
 	});
 	const saveItem = (row: typeof personalItem.$inferInsert) =>

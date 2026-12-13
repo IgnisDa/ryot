@@ -106,6 +106,7 @@ export const TrackerResult = strictStruct({ id, revision });
 export const TrackerAccessQuery = strictStruct({ entryId: id });
 export const TrackerGrant = strictStruct({
 	keyId: Schema.NullOr(ApiKeyId),
+	includeItem: Schema.optionalKey(Schema.Boolean),
 	fieldIds: Schema.Array(id).check(Schema.isMinLength(1), Schema.isMaxLength(64)),
 });
 export type TrackerGrant = typeof TrackerGrant.Type;
@@ -116,5 +117,11 @@ export const SetTrackerAccess = strictStruct({
 	...TrackerAccess.fields,
 });
 export const SharedAnswers = strictStruct({
-	entries: Schema.Array(strictStruct({ trackerId: id, answers: TrackerAnswers })),
+	entries: Schema.Array(
+		strictStruct({
+			trackerId: id,
+			answers: TrackerAnswers,
+			item: Schema.optionalKey(strictStruct({ count: Schema.Int, name: Schema.String })),
+		}),
+	),
 });
