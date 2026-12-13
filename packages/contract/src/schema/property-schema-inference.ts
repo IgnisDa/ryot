@@ -1,13 +1,14 @@
-import type { AppPropertyDefinition, AppSchema, AppSchemaFields } from "./property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+	PropertySchemaFields,
+} from "./property-schema";
 
-export type AppSchemaInput<Definition extends AppSchema<unknown>> = AppSchemaFieldValues<
-	Definition["fields"]
->;
+export type PropertySchemaInput<Definition extends PropertySchema<unknown>> =
+	PropertySchemaFieldValues<Definition["fields"]>;
 
-export type AppSchemaValue<Definition extends AppSchema<unknown>> = AppSchemaFieldValues<
-	Definition["fields"],
-	true
->;
+export type PropertySchemaValue<Definition extends PropertySchema<unknown>> =
+	PropertySchemaFieldValues<Definition["fields"], true>;
 
 type ChoiceValue<Property> = Property extends {
 	readonly choices: {
@@ -25,14 +26,14 @@ type FieldValue<
 	? AppPropertyValue<Property, Defaults>
 	: null | AppPropertyValue<Property, Defaults>;
 
-type AppSchemaFieldValues<
-	Fields extends AppSchemaFields<unknown>,
+type PropertySchemaFieldValues<
+	Fields extends PropertySchemaFields<unknown>,
 	Defaults extends boolean = false,
 > = { readonly [Key in RequiredKeys<Fields, Defaults>]: FieldValue<Fields[Key], Defaults> } & {
 	readonly [Key in Exclude<keyof Fields, RequiredKeys<Fields, Defaults>>]?:
 		FieldValue<Fields[Key], Defaults> | (Defaults extends false ? undefined : never);
 };
-type RequiredKeys<Fields extends AppSchemaFields<unknown>, Defaults extends boolean> = {
+type RequiredKeys<Fields extends PropertySchemaFields<unknown>, Defaults extends boolean> = {
 	[Key in keyof Fields]: Defaults extends true
 		? Fields[Key] extends
 				{ readonly defaultValue: unknown } | { readonly validation: { readonly required: true } }
@@ -63,7 +64,7 @@ type AppPropertyValue<
 					? readonly FieldValue<Item, Defaults>[]
 					: Property extends {
 								readonly type: "object";
-								readonly properties: infer Fields extends AppSchemaFields<unknown>;
+								readonly properties: infer Fields extends PropertySchemaFields<unknown>;
 						  }
-						? AppSchemaFieldValues<Fields, Defaults>
+						? PropertySchemaFieldValues<Fields, Defaults>
 						: string;

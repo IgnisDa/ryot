@@ -1,6 +1,6 @@
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -19,7 +19,7 @@ import {
 import { DatabaseSession } from "#platform/db/session";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
-const assetSchema: AppSchema = { fields: { image: managedAssetProperty } };
+const assetSchema: PropertySchema = { fields: { image: managedAssetProperty } };
 
 const newUserId = () => UserId.make(crypto.randomUUID());
 

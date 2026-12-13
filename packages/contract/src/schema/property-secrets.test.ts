@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AppSchema } from "./property-schema";
+import type { PropertySchema } from "./property-schema";
 import { retainPropertySecrets } from "./property-secrets";
 
-const schema: AppSchema = {
+const schema: PropertySchema = {
 	fields: {
 		settings: {
 			type: "object",

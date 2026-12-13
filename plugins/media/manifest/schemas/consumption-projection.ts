@@ -1,5 +1,5 @@
 import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 
 import { consumptionEventSlugs } from "../../shared/consumption-projection";
 import { catalogMessage } from "../../shared/messages.generated";
@@ -31,7 +31,7 @@ const measure = (label: ManifestText, description: string) => ({
 		),
 	},
 });
-const propertiesSchema: AuthoredAppSchema = {
+const propertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		completion: {

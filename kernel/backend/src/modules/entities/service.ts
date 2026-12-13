@@ -19,10 +19,10 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntityId, type SandboxProviderId, type UserId } from "@ryot-io/contract/schema/brands";
 import {
-	type AppSchema,
 	collectImmutableProperties,
+	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -98,7 +98,7 @@ type EntityUpsertBatchScope = Pick<LifecycleBatchInput, "identity"> & {
 };
 type EntityPolicyItem = {
 	readonly mutation: PreparedMutation;
-	readonly propertiesSchema: AppSchema;
+	readonly propertiesSchema: PropertySchema;
 	readonly request: AutomationEntityRequestPayload;
 };
 
@@ -323,7 +323,7 @@ const requestOf = (input: PreparedMutation): Effect.Effect<AutomationEntityReque
 	);
 };
 
-const policyItem = (mutation: PreparedMutation, propertiesSchema: AppSchema) =>
+const policyItem = (mutation: PreparedMutation, propertiesSchema: PropertySchema) =>
 	Effect.map(requestOf(mutation), (request) => ({ request, mutation, propertiesSchema }));
 
 export const matchEntityPolicies = (input: {
@@ -489,7 +489,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 				if (!name) {
 					return yield* new EntityBadRequest({ reason: { field: "name", code: "name-required" } });
 				}
-				const properties = yield* parseAppSchemaProperties({
+				const properties = yield* parsePropertyValues({
 					kind: "Entity",
 					properties: draft.properties,
 					propertiesSchema: pinnedDeclaration
@@ -638,7 +638,7 @@ export class EntitiesService extends Context.Service<EntitiesService>()(
 			const savedToken = Effect.fnUntraced(function* (
 				save: Omit<PreparedEntitySave[typeof preparedEntitySave], "matched" | "unmatched"> & {
 					readonly unmatched?: MatchLookup;
-					readonly propertiesSchema: AppSchema;
+					readonly propertiesSchema: PropertySchema;
 				},
 			) {
 				const { unmatched, propertiesSchema, ...fields } = save;

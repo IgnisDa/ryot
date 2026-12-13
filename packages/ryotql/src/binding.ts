@@ -12,8 +12,8 @@ import {
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type AppPropertyDefinition,
-	type AppSchemaFields,
-	isMissingAppSchemaRequiredValue,
+	isMissingPropertySchemaRequiredValue,
+	type PropertySchemaFields,
 } from "@ryot-io/contract/schema/property-schema";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -32,7 +32,8 @@ const fail = (message: string) => Result.fail(new Error(message));
 const units = new Set(["day", "hour", "week", "year", "month"]);
 const isList = (property: AppPropertyDefinition) =>
 	property.type === "array" || property.type === "enum-array";
-const isSet = (value: unknown) => value !== undefined && !isMissingAppSchemaRequiredValue(value);
+const isSet = (value: unknown) =>
+	value !== undefined && !isMissingPropertySchemaRequiredValue(value);
 
 export type ValidatedRyotQLDocument = Authored.RyotQLDocument &
 	Brand.Brand<"ValidatedRyotQLDocument">;
@@ -226,7 +227,7 @@ const materialize = (
 	context: BindingContext,
 	filter: undefined | Authored.Predicate,
 	sort: undefined | readonly Authored.OrderBy[] | readonly AggregateOrderBy[],
-	fields: AppSchemaFields,
+	fields: PropertySchemaFields,
 ): Result.Result<unknown, Error> => {
 	const recur = (child: unknown, key: string) =>
 		materialize(child, key, boundArguments, context, filter, sort, fields);

@@ -9,10 +9,10 @@ import {
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
-	type AppSchema,
-	materializeAppSchemaChoices,
+	materializePropertySchemaChoices,
+	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import {
 	providerSearchOptionsResultSchema,
 	providerSearchResultSchema,
@@ -83,9 +83,9 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 			)(function* (
 				user: CurrentUserValue,
 				providerId: SearchProviderEntitiesBody["providerId"],
-				optionsSchema: AppSchema,
+				optionsSchema: PropertySchema,
 			) {
-				const staticSchema = materializeAppSchemaChoices(optionsSchema, {});
+				const staticSchema = materializePropertySchemaChoices(optionsSchema, {});
 				if (Result.isSuccess(staticSchema)) {
 					return staticSchema.success;
 				}
@@ -109,7 +109,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 					cached !== undefined && cached.expiresAt > now ? cached.value : null,
 				);
 				if (cachedSources !== null) {
-					const materialized = materializeAppSchemaChoices(optionsSchema, cachedSources);
+					const materialized = materializePropertySchemaChoices(optionsSchema, cachedSources);
 					if (Result.isSuccess(materialized)) {
 						return materialized.success;
 					}
@@ -145,7 +145,10 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 						reason: { code: "search-options-unavailable" },
 					});
 				}
-				const materialized = materializeAppSchemaChoices(optionsSchema, decoded.success.sources);
+				const materialized = materializePropertySchemaChoices(
+					optionsSchema,
+					decoded.success.sources,
+				);
 				if (Result.isFailure(materialized)) {
 					yield* Effect.logError(
 						"provider search options result could not be materialized",
@@ -196,7 +199,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 					}
 				} else if (
 					input.options === undefined &&
-					Result.isFailure(materializeAppSchemaChoices(resolved.optionsSchema, {}))
+					Result.isFailure(materializePropertySchemaChoices(resolved.optionsSchema, {}))
 				) {
 					options = undefined;
 				} else {
@@ -208,7 +211,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 									input.providerId,
 									resolved.optionsSchema,
 								);
-					options = yield* parseAppSchemaProperties({
+					options = yield* parsePropertyValues({
 						propertiesSchema: schema,
 						kind: "Provider search options",
 						properties: input.options ?? {},

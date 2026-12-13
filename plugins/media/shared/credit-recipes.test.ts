@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
@@ -15,7 +15,7 @@ import { personRecipes } from "./person-recipes";
 import { showEpisodeCreditRecipes, showRecipes } from "./show-recipes";
 
 const rowsQuery = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 ) => {
 	const query = recipe.document.queries[name];

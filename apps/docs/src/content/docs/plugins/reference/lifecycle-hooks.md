@@ -224,10 +224,10 @@ A patch must name the current resource and contain a non-empty draft patch.
   `set` and `remove` cannot overlap, removal runs before set, and an empty patch is invalid.
 - The kernel applies accepted patches in hook order, projects that updated request for the next
   policy, keeps operation, scope and target identity fixed, and validates the final draft with its
-  `AppSchema` before writing.
+  `PropertySchema` before writing.
 
 :::note[Rounding]
-Numeric `AppSchema.normalize` remains schema decoding behavior; hooks must not round the properties
+Numeric `PropertySchema.normalize` remains schema decoding behavior; hooks must not round the properties
 they receive or pass through. A hook that derives values may round its computation inputs and results
 to the declared property scales so that derived values and comparisons match what the schema stores.
 Share those scales with the property definitions instead of repeating literals.

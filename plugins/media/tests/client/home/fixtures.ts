@@ -1,6 +1,6 @@
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AppSchema } from "@ryot-io/plugin-kit/schema";
+import type { PropertySchema } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaPosition } from "../../../shared/consumption";
 import { rowsResult } from "../query-result-fixture";
@@ -67,6 +67,6 @@ export const episodicRow = (
 });
 
 export const decodeRecipe = <Success>(
-	recipe: { decode: Recipe<Success, AppSchema>["decode"] },
+	recipe: { decode: Recipe<Success, PropertySchema>["decode"] },
 	data: Readonly<Record<string, unknown>>,
 ) => Result.getOrThrow(recipe.decode({ data }));

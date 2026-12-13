@@ -1,4 +1,4 @@
-import { configFromAppSchema } from "@ryot-io/config";
+import { configFromPropertySchema } from "@ryot-io/config";
 import { DbError } from "@ryot-io/contract/errors";
 import {
 	PLUGIN_CONFIG_MAX_BYTES,
@@ -6,12 +6,15 @@ import {
 } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import {
-	parseAppSchemaProperties,
-	parseAppSchemaPropertiesSafe,
+	parsePropertyValues,
+	parsePropertyValuesSafe,
 } from "@ryot-io/contract/schema/property-values";
 import { exceedsJsonBytes } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -66,11 +69,11 @@ export const isPluginConfigTooLarge = (properties: Readonly<Record<string, unkno
  * while keeping stored secrets it omits.
  */
 export const resolvePluginConfig = Effect.fn("resolvePluginConfig")(function* (
-	configSchema: AppSchema<unknown>,
+	configSchema: PropertySchema<unknown>,
 	stored: Readonly<Record<string, unknown>>,
 	config: undefined | Readonly<Record<string, unknown>>,
 ) {
-	const resolved = yield* parseAppSchemaProperties({
+	const resolved = yield* parsePropertyValues({
 		kind: "Plugin config",
 		propertiesSchema: configSchema,
 		properties: config === undefined ? stored : retainPropertySecrets(configSchema, stored, config),
@@ -101,7 +104,7 @@ const decodePointer = (pointer: string) => {
 	return encoded.map((segment) => segment.replaceAll("~1", "/").replaceAll("~0", "~"));
 };
 
-const definitionAtPointer = (schema: AppSchema<unknown>, path: ReadonlyArray<string>) => {
+const definitionAtPointer = (schema: PropertySchema<unknown>, path: ReadonlyArray<string>) => {
 	let definition: undefined | AppPropertyDefinition<unknown> = schema.fields[path[0] ?? ""];
 	for (const segment of path.slice(1)) {
 		if (definition?.type === "object") {
@@ -252,7 +255,7 @@ const stripConfiguredSecrets = (
 
 export const validateRestoredProperties = Effect.fn(function* (
 	properties: Readonly<Record<string, unknown>>,
-	propertiesSchema: AppSchema<unknown>,
+	propertiesSchema: PropertySchema<unknown>,
 	configuredSecretPaths: ReadonlyArray<string>,
 	allowMissingRequiredSecrets: boolean,
 ) {
@@ -295,7 +298,7 @@ export const validateRestoredProperties = Effect.fn(function* (
 		);
 	}
 	const redactedSchema = redactPluginConfig(propertiesSchema, {}).configSchema;
-	const parsed = yield* parseAppSchemaProperties({
+	const parsed = yield* parsePropertyValues({
 		properties: candidate,
 		kind: "Plugin config",
 		allowedMissingRequiredPaths,
@@ -316,7 +319,7 @@ export const validateRestoredProperties = Effect.fn(function* (
 			stripConfiguredSecrets(definition, parsed[key], path, configured);
 		}
 	}
-	const final = parseAppSchemaPropertiesSafe({
+	const final = parsePropertyValuesSafe({
 		properties: parsed,
 		kind: "Plugin config",
 		propertiesSchema: redactedSchema,
@@ -429,7 +432,7 @@ export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions
 					configuredSecretPaths === undefined
 						? {
 								needsConfiguration: false,
-								properties: yield* parseAppSchemaProperties({
+								properties: yield* parsePropertyValues({
 									kind: "Plugin config",
 									properties: input.properties,
 									propertiesSchema: revision.configSchema,
@@ -562,7 +565,7 @@ export class PluginConfigRevisions extends Context.Service<PluginConfigRevisions
 						});
 					}
 					yield* validateKeys();
-					const loaded = yield* configFromAppSchema(owner.configSchema, ([key]) =>
+					const loaded = yield* configFromPropertySchema(owner.configSchema, ([key]) =>
 						pluginConfigEnvironmentKey(input.packageId, key ?? ""),
 					).pipe(
 						Effect.mapError(

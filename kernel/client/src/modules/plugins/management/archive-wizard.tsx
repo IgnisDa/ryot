@@ -1,5 +1,5 @@
 import { REVIEW_NAMESPACE } from "@ryot-io/contract/modules/plugins/activation-review";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginInspection } from "@ryot-io/contract/modules/plugins/schemas";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -273,7 +273,7 @@ export function PluginArchiveWizard(props: {
 							pendingLabel={pendingLabel}
 							stored={props.installation?.config}
 							seedKey={`${uploadToken}:${inspection.review.metadata.version}`}
-							schema={stampAppSchema(REVIEW_NAMESPACE, inspection.configSchema)}
+							schema={stampPropertySchema(REVIEW_NAMESPACE, inspection.configSchema)}
 							actions={
 								<Button
 									type="button"

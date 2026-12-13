@@ -5,7 +5,10 @@ import {
 } from "@ryot-io/contract/modules/filters/browse";
 import { sourcePlanConfigKeys } from "@ryot-io/contract/modules/plugins/execution";
 import type { PluginManifest, PluginProjection } from "@ryot-io/contract/modules/plugins/manifest";
-import { type ManifestText, stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import {
+	type ManifestText,
+	stampPropertySchema,
+} from "@ryot-io/contract/modules/plugins/manifest-text";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
@@ -183,7 +186,7 @@ const stampProjection = <Projection extends PluginProjection>(
 		: {
 				projection: {
 					...projection,
-					propertiesSchema: stampAppSchema(pluginId, projection.propertiesSchema),
+					propertiesSchema: stampPropertySchema(pluginId, projection.propertiesSchema),
 				},
 			};
 
@@ -203,22 +206,22 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 	),
 	integrationProviders: manifest.integrationProviders.map((definition) => ({
 		...definition,
-		settingsSchema: stampAppSchema(pluginId, definition.settingsSchema),
+		settingsSchema: stampPropertySchema(pluginId, definition.settingsSchema),
 	})),
 	signalSchemas: manifest.signalSchemas.map((definition) => ({
 		...definition,
 		pluginId,
-		propertiesSchema: stampAppSchema(pluginId, definition.propertiesSchema),
+		propertiesSchema: stampPropertySchema(pluginId, definition.propertiesSchema),
 	})),
 	relationshipSchemas: manifest.relationshipSchemas.map(({ projection, ...definition }) => ({
 		...definition,
 		pluginId,
 		...stampProjection(pluginId, projection),
-		propertiesSchema: stampAppSchema(pluginId, definition.propertiesSchema),
+		propertiesSchema: stampPropertySchema(pluginId, definition.propertiesSchema),
 	})),
 	importSources: manifest.importSources.map((source) => ({
 		...source,
-		inputSchema: stampAppSchema(pluginId, source.inputSchema),
+		inputSchema: stampPropertySchema(pluginId, source.inputSchema),
 		requiredPluginConfigKeys: sourcePlanConfigKeys(manifest, source),
 		workflowScriptSlug:
 			manifest.workflows.find(({ slug }) => slug === source.workflowSlug)?.scriptSlug ?? null,
@@ -231,7 +234,7 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 					scriptSlug: providerOperationScriptSlug(script.slug, operation),
 					optionsSchema:
 						operation === "search" && script.searchOptionsSchema
-							? stampAppSchema(pluginId, script.searchOptionsSchema)
+							? stampPropertySchema(pluginId, script.searchOptionsSchema)
 							: null,
 				}))
 			: [],
@@ -251,12 +254,12 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 				}
 			: {}),
 		mergeIdentityProperties: definition.mergeIdentityProperties ?? [],
-		propertiesSchema: stampAppSchema(pluginId, definition.propertiesSchema),
+		propertiesSchema: stampPropertySchema(pluginId, definition.propertiesSchema),
 		eventSchemas: definition.eventSchemas.map(({ projection, ...eventSchema }) => ({
 			...eventSchema,
 			pluginId,
 			...stampProjection(pluginId, projection),
-			propertiesSchema: stampAppSchema(pluginId, eventSchema.propertiesSchema),
+			propertiesSchema: stampPropertySchema(pluginId, eventSchema.propertiesSchema),
 		})),
 	})),
 });

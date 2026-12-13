@@ -31,7 +31,7 @@ import {
 	SandboxScriptId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
@@ -123,7 +123,7 @@ const collectionPropertiesSchema = {
 			},
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 const collectionEntitySchema = {
 	id: EntitySchemaSlug.make("collection"),
 	propertiesSchema: collectionPropertiesSchema,

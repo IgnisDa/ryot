@@ -9,7 +9,7 @@ import {
 	EventId,
 	EventSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -38,7 +38,7 @@ const fixture = Effect.fnUntraced(function* () {
 	const definitions = yield* DefinitionRepository.make.pipe(
 		Effect.provideServiceEffect(DefinitionCatalog, DefinitionCatalog.make),
 	);
-	const propertiesSchema: AppSchema = {
+	const propertiesSchema: PropertySchema = {
 		fields: {
 			kind: { label: "Kind", type: "string", description: "Kind" },
 			evidence: { type: "string", label: "Evidence", description: "Evidence" },

@@ -1,8 +1,8 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Result, Schema } from "effect";
 
-import type { AppPropertyDefinition, AppSchema } from "../../schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "../../schema/property-values";
+import type { AppPropertyDefinition, PropertySchema } from "../../schema/property-schema";
+import { parsePropertyValuesSafe } from "../../schema/property-values";
 import { strictStruct } from "../../schema/utils";
 
 export const CollectionFieldType = Schema.Literals([
@@ -123,9 +123,9 @@ const fieldProperties: Record<
 	}),
 };
 
-export const collectionFieldsToAppSchema = (
+export const collectionFieldsToPropertySchema = (
 	fields: ReadonlyArray<KeyedCollectionField>,
-): AppSchema => ({
+): PropertySchema => ({
 	unknownKeys: "strict",
 	fields: Object.fromEntries(
 		fields.map((field, position) => [
@@ -191,9 +191,9 @@ const collectionFieldDefaultIssues = (field: KeyedCollectionField, index: number
 	if (field.defaultValue === undefined) {
 		return [];
 	}
-	const parsed = parseAppSchemaPropertiesSafe({
+	const parsed = parsePropertyValuesSafe({
 		properties: { [field.key]: field.defaultValue },
-		propertiesSchema: collectionFieldsToAppSchema([field]),
+		propertiesSchema: collectionFieldsToPropertySchema([field]),
 	});
 	return parsed.success ? [] : [["fields", String(index), "defaultValue"]];
 };

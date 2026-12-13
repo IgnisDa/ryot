@@ -15,7 +15,7 @@ import {
 	RelationshipSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -95,7 +95,7 @@ export class SignalEmissionService extends Context.Service<SignalEmissionService
 				if (!schema) {
 					return yield* notFound(kernelMessage("error.automations.signal-schema-not-found"));
 				}
-				const properties = yield* parseAppSchemaProperties({
+				const properties = yield* parsePropertyValues({
 					kind: "Signal",
 					properties: input.properties,
 					propertiesSchema: schema.propertiesSchema,

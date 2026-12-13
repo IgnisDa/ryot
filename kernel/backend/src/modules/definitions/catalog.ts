@@ -1,5 +1,5 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type DeclaredDefinitionOwner,
 	declaredOwnerPluginId,
@@ -88,7 +88,7 @@ export const resolveDeclaredQuery = (
 			kind: "script" as const,
 			result: declaration.result,
 			scriptSlug: declaration.scriptSlug,
-			parameters: stampAppSchema(pluginId, declaration.parameters),
+			parameters: stampPropertySchema(pluginId, declaration.parameters),
 		};
 	}
 	const document = resolvePluginDocument(pluginId, declaration.document);

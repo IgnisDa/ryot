@@ -2,8 +2,8 @@ import { Schema } from "effect";
 
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
 	isEventReferenceProperty,
+	type PropertySchema,
 } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 
@@ -53,7 +53,7 @@ const scalarKind = (property: undefined | AppPropertyDefinition<unknown>): strin
 export const pluginEventGroupIssue = (
 	eventSchemas: ReadonlyArray<{
 		readonly slug: string;
-		readonly propertiesSchema: AppSchema<unknown>;
+		readonly propertiesSchema: PropertySchema<unknown>;
 		readonly eventGroup?: undefined | PluginEventGroup;
 	}>,
 ): string | undefined => {

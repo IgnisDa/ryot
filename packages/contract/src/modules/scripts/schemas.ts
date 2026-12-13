@@ -18,7 +18,7 @@ import {
 	AutomationPolicyInputProjection,
 } from "../automations/lifecycle";
 import { SandboxExecutionMetadata } from "../plugins/execution-metadata";
-import { AuthoredAppSchema } from "../plugins/manifest-text";
+import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import {
 	PluginProviderOperation,
 	ProviderEntityInputs,
@@ -53,10 +53,10 @@ export const SandboxScriptMetadata = Schema.Struct({
 	translationInputs: Schema.optional(ProviderEntityInputs),
 	capabilities: Schema.optional(Schema.Array(Schema.String)),
 	runtimeImports: SandboxExecutionMetadata.fields.runtimeImports,
-	searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
 	requiredPluginConfigKeys: Schema.optional(Schema.Array(Schema.String)),
 	providerOperations: Schema.optional(Schema.Array(PluginProviderOperation)),
 	automationType: Schema.optional(Schema.Literals(["automation", "policy"])),
+	searchOptionsSchema: Schema.optional(Schema.toType(AuthoredPropertySchema)),
 	oauthConnectionFields: Schema.optional(SandboxExecutionMetadata.fields.oauthConnectionFields),
 	executableDependencies: Schema.optional(SandboxExecutionMetadata.fields.executableDependencies),
 	optionalPluginConfigKeys: Schema.optional(
@@ -109,7 +109,7 @@ export const SandboxScriptManifest = Schema.Union([
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
 		providerOperations: Schema.Array(PluginProviderOperation),
-		searchOptionsSchema: Schema.optional(Schema.toType(AuthoredAppSchema)),
+		searchOptionsSchema: Schema.optional(Schema.toType(AuthoredPropertySchema)),
 	}),
 ]);
 

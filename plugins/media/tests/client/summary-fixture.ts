@@ -1,6 +1,6 @@
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AppSchema } from "@ryot-io/plugin-kit/schema";
+import type { PropertySchema } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaImage } from "../../shared/media-image";
 import { rowsResult } from "./query-result-fixture";
@@ -9,7 +9,7 @@ const singleRow = (items: readonly unknown[]) =>
 	rowsResult(items, { limit: 1, hasMore: false, nextCursor: null });
 
 export const decodeMediaSummaryResult = <Data>(
-	recipe: { decode: Recipe<Data, AppSchema>["decode"] },
+	recipe: { decode: Recipe<Data, PropertySchema>["decode"] },
 	input: {
 		readonly summary: readonly Record<string, unknown>[];
 		readonly requested: readonly Record<string, unknown>[];

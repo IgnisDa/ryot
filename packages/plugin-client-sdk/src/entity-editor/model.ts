@@ -3,7 +3,10 @@ import type { EntityEditorSaveSubmission } from "@ryot-io/contract/modules/entit
 import type { PluginEntityEditorRelationship } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import type { Message } from "@ryot-io/i18n/message";
 import {
@@ -29,20 +32,20 @@ export type EditorRelationshipTarget = {
 export type EditorRelationshipDefinition = {
 	readonly slug: string;
 	readonly name: Message;
-	readonly propertiesSchema: AppSchema;
 	readonly relatedEntitySchemaSlug: string;
+	readonly propertiesSchema: PropertySchema;
 	readonly direction: PluginEntityEditorRelationship["direction"];
 };
 
 const isManagedAsset = Schema.is(ManagedAssetLocator);
 
 export const entityFormValues = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	properties: EditorProperties,
 ): SchemaFormValues => initialSchemaFormValues(schema, undefined, properties);
 
 export const entityPropertiesPayload = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	mode: SchemaFormMode,
 	stored: EditorProperties,
@@ -78,7 +81,7 @@ const propertyAssets = (
 
 export const managedAssetsOf = (
 	properties: EditorProperties,
-	schema: AppSchema,
+	schema: PropertySchema,
 ): readonly ManagedAssetLocator[] =>
 	Object.entries(schema.fields).flatMap(([key, property]) =>
 		propertyAssets(property, properties[key]),

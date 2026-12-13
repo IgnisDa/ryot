@@ -1,4 +1,4 @@
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import type { Recipe } from "@ryot-io/ryotql";
@@ -10,7 +10,7 @@ export class RyotqlRecipeDecodeError extends Schema.TaggedError<
 
 export const executeRyotqlRecipe = <
 	Success,
-	Parameters extends AuthoredAppSchema,
+	Parameters extends AuthoredPropertySchema,
 	Error,
 	Requirements,
 >(

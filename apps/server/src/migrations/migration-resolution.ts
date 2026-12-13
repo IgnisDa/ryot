@@ -2,7 +2,7 @@ import type {
 	PluginIntegrationProvider,
 	PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -30,9 +30,9 @@ type LegacyPackageResolution = {
 	scripts: Map<string, { slug: string }>;
 	savedViews: Map<string, QualifiedSchema>;
 	eventSchemas: Map<string, QualifiedSchema>;
-	mediaUserSettingsSchema: AuthoredAppSchema;
 	entitySchemas: Map<string, QualifiedSchema>;
-	fitnessUserSettingsSchema: AuthoredAppSchema;
+	mediaUserSettingsSchema: AuthoredPropertySchema;
+	fitnessUserSettingsSchema: AuthoredPropertySchema;
 	relationshipSchemas: Map<string, QualifiedSchema>;
 	integrationProviders: Map<string, ResolvedIntegrationProvider>;
 };

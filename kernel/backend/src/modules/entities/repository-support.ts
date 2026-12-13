@@ -5,7 +5,7 @@ import {
 	PluginId,
 	SandboxProviderId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { eq, isNull, or } from "drizzle-orm";
 
 import * as schema from "#schema/tables/combined";
@@ -15,7 +15,7 @@ export type EntitySchemaScope = {
 	readonly isBuiltin: boolean;
 	readonly id: EntitySchemaSlug;
 	readonly userId: null | UserId;
-	readonly propertiesSchema: AppSchema;
+	readonly propertiesSchema: PropertySchema;
 	readonly pluginId?: null | string | undefined;
 };
 

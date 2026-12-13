@@ -1,7 +1,7 @@
 import type { PluginActivationSource } from "@ryot-io/contract/modules/plugins/authority";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
-	AuthoredAppSchema,
+	AuthoredPropertySchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
@@ -152,12 +152,12 @@ export const pluginRevision = snakeCase.table(
 		id: text()
 			.primaryKey()
 			.$defaultFn(() => generateId()),
-		clientConfigSchema: jsonb().$type<AuthoredAppSchema>().notNull(),
 		workflows: jsonb().$type<PluginManifest["workflows"]>().notNull(),
 		providers: jsonb().$type<PluginManifest["providers"]>().notNull(),
 		oauthProviders: jsonb().$type<PluginManifest["oauthProviders"]>(),
 		sandboxAuthority: jsonb().$type<PluginSandboxAuthority>().notNull(),
 		operations: jsonb().$type<PluginManifest["operations"]>().notNull(),
+		clientConfigSchema: jsonb().$type<AuthoredPropertySchema>().notNull(),
 		configSchema: jsonb().$type<PluginManifest["configSchema"]>().notNull(),
 		sourceHash: text()
 			.notNull()

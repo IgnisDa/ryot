@@ -1,7 +1,7 @@
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
-	getOrderedAppSchemaFieldEntries,
+	getOrderedPropertySchemaFieldEntries,
+	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Formatters } from "@ryot-io/i18n/formatters";
@@ -85,7 +85,7 @@ const reviewPropertyRows = (
 		return [{ label, value: t(kernelMessage("client.ui.review-rows.attached")) }];
 	}
 	if (property.type === "object" && typeof value === "object" && !Array.isArray(value)) {
-		return getOrderedAppSchemaFieldEntries(property.properties).flatMap(([key, child]) =>
+		return getOrderedPropertySchemaFieldEntries(property.properties).flatMap(([key, child]) =>
 			reviewPropertyRows(
 				formatters,
 				t,
@@ -127,11 +127,11 @@ const reviewPropertyRows = (
 export const schemaReviewRows = (
 	formatters: Formatters,
 	t: Translate,
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 ): readonly SchemaReviewRow[] => {
 	const input = toSchemaFormPayload(schema, values);
-	return getOrderedAppSchemaFieldEntries(schema.fields).flatMap(([key, property]) =>
+	return getOrderedPropertySchemaFieldEntries(schema.fields).flatMap(([key, property]) =>
 		reviewPropertyRows(formatters, t, property, input[key], formatDisplayText(t, property.label)),
 	);
 };

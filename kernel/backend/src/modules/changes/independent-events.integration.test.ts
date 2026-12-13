@@ -21,7 +21,7 @@ import {
 	PluginPackageId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
 import { assert } from "@ryot-io/testing/assert";
@@ -153,7 +153,7 @@ const visibleEntity = (
 					requestedId === options.foreignEntity ? PluginId.make(foreignPluginId) : null,
 			};
 
-const ratingSchema = (schemaActivated: boolean): AppSchema => ({
+const ratingSchema = (schemaActivated: boolean): PropertySchema => ({
 	fields: {
 		image: managedAssetProperty,
 		rating: schemaActivated

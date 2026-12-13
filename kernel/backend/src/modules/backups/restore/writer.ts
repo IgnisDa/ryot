@@ -37,8 +37,11 @@ import {
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { deriveSavedViewQueries } from "@ryot-io/definitions/saved-view-queries";
 import {
@@ -260,7 +263,7 @@ const parseDate = (value: string) => new Date(value);
 
 const decodePointerSegment = (value: string) => value.replaceAll("~1", "/").replaceAll("~0", "~");
 
-const isRequiredSecretPath = (path: string, schema: AppSchema<unknown>) => {
+const isRequiredSecretPath = (path: string, schema: PropertySchema<unknown>) => {
 	const segments = path.startsWith("/") ? path.slice(1).split("/").map(decodePointerSegment) : [];
 	let definition: undefined | AppPropertyDefinition<unknown> = segments[0]
 		? schema.fields[segments[0]]
@@ -286,7 +289,7 @@ export const resolveRestoredInstallationLifecycle = (
 		| "configuredSecretPaths"
 		| "incompatibilityReason"
 	>,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	redactedConfigNeedsConfiguration: boolean,
 	incompatibility: null | PluginInstallationIncompatibilityReason,
 ) => {
@@ -342,7 +345,7 @@ export const resolveRestoredIntegrationDisabled = (
 		readonly isDisabled: boolean;
 		readonly configuredSecretPaths: ReadonlyArray<string>;
 	},
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 ) =>
 	integration.isDisabled ||
 	Object.values(schema.fields).some(
@@ -352,14 +355,17 @@ export const resolveRestoredIntegrationDisabled = (
 
 const validateProperties = (
 	properties: unknown,
-	propertiesSchema: AppSchema<unknown>,
+	propertiesSchema: PropertySchema<unknown>,
 	kind: string,
 ) =>
-	parseAppSchemaProperties({ kind, properties, propertiesSchema }).pipe(
+	parsePropertyValues({ kind, properties, propertiesSchema }).pipe(
 		Effect.mapError((error) => archiveError("invalid_entry", error.message)),
 	);
 
-const emptyPluginUserSettingsSchema: AppSchema<unknown> = { fields: {}, unknownKeys: "strict" };
+const emptyPluginUserSettingsSchema: PropertySchema<unknown> = {
+	fields: {},
+	unknownKeys: "strict",
+};
 
 type ArchivePropertyReference = {
 	readonly id: string;
@@ -367,7 +373,7 @@ type ArchivePropertyReference = {
 	readonly kind: "event-id" | "entity-id" | "relationship-id";
 };
 
-const collectPropertyReferences = (properties: unknown, schema: AppSchema<unknown>) => {
+const collectPropertyReferences = (properties: unknown, schema: PropertySchema<unknown>) => {
 	const references: ArchivePropertyReference[] = [];
 	const visit = (definition: AppPropertyDefinition<unknown>, value: unknown) => {
 		if (
@@ -498,9 +504,9 @@ const foldValueTokens = (value: unknown, tokens = new Set<string>()) => {
 const validateIntegrationSettings = (
 	integration: ArchiveRecords["integrations"][number],
 	properties: Record<string, unknown>,
-	propertiesSchema: AppSchema<unknown>,
+	propertiesSchema: PropertySchema<unknown>,
 ) =>
-	parseAppSchemaProperties({
+	parsePropertyValues({
 		properties,
 		propertiesSchema,
 		kind: "Integration settings",
@@ -511,7 +517,7 @@ const validateIntegrationSettings = (
 
 export const resolveRestoredPluginUserSettings = Effect.fn(function* (
 	userSettings: Record<string, unknown>,
-	settingsSchema: undefined | AppSchema<unknown>,
+	settingsSchema: undefined | PropertySchema<unknown>,
 ) {
 	if (isPluginUserSettingsTooLarge(userSettings)) {
 		return yield* archiveError("invalid_entry", pluginUserSettingsTooLargeMessage);
@@ -780,7 +786,7 @@ export const preflightProvenance = Effect.fn(function* (
 				"Backup integration provider is not declared by its owner",
 			);
 		}
-		yield* parseAppSchemaProperties({
+		yield* parsePropertyValues({
 			kind: "Integration settings",
 			propertiesSchema: settingsSchema,
 			properties: integration.providerSpecifics,
@@ -1502,7 +1508,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						sourceNamespace: string,
 						sourceId: string,
 						properties: unknown,
-						propertiesSchema: AppSchema<unknown>,
+						propertiesSchema: PropertySchema<unknown>,
 					) => {
 						if (!isObjectRecord(properties)) {
 							return;
@@ -2279,7 +2285,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				const reminderIds = new Set<string>();
 				const addPropertyRefs = (
 					properties: unknown,
-					propertiesSchema: undefined | AppSchema<unknown>,
+					propertiesSchema: undefined | PropertySchema<unknown>,
 				) => {
 					if (!propertiesSchema) {
 						return;
@@ -2782,7 +2788,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				};
 				const rewriteProperties = (
 					properties: Record<string, unknown>,
-					propertiesSchema: AppSchema<unknown>,
+					propertiesSchema: PropertySchema<unknown>,
 				) =>
 					Effect.gen(function* () {
 						const references = yield* rewritePropertyReferences(
@@ -3624,7 +3630,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				);
 				const rewriteMetadataProperties = (
 					properties: Record<string, unknown>,
-					propertiesSchema: AppSchema<unknown>,
+					propertiesSchema: PropertySchema<unknown>,
 				) =>
 					Effect.gen(function* () {
 						const references = yield* rewritePropertyReferences(

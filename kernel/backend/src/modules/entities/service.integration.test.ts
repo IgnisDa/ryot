@@ -22,7 +22,10 @@ import {
 	SandboxProviderId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import {
+	mapPropertySchemaText,
+	type PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { IsoUtcString } from "@ryot-io/contract/schema/utils";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
@@ -231,7 +234,7 @@ const entitiesLayer = (options: TestOptions = {}) =>
 					(count) =>
 						options.activateSchemaOnLock !== undefined && count >= options.activateSchemaOnLock,
 				);
-				const activated = <D extends { propertiesSchema: AppSchema }>(definition: D) =>
+				const activated = <D extends { propertiesSchema: PropertySchema }>(definition: D) =>
 					Effect.map(schemaActivated, (active) =>
 						active
 							? {
@@ -1285,7 +1288,7 @@ describe("EntitiesService committed lifecycle", () => {
 			...source,
 			entitySchemas: Array.from(source.entitySchemas, (definition) => ({
 				...definition,
-				propertiesSchema: mapAppSchemaText(kernelSchema.propertiesSchema, (text) =>
+				propertiesSchema: mapPropertySchemaText(kernelSchema.propertiesSchema, (text) =>
 					typeof text === "string" ? { key: "test.kernel-property" } : text,
 				),
 			})).flatMap((definition) => [
@@ -1944,7 +1947,7 @@ describe("EntitiesService committed lifecycle", () => {
 		}),
 	)("entities service harness", (test) => {
 		test.effect(
-			"revalidates transformed properties against AppSchema",
+			"revalidates transformed properties against PropertySchema",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;

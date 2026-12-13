@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { assert } from "@ryot-io/testing/assert";
 
 import { mediaImportSources } from "../backend/imports/sources";
@@ -65,7 +65,7 @@ it("declares strict, positioned input schemas and export documentation for every
 it("declares every upload field with its extensions and required state", () => {
 	const uploads = Object.fromEntries(
 		mediaImportSources.flatMap((source) =>
-			Object.entries<AuthoredAppSchema["fields"][string]>(source.inputSchema.fields).flatMap(
+			Object.entries<AuthoredPropertySchema["fields"][string]>(source.inputSchema.fields).flatMap(
 				([field, property]) =>
 					property.type === "string" && property.format?.kind === "upload"
 						? [

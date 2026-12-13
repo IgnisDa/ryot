@@ -1,6 +1,9 @@
 import type { PluginRelationshipRetention } from "@ryot-io/contract/modules/plugins/manifest";
 import { EntityId } from "@ryot-io/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { and, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
@@ -27,7 +30,7 @@ const propertyReferenceShapes = (definition: AppPropertyDefinition): ReferenceSh
 	return [];
 };
 
-const fieldReferenceShapes = (fields: AppSchema["fields"]): ReferenceShape[] =>
+const fieldReferenceShapes = (fields: PropertySchema["fields"]): ReferenceShape[] =>
 	Object.entries(fields).flatMap(([key, definition]) =>
 		propertyReferenceShapes(definition).map((value) => ({ key, value, kind: "object" as const })),
 	);
@@ -117,7 +120,7 @@ export class EntityRetentionRepository extends Context.Service<EntityRetentionRe
 						.where(isNotNull(tables.definitionRelationshipSchema.retention)),
 				);
 				const schemas = yield* session.run((db) =>
-					db.execute<{ propertiesSchema: AppSchema }>(
+					db.execute<{ propertiesSchema: PropertySchema }>(
 						sql`select distinct properties_schema as "propertiesSchema" from (
 							select properties_schema from ${tables.definitionEntitySchema}
 							union all select properties_schema from ${tables.definitionEventSchema}

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { DbError, SandboxRunError } from "@ryot-io/contract/errors";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
@@ -486,7 +486,7 @@ const makeServiceLayer = (
 										mergeIdentityProperties: [],
 										slug: payload.entitySchemaSlug,
 										pluginId: payload.entitySchemaPluginId,
-										propertiesSchema: stampAppSchema(payload.entitySchemaPluginId, {
+										propertiesSchema: stampPropertySchema(payload.entitySchemaPluginId, {
 											fields: {
 												...entitySchema.propertiesSchema.fields,
 												image: {

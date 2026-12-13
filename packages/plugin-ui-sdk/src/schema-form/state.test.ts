@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { imagesField } from "@ryot-io/contract/schema/core";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { formattersFor } from "@ryot-io/i18n/formatters";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testKernelText as t } from "@ryot-io/kernel-messages/testing";
@@ -62,9 +62,9 @@ const schema = {
 			},
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
-const withRules = (when: AppSchema["rules"]) => ({ ...schema, rules: when });
+const withRules = (when: PropertySchema["rules"]) => ({ ...schema, rules: when });
 
 const visibilitySchema = {
 	rules: [
@@ -79,7 +79,7 @@ const visibilitySchema = {
 		advanced: { ...described("Advanced"), type: "boolean", defaultValue: false },
 		secret: { ...described("Secret"), type: "string", validation: { required: true } },
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const cascadingVisibilitySchema = {
 	fields: {
@@ -108,7 +108,7 @@ const cascadingVisibilitySchema = {
 			when: { operator: "eq", path: ["detail"], value: "enabled" },
 		},
 	],
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const uploadSchema = {
 	fields: {
@@ -148,7 +148,7 @@ const uploadSchema = {
 			when: { operator: "exists", path: ["exportUploadToken"] },
 		},
 	],
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const oauthSchema = {
 	fields: {
@@ -159,7 +159,7 @@ const oauthSchema = {
 			format: { kind: "oauth-connection", provider: "example-service" },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 describe("schema form state", () => {
 	it("describes an OAuth connection property as a connect control for its provider", () => {
@@ -276,7 +276,7 @@ describe("schema form state", () => {
 					choices: { kind: "dynamic", source: "regions" },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(describeSchemaFormFields(describedSchema, t).fields).toMatchObject([
 			{ key: "region", control: "text" },
@@ -292,7 +292,7 @@ describe("schema form state", () => {
 				second: { ...described("Second"), position: 2, type: "string" },
 				secondTie: { ...described("Second tie"), position: 2, type: "string" },
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(describeSchemaFormFields(positionedSchema, t).fields.map((field) => field.key)).toEqual([
 			"first",
@@ -394,7 +394,7 @@ describe("schema form state", () => {
 					},
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		const values = { text: "", selections: [], note: undefined };
 
 		expect(describeSchemaFormFields(defaultedSchema, t, values).fields).toContainEqual<unknown>(
@@ -425,7 +425,7 @@ describe("schema form state", () => {
 					choices: { kind: "static", values: [{ value: "us" }, { value: "uk" }] },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(validateSchemaFormValues(defaultedSchema, { region: "uk" }, t).has("note")).toBe(false);
 		expect(validateSchemaFormValues(defaultedSchema, { region: null }, t).has("note")).toBe(false);
@@ -447,7 +447,7 @@ describe("schema form state", () => {
 					when: { value: "uk", operator: "eq", path: ["region"] },
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(
 			validateSchemaFormValues(requiredSchema, { region: "uk", title: undefined }, t).get("title"),
@@ -550,7 +550,7 @@ describe("schema form state", () => {
 						when: { operator, path: ["trigger"] },
 					},
 				],
-			} satisfies AppSchema;
+			} satisfies PropertySchema;
 		};
 		const values = { trigger: blank, note: undefined };
 
@@ -600,7 +600,7 @@ describe("schema form state", () => {
 					choices: choices("example-service"),
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(describeSchemaFormFields(fixed, t).fields).toEqual<unknown>([
 			objectContaining({ key: "baseUrl" }),
@@ -634,7 +634,7 @@ describe("schema form state", () => {
 				link: { ...described("Link"), type: "string", format: { kind: "url" } },
 				contact: { ...described("Contact"), type: "string", format: { kind: "email" } },
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(describeSchemaFormFields(annotatedSchema, t).fields).toMatchObject([
 			{ key: "plain", secret: false, format: undefined },
@@ -655,7 +655,7 @@ describe("schema form state", () => {
 					hint: kernelMessage("definition.property.review-rating-hint"),
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(describeSchemaFormFields(labelled, t).fields).toMatchObject([
 			{ key: "plain", label: "Plain", hint: undefined },
@@ -736,7 +736,7 @@ describe("schema form state", () => {
 					choices: choices("a", "b", "c", "d", "e", "f", "g", "h", "i"),
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(
 			describeSchemaFormFields(controlSchema, t).fields.map((field) => [field.key, field.control]),
@@ -764,7 +764,7 @@ describe("schema form state", () => {
 					items: { ...described("Site"), type: "string" },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(toSchemaFormPayload(listSchema, { sites: [] })).toEqual({ sites: [] });
 		expect(toSchemaFormPayload(listSchema, { sites: ["a.example"] })).toEqual({
@@ -782,7 +782,7 @@ describe("schema form state", () => {
 					items: { ...described("Site"), type: "string" },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(validateSchemaFormValues(listSchema, { sites: [] }, t).has("sites")).toBe(false);
 		expect(validateSchemaFormValues(listSchema, { sites: ["a.example"] }, t).size).toBe(0);
@@ -798,7 +798,7 @@ describe("schema form state", () => {
 					items: { ...described("Site"), type: "string" },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(validateSchemaFormValues(listSchema, { sites: [] }, t).has("sites")).toBe(true);
 	});
@@ -814,7 +814,7 @@ describe("schema form state", () => {
 					validation: { required: true },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		const values = { apiKey: undefined, baseUrl: "https://a.example" };
 
 		expect(validateSchemaFormValues(secretSchema, values, t, "edit").size).toBe(0);
@@ -837,7 +837,7 @@ describe("timezone format", () => {
 				validation: { required: true },
 			},
 		},
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 
 	it("renders a timezone control", () => {
 		expect(describeSchemaFormFields(timezoneSchema, t).fields).toEqual<unknown>([
@@ -851,7 +851,7 @@ describe("timezone format", () => {
 		});
 		const declared = {
 			fields: { timezone: { ...timezoneSchema.fields.timezone, defaultValue: "UTC" } },
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		expect(initialSchemaFormValues(declared, "Europe/Paris")).toEqual({ timezone: "UTC" });
 	});
 
@@ -867,7 +867,7 @@ describe("timezone format", () => {
 describe("asset lists", () => {
 	const assetSchema = {
 		fields: { images: imagesField("Images"), note: { ...described("Note"), type: "string" } },
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 	const locators = [
 		{ type: "local", key: "images/a.png" },
 		{ type: "remote", url: "https://example.test/b.png" },
@@ -893,7 +893,7 @@ describe("asset lists", () => {
 	it("keeps declared locator defaults and rejects malformed lists", () => {
 		const defaulted = {
 			fields: { images: { ...imagesField("Images"), defaultValue: locators } },
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(initialSchemaFormValues(defaulted)).toEqual({ images: locators });
 		expect(validateSchemaFormValues(assetSchema, { images: locators }, t).size).toBe(0);
@@ -909,7 +909,7 @@ describe("immutable properties", () => {
 			name: { ...described("Name"), type: "string" },
 			kind: { ...described("Kind"), type: "string", immutable: true },
 		},
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 
 	const readOnlyOf = (mode: "edit" | "create") =>
 		Object.fromEntries(

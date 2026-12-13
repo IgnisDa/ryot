@@ -1,7 +1,7 @@
 import { buildConfigReference } from "@ryot-io/config/reference";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
-import { mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { mapPropertySchemaText } from "@ryot-io/contract/schema/property-schema";
 import { emptyCatalogRegistry, registerCatalog } from "@ryot-io/i18n/catalog";
 import { formatDisplayText, formatForModel } from "@ryot-io/i18n/format";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
@@ -36,8 +36,9 @@ await Effect.runPromise(
 			return {
 				packageId: manifest.metadata.packageId,
 				name: formatForModel(registry, stampNamespace(namespace, manifest.metadata.name)),
-				schema: mapAppSchemaText(stampAppSchema(namespace, manifest.configSchema), (text) =>
-					formatDisplayText((message) => formatForModel(registry, message), text),
+				schema: mapPropertySchemaText(
+					stampPropertySchema(namespace, manifest.configSchema),
+					(text) => formatDisplayText((message) => formatForModel(registry, message), text),
 				),
 			};
 		});

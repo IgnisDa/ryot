@@ -9,7 +9,7 @@ import {
 	type SandboxProviderId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { EntityRelationshipDefinitions } from "@ryot-io/definitions/snapshot";
 import type {
 	ProviderDetailsRelatedEntity,
@@ -217,7 +217,7 @@ export const syncRelatedEntityGroup = Effect.fn("syncRelatedEntityGroup")(functi
 				message: `Relationship target schema does not match ${input.group.relationshipSchemaSlug}`,
 			});
 		}
-		const properties = yield* parseAppSchemaProperties({
+		const properties = yield* parsePropertyValues({
 			kind: "Relationship",
 			propertiesSchema: relationshipSchema.propertiesSchema,
 			properties: relatedEntity.relationshipProperties ?? {},

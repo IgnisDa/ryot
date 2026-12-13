@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import type { ValidationIssue } from "@ryot-io/contract/errors";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { imagesField, managedAssetItemSchema } from "@ryot-io/contract/schema/core";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -37,7 +37,7 @@ const schema = {
 			choices: { kind: "static", values: [{ value: "us" }, { value: "uk" }] },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const visibilitySchema = {
 	rules: [
@@ -57,7 +57,7 @@ const visibilitySchema = {
 			description: "Show advanced options",
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const uploadSchema = {
 	fields: {
@@ -69,7 +69,7 @@ const uploadSchema = {
 			format: { kind: "upload", allowedFileExtensions: ["zip"] },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const assetSchema = {
 	fields: {
@@ -81,7 +81,7 @@ const assetSchema = {
 			],
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const immutableSchema = {
 	fields: {
@@ -94,7 +94,7 @@ const immutableSchema = {
 			choices: { kind: "static", values: [{ value: "count" }, { value: "duration" }] },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const credentialsSchema = {
 	fields: {
@@ -112,7 +112,7 @@ const credentialsSchema = {
 			validation: { required: true },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const scalarValidationSchema = {
 	fields: {
@@ -123,7 +123,7 @@ const scalarValidationSchema = {
 			validation: { minLength: 3 },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const listSchema = {
 	fields: {
@@ -135,7 +135,7 @@ const listSchema = {
 			items: { label: "Site", type: "string", description: "Hostname" },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const chipsSchema = {
 	fields: {
@@ -149,7 +149,7 @@ const chipsSchema = {
 			},
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const multiSelectSchema = {
 	fields: {
@@ -160,7 +160,7 @@ const multiSelectSchema = {
 			choices: { kind: "static", values: [{ value: "a" }, { value: "b" }] },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const timezoneSchema = {
 	fields: {
@@ -172,21 +172,21 @@ const timezoneSchema = {
 			defaultValue: "Asia/Calcutta",
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const dateSchema = {
 	fields: {
 		startAt: { type: "datetime", label: "Start at", description: "Start at" },
 		startDate: { type: "date", label: "Start date", description: "Start date" },
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const objectSchema = {
 	fields: {
 		name: { label: "Name", type: "string", description: "Name" },
 		metadata: { type: "object", properties: {}, label: "Metadata", description: "Metadata" },
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const oauthSchema = {
 	fields: {
@@ -198,7 +198,7 @@ const oauthSchema = {
 			format: { kind: "oauth-connection", provider: "example-service" },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 function OAuthFormHarness() {
 	const form = useSchemaForm({ schemas: [oauthSchema], onSubmit: () => undefined });
@@ -223,8 +223,8 @@ const uploadAsset: SchemaAssetUpload = () =>
 function SchemaFormHarness(props: {
 	assets?: boolean;
 	timeZone?: string;
-	schema?: AppSchema;
 	mode?: SchemaFormMode;
+	schema?: PropertySchema;
 	stored?: SchemaFormValues;
 	onSubmit: (values: SchemaFormValues) => void;
 	validationIssues?: readonly ValidationIssue[];
@@ -264,7 +264,7 @@ describe("SchemaForm", () => {
 		"keeps schema keys literal rather than interpreting dots or brackets as form paths",
 		() =>
 			Effect.gen(function* () {
-				const literalKeys: AppSchema = {
+				const literalKeys: PropertySchema = {
 					fields: {
 						"title.name": { label: "Title", type: "string", description: "Title" },
 						"ids[0]": { type: "string", label: "Identifier", description: "Identifier" },
@@ -287,7 +287,7 @@ describe("SchemaForm", () => {
 		"edits and reorders recursive object lists without replacing the surviving inputs",
 		() =>
 			Effect.gen(function* () {
-				const nested: AppSchema = {
+				const nested: PropertySchema = {
 					fields: {
 						groups: {
 							type: "array",
@@ -346,7 +346,7 @@ describe("SchemaForm", () => {
 		"shows nested item errors beside their inputs and focuses the first invalid control",
 		() =>
 			Effect.gen(function* () {
-				const nested: AppSchema = {
+				const nested: PropertySchema = {
 					fields: {
 						groups: {
 							type: "array",
@@ -384,7 +384,7 @@ describe("SchemaForm", () => {
 		"edits required asset metadata without changing the asset locator",
 		() =>
 			Effect.gen(function* () {
-				const images: AppSchema = {
+				const images: PropertySchema = {
 					fields: {
 						images: {
 							type: "array",
@@ -687,7 +687,7 @@ describe("SchemaForm", () => {
 		"searches a long static enum and submits the selected value",
 		() =>
 			Effect.gen(function* () {
-				const longEnumSchema: AppSchema = {
+				const longEnumSchema: PropertySchema = {
 					fields: {
 						source: {
 							type: "enum",

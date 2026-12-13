@@ -2,7 +2,7 @@ import type { ValueFilterField } from "@ryot-io/contract/modules/filters/schemas
 import type {
 	AppChoices,
 	AppPropertyDefinition,
-	AppSchema,
+	PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { Result } from "effect";
 
@@ -59,7 +59,7 @@ const valueFilterField = (
 };
 
 export const propertyFilterFields = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	choices: readonly PropertyFilterFieldChoice[],
 ): Result.Result<readonly ValueFilterField[], Error> =>
 	Result.all(

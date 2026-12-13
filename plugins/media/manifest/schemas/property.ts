@@ -7,7 +7,7 @@ import {
 	stringField,
 	translatableStringField,
 } from "@ryot-io/plugin-kit/manifest";
-import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AppPropertyDefinition, AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { comicBookFormatMessage, comicBookFormats } from "../../shared/comic-book-format";
@@ -157,7 +157,7 @@ const mediaWithCreatorsBaseFields = {
 	} satisfies AppPropertyDefinition<AuthoredSchemaText>,
 };
 
-export const moviePropertiesSchema: AuthoredAppSchema = {
+export const moviePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...originalLanguageFields,
 		...mediaBaseFields,
@@ -168,7 +168,7 @@ export const moviePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const showPropertiesSchema: AuthoredAppSchema = {
+export const showPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...originalLanguageFields,
 		...mediaBaseFields,
@@ -230,7 +230,7 @@ export const showPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const showSeasonPropertiesSchema: AuthoredAppSchema = {
+export const showSeasonPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this season"),
@@ -262,7 +262,7 @@ const episodeAiringAt = {
 	description: "Episode release time as a UTC instant, when known",
 } as const;
 
-export const showEpisodePropertiesSchema: AuthoredAppSchema = {
+export const showEpisodePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		primaryArtworkSourceId,
@@ -306,7 +306,7 @@ export const showEpisodePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const podcastEpisodePropertiesSchema: AuthoredAppSchema = {
+export const podcastEpisodePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		primaryArtworkSourceId,
@@ -334,7 +334,7 @@ export const podcastEpisodePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const animePropertiesSchema: AuthoredAppSchema = {
+export const animePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -359,7 +359,7 @@ export const animePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const bookPropertiesSchema: AuthoredAppSchema = {
+export const bookPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,
 		localizedArtwork,
@@ -373,7 +373,7 @@ export const bookPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const comicBookPropertiesSchema: AuthoredAppSchema = {
+export const comicBookPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -391,7 +391,7 @@ export const comicBookPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const mangaPropertiesSchema: AuthoredAppSchema = {
+export const mangaPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -404,7 +404,7 @@ export const mangaPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const visualNovelPropertiesSchema: AuthoredAppSchema = {
+export const visualNovelPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -416,7 +416,7 @@ export const visualNovelPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const musicPropertiesSchema: AuthoredAppSchema = {
+export const musicPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -430,7 +430,7 @@ export const musicPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const audiobookPropertiesSchema: AuthoredAppSchema = {
+export const audiobookPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,
 		localizedArtwork,
@@ -439,7 +439,7 @@ export const audiobookPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const podcastPropertiesSchema: AuthoredAppSchema = {
+export const podcastPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,
 		localizedArtwork,
@@ -451,7 +451,7 @@ export const podcastPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const videoGamePropertiesSchema: AuthoredAppSchema = {
+export const videoGamePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
@@ -496,7 +496,7 @@ export const videoGamePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const personPropertiesSchema: AuthoredAppSchema = {
+export const personPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Photos or profile images of this person"),
@@ -526,7 +526,7 @@ export const personPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const companyPropertiesSchema: AuthoredAppSchema = {
+export const companyPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Logos or images associated with this company"),
@@ -554,7 +554,7 @@ export const companyPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const mediaGroupPropertiesSchema: AuthoredAppSchema = {
+export const mediaGroupPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this group"),

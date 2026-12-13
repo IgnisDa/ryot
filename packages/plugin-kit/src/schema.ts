@@ -11,7 +11,7 @@ export { NumericActionInput } from "@ryot-io/contract/modules/applications/schem
 export { isEntitled, type Entitlement } from "@ryot-io/contract/schema/entitlement";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
-export type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+export type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 export { EntitySyncState, EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 export {
 	JsonValue,
@@ -24,17 +24,17 @@ export {
 	uniqueIgnoringCase,
 	rememberedSuggestions,
 } from "@ryot-io/contract/schema/suggestions";
-export type {
-	AppSchema,
-	AppPropertyDefinition,
-	AppNumberPropertyValidation,
-} from "@ryot-io/contract/schema/property-schema";
 export {
 	AssetLocator,
 	S3AssetLocator,
 	LocalAssetLocator,
 	RemoteAssetLocator,
 } from "@ryot-io/contract/modules/assets/schemas";
+export type {
+	PropertySchema,
+	AppPropertyDefinition,
+	AppNumberPropertyValidation,
+} from "@ryot-io/contract/schema/property-schema";
 
 export {
 	localDateOf,

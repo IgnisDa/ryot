@@ -21,7 +21,7 @@ import type {
 } from "@ryot-io/contract/modules/ryotql/authored";
 import { controlTargets, mapScalarExpression } from "@ryot-io/contract/modules/ryotql/authored";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	castBoolean,
 	castDate,
@@ -49,7 +49,7 @@ import { propertyFilterFields } from "./property-filter-fields";
 const fail = (message: string) => Result.fail(new Error(message));
 export type MembershipSource = {
 	readonly collectionId: string;
-	readonly propertiesSchema: AppSchema;
+	readonly propertiesSchema: PropertySchema;
 };
 
 export type ControlSchema = {

@@ -1,14 +1,14 @@
 import { isJsonValue, type JsonValue } from "./json";
 import type {
 	AppPropertyDefinition,
-	AppSchema,
-	AppSchemaFields,
-	AppSchemaRuleCondition,
+	PropertySchema,
+	PropertySchemaFields,
+	PropertySchemaRuleCondition,
 } from "./property-schema";
 
 const jsonDefault = (value: unknown): JsonValue => {
 	if (!isJsonValue(value)) {
-		throw new Error("AppSchema defaults must be JSON values");
+		throw new Error("PropertySchema defaults must be JSON values");
 	}
 	return value;
 };
@@ -22,7 +22,7 @@ const atPath = (path: readonly string[], constraint: JsonSchema): JsonSchema => 
 		: { type: "object", required: [key], properties: { [key]: atPath(rest, constraint) } };
 };
 
-const conditionSchema = (condition: AppSchemaRuleCondition): JsonSchema => {
+const conditionSchema = (condition: PropertySchemaRuleCondition): JsonSchema => {
 	if (condition.operator === "all" || condition.operator === "any") {
 		return {
 			[condition.operator === "all" ? "allOf" : "anyOf"]: condition.conditions.map(conditionSchema),
@@ -49,8 +49,8 @@ const conditionSchema = (condition: AppSchemaRuleCondition): JsonSchema => {
 type Title<Text> = (text: Text) => string;
 
 const objectSchema = <Text>(
-	fields: AppSchemaFields<Text>,
-	unknownKeys: AppSchema<Text>["unknownKeys"],
+	fields: PropertySchemaFields<Text>,
+	unknownKeys: PropertySchema<Text>["unknownKeys"],
 	title: Title<Text>,
 ): JsonSchema => ({
 	type: "object",
@@ -120,8 +120,8 @@ const propertySchema = <Text>(
 };
 
 /** `title` renders property labels for the JSON Schema reader, such as a model. */
-export const appSchemaJsonSchema = <Text>(
-	schema: AppSchema<Text>,
+export const propertySchemaJsonSchema = <Text>(
+	schema: PropertySchema<Text>,
 	title: Title<Text>,
 ): JsonSchema => ({
 	$schema: "https://json-schema.org/draft/2020-12/schema",

@@ -1,7 +1,7 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Schema } from "effect";
 
-import type { AppSchema } from "../../schema/property-schema";
+import type { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import {
 	DataDocumentEntityRecord,
@@ -30,7 +30,7 @@ export const DataJsonImportBody = strictStruct({
 	source: strictStruct({ owner: KernelDefinitionOwner, slug: Schema.Literal(dataJsonSource) }),
 });
 
-export const dataJsonImportInputSchema: AppSchema = {
+export const dataJsonImportInputSchema: PropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		submissionKey: {
@@ -50,4 +50,7 @@ export const dataJsonImportInputSchema: AppSchema = {
 	},
 };
 
-export const dataJsonIntegrationSettingsSchema: AppSchema = { fields: {}, unknownKeys: "strict" };
+export const dataJsonIntegrationSettingsSchema: PropertySchema = {
+	fields: {},
+	unknownKeys: "strict",
+};

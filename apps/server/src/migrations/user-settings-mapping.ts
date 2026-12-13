@@ -1,4 +1,4 @@
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
@@ -112,8 +112,8 @@ const legacySettingsSql = sql`
 export const migrateLegacyUserSettings = Effect.fn("migrateLegacyUserSettings")(function* (input: {
 	mediaPluginId: string;
 	fitnessPluginId: string;
-	mediaSettingsSchema: AuthoredAppSchema;
-	fitnessSettingsSchema: AuthoredAppSchema;
+	mediaSettingsSchema: AuthoredPropertySchema;
+	fitnessSettingsSchema: AuthoredPropertySchema;
 	installations: ReadonlyArray<{
 		userId: string;
 		mediaInstallationId: string;

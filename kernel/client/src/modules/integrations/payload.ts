@@ -3,7 +3,7 @@ import type {
 	UpdateIntegrationBody,
 } from "@ryot-io/contract/modules/integrations/schemas";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	initialSchemaFormValues,
 	type SchemaFormValues,
@@ -35,7 +35,7 @@ const booleanField = (payload: Record<string, JsonValue>, key: string) => {
  * a fixed typed shape, so the known keys are read back out rather than spread blindly. Anything the
  * schema did not render is omitted, which on update means "leave what the server already has".
  */
-const integrationCommonBody = (commonSchema: AppSchema, values: SchemaFormValues) => {
+const integrationCommonBody = (commonSchema: PropertySchema, values: SchemaFormValues) => {
 	const payload = toSchemaFormPayload(commonSchema, values);
 	const name = stringField(payload, "name");
 	const isDisabled = booleanField(payload, "isDisabled");

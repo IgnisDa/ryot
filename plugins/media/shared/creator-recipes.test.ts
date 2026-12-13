@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
 
@@ -13,7 +13,7 @@ const OVERVIEW_RECIPE = bindRecipe(
 	{ entityId: { ...OVERVIEW_INPUT, reference: { kind: "self" } }.entityId },
 );
 const rowsQuery = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 ) => {
 	const query = recipe.document.queries[name];
@@ -23,11 +23,11 @@ const rowsQuery = (
 	return { ...query, output: query.output };
 };
 const keys = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 ) => rowsQuery(recipe, name).output.fields.map((field) => ("key" in field ? field.key : null));
 const creditInclude = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	slug: string,
 ) => {
 	const include = rowsQuery(recipe, "credits").output.include?.find(({ key }) => key === slug);
@@ -37,7 +37,7 @@ const creditInclude = (
 	return include;
 };
 const creditKeys = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	slug: string,
 ) => creditInclude(recipe, slug).fields.map((field) => ("key" in field ? field.key : null));
 describe("media creator recipes", () => {

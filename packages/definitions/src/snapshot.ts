@@ -31,11 +31,14 @@ import {
 	SavedViewSelection,
 	SavedViewSubject,
 } from "@ryot-io/contract/modules/saved-views/schemas";
-import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { AppSchema, type PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
+import {
+	PropertySchema,
+	type PropertyValidationError,
+} from "@ryot-io/contract/schema/property-schema";
+import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/property-schema-definition";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { browseConsistencyIssue, browseIssue } from "@ryot-io/ryotql-recipes/browse-validation";
 import {
 	authoredValidationBranches,
@@ -49,11 +52,11 @@ import { savedViewIssueMessage, savedViewSourceIssue } from "./saved-views";
 
 const pluginIdField = { pluginId: Schema.NullOr(Schema.String) };
 
-export const DefinitionProjection = Schema.Struct({ propertiesSchema: AppSchema });
+export const DefinitionProjection = Schema.Struct({ propertiesSchema: PropertySchema });
 export type DefinitionProjection = typeof DefinitionProjection.Type;
 
 export const DefinitionRelationshipProjection = Schema.Struct({
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	keys: Schema.optional(PluginProjectionKeys),
 });
 export type DefinitionRelationshipProjection = typeof DefinitionRelationshipProjection.Type;
@@ -62,7 +65,7 @@ export const EventSchemaDefinition = Schema.Struct({
 	...pluginIdField,
 	name: ManifestText,
 	slug: Schema.String,
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	eventGroup: Schema.optional(PluginEventGroup),
 	projection: Schema.optional(DefinitionProjection),
 });
@@ -74,7 +77,7 @@ const EntitySchemaDefinition = Schema.Struct({
 	name: ManifestText,
 	icon: Schema.String,
 	slug: Schema.String,
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	editor: Schema.optional(PluginEntityEditor),
 	browse: Schema.optional(EntitySchemaBrowse),
 	refreshIntervalDays: Schema.optional(Schema.Int),
@@ -91,7 +94,7 @@ export const RelationshipSchemaDefinition = Schema.Struct({
 	...pluginIdField,
 	name: ManifestText,
 	slug: Schema.String,
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	sourceEntitySchemaSlug: Schema.NullOr(Schema.String),
 	targetEntitySchemaSlug: Schema.NullOr(Schema.String),
 	retention: Schema.optional(PluginRelationshipRetention),
@@ -105,7 +108,7 @@ export const SignalSchemaDefinition = Schema.Struct({
 	...pluginIdField,
 	name: ManifestText,
 	slug: Schema.String,
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	notificationHookSlug: Schema.String,
 	audiencePolicy: PluginSignalAudiencePolicy,
 	catalogState: Schema.Literals(["active", "hidden"]),
@@ -253,10 +256,10 @@ const assertUniqueEventSlugs = (
 const assertSchemaDefinition = (
 	kind: string,
 	slug: string,
-	schema: AppSchema,
-	options?: Parameters<typeof validateAppSchemaDefinition>[1],
+	schema: PropertySchema,
+	options?: Parameters<typeof validatePropertySchemaDefinition>[1],
 ) => {
-	const issues = validateAppSchemaDefinition(schema, options);
+	const issues = validatePropertySchemaDefinition(schema, options);
 	if (issues.length > 0) {
 		throw new Error(`Invalid ${kind} properties schema ${slug}: ${formatPropertyIssues(issues)}`);
 	}
@@ -534,11 +537,11 @@ const validateProperties = (
 	kind: string,
 	slug: string,
 	properties: unknown,
-	propertiesSchema: AppSchema | undefined,
+	propertiesSchema: undefined | PropertySchema,
 	owner: DefinitionOwner,
 ): Effect.Effect<Record<string, unknown>, DefinitionNotFound | PropertyValidationError> =>
 	propertiesSchema
-		? parseAppSchemaProperties({ kind, properties, propertiesSchema })
+		? parsePropertyValues({ kind, properties, propertiesSchema })
 		: Effect.fail(new DefinitionNotFound({ kind, slug, owner }));
 
 export const definitionLookup = (snapshot: DefinitionSnapshot) => {

@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { EntitySchemaSlug, SandboxProviderId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
-import { AppSchema } from "../../schema/property-schema";
+import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import { ListedEntity } from "../entities/schemas";
 import { ManifestText } from "../plugins/manifest-text";
@@ -100,7 +100,9 @@ export type SearchProviderEntitiesBody = typeof SearchProviderEntitiesBody.Type;
 export const SearchProviderOptionsBody = strictStruct({ providerId: SandboxProviderId });
 export type SearchProviderOptionsBody = typeof SearchProviderOptionsBody.Type;
 
-export const SearchProviderOptionsResponse = strictStruct({ schema: Schema.NullOr(AppSchema) });
+export const SearchProviderOptionsResponse = strictStruct({
+	schema: Schema.NullOr(PropertySchema),
+});
 export type SearchProviderOptionsResponse = typeof SearchProviderOptionsResponse.Type;
 
 const trimmedNonEmptyString = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { fixtureManifest, fixturePluginIdentity } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -77,7 +77,7 @@ it.effect(
 
 			expect(definition.audiencePolicy).toEqual({ kind: "actor" });
 			expect(
-				yield* parseAppSchemaProperties({
+				yield* parsePropertyValues({
 					kind: "Signal",
 					properties: { message: "ready" },
 					propertiesSchema: definition.propertiesSchema,
@@ -86,7 +86,7 @@ it.effect(
 			expect(
 				Result.isFailure(
 					yield* Effect.result(
-						parseAppSchemaProperties({
+						parsePropertyValues({
 							kind: "Signal",
 							propertiesSchema: definition.propertiesSchema,
 							properties: { message: "ready", unexpected: true },

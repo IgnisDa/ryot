@@ -24,7 +24,7 @@ import {
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
@@ -167,7 +167,7 @@ it.effect(
 	"validates restored plugin user settings and permits empty settings without a schema",
 	() =>
 		Effect.gen(function* () {
-			const settingsSchema: AppSchema = {
+			const settingsSchema: PropertySchema = {
 				unknownKeys: "strict",
 				fields: {
 					enabled: { type: "boolean", label: "Enabled", description: "Enable the preference" },
@@ -194,7 +194,7 @@ it.effect(
 	"rejects restored plugin user settings above the user settings cap",
 	() =>
 		Effect.gen(function* () {
-			const settingsSchema: AppSchema = {
+			const settingsSchema: PropertySchema = {
 				unknownKeys: "strict",
 				fields: { note: { label: "Note", type: "string", description: "A note" } },
 			};
@@ -413,7 +413,7 @@ it("detects nested required installation secrets in objects and arrays", () => {
 				},
 			},
 		},
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 	for (const path of ["/credentials/token", "/accounts/0/token"]) {
 		expect(
 			resolveRestoredInstallationLifecycle(
@@ -454,7 +454,7 @@ it("restores integrations with OAuth connection settings disabled", () => {
 				format: { provider: "account", kind: "oauth-connection" },
 			},
 		},
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 	expect(
 		resolveRestoredIntegrationDisabled(
 			{ isDisabled: false, configuredSecretPaths: ["/account"] },
@@ -1058,7 +1058,7 @@ const archivedEvent = (id: string): ArchiveEvent => ({
 
 const restoreArchivedEvents = (
 	events: ReadonlyArray<ArchiveEvent>,
-	propertiesSchema: AppSchema = eventSchema.propertiesSchema,
+	propertiesSchema: PropertySchema = eventSchema.propertiesSchema,
 	pluginPublisher: null | string = null,
 ) =>
 	Effect.gen(function* () {
@@ -1346,7 +1346,7 @@ layer(restoreWriterLayer())((test) => {
 		"restores nested source facts while remapping required occurrence references",
 		() =>
 			Effect.gen(function* () {
-				const propertiesSchema: AppSchema = {
+				const propertiesSchema: PropertySchema = {
 					fields: {
 						sourceRun: { type: "string", label: "Source run", description: "Source identity" },
 						calendarDate: { type: "date", label: "Date", description: "Recorded calendar date" },
@@ -2947,7 +2947,7 @@ const restoredAsset = { type: "s3" as const, key: "permanent/restored-asset.png"
 const assetPluginId = "asset-system-plugin";
 const assetPluginKey = "asset-system-key";
 const assetSchemaSlug = "asset-dependency";
-const assetPropertiesSchema: AppSchema = {
+const assetPropertiesSchema: PropertySchema = {
 	fields: {
 		image: managedAssetProperty,
 		title: { type: "string", label: "Title", description: "Title" },

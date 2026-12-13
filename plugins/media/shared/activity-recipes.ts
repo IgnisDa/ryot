@@ -34,7 +34,7 @@ import {
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 import {
-	type AuthoredAppSchema,
+	type AuthoredPropertySchema,
 	type PluginIdentityReference,
 	staticChoices,
 } from "@ryot-io/plugin-kit/schema";
@@ -96,7 +96,7 @@ const activityParameterFields = {
 	},
 } as const;
 const activityParameters = parameters({ fields: activityParameterFields });
-const activityRecipe = <const Parameters extends AuthoredAppSchema>(
+const activityRecipe = <const Parameters extends AuthoredPropertySchema>(
 	reference: PluginIdentityReference,
 	period: ReportingWindow,
 	parameterSchema: Parameters,

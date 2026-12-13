@@ -2,13 +2,13 @@ import { describe, expect, it } from "bun:test";
 
 import type { DisplayText } from "@ryot-io/i18n/message";
 
-import { appSchemaJsonSchema } from "./app-schema-json-schema";
+import { propertySchemaJsonSchema } from "./property-schema-json-schema";
 
 const title = (text: DisplayText) => (typeof text === "string" ? text : `rendered ${text.key}`);
 
-describe("AppSchema JSON Schema", () => {
+describe("PropertySchema JSON Schema", () => {
 	it("represents bounds, choices, defaults, nested objects and strict keys", () => {
-		const converted = appSchemaJsonSchema(
+		const converted = propertySchemaJsonSchema(
 			{
 				unknownKeys: "strict",
 				fields: {
@@ -78,7 +78,7 @@ describe("AppSchema JSON Schema", () => {
 	});
 	it("represents conditional requirements and visibility and refuses unresolved choices", () => {
 		const text = { type: "string", label: "Value", description: "Value" } as const;
-		const converted = appSchemaJsonSchema(
+		const converted = propertySchemaJsonSchema(
 			{
 				fields: { mode: text, value: text },
 				rules: [
@@ -127,7 +127,7 @@ describe("AppSchema JSON Schema", () => {
 			},
 		]);
 		expect(() =>
-			appSchemaJsonSchema(
+			propertySchemaJsonSchema(
 				{
 					fields: {
 						mode: { ...text, type: "enum", choices: { kind: "dynamic", source: "choices" } },

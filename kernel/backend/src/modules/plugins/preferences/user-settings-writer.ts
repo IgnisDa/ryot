@@ -6,7 +6,7 @@ import {
 } from "@ryot-io/contract/modules/plugins/user-settings";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -56,7 +56,7 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 				readonly userId: UserId;
 				readonly installationId: string;
 				readonly stored: Record<string, JsonValue>;
-				readonly settingsSchema: AppSchema<unknown>;
+				readonly settingsSchema: PropertySchema<unknown>;
 				readonly validated: Readonly<Record<string, unknown>>;
 			}) {
 				const settings = yield* resolvePluginUserSettings(
@@ -222,8 +222,8 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 			 */
 			const retireWithin = Effect.fn("PluginUserSettingsWriter.retireWithin")(function* (
 				pluginId: string,
-				base: undefined | AppSchema<unknown>,
-				next: undefined | AppSchema<unknown>,
+				base: undefined | PropertySchema<unknown>,
+				next: undefined | PropertySchema<unknown>,
 			) {
 				yield* database.requireTransaction.pipe(
 					Effect.mapError(

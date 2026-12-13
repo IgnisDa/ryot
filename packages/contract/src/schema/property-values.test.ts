@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 
 import { Result, Schema } from "effect";
 
-import { AppSchema } from "./property-schema";
-import { parseAppSchemaPropertiesSafe, PROPERTY_DOCUMENT_MAX_BYTES } from "./property-values";
+import { PropertySchema } from "./property-schema";
+import { parsePropertyValuesSafe, PROPERTY_DOCUMENT_MAX_BYTES } from "./property-values";
 
 const noteSchema = {
 	fields: {
@@ -16,7 +16,7 @@ const withSuggestions = (suggestions: readonly string[]) => ({
 });
 
 const parse = (length: number) =>
-	parseAppSchemaPropertiesSafe({
+	parsePropertyValuesSafe({
 		kind: "Entity",
 		propertiesSchema: noteSchema,
 		properties: { note: "x".repeat(length) },
@@ -25,13 +25,13 @@ const parse = (length: number) =>
 describe("string suggestions", () => {
 	it("accept values outside the suggested ones", () => {
 		expect(
-			parseAppSchemaPropertiesSafe({ properties: { note: "Sold" }, propertiesSchema: noteSchema })
+			parsePropertyValuesSafe({ properties: { note: "Sold" }, propertiesSchema: noteSchema })
 				.success,
 		).toBe(true);
 	});
 
 	it("must be unique and non-blank in a schema", () => {
-		const decode = Schema.decodeUnknownResult(AppSchema);
+		const decode = Schema.decodeUnknownResult(PropertySchema);
 		expect(Result.isSuccess(decode(withSuggestions(["Kept"])))).toBe(true);
 		expect(Result.isFailure(decode(withSuggestions(["Kept", "Kept"])))).toBe(true);
 		expect(Result.isFailure(decode(withSuggestions([" "])))).toBe(true);

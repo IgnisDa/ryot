@@ -1,5 +1,5 @@
 import {
-	collectionFieldsToAppSchema,
+	collectionFieldsToPropertySchema,
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "@ryot-io/contract/modules/collections/fields";
@@ -27,8 +27,8 @@ import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/br
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
-	type AppSchema as AppSchemaValue,
-	getOrderedAppSchemaFieldEntries,
+	getOrderedPropertySchemaFieldEntries,
+	type PropertySchema as PropertySchemaValue,
 } from "@ryot-io/contract/schema/property-schema";
 import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -133,13 +133,13 @@ export const collectionMemberTypeValue = (input: {
 type CollectionMemberFields = {
 	readonly schemas: readonly BrowseSchema[];
 	readonly groups: CollectionMembersAggregateResult;
-	readonly membershipPropertiesSchema: null | AppSchemaValue;
+	readonly membershipPropertiesSchema: null | PropertySchemaValue;
 };
 
-export const collectionControlFields = (schema: null | AppSchemaValue) =>
+export const collectionControlFields = (schema: null | PropertySchemaValue) =>
 	schema === null
 		? []
-		: getOrderedAppSchemaFieldEntries(schema.fields).flatMap(([property, definition]) => {
+		: getOrderedPropertySchemaFieldEntries(schema.fields).flatMap(([property, definition]) => {
 				if (definition.secret === true) {
 					return [];
 				}
@@ -184,11 +184,11 @@ type CollectionMemberColumnDescriptor = {
 };
 
 const collectionMemberColumnDescriptors = (
-	membershipPropertiesSchema: null | AppSchemaValue,
+	membershipPropertiesSchema: null | PropertySchemaValue,
 ): readonly CollectionMemberColumnDescriptor[] => {
-	const fields = getOrderedAppSchemaFieldEntries(membershipPropertiesSchema?.fields ?? {}).filter(
-		([, definition]) => definition.secret !== true,
-	);
+	const fields = getOrderedPropertySchemaFieldEntries(
+		membershipPropertiesSchema?.fields ?? {},
+	).filter(([, definition]) => definition.secret !== true);
 	const usedKeys = new Set(fields.map(([field]) => field));
 	const fixedKey = (base: string) => {
 		let key = base;
@@ -227,7 +227,7 @@ const collectionMemberColumnDescriptors = (
 };
 
 export const collectionMemberTableColumns = (
-	membershipPropertiesSchema: null | AppSchemaValue,
+	membershipPropertiesSchema: null | PropertySchemaValue,
 ): readonly SavedViewTableColumn[] =>
 	collectionMemberColumnDescriptors(membershipPropertiesSchema).map(
 		({ column: tableColumn }) => tableColumn,
@@ -251,7 +251,7 @@ const collectionMemberCells = (
 		readonly typeLabelNamespace: null | string;
 		readonly properties: Readonly<Record<string, JsonValue>>;
 	},
-	membershipPropertiesSchema: null | AppSchemaValue,
+	membershipPropertiesSchema: null | PropertySchemaValue,
 ) => {
 	const typeLabel = collectionTypeLabel(member);
 	return collectionMemberColumnDescriptors(membershipPropertiesSchema).map(
@@ -424,8 +424,8 @@ export type CollectionPickerResult = Recipe.Success<typeof collectionPickerRecip
 const collectionHeaderFields = (
 	rawFields: JsonValue | undefined,
 ): {
-	readonly membershipPropertiesSchema: null | AppSchemaValue;
 	readonly fields: null | ReadonlyArray<KeyedCollectionField>;
+	readonly membershipPropertiesSchema: null | PropertySchemaValue;
 } => {
 	const fields = decodeCollectionFields(rawFields);
 	if (Result.isFailure(fields)) {
@@ -434,7 +434,7 @@ const collectionHeaderFields = (
 	return {
 		fields: fields.success,
 		membershipPropertiesSchema:
-			fields.success.length === 0 ? null : collectionFieldsToAppSchema(fields.success),
+			fields.success.length === 0 ? null : collectionFieldsToPropertySchema(fields.success),
 	};
 };
 

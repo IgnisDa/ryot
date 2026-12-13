@@ -1,5 +1,5 @@
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Text } from "@ryot-io/i18n/text";
 import { ActionForm, Button } from "@ryot-io/plugin-ui-sdk";
 import {
@@ -16,10 +16,10 @@ import { useFormSeed } from "#/modules/ui/use-form-seed";
 export function PluginConfigForm(props: {
 	readonly seedKey: string;
 	readonly pending: boolean;
-	readonly schema: AppSchema;
 	readonly submitLabel: Text;
 	readonly pendingLabel: Text;
 	readonly actions?: ReactNode;
+	readonly schema: PropertySchema;
 	readonly submitClassName?: string;
 	readonly stored?: Readonly<Record<string, JsonValue>>;
 	readonly onSubmit: (config: Record<string, JsonValue>) => void;

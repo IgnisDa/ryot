@@ -2,8 +2,11 @@ import { DbError } from "@ryot-io/contract/errors";
 import { LifecycleCommand } from "@ryot-io/contract/modules/automations/lifecycle";
 import { DefinitionOwner, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { and, eq, exists, isNull } from "drizzle-orm";
@@ -79,7 +82,7 @@ const writerProperty = (property: AppPropertyDefinition): AppPropertyDefinition 
 		? { ...property, items: writerProperty(property.items) }
 		: property;
 };
-export const writerPropertiesSchema = (schema: AppSchema): AppSchema => ({
+export const writerPropertiesSchema = (schema: PropertySchema): PropertySchema => ({
 	...schema,
 	unknownKeys: schema.unknownKeys === "passthrough" ? "passthrough" : "strict",
 	fields: Object.fromEntries(
@@ -95,11 +98,11 @@ type DeclarationSlugs = {
 
 export const assertStableUnder = <E>(
 	kind: string,
-	propertiesSchema: AppSchema,
+	propertiesSchema: PropertySchema,
 	properties: Record<string, unknown>,
 	onError: (reason: "invalid" | "changed") => E,
 ) =>
-	parseAppSchemaProperties({ kind, properties, propertiesSchema }).pipe(
+	parsePropertyValues({ kind, properties, propertiesSchema }).pipe(
 		Effect.mapError(() => onError("invalid")),
 		Effect.flatMap((parsed) =>
 			jsonValueEquals(parsed, properties) ? Effect.void : Effect.fail(onError("changed")),

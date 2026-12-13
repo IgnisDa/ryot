@@ -28,17 +28,17 @@ const appPropertyPrimitiveTypes = [
 	"datetime",
 ] as const;
 
-export type AppSchemaRulePath = ReadonlyArray<string>;
+export type PropertySchemaRulePath = ReadonlyArray<string>;
 
-export type AppSchemaRuleValue = null | number | string | boolean;
+export type PropertySchemaRuleValue = null | number | string | boolean;
 
-export type AppSchemaUnknownKeysPolicy = "strip" | "strict" | "passthrough";
+export type PropertySchemaUnknownKeysPolicy = "strip" | "strict" | "passthrough";
 
 export type AppPropertyPrimitiveType = (typeof appPropertyPrimitiveTypes)[number];
 
 export type AppPropertyNormalization = { readonly round: AppPropertyRoundNormalization };
 
-export type AppSchemaFields<Text = DisplayText> = Readonly<
+export type PropertySchemaFields<Text = DisplayText> = Readonly<
 	Record<string, AppPropertyDefinition<Text>>
 >;
 
@@ -68,12 +68,6 @@ export type AppStringPropertyValidation = AppPropertyValidationBase & {
 	readonly minLength?: number | undefined;
 };
 
-export type AppSchema<Text = DisplayText> = {
-	readonly fields: AppSchemaFields<Text>;
-	readonly rules?: undefined | ReadonlyArray<AppSchemaRule>;
-	readonly unknownKeys?: undefined | AppSchemaUnknownKeysPolicy;
-};
-
 export type AppEnumProperty<Text = DisplayText> = AppPropertyBase<
 	AppPropertyValidationBase,
 	Text
@@ -83,11 +77,11 @@ export type AppEnumProperty<Text = DisplayText> = AppPropertyBase<
 	readonly defaultValue?: string | undefined;
 };
 
-export type AppSchemaRule = AppSchemaRuleBase &
-	(
-		| { readonly kind: "visibility"; readonly visibility: { readonly hidden: true } }
-		| { readonly kind: "validation"; readonly validation: { readonly required: true } }
-	);
+export type PropertySchema<Text = DisplayText> = {
+	readonly fields: PropertySchemaFields<Text>;
+	readonly rules?: undefined | ReadonlyArray<PropertySchemaRule>;
+	readonly unknownKeys?: undefined | PropertySchemaUnknownKeysPolicy;
+};
 
 /**
  * Static choices with `order: "label"` are listed by their rendered labels in the viewer's locale;
@@ -100,6 +94,12 @@ export type AppChoices<Text = DisplayText> =
 			readonly order?: "label" | undefined;
 			readonly values: ReadonlyArray<AppChoice<Text>>;
 	  };
+
+export type PropertySchemaRule = PropertySchemaRuleBase &
+	(
+		| { readonly kind: "visibility"; readonly visibility: { readonly hidden: true } }
+		| { readonly kind: "validation"; readonly validation: { readonly required: true } }
+	);
 
 export type AppEnumArrayProperty<Text = DisplayText> = AppPropertyBase<
 	AppArrayPropertyValidation,
@@ -157,16 +157,6 @@ export type AppNumberPropertyValidation = AppPropertyValidationBase & {
 	readonly exclusiveMinimum?: number | undefined;
 };
 
-export type AppObjectProperty<Text = DisplayText> = AppPropertyBase<
-	AppObjectPropertyValidation,
-	Text
-> & {
-	readonly type: "object";
-	readonly properties: AppSchemaFields<Text>;
-	readonly unknownKeys?: undefined | AppSchemaUnknownKeysPolicy;
-	readonly defaultValue?: undefined | Readonly<Record<string, unknown>>;
-};
-
 export type AppPropertyDefinition<Text = DisplayText> =
 	| AppDateProperty<Text>
 	| AppEnumProperty<Text>
@@ -178,6 +168,16 @@ export type AppPropertyDefinition<Text = DisplayText> =
 	| AppBooleanProperty<Text>
 	| AppDateTimeProperty<Text>
 	| AppEnumArrayProperty<Text>;
+
+export type AppObjectProperty<Text = DisplayText> = AppPropertyBase<
+	AppObjectPropertyValidation,
+	Text
+> & {
+	readonly type: "object";
+	readonly properties: PropertySchemaFields<Text>;
+	readonly unknownKeys?: undefined | PropertySchemaUnknownKeysPolicy;
+	readonly defaultValue?: undefined | Readonly<Record<string, unknown>>;
+};
 
 export type AppStringProperty<Text = DisplayText> = AppPropertyBase<
 	AppStringPropertyValidation,
@@ -191,15 +191,15 @@ export type AppStringProperty<Text = DisplayText> = AppPropertyBase<
 	readonly reference?: undefined | AppStringPropertyReference;
 };
 
-export type AppSchemaRuleCondition =
-	| AppSchemaLeafRuleCondition<"exists">
-	| AppSchemaLeafRuleCondition<"not_exists">
-	| AppSchemaLeafRuleCondition<"eq", AppSchemaRuleValue>
-	| AppSchemaLeafRuleCondition<"neq", AppSchemaRuleValue>
-	| AppSchemaLeafRuleCondition<"in", ReadonlyArray<AppSchemaRuleValue>>
-	| AppSchemaLeafRuleCondition<"not_in", ReadonlyArray<AppSchemaRuleValue>>
-	| { readonly operator: "all"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> }
-	| { readonly operator: "any"; readonly conditions: ReadonlyArray<AppSchemaRuleCondition> };
+export type PropertySchemaRuleCondition =
+	| PropertySchemaLeafRuleCondition<"exists">
+	| PropertySchemaLeafRuleCondition<"not_exists">
+	| PropertySchemaLeafRuleCondition<"eq", PropertySchemaRuleValue>
+	| PropertySchemaLeafRuleCondition<"neq", PropertySchemaRuleValue>
+	| PropertySchemaLeafRuleCondition<"in", ReadonlyArray<PropertySchemaRuleValue>>
+	| PropertySchemaLeafRuleCondition<"not_in", ReadonlyArray<PropertySchemaRuleValue>>
+	| { readonly operator: "all"; readonly conditions: ReadonlyArray<PropertySchemaRuleCondition> }
+	| { readonly operator: "any"; readonly conditions: ReadonlyArray<PropertySchemaRuleCondition> };
 
 type AppPropertyRoundNormalization = { readonly scale: number };
 
@@ -209,21 +209,20 @@ type AppObjectPropertyValidation = AppPropertyValidationBase & {
 	readonly asset?: true | undefined;
 };
 
-type AppSchemaRuleBase = {
-	readonly path: AppSchemaRulePath;
-	readonly when: AppSchemaRuleCondition;
-	readonly message?: string | undefined;
-};
-
 type AppStringPropertyReference = {
 	readonly required?: true | undefined;
 	readonly kind: "event-id" | "entity-id" | "entity-source" | "relationship-id";
 };
 
-type AppSchemaLeafRuleCondition<T extends string, TValue = never> = {
-	readonly operator: T;
-	readonly path: AppSchemaRulePath;
-} & ([TValue] extends [never] ? object : { readonly value: TValue });
+type PropertySchemaRuleBase = {
+	readonly path: PropertySchemaRulePath;
+	readonly message?: string | undefined;
+	readonly when: PropertySchemaRuleCondition;
+};
+
+type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = { readonly operator: T; readonly path: PropertySchemaRulePath } & ([TValue] extends [never]
+	? object
+	: { readonly value: TValue });
 
 type AppStringPropertyFormat =
 	| { readonly kind: "url" }
@@ -263,7 +262,7 @@ export class PropertyValidationError extends Schema.TaggedError<
 	issues: Schema.Array(PropertyValidationIssue),
 }) {}
 
-const AppSchemaUnknownKeysPolicy = Schema.Literals(["strip", "strict", "passthrough"]);
+const PropertySchemaUnknownKeysPolicy = Schema.Literals(["strip", "strict", "passthrough"]);
 
 const requiredValidationSchema = strictStruct({ required: Schema.optional(Schema.Literal(true)) });
 
@@ -435,13 +434,13 @@ const enumChoicesMaterializationIssue = (
 	message: string,
 ) => ({ path, source, message });
 
-type AppSchemaChoicesMaterializationIssue = ReturnType<typeof enumChoicesMaterializationIssue>;
+type PropertySchemaChoicesMaterializationIssue = ReturnType<typeof enumChoicesMaterializationIssue>;
 
 const materializePropertyChoices = (
 	property: AppPropertyDefinition,
 	path: ReadonlyArray<string>,
 	sources: Readonly<Record<string, ReadonlyArray<AppChoice>>>,
-	issues: Array<AppSchemaChoicesMaterializationIssue>,
+	issues: Array<PropertySchemaChoicesMaterializationIssue>,
 ): AppPropertyDefinition => {
 	if (property.type === "enum" || property.type === "enum-array") {
 		if (property.choices.kind === "static") {
@@ -496,11 +495,11 @@ const materializePropertyChoices = (
 	return property;
 };
 
-export const materializeAppSchemaChoices = (
-	schema: AppSchema,
+export const materializePropertySchemaChoices = (
+	schema: PropertySchema,
 	sources: Readonly<Record<string, ReadonlyArray<AppChoice>>>,
 ) => {
-	const issues: Array<AppSchemaChoicesMaterializationIssue> = [];
+	const issues: Array<PropertySchemaChoicesMaterializationIssue> = [];
 	const fields = Object.fromEntries(
 		Object.entries(schema.fields).map(([key, property]) => [
 			key,
@@ -527,36 +526,42 @@ const ruleConditionManySchema = strictStruct({
 	value: Schema.Array(ruleValueSchema).pipe(Schema.check(Schema.isMinLength(1))),
 });
 
-const AppSchemaRuleCondition: Schema.Codec<AppSchemaRuleCondition, unknown> = Schema.suspend(() =>
-	Schema.Union([
-		ruleConditionManySchema,
-		ruleConditionValueSchema,
-		ruleConditionExistsSchema,
-		strictStruct({
-			operator: Schema.Literals(["all", "any"]),
-			conditions: Schema.Array(AppSchemaRuleCondition).pipe(Schema.check(Schema.isMinLength(1))),
-		}).pipe(
-			Schema.annotate({ title: "Combined Rule Condition", identifier: "CombinedRuleCondition" }),
-		),
-	]),
-).pipe(
-	Schema.annotate({ title: "App Schema Rule Condition", identifier: "AppSchemaRuleCondition" }),
-);
+const PropertySchemaRuleCondition: Schema.Codec<PropertySchemaRuleCondition, unknown> =
+	Schema.suspend(() =>
+		Schema.Union([
+			ruleConditionManySchema,
+			ruleConditionValueSchema,
+			ruleConditionExistsSchema,
+			strictStruct({
+				operator: Schema.Literals(["all", "any"]),
+				conditions: Schema.Array(PropertySchemaRuleCondition).pipe(
+					Schema.check(Schema.isMinLength(1)),
+				),
+			}).pipe(
+				Schema.annotate({ title: "Combined Rule Condition", identifier: "CombinedRuleCondition" }),
+			),
+		]),
+	).pipe(
+		Schema.annotate({
+			title: "App Schema Rule Condition",
+			identifier: "PropertySchemaRuleCondition",
+		}),
+	);
 
-const appSchemaRuleFields = {
+const propertySchemaRuleFields = {
 	path: rulePathSchema,
-	when: AppSchemaRuleCondition,
+	when: PropertySchemaRuleCondition,
 	message: Schema.optional(nonEmptyTrimmedString),
 };
 
-const AppSchemaRule = Schema.Union([
+const PropertySchemaRule = Schema.Union([
 	strictStruct({
-		...appSchemaRuleFields,
+		...propertySchemaRuleFields,
 		kind: Schema.Literal("validation"),
 		validation: strictStruct({ required: Schema.Literal(true) }),
 	}),
 	strictStruct({
-		...appSchemaRuleFields,
+		...propertySchemaRuleFields,
 		kind: Schema.Literal("visibility"),
 		visibility: strictStruct({ hidden: Schema.Literal(true) }),
 	}),
@@ -574,7 +579,7 @@ const hasNestedImmutable = (property: AppPropertyDefinition<unknown>): boolean =
 	);
 };
 
-const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
+const propertySchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 	const propertyBaseFields = {
 		label: text,
 		hint: Schema.optional(text),
@@ -745,7 +750,7 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 					...propertyBaseFields,
 					type: Schema.Literal("object"),
 					validation: Schema.optional(objectValidationSchema),
-					unknownKeys: Schema.optional(AppSchemaUnknownKeysPolicy),
+					unknownKeys: Schema.optional(PropertySchemaUnknownKeysPolicy),
 					properties: Schema.Record(Schema.String, AppPropertyDefinition),
 					defaultValue: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
 				}).pipe(
@@ -771,10 +776,10 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 		Schema.annotate({ title: "App Property Definition", identifier: "AppPropertyDefinition" }),
 	);
 
-	const appSchemaBase = strictStruct({
-		rules: Schema.optional(Schema.Array(AppSchemaRule)),
-		unknownKeys: Schema.optional(AppSchemaUnknownKeysPolicy),
+	const propertySchemaBase = strictStruct({
+		rules: Schema.optional(Schema.Array(PropertySchemaRule)),
 		fields: Schema.Record(Schema.String, AppPropertyDefinition),
+		unknownKeys: Schema.optional(PropertySchemaUnknownKeysPolicy),
 	}).pipe(
 		Schema.check(
 			Schema.makeFilter(
@@ -783,20 +788,20 @@ const appSchemaCodecs = <Text>(text: Schema.Codec<Text, unknown>) => {
 					"Only top-level properties can be immutable",
 			),
 		),
-		Schema.annotate({ title: "App Schema", identifier: "AppSchema" }),
+		Schema.annotate({ title: "App Schema", identifier: "PropertySchema" }),
 	);
 
-	const schema: Schema.Codec<AppSchema<Text>, unknown> = appSchemaBase;
-	return { AppSchema: schema, staticAppChoicesSchema };
+	const schema: Schema.Codec<PropertySchema<Text>, unknown> = propertySchemaBase;
+	return { PropertySchema: schema, staticAppChoicesSchema };
 };
 
-/** Builds the AppSchema codec for a display text representation, such as manifest text. */
-export const appSchemaCodec = <Text>(text: Schema.Codec<Text, unknown>) =>
-	appSchemaCodecs(text).AppSchema;
+/** Builds the PropertySchema codec for a display text representation, such as manifest text. */
+export const propertySchemaCodec = <Text>(text: Schema.Codec<Text, unknown>) =>
+	propertySchemaCodecs(text).PropertySchema;
 
-const displayTextCodecs = appSchemaCodecs(Schema.Union([Message, nonEmptyTrimmedString]));
+const displayTextCodecs = propertySchemaCodecs(Schema.Union([Message, nonEmptyTrimmedString]));
 
-export const AppSchema = displayTextCodecs.AppSchema;
+export const PropertySchema = displayTextCodecs.PropertySchema;
 
 type TextFields<Text> = { readonly label: Text; readonly hint?: Text };
 
@@ -849,25 +854,25 @@ const mapPropertyText = <From, To>(
 };
 
 const mapFieldsText = <From, To>(
-	fields: AppSchemaFields<From>,
+	fields: PropertySchemaFields<From>,
 	map: (text: From) => To,
-): AppSchemaFields<To> =>
+): PropertySchemaFields<To> =>
 	Object.fromEntries(
 		Object.entries(fields).map(([key, property]) => [key, mapPropertyText(property, map)]),
 	);
 
 /** Replaces every display text in a schema: property labels, hints, and static choice labels. */
-export const mapAppSchemaText = <From, To>(
-	schema: AppSchema<From>,
+export const mapPropertySchemaText = <From, To>(
+	schema: PropertySchema<From>,
 	map: (text: From) => To,
-): AppSchema<To> => ({ ...schema, fields: mapFieldsText(schema.fields, map) });
+): PropertySchema<To> => ({ ...schema, fields: mapFieldsText(schema.fields, map) });
 
-type AppSchemaTextUse<Text> = { readonly text: Text; readonly path: string };
+type PropertySchemaTextUse<Text> = { readonly text: Text; readonly path: string };
 
 const propertyTexts = <Text>(
 	property: AppPropertyDefinition<Text>,
 	path: string,
-): ReadonlyArray<AppSchemaTextUse<Text>> => [
+): ReadonlyArray<PropertySchemaTextUse<Text>> => [
 	{ text: property.label, path: `${path}.label` },
 	...(property.hint === undefined ? [] : [{ text: property.hint, path: `${path}.hint` }]),
 	...((property.type === "enum" || property.type === "enum-array") &&
@@ -887,12 +892,12 @@ const propertyTexts = <Text>(
 ];
 
 /** Lists every display text in a schema with its path below `fields`. */
-export const appSchemaTexts = <Text>(schema: AppSchema<Text>) =>
+export const propertySchemaTexts = <Text>(schema: PropertySchema<Text>) =>
 	Object.entries(schema.fields).flatMap(([key, property]) =>
 		propertyTexts(property, `fields.${key}`),
 	);
 
-export const getOrderedAppSchemaFieldEntries = <Text>(fields: AppSchemaFields<Text>) =>
+export const getOrderedPropertySchemaFieldEntries = <Text>(fields: PropertySchemaFields<Text>) =>
 	Object.entries(fields)
 		.map(([key, property], declarationOrder) => ({
 			property,
@@ -929,8 +934,8 @@ export const isEventReferenceProperty = <Text>(
 } => property?.type === "string" && property.reference?.kind === "event-id";
 
 export const getAppPropertyDefinitionAtPath = <Text>(
-	fields: AppSchemaFields<Text>,
-	path: AppSchemaRulePath,
+	fields: PropertySchemaFields<Text>,
+	path: PropertySchemaRulePath,
 ) => {
 	let property: undefined | AppPropertyDefinition<Text>;
 	let currentFields = fields;
@@ -947,7 +952,7 @@ export const getAppPropertyDefinitionAtPath = <Text>(
 	return property;
 };
 
-export const getAppSchemaValueAtPath = (input: unknown, path: AppSchemaRulePath) => {
+export const getPropertySchemaValueAtPath = (input: unknown, path: PropertySchemaRulePath) => {
 	let value = input;
 	for (const segment of path) {
 		if (
@@ -963,25 +968,25 @@ export const getAppSchemaValueAtPath = (input: unknown, path: AppSchemaRulePath)
 	return value;
 };
 
-export const isMissingAppSchemaRequiredValue = (value: unknown) =>
+export const isMissingPropertySchemaRequiredValue = (value: unknown) =>
 	value === undefined || value === null;
 
-export const evaluateAppSchemaRuleCondition = (
-	condition: AppSchemaRuleCondition,
+export const evaluatePropertySchemaRuleCondition = (
+	condition: PropertySchemaRuleCondition,
 	input: unknown,
 ): boolean => {
 	if (condition.operator === "all") {
-		return condition.conditions.every((inner) => evaluateAppSchemaRuleCondition(inner, input));
+		return condition.conditions.every((inner) => evaluatePropertySchemaRuleCondition(inner, input));
 	}
 	if (condition.operator === "any") {
-		return condition.conditions.some((inner) => evaluateAppSchemaRuleCondition(inner, input));
+		return condition.conditions.some((inner) => evaluatePropertySchemaRuleCondition(inner, input));
 	}
-	const value = getAppSchemaValueAtPath(input, condition.path);
+	const value = getPropertySchemaValueAtPath(input, condition.path);
 	if (condition.operator === "exists") {
-		return !isMissingAppSchemaRequiredValue(value);
+		return !isMissingPropertySchemaRequiredValue(value);
 	}
 	if (condition.operator === "not_exists") {
-		return isMissingAppSchemaRequiredValue(value);
+		return isMissingPropertySchemaRequiredValue(value);
 	}
 	if (condition.operator === "eq") {
 		return Object.is(value, condition.value);
@@ -995,12 +1000,14 @@ export const evaluateAppSchemaRuleCondition = (
 	return condition.value.every((expected) => !Object.is(value, expected));
 };
 
-export const areAppSchemaPathsEqual = (left: AppSchemaRulePath, right: AppSchemaRulePath) =>
-	left.length === right.length && left.every((segment, index) => segment === right[index]);
+export const arePropertySchemaPathsEqual = (
+	left: PropertySchemaRulePath,
+	right: PropertySchemaRulePath,
+) => left.length === right.length && left.every((segment, index) => segment === right[index]);
 
-export const isAppSchemaPathHidden = (
-	schema: AppSchema<unknown>,
-	path: AppSchemaRulePath,
+export const isPropertySchemaPathHidden = (
+	schema: PropertySchema<unknown>,
+	path: PropertySchemaRulePath,
 	input: unknown,
 ) =>
 	(schema.rules ?? []).some(
@@ -1008,16 +1015,16 @@ export const isAppSchemaPathHidden = (
 			rule.kind === "visibility" &&
 			rule.path.length <= path.length &&
 			rule.path.every((segment, index) => segment === path[index]) &&
-			evaluateAppSchemaRuleCondition(rule.when, input),
+			evaluatePropertySchemaRuleCondition(rule.when, input),
 	);
 
-export const isAppSchemaPathEffectivelyRequired = (
-	schema: AppSchema<unknown>,
-	path: AppSchemaRulePath,
+export const isPropertySchemaPathEffectivelyRequired = (
+	schema: PropertySchema<unknown>,
+	path: PropertySchemaRulePath,
 	input: unknown,
 ) => {
 	const property = getAppPropertyDefinitionAtPath(schema.fields, path);
-	if (property === undefined || isAppSchemaPathHidden(schema, path, input)) {
+	if (property === undefined || isPropertySchemaPathHidden(schema, path, input)) {
 		return false;
 	}
 	return (
@@ -1025,8 +1032,8 @@ export const isAppSchemaPathEffectivelyRequired = (
 		(schema.rules ?? []).some(
 			(rule) =>
 				rule.kind === "validation" &&
-				areAppSchemaPathsEqual(rule.path, path) &&
-				evaluateAppSchemaRuleCondition(rule.when, input),
+				arePropertySchemaPathsEqual(rule.path, path) &&
+				evaluatePropertySchemaRuleCondition(rule.when, input),
 		)
 	);
 };
@@ -1036,7 +1043,9 @@ export const isAppSchemaPathEffectivelyRequired = (
  * the only properties a translation overlay is allowed to localize; everything else
  * (tags, durations, dates, ...) always renders in the canonical language.
  */
-export const collectTranslatableProperties = (schema: AppSchema<unknown>): ReadonlyArray<string> =>
+export const collectTranslatableProperties = (
+	schema: PropertySchema<unknown>,
+): ReadonlyArray<string> =>
 	Object.entries(schema.fields).flatMap(([key, definition]) =>
 		definition.translatable === true ? [key] : [],
 	);
@@ -1046,7 +1055,7 @@ export const collectTranslatableProperties = (schema: AppSchema<unknown>): Reado
  * credentials, so the client renders them as password inputs and the kernel redacts
  * them when handing a stored value back.
  */
-export const collectSecretProperties = (schema: AppSchema<unknown>): ReadonlyArray<string> =>
+export const collectSecretProperties = (schema: PropertySchema<unknown>): ReadonlyArray<string> =>
 	Object.entries(schema.fields).flatMap(([key, definition]) =>
 		definition.secret === true ? [key] : [],
 	);
@@ -1055,7 +1064,9 @@ export const collectSecretProperties = (schema: AppSchema<unknown>): ReadonlyArr
  * Returns the top-level property keys a schema declares as immutable. A user update
  * cannot change or remove a stored value for these.
  */
-export const collectImmutableProperties = (schema: AppSchema<unknown>): ReadonlyArray<string> =>
+export const collectImmutableProperties = (
+	schema: PropertySchema<unknown>,
+): ReadonlyArray<string> =>
 	Object.entries(schema.fields).flatMap(([key, definition]) =>
 		definition.immutable === true ? [key] : [],
 	);

@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -21,7 +21,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 import { ManagedAssetReferencesRepository } from "./managed-asset-references-repository";
 import { ManagedAssetsRepository } from "./managed-assets-repository";
 
-const assetSchema: AppSchema = {
+const assetSchema: PropertySchema = {
 	fields: {
 		image: {
 			type: "object",

@@ -6,7 +6,7 @@ import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import type { VisitorRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Option, Result, Schema } from "effect";
@@ -43,7 +43,7 @@ const renamed = <Value>(
 
 /** Whether the owner's arguments and visitor parameters bind against one query's own parameters. */
 const bindsOwnParameters = (
-	parameters: AppSchema | undefined,
+	parameters: undefined | PropertySchema,
 	definition: Pick<PublicationDefinition, "mode" | "arguments" | "visitorParameters">,
 ) => {
 	const declared = (key: string) => Object.hasOwn(parameters?.fields ?? {}, key);
@@ -75,9 +75,9 @@ export const publishedPluginDocument = (
 ) => {
 	const queries: Record<string, RyotQLDocument["queries"][string]> = {};
 	const scripts: Record<string, ScriptQuery> = {};
-	const fields: Record<string, AppSchema["fields"][string]> = {};
-	const rules: NonNullable<AppSchema["rules"]>[number][] = [];
-	let unknownKeys: AppSchema["unknownKeys"];
+	const fields: Record<string, PropertySchema["fields"][string]> = {};
+	const rules: NonNullable<PropertySchema["rules"]>[number][] = [];
+	let unknownKeys: PropertySchema["unknownKeys"];
 	for (const [name, declaration] of Object.entries(declarations ?? {}).sort(([left], [right]) =>
 		compareCodeUnits(left, right),
 	)) {

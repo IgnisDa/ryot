@@ -1,5 +1,8 @@
 import { isJsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 const collectSecretPaths = (
@@ -24,7 +27,7 @@ const collectSecretPaths = (
 };
 
 export const concretePluginConfigSecretPaths = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	values: Readonly<Record<string, unknown>>,
 ) => {
 	const paths: Array<ReadonlyArray<string>> = [];
@@ -69,7 +72,7 @@ const sanitizeValue = (
 };
 
 const sanitize = (
-	fields: AppSchema<unknown>["fields"],
+	fields: PropertySchema<unknown>["fields"],
 	values: Readonly<Record<string, unknown>>,
 	prefix: string,
 	secrets: Set<string>,
@@ -95,7 +98,7 @@ const sanitize = (
 };
 
 export const withoutPluginConfigSecrets = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	values: Readonly<Record<string, unknown>>,
 ) => sanitize(schema.fields, values, "", new Set());
 
@@ -135,9 +138,9 @@ const sanitizeDefinition = <Text>(
 };
 
 export const redactPluginConfig = <Text>(
-	schema: AppSchema<Text>,
+	schema: PropertySchema<Text>,
 	values: Readonly<Record<string, unknown>>,
-	retainedSchema?: AppSchema<unknown>,
+	retainedSchema?: PropertySchema<unknown>,
 ) => {
 	const secrets = new Set<string>();
 	const current = sanitize(schema.fields, values, "", secrets);

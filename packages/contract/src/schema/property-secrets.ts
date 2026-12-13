@@ -1,6 +1,6 @@
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
-import type { AppPropertyDefinition, AppSchema } from "./property-schema";
+import type { AppPropertyDefinition, PropertySchema } from "./property-schema";
 
 export const hasPropertySecrets = (property: AppPropertyDefinition<unknown>): boolean =>
 	property.secret === true ||
@@ -25,7 +25,7 @@ const retainValue = (
 };
 
 export const retainPropertySecrets = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	stored: Readonly<Record<string, unknown>>,
 	submitted: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> => {

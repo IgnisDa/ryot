@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Result } from "effect";
 
 import { propertyFilterFields } from "./property-filter-fields";
 
 const base = { description: "d" };
 
-const schema: AppSchema = {
+const schema: PropertySchema = {
 	fields: {
 		born: { ...base, type: "date", label: "Born" },
 		name: { ...base, label: "Name", type: "string" },

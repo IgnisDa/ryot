@@ -11,7 +11,7 @@ import {
 	PluginId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
@@ -129,7 +129,7 @@ type CreateEventInput = {
 	readonly occurredAt: Date;
 	readonly entityId: EntityId;
 	readonly eventSchemaName: Message;
-	readonly propertiesSchema: AppSchema;
+	readonly propertiesSchema: PropertySchema;
 	readonly eventSchemaSlug: EventSchemaSlug;
 	readonly eventSchemaPluginId: null | string;
 	readonly properties: Record<string, unknown>;
@@ -743,8 +743,8 @@ export class EventsRepository extends Context.Service<EventsRepository>()(
 				input: EventIdentityInput & {
 					updatedAt: Date;
 					expectedRevision: number;
-					propertiesSchema: AppSchema;
 					draft: AutomationEventDraft;
+					propertiesSchema: PropertySchema;
 					order?: null | undefined | { key: string; createdAt: string };
 				},
 			) {

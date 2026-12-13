@@ -4,7 +4,7 @@ import {
 	type ReportingSelection,
 	type ResolvedReportingSelection,
 } from "@ryot-io/contract/modules/analytics/reporting";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import type { Recipe } from "@ryot-io/ryotql";
@@ -31,7 +31,7 @@ type ReportedContext<Input> = {
 	readonly input: Input;
 	readonly selection: ReportingSelection;
 	readonly comparison: "current" | "previous";
-	readonly query: <Data, const Parameters extends AuthoredAppSchema, Output>(
+	readonly query: <Data, const Parameters extends AuthoredPropertySchema, Output>(
 		recipe: Recipe<Data, Parameters>,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Data, Parameters>>>,
 		options: undefined | Omit<PluginExecutionRequest, "source" | "arguments">,

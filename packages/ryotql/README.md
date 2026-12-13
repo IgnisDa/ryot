@@ -35,7 +35,7 @@ export const entities = defineRecipe({
 
 The recipe's `document` (`RecipeDocument`) keeps its parameters' display text type, so the same
 builders serve documents users send over HTTP (`DisplayText` labels) and documents authored in
-plugin or kernel code (`AuthoredAppSchema` labels: manifest text or kernel messages); see
+plugin or kernel code (`AuthoredPropertySchema` labels: manifest text or kernel messages); see
 [Display text](../contract/README.md#display-text).
 
 `parameters(schema)` supplies typed `value`, `list`, `whenSet`, `choice`, and `sourceEntity` handles.
@@ -45,7 +45,7 @@ accepts scalar fields and `list` accepts list fields. Source handles require a s
 `now`, `dateAdd`, `reportingTimeZone`, `filter`, `sort`, and `aggregateSort` live in `/authoring`.
 Optional parameters without defaults may be referenced only inside their own `whenSet` predicate.
 Only null and omission count as unset; empty strings, zero, false, and empty lists remain set.
-Defaults apply to omitted keys through AppSchema. Explicit null is preserved: an unguarded list or
+Defaults apply to omitted keys through PropertySchema. Explicit null is preserved: an unguarded list or
 choice needs a concrete list or enum value and fails binding when given null.
 
 Rows declare a default `limit` of at most `MAX_PAGE_ROWS` (1,000, from `/paging`); the builder
@@ -154,8 +154,8 @@ execution transaction. Import authored types when building or storing queries an
 `AuthoredDialect` widens `ResolvedDialect` with source-entity tables, parameter operands, ordering
 choices, and the `parameter`, `now`, `choice`, `filter` and `whenSet` nodes binding removes.
 `languageMapper` rebuilds a resolved tree bottom-up; predicate folding is its predicate hook.
-Generic AppSchema definition validation lives in
-`contract/schema/app-schema-definition`; parameters use its explicit parameter-reference policy.
+Generic PropertySchema definition validation lives in
+`contract/schema/property-schema-definition`; parameters use its explicit parameter-reference policy.
 
 An inline source may select `query` while retaining the full authored document for control
 resolution. Output control targets may name a rows `query`; a flat nonempty `composite.targets`

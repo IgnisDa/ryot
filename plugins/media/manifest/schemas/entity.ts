@@ -1,5 +1,5 @@
 import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { reviewPropertyFields } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailFields } from "../../shared/activity-details";
@@ -37,7 +37,7 @@ const startedOnField = {
 	description: "Date and time you started consuming this media",
 };
 
-const withStartedOn = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
+const withStartedOn = (schema: AuthoredPropertySchema): AuthoredPropertySchema => ({
 	...schema,
 	fields: { startedOn: startedOnField, ...schema.fields },
 });
@@ -45,13 +45,13 @@ const withStartedOn = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
 const withActivityDetails = (
 	entitySchemaSlug: string | undefined,
 	eventSchemaSlug: string,
-	schema: AuthoredAppSchema,
-): AuthoredAppSchema => ({
+	schema: AuthoredPropertySchema,
+): AuthoredPropertySchema => ({
 	...schema,
 	fields: { ...schema.fields, ...mediaActivityDetailFields(entitySchemaSlug, eventSchemaSlug) },
 });
 
-const progressPercentPropertiesSchema = (): AuthoredAppSchema => ({
+const progressPercentPropertiesSchema = (): AuthoredPropertySchema => ({
 	fields: {
 		progressPercent: {
 			type: "number" as const,
@@ -67,7 +67,7 @@ const positionUnitsOf = (entitySchemaSlug: string | undefined) =>
 
 const progressPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
-): AuthoredAppSchema => {
+): AuthoredPropertySchema => {
 	const units = positionUnitsOf(entitySchemaSlug);
 	const pages =
 		entitySchemaSlug !== undefined && mediaProgressUnit(entitySchemaSlug)?.field === "pages";
@@ -96,7 +96,9 @@ const progressPropertiesSchemaByEntity = (
 	};
 };
 
-const statusPropertiesSchemaByEntity = (entitySchemaSlug: string | undefined): AuthoredAppSchema =>
+const statusPropertiesSchemaByEntity = (
+	entitySchemaSlug: string | undefined,
+): AuthoredPropertySchema =>
 	entitySchemaSlug !== undefined && isEpisodicParent(entitySchemaSlug)
 		? { fields: {} }
 		: progressPropertiesSchemaByEntity(entitySchemaSlug);
@@ -224,8 +226,8 @@ const libraryEventSchema = () => ({
 
 const reviewPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
-): AuthoredAppSchema => {
-	const fields: AuthoredAppSchema["fields"] = {
+): AuthoredPropertySchema => {
+	const fields: AuthoredPropertySchema["fields"] = {
 		...reviewPropertyFields("Your written thoughts or notes about this media"),
 		consumptionEventId: {
 			type: "string",

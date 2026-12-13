@@ -1,5 +1,8 @@
 import type { IntegrationProviderSettings } from "@ryot-io/contract/modules/integrations/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 
 const redactPropertyValue = (definition: AppPropertyDefinition, value: unknown): unknown => {
@@ -16,7 +19,7 @@ const redactPropertyValue = (definition: AppPropertyDefinition, value: unknown):
 };
 
 const redactSecretValues = (
-	fields: AppSchema["fields"],
+	fields: PropertySchema["fields"],
 	value: Readonly<Record<string, unknown>>,
 ) => {
 	const redacted = { ...value };
@@ -31,7 +34,7 @@ const redactSecretValues = (
 };
 
 export const redactIntegrationForClient = (
-	settingsSchema: null | AppSchema,
+	settingsSchema: null | PropertySchema,
 	providerSpecifics: IntegrationProviderSettings,
 ): IntegrationProviderSettings => {
 	if (!settingsSchema) {

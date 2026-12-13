@@ -21,7 +21,7 @@ import {
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import { buildDefinitionSnapshot } from "@ryot-io/definitions/snapshot";
@@ -78,7 +78,7 @@ import {
 } from "./snapshot";
 
 it("does not archive managed assets stored in schema-declared secret fields", () => {
-	const propertiesSchema: AppSchema = {
+	const propertiesSchema: PropertySchema = {
 		fields: {
 			publicAsset: {
 				type: "object",
@@ -118,7 +118,7 @@ it("collects nested managed assets once per locator", () => {
 		description: "Asset",
 		validation: { asset: true },
 	} as const;
-	const propertiesSchema: AppSchema = {
+	const propertiesSchema: PropertySchema = {
 		fields: {
 			cover: asset,
 			gallery: {
@@ -1334,7 +1334,7 @@ layer(eventPagesExportLayer)((test) => {
 	);
 });
 
-const eventEntityReferenceSchema: AppSchema = {
+const eventEntityReferenceSchema: PropertySchema = {
 	fields: {
 		target: {
 			type: "string",

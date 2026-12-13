@@ -28,7 +28,7 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { definitionLookup, DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import {
 	genericImportChunkOperationIds,
@@ -445,7 +445,7 @@ const candidateRunKeys = (value: unknown, keys: Array<string> = []): Array<strin
 /** The run keys the reference fields of a properties schema name as `{ runKey }`. */
 const propertyRunKeys = (
 	properties: Readonly<Record<string, unknown>>,
-	schema: AppSchema | undefined,
+	schema: undefined | PropertySchema,
 ) =>
 	schema === undefined
 		? []
@@ -474,7 +474,7 @@ const intentPropertiesSchema = (
 	definitions: GenericImportDefinitions,
 	owner: DefinitionOwner,
 	runKeys: RunKeys,
-): AppSchema | undefined => {
+): undefined | PropertySchema => {
 	const entitySchema = (slug: string | undefined) =>
 		slug === undefined
 			? undefined
@@ -722,7 +722,10 @@ const genericItemChanges = Effect.fnUntraced(function* (
 ) {
 	const identity = (operationId: string) =>
 		genericImportOperationIdentity(command.causation.importRunId, item, operationId);
-	const withRunKeys = (properties: Record<string, JsonValue>, schema: AppSchema | undefined) =>
+	const withRunKeys = (
+		properties: Record<string, JsonValue>,
+		schema: undefined | PropertySchema,
+	) =>
 		schema === undefined || propertyRunKeys(properties, schema).length === 0
 			? Effect.succeed(properties)
 			: mapReferences(properties, schema, ({ kind, value }) => {

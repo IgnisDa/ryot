@@ -1,5 +1,5 @@
 import { SandboxRunError } from "@ryot-io/contract/errors";
-import { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	SandboxExecutionSubject,
@@ -38,7 +38,7 @@ export const ScriptPluginRevision = Schema.Struct({
 	scriptsDigest: Schema.String,
 	revisionId: PluginRevisionId,
 	ownerId: Schema.NullOr(UserId),
-	configSchema: AuthoredAppSchema,
+	configSchema: AuthoredPropertySchema,
 	configRevisionId: PluginConfigRevisionId,
 	scope: Schema.Literals(["system", "user"]),
 	userBootstrapScriptSlugs: Schema.Array(Schema.String),

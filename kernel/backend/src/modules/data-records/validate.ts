@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/contract/modules/data-records/records";
 import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { definitionLookup, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { Schema } from "effect";
 
@@ -29,7 +29,7 @@ export const dataGraphPropertiesSchema = (
 	item: DataGraphRecord,
 	entitySchemasByKey: ReadonlyMap<string, EntitySchemaReference>,
 	definitions: DefinitionSnapshot,
-): AppSchema | undefined => {
+): undefined | PropertySchema => {
 	if (item.kind === "entity") {
 		return definitionLookup(definitions).getEntitySchema(item.record.entitySchema)
 			?.propertiesSchema;
@@ -46,7 +46,7 @@ export const dataGraphPropertiesSchema = (
 		: undefined;
 };
 
-const dataGraphDependencies = (item: DataGraphRecord, schema: AppSchema | undefined) => {
+const dataGraphDependencies = (item: DataGraphRecord, schema: undefined | PropertySchema) => {
 	let entityKeys: Array<string>;
 	if (item.kind === "event") {
 		entityKeys = [

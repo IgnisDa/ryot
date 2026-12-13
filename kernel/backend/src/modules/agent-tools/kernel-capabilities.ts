@@ -17,7 +17,6 @@ import {
 	UpdateSavedViewBody,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { DiscoveryInput, toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
-import { appSchemaJsonSchema } from "@ryot-io/contract/schema/app-schema-json-schema";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	type Capability,
@@ -26,7 +25,8 @@ import {
 	writeHints,
 } from "@ryot-io/contract/schema/capability";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { propertySchemaJsonSchema } from "@ryot-io/contract/schema/property-schema-json-schema";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -120,13 +120,13 @@ export const declaredQueryInput = (
 	additionalProperties: false,
 	properties: requestInput({
 		pages: documentPagesInput(document),
-		arguments: appSchemaJsonSchema(document.parameters ?? { fields: {} }, title),
+		arguments: propertySchemaJsonSchema(document.parameters ?? { fields: {} }, title),
 	}),
 });
 
 export const computedQueryInput = (
 	query: {
-		readonly parameters: AppSchema;
+		readonly parameters: PropertySchema;
 		readonly result: Readonly<Record<string, PluginOperationJsonSchema>>;
 	},
 	title: (text: DisplayText) => string,
@@ -135,7 +135,7 @@ export const computedQueryInput = (
 	additionalProperties: false,
 	properties: {
 		pages: pagesInput(Object.keys(query.result)),
-		arguments: appSchemaJsonSchema(query.parameters, title),
+		arguments: propertySchemaJsonSchema(query.parameters, title),
 	},
 });
 
@@ -412,7 +412,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						additionalProperties: false,
 						properties: requestInput({
 							pages: documentPagesInput(membersRecipe.document),
-							arguments: appSchemaJsonSchema(memberParameters, kernelTitle),
+							arguments: propertySchemaJsonSchema(memberParameters, kernelTitle),
 						}),
 					},
 					handle: (context, input) =>

@@ -84,20 +84,20 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
   `ManifestText`: `AuthoredBrowseField` and `AuthoredSavedViewTableColumn`, built from the same
   text-parameterized schema factories. Definitions resolve them with the owner's namespace
   (`resolveBrowseField`), so stored browse fields (`BrowseField`) carry `Message` labels.
-- `AppSchema<Text>` is parameterized by its display text. Property and choice `label` and the
+- `PropertySchema<Text>` is parameterized by its display text. Property and choice `label` and the
   optional `hint` are display text; forms show the hint as help. A static choice with
   `kind: "region"` has no label: its value is an ISO 3166-1 alpha-2 or UN M49 region code, and
   clients name it in the viewer's locale and sort region choices by that name. `description` is English
   documentation for models and developers and is never rendered in forms. Manifests use
-  `AuthoredAppSchema`, whose text is `AuthoredSchemaText`: `ManifestText`, or a kernel message for
+  `AuthoredPropertySchema`, whose text is `AuthoredSchemaText`: `ManifestText`, or a kernel message for
   kernel-provided building blocks such as `schema/core` fields and review, integration and data
-  import fields. `stampAppSchema` resolves manifest text with the plugin namespace and keeps kernel
-  messages; `mapAppSchemaText` renders text, such as `formatForModel` for model-facing JSON
+  import fields. `stampPropertySchema` resolves manifest text with the plugin namespace and keeps kernel
+  messages; `mapPropertySchemaText` renders text, such as `formatForModel` for model-facing JSON
   Schema. RyotQL parameter labels are `DisplayText` in `RyotQLDocument`, which users and the
   HTTP API author. Documents authored in plugin or kernel code are `PluginRyotQLDocument`, whose
   parameter text is `AuthoredSchemaText`: declared `queries`, saved-view `dataSources` and recipes
   sent inline. `manifestTexts` lists the labels of declared documents. `stampRyotQLDocument` stamps
-  them like `stampAppSchema`, and `resolvePluginDocument` also binds `self` references to the
+  them like `stampPropertySchema`, and `resolvePluginDocument` also binds `self` references to the
   installed plugin.
 - `modules/ryotql/row-source` defines `RowText` and `AuthoredRowText`: a message whose arguments
   are bound by name to row output fields, such as a calendar source `caption`. Queries yield codes
@@ -169,7 +169,7 @@ Clients decode the contract and exhaustively handle typed variants. Tests assert
 - A contract test walks every `RyotHttpApi` error schema and fails on string fields named like text
   (`message`, `detail`, `title`, …) outside its explicit list of plugin-author diagnostics.
 
-## Query Language And AppSchema
+## Query Language And PropertySchema
 
 `modules/ryotql/authored` defines stored/inline documents with parameter declarations, controls,
 placeholders, saved entity sources, and cursor-free default/maximum limits. `modules/ryotql/language`
@@ -188,22 +188,22 @@ choices. Query responses carry optional generic `execution` metadata (`now` in e
 and the account `timeZone`) captured from the same context used to bind expressions. Reporting
 consumers require this metadata, including for empty results.
 
-`schema/app-schema-definition` owns generic definition/rule validation. `modules/ryotql/parameters`
+`schema/property-schema-definition` owns generic definition/rule validation. `modules/ryotql/parameters`
 adds the parameter subset and `bindArguments`, which delegates values, defaults and conditional rules
-to `parseAppSchemaPropertiesSafe` and rejects undeclared keys. `entity-source` string references name
+to `parsePropertyValuesSafe` and rejects undeclared keys. `entity-source` string references name
 saved selections; loading them is an authority-aware backend responsibility.
 
-`parseAppSchemaPropertiesSafe` also rejects a property document larger than
+`parsePropertyValuesSafe` also rejects a property document larger than
 `PROPERTY_DOCUMENT_MAX_BYTES` as JSON, the single bound on the size of user content; schemas carry
 no length or count limits for user-authored text and lists. A `string` property may list
 `suggestions`, values clients offer while still accepting any text; `schema/suggestions` holds the
 shared case-insensitive helpers for remembered suggestion lists.
 
-`schema/app-schema-inference` exports `AppSchemaInput` and `AppSchemaValue` for literal declaration
+`schema/property-schema-inference` exports `PropertySchemaInput` and `PropertySchemaValue` for literal declaration
 inference. Required inputs with defaults may be omitted; bound values include defaults. Optional
 values can be null. Conditional rules still require runtime validation.
 
-`schema/app-schema-json-schema.appSchemaJsonSchema` emits JSON Schema Draft 2020-12 for expressible
+`schema/property-schema-json-schema.propertySchemaJsonSchema` emits JSON Schema Draft 2020-12 for expressible
 constraints: object policies, scalar bounds/patterns/formats, arrays, static choices, suggestions as
 `examples`, defaults,
 conditional required rules and visibility. Materialize dynamic choices first. Query tool schemas
@@ -224,7 +224,7 @@ include this definition alongside title, description, icon and owner-name settin
 contracts remain separate from the definition.
 
 Owner arguments are partial bindings. `modules/ryotql/parameters.bindPartialArguments` validates
-explicit values with the same AppSchema definitions, normalization and conditional rules as
+explicit values with the same PropertySchema definitions, normalization and conditional rules as
 `bindArguments`, while allowing absent required parameters and returning only explicitly supplied
 keys. Defaults participate in validation but do not become owner bindings. At execution the backend
 must overlay owner bindings on visitor arguments, then use full `bindArguments` to apply defaults and
@@ -233,7 +233,7 @@ the host converts that intent to the kernel publication page and an encoded sour
 
 `PublicationStatusResponse` is ready (with optional `itemCount`) or needs-attention with a
 `PublicationReadinessIssue`: page-unavailable, dependency-unavailable (package reference),
-source-unavailable, bindings-invalid (AppSchema issues), or snapshot-needs-refresh. Owner
+source-unavailable, bindings-invalid (PropertySchema issues), or snapshot-needs-refresh. Owner
 bad requests use the same readiness reasons. Visitor unavailability exposes reason codes without
 owner diagnostics. Visitor presentation includes `mode`, also available as `context.settings.mode`. Visitor presentation counts are optional; contexts carry no query documents and
 select either the kernel publication renderer or the published plugin's renderer.

@@ -1,5 +1,9 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { type AuthoredAppSchema, jsonValueEquals, staticChoices } from "@ryot-io/plugin-kit/schema";
+import {
+	type AuthoredPropertySchema,
+	jsonValueEquals,
+	staticChoices,
+} from "@ryot-io/plugin-kit/schema";
 
 import { ConsumedOn } from "./consumed-on";
 import { consumptionEventSlugs } from "./consumption-projection";
@@ -21,9 +25,9 @@ type ActivityDetail = {
 	/** Whether an automatic completion copies it from the progress that completed it. */
 	readonly inherited: boolean;
 	readonly events: readonly ConsumptionEventSlug[];
-	readonly field: AuthoredAppSchema["fields"][string];
 	/** Events on which every media type shows it without More details. */
 	readonly prominentOn?: readonly ConsumptionEventSlug[];
+	readonly field: AuthoredPropertySchema["fields"][string];
 };
 
 const detail = <const Detail extends ActivityDetail>(value: Detail) => value;
@@ -165,7 +169,7 @@ export const isProminentMediaActivityDetail = (
 export const mediaActivityDetailFields = (
 	entitySchemaSlug: string | undefined,
 	eventSchemaSlug: string,
-): AuthoredAppSchema["fields"] =>
+): AuthoredPropertySchema["fields"] =>
 	Object.fromEntries(
 		mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug).map((key) => [
 			key,

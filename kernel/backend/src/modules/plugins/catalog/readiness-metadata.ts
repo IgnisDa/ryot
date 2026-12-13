@@ -1,10 +1,10 @@
 import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 
 export const availablePluginConfigKeys = (
-	configSchema: AppSchema<unknown>,
+	configSchema: PropertySchema<unknown>,
 	oauthProviders: IngestionReadinessMetadata["oauthProviders"],
 	properties: Readonly<Record<string, unknown>>,
 ) => {
@@ -17,7 +17,7 @@ export const availablePluginConfigKeys = (
 	return Object.entries(configSchema.fields)
 		.flatMap(([key, property]) => {
 			const configuredValue = Object.hasOwn(properties, key) ? properties[key] : undefined;
-			const parsed = parseAppSchemaPropertiesSafe({
+			const parsed = parsePropertyValuesSafe({
 				kind: "Plugin configuration",
 				propertiesSchema: { fields: { [key]: property } },
 				properties: configuredValue === undefined ? {} : { [key]: configuredValue },

@@ -10,7 +10,7 @@ each property looks like, what its operations take and return, and how it writes
 
 ## Configuration schema
 
-`configSchema` is strict top-level `AppSchema` data. `definePluginConfig(packageId, fields)` from
+`configSchema` is strict top-level `PropertySchema` data. `definePluginConfig(packageId, fields)` from
 `@ryot-io/plugin-kit/config` builds it from `stringField` and `integerField` entries; its `schema`
 is the manifest's `configSchema`.
 
@@ -51,7 +51,7 @@ the kernel renders under **Settings → Plugin preferences**.
 | Supported                                                                  | Not supported                                                    |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Primitive fields, primitive arrays and static enum choices                 | Secrets, uploads, OAuth connections, objects and dynamic choices |
-| `AppSchema` labels, descriptions, ordering, defaults, validation and rules |                                                                  |
+| `PropertySchema` labels, descriptions, ordering, defaults, validation and rules |                                                                  |
 
 - The schema must validate an empty record after applying defaults, so initial preferences and reset
   are always valid.
@@ -133,7 +133,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
   definitions carry them stamped with the plugin's namespace.
 - Inline documents are stamped where they enter the kernel: by the sandbox host with the run's
   plugin, and by the kernel client bridge with the requesting document's plugin.
-- Shared recipe factories that accept parameter schemas constrain them with `AuthoredAppSchema`
+- Shared recipe factories that accept parameter schemas constrain them with `AuthoredPropertySchema`
   (from `@ryot-io/plugin-kit/schema`).
 - Tests that bind or execute a plugin document directly stamp it first with `stampRyotQLDocument`.
 

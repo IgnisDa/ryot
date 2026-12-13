@@ -10,7 +10,7 @@ import type { ProviderInformation } from "@ryot-io/contract/modules/scripts/sche
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { boolean, integer, jsonb, snakeCase, text } from "drizzle-orm/pg-core";
 
@@ -41,8 +41,8 @@ export const userImportSource = snakeCase
 		workflowScriptId: text(),
 		workflowSlug: text().notNull(),
 		exportHelp: jsonb().$type<StoredExportHelp>(),
-		inputSchema: jsonb().$type<AppSchema>().notNull(),
 		requiredPluginConfigKeys: text().array().notNull(),
+		inputSchema: jsonb().$type<PropertySchema>().notNull(),
 		plan: jsonb().$type<NonNullable<PluginImportSource["plan"]>>(),
 	})
 	.existing();
@@ -54,7 +54,7 @@ export const userIntegrationProvider = snakeCase
 		scriptSlug: text(),
 		plan: jsonb().$type<SourcePlan>(),
 		entitlement: text().$type<Entitlement>(),
-		settingsSchema: jsonb().$type<AppSchema>().notNull(),
+		settingsSchema: jsonb().$type<PropertySchema>().notNull(),
 		lot: text().$type<PluginIntegrationProvider["lot"]>().notNull(),
 	})
 	.existing();

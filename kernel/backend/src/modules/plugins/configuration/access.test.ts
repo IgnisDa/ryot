@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -20,7 +20,7 @@ const pluginConfigSchema = {
 			description: "Token used by the plugin",
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 describe("getPluginConfig", () => {
 	it.effect(

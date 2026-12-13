@@ -1,7 +1,10 @@
 import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { DiscoveryInput } from "@ryot-io/contract/schema/agent-tool";
 import { capabilityOwner, KERNEL_CAPABILITY_OWNER } from "@ryot-io/contract/schema/capability";
-import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import {
+	mapPropertySchemaText,
+	type PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import type { DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
@@ -66,8 +69,8 @@ export const dataItems = (
 		pluginId === null ? KERNEL_CAPABILITY_OWNER : (packages.get(pluginId) ?? pluginId);
 	const name = (definition: { readonly name: ManifestText; readonly pluginId: null | string }) =>
 		render(definitionText(definition.pluginId, definition.name));
-	const schema = (propertiesSchema: AppSchema) =>
-		mapAppSchemaText(propertiesSchema, modelDisplayText(render));
+	const schema = (propertiesSchema: PropertySchema) =>
+		mapPropertySchemaText(propertiesSchema, modelDisplayText(render));
 	return [
 		...tableItems(),
 		...Object.values(snapshot.entitySchemas).map((entity): DataItem => {

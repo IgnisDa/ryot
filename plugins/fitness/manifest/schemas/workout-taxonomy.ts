@@ -1,5 +1,5 @@
 import type { AuthoredSchemaText } from "@ryot-io/plugin-kit/manifest";
-import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AppPropertyDefinition, AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKinds } from "../../shared/exercise-kinds";
@@ -14,7 +14,7 @@ const reference: AppPropertyDefinition<AuthoredSchemaText> = {
 	reference: { required: true, kind: "entity-id" },
 };
 
-export const workoutExercisePropertiesSchema: AuthoredAppSchema = {
+export const workoutExercisePropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		exerciseOrder: {

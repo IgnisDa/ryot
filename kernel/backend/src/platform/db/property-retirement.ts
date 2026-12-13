@@ -1,5 +1,5 @@
 import type { AppPropertyDefinition } from "@ryot-io/contract/schema/property-schema";
-import { decodeAppSchemaPropertyValues } from "@ryot-io/contract/schema/property-values";
+import { decodePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
 import { and, asc, gt, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
@@ -63,7 +63,7 @@ export const scanInvalidPropertyValues = Effect.fnUntraced(function* <E, R>(
 				.limit(SCAN_PAGE_ROWS),
 		);
 		const invalid = page.flatMap(({ id, value }) =>
-			Result.isFailure(decodeAppSchemaPropertyValues({ fields }, value)) ? [id] : [],
+			Result.isFailure(decodePropertyValues({ fields }, value)) ? [id] : [],
 		);
 		if (!(yield* visit(invalid))) {
 			return;

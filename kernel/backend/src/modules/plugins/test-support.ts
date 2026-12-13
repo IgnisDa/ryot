@@ -1,5 +1,5 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { sql } from "drizzle-orm";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Effect } from "effect";
@@ -18,7 +18,7 @@ export const insertPluginRevision = (
 		readonly pluginId: string;
 		readonly contentHash: string;
 		readonly manifest: PluginManifest;
-		readonly clientConfigSchema?: AuthoredAppSchema;
+		readonly clientConfigSchema?: AuthoredPropertySchema;
 	},
 ) =>
 	Effect.gen(function* () {

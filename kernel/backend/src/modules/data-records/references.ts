@@ -1,6 +1,9 @@
 import { type AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema } from "effect";
 
@@ -72,7 +75,7 @@ const visitReferenceFields = (
 /** Every value in a schema-declared entity, relationship or event reference field, at any depth. */
 export const referenceFieldValues = (
 	properties: Readonly<Record<string, unknown>>,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 ) => {
 	const values: Array<{ readonly value: unknown; readonly kind: PropertyReference["kind"] }> = [];
 	for (const [key, definition] of Object.entries(schema.fields)) {
@@ -85,7 +88,7 @@ export const referenceFieldValues = (
 
 export const collectEmbeddedReferenceIds = (
 	records: ReadonlyArray<{
-		readonly propertiesSchema: AppSchema<unknown>;
+		readonly propertiesSchema: PropertySchema<unknown>;
 		readonly properties: Readonly<Record<string, unknown>>;
 	}>,
 	kind: "event-id" | "entity-id" | "relationship-id",
@@ -147,7 +150,7 @@ const mapPropertyReferences = <E, R>(
 /** Maps every value in a schema-declared entity, relationship or event reference field; `undefined` removes a top-level property. */
 export const mapReferences = <E, R>(
 	properties: JsonObject,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	map: (reference: PropertyReference) => Effect.Effect<JsonValue | undefined, E, R>,
 ): Effect.Effect<JsonObject, E, R> =>
 	Effect.gen(function* () {
@@ -174,7 +177,7 @@ const missingEventReference = (id: string) =>
 
 export const rewritePropertyReferences = Effect.fn(function* (
 	value: JsonObject,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	entityIds: ReferenceMap,
 	relationshipIds: ReferenceMap,
 	eventId?: (id: string) => string | undefined,
@@ -272,7 +275,7 @@ const rewritePropertyAssets = (
 
 export const rewriteManagedAssetLocators = Effect.fn(function* (
 	value: JsonObject,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	locators: ReadonlyMap<string, AssetLocator>,
 ) {
 	const rewritten: JsonObject = { ...value };

@@ -8,7 +8,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AuthoredAppSchema, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ComponentProps } from "react";
@@ -43,7 +43,7 @@ type CreditPageInput<Scope extends object> = Scope & {
 
 export const createMediaCreditsQuery = <
 	Scope extends object,
-	const Parameters extends AuthoredAppSchema,
+	const Parameters extends AuthoredPropertySchema,
 >(
 	recipe: (input: {
 		readonly reference: PluginIdentityReference;

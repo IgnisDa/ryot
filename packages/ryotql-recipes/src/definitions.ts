@@ -10,7 +10,7 @@ import {
 	SandboxProviderId,
 	SignalSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
 import {
 	and,
@@ -44,8 +44,8 @@ export const entityDefinitionsRecipe = defineRecipe({
 				id: selectedField(column(entity, "id"), Schema.String),
 				icon: selectedField(column(entity, "icon"), Schema.String),
 				slug: selectedField(column(entity, "slug"), EntitySchemaSlug),
-				propertiesSchema: selectedField(column(entity, "propertiesSchema"), AppSchema),
 				pluginId: selectedField(column(entity, "pluginId"), Schema.NullOr(Schema.String)),
+				propertiesSchema: selectedField(column(entity, "propertiesSchema"), PropertySchema),
 				userState: selectedField(
 					column(entity, "userState"),
 					Schema.NullOr(PluginEntityUserStatePolicy),
@@ -78,7 +78,7 @@ export const entityDefinitionsRecipe = defineRecipe({
 					selection: {
 						name: selectedField(column(event, "name"), Message),
 						slug: selectedField(column(event, "slug"), EventSchemaSlug),
-						propertiesSchema: selectedField(column(event, "propertiesSchema"), AppSchema),
+						propertiesSchema: selectedField(column(event, "propertiesSchema"), PropertySchema),
 					},
 				}),
 			},
@@ -96,8 +96,8 @@ export const relationshipDefinitionsRecipe = defineRecipe({
 				name: selectedField(column(relationship, "name"), Message),
 				id: selectedField(column(relationship, "id"), Schema.String),
 				slug: selectedField(column(relationship, "slug"), RelationshipSchemaSlug),
-				propertiesSchema: selectedField(column(relationship, "propertiesSchema"), AppSchema),
 				pluginId: selectedField(column(relationship, "pluginId"), Schema.NullOr(Schema.String)),
+				propertiesSchema: selectedField(column(relationship, "propertiesSchema"), PropertySchema),
 				sourceEntitySchemaSlug: selectedField(
 					column(relationship, "sourceEntitySchemaSlug"),
 					Schema.NullOr(EntitySchemaSlug),
@@ -122,9 +122,9 @@ export const activeSignalSchemasRecipe = defineRecipe({
 				name: selectedField(column(signal, "name"), Message),
 				id: selectedField(column(signal, "id"), Schema.String),
 				slug: selectedField(column(signal, "slug"), SignalSchemaSlug),
-				propertiesSchema: selectedField(column(signal, "propertiesSchema"), AppSchema),
 				catalogState: selectedField(column(signal, "catalogState"), SignalCatalogState),
 				pluginId: selectedField(column(signal, "pluginId"), Schema.NullOr(Schema.String)),
+				propertiesSchema: selectedField(column(signal, "propertiesSchema"), PropertySchema),
 				audiencePolicy: selectedField(column(signal, "audiencePolicy"), PluginSignalAudiencePolicy),
 			},
 		}),

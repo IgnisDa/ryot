@@ -1,5 +1,8 @@
 import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 
 const imagePurposes = ["primary", "banner", "avatar", "detail"] as const;
 
@@ -23,7 +26,7 @@ const images = {
 	},
 } satisfies AppPropertyDefinition;
 
-export const fixtureExamplePropertiesSchema: AppSchema = {
+export const fixtureExamplePropertiesSchema: PropertySchema = {
 	fields: {
 		images,
 		size: { label: "Size", type: "integer", description: "Size" },
@@ -42,7 +45,7 @@ export const fixtureExamplePropertiesSchema: AppSchema = {
 	},
 };
 
-export const fixtureMemberPropertiesSchema: AppSchema = {
+export const fixtureMemberPropertiesSchema: PropertySchema = {
 	fields: {
 		images,
 		name: { label: "Name", type: "string", description: "Name" },
@@ -55,7 +58,7 @@ export const fixtureMemberPropertiesSchema: AppSchema = {
 	},
 };
 
-export const fixtureEntityPropertiesSchema: AppSchema = {
+export const fixtureEntityPropertiesSchema: PropertySchema = {
 	fields: {
 		name: { label: "Name", type: "string", description: "Name", validation: { required: true } },
 	},

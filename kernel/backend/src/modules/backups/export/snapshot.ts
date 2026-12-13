@@ -21,8 +21,11 @@ import {
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
@@ -145,7 +148,7 @@ const exportPageSize = 8;
 
 type BackupPropertyRecord = {
 	readonly properties: Record<string, unknown>;
-	readonly propertiesSchema: AppSchema<unknown>;
+	readonly propertiesSchema: PropertySchema<unknown>;
 };
 
 const archiveReferenceError = (error: DataReferenceError) =>
@@ -184,7 +187,7 @@ export const spooledArchiveSections = (
 		chunks: Stream.toAsyncIterable(fs.stream(section.filePath)),
 	}));
 
-export const eventEntityReferencePaths = (propertiesSchema: AppSchema<unknown>) =>
+export const eventEntityReferencePaths = (propertiesSchema: PropertySchema<unknown>) =>
 	Object.entries(propertiesSchema.fields).flatMap(([field, property]) =>
 		propertyEntityReferencePaths(property, `lax $.${JSON.stringify(field)}`),
 	);
@@ -221,7 +224,7 @@ const installationLifecycleIntent = (health: string, isHidden: boolean) => {
 
 export const requireNotificationMetadataSchema = Effect.fn(function* (
 	subscription: ArchiveNotificationSubscription,
-	propertiesSchema: undefined | AppSchema<unknown>,
+	propertiesSchema: undefined | PropertySchema<unknown>,
 ) {
 	if (subscription.metadata !== null && !propertiesSchema) {
 		return yield* archiveError(
@@ -1294,7 +1297,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					if (plugin.scope === "system") {
 						continue;
 					}
-					yield* parseAppSchemaProperties({
+					yield* parsePropertyValues({
 						kind: "Plugin config",
 						properties: state.config,
 						propertiesSchema: plugin.configSchema,
@@ -1326,7 +1329,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							"Backup references unavailable integration provider",
 						);
 					}
-					yield* parseAppSchemaProperties({
+					yield* parsePropertyValues({
 						kind: "Integration settings",
 						propertiesSchema: settingsSchema,
 						properties: integration.providerSpecifics,
@@ -1375,7 +1378,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				let redactionBytes = 0;
 				const transformProperties = Effect.fn(function* (
 					properties: Record<string, unknown>,
-					propertiesSchema: AppSchema<unknown>,
+					propertiesSchema: PropertySchema<unknown>,
 					path: string,
 					locators: ReadonlyMap<string, AssetLocator> = archiveLocators,
 				) {
@@ -1758,7 +1761,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						kind: BackupPropertyReferenceDeclaration["kind"],
 						slug: string,
 						pluginId: null | string,
-						propertiesSchema: AppSchema<unknown>,
+						propertiesSchema: PropertySchema<unknown>,
 						entitySchemaSlug: null | string = null,
 						entitySchemaPluginId: null | string = null,
 					) => {

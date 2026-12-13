@@ -1,5 +1,8 @@
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
-import { type AppSchema, isEventReferenceProperty } from "@ryot-io/contract/schema/property-schema";
+import {
+	isEventReferenceProperty,
+	type PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { Schema } from "effect";
 
 import { writeState } from "#platform/db/write-transaction";
@@ -25,7 +28,7 @@ export const eventReferenceBadRequest = () =>
 export const pendingReferenceClears = writeState((): Array<ClearedEventReference> => []);
 
 export const eventPropertyReferences = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	properties: Readonly<Record<string, unknown>>,
 ): ReadonlyArray<EventPropertyReference> =>
 	Object.entries(schema.fields).flatMap(([property, definition]) => {

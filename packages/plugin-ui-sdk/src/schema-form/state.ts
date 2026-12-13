@@ -4,16 +4,16 @@ import {
 	type AppChoice,
 	type AppChoices,
 	type AppPropertyDefinition,
-	type AppSchema,
-	getOrderedAppSchemaFieldEntries,
-	isAppSchemaPathEffectivelyRequired,
-	isAppSchemaPathHidden,
+	getOrderedPropertySchemaFieldEntries,
+	isPropertySchemaPathEffectivelyRequired,
+	isPropertySchemaPathHidden,
+	type PropertySchema,
 	type PropertyValidationIssue,
 } from "@ryot-io/contract/schema/property-schema";
 import { hasPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import {
-	decodeAppSchemaPropertyValues,
-	parseAppSchemaPropertiesSafe,
+	decodePropertyValues,
+	parsePropertyValuesSafe,
 } from "@ryot-io/contract/schema/property-values";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -236,7 +236,7 @@ export const propertyFormDefault = (
 };
 
 export const initialSchemaFormValues = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	timeZone: string = deviceTimeZone(),
 	stored: Readonly<Record<string, unknown>> = {},
 ): SchemaFormValues => ({
@@ -248,7 +248,7 @@ export const initialSchemaFormValues = (
 			)
 		: {}),
 	...Object.fromEntries(
-		getOrderedAppSchemaFieldEntries(schema.fields).map(([key, property]) => [
+		getOrderedPropertySchemaFieldEntries(schema.fields).map(([key, property]) => [
 			key,
 			isJsonValue(stored[key]) ? stored[key] : propertyFormDefault(property, timeZone),
 		]),
@@ -259,13 +259,13 @@ const propertyPayload = (
 	property: AppPropertyDefinition,
 	value: unknown,
 	path: readonly string[],
-	schema: AppSchema,
+	schema: PropertySchema,
 	input: SchemaFormValues,
 	addressable: boolean,
 	mode: SchemaFormMode,
 	original: unknown,
 ): SchemaFormValue => {
-	if (addressable && isAppSchemaPathHidden(schema, path, input)) {
+	if (addressable && isPropertySchemaPathHidden(schema, path, input)) {
 		return undefined;
 	}
 	if (
@@ -333,7 +333,7 @@ const propertyPayload = (
 };
 
 const rawPayload = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	mode: SchemaFormMode = "create",
 	original: SchemaFormValues = {},
@@ -364,9 +364,12 @@ const rawPayload = (
 	return Object.fromEntries(payload);
 };
 
-export const schemaFormInput = (schema: AppSchema, values: SchemaFormValues): SchemaFormValues => {
+export const schemaFormInput = (
+	schema: PropertySchema,
+	values: SchemaFormValues,
+): SchemaFormValues => {
 	const seeded = { ...initialSchemaFormValues(schema), ...values };
-	const decoded = decodeAppSchemaPropertyValues(schema, rawPayload(schema, seeded));
+	const decoded = decodePropertyValues(schema, rawPayload(schema, seeded));
 	let input: SchemaFormValues = Result.isSuccess(decoded) ? decoded.success : seeded;
 	const fields = Object.keys(schema.fields).length + (schema.rules?.length ?? 0);
 	for (let pass = 0; pass <= fields; pass++) {
@@ -380,15 +383,15 @@ export const schemaFormInput = (schema: AppSchema, values: SchemaFormValues): Sc
 };
 
 export const describeSchemaFormFields = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	t: SchemaFormTranslate,
 	values: SchemaFormValues = {},
 	mode: SchemaFormMode = "create",
 ) => {
 	const input = schemaFormInput(schema, values);
 	return {
-		fields: getOrderedAppSchemaFieldEntries(schema.fields).flatMap(([key, property]) =>
-			isAppSchemaPathHidden(schema, [key], input) || isFixedEnumProperty(property)
+		fields: getOrderedPropertySchemaFieldEntries(schema.fields).flatMap(([key, property]) =>
+			isPropertySchemaPathHidden(schema, [key], input) || isFixedEnumProperty(property)
 				? []
 				: [
 						describeSchemaFormField(
@@ -396,7 +399,7 @@ export const describeSchemaFormFields = (
 							property,
 							mode,
 							t,
-							isAppSchemaPathEffectivelyRequired(schema, [key], input),
+							isPropertySchemaPathEffectivelyRequired(schema, [key], input),
 						),
 					],
 		),
@@ -433,13 +436,13 @@ const retainedSecretPaths = (
 };
 
 const schemaFormSubmission = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	mode: SchemaFormMode,
 	original: SchemaFormValues,
 ) => {
 	const payload = rawPayload(schema, schemaFormInput(schema, values), mode, original);
-	const parsed = parseAppSchemaPropertiesSafe({
+	const parsed = parsePropertyValuesSafe({
 		properties: payload,
 		propertiesSchema: schema,
 		allowedMissingRequiredPaths:
@@ -453,7 +456,7 @@ const schemaFormSubmission = (
 };
 
 export const schemaFormIssues = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	t: SchemaFormTranslate,
 	mode: SchemaFormMode = "create",
@@ -483,7 +486,7 @@ export const schemaFormIssues = (
 };
 
 export const validateSchemaFormValues = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	t: SchemaFormTranslate,
 	mode: SchemaFormMode = "create",
@@ -500,7 +503,7 @@ export const validateSchemaFormValues = (
 };
 
 export const toSchemaFormPayload = (
-	schema: AppSchema,
+	schema: PropertySchema,
 	values: SchemaFormValues,
 	mode: SchemaFormMode = "create",
 	original: SchemaFormValues = {},

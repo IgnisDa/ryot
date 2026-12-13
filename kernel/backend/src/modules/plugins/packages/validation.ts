@@ -20,10 +20,10 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import { PluginConflictError } from "@ryot-io/contract/modules/plugins/schemas";
 import { POLICY_SAFE_SANDBOX_CAPABILITIES } from "@ryot-io/contract/modules/scripts/wire";
-import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
 import { PluginId, PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
+import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/property-schema-definition";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { SignalSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -201,13 +201,13 @@ export const validatePluginManifestPolicy = (
 ) =>
 	Effect.gen(function* () {
 		if (manifest.userSettingsSchema) {
-			const definitionIssues = validateAppSchemaDefinition(manifest.userSettingsSchema);
+			const definitionIssues = validatePropertySchemaDefinition(manifest.userSettingsSchema);
 			if (definitionIssues.length > 0) {
 				return yield* fail(
 					`Invalid plugin user settings schema: ${formatPropertyIssues(definitionIssues)}`,
 				);
 			}
-			const defaults = parseAppSchemaPropertiesSafe({
+			const defaults = parsePropertyValuesSafe({
 				properties: {},
 				propertiesSchema: manifest.userSettingsSchema,
 			});
@@ -361,7 +361,7 @@ export const validatePluginManifestReferences = (manifest: PluginManifestValue) 
 						);
 					}
 					userBootstrapEntitySchemas.add(entity.entitySchemaSlug);
-					const parsed = parseAppSchemaPropertiesSafe({
+					const parsed = parsePropertyValuesSafe({
 						properties: entity.properties,
 						propertiesSchema: definition.propertiesSchema,
 					});
@@ -668,7 +668,7 @@ export const validateImportSourceInputSchemas = (manifest: PluginManifestValue) 
 					),
 				);
 			}
-			const issues = validateAppSchemaDefinition(source.inputSchema, { allowUpload: true });
+			const issues = validatePropertySchemaDefinition(source.inputSchema, { allowUpload: true });
 			return issues.length === 0
 				? Effect.void
 				: Effect.fail(

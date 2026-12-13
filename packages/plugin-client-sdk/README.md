@@ -611,7 +611,7 @@ belong to router navigation rather than public `RyotClient` capabilities.
 ## Static data requests
 
 `client.data.query(recipe, arguments, options?)` sends a `PluginExecutionRequest` and decodes with
-the recipe. Recipe parameter labels are `AuthoredAppSchema` text, which the host stamps.
+the recipe. Recipe parameter labels are `AuthoredPropertySchema` text, which the host stamps.
 Options carry `pages`, `filter`, and `sort`; runtime values never rebuild the authored document.
 `selectRecipe(recipe, name)` retains the full document but executes and decodes one named result.
 `client.data.execute(request, decode)` supports stored references; `client.data.describe(source, arguments?)`

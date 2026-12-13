@@ -1,6 +1,6 @@
 import type { ContractRequest, ContractSuccess } from "@ryot-io/contract/client";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/ryotql";
 import { Context, Effect, Layer, Result, Schema } from "effect";
 
@@ -63,7 +63,7 @@ export class InstanceAdminApi extends Context.Service<InstanceAdminApi>()(
 						Effect.flatMap(({ url }) => api.download(resolveApiUrl(origin, url), fileName)),
 					);
 				},
-				query: <A, Parameters extends AppSchema>(
+				query: <A, Parameters extends PropertySchema>(
 					origin: ServerOrigin,
 					token: string,
 					recipe: Recipe<A, Parameters>,

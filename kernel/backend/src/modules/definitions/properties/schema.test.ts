@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
 	collectSecretProperties,
 	collectTranslatableProperties,
 	isAppPropertyRequired,
+	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 
 import {
@@ -40,7 +40,7 @@ describe("collectTranslatableProperties", () => {
 });
 
 describe("collectSecretProperties", () => {
-	const settingsSchema: AppSchema = {
+	const settingsSchema: PropertySchema = {
 		fields: {
 			baseUrl: { type: "string", label: "Base URL", description: "Instance base URL" },
 			apiKey: { secret: true, type: "string", label: "API key", description: "Provider API key" },

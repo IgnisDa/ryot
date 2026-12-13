@@ -21,8 +21,11 @@ import {
 	SandboxScriptId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema, PropertyValidationError } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type {
+	PropertySchema,
+	PropertyValidationError,
+} from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { Message } from "@ryot-io/i18n/message";
 import { Context, Effect, Schema } from "effect";
 
@@ -84,7 +87,7 @@ export type PolicyItem = {
 	readonly subject: string;
 	readonly itemIdentity: string;
 	readonly request: AutomationRequestPayload;
-	readonly propertiesSchema: null | AppSchema;
+	readonly propertiesSchema: null | PropertySchema;
 };
 
 /** One chunk of a batch with the policies its request matched; no policies leaves it unchanged. */
@@ -239,7 +242,7 @@ const decideChunk = <T>(chunk: MatchedPolicyChunk<T>) =>
 						return { ...item, error: { code: "invalid-policy-transform" as const } };
 					}
 					const propertiesSchema = yield* propertiesSchemaOf(item);
-					const properties = yield* parseAppSchemaProperties({
+					const properties = yield* parsePropertyValues({
 						kind: "Mutation",
 						propertiesSchema,
 						properties: applied.request.draft.properties,
@@ -298,7 +301,7 @@ const decideChunk = <T>(chunk: MatchedPolicyChunk<T>) =>
 				if (item.rejected !== null || item.error !== null || item.request.operation === "delete") {
 					return item;
 				}
-				const parsed = yield* parseAppSchemaProperties({
+				const parsed = yield* parsePropertyValues({
 					kind: "Mutation",
 					properties: item.request.draft.properties,
 					propertiesSchema: yield* propertiesSchemaOf(item),

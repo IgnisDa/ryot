@@ -3,7 +3,7 @@ import {
 	ownerIdentityReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
@@ -52,7 +52,7 @@ export const providerSearchRecipe = (input: { readonly schema: EntitySchemaRefer
 					),
 					searchOptionsSchema: selectedField(
 						column(operation, "optionsSchema"),
-						Schema.NullOr(AppSchema),
+						Schema.NullOr(PropertySchema),
 					),
 				},
 			}),

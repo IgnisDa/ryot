@@ -14,7 +14,7 @@ import {
 	EventSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { DateTime, Effect, Option } from "effect";
@@ -73,7 +73,7 @@ type EventCreateScopeReads = {
 	readonly pinnedDeclaration: (
 		pinId: string,
 		slugs: { readonly eventSchemaSlug: string; readonly entitySchemaSlug: string },
-	) => Effect.Effect<undefined | { readonly propertiesSchema: AppSchema }, DbError>;
+	) => Effect.Effect<undefined | { readonly propertiesSchema: PropertySchema }, DbError>;
 };
 
 const requireReadableEntity = Effect.fnUntraced(function* (
@@ -264,7 +264,10 @@ export const readEventCreateChunkScopes = Effect.fn("readEventCreateChunkScopes"
 				yield* precheck(input.writeCommand, definitionOwner(scope.pluginId));
 			}
 		}
-		const declarations = new Map<string, undefined | { readonly propertiesSchema: AppSchema }>();
+		const declarations = new Map<
+			string,
+			undefined | { readonly propertiesSchema: PropertySchema }
+		>();
 		const reads = (command: DomainLifecycleCommand): EventCreateScopeReads => ({
 			check: (owner) => check(command, owner),
 			eventSchemaScope: (scope) =>

@@ -2,7 +2,7 @@ import { PluginEntityEditor } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
@@ -54,8 +54,8 @@ export const entityEditorEntityDefinitionRecipe = (input: {
 				),
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
-					propertiesSchema: selectedField(column(definition, "propertiesSchema"), AppSchema),
 					editor: selectedField(column(definition, "editor"), Schema.NullOr(PluginEntityEditor)),
+					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
 				},
 			}),
 		},
@@ -83,7 +83,7 @@ export const entityEditorRelationshipDefinitionsRecipe = (input: {
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
 					slug: selectedField(column(definition, "slug"), Schema.String),
-					propertiesSchema: selectedField(column(definition, "propertiesSchema"), AppSchema),
+					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
 					sourceEntitySchemaSlug: selectedField(
 						column(definition, "sourceEntitySchemaSlug"),
 						Schema.NullOr(Schema.String),

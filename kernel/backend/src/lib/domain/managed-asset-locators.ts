@@ -1,5 +1,8 @@
 import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Schema } from "effect";
@@ -10,7 +13,7 @@ export const managedAssetLocatorKey = (locator: ManagedAssetLocator) =>
 	`${locator.type}:${locator.key}`;
 
 export type ManagedAssetPropertyRecord = {
-	readonly propertiesSchema: AppSchema<unknown>;
+	readonly propertiesSchema: PropertySchema<unknown>;
 	readonly properties: Readonly<Record<string, unknown>>;
 };
 

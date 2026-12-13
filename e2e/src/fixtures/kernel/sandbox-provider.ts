@@ -1,6 +1,6 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
-	AuthoredAppSchema,
+	AuthoredPropertySchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
@@ -113,9 +113,9 @@ type TestProviderSpec = {
 	details: ProviderDetailsResult;
 	resolve?: ProviderResolveResult;
 	detailsFailure?: string | undefined;
-	searchOptionsSchema?: AuthoredAppSchema;
 	information?: PluginProviderInformation;
 	searchOptions?: ProviderSearchOptionsResult;
+	searchOptionsSchema?: AuthoredPropertySchema;
 	assets?: typeof providerAssetsResultSchema.Type;
 	relatedPageHttpCalls?: Readonly<Record<string, HttpCalls>>;
 	relatedPages?: Readonly<Record<string, ProviderRelatedResult>>;
@@ -525,7 +525,7 @@ export function providerSandboxSource(input: {
 	readonly name?: ManifestText;
 	readonly entitySchema?: string;
 	readonly information?: PluginProviderInformation;
-	readonly searchOptionsSchema?: AuthoredAppSchema;
+	readonly searchOptionsSchema?: AuthoredPropertySchema;
 	readonly operations: ReadonlyArray<ProviderOperationSpec>;
 	readonly assetInputs?: Readonly<Record<string, readonly string[]>>;
 	readonly translationInputs?: Readonly<Record<string, readonly string[]>>;

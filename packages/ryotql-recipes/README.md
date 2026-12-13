@@ -97,7 +97,7 @@ each entry supplies `{ slug, pluginId, browse, sortTypes? }`. Rows request the p
 already carry their type. The backend must resolve this catalog under owner authority and provide
 stable ordering of its schemas/fields. No visitor fragments participate in declaration construction.
 
-The document requires `source`, a string with AppSchema reference kind `entity-source`, encoded by
+The document requires `source`, a string with PropertySchema reference kind `entity-source`, encoded by
 `encodeEntitySourceReference` and bound by the publication owner. Optional `search` filters item
 names. Optional `entityId` selects live detail/link reads; without it, explicit guards make `item`
 and `linked` empty, allowing first-page snapshot capture without a selected entity. Source rank

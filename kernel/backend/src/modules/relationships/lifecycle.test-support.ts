@@ -1,5 +1,5 @@
 import { BunCrypto } from "@effect/platform-bun";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	definitionKey,
 	definitionOwner,
@@ -416,7 +416,7 @@ export const relationshipDatabaseLayer = (
 				slug: relationshipSchemaSlug,
 				sourceEntitySchemaSlug: null,
 				targetEntitySchemaSlug: null,
-				propertiesSchema: stampAppSchema(KERNEL_NAMESPACE, propertiesSchema),
+				propertiesSchema: stampPropertySchema(KERNEL_NAMESPACE, propertiesSchema),
 				...(options.userWritePolicy ? { userWritePolicy: options.userWritePolicy } : {}),
 			};
 			const source: DefinitionSource = {

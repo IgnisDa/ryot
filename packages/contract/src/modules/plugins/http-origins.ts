@@ -1,6 +1,6 @@
 import { Result } from "effect";
 
-import type { AppPropertyDefinition, AppSchema } from "../../schema/property-schema";
+import type { AppPropertyDefinition, PropertySchema } from "../../schema/property-schema";
 
 /**
  * The origin a request to `url` reaches, or `null` when it is not an HTTP(S) URL. The URL parser
@@ -76,7 +76,7 @@ export const isServerUrlProperty = (property: AppPropertyDefinition<unknown>) =>
 	property.type === "string" && property.format?.kind === "server-url";
 
 /** The keys of a schema's server URL fields: addresses of servers the person enters themselves. */
-export const serverUrlFieldKeys = (schema: AppSchema<unknown>) =>
+export const serverUrlFieldKeys = (schema: PropertySchema<unknown>) =>
 	Object.entries(schema.fields).flatMap(([key, property]) =>
 		isServerUrlProperty(property) ? [key] : [],
 	);

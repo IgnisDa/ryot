@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import {
 	add,
 	and,
@@ -24,7 +24,7 @@ import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { musicRecipes } from "./music-recipes";
 
 const rowFields = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 ) => {
 	const query = recipe.document.queries[name];
@@ -34,7 +34,7 @@ const rowFields = (
 	return query.output.fields;
 };
 const fieldExpr = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 	key: string,
 ) => {
@@ -45,7 +45,7 @@ const fieldExpr = (
 	return field.expr;
 };
 const keys = (
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<unknown, PropertySchema>["decode"] },
 	name: string,
 ) => rowFields(recipe, name).map((field) => ("key" in field ? field.key : null));
 describe("media music query recipes", () => {

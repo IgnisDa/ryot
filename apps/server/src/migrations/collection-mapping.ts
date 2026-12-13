@@ -3,7 +3,7 @@ import {
 	reservedCollectionFieldKeys,
 } from "@ryot-io/contract/modules/collections/fields";
 import { collectionRankStep } from "@ryot-io/contract/modules/collections/schemas";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { Effect, Result, Schema } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
@@ -560,7 +560,7 @@ export const requireValidMigratedCollections = Effect.fn("requireValidMigratedCo
 			)
 			.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(MigratedCollection))));
 		const invalid = rows.flatMap(({ id, properties }) => {
-			const parsed = parseAppSchemaPropertiesSafe({
+			const parsed = parsePropertyValuesSafe({
 				properties,
 				kind: "Collection",
 				propertiesSchema: collectionSchema.propertiesSchema,

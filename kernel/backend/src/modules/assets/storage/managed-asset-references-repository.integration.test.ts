@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { AutomationSignalPayload } from "@ryot-io/contract/modules/automations/lifecycle";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
@@ -582,7 +582,7 @@ layer(testLayer)((test) => {
 				const otherUserId = UserId.make(yield* randomUuid);
 				const locator = yield* insertManagedAsset(ownerUserId);
 				yield* insertManagedAsset(otherUserId);
-				const schema: AuthoredAppSchema = {
+				const schema: AuthoredPropertySchema = {
 					unknownKeys: "strict",
 					fields: {
 						'escaped"\\.[]': {

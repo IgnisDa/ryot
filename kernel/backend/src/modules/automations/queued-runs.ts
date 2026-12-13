@@ -7,7 +7,7 @@ import {
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { inArray, sql } from "drizzle-orm";
@@ -56,7 +56,7 @@ type PinnedSchemas = Pick<
 >;
 
 const properties = (
-	schema: undefined | AppSchema<unknown>,
+	schema: undefined | PropertySchema<unknown>,
 	values: Readonly<Record<string, unknown>>,
 ) => (schema ? redactPluginConfig(schema, values).config : {});
 
@@ -105,7 +105,7 @@ export const redactAutomationHistoryPayload = Effect.fnUntraced(function* (
 		});
 	}
 	const snapshot = (value: Readonly<Record<string, unknown>>) => {
-		let schema: undefined | AppSchema<unknown>;
+		let schema: undefined | PropertySchema<unknown>;
 		if (payload.resource === "entity") {
 			schema = entitySchema(String(value["entitySchemaSlug"]))?.propertiesSchema;
 		} else if (payload.resource === "event") {

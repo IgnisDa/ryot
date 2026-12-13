@@ -1,4 +1,4 @@
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { type PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
@@ -102,7 +102,7 @@ describe("plugin user settings", () => {
 
 			expect(setting.settings).toEqual({});
 			expect(setting.settingsSchema).toEqual(
-				stampAppSchema(plugin.installation.pluginId, preferencePluginUserSettingsSchema),
+				stampPropertySchema(plugin.installation.pluginId, preferencePluginUserSettingsSchema),
 			);
 			expect((yield* readSettings()).result).toEqual({ limit: 5, enabled: false });
 

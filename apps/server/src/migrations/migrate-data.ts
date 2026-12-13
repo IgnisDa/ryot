@@ -1,6 +1,6 @@
 import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserBootstrap } from "@ryot-io/kernel-backend/modules/accounts/provisioning/bootstrap";
 import { FoldMarks } from "@ryot-io/kernel-backend/modules/derived-values/marks";
@@ -728,7 +728,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 				),
 			);
 		}
-		yield* parseAppSchemaProperties({
+		yield* parsePropertyValues({
 			properties: row.settings,
 			propertiesSchema: provider.settingsSchema,
 			kind: `${row.provider} legacy integration`,

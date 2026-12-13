@@ -8,7 +8,7 @@ import {
 	AutomationTriggerPayload,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { AutomationHookSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
@@ -168,7 +168,7 @@ it.effect(
 									label: { key: "test.token" },
 								},
 							},
-						} satisfies AuthoredAppSchema,
+						} satisfies AuthoredPropertySchema,
 					}),
 				),
 			};

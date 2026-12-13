@@ -17,7 +17,7 @@ import {
 import type { EntityBadRequest, EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
 import type { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
 import { type EntityId, EventSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Context, Effect, Layer } from "effect";
@@ -376,7 +376,7 @@ export class CollectionsService extends Context.Service<CollectionsService>()(
 				const propertiesSchema = yield* Effect.fromResult(
 					collectionMembershipSchema(input.membershipFields),
 				);
-				const properties = yield* parseAppSchemaProperties({
+				const properties = yield* parsePropertyValues({
 					propertiesSchema,
 					kind: "Membership",
 					properties: input.properties,

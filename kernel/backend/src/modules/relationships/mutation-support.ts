@@ -17,8 +17,8 @@ import {
 	RelationshipScope,
 } from "@ryot-io/contract/modules/relationships/schemas";
 import { EntityId, type UserId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { RelationshipSchemaDefinition } from "@ryot-io/definitions/snapshot";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
@@ -90,7 +90,7 @@ const RelationshipMutation = Schema.Struct({
 	command: DomainLifecycleCommand,
 	input: RelationshipIdentityInput,
 	properties: Schema.optional(Schema.Unknown),
-	propertiesSchema: Schema.optional(AppSchema),
+	propertiesSchema: Schema.optional(PropertySchema),
 	expectedTargetEntityId: Schema.optionalKey(EntityId),
 	schemaFingerprint: Schema.optional(CatalogDefinitionFingerprint),
 	mode: Schema.Literals(["upsert", "update", "delete", "merge", "ensure"]),
@@ -187,8 +187,12 @@ export const relationshipWriteFailure = (error: DbError | DomainWriteConflict) =
 				? error.reason
 				: { code: "concurrent-relationship-change" },
 	});
-export const parseProperties = (properties: unknown, propertiesSchema: AppSchema, strict = false) =>
-	parseAppSchemaProperties({
+export const parseProperties = (
+	properties: unknown,
+	propertiesSchema: PropertySchema,
+	strict = false,
+) =>
+	parsePropertyValues({
 		properties,
 		kind: "Relationship",
 		propertiesSchema: strict ? writerPropertiesSchema(propertiesSchema) : propertiesSchema,

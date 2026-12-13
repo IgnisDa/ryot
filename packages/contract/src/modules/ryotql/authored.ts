@@ -5,7 +5,7 @@ import type { PluginId } from "../../schema/brands";
 import { strictStruct } from "../../schema/utils";
 import { ValueFilterField } from "../filters/schemas";
 import { BrowseSort } from "../filters/sort";
-import { stampAppSchema } from "../plugins/manifest-text";
+import { stampPropertySchema } from "../plugins/manifest-text";
 import { PluginIdentityReference, QueryOwnerReference } from "../plugins/references";
 import { DateBucketUnit } from "./grammar";
 import type { WildcardSelection } from "./language";
@@ -302,7 +302,7 @@ export const stampRyotQLDocument = (
 	const { parameters, ...rest } = document;
 	return parameters === undefined
 		? rest
-		: { ...rest, parameters: stampAppSchema(namespace, parameters) };
+		: { ...rest, parameters: stampPropertySchema(namespace, parameters) };
 };
 
 type AuthoredMapping = {

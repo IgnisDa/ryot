@@ -1,5 +1,5 @@
-import type { AppSchemaInput, AppSchemaValue } from "./app-schema-inference";
-import type { AppSchema } from "./property-schema";
+import type { PropertySchema } from "./property-schema";
+import type { PropertySchemaInput, PropertySchemaValue } from "./property-schema-inference";
 
 type Assert<Condition extends true> = Condition;
 type Equal<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false;
@@ -34,11 +34,13 @@ const definition = {
 			},
 		},
 	},
-} as const satisfies AppSchema;
-export type AppSchemaInferenceChecks = [
-	Assert<Equal<AppSchemaInput<typeof definition>["count"], number | undefined>>,
-	Assert<Equal<AppSchemaValue<typeof definition>["count"], number>>,
-	Assert<Equal<AppSchemaInput<typeof definition>["state"], null | "open" | "closed" | undefined>>,
-	Assert<Equal<AppSchemaInput<typeof definition>["settings"]["enabled"], boolean | undefined>>,
-	Assert<Equal<AppSchemaValue<typeof definition>["settings"]["enabled"], boolean>>,
+} as const satisfies PropertySchema;
+export type PropertySchemaInferenceChecks = [
+	Assert<Equal<PropertySchemaInput<typeof definition>["count"], number | undefined>>,
+	Assert<Equal<PropertySchemaValue<typeof definition>["count"], number>>,
+	Assert<
+		Equal<PropertySchemaInput<typeof definition>["state"], null | "open" | "closed" | undefined>
+	>,
+	Assert<Equal<PropertySchemaInput<typeof definition>["settings"]["enabled"], boolean | undefined>>,
+	Assert<Equal<PropertySchemaValue<typeof definition>["settings"]["enabled"], boolean>>,
 ];

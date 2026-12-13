@@ -1,8 +1,8 @@
 import type { IngestionPlan } from "@ryot-io/contract/modules/imports/ingestion";
 import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
 import type { IntegrationId, UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { OAuthConnectionsRepository } from "#modules/oauth-connections/repository";
@@ -15,13 +15,13 @@ export class IngestionReadinessError extends Schema.TaggedError<
 >()("IngestionReadinessError", { message: Schema.String }) {}
 
 const parseSettings = Effect.fn("parseIngestionReadinessSettings")(function* (
-	settingsSchema: AppSchema<unknown>,
+	settingsSchema: PropertySchema<unknown>,
 	settings: undefined | Readonly<Record<string, unknown>>,
 ) {
 	if (settings === undefined) {
 		return undefined;
 	}
-	return yield* parseAppSchemaProperties({
+	return yield* parsePropertyValues({
 		properties: settings,
 		kind: "Ingestion settings",
 		propertiesSchema: settingsSchema,

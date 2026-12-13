@@ -28,7 +28,7 @@ import type {
 import { entitlementRequiredReason, isEntitled } from "@ryot-io/contract/schema/entitlement";
 import { retainPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { generateId } from "better-auth";
 import { Context, Effect, Layer, Result } from "effect";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
@@ -70,7 +70,7 @@ const validateRegisteredSettings = (
 	settings: unknown,
 ) =>
 	registered
-		? parseAppSchemaProperties({
+		? parsePropertyValues({
 				properties: settings,
 				kind: `${provider} integration`,
 				propertiesSchema: registered.settingsSchema,
@@ -205,7 +205,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 				body: CreateIntegrationBody,
 			) {
 				if (body.provider.owner.kind === "kernel" && body.provider.slug === dataJsonSource) {
-					yield* parseAppSchemaProperties({
+					yield* parsePropertyValues({
 						kind: "Data webhook",
 						properties: body.providerSpecifics,
 						propertiesSchema: dataJsonIntegrationSettingsSchema,
@@ -322,7 +322,7 @@ export class IntegrationsService extends Context.Service<IntegrationsService>()(
 							: body.providerSpecifics),
 					};
 					if (existing.pluginInstallationId === null) {
-						yield* parseAppSchemaProperties({
+						yield* parsePropertyValues({
 							properties: merged,
 							kind: "Data webhook",
 							propertiesSchema: dataJsonIntegrationSettingsSchema,

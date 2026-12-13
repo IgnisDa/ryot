@@ -19,7 +19,7 @@ import {
 	RequestEntityEnrichmentResult,
 } from "@ryot-io/contract/modules/entities/schemas";
 import { EntityUpdatedMessage } from "@ryot-io/contract/modules/live-updates/messages";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	DescribeResponse,
@@ -456,7 +456,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 
 	const queryContract = Effect.fnUntraced(function* <
 		Success,
-		const Parameters extends AuthoredAppSchema,
+		const Parameters extends AuthoredPropertySchema,
 	>(
 		contract: DeclaredQueryContract<Success, Parameters>,
 		source: PluginBridgeExecutionSource,
@@ -484,7 +484,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		return { response, data: decoded.success };
 	});
 
-	const queryRecipe = <Success, const Parameters extends AuthoredAppSchema>(
+	const queryRecipe = <Success, const Parameters extends AuthoredPropertySchema>(
 		recipe: Recipe<Success, Parameters>,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 		options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
@@ -757,12 +757,12 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		},
 		data: {
 			execute: executeQuery,
-			query: <Success, const Parameters extends AuthoredAppSchema>(
+			query: <Success, const Parameters extends AuthoredPropertySchema>(
 				recipe: Recipe<Success, Parameters>,
 				arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 				options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
 			) => queryRecipe(recipe, arguments_, options).pipe(Effect.map(({ data }) => data)),
-			queryDeclared: <Success, const Parameters extends AuthoredAppSchema>(
+			queryDeclared: <Success, const Parameters extends AuthoredPropertySchema>(
 				contract: DeclaredQueryContract<Success, Parameters>,
 				source: Extract<PluginBridgeExecutionSource, { readonly kind: "plugin" | "kernel" }>,
 				arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
@@ -783,7 +783,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 						).pipe(Effect.flatMap((value) => decodeCapability(DescribeResponse, value)))
 					: Effect.fail(new RyotClientError({ reason: "unsupported-capability" }));
 			},
-			queryWithExecution: <Success, const Parameters extends AuthoredAppSchema>(
+			queryWithExecution: <Success, const Parameters extends AuthoredPropertySchema>(
 				recipe: Recipe<Success, Parameters>,
 				arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 				options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},

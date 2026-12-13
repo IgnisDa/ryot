@@ -10,7 +10,7 @@ import {
 	definitionOwner,
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -79,8 +79,8 @@ const provenanceOf = (input: PreparedMutation) =>
 export type PersistItem = {
 	readonly batchIndex: number;
 	readonly input: PreparedMutation;
-	readonly propertiesSchema: AppSchema;
 	readonly preservePopulatedAt?: boolean;
+	readonly propertiesSchema: PropertySchema;
 	readonly pin: null | undefined | DomainWritePin;
 };
 type PersistBatch = { readonly id: string; readonly hasCandidates: boolean };
@@ -119,7 +119,10 @@ export const makePersistMutation = <E, R, Result>({
 		scope: WriteScope,
 		pin?: null | DomainWritePin,
 	) => Effect.Effect<
-		{ propertiesSchema: AppSchema } & Pick<PreparedMutation, "draft" | "entitySchemaFingerprint">,
+		{ propertiesSchema: PropertySchema } & Pick<
+			PreparedMutation,
+			"draft" | "entitySchemaFingerprint"
+		>,
 		E,
 		R
 	>;

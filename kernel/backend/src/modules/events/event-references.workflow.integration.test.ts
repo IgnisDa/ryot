@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { BunCrypto } from "@effect/platform-bun";
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	EntityId,
@@ -40,7 +40,7 @@ import {
 } from "./event-groups.test-support";
 import { EventMutations } from "./mutations";
 
-const noteSchema: AuthoredAppSchema = {
+const noteSchema: AuthoredPropertySchema = {
 	fields: {
 		text: { type: "string", description: "Text", label: { key: "test.text" } },
 		about: {
@@ -64,7 +64,7 @@ const referenceSchemas = [
 ] as const satisfies ReadonlyArray<{
 	slug: string;
 	name: { key: string };
-	propertiesSchema: AuthoredAppSchema;
+	propertiesSchema: AuthoredPropertySchema;
 }>;
 
 const subjectSchemaSlug = EntitySchemaSlug.make("subject");

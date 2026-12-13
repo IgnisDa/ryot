@@ -8,11 +8,11 @@ import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/pl
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
-	getOrderedAppSchemaFieldEntries,
+	getOrderedPropertySchemaFieldEntries,
+	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { Effect, Schema } from "effect";
 
 import type { UploadSource } from "#modules/plugins/catalog/sources";
@@ -23,7 +23,7 @@ export type ImportSourceFileInput = {
 	allowedExtensions: string[];
 };
 
-type ImportInputSource = { readonly inputSchema: AppSchema<unknown> };
+type ImportInputSource = { readonly inputSchema: PropertySchema<unknown> };
 
 type UploadProperty = Extract<AppPropertyDefinition<unknown>, { type: "string" }> & {
 	readonly format: {
@@ -33,7 +33,7 @@ type UploadProperty = Extract<AppPropertyDefinition<unknown>, { type: "string" }
 };
 
 const uploadFields = (source: ImportInputSource) =>
-	getOrderedAppSchemaFieldEntries(source.inputSchema.fields).filter(
+	getOrderedPropertySchemaFieldEntries(source.inputSchema.fields).filter(
 		(entry): entry is [string, UploadProperty] =>
 			entry[1].type === "string" && entry[1].format?.kind === "upload",
 	);
@@ -59,7 +59,7 @@ export const parseRegistryImportSourceInput = Effect.fn("parseRegistryImportSour
 		}
 
 		const { source: _source, ...properties } = body;
-		return yield* parseAppSchemaProperties({
+		return yield* parsePropertyValues({
 			properties,
 			kind: "Import source input",
 			propertiesSchema: source.inputSchema,

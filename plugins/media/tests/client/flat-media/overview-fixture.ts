@@ -1,7 +1,7 @@
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AppSchema } from "@ryot-io/plugin-kit/schema";
+import type { PropertySchema } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { rowsResult } from "../query-result-fixture";
@@ -117,6 +117,6 @@ export const flatOverviewData = (input: FlatOverviewRows = {}) => ({
 });
 
 export const decodeFlatOverview = <Overview>(
-	recipe: { document: ImportedRyotQLDocument; decode: Recipe<Overview, AppSchema>["decode"] },
+	recipe: { document: ImportedRyotQLDocument; decode: Recipe<Overview, PropertySchema>["decode"] },
 	input: FlatOverviewRows = {},
 ) => Result.getOrThrow(recipe.decode({ data: flatOverviewData(input) }));

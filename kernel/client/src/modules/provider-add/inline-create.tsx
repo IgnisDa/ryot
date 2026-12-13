@@ -5,7 +5,7 @@ import type {
 } from "@ryot-io/contract/modules/entities/editor";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -42,7 +42,7 @@ export function InlineEntityCreate(props: {
 	readonly uploadAsset: SchemaAssetUpload;
 	readonly renderAsset: SchemaAssetRenderer;
 	readonly onCreated: (entityId: EntityId) => void;
-	readonly definition: { readonly name: Message; readonly propertiesSchema: AppSchema };
+	readonly definition: { readonly name: Message; readonly propertiesSchema: PropertySchema };
 	readonly create: (
 		request: EntityEditorSaveRequest,
 	) => Effect.Effect<EntityEditorSaveOutput, ProviderAddLoadError>;

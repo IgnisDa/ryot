@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import type { Config, Types } from "effect";
@@ -10,7 +10,7 @@ import { ConfigProvider, Effect, Option, Redacted } from "effect";
 
 import {
 	booleanField,
-	configFromAppSchema,
+	configFromPropertySchema,
 	defineConfig,
 	definePluginConfig,
 	enumField,
@@ -135,7 +135,7 @@ describe("config definitions", () => {
 	);
 
 	it.effect(
-		"loads a runtime AppSchema with a caller-owned environment resolver",
+		"loads a runtime PropertySchema with a caller-owned environment resolver",
 		() =>
 			Effect.gen(function* () {
 				const schema = {
@@ -155,8 +155,8 @@ describe("config definitions", () => {
 							choices: { kind: "static", values: [{ value: "local" }, { value: "remote" }] },
 						},
 					},
-				} satisfies AppSchema;
-				const config = configFromAppSchema(
+				} satisfies PropertySchema;
+				const config = configFromPropertySchema(
 					schema,
 					(path) => `PLUGIN_${path.join("_").toUpperCase()}`,
 				);

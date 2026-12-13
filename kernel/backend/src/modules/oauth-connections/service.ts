@@ -17,7 +17,7 @@ import {
 	pluginPackageSegments,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, DateTime, Duration, Effect, Layer, Option, Result, Schema } from "effect";
 
@@ -73,7 +73,7 @@ const plus = (date: Date, duration: Duration.Duration) =>
 
 const decodeOAuthProviders = Schema.decodeUnknownOption(Schema.Array(PluginOAuthProvider));
 
-const oauthConnectionFieldProvider = (schema: AppSchema<unknown>, field: string) => {
+const oauthConnectionFieldProvider = (schema: PropertySchema<unknown>, field: string) => {
 	const property = Object.hasOwn(schema.fields, field) ? schema.fields[field] : undefined;
 	return property?.type === "string" && property.format?.kind === "oauth-connection"
 		? property.format.provider
@@ -90,7 +90,7 @@ const cipherAttribution = (owner: CipherOwner, column: CipherColumn) => ({
 	kind: "oauth-connection",
 });
 
-const oauthConnectionFields = (schema: AppSchema<unknown>) =>
+const oauthConnectionFields = (schema: PropertySchema<unknown>) =>
 	Object.keys(schema.fields).filter(
 		(field) => oauthConnectionFieldProvider(schema, field) !== null,
 	);
@@ -466,7 +466,7 @@ export class OAuthConnectionsService extends Context.Service<OAuthConnectionsSer
 					readonly integrationProvider: string;
 					readonly integrationId: IntegrationId;
 					readonly pluginInstallationId: string;
-					readonly settingsSchema: AppSchema<unknown>;
+					readonly settingsSchema: PropertySchema<unknown>;
 					readonly settings: Readonly<Record<string, unknown>>;
 				}) {
 					yield* database.requireTransaction.pipe(Effect.orDie);

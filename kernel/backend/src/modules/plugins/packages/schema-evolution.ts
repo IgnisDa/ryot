@@ -1,5 +1,8 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { isAppPropertyRequired } from "@ryot-io/contract/schema/property-schema";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Schema } from "effect";
@@ -52,7 +55,7 @@ type SchemaEvolutionIssue = typeof SchemaEvolutionIssue.Type;
 
 type PropertySchemaDefinition = {
 	readonly slug: string;
-	readonly propertiesSchema: AppSchema<unknown>;
+	readonly propertiesSchema: PropertySchema<unknown>;
 };
 
 export class SchemaEvolutionError extends Schema.TaggedError<
@@ -180,8 +183,8 @@ const addImpact = (
 
 const compareFields = (
 	path: string,
-	previous: AppSchema<unknown>["fields"],
-	next: AppSchema<unknown>["fields"],
+	previous: PropertySchema<unknown>["fields"],
+	next: PropertySchema<unknown>["fields"],
 	scope: ImpactScope,
 	evolution: Evolution,
 ) => {
@@ -235,10 +238,10 @@ const compareFields = (
 	}
 };
 
-const compareAppSchema = (
+const comparePropertySchema = (
 	path: string,
-	previous: AppSchema<unknown>,
-	next: AppSchema<unknown>,
+	previous: PropertySchema<unknown>,
+	next: PropertySchema<unknown>,
 	scope: ImpactScope,
 	evolution: Evolution,
 ) => {
@@ -272,7 +275,7 @@ const compareDefinitions = <Definition extends PropertySchemaDefinition>(
 			}
 			continue;
 		}
-		compareAppSchema(
+		comparePropertySchema(
 			path,
 			previousDefinition.propertiesSchema,
 			nextDefinition.propertiesSchema,
@@ -334,7 +337,7 @@ export const diffSchemaEvolution = (previous: PluginManifest, next: PluginManife
 			allow(evolution, { path: "userSettings", code: "schema_removed" });
 			evolution.impacts.push({ kind: "settings-dropped" });
 		} else {
-			compareAppSchema(
+			comparePropertySchema(
 				"userSettings",
 				previous.userSettingsSchema,
 				next.userSettingsSchema,

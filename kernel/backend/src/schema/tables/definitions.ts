@@ -26,7 +26,7 @@ import type {
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type {
 	DefinitionProjection,
 	DefinitionRelationshipProjection,
@@ -76,8 +76,8 @@ export const definitionEntitySchema = snakeCase.table(
 		browse: jsonb().$type<EntitySchemaBrowse>(),
 		editor: jsonb().$type<PluginEntityEditor>(),
 		mergeIdentityProperties: text().array().notNull(),
-		propertiesSchema: jsonb().$type<AppSchema>().notNull(),
 		userState: jsonb().$type<PluginEntityUserStatePolicy>(),
+		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
 	},
 	(table) => [
@@ -101,7 +101,7 @@ export const definitionEventSchema = snakeCase.table(
 		...definitionColumns(),
 		eventGroup: jsonb().$type<PluginEventGroup>(),
 		projection: jsonb().$type<DefinitionProjection>(),
-		propertiesSchema: jsonb().$type<AppSchema>().notNull(),
+		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		entitySchemaId: text()
 			.notNull()
 			.references(() => definitionEntitySchema.id, { onDelete: "cascade" }),
@@ -118,8 +118,8 @@ export const definitionRelationshipSchema = snakeCase.table(
 		...definitionColumns(),
 		sourceEntitySchemaSlug: text(),
 		targetEntitySchemaSlug: text(),
-		propertiesSchema: jsonb().$type<AppSchema>().notNull(),
 		retention: text().$type<PluginRelationshipRetention>(),
+		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		projection: jsonb().$type<DefinitionRelationshipProjection>(),
 		userWritePolicy: text().$type<PluginRelationshipUserWritePolicy>(),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
@@ -137,7 +137,7 @@ export const definitionSignalSchema = snakeCase.table(
 	{
 		...definitionColumns(),
 		notificationHookSlug: text().notNull(),
-		propertiesSchema: jsonb().$type<AppSchema>().notNull(),
+		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		audiencePolicy: jsonb().$type<PluginSignalAudiencePolicy>().notNull(),
 		catalogState: text().$type<PluginSignalSchema["catalogState"]>().notNull(),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),
@@ -238,8 +238,8 @@ export const definitionImportSource = snakeCase.table(
 		workflowSlug: text().notNull(),
 		exportHelp: jsonb().$type<StoredExportHelp>(),
 		description: jsonb().$type<Message>().notNull(),
-		inputSchema: jsonb().$type<AppSchema>().notNull(),
 		requiredPluginConfigKeys: text().array().notNull(),
+		inputSchema: jsonb().$type<PropertySchema>().notNull(),
 		plan: jsonb().$type<NonNullable<PluginImportSource["plan"]>>(),
 		pluginRevisionId: text()
 			.notNull()
@@ -259,7 +259,7 @@ export const definitionIntegrationProvider = snakeCase.table(
 		plan: jsonb().$type<SourcePlan>(),
 		entitlement: text().$type<Entitlement>(),
 		description: jsonb().$type<Message>().notNull(),
-		settingsSchema: jsonb().$type<AppSchema>().notNull(),
+		settingsSchema: jsonb().$type<PropertySchema>().notNull(),
 		lot: text().$type<PluginIntegrationProvider["lot"]>().notNull(),
 		pluginRevisionId: text()
 			.notNull()
@@ -298,7 +298,7 @@ export const definitionProviderOperation = snakeCase.table(
 		scriptSlug: text().notNull(),
 		providerSlug: text().notNull(),
 		pluginRevisionId: text().notNull(),
-		optionsSchema: jsonb().$type<AppSchema>(),
+		optionsSchema: jsonb().$type<PropertySchema>(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.pluginRevisionId, table.providerSlug, table.operation] }),

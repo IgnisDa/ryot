@@ -7,7 +7,7 @@ import {
 import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { HttpUrl } from "@ryot-io/contract/schema/utils";
 import { Message } from "@ryot-io/i18n/message";
 import {
@@ -35,8 +35,8 @@ const sourceSelection = {
 	id: selectedField(column(source, "id"), Schema.String),
 	description: selectedField(column(source, "description"), Message),
 	exportHelp: selectedField(column(source, "exportHelp"), exportHelp),
-	inputSchema: selectedField(column(source, "inputSchema"), AppSchema),
 	plan: selectedField(column(source, "plan"), Schema.NullOr(SourcePlan)),
+	inputSchema: selectedField(column(source, "inputSchema"), PropertySchema),
 	isStartable: selectedField(column(source, "isStartable"), Schema.Boolean),
 	slug: selectedField(column(source, "slug"), PluginImportSource.fields.slug),
 	pluginId: selectedField(column(source, "pluginId"), Schema.NullOr(PluginId)),

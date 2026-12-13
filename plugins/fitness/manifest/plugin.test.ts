@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -49,10 +49,7 @@ const expectedImportSources = [
 
 it("provides complete Fitness preference defaults without creating exercise overrides", () => {
 	expect(
-		parseAppSchemaPropertiesSafe({
-			properties: {},
-			propertiesSchema: fitnessPlugin.userSettingsSchema,
-		}),
+		parsePropertyValuesSafe({ properties: {}, propertiesSchema: fitnessPlugin.userSettingsSchema }),
 	).toEqual({
 		success: true,
 		data: {
@@ -72,7 +69,7 @@ it("provides complete Fitness preference defaults without creating exercise over
 	);
 	assert(membership);
 	expect(
-		parseAppSchemaPropertiesSafe({ properties: {}, propertiesSchema: membership.propertiesSchema }),
+		parsePropertyValuesSafe({ properties: {}, propertiesSchema: membership.propertiesSchema }),
 	).toEqual({ data: {}, success: true });
 });
 

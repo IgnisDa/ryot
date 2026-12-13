@@ -1,5 +1,5 @@
 import type { ManifestText, PluginRelationshipSchema } from "@ryot-io/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { creditRoleCodes } from "../../shared/credit-roles";
@@ -39,9 +39,9 @@ const roleCodesField = {
 type BuiltinRelationshipSchema = {
 	slug: string;
 	name: ManifestText;
-	propertiesSchema: AuthoredAppSchema;
 	sourceEntitySchemaSlug: null | string;
 	targetEntitySchemaSlug: null | string;
+	propertiesSchema: AuthoredPropertySchema;
 	keyed?: PluginRelationshipSchema["keyed"];
 	retention?: PluginRelationshipSchema["retention"];
 	projection?: PluginRelationshipSchema["projection"];

@@ -24,7 +24,7 @@ import {
 	sum,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { RelationshipSchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import {
@@ -149,7 +149,9 @@ const statusChoices = (slug: string): readonly [Choice, ...Choice[]] => [
 	{ value: "complete", label: catalogMessage("browse.status.complete") },
 ];
 
-const propertyFields = (propertiesSchema: AuthoredAppSchema): readonly AuthoredBrowseField[] => {
+const propertyFields = (
+	propertiesSchema: AuthoredPropertySchema,
+): readonly AuthoredBrowseField[] => {
 	const fields = propertiesSchema.fields;
 	return [
 		...("publishYear" in fields
@@ -196,7 +198,7 @@ const propertyFields = (propertiesSchema: AuthoredAppSchema): readonly AuthoredB
 
 const titleFields = (
 	slug: string,
-	propertiesSchema: AuthoredAppSchema,
+	propertiesSchema: AuthoredPropertySchema,
 ): readonly AuthoredBrowseField[] => [
 	{
 		type: "enum",
@@ -376,7 +378,7 @@ const groupFields = (): readonly AuthoredBrowseField[] => [
 
 export const mediaBrowse = (schema: {
 	readonly slug: string;
-	readonly propertiesSchema: AuthoredAppSchema;
+	readonly propertiesSchema: AuthoredPropertySchema;
 }) => {
 	if (schema.slug === "person" || schema.slug === "company") {
 		return { fields: creatorFields(schema.slug) };

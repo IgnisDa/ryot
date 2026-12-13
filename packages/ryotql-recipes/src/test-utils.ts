@@ -15,7 +15,10 @@ import {
 	QueryPage,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { type AppSchema, mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import {
+	mapPropertySchemaText,
+	type PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
 import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import type { Recipe } from "@ryot-io/ryotql";
@@ -41,7 +44,7 @@ export const rowsResponse = (
 
 type TestText = DisplayText | AuthoredSchemaText;
 type TestDocument = Omit<Authored.RyotQLDocument, "parameters"> & {
-	readonly parameters?: undefined | AppSchema<TestText>;
+	readonly parameters?: undefined | PropertySchema<TestText>;
 };
 export function requireRowsQuery(
 	query: undefined | NamedQuery,
@@ -62,12 +65,12 @@ const stampTestDocument = ({ parameters, ...document }: TestDocument): Authored.
 		? document
 		: {
 				...document,
-				parameters: mapAppSchemaText(parameters, (text) =>
+				parameters: mapPropertySchemaText(parameters, (text) =>
 					typeof text === "string" || "namespace" in text ? text : stampNamespace("testing", text),
 				),
 			};
 
-export const bindRecipe = <Success, Parameters extends AppSchema<TestText>>(
+export const bindRecipe = <Success, Parameters extends PropertySchema<TestText>>(
 	recipe: Recipe<Success, Parameters>,
 	input: Readonly<Record<string, unknown>> = {},
 	context: BindingContext = {

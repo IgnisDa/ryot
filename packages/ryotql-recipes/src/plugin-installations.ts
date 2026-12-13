@@ -1,5 +1,5 @@
 import { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginInstallationHealth,
@@ -33,7 +33,7 @@ export const pluginInstallationsRecipe = defineRecipe({
 			...installations,
 			items: installations.items.map((item) => ({
 				...item,
-				configSchema: stampAppSchema(item.pluginId, item.configSchema),
+				configSchema: stampPropertySchema(item.pluginId, item.configSchema),
 			})),
 		}),
 	queries: {

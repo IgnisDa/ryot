@@ -1,12 +1,12 @@
 import { expect, it } from "bun:test";
 
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 
 import { redactIntegrationForClient } from "./client-redaction";
 
 const stored = () => ({ token: "secret-token", endpoint: "https://provider.test" });
 
-const registered = (fields: AppSchema["fields"]): AppSchema => ({ fields });
+const registered = (fields: PropertySchema["fields"]): PropertySchema => ({ fields });
 
 it("omits top-level secret settings and keeps nonsecret siblings", () => {
 	const record = stored();

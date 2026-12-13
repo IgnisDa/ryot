@@ -8,10 +8,10 @@ import {
 	type AppIntegerProperty,
 	type AppObjectProperty,
 	type AppPropertyDefinition,
-	type AppSchema,
-	type AppSchemaFields,
 	type AppStringProperty,
 	isAppPropertyRequired,
+	type PropertySchema,
+	type PropertySchemaFields,
 } from "@ryot-io/contract/schema/property-schema";
 import type { Option } from "effect";
 import { Config, Effect, Redacted, Schema, SchemaIssue } from "effect";
@@ -73,7 +73,7 @@ export type ConfigDefinition<F extends ConfigFields = ConfigFields, Text = strin
 	readonly fields: F;
 	readonly label: string;
 	readonly description: string;
-	readonly schema: AppSchema<Text>;
+	readonly schema: PropertySchema<Text>;
 	readonly [ConfigValueType]?: ConfigValues<F>;
 	readonly config: Config.Config<ConfigValues<F>>;
 };
@@ -185,7 +185,7 @@ export const group = <Text, const F extends ConfigFields<Text>>(
 	},
 });
 
-const schemaFields = <Text>(fields: ConfigFields<Text>): AppSchemaFields<Text> =>
+const schemaFields = <Text>(fields: ConfigFields<Text>): PropertySchemaFields<Text> =>
 	Object.fromEntries(Object.entries(fields).map(([key, definition]) => [key, definition.schema]));
 
 const primitiveConfig = (
@@ -258,7 +258,7 @@ const leafConfig = (
 };
 
 const configFromFields = (
-	fields: AppSchemaFields<unknown>,
+	fields: PropertySchemaFields<unknown>,
 	resolveEnvKey: ConfigEnvironmentKeyResolver,
 	redactSecrets: boolean,
 	path: ReadonlyArray<string>,
@@ -289,8 +289,8 @@ function configFromDefinitionFields(
 	return configFromFields(schemaFields(fields), resolveEnvKey, redactSecrets, []);
 }
 
-export const configFromAppSchema = (
-	schema: AppSchema<unknown>,
+export const configFromPropertySchema = (
+	schema: PropertySchema<unknown>,
 	envKeyResolver: ConfigEnvironmentKeyResolver,
 ) => configFromFields(schema.fields, envKeyResolver, false, []);
 

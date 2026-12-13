@@ -1,6 +1,6 @@
 import type { AuthoredSchemaText } from "@ryot-io/plugin-kit/manifest";
 import { imagesField, videosField } from "@ryot-io/plugin-kit/manifest";
-import type { AppPropertyDefinition, AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AppPropertyDefinition, AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import {
@@ -40,7 +40,7 @@ const workoutSupersetItemProperties: Readonly<
 	},
 };
 
-export const exercisePropertiesSchema: AuthoredAppSchema = {
+export const exercisePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		videos: videosField("Demonstration videos for this exercise"),
 		images: imagesField("Cover and demonstration images for this exercise"),
@@ -198,7 +198,7 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 	},
 };
 
-export const workoutSetPropertiesSchema: AuthoredAppSchema = {
+export const workoutSetPropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: Object.fromEntries(
 		Object.entries(workoutSetFields).filter(
@@ -207,12 +207,12 @@ export const workoutSetPropertiesSchema: AuthoredAppSchema = {
 	),
 };
 
-export const workoutRecordPropertiesSchema: AuthoredAppSchema = {
+export const workoutRecordPropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: Object.fromEntries(workoutSetDerivedFields.map((key) => [key, workoutSetFields[key]])),
 };
 
-export const workoutPropertiesSchema: AuthoredAppSchema = {
+export const workoutPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		images: imagesField("Images attached to this workout"),
 		videos: videosField("Videos attached to this workout"),
@@ -407,7 +407,7 @@ const workoutTemplateExerciseProperties: Readonly<
 	},
 };
 
-export const workoutTemplatePropertiesSchema: AuthoredAppSchema = {
+export const workoutTemplatePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		images: imagesField("Images attached to this template"),
 		videos: videosField("Videos attached to this template"),
@@ -443,7 +443,7 @@ export const workoutTemplatePropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const measurementMetricPropertiesSchema: AuthoredAppSchema = {
+export const measurementMetricPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		unit: {
 			type: "string",
@@ -459,7 +459,7 @@ export const measurementMetricPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const measurementEntryPropertiesSchema: AuthoredAppSchema = {
+export const measurementEntryPropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		comment: {
@@ -476,7 +476,7 @@ export const measurementEntryPropertiesSchema: AuthoredAppSchema = {
 	},
 };
 
-export const measurementReadingPropertiesSchema: AuthoredAppSchema = {
+export const measurementReadingPropertiesSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		value: {

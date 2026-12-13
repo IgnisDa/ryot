@@ -4,7 +4,7 @@ import {
 	ownerIdentityReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntityId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
@@ -43,8 +43,8 @@ export const entityPickerSchemaRecipe = (input: { readonly schema: EntitySchemaR
 				),
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
-					propertiesSchema: selectedField(column(definition, "propertiesSchema"), AppSchema),
 					editor: selectedField(column(definition, "editor"), Schema.NullOr(PluginEntityEditor)),
+					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
 				},
 			}),
 		},

@@ -2,14 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import { Result, Schema } from "effect";
 
-import type { AppSchema } from "../../schema/property-schema";
+import type { PropertySchema } from "../../schema/property-schema";
 import { bindArguments, bindPartialArguments, ParameterSchema } from "./parameters";
 
 const text = { label: "Text", type: "string", description: "Search text" } as const;
 
 describe("query parameter declarations and arguments", () => {
 	it("applies defaults and conditional requirements while rejecting unknown and mistyped values", () => {
-		const schema: AppSchema = {
+		const schema: PropertySchema = {
 			rules: [
 				{
 					path: ["search"],
@@ -46,7 +46,7 @@ describe("query parameter declarations and arguments", () => {
 		});
 	});
 	it("binds the arguments a selected choice implies over any supplied values", () => {
-		const schema: AppSchema = {
+		const schema: PropertySchema = {
 			fields: {
 				days: { label: "Days", type: "integer", defaultValue: 0, description: "Window days" },
 				window: {
@@ -122,7 +122,7 @@ describe("query parameter declarations and arguments", () => {
 		).toBe(true);
 	});
 	it("accepts entity sources and static lists, and preserves explicit null for optional arguments", () => {
-		const schema: AppSchema = {
+		const schema: PropertySchema = {
 			fields: {
 				ids: { ...text, items: text, type: "array" },
 				source: { ...text, validation: { required: true }, reference: { kind: "entity-source" } },
@@ -148,7 +148,7 @@ describe("query parameter declarations and arguments", () => {
 });
 
 describe("partial owner argument bindings", () => {
-	const schema: AppSchema = {
+	const schema: PropertySchema = {
 		rules: [
 			{
 				path: ["search"],
@@ -198,7 +198,7 @@ describe("partial owner argument bindings", () => {
 	});
 
 	it("uses existing visibility rules and value normalization", () => {
-		const definition: AppSchema = {
+		const definition: PropertySchema = {
 			fields: {
 				hidden: text,
 				enabled: { ...text, type: "boolean", defaultValue: false },

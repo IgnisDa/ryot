@@ -1,6 +1,6 @@
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { decodeAppSchemaPropertyValues } from "@ryot-io/contract/schema/property-values";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { decodePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Result } from "effect";
 
@@ -10,8 +10,8 @@ import { Result } from "effect";
  */
 export const retainedUserSettings = (
 	settings: Readonly<Record<string, JsonValue>>,
-	base: undefined | AppSchema<unknown>,
-	next: undefined | AppSchema<unknown>,
+	base: undefined | PropertySchema<unknown>,
+	next: undefined | PropertySchema<unknown>,
 ) =>
 	Object.fromEntries(
 		Object.entries(settings).filter(([key, value]) => {
@@ -22,9 +22,7 @@ export const retainedUserSettings = (
 			const previous = base?.fields[key];
 			return (
 				(previous !== undefined && jsonValueEquals(previous, property)) ||
-				Result.isSuccess(
-					decodeAppSchemaPropertyValues({ fields: { [key]: property } }, { [key]: value }),
-				)
+				Result.isSuccess(decodePropertyValues({ fields: { [key]: property } }, { [key]: value }))
 			);
 		}),
 	);

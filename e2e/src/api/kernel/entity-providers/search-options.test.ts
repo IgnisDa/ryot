@@ -1,6 +1,6 @@
 import {
-	type AuthoredAppSchema,
-	stampAppSchema,
+	type AuthoredPropertySchema,
+	stampPropertySchema,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { ProviderSearchOptionsResult } from "@ryot-io/plugin-backend-sdk/provider";
 import { providerSearchRecipe } from "@ryot-io/ryotql-recipes/provider-search";
@@ -35,7 +35,7 @@ const DYNAMIC_SEARCH_OPTIONS_SCHEMA = {
 			choices: { kind: "dynamic", source: "genres" },
 		},
 	},
-} satisfies AuthoredAppSchema;
+} satisfies AuthoredPropertySchema;
 
 const SEARCH_OPTIONS_RESULT = {
 	sources: {
@@ -56,7 +56,7 @@ const STATIC_SEARCH_OPTIONS_SCHEMA = {
 			choices: { kind: "static", values: [{ value: "en", label: manifestText("English") }] },
 		},
 	},
-} satisfies AuthoredAppSchema;
+} satisfies AuthoredPropertySchema;
 
 const DYNAMIC_PLUGIN_SLUG = `provider-search-options-${crypto.randomUUID()}`;
 const DYNAMIC_PROVIDER_SLUG = `dynamic-search-options-${crypto.randomUUID()}`;
@@ -148,7 +148,7 @@ describe("POST /entity-providers/search-options", () => {
 			);
 
 			expect(response.schema).toEqual(
-				stampAppSchema(staticProvider.pluginId, STATIC_SEARCH_OPTIONS_SCHEMA),
+				stampPropertySchema(staticProvider.pluginId, STATIC_SEARCH_OPTIONS_SCHEMA),
 			);
 			const catalog = yield* executeRyotQLRecipe(
 				providerClient,

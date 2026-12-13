@@ -8,7 +8,7 @@ import {
 	RelationshipSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type {
 	DefinitionRelationshipProjection,
 	RelationshipSchemaDefinition,
@@ -25,7 +25,7 @@ type RelationshipSchemaScope = {
 	readonly isBuiltin: boolean;
 	readonly pluginId: null | string;
 	readonly id: RelationshipSchemaSlug;
-	readonly propertiesSchema: AppSchema;
+	readonly propertiesSchema: PropertySchema;
 	readonly sourceEntitySchemaSlug: null | EntitySchemaSlug;
 	readonly targetEntitySchemaSlug: null | EntitySchemaSlug;
 	readonly projection?: undefined | DefinitionRelationshipProjection;

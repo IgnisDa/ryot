@@ -9,21 +9,21 @@ import {
 	type AppNumberPropertyValidation,
 	type AppPropertyDefinition,
 	type AppPropertyNormalization,
-	type AppSchema,
-	type AppSchemaFields,
-	type AppSchemaRule,
-	type AppSchemaRuleCondition,
-	type AppSchemaRulePath,
-	type AppSchemaUnknownKeysPolicy,
 	type AppStringPropertyValidation,
-	areAppSchemaPathsEqual,
-	evaluateAppSchemaRuleCondition,
+	arePropertySchemaPathsEqual,
+	evaluatePropertySchemaRuleCondition,
 	getAppPropertyDefinitionAtPath,
-	getAppSchemaValueAtPath,
+	getPropertySchemaValueAtPath,
 	isAppPropertyRequired,
-	isAppSchemaPathEffectivelyRequired,
-	isAppSchemaPathHidden,
-	isMissingAppSchemaRequiredValue,
+	isMissingPropertySchemaRequiredValue,
+	isPropertySchemaPathEffectivelyRequired,
+	isPropertySchemaPathHidden,
+	type PropertySchema,
+	type PropertySchemaFields,
+	type PropertySchemaRule,
+	type PropertySchemaRuleCondition,
+	type PropertySchemaRulePath,
+	type PropertySchemaUnknownKeysPolicy,
 	type PropertyValidationError,
 	type PropertyValidationIssue,
 } from "./property-schema";
@@ -50,7 +50,7 @@ type ValidationResult =
 const dateDecoder = Schema.decodeUnknownResult(Schema.DateFromString);
 const dateTimeDecoder = Schema.decodeUnknownResult(Schema.DateTimeUtcFromString);
 
-const hasValueAtPath = (input: unknown, path: AppSchemaRulePath) => {
+const hasValueAtPath = (input: unknown, path: PropertySchemaRulePath) => {
 	let value = input;
 	for (const segment of path) {
 		if (!isObjectRecord(value) || !Object.hasOwn(value, segment)) {
@@ -63,7 +63,7 @@ const hasValueAtPath = (input: unknown, path: AppSchemaRulePath) => {
 
 const applyUnknownKeysPolicy = <Fields extends Schema.Struct.Fields>(
 	struct: Schema.Struct<Fields>,
-	policy?: AppSchemaUnknownKeysPolicy,
+	policy?: PropertySchemaUnknownKeysPolicy,
 ) => {
 	if (policy === "passthrough") {
 		return Schema.StructWithRest(struct, [Schema.Record(Schema.String, Schema.Unknown)]);
@@ -109,8 +109,8 @@ const collectUnresolvedDynamicChoiceIssues = (
 };
 
 const canEvaluateRuleConditionFromRawInput = (
-	schema: AppSchema<unknown>,
-	condition: AppSchemaRuleCondition,
+	schema: PropertySchema<unknown>,
+	condition: PropertySchemaRuleCondition,
 	input: unknown,
 ): boolean => {
 	if (condition.operator === "all" || condition.operator === "any") {
@@ -125,7 +125,7 @@ const canEvaluateRuleConditionFromRawInput = (
 	if (property === undefined) {
 		return false;
 	}
-	const value = getAppSchemaValueAtPath(input, condition.path);
+	const value = getPropertySchemaValueAtPath(input, condition.path);
 	const decoded = Schema.decodeUnknownResult(createPropertyValueSchema(property))(value);
 	if (Result.isFailure(decoded)) {
 		return false;
@@ -138,25 +138,25 @@ const canEvaluateRuleConditionFromRawInput = (
 };
 
 const collectRequiredPropertyIssues = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	property: AppPropertyDefinition<unknown>,
 	value: unknown,
 	path: ReadonlyArray<string>,
 	input: PropertyValues,
-	requiredRules: ReadonlyArray<AppSchemaRule>,
+	requiredRules: ReadonlyArray<PropertySchemaRule>,
 	schemaAddressable = true,
 ): ReadonlyArray<PropertyValidationIssue> => {
-	if (schemaAddressable && isAppSchemaPathHidden(schema, path, input)) {
+	if (schemaAddressable && isPropertySchemaPathHidden(schema, path, input)) {
 		return [];
 	}
 	const requiredRule = schemaAddressable
-		? requiredRules.find((rule) => areAppSchemaPathsEqual(rule.path, path))
+		? requiredRules.find((rule) => arePropertySchemaPathsEqual(rule.path, path))
 		: undefined;
 	const declaredRequired = isAppPropertyRequired(property);
 	const effectivelyRequired = schemaAddressable
-		? isAppSchemaPathEffectivelyRequired(schema, path, input)
+		? isPropertySchemaPathEffectivelyRequired(schema, path, input)
 		: declaredRequired;
-	if (isMissingAppSchemaRequiredValue(value)) {
+	if (isMissingPropertySchemaRequiredValue(value)) {
 		if (!effectivelyRequired) {
 			return [];
 		}
@@ -199,22 +199,22 @@ const collectRequiredPropertyIssues = (
 };
 
 const collectRequiredIssues = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	input: PropertyValues,
-	requiredRules: ReadonlyArray<AppSchemaRule>,
+	requiredRules: ReadonlyArray<PropertySchemaRule>,
 ) => {
 	const issues = Object.entries(schema.fields).flatMap(([key, property]) =>
 		collectRequiredPropertyIssues(schema, property, input[key], [key], input, requiredRules),
 	);
 	for (const rule of requiredRules) {
 		if (
-			!isAppSchemaPathEffectivelyRequired(schema, rule.path, input) ||
-			issues.some((issue) => areAppSchemaPathsEqual(issue.path, rule.path))
+			!isPropertySchemaPathEffectivelyRequired(schema, rule.path, input) ||
+			issues.some((issue) => arePropertySchemaPathsEqual(issue.path, rule.path))
 		) {
 			continue;
 		}
-		const value = getAppSchemaValueAtPath(input, rule.path);
-		if (isMissingAppSchemaRequiredValue(value)) {
+		const value = getPropertySchemaValueAtPath(input, rule.path);
+		if (isMissingPropertySchemaRequiredValue(value)) {
 			issues.push({
 				path: [...rule.path],
 				message: rule.message ?? `${rule.path.join(".")} is required`,
@@ -224,7 +224,7 @@ const collectRequiredIssues = (
 	return issues;
 };
 
-const omitValueAtPath = (input: PropertyValues, path: AppSchemaRulePath) => {
+const omitValueAtPath = (input: PropertyValues, path: PropertySchemaRulePath) => {
 	let value: PropertyValues = input;
 	for (const segment of path.slice(0, -1)) {
 		if (!Object.hasOwn(value, segment)) {
@@ -363,8 +363,8 @@ const toStructField = (property: AppPropertyDefinition<unknown>): PropertyValueF
 };
 
 const createObjectValueSchema = (
-	fields: AppSchemaFields<unknown>,
-	unknownKeys?: AppSchemaUnknownKeysPolicy,
+	fields: PropertySchemaFields<unknown>,
+	unknownKeys?: PropertySchemaUnknownKeysPolicy,
 ) => {
 	const shape = Object.fromEntries(
 		Object.entries(fields).map(([key, value]) => [key, toStructField(value)]),
@@ -469,10 +469,10 @@ const createPropertyValueSchema = (
 	return Schema.NullOr(value);
 };
 
-const createPropertiesValueSchema = (schema: AppSchema<unknown>) =>
+const createPropertiesValueSchema = (schema: PropertySchema<unknown>) =>
 	createObjectValueSchema(schema.fields, schema.unknownKeys);
 
-export const decodeAppSchemaPropertyValues = (schema: AppSchema<unknown>, input: unknown) =>
+export const decodePropertyValues = (schema: PropertySchema<unknown>, input: unknown) =>
 	Schema.decodeUnknownResult(createPropertiesValueSchema(schema))(input);
 
 /**
@@ -481,10 +481,10 @@ export const decodeAppSchemaPropertyValues = (schema: AppSchema<unknown>, input:
  */
 export const PROPERTY_DOCUMENT_MAX_BYTES = 2 * 1024 * 1024;
 
-export const parseAppSchemaPropertiesSafe = (input: {
+export const parsePropertyValuesSafe = (input: {
 	kind?: string;
 	properties: unknown;
-	propertiesSchema: AppSchema<unknown>;
+	propertiesSchema: PropertySchema<unknown>;
 	allowedMissingRequiredPaths?: ReadonlyArray<ReadonlyArray<string>>;
 }): ValidationResult => {
 	if (!isObjectRecord(input.properties)) {
@@ -521,7 +521,7 @@ export const parseAppSchemaPropertiesSafe = (input: {
 		(rule) =>
 			rule.kind === "visibility" &&
 			canEvaluateRuleConditionFromRawInput(input.propertiesSchema, rule.when, input.properties) &&
-			evaluateAppSchemaRuleCondition(rule.when, input.properties),
+			evaluatePropertySchemaRuleCondition(rule.when, input.properties),
 	);
 	const rawHiddenIssues = rawVisibilityRules.flatMap((rule) =>
 		hasValueAtPath(input.properties, rule.path)
@@ -536,12 +536,12 @@ export const parseAppSchemaPropertiesSafe = (input: {
 	if (rawHiddenIssues.length > 0) {
 		return { success: false, issues: rawHiddenIssues };
 	}
-	const decoded = decodeAppSchemaPropertyValues(input.propertiesSchema, input.properties);
+	const decoded = decodePropertyValues(input.propertiesSchema, input.properties);
 	if (Result.isFailure(decoded)) {
 		return { success: false, issues: parseErrorToIssues(decoded.failure) };
 	}
 	const activeRules = (input.propertiesSchema.rules ?? []).filter((rule) =>
-		evaluateAppSchemaRuleCondition(rule.when, decoded.success),
+		evaluatePropertySchemaRuleCondition(rule.when, decoded.success),
 	);
 	const visibilityRules = activeRules.filter((rule) => rule.kind === "visibility");
 	const hiddenPaths = visibilityRules.map((rule) => rule.path);
@@ -565,7 +565,9 @@ export const parseAppSchemaPropertiesSafe = (input: {
 		requiredRules,
 	).filter(
 		(issue) =>
-			!input.allowedMissingRequiredPaths?.some((path) => areAppSchemaPathsEqual(path, issue.path)),
+			!input.allowedMissingRequiredPaths?.some((path) =>
+				arePropertySchemaPathsEqual(path, issue.path),
+			),
 	);
 	if (requiredIssues.length > 0) {
 		return { success: false, issues: requiredIssues };
@@ -576,10 +578,10 @@ export const parseAppSchemaPropertiesSafe = (input: {
 	return { success: true, data: decoded.success };
 };
 
-export const parseAppSchemaProperties = (
-	input: Parameters<typeof parseAppSchemaPropertiesSafe>[0],
+export const parsePropertyValues = (
+	input: Parameters<typeof parsePropertyValuesSafe>[0],
 ): Effect.Effect<Record<string, unknown>, PropertyValidationError> => {
-	const result = parseAppSchemaPropertiesSafe(input);
+	const result = parsePropertyValuesSafe(input);
 	return result.success
 		? Effect.succeed(result.data)
 		: Effect.fail(toValidationError(result.issues));

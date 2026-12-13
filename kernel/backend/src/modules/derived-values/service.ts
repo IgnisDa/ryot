@@ -17,8 +17,8 @@ import {
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { AutomationExecutionId, EntityId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { jsonByteLength, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -112,8 +112,8 @@ type Target = {
 	readonly id: string;
 	readonly subjectEntityId: string;
 	readonly schemaSlug: null | string;
-	readonly propertiesSchema: AppSchema<unknown>;
 	readonly keys: undefined | PluginProjectionKeys;
+	readonly propertiesSchema: PropertySchema<unknown>;
 };
 
 /**
@@ -347,7 +347,7 @@ export class Folds extends Context.Service<Folds>()(
 							return yield* failure(`Fold returned a value for an unrelated ${kind}`);
 						}
 						const invalid = () => failure(`Fold returned invalid ${kind} properties`);
-						const properties = yield* parseAppSchemaProperties({
+						const properties = yield* parsePropertyValues({
 							kind: "Projection",
 							properties: output.properties,
 							propertiesSchema: target.propertiesSchema,

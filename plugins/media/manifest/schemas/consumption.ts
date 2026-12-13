@@ -1,5 +1,5 @@
 import type { ManifestText } from "@ryot-io/plugin-kit/manifest";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import {
@@ -47,7 +47,7 @@ export const mediaPositionField = (
 	units: readonly MediaPositionUnit[],
 	copy: { readonly required?: true; readonly label: ManifestText; readonly description: string },
 ) => {
-	const properties: AuthoredAppSchema["fields"] = {
+	const properties: AuthoredPropertySchema["fields"] = {
 		unit: {
 			type: "enum",
 			choices: staticChoices(units),
@@ -116,7 +116,7 @@ const sourceProgressField = {
 	},
 };
 
-export const withConsumptionFacts = (schema: AuthoredAppSchema): AuthoredAppSchema => ({
+export const withConsumptionFacts = (schema: AuthoredPropertySchema): AuthoredPropertySchema => ({
 	...schema,
 	fields: {
 		sourceProgress: sourceProgressField,

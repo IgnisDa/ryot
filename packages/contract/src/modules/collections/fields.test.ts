@@ -3,10 +3,10 @@ import { describe, expect, it } from "bun:test";
 import { assert } from "@ryot-io/testing/assert";
 import { Result, Schema } from "effect";
 
-import { AppSchema } from "../../schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "../../schema/property-values";
+import { PropertySchema } from "../../schema/property-schema";
+import { parsePropertyValuesSafe } from "../../schema/property-values";
 import {
-	collectionFieldsToAppSchema,
+	collectionFieldsToPropertySchema,
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "./fields";
@@ -71,8 +71,8 @@ describe("collection field model", () => {
 		expect(decodeCollectionFields(JSON.parse(JSON.stringify(fields)))).toEqual(
 			Result.succeed(fields),
 		);
-		const schema = collectionFieldsToAppSchema(fields);
-		expect(Result.isSuccess(Schema.decodeResult(AppSchema)(schema))).toBe(true);
+		const schema = collectionFieldsToPropertySchema(fields);
+		expect(Result.isSuccess(Schema.decodeResult(PropertySchema)(schema))).toBe(true);
 		expect(schema.unknownKeys).toBe("strict");
 		expect(Object.values(schema.fields).map(({ position }) => position)).toEqual([
 			0, 1, 2, 3, 4, 5, 6, 7,
@@ -93,9 +93,9 @@ describe("collection field model", () => {
 		const [note] = everyFieldType;
 		const tags = everyFieldType.at(-1);
 		assert(note && tags);
-		const parsed = parseAppSchemaPropertiesSafe({
+		const parsed = parsePropertyValuesSafe({
 			properties: { tags: ["c"], note: "other" },
-			propertiesSchema: collectionFieldsToAppSchema([note, tags]),
+			propertiesSchema: collectionFieldsToPropertySchema([note, tags]),
 		});
 		expect(parsed.success).toBe(true);
 	});
@@ -103,13 +103,13 @@ describe("collection field model", () => {
 	it("defaults absent descriptions only in the compiled schema", () => {
 		const fields = [{ key: "note", type: "text", label: "Note", required: false }] as const;
 		expect(decodeCollectionFields(fields)).toEqual(Result.succeed(fields));
-		expect(collectionFieldsToAppSchema(fields).fields["note"]?.description).toBe("Note");
+		expect(collectionFieldsToPropertySchema(fields).fields["note"]?.description).toBe("Note");
 	});
 
 	it.each([
 		["missing keys", [{ label: "A", type: "text", required: false }]],
 		["unknown properties", [{ ...everyFieldType[0], position: 0 }]],
-		["compiled schemas", collectionFieldsToAppSchema(everyFieldType)],
+		["compiled schemas", collectionFieldsToPropertySchema(everyFieldType)],
 		["null", null],
 		["duplicate keys", [everyFieldType[0], everyFieldType[0]]],
 		["reserved keys", [{ ...everyFieldType[0], key: "rank" }]],

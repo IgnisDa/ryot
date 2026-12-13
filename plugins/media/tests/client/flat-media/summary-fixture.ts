@@ -1,5 +1,5 @@
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AppSchema } from "@ryot-io/plugin-kit/schema";
+import type { PropertySchema } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
 import { servedProviderName } from "../served-names";
@@ -49,7 +49,7 @@ export const flatSummaryRow = {
 };
 
 export const decodeFlatSummary = <Summary>(
-	recipe: { decode: Recipe<{ readonly summary: null | Summary }, AppSchema>["decode"] },
+	recipe: { decode: Recipe<{ readonly summary: null | Summary }, PropertySchema>["decode"] },
 	overrides: Record<string, unknown> = {},
 ) => {
 	const { summary } = decodeMediaSummaryResult(recipe, {

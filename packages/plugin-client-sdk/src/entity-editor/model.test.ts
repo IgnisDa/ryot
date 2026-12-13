@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import { imagesField } from "@ryot-io/contract/schema/core";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -34,11 +34,11 @@ const schema = {
 			},
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 describe("entity editor model", () => {
 	it("finds nested managed assets by schema", () => {
-		const nested: AppSchema = {
+		const nested: PropertySchema = {
 			fields: {
 				parts: {
 					type: "array",

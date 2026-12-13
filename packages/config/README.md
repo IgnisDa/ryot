@@ -1,7 +1,7 @@
 # Config
 
 `@ryot-io/config` declares typed configuration once and derives everything else from it: an
-Effect `Config` that reads and validates environment variables, the `AppSchema` that describes the
+Effect `Config` that reads and validates environment variables, the `PropertySchema` that describes the
 fields, and the generated configuration reference.
 
 Build fields with `stringField`, `integerField`, `booleanField` and `enumField`, and nest them with
@@ -14,7 +14,7 @@ Build fields with `stringField`, `integerField`, `booleanField` and `enumField`,
   it from `@ryot-io/plugin-kit/config`. A plugin `stringField` may set
   `format: { kind: "server-url" }` for the address of the person's own server, which the plugin's
   scripts may then call.
-- `configFromAppSchema(schema, resolveEnvKey)` reads configuration for a schema that is only
+- `configFromPropertySchema(schema, resolveEnvKey)` reads configuration for a schema that is only
   available as data, such as an installed plugin's manifest.
 
 `@ryot-io/config/reference` turns the application definition and plugin schemas into the sections

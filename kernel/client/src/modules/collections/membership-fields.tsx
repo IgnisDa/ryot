@@ -1,4 +1,4 @@
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { renderSchemaAsset, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
 import {
 	initialSchemaFormValues,
@@ -13,16 +13,17 @@ import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
-const emptyMembershipSchema: AppSchema = { fields: {} };
+const emptyMembershipSchema: PropertySchema = { fields: {} };
 
 export const membershipSchema = (header: NonNullable<CollectionHeaderResult>) =>
 	header.membershipPropertiesSchema ?? emptyMembershipSchema;
 
-export const hasMembershipFields = (schema: AppSchema) => Object.keys(schema.fields).length > 0;
+export const hasMembershipFields = (schema: PropertySchema) =>
+	Object.keys(schema.fields).length > 0;
 
 export function useMembershipForm(input: {
 	readonly seedKey: string;
-	readonly schema: AppSchema;
+	readonly schema: PropertySchema;
 	readonly onSubmit: (properties: unknown) => void;
 	readonly properties: Parameters<typeof initialSchemaFormValues>[2];
 }) {
@@ -37,9 +38,9 @@ export function useMembershipForm(input: {
 }
 
 export function MembershipFields(props: {
-	readonly schema: AppSchema;
 	readonly disabled: boolean;
 	readonly form: SchemaFormApi;
+	readonly schema: PropertySchema;
 }) {
 	const uploadAsset = useSchemaAssetUpload();
 	const uploadFile = useSchemaFileUpload();

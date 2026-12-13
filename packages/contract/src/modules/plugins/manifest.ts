@@ -9,8 +9,8 @@ import { Entitlement } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
-	appSchemaTexts,
+	type PropertySchema,
+	propertySchemaTexts,
 } from "../../schema/property-schema";
 import { HttpUrl, strictStruct } from "../../schema/utils";
 import { isSupportedUploadFileExtension } from "../assets/upload-policy";
@@ -61,7 +61,7 @@ import {
 	isServerUrlProperty,
 	serverUrlFieldKeys,
 } from "./http-origins";
-import { AuthoredAppSchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
+import { AuthoredPropertySchema, type AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { pluginConfigEnvironmentKey } from "./plugin-config";
 import { presentationDeclarationIssue } from "./presentation";
 import {
@@ -180,12 +180,12 @@ const hasOAuthConnectionFormat = (property: AppPropertyDefinition<unknown>): boo
 };
 
 const rejectsOAuthConnectionFormats = Schema.makeFilter(
-	(schema: AppSchema<unknown>) =>
+	(schema: PropertySchema<unknown>) =>
 		Object.values(schema.fields).every((property) => !hasOAuthConnectionFormat(property)) ||
 		"OAuth connection fields are only supported by integration provider settings schemas",
 );
 
-const AppSchemaWithoutUploads = Schema.toType(AuthoredAppSchema).pipe(
+const PropertySchemaWithoutUploads = Schema.toType(AuthoredPropertySchema).pipe(
 	Schema.check(
 		Schema.makeFilter(
 			(schema) =>
@@ -201,23 +201,25 @@ const hasServerUrlFormat = (property: AppPropertyDefinition<unknown>): boolean =
 	(property.type === "object" && Object.values(property.properties).some(hasServerUrlFormat));
 
 const rejectsServerUrlFormats = Schema.makeFilter(
-	(schema: AppSchema<unknown>) =>
+	(schema: PropertySchema<unknown>) =>
 		Object.values(schema.fields).every((property) => !hasServerUrlFormat(property)) ||
 		"Server URL fields are only supported by plugin config, integration provider settings, and import input schemas",
 );
 
 const serverUrlFieldsAreTopLevel = Schema.makeFilter(
-	(schema: AppSchema<unknown>) =>
+	(schema: PropertySchema<unknown>) =>
 		Object.values(schema.fields).every(
 			(property) => isServerUrlProperty(property) || !hasServerUrlFormat(property),
 		) || "Server URL fields must be top-level string fields",
 );
 
-const AppSchemaWithoutConnections = AppSchemaWithoutUploads.pipe(
+const PropertySchemaWithoutConnections = PropertySchemaWithoutUploads.pipe(
 	Schema.check(rejectsOAuthConnectionFormats),
 );
 
-const PluginAppSchema = AppSchemaWithoutConnections.pipe(Schema.check(rejectsServerUrlFormats));
+const PluginPropertySchema = PropertySchemaWithoutConnections.pipe(
+	Schema.check(rejectsServerUrlFormats),
+);
 
 const hasSecretField = (property: AppPropertyDefinition<unknown>): boolean =>
 	property.secret === true ||
@@ -237,7 +239,7 @@ const isUserSettingsProperty = (property: AppPropertyDefinition<unknown>): boole
 	return true;
 };
 
-export const PluginUserSettingsSchema = PluginAppSchema.pipe(
+export const PluginUserSettingsSchema = PluginPropertySchema.pipe(
 	Schema.check(
 		Schema.makeFilter(
 			(schema) =>
@@ -252,7 +254,7 @@ export const PluginUserSettingsSchema = PluginAppSchema.pipe(
 	),
 );
 
-const IntegrationSettingsSchema = AppSchemaWithoutUploads.pipe(
+const IntegrationSettingsSchema = PropertySchemaWithoutUploads.pipe(
 	Schema.check(
 		Schema.makeFilter(
 			(schema) =>
@@ -276,7 +278,7 @@ const PluginClientExport = Schema.Union([
 	strictStruct({
 		...PluginClientExportFields,
 		kind: Schema.Literal("page"),
-		settingsSchema: PluginAppSchema,
+		settingsSchema: PluginPropertySchema,
 	}),
 ]);
 
@@ -402,7 +404,7 @@ export const PluginMetadata = strictStruct({
 
 export type PluginMetadata = Schema.Schema.Type<typeof PluginMetadata>;
 
-export const PluginProjection = strictStruct({ propertiesSchema: PluginAppSchema });
+export const PluginProjection = strictStruct({ propertiesSchema: PluginPropertySchema });
 
 export type PluginProjection = Schema.Schema.Type<typeof PluginProjection>;
 
@@ -435,14 +437,14 @@ export const projectionKeyValues = (
 };
 
 const PluginRelationshipProjection = strictStruct({
-	propertiesSchema: PluginAppSchema,
+	propertiesSchema: PluginPropertySchema,
 	keys: Schema.optional(PluginProjectionKeys),
 });
 
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
-	propertiesSchema: PluginAppSchema,
+	propertiesSchema: PluginPropertySchema,
 	eventGroup: Schema.optional(PluginEventGroup),
 	projection: Schema.optional(PluginProjection),
 });
@@ -583,7 +585,7 @@ const PluginEntitySchemaFields = {
 	name: ManifestText,
 	icon: Schema.String,
 	slug: pluginManifestSlug,
-	propertiesSchema: PluginAppSchema,
+	propertiesSchema: PluginPropertySchema,
 	editor: Schema.optional(PluginEntityEditor),
 	eventSchemas: Schema.Array(PluginEventSchema),
 	browse: Schema.optional(AuthoredEntitySchemaBrowse),
@@ -610,7 +612,7 @@ export type PluginRelationshipRetention = Schema.Schema.Type<typeof PluginRelati
 export const PluginRelationshipSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
-	propertiesSchema: PluginAppSchema,
+	propertiesSchema: PluginPropertySchema,
 	keyed: Schema.optional(Schema.Literal(true)),
 	sourceEntitySchemaSlug: Schema.NullOr(Schema.String),
 	targetEntitySchemaSlug: Schema.NullOr(Schema.String),
@@ -635,7 +637,7 @@ export type PluginSignalAudiencePolicy = Schema.Schema.Type<typeof PluginSignalA
 export const PluginSignalSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
-	propertiesSchema: PluginAppSchema,
+	propertiesSchema: PluginPropertySchema,
 	notificationHookSlug: pluginManifestSlug,
 	audiencePolicy: PluginSignalAudiencePolicy,
 	catalogState: Schema.Literals(["active", "hidden"]),
@@ -787,7 +789,7 @@ export const PluginHttpOrigins = Schema.Array(declaredHttpOrigin).pipe(
 
 const pluginConfigFieldTypes = new Set(["enum", "string", "number", "integer", "boolean"]);
 
-export const PluginConfigSchema = AppSchemaWithoutConnections.pipe(
+export const PluginConfigSchema = PropertySchemaWithoutConnections.pipe(
 	Schema.check(
 		Schema.makeFilter((schema) =>
 			schema.unknownKeys === "strict" &&
@@ -881,10 +883,10 @@ export const PluginScript = Schema.Union([
 		...PluginScriptFields,
 		kind: Schema.Literal("provider"),
 		assetInputs: Schema.optional(ProviderEntityInputs),
-		searchOptionsSchema: Schema.optional(PluginAppSchema),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
 		providerOperations: Schema.Array(PluginProviderOperation),
+		searchOptionsSchema: Schema.optional(PluginPropertySchema),
 	}).pipe(Schema.check(Schema.makeFilter(providerOperationsDeclare))),
 ]);
 
@@ -1093,7 +1095,7 @@ const PluginImportSourceFields = {
 	plan: Schema.optional(SourcePlan),
 };
 
-const ImportInputSchema = Schema.toType(AuthoredAppSchema).pipe(
+const ImportInputSchema = Schema.toType(AuthoredPropertySchema).pipe(
 	Schema.check(
 		Schema.makeFilter((schema) => {
 			const extension = Object.values(schema.fields)
@@ -2021,7 +2023,7 @@ export const PluginNetworkAccess = Schema.Struct({
 export type PluginNetworkAccess = typeof PluginNetworkAccess.Type;
 
 const serverUrlFieldsBySlug = (
-	declarations: ReadonlyArray<{ readonly slug: string; readonly schema: AppSchema<unknown> }>,
+	declarations: ReadonlyArray<{ readonly slug: string; readonly schema: PropertySchema<unknown> }>,
 ) =>
 	Object.fromEntries(
 		declarations.flatMap(({ slug, schema }) => {
@@ -2061,7 +2063,7 @@ export type ManifestTextSource = ManifestTextFields & {
 	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
 };
 
-/** A kernel message embedded by a kernel-provided AppSchema building block. */
+/** A kernel message embedded by a kernel-provided PropertySchema building block. */
 type ManifestKernelMessageUse = { readonly path: string; readonly message: Message };
 
 type ManifestTextFields = Omit<PluginManifest, "operations" | "ryotRelease" | "entitySchemas">;
@@ -2079,10 +2081,10 @@ type AuthoredTextUse = {
 	readonly arguments?: ReadonlyArray<string>;
 };
 
-const schemaTexts = (path: string, schema: undefined | AuthoredAppSchema) =>
+const schemaTexts = (path: string, schema: undefined | AuthoredPropertySchema) =>
 	schema === undefined
 		? []
-		: appSchemaTexts(schema).map((use) => ({ text: use.text, path: `${path}.${use.path}` }));
+		: propertySchemaTexts(schema).map((use) => ({ text: use.text, path: `${path}.${use.path}` }));
 
 /** Every display text of a manifest with its path, so builds and ingestion can check catalog keys. */
 const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredTextUse> => [

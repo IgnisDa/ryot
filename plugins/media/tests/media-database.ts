@@ -13,7 +13,7 @@ import { makeAppConfigLayer } from "@ryot-io/kernel-backend/testing/effect";
 import { isolatedDatabaseLayer } from "@ryot-io/kernel-backend/testing/isolated-database";
 import { seedPluginRevision } from "@ryot-io/kernel-backend/testing/plugin-revision";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { DateTime, Effect, Layer, Result } from "effect";
 
 import { mediaEntitySchemas } from "../manifest/schemas/entity";
@@ -273,7 +273,7 @@ export const insertEvents = (events: readonly MediaEvent[]) =>
 		);
 	});
 
-export const executeRecipe = <Success, Parameters extends AuthoredAppSchema>(
+export const executeRecipe = <Success, Parameters extends AuthoredPropertySchema>(
 	user: MediaUser,
 	recipe: Recipe<Success, Parameters>,
 	argumentsValue: Recipe.Arguments<Recipe<Success, Parameters>>,

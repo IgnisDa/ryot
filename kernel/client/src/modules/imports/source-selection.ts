@@ -1,6 +1,6 @@
 import { definitionKey } from "@ryot-io/contract/modules/plugins/references";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { getOrderedAppSchemaFieldEntries } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { getOrderedPropertySchemaFieldEntries } from "@ryot-io/contract/schema/property-schema";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
@@ -17,8 +17,8 @@ export type ImportWizardSource = Pick<
 	"slug" | "name" | "reference" | "exportHelp" | "description" | "inputSchema"
 >;
 
-const uploadFieldExtensions = (schema: AppSchema) =>
-	getOrderedAppSchemaFieldEntries(schema.fields).flatMap(([, property]) =>
+const uploadFieldExtensions = (schema: PropertySchema) =>
+	getOrderedPropertySchemaFieldEntries(schema.fields).flatMap(([, property]) =>
 		property.type === "string" && property.format?.kind === "upload"
 			? [property.format.allowedFileExtensions]
 			: [],
@@ -43,7 +43,7 @@ const fileShapeLabel = (
 export const importSourceInputShape = (
 	t: (message: Message) => Text,
 	formatters: Formatters,
-	schema: AppSchema,
+	schema: PropertySchema,
 ) => {
 	const uploads = uploadFieldExtensions(schema);
 	const single = uploads.at(0);

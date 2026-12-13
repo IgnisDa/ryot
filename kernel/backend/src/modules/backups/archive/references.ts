@@ -19,7 +19,10 @@ import {
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { isEntityBrowserRenderer } from "@ryot-io/definitions/saved-views";
 import {
 	type DisplayText,
@@ -534,7 +537,7 @@ export const rewriteRelationshipReferences = Effect.fn(function* (
 
 export const rewriteEventReferences = Effect.fn(function* (
 	event: ArchiveEvent,
-	propertiesSchema: AppSchema<unknown>,
+	propertiesSchema: PropertySchema<unknown>,
 	entityIds: ReferenceMap,
 	relationshipIds: ReferenceMap,
 	eventId: (id: string) => string | undefined,
@@ -585,7 +588,7 @@ const redactProperty = (
 };
 
 const redactFields = (
-	fields: AppSchema<unknown>["fields"],
+	fields: PropertySchema<unknown>["fields"],
 	value: JsonObject,
 	path: string,
 	paths: string[],
@@ -610,7 +613,7 @@ const redactFields = (
 
 export const redactSchemaSecrets = (
 	value: JsonObject,
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 	basePath = "",
 ) => {
 	const redactions: string[] = [];

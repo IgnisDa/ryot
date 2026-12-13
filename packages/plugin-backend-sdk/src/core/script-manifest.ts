@@ -2,7 +2,7 @@ import {
 	AutomationAfterInputProjection,
 	AutomationPolicyInputProjection,
 } from "@ryot-io/contract/modules/automations/lifecycle";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	PluginProviderOperation,
 	ProviderEntityInputs,
@@ -14,7 +14,9 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 
 import { nonEmptyString } from "./primitives";
 
-const appSchema = Schema.declare<AuthoredAppSchema>((_value): _value is AuthoredAppSchema => true);
+const propertySchema = Schema.declare<AuthoredPropertySchema>(
+	(_value): _value is AuthoredPropertySchema => true,
+);
 const manifestStringSchema = Schema.String.pipe(
 	Schema.check(Schema.makeFilter((value) => value.length > 0 && value === value.trim())),
 );
@@ -40,8 +42,8 @@ export const sandboxManifestSchema = Schema.Union([
 	strictStruct({
 		...sandboxManifestBaseFields,
 		kind: Schema.Literal("provider"),
-		searchOptionsSchema: Schema.optional(appSchema),
 		assetInputs: Schema.optional(ProviderEntityInputs),
+		searchOptionsSchema: Schema.optional(propertySchema),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
 		providerOperations: Schema.Array(PluginProviderOperation),

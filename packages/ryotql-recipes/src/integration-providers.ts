@@ -8,7 +8,7 @@ import {
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Entitlement } from "@ryot-io/contract/schema/entitlement";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
 import {
 	ascending,
@@ -40,8 +40,8 @@ const providerSelection = {
 	description: selectedField(column(provider, "description"), Message),
 	hasScript: selectedField(column(provider, "hasScript"), Schema.Boolean),
 	plan: selectedField(column(provider, "plan"), Schema.NullOr(SourcePlan)),
-	settingsSchema: selectedField(column(provider, "settingsSchema"), AppSchema),
 	pluginId: selectedField(column(provider, "pluginId"), Schema.NullOr(PluginId)),
+	settingsSchema: selectedField(column(provider, "settingsSchema"), PropertySchema),
 	lot: selectedField(column(provider, "lot"), Schema.Literals([...integrationLots])),
 	entitlement: selectedField(column(provider, "entitlement"), Schema.NullOr(Entitlement)),
 	packageId: selectedField(column(provider, "packageId"), Schema.NullOr(PluginPackageId)),

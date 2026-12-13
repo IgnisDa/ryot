@@ -11,7 +11,7 @@ import {
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -202,7 +202,7 @@ describe("retained automation payloads", () => {
 													description: "Secret token",
 												},
 											},
-										} satisfies AppSchema,
+										} satisfies PropertySchema,
 									}),
 								),
 							}));

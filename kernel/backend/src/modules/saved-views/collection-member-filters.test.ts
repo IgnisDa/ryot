@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { collectionFieldsToAppSchema } from "@ryot-io/contract/modules/collections/fields";
+import { collectionFieldsToPropertySchema } from "@ryot-io/contract/modules/collections/fields";
 import type { BrowseField } from "@ryot-io/contract/modules/filters/browse";
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
@@ -54,7 +54,7 @@ const fields = {
 		{ pluginId: null, slug: "collection", browse: { fields: [rating("a"), links] } },
 		{ slug: "note", pluginId: null, browse: { fields: [rating("b")] } },
 	],
-	membershipPropertiesSchema: collectionFieldsToAppSchema([
+	membershipPropertiesSchema: collectionFieldsToPropertySchema([
 		{ key: "notes", type: "text", label: "Notes", required: false },
 		{ key: "score", label: "Score", type: "number", required: false },
 	]),

@@ -2,7 +2,10 @@ import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-
 import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
-import type { AppPropertyDefinition, AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type {
+	AppPropertyDefinition,
+	PropertySchema,
+} from "@ryot-io/contract/schema/property-schema";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect } from "effect";
@@ -140,7 +143,7 @@ const rewriteValue = (
 
 export const embeddedEntityReferences = (
 	properties: Readonly<Record<string, unknown>>,
-	schema: AppSchema,
+	schema: PropertySchema,
 ) => {
 	const ids = new Set<string>();
 	const visit = (definition: AppPropertyDefinition, value: unknown): void => {
@@ -170,7 +173,7 @@ export const embeddedEntityReferences = (
 
 export const rewriteEntityProperties = (
 	properties: Readonly<Record<string, unknown>>,
-	schema: AppSchema,
+	schema: PropertySchema,
 	references: ReadonlyMap<string, string>,
 ) =>
 	Object.fromEntries(

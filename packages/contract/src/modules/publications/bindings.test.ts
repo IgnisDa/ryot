@@ -2,10 +2,10 @@ import { describe, expect, it } from "bun:test";
 
 import { Result } from "effect";
 
-import type { AppSchema } from "../../schema/property-schema";
+import type { PropertySchema } from "../../schema/property-schema";
 import { bindPublicationArguments } from "./bindings";
 
-const schema: AppSchema = {
+const schema: PropertySchema = {
 	rules: [
 		{
 			path: ["year"],

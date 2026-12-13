@@ -33,7 +33,7 @@ import {
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 import {
-	type AuthoredAppSchema,
+	type AuthoredPropertySchema,
 	type PluginIdentityReference,
 	staticChoices,
 } from "@ryot-io/plugin-kit/schema";
@@ -381,7 +381,7 @@ export const libraryByLifecycleStateRecipe = (reference: PluginIdentityReference
 			}),
 	});
 };
-const lifecycleItems = <Success, const Parameters extends AuthoredAppSchema>(
+const lifecycleItems = <Success, const Parameters extends AuthoredPropertySchema>(
 	recipe: Recipe<Success, Parameters>,
 ) => {
 	const query = recipe.document.queries.items;

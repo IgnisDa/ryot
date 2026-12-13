@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
 
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { PLUGIN_CONFIG_MAX_BYTES } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -49,7 +49,7 @@ const schema = {
 			validation: { required: true },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 it.effect(
 	"allows only missing required secrets for needs-configuration restores",
@@ -97,7 +97,7 @@ it.effect(
 					items: { secret: true, type: "string", label: "Token", description: "Token" },
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		return Effect.gen(function* () {
 			expect(
 				yield* validateRestoredProperties({ tokens: [] }, arraySchema, ["/tokens/0"], false),
@@ -111,14 +111,14 @@ it.effect(
 	testTimeout,
 );
 
-const assetConfigSchema: AuthoredAppSchema = {
+const assetConfigSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: { image: managedAssetProperty },
 };
 
 const noteConfigPackage = () => {
 	const value = revisionPackage("note-config");
-	const configSchema: AuthoredAppSchema = {
+	const configSchema: AuthoredPropertySchema = {
 		unknownKeys: "strict",
 		fields: { note: { type: "string", description: "Note", label: { key: "test.note" } } },
 	};

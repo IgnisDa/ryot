@@ -3,7 +3,7 @@ import {
 	type PluginConfigSchema,
 	PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclarationReference,
@@ -1030,7 +1030,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 									.where(eq(schema.pluginRevision.id, pluginRevisionId))
 									.limit(1),
 							);
-				const labels = row && stampAppSchema(row.pluginId, row.configSchema).fields;
+				const labels = row && stampPropertySchema(row.pluginId, row.configSchema).fields;
 				return keys.map((key) => labels?.[key]?.label ?? key);
 			});
 			const systemOperation = (operation: PluginProviderOperation) => (id: SandboxProviderId) =>

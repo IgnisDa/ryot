@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 
 import { retainedUserSettings } from "./retained-settings";
 
@@ -22,10 +22,10 @@ const source = {
 const density = { type: "string", description: "Density", label: { key: "test.density" } } as const;
 
 it("keeps settings whose definition is unchanged and decodes only the changed ones", () => {
-	const base: AppSchema<unknown> = {
+	const base: PropertySchema<unknown> = {
 		fields: { source, density, accent: theme(["red"]), theme: theme(["light", "dark"]) },
 	};
-	const next: AppSchema<unknown> = {
+	const next: PropertySchema<unknown> = {
 		fields: { source, density, theme: theme(["dark"]), accent: theme(["red", "blue"]) },
 	};
 	expect(

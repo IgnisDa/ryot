@@ -1,5 +1,5 @@
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { revisionDefinitions } from "@ryot-io/definitions/source";
@@ -18,7 +18,7 @@ import { Result } from "effect";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { declaredManifest } from "./declared-manifest";
 
-export const bindWorkoutRecipe = <Data, Parameters extends AuthoredAppSchema>(
+export const bindWorkoutRecipe = <Data, Parameters extends AuthoredPropertySchema>(
 	recipe: Recipe<Data, Parameters>,
 	argumentsValue: Readonly<Record<string, unknown>> = {},
 	filter?: Filter,

@@ -1,5 +1,5 @@
 import { PluginUserSettingsSchema } from "@ryot-io/contract/modules/plugins/manifest";
-import { stampAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Message } from "@ryot-io/i18n/message";
@@ -31,7 +31,7 @@ export const pluginUserSettingsRecipe = defineRecipe({
 			...installations,
 			items: installations.items.map(({ pluginId, ...item }) => ({
 				...item,
-				settingsSchema: stampAppSchema(pluginId, item.settingsSchema),
+				settingsSchema: stampPropertySchema(pluginId, item.settingsSchema),
 			})),
 		}),
 	queries: {
@@ -87,7 +87,7 @@ export const pluginInstallationUserSettingsRecipe = (() => {
 							settingsSchema:
 								row.settingsSchema === null
 									? null
-									: stampAppSchema(row.pluginId, row.settingsSchema),
+									: stampPropertySchema(row.pluginId, row.settingsSchema),
 						},
 			),
 		queries: {

@@ -2,7 +2,7 @@ import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
 import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
-	AuthoredAppSchema,
+	AuthoredPropertySchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
@@ -43,7 +43,7 @@ export const eventGroupDeclaration: PluginEventGroup = {
 	immutableProperties: ["kind", "evidence"],
 	dependents: [{ eventSchemaSlug: "member", matchProperties: ["position", "kind"] }],
 };
-const propertiesSchema: AuthoredAppSchema = {
+const propertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		amount: { type: "number", description: "Amount", label: { key: "test.amount" } },
 		evidence: { type: "string", description: "Evidence", label: { key: "test.evidence" } },
@@ -104,7 +104,7 @@ type FixtureEventSchema = {
 	readonly slug: string;
 	readonly name: ManifestText;
 	readonly eventGroup?: PluginEventGroup;
-	readonly propertiesSchema: AuthoredAppSchema;
+	readonly propertiesSchema: AuthoredPropertySchema;
 };
 
 export const eventGroupFixture = Effect.fnUntraced(function* (

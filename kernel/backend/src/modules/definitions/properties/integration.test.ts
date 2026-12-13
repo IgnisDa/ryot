@@ -1,10 +1,10 @@
 import { describe, expect } from "bun:test";
 
 import {
-	mapAppSchemaText,
+	mapPropertySchemaText,
 	PropertyValidationError,
 } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -117,13 +117,10 @@ describe("property schema DSL", () => {
 				);
 
 				expect(
-					parseAppSchemaPropertiesSafe({
-						propertiesSchema: schema,
-						properties: { status: "draft" },
-					}),
+					parsePropertyValuesSafe({ propertiesSchema: schema, properties: { status: "draft" } }),
 				).toEqual({ success: true, data: { status: "draft", progressPercent: 0 } });
 
-				const completed = parseAppSchemaPropertiesSafe({
+				const completed = parsePropertyValuesSafe({
 					propertiesSchema: schema,
 					properties: { status: "completed", progressPercent: 25.555 },
 				});
@@ -171,7 +168,7 @@ describe("property schema DSL", () => {
 					"Entity properties",
 				);
 
-				const strictResult = parseAppSchemaPropertiesSafe({
+				const strictResult = parsePropertyValuesSafe({
 					propertiesSchema: schema,
 					properties: { strictMeta: { name: "Ada", extra: true } },
 				});
@@ -183,7 +180,7 @@ describe("property schema DSL", () => {
 					});
 				}
 
-				const passthroughResult = parseAppSchemaPropertiesSafe({
+				const passthroughResult = parsePropertyValuesSafe({
 					propertiesSchema: schema,
 					properties: { looseMeta: { name: "Ada", extra: true } },
 				});
@@ -199,7 +196,7 @@ describe("property schema DSL", () => {
 		"accepts representative schema data",
 		() =>
 			parseLabeledPropertySchemaInput(
-				mapAppSchemaText(fixtureEntityPropertiesSchema, (text) =>
+				mapPropertySchemaText(fixtureEntityPropertiesSchema, (text) =>
 					typeof text === "string" ? { key: "test.label" } : text,
 				),
 				"Entity properties",

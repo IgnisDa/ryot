@@ -1,33 +1,38 @@
-import { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
-import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
+import { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	createPropertySchemaMessage,
 	type PropertyValidationError,
 } from "@ryot-io/contract/schema/property-schema";
+import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/property-schema-definition";
 import {
 	parseErrorToIssues,
 	toValidationError,
 } from "@ryot-io/contract/schema/property-validation";
 import { Effect, Result, Schema } from "effect";
 
-const decodeAppSchemaEither = (input: unknown, emptyFieldsMessage?: string) => {
-	const decoded = Schema.decodeUnknownResult(Schema.toType(AuthoredAppSchema))(input);
+const decodePropertySchemaEither = (input: unknown, emptyFieldsMessage?: string) => {
+	const decoded = Schema.decodeUnknownResult(Schema.toType(AuthoredPropertySchema))(input);
 	if (Result.isFailure(decoded)) {
 		return Result.fail(toValidationError(parseErrorToIssues(decoded.failure)));
 	}
-	const appSchema = decoded.success;
-	if (emptyFieldsMessage && Object.keys(appSchema.fields).length === 0) {
+	const propertySchema = decoded.success;
+	if (emptyFieldsMessage && Object.keys(propertySchema.fields).length === 0) {
 		return Result.fail(toValidationError([{ path: [], message: emptyFieldsMessage }]));
 	}
-	const issues = validateAppSchemaDefinition(appSchema);
-	return issues.length > 0 ? Result.fail(toValidationError(issues)) : Result.succeed(appSchema);
+	const issues = validatePropertySchemaDefinition(propertySchema);
+	return issues.length > 0
+		? Result.fail(toValidationError(issues))
+		: Result.succeed(propertySchema);
 };
 
 const parsePropertySchemaInput = (
 	input: unknown,
 	labels: { propertiesLabel: string },
-): Effect.Effect<AuthoredAppSchema, PropertyValidationError> => {
-	const decoded = decodeAppSchemaEither(input, createPropertySchemaMessage(labels.propertiesLabel));
+): Effect.Effect<AuthoredPropertySchema, PropertyValidationError> => {
+	const decoded = decodePropertySchemaEither(
+		input,
+		createPropertySchemaMessage(labels.propertiesLabel),
+	);
 	return Effect.fromResult(decoded);
 };
 

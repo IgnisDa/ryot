@@ -1,9 +1,9 @@
 import type { PluginMetadata } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import {
-	type AppSchema,
-	type AppSchemaFields,
 	isAppPropertyRequired,
+	type PropertySchema,
+	type PropertySchemaFields,
 } from "@ryot-io/contract/schema/property-schema";
 
 import type { ConfigDefinition, ConfigEnvironmentKeyResolver, ConfigNode } from "./index";
@@ -17,7 +17,7 @@ export type ConfigReferenceSection = {
 /** Plugin schemas arrive with their labels rendered. */
 type ConfigReferencePlugin = Pick<PluginMetadata, "packageId"> & {
 	readonly name: string;
-	readonly schema: ConfigDefinition | AppSchema<string>;
+	readonly schema: ConfigDefinition | PropertySchema<string>;
 };
 
 type ConfigReferenceEntry = {
@@ -30,8 +30,9 @@ type ConfigReferenceEntry = {
 	readonly defaultValue?: string;
 };
 
-const isDefinition = (value: ConfigDefinition | AppSchema<string>): value is ConfigDefinition =>
-	"schema" in value && "fields" in value;
+const isDefinition = (
+	value: ConfigDefinition | PropertySchema<string>,
+): value is ConfigDefinition => "schema" in value && "fields" in value;
 
 const fieldHidden = (definition: undefined | ConfigDefinition, path: ReadonlyArray<string>) => {
 	let fields = definition?.fields;
@@ -51,7 +52,7 @@ const formatDefaultValue = (value: unknown) =>
 const toEntry = (
 	key: string,
 	variable: string,
-	field: AppSchemaFields<string>[string],
+	field: PropertySchemaFields<string>[string],
 ): ConfigReferenceEntry => ({
 	key,
 	variable,
@@ -66,7 +67,7 @@ const toEntry = (
 
 const collectSections = (
 	title: string,
-	schema: AppSchemaFields<string>,
+	schema: PropertySchemaFields<string>,
 	definition: undefined | ConfigDefinition,
 	resolveEnvKey: ConfigEnvironmentKeyResolver,
 	sections: ConfigReferenceSection[],

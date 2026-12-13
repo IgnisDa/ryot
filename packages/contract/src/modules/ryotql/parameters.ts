@@ -1,16 +1,16 @@
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Result, Schema } from "effect";
 
-import { validateAppSchemaDefinition } from "../../schema/app-schema-definition";
 import type { Entitlement } from "../../schema/entitlement";
 import {
 	type AppPropertyDefinition,
-	AppSchema,
+	PropertySchema,
 	type PropertyValidationIssue,
 } from "../../schema/property-schema";
+import { validatePropertySchemaDefinition } from "../../schema/property-schema-definition";
 import { formatPropertyIssues } from "../../schema/property-validation";
-import { parseAppSchemaPropertiesSafe } from "../../schema/property-values";
-import { AuthoredAppSchema } from "../plugins/manifest-text";
+import { parsePropertyValuesSafe } from "../../schema/property-values";
+import { AuthoredPropertySchema } from "../plugins/manifest-text";
 
 const propertyIssues = (
 	property: AppPropertyDefinition<unknown>,
@@ -46,7 +46,9 @@ const staticChoices = (property: AppPropertyDefinition<unknown>) =>
 		? property.choices.values
 		: [];
 
-const impliedArgumentIssues = (schema: AppSchema<unknown>): readonly PropertyValidationIssue[] =>
+const impliedArgumentIssues = (
+	schema: PropertySchema<unknown>,
+): readonly PropertyValidationIssue[] =>
 	Object.entries(schema.fields).flatMap(([key, property]) =>
 		staticChoices(property).flatMap((choice, index) =>
 			Object.entries(choice.implies ?? {}).flatMap(([target, value]) => {
@@ -55,7 +57,7 @@ const impliedArgumentIssues = (schema: AppSchema<unknown>): readonly PropertyVal
 				if (property.type !== "enum" || field === undefined || target === key) {
 					return [{ path, message: "Enum choices may imply only other parameters" }];
 				}
-				const parsed = parseAppSchemaPropertiesSafe({
+				const parsed = parsePropertyValuesSafe({
 					properties: { [target]: value },
 					propertiesSchema: { fields: { [target]: field } },
 				});
@@ -64,7 +66,10 @@ const impliedArgumentIssues = (schema: AppSchema<unknown>): readonly PropertyVal
 		),
 	);
 
-const impliedArguments = (schema: AppSchema<unknown>, bound: Readonly<Record<string, unknown>>) =>
+const impliedArguments = (
+	schema: PropertySchema<unknown>,
+	bound: Readonly<Record<string, unknown>>,
+) =>
 	Object.fromEntries(
 		Object.entries(schema.fields).flatMap(([key, property]) =>
 			Object.entries(
@@ -74,10 +79,10 @@ const impliedArguments = (schema: AppSchema<unknown>, bound: Readonly<Record<str
 	);
 
 export const validateParameterSchema = (
-	schema: AppSchema<unknown>,
+	schema: PropertySchema<unknown>,
 ): readonly PropertyValidationIssue[] => {
 	const issues = [
-		...validateAppSchemaDefinition(schema, { parameterReferences: true }),
+		...validatePropertySchemaDefinition(schema, { parameterReferences: true }),
 		...Object.entries(schema.fields).flatMap(([key, property]) =>
 			propertyIssues(property, ["fields", key]),
 		),
@@ -90,7 +95,7 @@ export const validateParameterSchema = (
 		if (property.defaultValue === undefined) {
 			continue;
 		}
-		const parsed = parseAppSchemaPropertiesSafe({
+		const parsed = parsePropertyValuesSafe({
 			properties: { [key]: property.defaultValue },
 			propertiesSchema: { fields: { [key]: property } },
 		});
@@ -101,20 +106,20 @@ export const validateParameterSchema = (
 	return issues;
 };
 
-const parameterSchema = <Text>(schema: Schema.Codec<AppSchema<Text>, unknown>) =>
+const parameterSchema = <Text>(schema: Schema.Codec<PropertySchema<Text>, unknown>) =>
 	schema.check(
 		Schema.makeFilter(
 			(value) => validateParameterSchema(value).length === 0 || "Invalid query parameter schema",
 		),
 	);
 
-export const ParameterSchema = parameterSchema(AppSchema);
+export const ParameterSchema = parameterSchema(PropertySchema);
 
 /** Parameters authored in plugin or kernel code: labels are manifest text or kernel messages. */
-export const PluginParameterSchema = parameterSchema(AuthoredAppSchema);
+export const PluginParameterSchema = parameterSchema(AuthoredPropertySchema);
 
 const bindParameterArguments = (
-	schema: undefined | AppSchema<unknown>,
+	schema: undefined | PropertySchema<unknown>,
 	input: unknown,
 	partial: boolean,
 ) => {
@@ -124,7 +129,7 @@ const bindParameterArguments = (
 		return Result.fail(issues);
 	}
 	const parse = (properties: unknown) =>
-		parseAppSchemaPropertiesSafe({
+		parsePropertyValuesSafe({
 			properties,
 			propertiesSchema: { ...definition, unknownKeys: "strict" },
 			allowedMissingRequiredPaths: partial
@@ -153,14 +158,16 @@ const bindParameterArguments = (
 export const argumentIssuesMessage = (issues: readonly PropertyValidationIssue[]) =>
 	`Invalid arguments: ${formatPropertyIssues(issues)}`;
 
-export const bindArguments = (schema: undefined | AppSchema<unknown>, input: unknown = {}) =>
+export const bindArguments = (schema: undefined | PropertySchema<unknown>, input: unknown = {}) =>
 	bindParameterArguments(schema, input, false);
 
-export const bindPartialArguments = (schema: undefined | AppSchema<unknown>, input: unknown = {}) =>
-	bindParameterArguments(schema, input, true);
+export const bindPartialArguments = (
+	schema: undefined | PropertySchema<unknown>,
+	input: unknown = {},
+) => bindParameterArguments(schema, input, true);
 
 export const argumentEntitlements = (
-	schema: undefined | AppSchema<unknown>,
+	schema: undefined | PropertySchema<unknown>,
 	input: unknown = {},
 ) => {
 	const bound = bindArguments(schema, input);

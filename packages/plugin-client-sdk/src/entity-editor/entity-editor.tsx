@@ -2,7 +2,7 @@ import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/module
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId, EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -322,7 +322,7 @@ function EntityEditorForm(
 			readonly relationships: readonly EditorRelationshipDefinition[];
 			readonly entity: {
 				readonly name: Message;
-				readonly propertiesSchema: AppSchema;
+				readonly propertiesSchema: PropertySchema;
 				readonly editor: null | { readonly deletable?: boolean | undefined };
 			};
 		};

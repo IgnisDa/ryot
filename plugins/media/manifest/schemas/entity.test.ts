@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 
 import {
@@ -23,7 +23,7 @@ const propertiesSchemaOf = (entity: string, event: string) => {
 };
 
 const accepts = (entity: string, event: string, properties: Record<string, unknown>) =>
-	parseAppSchemaPropertiesSafe({ properties, propertiesSchema: propertiesSchemaOf(entity, event) })
+	parsePropertyValuesSafe({ properties, propertiesSchema: propertiesSchemaOf(entity, event) })
 		.success;
 
 const position = (unit: string, value: number, volume?: number) => ({

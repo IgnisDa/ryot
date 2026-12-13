@@ -1,13 +1,13 @@
 import { describe, expect } from "bun:test";
 
 import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { testKernelText as t } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { initialSchemaFormValues, schemaFormIssues, toSchemaFormPayload } from "./state";
 
-const schema: AppSchema = {
+const schema: PropertySchema = {
 	fields: {
 		options: {
 			type: "object",
@@ -91,7 +91,7 @@ describe("recursive schema form state", () => {
 	});
 
 	it("applies nested visibility and required rules without dropping unrelated siblings", () => {
-		const conditional: AppSchema = {
+		const conditional: PropertySchema = {
 			...schema,
 			fields: {
 				...schema.fields,
@@ -116,7 +116,7 @@ describe("recursive schema form state", () => {
 	});
 
 	it("validates asset metadata rather than only the locator", () => {
-		const assets: AppSchema = {
+		const assets: PropertySchema = {
 			fields: {
 				image: {
 					...managedAssetItemSchema,
@@ -141,7 +141,7 @@ describe("recursive schema form state", () => {
 	});
 
 	it("retains untouched redacted secret arrays but validates replacement rows", () => {
-		const secrets: AppSchema = {
+		const secrets: PropertySchema = {
 			fields: {
 				accounts: {
 					type: "array",

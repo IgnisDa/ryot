@@ -1,10 +1,10 @@
-import type { AuthoredAppSchema } from "@ryot-io/plugin-kit/schema";
+import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { energyUnits, unitSystems } from "../../shared/workout-units";
 
-export const fitnessUserSettingsSchema: AuthoredAppSchema = {
+export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
 	fields: {
 		muteSounds: {

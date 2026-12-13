@@ -2,7 +2,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Schema } from "effect";
 
 import { IntegrationId } from "../../schema/brands";
-import type { AppSchema } from "../../schema/property-schema";
+import type { PropertySchema } from "../../schema/property-schema";
 import { DeclarationReference } from "../plugins/references";
 import { integrationLots } from "./types";
 
@@ -81,7 +81,7 @@ const baseCommonFields = {
 		description: "Disable this integration after continuous errors",
 		label: kernelMessage("definition.property.integration-disable-on-errors"),
 	},
-} satisfies AppSchema["fields"];
+} satisfies PropertySchema["fields"];
 
 const progressCommonFields = {
 	minimumProgress: {
@@ -100,12 +100,12 @@ const progressCommonFields = {
 		label: kernelMessage("definition.property.integration-maximum-progress"),
 		hint: kernelMessage("definition.property.integration-maximum-progress-hint"),
 	},
-} satisfies AppSchema["fields"];
+} satisfies PropertySchema["fields"];
 
 export const integrationCommonSchema = (
 	lot: (typeof integrationLots)[number],
 	supportsProgress = true,
-): AppSchema => ({
+): PropertySchema => ({
 	fields: {
 		...baseCommonFields,
 		...(lot === "push" || !supportsProgress ? {} : progressCommonFields),

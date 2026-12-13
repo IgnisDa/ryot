@@ -3,16 +3,16 @@ import { isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import {
 	type AppPropertyDefinition,
 	type AppPropertyPrimitiveType,
-	type AppSchema,
-	type AppSchemaFields,
-	type AppSchemaRuleCondition,
-	type AppSchemaRuleValue,
 	getAppPropertyDefinitionAtPath,
 	isEventReferenceProperty,
+	type PropertySchema,
+	type PropertySchemaFields,
+	type PropertySchemaRuleCondition,
+	type PropertySchemaRuleValue,
 	type PropertyValidationIssue,
 } from "./property-schema";
 
-type AppSchemaDefinitionValidationOptions = {
+type PropertySchemaDefinitionValidationOptions = {
 	readonly allowUpload?: boolean;
 	readonly parameterReferences?: boolean;
 	readonly allowEventReferences?: boolean;
@@ -33,7 +33,7 @@ const isComparableType = (
 	return undefined;
 };
 
-const isCompatibleRuleValue = (type: AppPropertyPrimitiveType, value: AppSchemaRuleValue) => {
+const isCompatibleRuleValue = (type: AppPropertyPrimitiveType, value: PropertySchemaRuleValue) => {
 	if (type === "boolean") {
 		return typeof value === "boolean";
 	}
@@ -47,8 +47,8 @@ const isCompatibleRuleValue = (type: AppPropertyPrimitiveType, value: AppSchemaR
 };
 
 const collectConditionDefinitionIssues = (
-	fields: AppSchemaFields<unknown>,
-	condition: AppSchemaRuleCondition,
+	fields: PropertySchemaFields<unknown>,
+	condition: PropertySchemaRuleCondition,
 	path: ReadonlyArray<string>,
 ): PropertyValidationIssue[] => {
 	if (condition.operator === "all" || condition.operator === "any") {
@@ -157,9 +157,9 @@ const collectEventReferenceIssues = (
 		: [];
 };
 
-export const validateAppSchemaDefinition = (
-	schema: AppSchema<unknown>,
-	options: AppSchemaDefinitionValidationOptions = {},
+export const validatePropertySchemaDefinition = (
+	schema: PropertySchema<unknown>,
+	options: PropertySchemaDefinitionValidationOptions = {},
 ): ReadonlyArray<PropertyValidationIssue> => {
 	const formatIssues = Object.entries(schema.fields).flatMap(([key, property]) =>
 		collectFormatDefinitionIssues(property, ["fields", key], true, options.allowUpload === true),

@@ -2,7 +2,7 @@ import { Result } from "effect";
 
 import type {
 	AppPropertyDefinition,
-	AppSchema,
+	PropertySchema,
 	PropertyValidationIssue,
 } from "../../schema/property-schema";
 import { bindArguments } from "../ryotql/parameters";
@@ -14,9 +14,9 @@ const optionalProperty = (property: AppPropertyDefinition): AppPropertyDefinitio
 		: { ...property, validation: { ...property.validation, required: undefined } };
 
 const publicationOwnerSchema = (
-	schema: AppSchema | undefined,
+	schema: undefined | PropertySchema,
 	visitorParameters: readonly string[],
-): AppSchema => {
+): PropertySchema => {
 	const adjustable = (key: string | undefined) =>
 		key !== undefined && visitorParameters.includes(key);
 	return {
@@ -32,7 +32,7 @@ const publicationOwnerSchema = (
 };
 
 export const bindPublicationArguments = (
-	schema: AppSchema | undefined,
+	schema: undefined | PropertySchema,
 	definition: Pick<PublicationDefinition, "mode" | "arguments" | "visitorParameters">,
 ) => {
 	const fields = schema?.fields ?? {};

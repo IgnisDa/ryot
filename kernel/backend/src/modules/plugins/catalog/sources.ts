@@ -15,7 +15,7 @@ import {
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
 import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Message } from "@ryot-io/i18n/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { and, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
@@ -38,8 +38,8 @@ export type ResolvedSource<Source extends CatalogSource> = {
 
 /** A plugin integration provider: a webhook receives deliveries, a sync fetches, a push sends. */
 export type IntegrationSource = SourceFields & {
-	readonly settingsSchema: AppSchema;
 	readonly scriptSlug: null | string;
+	readonly settingsSchema: PropertySchema;
 	readonly entitlement: null | Entitlement;
 	readonly capability: "push" | "sync" | "webhook";
 };
@@ -48,7 +48,7 @@ export type IntegrationSource = SourceFields & {
 export type UploadSource = SourceFields & {
 	readonly capability: "upload";
 	readonly workflowSlug: string;
-	readonly inputSchema: AppSchema;
+	readonly inputSchema: PropertySchema;
 	readonly exportHelp?: StoredExportHelp;
 	readonly configSchema: PluginConfigSchema;
 	readonly requiredPluginConfigKeys: ReadonlyArray<string>;

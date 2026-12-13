@@ -1,5 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { RowItem, RowsResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	ExecutionRequest,
@@ -7,7 +7,7 @@ import {
 	stampExecutionSource,
 } from "@ryot-io/contract/modules/ryotql/request";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Recipe } from "@ryot-io/ryotql";
 import { Effect, Schema } from "effect";
 
@@ -57,7 +57,7 @@ const collectRecipeItems = <Item, Error, Requirements>(
 		return items;
 	});
 
-const recipeExecutors = <Bound extends AppSchema<unknown>, Error, Requirements>(
+const recipeExecutors = <Bound extends PropertySchema<unknown>, Error, Requirements>(
 	toRequest: RecipeRequest<Error, Requirements>,
 ) => {
 	const request = <Success, Parameters extends Bound>(
@@ -134,7 +134,7 @@ const recipeExecutors = <Bound extends AppSchema<unknown>, Error, Requirements>(
 };
 
 /** Executes recipes whose parameter text is already display text, such as kernel recipes. */
-const kernelRecipes = recipeExecutors<AppSchema, never, never>((request) =>
+const kernelRecipes = recipeExecutors<PropertySchema, never, never>((request) =>
 	Schema.decodeUnknownEffect(ExecutionRequest)(request).pipe(Effect.orDie),
 );
 
@@ -150,7 +150,7 @@ export const collectAdminRyotQLRecipeItems = kernelRecipes.collectAdmin;
 export const pluginRecipeExecutors = <Error, Requirements>(
 	pluginId: (target: HarnessTarget) => Effect.Effect<PluginId, Error, Requirements>,
 ) =>
-	recipeExecutors<AuthoredAppSchema, Error, Requirements>((request, target) =>
+	recipeExecutors<AuthoredPropertySchema, Error, Requirements>((request, target) =>
 		Effect.gen(function* () {
 			const decoded = yield* Schema.decodeUnknownEffect(PluginExecutionRequest)(request).pipe(
 				Effect.orDie,

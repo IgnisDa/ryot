@@ -1,4 +1,4 @@
-import type { AuthoredAppSchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	type PluginExecutionRequest,
 	RequestValues,
@@ -231,11 +231,11 @@ const defineQuery = <Input, Data, Failure extends Error>(
 	);
 };
 
-type RecipeQueryInput<Parameters extends AuthoredAppSchema> = Omit<
+type RecipeQueryInput<Parameters extends AuthoredPropertySchema> = Omit<
 	PluginExecutionRequest,
 	"source" | "arguments"
 > & { readonly arguments: Recipe.Arguments<Recipe<unknown, Parameters>> };
-export function createRyotQuery<Data, const Parameters extends AuthoredAppSchema>(
+export function createRyotQuery<Data, const Parameters extends AuthoredPropertySchema>(
 	recipe: Recipe<Data, Parameters>,
 ): RyotQuery<RecipeQueryInput<Parameters>, Data>;
 export function createRyotQuery<Data, Failure extends Error = RyotClientError>(
@@ -248,7 +248,7 @@ export function createRyotQuery<Input, Data, Failure extends Error = RyotClientE
 ): RyotQuery<Input, Data, Failure>;
 export function createRyotQuery<Input, Data, Failure extends Error = RyotClientError>(
 	query:
-		| Recipe<Data, AuthoredAppSchema>
+		| Recipe<Data, AuthoredPropertySchema>
 		| ((context: QueryContext<Input>) => Effect.Effect<Data, Failure>),
 	options?: RyotQueryOptions<Input, Data>,
 ) {
@@ -277,7 +277,7 @@ export function createRyotQuery<Input, Data, Failure extends Error = RyotClientE
 			{ cancelOnUnmount: true },
 			{ query: query.query, documentHash: Hash.hash(query.document) },
 		);
-		return new QueryDefinition<RecipeQueryInput<AuthoredAppSchema>, Data, RyotClientError>(
+		return new QueryDefinition<RecipeQueryInput<AuthoredPropertySchema>, Data, RyotClientError>(
 			(registry, client, schedule, hostServices, input, cancelOnUnmount) => {
 				const values = Result.try(() => JSON.stringify(input)).pipe(
 					Result.flatMap(decodeValues),

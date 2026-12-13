@@ -10,10 +10,10 @@ import {
 	SavedViewId,
 } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
-import { AppSchema } from "../../schema/property-schema";
+import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import { PluginDependencies } from "../plugins/manifest";
-import { AuthoredAppSchema } from "../plugins/manifest-text";
+import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
 import { PluginDraftIdentity } from "../plugins/workspaces";
@@ -23,7 +23,7 @@ export const ClientRendererFile = strictStruct({ path: Schema.String, content: C
 
 export const ClientRendererDefinition = strictStruct({
 	entry: Schema.String,
-	settingsSchema: AppSchema,
+	settingsSchema: PropertySchema,
 	analyticsSections: Schema.Boolean,
 	pluginDependencies: PluginDependencies,
 	files: Schema.Array(ClientRendererFile),
@@ -141,7 +141,7 @@ const ClientPagePublicExportIdentity = strictStruct({
 	name: Schema.String,
 	entry: Schema.String,
 	automaticEntityPresentations: Schema.Boolean,
-	settingsSchema: Schema.optional(AuthoredAppSchema),
+	settingsSchema: Schema.optional(AuthoredPropertySchema),
 	kind: Schema.Literals(["component", "page", "presentation", "analytics-section"]),
 });
 

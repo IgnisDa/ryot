@@ -1,8 +1,8 @@
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Schema } from "effect";
 
-import type { AppSchema } from "../../schema/property-schema";
-import { isAppSchemaPathEffectivelyRequired } from "../../schema/property-schema";
+import type { PropertySchema } from "../../schema/property-schema";
+import { isPropertySchemaPathEffectivelyRequired } from "../../schema/property-schema";
 import { IngestionBlockReason, IngestionPlan } from "../imports/ingestion";
 import type { SourcePlan } from "./execution";
 import { kernelWorkflowTargets, selectSourcePlan } from "./execution";
@@ -35,9 +35,9 @@ export type IngestionReadiness = typeof IngestionReadiness.Type;
 export const evaluateIngestionReadiness = (input: {
 	readonly operation: string;
 	readonly kind: "script" | "workflow";
-	readonly settingsSchema: AppSchema<unknown>;
 	readonly sourcePlan?: undefined | SourcePlan;
 	readonly metadata: IngestionReadinessMetadata;
+	readonly settingsSchema: PropertySchema<unknown>;
 	readonly acceptedPlan?: undefined | IngestionPlan;
 	readonly connectedFields?: undefined | ReadonlyArray<string>;
 	readonly settings?: undefined | Readonly<Record<string, unknown>>;
@@ -183,7 +183,7 @@ export const evaluateIngestionReadiness = (input: {
 		const needsConnection =
 			settings === undefined
 				? property.validation?.required === true
-				: isAppSchemaPathEffectivelyRequired(input.settingsSchema, [field], settings) ||
+				: isPropertySchemaPathEffectivelyRequired(input.settingsSchema, [field], settings) ||
 					(settings[field] !== undefined && settings[field] !== null);
 		if (!needsConnection) {
 			continue;

@@ -10,9 +10,9 @@ import {
 	ResultsTableSavedViewSettings,
 	type SavedViewRenderer,
 } from "@ryot-io/contract/modules/saved-views/schemas";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
-import { parseAppSchemaPropertiesSafe } from "@ryot-io/contract/schema/property-values";
+import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
 import type { ControlSchema } from "@ryot-io/ryotql-recipes/controls";
 import { storedValidationBranches } from "@ryot-io/ryotql-recipes/stored-validation";
 import { savedViewDataSourceAccess, validateRyotQLDocument } from "@ryot-io/ryotql/validator";
@@ -30,7 +30,7 @@ export type SavedViewIssue =
 
 type Settings = Readonly<Record<string, unknown>>;
 
-type PluginPage = { readonly settingsSchema: AppSchema<unknown> };
+type PluginPage = { readonly settingsSchema: PropertySchema<unknown> };
 
 type SourceOptions = {
 	/** Calendar and analytics views exist only as kernel-owned built-ins. */
@@ -191,7 +191,7 @@ export const pluginPageSettingsIssue = (
 	if (!page) {
 		return { code: "renderer-not-found" };
 	}
-	const parsed = parseAppSchemaPropertiesSafe({
+	const parsed = parsePropertyValuesSafe({
 		properties: settings,
 		kind: "Saved view settings",
 		propertiesSchema: page.settingsSchema,

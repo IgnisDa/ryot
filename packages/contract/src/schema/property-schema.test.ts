@@ -5,16 +5,16 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";
 
 import {
-	AppSchema,
 	collectImmutableProperties,
-	evaluateAppSchemaRuleCondition,
+	evaluatePropertySchemaRuleCondition,
 	getAppPropertyDefinitionAtPath,
-	getAppSchemaValueAtPath,
-	getOrderedAppSchemaFieldEntries,
-	isAppSchemaPathEffectivelyRequired,
-	isAppSchemaPathHidden,
-	isMissingAppSchemaRequiredValue,
-	materializeAppSchemaChoices,
+	getOrderedPropertySchemaFieldEntries,
+	getPropertySchemaValueAtPath,
+	isMissingPropertySchemaRequiredValue,
+	isPropertySchemaPathEffectivelyRequired,
+	isPropertySchemaPathHidden,
+	materializePropertySchemaChoices,
+	PropertySchema,
 } from "./property-schema";
 
 const enumField = (choices: unknown, defaultValue?: unknown) => ({
@@ -40,24 +40,26 @@ const numberField = (extra: Record<string, unknown>) => ({
 	description: "Progress value",
 });
 
-describe("AppSchema number normalization", () => {
+describe("PropertySchema number normalization", () => {
 	it.effect(
 		"requires a round definition",
 		() =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({ fields: { progress: numberField({ normalize: {} }) } }),
+				Schema.decodeEffect(PropertySchema)({
+					fields: { progress: numberField({ normalize: {} }) },
+				}),
 			),
 		testTimeout,
 	);
 });
 
-describe("AppSchema presentation metadata", () => {
+describe("PropertySchema presentation metadata", () => {
 	it.effect(
 		"accepts visibility rules",
 		() =>
 			Effect.gen(function* () {
 				expect(
-					yield* Schema.decodeEffect(AppSchema)({
+					yield* Schema.decodeEffect(PropertySchema)({
 						rules: [
 							{
 								path: ["secret"],
@@ -80,7 +82,7 @@ describe("AppSchema presentation metadata", () => {
 		"orders positioned fields stably and leaves position optional",
 		() =>
 			Effect.gen(function* () {
-				const schema = yield* Schema.decodeEffect(AppSchema)({
+				const schema = yield* Schema.decodeEffect(PropertySchema)({
 					fields: {
 						last: { label: "Last", type: "string", description: "Last" },
 						alsoLast: { type: "string", label: "Also last", description: "Also last" },
@@ -95,7 +97,7 @@ describe("AppSchema presentation metadata", () => {
 					},
 				});
 
-				expect(getOrderedAppSchemaFieldEntries(schema.fields).map(([key]) => key)).toEqual([
+				expect(getOrderedPropertySchemaFieldEntries(schema.fields).map(([key]) => key)).toEqual([
 					"first",
 					"second",
 					"secondTie",
@@ -111,7 +113,7 @@ describe("AppSchema presentation metadata", () => {
 		"rejects non-finite positions: %s",
 		(position) =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: { value: { position, type: "string", label: "Value", description: "Value" } },
 				}),
 			),
@@ -129,7 +131,7 @@ describe("AppSchema presentation metadata", () => {
 		(format) =>
 			Effect.gen(function* () {
 				expect(
-					yield* Schema.decodeEffect(AppSchema)({
+					yield* Schema.decodeEffect(PropertySchema)({
 						fields: { value: { format, type: "string", label: "Value", description: "A value" } },
 					}),
 				).toMatchObject({ fields: { value: { format } } });
@@ -142,7 +144,7 @@ describe("AppSchema presentation metadata", () => {
 		(kind) =>
 			Effect.gen(function* () {
 				expect(
-					yield* Schema.decodeEffect(AppSchema)({
+					yield* Schema.decodeEffect(PropertySchema)({
 						fields: {
 							value: {
 								type: "string",
@@ -161,7 +163,7 @@ describe("AppSchema presentation metadata", () => {
 		"rejects invalid reference metadata %#",
 		(reference) =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: {
 						value: {
 							reference,
@@ -179,7 +181,7 @@ describe("AppSchema presentation metadata", () => {
 		"rejects reference metadata on non-string properties",
 		() =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: { value: numberField({ reference: { kind: "entity-id" } }) },
 				}),
 			),
@@ -193,7 +195,7 @@ describe("AppSchema presentation metadata", () => {
 		"rejects defaults for the $kind string format",
 		(format) =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: {
 						file: {
 							format,
@@ -219,7 +221,7 @@ describe("AppSchema presentation metadata", () => {
 		"rejects invalid upload extensions %#",
 		({ allowedFileExtensions }) =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: {
 						file: {
 							label: "File",
@@ -234,7 +236,7 @@ describe("AppSchema presentation metadata", () => {
 	);
 });
 
-describe("AppSchema rule semantics", () => {
+describe("PropertySchema rule semantics", () => {
 	const schema = {
 		fields: {
 			enabled: { type: "boolean", label: "Enabled", description: "Enabled" },
@@ -253,13 +255,15 @@ describe("AppSchema rule semantics", () => {
 				},
 			},
 		},
-	} satisfies AppSchema;
+	} satisfies PropertySchema;
 
 	it("gets nested values and property definitions", () => {
-		expect(getAppSchemaValueAtPath({ settings: { secret: "value" } }, ["settings", "secret"])).toBe(
-			"value",
-		);
-		expect(getAppSchemaValueAtPath({ settings: null }, ["settings", "secret"])).toBeUndefined();
+		expect(
+			getPropertySchemaValueAtPath({ settings: { secret: "value" } }, ["settings", "secret"]),
+		).toBe("value");
+		expect(
+			getPropertySchemaValueAtPath({ settings: null }, ["settings", "secret"]),
+		).toBeUndefined();
 		expect(getAppPropertyDefinitionAtPath(schema.fields, ["settings", "secret"])).toMatchObject({
 			type: "string",
 			label: "Secret",
@@ -278,7 +282,7 @@ describe("AppSchema rule semantics", () => {
 		].map((path) => ({ path })),
 	)("ignores inherited rule path segments %j", ({ path }) => {
 		expect(getAppPropertyDefinitionAtPath(schema.fields, path)).toBeUndefined();
-		expect(getAppSchemaValueAtPath({ settings: {}, enabled: true }, path)).toBeUndefined();
+		expect(getPropertySchemaValueAtPath({ settings: {}, enabled: true }, path)).toBeUndefined();
 	});
 
 	it("resolves explicitly declared prototype-named properties", () => {
@@ -287,7 +291,7 @@ describe("AppSchema rule semantics", () => {
 		expect(getAppPropertyDefinitionAtPath(fields, ["__proto__", "secret"])).toBe(
 			schema.fields.settings.properties.secret,
 		);
-		expect(getAppSchemaValueAtPath(values, ["__proto__", "secret"])).toBe("value");
+		expect(getPropertySchemaValueAtPath(values, ["__proto__", "secret"])).toBe("value");
 	});
 
 	test.each([
@@ -316,7 +320,7 @@ describe("AppSchema rule semantics", () => {
 		["not_in", { value: [0, 1], operator: "not_in", path: ["negativeZero"] }, true],
 	] as const)("evaluates %s conditions", (_operator, condition, expected) => {
 		expect(
-			evaluateAppSchemaRuleCondition(condition, {
+			evaluatePropertySchemaRuleCondition(condition, {
 				undefined,
 				present: "value",
 				status: "active",
@@ -344,10 +348,12 @@ describe("AppSchema rule semantics", () => {
 					when: { value: true, operator: "eq", path: ["enabled"] },
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
-		expect(isAppSchemaPathHidden(ruleSchema, ["settings", "secret"], { enabled: true })).toBe(true);
-		expect(isAppSchemaPathHidden(ruleSchema, ["settings"], { enabled: true })).toBe(false);
+		expect(isPropertySchemaPathHidden(ruleSchema, ["settings", "secret"], { enabled: true })).toBe(
+			true,
+		);
+		expect(isPropertySchemaPathHidden(ruleSchema, ["settings"], { enabled: true })).toBe(false);
 	});
 
 	it("hides descendants when an ancestor visibility rule matches", () => {
@@ -361,13 +367,13 @@ describe("AppSchema rule semantics", () => {
 					when: { value: true, operator: "eq", path: ["enabled"] },
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		const input = { enabled: true };
 
-		expect(isAppSchemaPathHidden(ruleSchema, ["settings", "required"], input)).toBe(true);
-		expect(isAppSchemaPathEffectivelyRequired(ruleSchema, ["settings", "required"], input)).toBe(
-			false,
-		);
+		expect(isPropertySchemaPathHidden(ruleSchema, ["settings", "required"], input)).toBe(true);
+		expect(
+			isPropertySchemaPathEffectivelyRequired(ruleSchema, ["settings", "required"], input),
+		).toBe(false);
 	});
 
 	it("hidden paths suppress declared and conditional requiredness", () => {
@@ -393,13 +399,13 @@ describe("AppSchema rule semantics", () => {
 					when: { path: ["enabled"], operator: "exists" },
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 		const input = { enabled: true };
 
-		expect(isAppSchemaPathEffectivelyRequired(ruleSchema, ["settings", "required"], input)).toBe(
-			false,
-		);
-		expect(isAppSchemaPathEffectivelyRequired(ruleSchema, ["settings", "secret"], input)).toBe(
+		expect(
+			isPropertySchemaPathEffectivelyRequired(ruleSchema, ["settings", "required"], input),
+		).toBe(false);
+		expect(isPropertySchemaPathEffectivelyRequired(ruleSchema, ["settings", "secret"], input)).toBe(
 			false,
 		);
 	});
@@ -415,17 +421,17 @@ describe("AppSchema rule semantics", () => {
 					when: { value: true, operator: "eq", path: ["enabled"] },
 				},
 			],
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
 		expect(
-			isAppSchemaPathEffectivelyRequired(ruleSchema, ["settings", "secret"], {
+			isPropertySchemaPathEffectivelyRequired(ruleSchema, ["settings", "secret"], {
 				enabled: true,
 				settings: { secret: "already present" },
 			}),
 		).toBe(true);
-		expect(isAppSchemaPathEffectivelyRequired(ruleSchema, ["missing"], { enabled: true })).toBe(
-			false,
-		);
+		expect(
+			isPropertySchemaPathEffectivelyRequired(ruleSchema, ["missing"], { enabled: true }),
+		).toBe(false);
 	});
 
 	test.each([
@@ -436,17 +442,17 @@ describe("AppSchema rule semantics", () => {
 		[0, false],
 		[[], false],
 	])("identifies missing required values", (value, expected) => {
-		expect(isMissingAppSchemaRequiredValue(value)).toBe(expected);
+		expect(isMissingPropertySchemaRequiredValue(value)).toBe(expected);
 	});
 });
 
-describe("AppSchema enum choices", () => {
+describe("PropertySchema enum choices", () => {
 	it.effect(
 		"accepts labeled static, region and dynamic choices",
 		() =>
 			Effect.gen(function* () {
 				expect(
-					yield* Schema.decodeEffect(AppSchema)({
+					yield* Schema.decodeEffect(PropertySchema)({
 						fields: {
 							region: enumField({ kind: "dynamic", source: "regions" }),
 							status: enumField(
@@ -505,7 +511,7 @@ describe("AppSchema enum choices", () => {
 		},
 	])(
 		"rejects $name",
-		({ field }) => Effect.flip(Schema.decodeEffect(AppSchema)({ fields: { status: field } })),
+		({ field }) => Effect.flip(Schema.decodeEffect(PropertySchema)({ fields: { status: field } })),
 		testTimeout,
 	);
 
@@ -513,7 +519,7 @@ describe("AppSchema enum choices", () => {
 		"does not accept the removed options property",
 		() =>
 			Effect.flip(
-				Schema.decodeEffect(AppSchema)({
+				Schema.decodeEffect(PropertySchema)({
 					fields: {
 						status: {
 							type: "enum",
@@ -533,7 +539,7 @@ describe("AppSchema enum choices", () => {
 			label: "Status",
 			description: "Status value",
 			choices: { kind: "static", values: [{ value: "active" }] },
-		} satisfies AppSchema["fields"][string];
+		} satisfies PropertySchema["fields"][string];
 		const schema = {
 			fields: {
 				static: staticField,
@@ -557,9 +563,9 @@ describe("AppSchema enum choices", () => {
 					},
 				},
 			},
-		} satisfies AppSchema;
+		} satisfies PropertySchema;
 
-		const result = materializeAppSchemaChoices(schema, {
+		const result = materializePropertySchemaChoices(schema, {
 			regions: [{ value: "us", label: "United States" }],
 			statuses: [{ value: "active" }, { value: "inactive" }],
 		});
@@ -584,11 +590,11 @@ describe("AppSchema enum choices", () => {
 		"reports missing and invalid dynamic choice sources",
 		() =>
 			Effect.gen(function* () {
-				const schema = yield* Schema.decodeEffect(AppSchema)({
+				const schema = yield* Schema.decodeEffect(PropertySchema)({
 					fields: { status: enumField({ kind: "dynamic", source: "statuses" }) },
 				});
 
-				const missing = materializeAppSchemaChoices(schema, {});
+				const missing = materializePropertySchemaChoices(schema, {});
 				expect(Result.isFailure(missing)).toBe(true);
 				if (Result.isFailure(missing)) {
 					expect(missing.failure).toEqual([
@@ -600,7 +606,7 @@ describe("AppSchema enum choices", () => {
 					]);
 				}
 
-				const invalid = materializeAppSchemaChoices(schema, {
+				const invalid = materializePropertySchemaChoices(schema, {
 					statuses: [{ value: "active" }, { value: "active" }],
 				});
 				expect(Result.isFailure(invalid)).toBe(true);
@@ -619,14 +625,14 @@ describe("AppSchema enum choices", () => {
 	);
 });
 
-describe("AppSchema immutable properties", () => {
+describe("PropertySchema immutable properties", () => {
 	const text = { label: "Name", type: "string", description: "A name" };
 
 	it.effect(
 		"collects the immutable top-level properties",
 		() =>
 			Effect.gen(function* () {
-				const schema = yield* Schema.decodeEffect(AppSchema)({
+				const schema = yield* Schema.decodeEffect(PropertySchema)({
 					fields: { other: text, kind: { ...text, immutable: true } },
 				});
 
@@ -642,7 +648,7 @@ describe("AppSchema immutable properties", () => {
 				const immutable = { ...text, immutable: true };
 
 				yield* Effect.flip(
-					Schema.decodeEffect(AppSchema)({
+					Schema.decodeEffect(PropertySchema)({
 						fields: {
 							group: {
 								type: "object",
@@ -654,7 +660,7 @@ describe("AppSchema immutable properties", () => {
 					}),
 				);
 				yield* Effect.flip(
-					Schema.decodeEffect(AppSchema)({
+					Schema.decodeEffect(PropertySchema)({
 						fields: {
 							list: { type: "array", label: "List", items: immutable, description: "A list" },
 						},

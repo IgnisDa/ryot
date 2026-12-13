@@ -3,10 +3,10 @@ import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { isJsonValue, type JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
-	type AppSchema,
-	getOrderedAppSchemaFieldEntries,
-	isAppSchemaPathEffectivelyRequired,
-	isAppSchemaPathHidden,
+	getOrderedPropertySchemaFieldEntries,
+	isPropertySchemaPathEffectivelyRequired,
+	isPropertySchemaPathHidden,
+	type PropertySchema,
 	type PropertyValidationIssue,
 } from "@ryot-io/contract/schema/property-schema";
 import { hasPropertySecrets } from "@ryot-io/contract/schema/property-secrets";
@@ -74,11 +74,11 @@ type NodeProps = {
 
 type SchemaFormProps = {
 	readonly title?: Text;
-	readonly schema: AppSchema;
 	readonly timeZone?: string;
 	readonly form: SchemaFormApi;
 	readonly onChange: () => void;
 	readonly mode?: SchemaFormMode;
+	readonly schema: PropertySchema;
 	readonly onReorder?: () => void;
 	readonly oauthDisabledReason?: Text;
 	readonly uploadFile: SchemaFileUpload;
@@ -90,8 +90,8 @@ type SchemaFormProps = {
 
 export function useSchemaForm(props: {
 	mode?: SchemaFormMode;
-	schemas: readonly (AppSchema | undefined)[];
 	onSubmit: (values: SchemaFormValues) => void;
+	schemas: readonly (undefined | PropertySchema)[];
 }) {
 	const t = useT();
 	return useForm({
@@ -153,7 +153,7 @@ function ObjectControl(props: NodeProps & { readonly excluded?: readonly string[
 		return null;
 	}
 	const values = objectValue(props.value);
-	const fields = getOrderedAppSchemaFieldEntries(props.property.properties);
+	const fields = getOrderedPropertySchemaFieldEntries(props.property.properties);
 	return (
 		<div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-3.5">
 			{props.item === undefined ? null : (
@@ -729,12 +729,12 @@ function SchemaNode(props: NodeProps) {
 	const { value, property } = props;
 	if (
 		isFixedEnumProperty(property) ||
-		(props.addressable && isAppSchemaPathHidden(props.context.schema, props.path, props.input))
+		(props.addressable && isPropertySchemaPathHidden(props.context.schema, props.path, props.input))
 	) {
 		return null;
 	}
 	const required = props.addressable
-		? isAppSchemaPathEffectivelyRequired(props.context.schema, props.path, props.input)
+		? isPropertySchemaPathEffectivelyRequired(props.context.schema, props.path, props.input)
 		: property.validation?.required === true;
 	const readOnly = props.mode === "edit" && property.immutable === true;
 	const hasHelp = props.item === undefined && property.hint !== undefined;

@@ -9,7 +9,7 @@ import {
 import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AgentToolName } from "@ryot-io/contract/schema/agent-tool";
 import { type CapabilityId, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
@@ -200,7 +200,7 @@ const program = Effect.gen(function* () {
 		makeContractClient(config.apiUrl, { "x-api-key": Redacted.value(config.apiKey) }).pipe(
 			Effect.flatMap(contract),
 		);
-	const recipe = <Success, const Parameters extends AppSchema>(
+	const recipe = <Success, const Parameters extends PropertySchema>(
 		definition: Recipe<Success, Parameters>,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 		pages?: Readonly<Record<string, { readonly after?: string | undefined }>>,

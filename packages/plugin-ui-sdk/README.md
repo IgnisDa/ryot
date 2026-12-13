@@ -22,7 +22,7 @@ Heavy or optional surfaces remain on subpaths:
 | Subpath         | Contents                                                          |
 | --------------- | ----------------------------------------------------------------- |
 | `./form`        | `useAppForm`, bound fields and the frame-safe `Form`              |
-| `./schema-form` | `AppSchema` form and its contract/form dependencies               |
+| `./schema-form` | `PropertySchema` form and its contract/form dependencies          |
 | `./table`       | Generic data table and column contract                            |
 | `./charts`      | Heatmap, ranked bars, sparkline, time-series and reporting charts |
 | `./icon`        | The complete registered product icon set                          |
@@ -142,7 +142,7 @@ through color alone.
 `resultsLayoutClasses` supplies the shared `grid` and `list` result layouts. Place the result grid
 inside an `@container` wrapper so its columns follow the available width.
 
-`SchemaForm` renders `AppSchema` with caller-supplied upload, preview, OAuth, and haptic transports.
+`SchemaForm` renders `PropertySchema` with caller-supplied upload, preview, OAuth, and haptic transports.
 Missing capabilities/dynamic choices produce field errors. OAuth and temporary uploads must be
 top-level fields. Decoding and normalization match backend writes: required means present/non-null,
 clear writes null, and empty lists remain `[]`. Date-only values are unchanged; datetimes submit UTC

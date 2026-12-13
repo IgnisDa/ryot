@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { mapAppSchemaText } from "@ryot-io/contract/schema/property-schema";
+import { mapPropertySchemaText } from "@ryot-io/contract/schema/property-schema";
 
 import { defineConfig, definePluginConfig, group, stringField } from "./index";
 import { buildConfigReference } from "./reference";
@@ -37,7 +37,7 @@ describe("config reference", () => {
 				label: { key: "test.token" },
 			}),
 		});
-		const schema = mapAppSchemaText(plugin.schema, () => "Token");
+		const schema = mapPropertySchemaText(plugin.schema, () => "Token");
 
 		expect(buildConfigReference(core, [{ schema, packageId, name: "Fixture" }])).toEqual([
 			{

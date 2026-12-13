@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { validateAppSchemaDefinition } from "@ryot-io/contract/schema/app-schema-definition";
 import { imagesField, videosField } from "@ryot-io/contract/schema/core";
 import type {
 	AppArrayProperty,
@@ -13,15 +12,16 @@ import type {
 	AppNumberProperty,
 	AppObjectProperty,
 	AppPropertyDefinition,
-	AppSchema,
-	AppSchemaRule,
-	AppSchemaRuleCondition,
 	AppStringProperty,
+	PropertySchema,
+	PropertySchemaRule,
+	PropertySchemaRuleCondition,
 } from "@ryot-io/contract/schema/property-schema";
+import { validatePropertySchemaDefinition } from "@ryot-io/contract/schema/property-schema-definition";
 import { formatPropertyIssues } from "@ryot-io/contract/schema/property-validation";
 import {
-	parseAppSchemaProperties,
-	parseAppSchemaPropertiesSafe,
+	parsePropertyValues,
+	parsePropertyValuesSafe,
 } from "@ryot-io/contract/schema/property-values";
 import { Effect } from "effect";
 
@@ -109,16 +109,19 @@ const objectProp = (
 
 const schema = (
 	fields: Record<string, AppPropertyDefinition>,
-	extra: Partial<AppSchema> = {},
-): AppSchema => ({ fields, ...extra });
+	extra: Partial<PropertySchema> = {},
+): PropertySchema => ({ fields, ...extra });
 
 const parse = (fields: Record<string, AppPropertyDefinition>, properties: unknown) =>
-	parseAppSchemaPropertiesSafe({ properties, propertiesSchema: schema(fields) });
+	parsePropertyValuesSafe({ properties, propertiesSchema: schema(fields) });
 
 const parseItem = (properties: unknown) =>
-	parseAppSchemaPropertiesSafe({ properties, propertiesSchema: fixtureExamplePropertiesSchema });
+	parsePropertyValuesSafe({ properties, propertiesSchema: fixtureExamplePropertiesSchema });
 
-const requiredRule = (targetPath: string[], condition: AppSchemaRuleCondition): AppSchemaRule => ({
+const requiredRule = (
+	targetPath: string[],
+	condition: PropertySchemaRuleCondition,
+): PropertySchemaRule => ({
 	when: condition,
 	path: targetPath,
 	kind: "validation",
@@ -127,15 +130,15 @@ const requiredRule = (targetPath: string[], condition: AppSchemaRuleCondition): 
 
 const visibilityRule = (
 	targetPath: string[],
-	condition: AppSchemaRuleCondition,
-): AppSchemaRule => ({
+	condition: PropertySchemaRuleCondition,
+): PropertySchemaRule => ({
 	when: condition,
 	path: targetPath,
 	kind: "visibility",
 	visibility: { hidden: true },
 });
 
-describe("parseAppSchemaPropertiesSafe - non-object input", () => {
+describe("parsePropertyValuesSafe - non-object input", () => {
 	it("fails when properties is a string", () => {
 		const result = parse({ name: str() }, "hello");
 		expect(result.success).toBe(false);
@@ -155,7 +158,7 @@ describe("parseAppSchemaPropertiesSafe - non-object input", () => {
 	});
 
 	it("includes the kind in the error message when provided", () => {
-		const result = parseAppSchemaPropertiesSafe({
+		const result = parsePropertyValuesSafe({
 			kind: "Event",
 			properties: [],
 			propertiesSchema: schema({ name: str() }),
@@ -167,7 +170,7 @@ describe("parseAppSchemaPropertiesSafe - non-object input", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - managed assets", () => {
+describe("parsePropertyValuesSafe - managed assets", () => {
 	it("accepts the local, S3, and remote asset variants", () => {
 		const result = parse(
 			{ images: imagesField("Images"), videos: videosField("Videos") },
@@ -205,7 +208,7 @@ describe("parseAppSchemaPropertiesSafe - managed assets", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - example images", () => {
+describe("parsePropertyValuesSafe - example images", () => {
 	it("accepts remote, local, and S3 image locators with purposes", () => {
 		const result = parseItem({
 			images: [
@@ -235,7 +238,7 @@ describe("parseAppSchemaPropertiesSafe - example images", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - string property", () => {
+describe("parsePropertyValuesSafe - string property", () => {
 	it("accepts a valid string", () => {
 		const result = parse({ name: str() }, { name: "Alice" });
 		expect(result).toMatchObject({ success: true, data: { name: "Alice" } });
@@ -254,7 +257,7 @@ describe("parseAppSchemaPropertiesSafe - string property", () => {
 	it("uses stable missing-key messages for structured and aggregate errors", () => {
 		const error = Effect.runSync(
 			Effect.flip(
-				parseAppSchemaProperties({
+				parsePropertyValues({
 					kind: "Entity",
 					properties: {},
 					propertiesSchema: schema({ name: str({ validation: { required: true } }) }),
@@ -354,7 +357,7 @@ describe("parseAppSchemaPropertiesSafe - string property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - number property", () => {
+describe("parsePropertyValuesSafe - number property", () => {
 	it("accepts a valid number", () => {
 		const result = parse({ n: num() }, { n: 3.14 });
 		expect(result).toMatchObject({ success: true, data: { n: 3.14 } });
@@ -408,7 +411,7 @@ describe("parseAppSchemaPropertiesSafe - number property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - integer property", () => {
+describe("parsePropertyValuesSafe - integer property", () => {
 	it("accepts an integer value", () => {
 		const result = parse({ n: int() }, { n: 5 });
 		expect(result).toMatchObject({ success: true, data: { n: 5 } });
@@ -420,7 +423,7 @@ describe("parseAppSchemaPropertiesSafe - integer property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - boolean property", () => {
+describe("parsePropertyValuesSafe - boolean property", () => {
 	it("accepts true", () => {
 		expect(parse({ b: bool() }, { b: true })).toMatchObject({ success: true, data: { b: true } });
 	});
@@ -434,7 +437,7 @@ describe("parseAppSchemaPropertiesSafe - boolean property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - date property", () => {
+describe("parsePropertyValuesSafe - date property", () => {
 	it("accepts a valid ISO 8601 date string", () => {
 		const result = parse({ d: date() }, { d: "2024-01-15" });
 		expect(result).toMatchObject({ success: true, data: { d: "2024-01-15" } });
@@ -449,7 +452,7 @@ describe("parseAppSchemaPropertiesSafe - date property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - datetime property", () => {
+describe("parsePropertyValuesSafe - datetime property", () => {
 	it("accepts a valid ISO 8601 datetime string", () => {
 		const result = parse({ dt: datetime() }, { dt: "2024-01-15T10:00:00Z" });
 		expect(result).toMatchObject({ success: true, data: { dt: "2024-01-15T10:00:00Z" } });
@@ -460,7 +463,7 @@ describe("parseAppSchemaPropertiesSafe - datetime property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - enum property", () => {
+describe("parsePropertyValuesSafe - enum property", () => {
 	it("accepts a value that is in the choices list", () => {
 		const result = parse({ status: enumProp(["active", "inactive"]) }, { status: "active" });
 		expect(result).toMatchObject({ success: true, data: { status: "active" } });
@@ -500,7 +503,7 @@ describe("parseAppSchemaPropertiesSafe - enum property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - enum-array property", () => {
+describe("parsePropertyValuesSafe - enum-array property", () => {
 	it("accepts an array of valid choice values", () => {
 		const result = parse({ tags: enumArrayProp(["a", "b", "c"]) }, { tags: ["a", "c"] });
 		expect(result).toMatchObject({ success: true, data: { tags: ["a", "c"] } });
@@ -538,7 +541,7 @@ describe("parseAppSchemaPropertiesSafe - enum-array property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - array property", () => {
+describe("parsePropertyValuesSafe - array property", () => {
 	it("accepts an array of valid items", () => {
 		const result = parse({ items: arrayProp(str()) }, { items: ["x", "y"] });
 		expect(result).toMatchObject({ success: true, data: { items: ["x", "y"] } });
@@ -562,7 +565,7 @@ describe("parseAppSchemaPropertiesSafe - array property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - object property", () => {
+describe("parsePropertyValuesSafe - object property", () => {
 	it("accepts a valid nested object", () => {
 		const field = objectProp({ name: str() });
 		const result = parse({ meta: field }, { meta: { name: "test" } });
@@ -585,7 +588,7 @@ describe("parseAppSchemaPropertiesSafe - object property", () => {
 	});
 });
 
-describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
+describe("parsePropertyValuesSafe - rule conditions", () => {
 	it("allows an omitted required property while it is hidden", () => {
 		const s = schema(
 			{ enabled: bool(), secret: str({ validation: { required: true } }) },
@@ -593,7 +596,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		);
 
 		expect(
-			parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { enabled: false } }),
+			parsePropertyValuesSafe({ propertiesSchema: s, properties: { enabled: false } }),
 		).toEqual({ success: true, data: { enabled: false } });
 	});
 
@@ -603,7 +606,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			{ secret: str(), enabled: bool() },
 			{ rules: [{ ...rule, message: "secret is not accepted while disabled" }] },
 		);
-		const result = parseAppSchemaPropertiesSafe({
+		const result = parsePropertyValuesSafe({
 			propertiesSchema: s,
 			properties: { enabled: false, secret: "submitted" },
 		});
@@ -622,7 +625,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			{ secret: str(), enabled: bool() },
 			{ rules: [{ ...rule, message: "secret is not accepted while disabled" }] },
 		);
-		const result = parseAppSchemaPropertiesSafe({
+		const result = parsePropertyValuesSafe({
 			propertiesSchema: s,
 			properties: { secret: 42, enabled: false },
 		});
@@ -645,7 +648,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		);
 
 		expect(
-			parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { enabled: false } }),
+			parsePropertyValuesSafe({ propertiesSchema: s, properties: { enabled: false } }),
 		).toEqual({ success: true, data: { enabled: false } });
 	});
 
@@ -659,12 +662,10 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		});
 
 		expect(
-			parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { status: "hidden" } })
-				.success,
+			parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "hidden" } }).success,
 		).toBe(true);
 		expect(
-			parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { status: "visible" } })
-				.success,
+			parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "visible" } }).success,
 		).toBe(false);
 	});
 
@@ -682,7 +683,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		let result;
 		let remainingDescriptor;
 		try {
-			result = parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { settings: {} } });
+			result = parsePropertyValuesSafe({ propertiesSchema: s, properties: { settings: {} } });
 			remainingDescriptor = Object.getOwnPropertyDescriptor(Object.prototype, "toString");
 		} finally {
 			if (descriptor) {
@@ -701,7 +702,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			},
 		);
 
-		expect(parseAppSchemaPropertiesSafe({ properties: {}, propertiesSchema: s })).toEqual({
+		expect(parsePropertyValuesSafe({ properties: {}, propertiesSchema: s })).toEqual({
 			success: true,
 			data: { status: "hidden" },
 		});
@@ -713,13 +714,10 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			{ rules: [requiredRule(["progress"], { value: "done", operator: "eq", path: ["status"] })] },
 		);
 
-		const match = parseAppSchemaPropertiesSafe({
-			propertiesSchema: s,
-			properties: { status: "done" },
-		});
+		const match = parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "done" } });
 		expect(match.success).toBe(false);
 
-		const noMatch = parseAppSchemaPropertiesSafe({
+		const noMatch = parsePropertyValuesSafe({
 			propertiesSchema: s,
 			properties: { status: "draft" },
 		});
@@ -733,7 +731,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		);
 
 		expect(
-			parseAppSchemaPropertiesSafe({
+			parsePropertyValuesSafe({
 				propertiesSchema: s,
 				properties: { status: "done", progress: null },
 			}).success,
@@ -755,7 +753,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 		);
 
 		expect(
-			parseAppSchemaPropertiesSafe({ propertiesSchema: s, properties: { status: "done" } }).success,
+			parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "done" } }).success,
 		).toBe(false);
 	});
 
@@ -775,10 +773,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			},
 		);
 
-		const result = parseAppSchemaPropertiesSafe({
-			propertiesSchema: s,
-			properties: { status: "done" },
-		});
+		const result = parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "done" } });
 		expect(result.success).toBe(false);
 		if (!result.success) {
 			expect(formatPropertyIssues(result.issues)).toContain("progress is required when done");
@@ -801,10 +796,7 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 			},
 		);
 
-		const result = parseAppSchemaPropertiesSafe({
-			propertiesSchema: s,
-			properties: { status: "done" },
-		});
+		const result = parsePropertyValuesSafe({ propertiesSchema: s, properties: { status: "done" } });
 
 		expect(result).toEqual({
 			success: false,
@@ -813,21 +805,25 @@ describe("parseAppSchemaPropertiesSafe - rule conditions", () => {
 	});
 });
 
-describe("validateAppSchemaDefinition", () => {
+describe("validatePropertySchemaDefinition", () => {
 	it("returns no issues for a valid schema with no rules", () => {
-		const issues = validateAppSchemaDefinition(schema({ name: str() }));
+		const issues = validatePropertySchemaDefinition(schema({ name: str() }));
 		expect(issues).toEqual([]);
 	});
 
 	it("allows event references only as optional mutable top-level event properties", () => {
 		const reference = { reference: { kind: "event-id" as const } };
 		const allowed = { allowEventReferences: true };
-		expect(validateAppSchemaDefinition(schema({ about: str(reference) }), allowed)).toEqual([]);
+		expect(validatePropertySchemaDefinition(schema({ about: str(reference) }), allowed)).toEqual(
+			[],
+		);
 		expect(
-			validateAppSchemaDefinition(schema({ about: str(reference) })).map(({ message }) => message),
+			validatePropertySchemaDefinition(schema({ about: str(reference) })).map(
+				({ message }) => message,
+			),
 		).toEqual(["Event references must be top-level event properties"]);
 		expect(
-			validateAppSchemaDefinition(
+			validatePropertySchemaDefinition(
 				schema({ nested: objectProp({ about: str(reference) }) }),
 				allowed,
 			).map(({ path }) => path),
@@ -838,13 +834,13 @@ describe("validateAppSchemaDefinition", () => {
 				{ ...reference, immutable: true as const },
 				{ ...reference, validation: { required: true as const } },
 			].flatMap((overrides) =>
-				validateAppSchemaDefinition(schema({ about: str(overrides) }), allowed).map(
+				validatePropertySchemaDefinition(schema({ about: str(overrides) }), allowed).map(
 					({ message }) => message,
 				),
 			),
 		).toEqual(Array.from({ length: 3 }, () => "Event references must be optional and mutable"));
 		expect(
-			validateAppSchemaDefinition(
+			validatePropertySchemaDefinition(
 				schema(
 					{ status: str(), about: str(reference) },
 					{
@@ -877,7 +873,7 @@ describe("validateAppSchemaDefinition", () => {
 				],
 			},
 		);
-		expect(validateAppSchemaDefinition(s)).toEqual([]);
+		expect(validatePropertySchemaDefinition(s)).toEqual([]);
 	});
 
 	it.each(
@@ -889,7 +885,7 @@ describe("validateAppSchemaDefinition", () => {
 			{ enabled: bool(), settings: objectProp({}) },
 			{ rules: [visibilityRule(path, { value: false, operator: "eq", path: ["enabled"] })] },
 		);
-		expect(validateAppSchemaDefinition(s)).toHaveLength(1);
+		expect(validatePropertySchemaDefinition(s)).toHaveLength(1);
 	});
 
 	it("returns an issue when the rule path points to a missing field", () => {
@@ -906,7 +902,7 @@ describe("validateAppSchemaDefinition", () => {
 				],
 			},
 		);
-		const issues = validateAppSchemaDefinition(s);
+		const issues = validatePropertySchemaDefinition(s);
 		expect(issues).toHaveLength(1);
 		expect(issues[0]?.message).toContain("nonexistent");
 	});
@@ -925,7 +921,7 @@ describe("validateAppSchemaDefinition", () => {
 				],
 			},
 		);
-		const issues = validateAppSchemaDefinition(s);
+		const issues = validatePropertySchemaDefinition(s);
 		expect(issues).toHaveLength(1);
 		expect(issues[0]?.message).toContain("missingField");
 	});
@@ -944,7 +940,7 @@ describe("validateAppSchemaDefinition", () => {
 				],
 			},
 		);
-		const issues = validateAppSchemaDefinition(s);
+		const issues = validatePropertySchemaDefinition(s);
 		expect(issues.length).toBeGreaterThan(0);
 		expect(issues.some((i) => i.message.includes("primitive"))).toBe(true);
 	});
@@ -963,7 +959,7 @@ describe("validateAppSchemaDefinition", () => {
 				],
 			},
 		);
-		const issues = validateAppSchemaDefinition(s);
+		const issues = validatePropertySchemaDefinition(s);
 		expect(issues.length).toBeGreaterThan(0);
 	});
 
@@ -985,15 +981,15 @@ describe("validateAppSchemaDefinition", () => {
 			},
 		);
 
-		expect(validateAppSchemaDefinition(missingTarget)[0]?.message).toContain("nonexistent");
-		expect(validateAppSchemaDefinition(missingCondition)[0]?.message).toContain("nonexistent");
+		expect(validatePropertySchemaDefinition(missingTarget)[0]?.message).toContain("nonexistent");
+		expect(validatePropertySchemaDefinition(missingCondition)[0]?.message).toContain("nonexistent");
 	});
 
 	it("rejects upload formats nested in objects even when allowed for imports", () => {
 		const upload = str({ format: { kind: "upload", allowedFileExtensions: ["pdf"] } });
 		const s = schema({ metadata: objectProp({ attachment: upload }) });
 
-		expect(validateAppSchemaDefinition(s, { allowUpload: true })).toEqual([
+		expect(validatePropertySchemaDefinition(s, { allowUpload: true })).toEqual([
 			{
 				message: "The upload format must be top-level",
 				path: ["fields", "metadata", "properties", "attachment", "format"],
@@ -1005,7 +1001,7 @@ describe("validateAppSchemaDefinition", () => {
 		const upload = str({ format: { kind: "upload", allowedFileExtensions: ["pdf"] } });
 		const s = schema({ attachments: arrayProp(upload) });
 
-		expect(validateAppSchemaDefinition(s, { allowUpload: true })).toEqual([
+		expect(validatePropertySchemaDefinition(s, { allowUpload: true })).toEqual([
 			{
 				message: "The upload format must be top-level",
 				path: ["fields", "attachments", "items", "format"],
@@ -1016,14 +1012,14 @@ describe("validateAppSchemaDefinition", () => {
 	it("rejects upload formats outside import schemas", () => {
 		const upload = str({ format: { kind: "upload", allowedFileExtensions: ["pdf"] } });
 
-		expect(validateAppSchemaDefinition(schema({ attachment: upload }))).toEqual([
+		expect(validatePropertySchemaDefinition(schema({ attachment: upload }))).toEqual([
 			{
 				path: ["fields", "attachment", "format"],
 				message: "Upload properties are only allowed in import schemas",
 			},
 		]);
 		expect(
-			validateAppSchemaDefinition(schema({ attachment: upload }), { allowUpload: true }),
+			validatePropertySchemaDefinition(schema({ attachment: upload }), { allowUpload: true }),
 		).toEqual([]);
 	});
 
@@ -1031,7 +1027,7 @@ describe("validateAppSchemaDefinition", () => {
 		const oauthConnection = str({ format: { provider: "account", kind: "oauth-connection" } });
 		const s = schema({ metadata: objectProp({ account: oauthConnection }) });
 
-		expect(validateAppSchemaDefinition(s)).toEqual([
+		expect(validatePropertySchemaDefinition(s)).toEqual([
 			{
 				message: "The oauth-connection format must be top-level",
 				path: ["fields", "metadata", "properties", "account", "format"],
@@ -1043,7 +1039,7 @@ describe("validateAppSchemaDefinition", () => {
 		const oauthConnection = str({ format: { provider: "account", kind: "oauth-connection" } });
 		const s = schema({ accounts: arrayProp(oauthConnection) });
 
-		expect(validateAppSchemaDefinition(s)).toEqual([
+		expect(validatePropertySchemaDefinition(s)).toEqual([
 			{
 				path: ["fields", "accounts", "items", "format"],
 				message: "The oauth-connection format must be top-level",
@@ -1053,6 +1049,6 @@ describe("validateAppSchemaDefinition", () => {
 
 	it("allows a top-level OAuth connection format", () => {
 		const oauthConnection = str({ format: { provider: "account", kind: "oauth-connection" } });
-		expect(validateAppSchemaDefinition(schema({ account: oauthConnection }))).toEqual([]);
+		expect(validatePropertySchemaDefinition(schema({ account: oauthConnection }))).toEqual([]);
 	});
 });

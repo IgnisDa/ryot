@@ -1,6 +1,6 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { type AuthoredAppSchema, staticChoices } from "@ryot-io/plugin-kit/schema";
+import { type AuthoredPropertySchema, staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "./messages.generated";
 
@@ -167,7 +167,7 @@ export const mediaCopyFields = {
 		"Spatial audio format",
 		mediaCopySpecification,
 	),
-} satisfies AuthoredAppSchema["fields"];
+} satisfies AuthoredPropertySchema["fields"];
 
 export const mediaCopyPropertiesSchema = {
 	unknownKeys: "strict",
@@ -207,4 +207,4 @@ export const mediaCopyPropertiesSchema = {
 			},
 		},
 	},
-} satisfies AuthoredAppSchema;
+} satisfies AuthoredPropertySchema;

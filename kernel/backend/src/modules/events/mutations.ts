@@ -19,8 +19,8 @@ import {
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
-import { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
@@ -136,7 +136,7 @@ const PreparedEventChange = Schema.Struct({
 const PreparedEventChanges = Schema.Struct({
 	items: Schema.Array(PreparedEventChange),
 	references: Schema.Record(EntityId, AutomationEntityDraft),
-	propertiesSchemas: Schema.Record(Schema.String, AppSchema),
+	propertiesSchemas: Schema.Record(Schema.String, PropertySchema),
 	failures: Schema.Array(
 		Schema.Struct({ itemIdentity: Schema.String, reason: EventCreateFailureReason }),
 	),
@@ -539,7 +539,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 						) {
 							return yield* conflict("Event entity schema does not match its event schema");
 						}
-						const properties = yield* parseAppSchemaProperties({
+						const properties = yield* parsePropertyValues({
 							kind: "Event",
 							properties: item.item.properties,
 							propertiesSchema: scope.eventSchemaScope.propertiesSchema,
@@ -606,7 +606,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 					}).pipe(Effect.result),
 				);
 				const items: Array<typeof PreparedEventChange.Type> = [];
-				const propertiesSchemas: Record<string, AppSchema> = {};
+				const propertiesSchemas: Record<string, PropertySchema> = {};
 				const failures: Array<(typeof PreparedEventChanges.Type.failures)[number]> = [];
 				// An independent change naming an asset it may not reference fails alone; the commit's lock
 				// still fails every change of an asset that changes after this check.

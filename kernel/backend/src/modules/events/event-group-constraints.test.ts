@@ -1,11 +1,11 @@
 import { expect, it } from "bun:test";
 
 import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 
 import { eventGroupDeclaration } from "./event-groups.test-support";
 
-const propertiesSchema: AppSchema = {
+const propertiesSchema: PropertySchema = {
 	fields: {
 		kind: { label: "Kind", type: "string", description: "Kind" },
 		evidence: { type: "string", label: "Evidence", description: "Evidence" },
@@ -25,7 +25,7 @@ it("requires a dependent schema in the same containing entity schema", () => {
 });
 
 it("does not match ordinary strings with typed entity references", () => {
-	const referenced: AppSchema = {
+	const referenced: PropertySchema = {
 		fields: {
 			...propertiesSchema.fields,
 			kind: {
@@ -64,7 +64,7 @@ it("requires every key in the dependent match", () => {
 });
 
 it("requires declared scalar keys and declared immutable properties", () => {
-	const compound: AppSchema = {
+	const compound: PropertySchema = {
 		fields: {
 			...propertiesSchema.fields,
 			position: { type: "object", properties: {}, label: "Position", description: "Position" },
@@ -99,7 +99,7 @@ it("rejects multiple anchor declarations claiming the same dependent", () => {
 });
 
 it("keeps event references out of keys, matches and immutable properties", () => {
-	const referenced: AppSchema = {
+	const referenced: PropertySchema = {
 		fields: {
 			...propertiesSchema.fields,
 			evidence: {

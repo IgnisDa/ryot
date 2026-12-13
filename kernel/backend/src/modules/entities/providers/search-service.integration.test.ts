@@ -6,7 +6,7 @@ import {
 	ProviderEntityNotFound,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { SandboxProviderId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
@@ -60,7 +60,7 @@ const optionsSchema = {
 			description: "Pass the raw query to the provider",
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const dynamicOptionsSchema = {
 	unknownKeys: "strict",
@@ -72,7 +72,7 @@ const dynamicOptionsSchema = {
 			choices: { kind: "dynamic", source: "statuses" },
 		},
 	},
-} satisfies AppSchema;
+} satisfies PropertySchema;
 
 const searchScript = {
 	providerId,
@@ -127,8 +127,8 @@ const defaultExecute: Execute = (run) =>
 
 const makeLayer = (input?: {
 	readonly execute?: Execute;
-	readonly optionsSchema?: null | AppSchema;
 	readonly provider?: null | typeof provider;
+	readonly optionsSchema?: null | PropertySchema;
 	readonly optionsScript?: typeof searchOptionsScript;
 	readonly searchError?: "inactive_provider" | "unsupported_operation";
 	readonly searchOptionsError?:
@@ -303,7 +303,7 @@ layer(
 					choices: { kind: "static", values: [{ value: "active" }] },
 				},
 			},
-		} satisfies AppSchema,
+		} satisfies PropertySchema,
 	}),
 )((test) => {
 	test.effect(

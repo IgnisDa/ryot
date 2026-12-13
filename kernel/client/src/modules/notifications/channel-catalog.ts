@@ -2,7 +2,7 @@ import {
 	type NotificationChannelKind,
 	notificationChannelKinds,
 } from "@ryot-io/contract/modules/notifications/types";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
@@ -22,16 +22,16 @@ const GROUPS = {
 } as const satisfies Record<string, ChannelGroup>;
 
 /**
- * Plugin-contributed catalogs receive their `AppSchema` over the wire; channel kinds are static, so
+ * Plugin-contributed catalogs receive their `PropertySchema` over the wire; channel kinds are static, so
  * the table lives here.
  * Keying it by `NotificationChannelKind` turns a kind added to the contract union into a build error
  * until it is described.
  */
 export type NotificationChannelDefinition = {
-	readonly schema: AppSchema;
 	readonly name: DisplayText;
 	readonly group: ChannelGroup;
 	readonly description: Message;
+	readonly schema: PropertySchema;
 	readonly slug: NotificationChannelKind;
 };
 

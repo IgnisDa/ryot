@@ -1,6 +1,6 @@
 import {
 	type CollectionField,
-	collectionFieldsToAppSchema,
+	collectionFieldsToPropertySchema,
 	decodeCollectionFields,
 	type KeyedCollectionField,
 	keyedCollectionFieldIssues,
@@ -69,6 +69,6 @@ export const prepareCollectionFields = (
 export const collectionMembershipSchema = (membershipFields: unknown) => {
 	const fields = decodeCollectionFields(membershipFields);
 	return Result.isSuccess(fields)
-		? Result.succeed(collectionFieldsToAppSchema(fields.success))
+		? Result.succeed(collectionFieldsToPropertySchema(fields.success))
 		: Result.fail(new CollectionBadRequest({ reason: { code: "invalid-collection-schema" } }));
 };

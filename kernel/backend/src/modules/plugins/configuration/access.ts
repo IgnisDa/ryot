@@ -1,6 +1,6 @@
 import type { SandboxBoundaryReason } from "@ryot-io/contract/modules/scripts/boundary-reason";
-import type { AppSchema } from "@ryot-io/contract/schema/property-schema";
-import { parseAppSchemaProperties } from "@ryot-io/contract/schema/property-values";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect } from "effect";
 
@@ -10,12 +10,12 @@ const requiredKeys = (metadata: unknown, name: string): ReadonlyArray<string> =>
 		: [];
 
 type PluginConfigContext = {
-	readonly configSchema: AppSchema<unknown>;
+	readonly configSchema: PropertySchema<unknown>;
 	readonly config: Readonly<Record<string, unknown>>;
 };
 
 export const resolveContextConfig = (context: PluginConfigContext, keys: ReadonlyArray<string>) =>
-	parseAppSchemaProperties({
+	parsePropertyValues({
 		kind: "Plugin config",
 		properties: Object.fromEntries(
 			Object.entries(context.config).filter(([key]) => keys.includes(key)),
