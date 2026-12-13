@@ -17,6 +17,7 @@ import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { designCode, diary } from "~/fixtures/kernel/trackers";
+import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { assert, expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -241,4 +242,49 @@ it.live("confirms a private diary design before adding it to Home", () =>
 			"Dining diary",
 		);
 	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live(
+	"answers a weekly question in Ryo with only the matching completion and supporting links",
+	() =>
+		Effect.gen(function* () {
+			const { email, client, password } = yield* createAuthenticatedClient();
+			yield* seedWeeks(client);
+			let asked = false;
+			const provider = yield* startAssistantProvider(() => {
+				if (asked) {
+					return Effect.succeed<AssistantProviderReply>({ text: "One completion matched." });
+				}
+				asked = true;
+				return Effect.succeed<AssistantProviderReply>({
+					name: "execute",
+					arguments: { code: weeksCode },
+				});
+			});
+			yield* client.call((api) =>
+				api.assistant.configureProvider({
+					payload: {
+						model: "local",
+						imageInput: false,
+						api: "openai-compatible",
+						baseUrl: `${provider.url}/v1`,
+					},
+				}),
+			);
+			const browser = yield* Playwright.Browser;
+			const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+			yield* signInThroughHostedOAuth(page, email, password);
+			yield* page.getByRole("button", { name: /^Ask Ryo/ }).click();
+			const panel = page.getByRole("complementary", { name: "Ryo", exact: true });
+
+			yield* panel
+				.getByRole("textbox", { name: "Message Ryo" })
+				.fill("Which books did I finish in weeks with exactly three workouts?");
+			yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+			yield* panel.getByText("One completion matched.").waitFor();
+			const answer = stableStringify(provider.requests[1]?.body);
+			expect(answer).toContain("The Left Hand of Darkness");
+			expect(answer).not.toContain("The Dispossessed");
+			expect(answer).toContain("/history?key=");
+		}).pipe(PlaywrightSpawner.withBrowser),
 );
