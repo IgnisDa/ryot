@@ -1048,7 +1048,7 @@
 	"record.actions": "Acciones del registro",
 	"record.delete-failed": "No se pudo eliminar. Inténtalo de nuevo.",
 	"record.delete-records": "{count, plural, one {Eliminar registro} other {Eliminar # registros}}",
-	"record.delete-records-detail": "{count, plural, one {Este registro se eliminará de tu historial de forma permanente.} other {Esta fila representa # registros. Todos se eliminarán de tu historial de forma permanente.}}",
+	"record.delete-records-detail": "{count, plural, one {Este registro se eliminará de tu historial de forma permanente. Las respuestas privadas que tenga se conservan en Historial, donde puedes borrarlas. Si vuelves a importar, el registro puede volver sin sus respuestas.} other {Esta fila representa # registros. Todos se eliminarán de tu historial de forma permanente. Las respuestas privadas que tengan se conservan en Historial, donde puedes borrarlas. Si vuelves a importar, los registros pueden volver sin sus respuestas.}}",
 	"record.delete-records-title": "{count, plural, one {¿Eliminar este registro?} other {¿Eliminar # registros?}}",
 	"record.delete-review": "Eliminar reseña",
 	"record.delete-review-detail": "Esta reseña se eliminará de forma permanente.",

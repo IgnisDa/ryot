@@ -1048,7 +1048,7 @@
 	"record.actions": "Aktionen für den Eintrag",
 	"record.delete-failed": "Löschen fehlgeschlagen. Versuche es erneut.",
 	"record.delete-records": "{count, plural, one {Eintrag löschen} other {# Einträge löschen}}",
-	"record.delete-records-detail": "{count, plural, one {Dieser Eintrag wird dauerhaft aus deinem Verlauf entfernt.} other {Diese Zeile steht für # Einträge. Alle werden dauerhaft aus deinem Verlauf entfernt.}}",
+	"record.delete-records-detail": "{count, plural, one {Dieser Eintrag wird dauerhaft aus deinem Verlauf entfernt. Private Antworten dazu bleiben unter „Verlauf“ erhalten, wo du sie löschen kannst. Ein erneuter Import kann den Eintrag ohne seine Antworten zurückbringen.} other {Diese Zeile steht für # Einträge. Alle werden dauerhaft aus deinem Verlauf entfernt. Private Antworten dazu bleiben unter „Verlauf“ erhalten, wo du sie löschen kannst. Ein erneuter Import kann die Einträge ohne ihre Antworten zurückbringen.}}",
 	"record.delete-records-title": "{count, plural, one {Diesen Eintrag löschen?} other {# Einträge löschen?}}",
 	"record.delete-review": "Rezension löschen",
 	"record.delete-review-detail": "Diese Rezension wird dauerhaft entfernt.",

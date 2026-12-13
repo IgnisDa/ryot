@@ -1048,7 +1048,7 @@
 	"record.actions": "Actions de l’enregistrement",
 	"record.delete-failed": "Suppression impossible. Réessayez.",
 	"record.delete-records": "{count, plural, one {Supprimer l’enregistrement} other {Supprimer # enregistrements}}",
-	"record.delete-records-detail": "{count, plural, one {Cet enregistrement sera supprimé définitivement de votre historique.} other {Cette ligne représente # enregistrements. Ils seront tous supprimés définitivement de votre historique.}}",
+	"record.delete-records-detail": "{count, plural, one {Cet enregistrement sera supprimé définitivement de votre historique. Ses réponses privées restent dans Historique, où vous pouvez les effacer. Une nouvelle importation peut le rétablir sans ses réponses.} other {Cette ligne représente # enregistrements. Ils seront tous supprimés définitivement de votre historique. Leurs réponses privées restent dans Historique, où vous pouvez les effacer. Une nouvelle importation peut les rétablir sans leurs réponses.}}",
 	"record.delete-records-title": "{count, plural, one {Supprimer cet enregistrement ?} other {Supprimer # enregistrements ?}}",
 	"record.delete-review": "Supprimer l’avis",
 	"record.delete-review-detail": "Cet avis sera supprimé définitivement.",

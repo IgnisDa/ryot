@@ -3,11 +3,17 @@ import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
+import {
+	paginationItems,
+	useRyotInfiniteQuery,
+	useRyotMutation,
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
+	Button,
 	buttonClassName,
 	ChipRadioGroup,
+	DestructiveConfirmation,
 	Dialog,
 	EmptyState,
 	LoadMoreButton,
@@ -22,14 +28,17 @@ import {
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
-import { type ReactNode, useState } from "react";
+import { Effect } from "effect";
+import { type ReactNode, useRef, useState } from "react";
 
 import { activateLink } from "#/modules/navigation/link-activation";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { useSettledSearch } from "#/modules/trackers/records-items";
+import { trackerEditFailure } from "#/modules/trackers/service";
 
 import { PersonalFields } from "./personal-fields";
+import { eraseNoteMutation } from "./personal-service";
 import {
 	formatHistoryDay,
 	formatHistoryTime,
@@ -209,7 +218,63 @@ function HistoryTimeline(props: {
 	);
 }
 
-function HistoryDetail(props: { readonly row: HistoryRow }) {
+const eraseFailureMessage = (error: Error) => {
+	const failure = trackerEditFailure(error);
+	if (failure.kind === "rejected") {
+		return failure.reason;
+	}
+	return kernelMessage(
+		failure.kind === "changed" ? "client.personal.changed" : "client.history.erase-failed",
+	);
+};
+
+function EraseNotes(props: {
+	readonly entryKey: string;
+	readonly revision: number;
+	readonly onErased: () => void;
+}) {
+	const t = useT();
+	const erase = useRyotMutation(eraseNoteMutation);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const [confirming, setConfirming] = useState(false);
+	return (
+		<>
+			<Button
+				ref={triggerRef}
+				variant="dangerGhost"
+				className="justify-self-start"
+				onClick={() => setConfirming(true)}
+			>
+				<AppIcon name="trash-2" />
+				{t(kernelMessage("client.history.erase"))}
+			</Button>
+			{confirming ? (
+				<DestructiveConfirmation
+					triggerRef={triggerRef}
+					pending={erase.isPending}
+					title={t(kernelMessage("client.history.erase-title"))}
+					actionLabel={t(kernelMessage("client.history.erase"))}
+					detail={t(kernelMessage("client.history.erase-detail"))}
+					pendingLabel={t(kernelMessage("client.history.erasing"))}
+					onClose={() => {
+						erase.reset();
+						setConfirming(false);
+					}}
+					errorMessage={erase.error === null ? undefined : t(eraseFailureMessage(erase.error))}
+					onConfirm={() =>
+						void Effect.runPromise(
+							erase
+								.mutateEffect({ key: props.entryKey, revision: props.revision })
+								.pipe(Effect.match({ onSuccess: props.onErased, onFailure: () => undefined })),
+						)
+					}
+				/>
+			) : null}
+		</>
+	);
+}
+
+function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () => void }) {
 	const t = useT();
 	const navigate = useNavigate();
 	const { row } = props;
@@ -247,6 +312,9 @@ function HistoryDetail(props: { readonly row: HistoryRow }) {
 			)}
 			{row.event === null ? null : <PersonalFields notes={row.event} />}
 			{row.item === null ? null : <PersonalFields notes={row.item} />}
+			{row.source === "detached" && row.detachedRevision !== undefined ? (
+				<EraseNotes entryKey={row.key} onErased={props.onErased} revision={row.detachedRevision} />
+			) : null}
 		</div>
 	);
 }
@@ -278,7 +346,7 @@ function HistoryEvidence(props: { readonly entryKey: string }) {
 						</h2>
 						<HistorySummary row={focused} />
 					</header>
-					<HistoryDetail row={focused} />
+					<HistoryDetail row={focused} onErased={() => void navigate({ href: HISTORY_HREF })} />
 				</article>
 			) : (
 				<HistoryResults
@@ -351,7 +419,7 @@ function HistoryBrowser() {
 					description={<HistorySummary row={open} />}
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
-					<HistoryDetail row={open} />
+					<HistoryDetail row={open} onErased={() => setOpenKey(null)} />
 				</Dialog>
 			)}
 		</div>

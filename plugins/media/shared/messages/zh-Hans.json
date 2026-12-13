@@ -1074,7 +1074,7 @@
 	"record.actions": "记录操作",
 	"record.delete-failed": "无法删除。请重试。",
 	"record.delete-records": "{count, plural, one {删除记录} other {删除 # 条记录}}",
-	"record.delete-records-detail": "{count, plural, one {此记录将从历史中永久移除。} other {此行代表 # 条记录。它们都将从历史中永久移除。}}",
+	"record.delete-records-detail": "{count, plural, one {此记录将从历史中永久移除。其私人回答会保留在“历史记录”中，你可以在那里清除。再次导入可能会恢复此记录，但不含回答。} other {此行代表 # 条记录。它们都将从历史中永久移除。其私人回答会保留在“历史记录”中，你可以在那里清除。再次导入可能会恢复这些记录，但不含回答。}}",
 	"record.delete-records-title": "{count, plural, one {删除此记录？} other {删除 # 条记录？}}",
 	"record.delete-review-detail": "此评价将被永久移除。",
 	"refresh.failed": "无法刷新。请重试。",

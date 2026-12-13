@@ -1,11 +1,17 @@
 import { expect } from "bun:test";
 
-import type { HistoryRow, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import type {
+	EraseNote,
+	HistoryRow,
+	PersonalNotes,
+} from "@ryot-io/contract/modules/applications/history";
+import { ApplicationConflict } from "@ryot-io/contract/modules/applications/schemas";
 import { assert } from "@ryot-io/testing/assert";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
+import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -40,6 +46,7 @@ const mountHistory = (
 	options: {
 		readonly entryKey?: string;
 		readonly updateNotes?: (payload: PersonalNotes) => PersonalNotes;
+		readonly eraseNote?: (payload: typeof EraseNote.Type) => undefined | AuthenticatedApiError;
 	} = {},
 ) => {
 	const reads: HistoryInput[] = [];
@@ -63,6 +70,17 @@ const mountHistory = (
 							throw new Error("Unexpected notes update");
 						}
 						return update(request.payload);
+					}),
+				eraseNote: (_scope, request) =>
+					Effect.suspend(() => {
+						const erase = options.eraseNote;
+						if (erase === undefined) {
+							return Effect.die("Unexpected erase");
+						}
+						const failure = erase(request.payload);
+						return failure === undefined
+							? Effect.succeed({ erased: true as const })
+							: Effect.fail(failure);
 					}),
 			}),
 		},
@@ -211,5 +229,81 @@ it.live("keeps an open entry's notes in place while history refreshes after savi
 		expect(screen.getByRole("dialog", { name: "Dune" })).toBe(dialog);
 		expect(within(dialog).getByRole("textbox", { name: "Mood" })).toBe(mood);
 		expect(mood).toHaveProperty("value", "Calm");
+	}),
+);
+
+it.live("erases a deleted entry's notes only after confirmation", () =>
+	Effect.gen(function* () {
+		const erased: (typeof EraseNote.Type)[] = [];
+		const { view, reads } = mountHistory(
+			() => ({
+				nextCursor: null,
+				entries:
+					erased.length === 0
+						? [row("n:kept", "Kept note", { source: "detached", detachedRevision: 3 })]
+						: [],
+			}),
+			{ eraseNote: (payload) => void erased.push(payload) },
+		);
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Kept note" })),
+		);
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Kept note" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: "Erase notes" }));
+		const confirmation = yield* Effect.promise(() =>
+			screen.findByRole("alertdialog", { name: "Erase these notes?" }),
+		);
+		expect(erased).toEqual([]);
+		fireEvent.click(within(confirmation).getByRole("button", { name: "Erase notes" }));
+		yield* Effect.promise(() => screen.findByText("Nothing recorded yet"));
+		expect(erased).toEqual([{ revision: 3, key: "n:kept" }]);
+		expect(reads).toHaveLength(2);
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByRole("alertdialog")).toBeNull();
+	}),
+);
+
+it.live("keeps the confirmation open when the notes changed before erasing", () =>
+	Effect.gen(function* () {
+		const { view } = mountHistory(
+			() => ({
+				nextCursor: null,
+				entries: [row("n:kept", "Kept note", { source: "detached", detachedRevision: 3 })],
+			}),
+			{
+				eraseNote: () =>
+					new AuthenticatedApiError({
+						cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
+					}),
+			},
+		);
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: "Kept note" })),
+		);
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Kept note" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: "Erase notes" }));
+		const confirmation = yield* Effect.promise(() =>
+			screen.findByRole("alertdialog", { name: "Erase these notes?" }),
+		);
+		fireEvent.click(within(confirmation).getByRole("button", { name: "Erase notes" }));
+		yield* Effect.promise(() =>
+			within(confirmation).findByText("These notes changed somewhere else."),
+		);
+		expect(screen.getByRole("dialog", { name: "Kept note" })).toBe(dialog);
+	}),
+);
+
+it.live("offers no erase for notes whose entry still exists", () =>
+	Effect.gen(function* () {
+		const { view } = mountHistory(() => ({
+			nextCursor: null,
+			entries: [row("dune", "Dune", { source: "personal" })],
+		}));
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Dune" })));
+		const dialog = yield* Effect.promise(() => screen.findByRole("dialog", { name: "Dune" }));
+		expect(within(dialog).queryByRole("button", { name: "Erase notes" })).toBeNull();
 	}),
 );

@@ -811,6 +811,14 @@
 	"client.history.calendar": "Calendar",
 	"client.history.date-unknown": "Date unknown",
 	"client.history.empty": "Nothing recorded yet",
+	"client.history.erase": "Erase notes",
+	"client.history.erase-detail": {
+		"message": "Your answers kept from this deleted entry will be removed permanently.",
+		"description": "Confirmation detail before erasing private notes that outlived their deleted history entry."
+	},
+	"client.history.erase-failed": "Couldn't erase these notes. Try again.",
+	"client.history.erase-title": "Erase these notes?",
+	"client.history.erasing": "Erasing…",
 	"client.history.load-failed": "Couldn't load history. Try again.",
 	"client.history.missing": "Entry not found",
 	"client.history.no-matches": "No matching entries",

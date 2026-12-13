@@ -1074,7 +1074,7 @@
 	"record.actions": "Ações do registo",
 	"record.delete-failed": "Não foi possível eliminar. Tente novamente.",
 	"record.delete-records": "{count, plural, one {Eliminar registo} other {Eliminar # registos}}",
-	"record.delete-records-detail": "{count, plural, one {Este registo será removido permanentemente do seu histórico.} other {Esta linha representa # registos. Todos serão removidos permanentemente do seu histórico.}}",
+	"record.delete-records-detail": "{count, plural, one {Este registo será removido permanentemente do seu histórico. As respostas privadas dele continuam em Histórico, onde as pode apagar. Importar novamente pode trazer o registo de volta sem as respostas.} other {Esta linha representa # registos. Todos serão removidos permanentemente do seu histórico. As respostas privadas deles continuam em Histórico, onde as pode apagar. Importar novamente pode trazer os registos de volta sem as respostas.}}",
 	"record.delete-records-title": "{count, plural, one {Eliminar este registo?} other {Eliminar # registos?}}",
 	"record.delete-review-detail": "Esta avaliação será removida permanentemente.",
 	"refresh.failed": "Não foi possível atualizar. Tente novamente.",

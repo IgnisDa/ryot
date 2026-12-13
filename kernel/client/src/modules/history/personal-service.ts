@@ -1,4 +1,8 @@
-import type { HistoryTarget, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import type {
+	EraseNote,
+	HistoryTarget,
+	PersonalNotes,
+} from "@ryot-io/contract/modules/applications/history";
 import { TrackerField } from "@ryot-io/contract/modules/applications/trackers";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Option, Schema } from "effect";
@@ -20,6 +24,20 @@ export const updateNotesMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.updateNotes(hostServices.scope, { payload: input })
+			.pipe(Effect.ensuring(client.mutationCompleted.refresh)),
+	{ hostServices: KernelHostServices },
+);
+
+export const eraseNoteMutation = createRyotHostMutation<
+	typeof EraseNote.Type,
+	{ readonly erased: true },
+	KernelHostServices,
+	AuthenticatedApiError
+>(
+	({ input, client, hostServices }) =>
+		hostServices.runtime
+			.runSync(ApplicationsApi)
+			.eraseNote(hostServices.scope, { payload: input })
 			.pipe(Effect.ensuring(client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );

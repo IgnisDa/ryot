@@ -2180,8 +2180,8 @@
 		"description": "{count} is the number of records."
 	},
 	"record.delete-records-detail": {
-		"message": "{count, plural, one {This record will be removed from your history permanently.} other {This row stands for # records. All of them will be removed from your history permanently.}}",
-		"description": "{count} is the number of records."
+		"message": "{count, plural, one {This record will be removed from your history permanently. Any private answers on it stay in History, where you can erase them. Importing again may bring the record back without its answers.} other {This row stands for # records. All of them will be removed from your history permanently. Any private answers on them stay in History, where you can erase them. Importing again may bring the records back without their answers.}}",
+		"description": "{count} is the number of records. History is the app section that lists entries and keeps private answers after an entry is deleted."
 	},
 	"record.delete-records-title": {
 		"message": "{count, plural, one {Delete this record?} other {Delete # records?}}",
