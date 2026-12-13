@@ -14,9 +14,12 @@ import {
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
+import { formatDisplayText } from "@ryot-io/i18n/format";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { readAllPages } from "@ryot-io/ryotql/paging";
+import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
@@ -27,8 +30,10 @@ import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver
 import { OperationsService } from "#modules/plugins/operations/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { DatabaseSession } from "#platform/db/session";
+import { MessageRegistry } from "#platform/messages";
 
 import { destinations } from "./destinations";
+import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
 
 const unavailable = () =>
@@ -39,6 +44,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 	{
 		make: Effect.gen(function* () {
 			const repository = yield* ApplicationsRepository;
+			const messages = yield* MessageRegistry;
 			const database = yield* DatabaseSession;
 			const keys = yield* IdempotencyKeys;
 			const admission = yield* AccountAdmission;
@@ -247,19 +253,73 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					sourcePin: { ...pin, installationId: action.installationId },
 				});
 			});
+			const preview = Effect.fn("ApplicationsService.preview")(function* (
+				user: CurrentUserValue,
+				input: typeof PreviewSelection.Type,
+				submittedAt: string,
+			) {
+				const { home, current, revision, applicationId } = yield* state(user);
+				const { data, installed } = yield* catalogFor(user);
+				const { active, catalog, defaults } = destinations(
+					data,
+					installed,
+					current?.selection ?? null,
+				);
+				if (
+					input.undo &&
+					(!current?.previousHome ||
+						stableStringify(current.previousHome) !== stableStringify(home))
+				) {
+					return yield* new ApplicationConflict({ reason: { code: "nothing-to-undo" } });
+				}
+				const selection = input.undo ? (current?.previousSelection ?? null) : input.selection;
+				const next = selection ?? defaults;
+				const entries = new Map(catalog.map((row) => [row.key, row]));
+				const targets = [...new Set([...active, ...next])].map((key) => entries.get(key));
+				if (targets.some((target) => !target)) {
+					return yield* unavailable();
+				}
+				const render = yield* messages.modelRenderer(installed.map((plugin) => plugin.id));
+				const names = new Map(catalog.map((row) => [row.key, formatDisplayText(render, row.name)]));
+				const label = (key: string) => names.get(key) ?? "";
+				const fingerprint = sha256Base64Url(
+					stableStringify({
+						active,
+						targets,
+						revision,
+						selection,
+						submittedAt,
+						applicationId,
+						userId: user.id,
+						undo: input.undo,
+					}),
+				);
+				return {
+					selection,
+					submittedAt,
+					fingerprint,
+					undo: input.undo,
+					after: next.map(label),
+					before: active.map(label),
+					expectedRevision: revision,
+					added: next.filter((key) => !active.includes(key)).map(label),
+					removed: active.filter((key) => !next.includes(key)).map(label),
+				} satisfies SelectionProposal;
+			});
 			const edit = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
 				body:
 					| typeof UndoApplicationHome.Type
 					| typeof ReplaceApplicationHome.Type
 					| typeof ReplaceApplicationSelection.Type,
+				proposal?: SelectionProposal,
 			) {
 				yield* requireOpenSubmission(body.submittedAt);
 				const identity = idempotencyIdentity({
-					request: body,
 					userId: user.id,
 					key: body.idempotencyKey,
 					kind: "application:edit",
+					request: proposal ? { body, proposal } : body,
 				});
 				return yield* database
 					.transaction(
@@ -274,9 +334,19 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								if (revision !== body.expectedRevision) {
 									return yield* new ApplicationConflict({ reason: { code: "application-stale" } });
 								}
+								if (proposal) {
+									const checked = yield* preview(user, proposal, body.submittedAt);
+									if (stableStringify(checked) !== stableStringify(proposal)) {
+										return yield* new ApplicationConflict({
+											reason: { code: "application-stale" },
+										});
+									}
+								}
 								const undo = !("home" in body || "selection" in body);
 								let next = undo ? current?.previousHome : home;
-								if ("home" in body) {next = body.home;}
+								if ("home" in body) {
+									next = body.home;
+								}
 								if (next == null) {
 									return yield* new ApplicationConflict({ reason: { code: "nothing-to-undo" } });
 								}
@@ -299,8 +369,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								}
 								const previousHome = undo ? null : home;
 								let selection = (undo ? current?.previousSelection : current?.selection) ?? null;
-								if ("selection" in body) {selection = body.selection;}
-								if ("selection" in body && selection) {
+								if ("selection" in body) {
+									selection = body.selection;
+								}
+								if (!proposal && "selection" in body && selection) {
 									const { catalog } = yield* arrangement(user);
 									const allowed = new Set([
 										...catalog.map((row) => row.key),
@@ -340,7 +412,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						),
 					);
 			});
-			return { get, edit, summary, arrangement, invokeAction, actionOptions };
+			return { get, edit, preview, summary, arrangement, invokeAction, actionOptions };
 		}),
 	},
 ) {

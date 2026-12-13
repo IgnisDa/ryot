@@ -144,7 +144,7 @@ export class MessageRegistry extends Context.Service<MessageRegistry>()(
 					}
 					return typeof _tag === "string" ? _tag : unknownToMessage(error);
 				});
-			return { renderer, errorForModel, modelRenderer, renderForModel };
+			return { renderer, errorForModel, modelRenderer, valueForModel, renderForModel };
 		}),
 	},
 ) {
