@@ -2155,6 +2155,8 @@
 	"error.storage.object-missing": "Le fichier est absent ou illisible.",
 	"error.storage.target-invalid": "Ce lien de fichier est invalide ou a expiré.",
 	"error.storage.write-failed": "Impossible d’enregistrer le fichier. Réessayez.",
+	"error.source.changed": "La source a modifié cette entrée. Vérifiez votre historique. Votre entrée a été conservée.",
+	"error.source.repeat": "Cette entrée a déjà été importée.",
 	"error.validation.invalid": "La requête est invalide.",
 	"message.loading": "…",
 	"message.unavailable": "Ce message n’est plus disponible.",

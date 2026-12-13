@@ -2184,6 +2184,8 @@
 	"error.storage.object-missing": "文件缺失或无法读取。",
 	"error.storage.target-invalid": "此文件链接无效或已过期。",
 	"error.storage.write-failed": "无法保存文件。请重试。",
+	"error.source.changed": "来源更改了此记录。请查看历史记录。你的记录已保留。",
+	"error.source.repeat": "此记录已导入。",
 	"error.validation.invalid": "请求无效。",
 	"message.loading": "…",
 	"message.unavailable": "此消息已不可用。",

@@ -2155,6 +2155,8 @@
 	"error.storage.object-missing": "Die Datei fehlt oder kann nicht gelesen werden.",
 	"error.storage.target-invalid": "Dieser Dateilink ist ungültig oder abgelaufen.",
 	"error.storage.write-failed": "Die Datei konnte nicht gespeichert werden. Versuche es erneut.",
+	"error.source.changed": "Die Quelle hat den Eintrag geändert. Prüfe ihn im Verlauf. Dein Eintrag bleibt erhalten.",
+	"error.source.repeat": "Dieser Eintrag wurde bereits importiert.",
 	"error.validation.invalid": "Die Anfrage ist ungültig.",
 	"message.loading": "…",
 	"message.unavailable": "Diese Nachricht ist nicht mehr verfügbar.",

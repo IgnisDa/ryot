@@ -162,6 +162,7 @@ import {
 	ImportItemCommitted,
 	importItemCommitted,
 } from "./receipts";
+import { filterRepeatedImports } from "./repeated-imports";
 import { changeSetSummary, emptySummaryNames } from "./summary";
 
 export const ChangeSetFailure = Schema.Union([
@@ -1942,6 +1943,36 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					validated: ValidatedPolicies,
 				) {
 					const batches = yield* eventBatches(prepared, validated);
+					if (command.causation.importRunId && options.independentEvents && writer.scopeUserId) {
+						const outcomes = yield* filterRepeatedImports(
+							session,
+							writer.scopeUserId,
+							batches.groups.flatMap((g) =>
+								g.group.main ? g.batches.flatMap((batch) => batch.prepared.items) : [],
+							),
+						);
+						if (outcomes.size) {
+							for (const [itemIdentity, reason] of outcomes) {
+								batches.kept.push({
+									reason,
+									status: "skipped_by_policy",
+									index: createIndex(prepared, itemIdentity),
+								});
+							}
+							for (const group of batches.groups) {
+								if (group.group.main) {
+									group.batches = group.batches.flatMap((batch) => {
+										const items = batch.prepared.items.filter(
+											(item) => !outcomes.has(item.change.itemIdentity),
+										);
+										return items.length
+											? [{ ...batch, prepared: { ...batch.prepared, items } }]
+											: [];
+									});
+								}
+							}
+						}
+					}
 					yield* Ref.set(writeKept, batches.kept);
 					const written = yield* writePrepared(prepared, transaction, validated, batches);
 					const global = yield* globalWrites(transaction);

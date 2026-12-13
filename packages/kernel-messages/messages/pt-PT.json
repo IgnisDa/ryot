@@ -2176,6 +2176,8 @@
 	"error.storage.object-missing": "O ficheiro está ausente ou não pode ser lido.",
 	"error.storage.target-invalid": "Este link de ficheiro não é válido ou expirou.",
 	"error.storage.write-failed": "Não foi possível guardar o ficheiro. Tente novamente.",
+	"error.source.changed": "A origem alterou a entrada. Consulte o histórico. A sua entrada foi mantida.",
+	"error.source.repeat": "Esta entrada já foi importada.",
 	"error.validation.invalid": "A solicitação não é válida.",
 	"message.loading": "…",
 	"message.unavailable": "Esta mensagem não está mais disponível.",

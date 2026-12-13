@@ -2155,6 +2155,8 @@
 	"error.storage.object-missing": "El archivo falta o no se puede leer.",
 	"error.storage.target-invalid": "Este enlace de archivo no es válido o ha caducado.",
 	"error.storage.write-failed": "No se ha podido guardar el archivo. Vuelve a intentarlo.",
+	"error.source.changed": "El origen cambió esta entrada. Revísala en el historial. Se conservó tu entrada.",
+	"error.source.repeat": "Ya se importó esta entrada.",
 	"error.validation.invalid": "La solicitud no es válida.",
 	"message.loading": "…",
 	"message.unavailable": "Este mensaje ya no está disponible.",

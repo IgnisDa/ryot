@@ -3223,6 +3223,8 @@
 	"error.storage.object-missing": "The file is missing or cannot be read.",
 	"error.storage.target-invalid": "This file link is not valid or has expired.",
 	"error.storage.write-failed": "The file couldn't be saved. Try again.",
+	"error.source.changed": "The source changed an entry you already imported. Review it in History. Your entry was kept.",
+	"error.source.repeat": "This entry was already imported.",
 	"error.validation.invalid": {
 		"message": "The request is not valid.",
 		"description": "A request did not match the expected shape. Structured issues accompany it."
