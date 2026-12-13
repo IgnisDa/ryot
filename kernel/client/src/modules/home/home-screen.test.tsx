@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
+import type { HistoryRow, Journal } from "@ryot-io/contract/modules/applications/history";
 import {
 	type ApplicationArrangement,
 	ApplicationConflict,
@@ -14,10 +15,11 @@ import { Effect, Layer } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { AuthenticatedApiError, makeAuthenticatedApi } from "#/api/authenticated";
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeApplicationsApi, makeUpgradeReportApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-layer";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
+import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
 import { HomeScreen } from "./home-screen";
@@ -68,11 +70,28 @@ const tokens = makeOAuthTokenServiceStub({
 	accessToken: () => Effect.succeed("test.eyJzdWIiOiJ1c2VyLTEifQ.signature"),
 });
 
+const edge = { compact: false, intent: "none", owner: "kernel" } as const;
+
+const emptyJournal: Journal = { recent: [], ongoing: [], memories: [] };
+
+const garden = {
+	rule: null,
+	revision: 0,
+	id: "garden",
+	start: "home",
+	name: "Garden",
+	readOnly: false,
+	isDefault: false,
+	theme: "inherit",
+} as const;
+
 const mountHome = (
 	options: {
+		readonly personal?: boolean;
 		readonly readOnly?: boolean;
 		readonly application?: Partial<Application>;
 		readonly summary?: (key: string, attempt: number) => SummaryReply;
+		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
 		readonly undo?: (attempt: number) => undefined | AuthenticatedApiError;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly selected?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
@@ -84,6 +103,7 @@ const mountHome = (
 	const selections: Array<ContractRequest<"applications", "replaceSelection">> = [];
 	const pins: Array<ContractRequest<"applications", "pinAction">> = [];
 	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
+	const journals = { count: 0 };
 	let application: Application = {
 		revision: 7,
 		canUndo: false,
@@ -119,8 +139,11 @@ const mountHome = (
 		}
 		return Effect.succeed(HttpClientResponse.fromWeb(request, response));
 	});
-	const view = mountHostedTestScreen(
-		<HomeScreen compact={false} readOnly={options.readOnly === true} />,
+	globalThis.history.replaceState(null, "", options.personal === true ? "/" : "/?app=garden");
+	const hosted = mountHostedTestScreen(
+		<EdgeContext.Provider value={edge}>
+			<HomeScreen compact={false} readOnly={options.readOnly === true} />
+		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
 			catalogs: [testMessageCatalog("Record a reading")],
@@ -131,8 +154,19 @@ const mountHome = (
 			},
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
+				makeUpgradeReportApi({
+					list: () =>
+						Effect.succeed({
+							rows: [],
+							nextOffset: null,
+							totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
+						}),
+				}),
 
 				makeApplicationsApi({
+					...(options.personal === true
+						? {}
+						: { appDirectory: () => Effect.succeed({ apps: [garden] }) }),
 					get: () => Effect.sync(() => application),
 					arrangement: () =>
 						Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
@@ -140,6 +174,11 @@ const mountHome = (
 						makeAuthenticatedApi(tokens, http).run(scope, (client) =>
 							client.applications.summary(request),
 						),
+					journal: () =>
+						Effect.suspend(() => {
+							journals.count += 1;
+							return options.journal?.() ?? Effect.succeed(emptyJournal);
+						}),
 					replaceHome: (_scope, request) =>
 						Effect.sync(() => {
 							previousHome = application.home;
@@ -189,7 +228,14 @@ const mountHome = (
 	const replaceApplication = (next: Partial<Application>) => {
 		application = { ...application, ...next };
 	};
-	return { view, pins, undone, layouts, selections, summaryAttempts, replaceApplication };
+	const view = {
+		...hosted,
+		dispose: () => {
+			globalThis.history.replaceState(null, "", "/");
+			return hosted.dispose();
+		},
+	};
+	return { view, pins, undone, layouts, journals, selections, summaryAttempts, replaceApplication };
 };
 
 const pageNames = () =>
@@ -988,5 +1034,145 @@ it.live("orders pinned trackers on Home and keeps hidden pins in place", () =>
 			summaries: null,
 			actions: ["books", "missing", "movies"],
 		});
+	}),
+);
+
+const walk: HistoryRow = {
+	item: null,
+	href: null,
+	event: null,
+	details: [],
+	key: "t:walk",
+	label: "Walks",
+	dateOnly: true,
+	source: "recorded",
+	title: "Morning walk",
+	localDate: "2024-03-04",
+	occurredAt: "2024-03-04T00:00:00.000Z",
+};
+
+const journaling: Arrangement = {
+	...arranged,
+	active: ["seedlings", "movies", "books"],
+	catalog: [
+		...catalog,
+		movies,
+		destination("books", "Books", {
+			kind: "tracker",
+			href: "/trackers/books",
+			tracker: { fields: true, suggested: true, actionHref: "/trackers/books/new" },
+		}),
+	],
+};
+
+it.live("welcomes a new Personal journal with real ways to start", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			personal: true,
+			application: { home: [] },
+			arrangement: () => Effect.succeed(journaling),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "Start your journal" }));
+		const record = screen.getByRole("list", { name: "Record" });
+		expect(
+			within(record)
+				.getAllByRole("link")
+				.map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")]),
+		).toEqual([
+			["Record in Books", "/trackers/books/new"],
+			["Record in Movies", "/trackers/movies/new"],
+		]);
+		expect(screen.getByRole("link", { name: /^Create a tracker/ }).getAttribute("href")).toBe(
+			"/trackers/new",
+		);
+		expect(screen.getByRole("link", { name: /^Import data/ }).getAttribute("href")).toBe(
+			"/settings/import-data",
+		);
+		expect(screen.queryByRole("list", { name: "Pages" })).toBeNull();
+		expect(screen.queryByRole("region", { name: "Shortcuts" })).toBeNull();
+		const addShortcut = yield* Effect.promise(() =>
+			screen.findByRole("button", { name: "Add shortcut" }),
+		);
+		expect(addShortcut.parentElement).toBe(
+			screen.getByRole("button", { name: "Customize Home" }).parentElement,
+		);
+		expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+		expect(screen.queryByText("No shortcuts yet")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /^Choose what you track/ }));
+		fireEvent.click(screen.getByRole("checkbox", { name: "Books" }));
+		fireEvent.click(screen.getByRole("button", { name: "Use 1 page" }));
+		yield* Effect.promise(() => waitFor(() => expect(home.selections).toHaveLength(1)));
+		expect(home.selections[0].payload.selection).toEqual(["books"]);
+	}),
+);
+
+it.live("leads a Personal journal with what was recorded and keeps shortcuts and pins", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			personal: true,
+			journal: () => Effect.succeed({ ...emptyJournal, recent: [walk] }),
+			arrangement: () => Effect.succeed({ ...journaling, pinnedActions: ["movies"] }),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "Recently" }));
+		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
+		expect(homeHeadings().slice(0, 3)).toEqual(["Pinned", "Shortcuts", "Recently"]);
+		expect(screen.queryByRole("heading", { name: "Start your journal" })).toBeNull();
+		expect(
+			within(screen.getByRole("list", { name: "Pinned" }))
+				.getAllByRole("link")
+				.map((link) => link.getAttribute("aria-label")),
+		).toEqual(["Record in Movies"]);
+		expect(screen.queryByRole("list", { name: "Pages" })).toBeNull();
+		expect(screen.queryByRole("link", { name: /^Create a tracker/ })).toBeNull();
+		expect(screen.getByRole("link", { name: /^Trackers/ }).getAttribute("href")).toBe("/trackers");
+		expect(screen.getByRole("link", { name: /^Import data/ })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Customize Home" })).toBeTruthy();
+	}),
+);
+
+it.live("retries a Personal journal that couldn't load", () =>
+	Effect.gen(function* () {
+		const connection = { lost: true };
+		const home = mountHome({
+			personal: true,
+			arrangement: () => Effect.succeed(journaling),
+			journal: () =>
+				connection.lost
+					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+					: Effect.succeed({ ...emptyJournal, recent: [walk] }),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByText("Couldn't load your journal."));
+		expect(screen.getByRole("list", { name: "Record" })).toBeTruthy();
+		connection.lost = false;
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "Recently" }));
+	}),
+);
+
+it.live("keeps a customized Personal Home to its sections without the journal", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			personal: true,
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					layout: {
+						pages: null,
+						actions: null,
+						mode: "journal",
+						summaries: null,
+						sections: ["shortcuts", "pages"],
+					},
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() =>
+			waitFor(() => expect(homeHeadings()).toEqual(["Shortcuts", "Pages"])),
+		);
+		expect(home.journals.count).toBe(0);
+		expect(screen.queryByRole("heading", { name: "Start your journal" })).toBeNull();
 	}),
 );

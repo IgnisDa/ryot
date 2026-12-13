@@ -1,10 +1,11 @@
+import type { Journal } from "@ryot-io/contract/modules/applications/history";
 import type { AppProfile } from "@ryot-io/contract/modules/applications/profiles";
 import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
-import { Button, RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, RowGroup, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
@@ -20,8 +21,11 @@ import {
 	editNavigationMutation,
 	type NavigationEdit,
 } from "#/modules/shell/navigation-editor/service";
+import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
-import { HomeLink } from "./home-link";
+import { DailyActions, dailyActions } from "./daily-actions";
+import { JournalFeed } from "./journal-feed";
+import { journalQuery } from "./journal-service";
 import { UndoLatestChange } from "./latest-change";
 import {
 	DEFAULT_HOME_LAYOUT,
@@ -39,6 +43,7 @@ import { homeChangeFailure, homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
 import { PhotoStart, SessionStart } from "./start";
 import { HomeSummaries } from "./summaries";
+import { JournalLinks, MoreLink, WelcomeIntro } from "./welcome";
 
 type HomeProps = { readonly compact: boolean; readonly readOnly: boolean };
 
@@ -79,6 +84,15 @@ export function HomeScreen(props: HomeProps) {
 			</div>
 		);
 	}
+	if (profile?.isDefault === true && arrangement.data?.layout === undefined) {
+		return arrangement.isPending ? (
+			<HomeLoading />
+		) : (
+			<PersonalHome readOnly={readOnly} compact={props.compact}>
+				{rule}
+			</PersonalHome>
+		);
+	}
 	return (
 		<NormalHome
 			readOnly={readOnly}
@@ -102,27 +116,18 @@ function AppRule(props: { readonly rule: NonNullable<AppProfile["rule"]> }) {
 	);
 }
 
-function MoreLink(props: {
-	readonly icon: string;
-	readonly href: string;
-	readonly title: Message;
-	readonly description?: Message;
-}) {
+function HomeLoading() {
 	const t = useT();
 	return (
-		<HomeLink
-			href={props.href}
-			className="flex min-h-14 items-center gap-4 px-4 py-3 transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
-		>
-			<AppIcon name={props.icon} className="shrink-0 text-text-muted" />
-			<span className="grid min-w-0 flex-1">
-				<span className="text-body font-medium text-text">{t(props.title)}</span>
-				{props.description === undefined ? null : (
-					<span className="text-label text-text-muted">{t(props.description)}</span>
-				)}
-			</span>
-			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
-		</HomeLink>
+		<div role="status" className="grid gap-3" aria-label={t(kernelMessage("client.home.loading"))}>
+			<Skeleton className="h-4 w-24 rounded-md" />
+			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+				<Skeleton className="h-14 rounded-lg" />
+				<Skeleton className="h-14 rounded-lg" />
+				<Skeleton className="h-14 rounded-lg" />
+			</div>
+			<Skeleton className="h-24 rounded-lg" />
+		</div>
 	);
 }
 
@@ -301,6 +306,122 @@ function NormalHome(
 					{t(kernelMessage("client.home.customize"))}
 				</Button>
 			)}
+			{customizing && data !== undefined ? (
+				<HomeLayoutEditor
+					arrangement={data}
+					triggerRef={customize}
+					compact={props.compact}
+					readOnly={props.readOnly}
+					reload={arrangement.refetch}
+					onClose={() => setCustomizing(false)}
+				/>
+			) : null}
+		</div>
+	);
+}
+
+const hasActivity = (journal: Journal) =>
+	journal.recent.length > 0 || journal.memories.length > 0 || journal.ongoing.length > 0;
+
+function PersonalHome(props: HomeProps & { readonly children: ReactNode }) {
+	const t = useT();
+	const arrangement = useRyotQuery(arrangementQuery);
+	const journal = useRyotQuery(journalQuery, undefined);
+	const home = useRyotQuery(homeQuery);
+	const data = arrangement.data;
+	const selection = usePageSelection(data, props.readOnly, arrangement.refetch);
+	const customize = useRef<HTMLButtonElement>(null);
+	const [customizing, setCustomizing] = useState(false);
+	const pins = data === undefined ? [] : homeActions(data, DEFAULT_HOME_LAYOUT);
+	const firstRun = journal.data !== undefined && !hasActivity(journal.data);
+	let actions: ReactNode = null;
+	if (data === undefined) {
+		actions = (
+			<StatusMessage
+				tone="error"
+				action={{
+					onClick: arrangement.refetch,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
+			>
+				{t(kernelMessage("client.home.pages.load-failed"))}
+			</StatusMessage>
+		);
+	} else if (pins.length > 0) {
+		actions = (
+			<PinnedActions
+				pins={pins}
+				arrangement={data}
+				readOnly={props.readOnly}
+				reload={arrangement.refetch}
+			/>
+		);
+	} else {
+		actions = <DailyActions compact={!firstRun} actions={dailyActions(data)} />;
+	}
+	let feed: ReactNode = null;
+	if (journal.data === undefined) {
+		feed = journal.isError ? (
+			<StatusMessage
+				tone="error"
+				action={{ onClick: journal.refetch, label: t(kernelMessage("common.action.try-again")) }}
+			>
+				{t(kernelMessage("client.home.journal.load-failed"))}
+			</StatusMessage>
+		) : (
+			<div
+				role="status"
+				className="grid gap-3"
+				aria-label={t(kernelMessage("client.home.loading"))}
+			>
+				<Skeleton className="h-4 w-24 rounded-md" />
+				<Skeleton className="h-20 rounded-lg" />
+				<Skeleton className="h-20 rounded-lg" />
+			</div>
+		);
+	} else if (!firstRun) {
+		feed = <JournalFeed journal={journal.data} />;
+	}
+	const shortcuts =
+		home.data === undefined && !home.isError ? null : (
+			<ShortcutList
+				collapseEmpty
+				compact={props.compact}
+				readOnly={props.readOnly}
+				inlineEmpty={home.data?.home.length === 0}
+			/>
+		);
+	const listed = (home.data?.home.length ?? 0) > 0 || home.isError;
+	return (
+		<div className="grid gap-8">
+			{firstRun ? <WelcomeIntro /> : null}
+			{actions}
+			{listed ? shortcuts : null}
+			{feed}
+			<UpgradeNotice />
+			<JournalLinks
+				firstRun={firstRun}
+				selection={selection}
+				readOnly={props.readOnly}
+				catalog={data === undefined ? [] : listCandidates(data, "pages")}
+			/>
+			{props.children}
+			<UndoLatestChange readOnly={props.readOnly} />
+			<div className="flex flex-wrap items-center gap-2">
+				{data === undefined ? null : (
+					<Button
+						size="sm"
+						ref={customize}
+						variant="ghost"
+						disabled={props.readOnly}
+						onClick={() => setCustomizing(true)}
+					>
+						<AppIcon name="sliders-horizontal" />
+						{t(kernelMessage("client.home.customize"))}
+					</Button>
+				)}
+				{listed ? null : shortcuts}
+			</div>
 			{customizing && data !== undefined ? (
 				<HomeLayoutEditor
 					arrangement={data}

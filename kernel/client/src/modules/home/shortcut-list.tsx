@@ -62,6 +62,7 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 export function ShortcutList(props: {
 	readonly compact: boolean;
 	readonly readOnly: boolean;
+	readonly inlineEmpty?: boolean;
 	readonly collapseEmpty: boolean;
 }) {
 	const t = useT();
@@ -195,6 +196,79 @@ export function ShortcutList(props: {
 		);
 	}
 
+	const dialogs = (
+		<>
+			{adding ? (
+				<AddShortcutDialog
+					actions={data.actions}
+					compact={props.compact}
+					readOnly={props.readOnly}
+					pending={mutation.isPending}
+					failure={failure === null ? null : editFailureMessages[failure]}
+					onClose={() => {
+						setAdding(false);
+						if (pendingEdit.current?.intent.kind === "add") {
+							pendingEdit.current = null;
+							setFailure(null);
+						}
+					}}
+					onAdd={(action, optionId, name, presetId) => {
+						const intent = pendingEdit.current?.intent;
+						runEdit(
+							intent?.kind === "add" &&
+								sameAction(intent.shortcut.action, action) &&
+								intent.shortcut.optionId === optionId &&
+								intent.shortcut.presetId === presetId
+								? intent
+								: {
+										name,
+										kind: "add",
+										shortcut: {
+											action,
+											optionId,
+											id: createUuid(),
+											...(presetId === undefined ? {} : { presetId }),
+										},
+									},
+							() => setAdding(false),
+						);
+					}}
+				/>
+			) : null}
+			{logging === null ? null : (
+				<LogShortcutSheet
+					shortcut={logging}
+					compact={props.compact}
+					triggerRef={triggerRef}
+					readOnly={props.readOnly}
+					onSettled={pending.refetch}
+					onClose={() => setLogging(null)}
+					title={titleFor(logging.action)}
+					onSaved={(logged) => {
+						setLogging(null);
+						setFeedback({ logged, kind: "saved" });
+					}}
+					onRemove={() => {
+						const shortcut = logging;
+						setLogging(null);
+						runEdit({ shortcut, kind: "remove", name: t(titleFor(shortcut.action)) });
+					}}
+				/>
+			)}
+		</>
+	);
+	if (props.inlineEmpty === true && data.home.length === 0 && (pending.data ?? []).length === 0) {
+		return (
+			<>
+				<Button size="sm" variant="ghost" disabled={!writable} onClick={() => setAdding(true)}>
+					<AppIcon name="plus" />
+					{t(kernelMessage("client.home.add.title"))}
+				</Button>
+				{dialogs}
+			</>
+		);
+	}
+
 	return (
 		<section className="grid gap-3" aria-labelledby={headingId}>
 			<div className="flex min-h-8 items-center justify-between gap-3">
@@ -275,63 +349,7 @@ export function ShortcutList(props: {
 				</RowGroup>
 			)}
 
-			{adding ? (
-				<AddShortcutDialog
-					actions={data.actions}
-					compact={props.compact}
-					readOnly={props.readOnly}
-					pending={mutation.isPending}
-					failure={failure === null ? null : editFailureMessages[failure]}
-					onClose={() => {
-						setAdding(false);
-						if (pendingEdit.current?.intent.kind === "add") {
-							pendingEdit.current = null;
-							setFailure(null);
-						}
-					}}
-					onAdd={(action, optionId, name, presetId) => {
-						const intent = pendingEdit.current?.intent;
-						runEdit(
-							intent?.kind === "add" &&
-								sameAction(intent.shortcut.action, action) &&
-								intent.shortcut.optionId === optionId &&
-								intent.shortcut.presetId === presetId
-								? intent
-								: {
-										name,
-										kind: "add",
-										shortcut: {
-											action,
-											optionId,
-											id: createUuid(),
-											...(presetId === undefined ? {} : { presetId }),
-										},
-									},
-							() => setAdding(false),
-						);
-					}}
-				/>
-			) : null}
-			{logging === null ? null : (
-				<LogShortcutSheet
-					shortcut={logging}
-					compact={props.compact}
-					triggerRef={triggerRef}
-					readOnly={props.readOnly}
-					onSettled={pending.refetch}
-					onClose={() => setLogging(null)}
-					title={titleFor(logging.action)}
-					onSaved={(logged) => {
-						setLogging(null);
-						setFeedback({ logged, kind: "saved" });
-					}}
-					onRemove={() => {
-						const shortcut = logging;
-						setLogging(null);
-						runEdit({ shortcut, kind: "remove", name: t(titleFor(shortcut.action)) });
-					}}
-				/>
-			)}
+			{dialogs}
 		</section>
 	);
 }

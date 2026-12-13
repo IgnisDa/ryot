@@ -322,9 +322,12 @@ hardware Back close it through the shell back interceptor. Groups:
 - **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default
   selection, so Enter still opens the top result.
 
-Home, the sidebar, the drawer and the phone bar consume the account arrangement. The first
-three destinations have phone bar shortcuts. The editor saves one ordered selection with a
-revision check. An unavailable destination keeps its place. The root URL redirects to Home.
+Home, the sidebar, the drawer and the phone bar consume the account arrangement. The default
+Personal journal reads ongoing items and dated moments from active trackers. A saved Home
+layout takes precedence. For a new account or untouched imported selection, navigation groups
+individual pages under More pages and leads with plugin overviews and Calendar. Saving a page
+selection uses that order directly. The first three destinations have phone bar shortcuts.
+Unavailable destinations keep their place. The root URL redirects to Home.
 
 ## Overlays And Back
 

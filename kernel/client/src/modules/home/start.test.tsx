@@ -11,7 +11,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
-import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { makeApplicationsApi, makeUpgradeReportApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
 import type { EdgeResolution } from "#/modules/navigation/edge-intent";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
@@ -116,6 +116,14 @@ const mountStart = (options: {
 			},
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
+				makeUpgradeReportApi({
+					list: () =>
+						Effect.succeed({
+							rows: [],
+							nextOffset: null,
+							totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
+						}),
+				}),
 				makeApplicationsApi({
 					trackers: () => Effect.succeed(options.definitions ?? []),
 					appDirectory: () => Effect.succeed({ apps: [options.app] }),
@@ -320,7 +328,7 @@ it.live("shows the app's rule below the usual Home sections", () =>
 	Effect.gen(function* () {
 		yield* mountStart({ run: gymResults, app: profile({ id: "rule", rule: gymWeekly }) });
 		const rule = yield* ruleSection();
-		expect(follows(rule, yield* find("link", "History"))).toBe(true);
+		expect(follows(yield* find("link", /^Import data/), rule)).toBe(true);
 		expect(follows(rule, yield* find("button", "Customize Home"))).toBe(true);
 	}),
 );

@@ -57,7 +57,12 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
-		const choose = page.getByRole("button", { name: "Choose pages" });
+		yield* page.getByRole("heading", { name: "Start your journal" }).waitFor();
+		const sidebar = page.getByTestId("desktop-sidebar");
+		for (const name of ["Media", "Fitness", "Calendar"]) {
+			yield* sidebar.getByRole("link", { name, exact: true }).waitFor();
+		}
+		const choose = page.getByRole("button", { name: /Choose what you track/ });
 		yield* choose.click();
 		yield* page.getByRole("button", { name: "Keep suggested" }).click();
 		expect((yield* client.call((api) => api.applications.arrangement())).selection).toBeNull();
@@ -103,7 +108,8 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		yield* phone.goto(`${getFrontendUrl()}/home`);
 		yield* phone.getByRole("button", { name: "Options for Movies" }).click();
 		yield* phone.getByRole("menuitem", { name: "Remove from Home" }).click();
-		yield* record.waitFor({ state: "detached" });
+		yield* phone.getByRole("button", { name: "Options for Movies" }).waitFor({ state: "detached" });
+		yield* record.waitFor();
 		expect((yield* client.call((api) => api.applications.arrangement())).active).toHaveLength(5);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -154,5 +160,39 @@ it.live("remembers page controls across devices without saving a shared link's o
 		yield* other.getByRole("button", { name: /^Filters/ }).click();
 		yield* other.getByRole("button", { name: "Sort direction: Lowest first" }).waitFor();
 		expect(yield* read()).toEqual(saved);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("continues a title from Home and respects a hidden tracker", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		yield* createEventFixture(client, {
+			occurredAt: nowIso(),
+			entityId: movie.entityId,
+			properties: { progressPercent: 40 },
+			eventSchemaSlug: movie.progressEventSchemaSlug,
+		});
+		yield* waitForLibrarySummary(client, movie.entityId);
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const journal = yield* apps.journal();
+		expect(journal.ongoing.map((item) => [item.entityId, item.progress])).toEqual([
+			[movie.entityId, 40],
+		]);
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage();
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
+		yield* page.locator(`a[href="/e/${movie.entityId}"]`).click();
+		yield* page.waitForURL((url) => url.pathname === "/e/" + movie.entityId);
+		const current = yield* apps.arrangement();
+		yield* apps.replaceSelection({
+			payload: {
+				selection: [],
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: current.revision,
+			},
+		});
+		expect(yield* apps.journal()).toEqual({ recent: [], ongoing: [], memories: [] });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
