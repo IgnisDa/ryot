@@ -32,6 +32,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { ingestionTestSource } from "./ingestion.test-support";
 import { ImportsRepository } from "./repository";
+import { UpgradeReportService } from "./upgrade-report";
 
 const userId = UserId.make("ingestion-owner");
 const integrationId = IntegrationId.make("ingestion-integration");
@@ -123,9 +124,107 @@ layer(
 			pluginRepositoriesLayer.pipe(Layer.provideMerge(PluginConfigEncryptionKey.layer)),
 		),
 		Layer.provideMerge(ImportsRepository.layer),
+		Layer.provideMerge(UpgradeReportService.layer),
 		Layer.provideMerge(isolatedDatabaseLayer("ingestion_repository")),
 	),
 )((test) => {
+	test.effect(
+		"preserves committed destinations through cancellation, deletion and filtered paging",
+		() =>
+			Effect.gen(function* () {
+				const session = yield* DatabaseSession;
+				const repository = yield* ImportsRepository;
+				const report = yield* UpgradeReportService;
+				const other = UserId.make("upgrade-other");
+				yield* session.run((db) =>
+					db
+						.insert(tables.user)
+						.values({ id: other, name: "Other", email: "upgrade@example.test" }),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.entity)
+						.values({ userId, id: "target", name: "Target", entitySchemaSlug: "target" }),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.event)
+						.values({
+							userId,
+							id: "written",
+							entityId: "target",
+							occurredAt: acceptedAt,
+							eventSchemaSlug: "entry",
+						}),
+				);
+				yield* session.run((db) =>
+					db
+						.insert(tables.upgradeOutcome)
+						.values(
+							Array.from({ length: 53 }, (_, index) => ({
+								name: "Sample",
+								sourceKind: "fixture",
+								sourceId: String(index),
+								admissionKey: "upgrade",
+								status: "pending" as const,
+								operationId: String(index),
+								category: "activity" as const,
+								userId: index === 52 ? other : userId,
+							})),
+						),
+				);
+				const run = yield* session.transaction(
+					repository.createManualRun({
+						userId,
+						inputSummary: {},
+						source: "fixture",
+						admissionKey: "upgrade",
+						pluginInstallationId: null,
+					}),
+				);
+				const scope = { userId, runId: run.id };
+				yield* session.transaction(repository.pinIngestion({ plan, pins, scope }));
+				yield* repository.startIngestion({ scope, startedAt: acceptedAt });
+				const transfer = session.transaction(
+					repository.recordTransferredEvents(scope, [{ operationId: "0", eventId: "written" }]),
+				);
+				yield* transfer;
+				yield* transfer;
+				expect((yield* report.list(userId, {})).totals).toEqual({
+					omitted: 0,
+					pending: 51,
+					attention: 0,
+					transferred: 1,
+				});
+				yield* repository.cancelIngestion(scope);
+				yield* session.transaction(
+					repository.settleIngestion({ scope, status: "cancelled", finishedAt: deadline }),
+				);
+				yield* session.run((db) =>
+					db.delete(tables.importRun).where(eq(tables.importRun.id, run.id)),
+				);
+				const result = yield* report.list(userId, { status: "transferred" });
+				expect(result.totals).toEqual({ pending: 0, omitted: 0, attention: 51, transferred: 1 });
+				expect(result.rows).toMatchObject([
+					{ reason: null, entityId: "target", status: "transferred" },
+				]);
+				const first = yield* report.list(userId, { status: "attention" });
+				expect(first.nextOffset).toBe(50);
+				expect(first.rows).toHaveLength(50);
+				const last = yield* report.list(userId, { offset: 50, status: "attention" });
+				expect(last.nextOffset).toBeNull();
+				expect(last.rows).toMatchObject([
+					{ remedy: "imports", reason: { key: "upgrade.reason.stopped" } },
+				]);
+				expect((yield* report.list(other, {})).totals).toEqual({
+					pending: 1,
+					omitted: 0,
+					attention: 0,
+					transferred: 0,
+				});
+			}),
+		testTimeout,
+	);
 	test.effect.each([
 		{
 			timezone: "UTC",
