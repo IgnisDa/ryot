@@ -179,9 +179,22 @@ describe("MCP Streamable HTTP", () => {
 			expect(answers).toContain("Saffron");
 			expect(answers).not.toContain("Secret location");
 			expect(answers).not.toContain('"return"');
-			yield* apps.setTrackerAccess({
-				payload: { entryId, grant: null, entryRevision: 1, revision: shared.revision },
+			const included = yield* apps.setTrackerAccess({
+				payload: {
+					entryId,
+					entryRevision: 1,
+					revision: shared.revision,
+					grant: { keyId, includeItem: true, fieldIds: ["return"] },
+				},
 			});
+			const visible = yield* read();
+			expect(visible).toContain("Secret location");
+			expect(visible).toContain('"count":1');
+			expect(visible).not.toContain("Saffron");
+			yield* apps.setTrackerAccess({
+				payload: { entryId, grant: null, entryRevision: 1, revision: included.revision },
+			});
+			expect(yield* read()).not.toContain("Secret location");
 			expect(yield* read()).not.toContain("Saffron");
 		}),
 	);
