@@ -580,7 +580,12 @@ const privateRecordsExportLayer = (
 ) =>
 	withExportReads((reads) =>
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
-			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
+			Layer.provide(
+				Layer.mock(ApplicationsRepository, {
+					exportNotes: () => Effect.succeed([]),
+					defaultFor: () => Effect.succeed(null),
+				}),
+			),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					Layer.mock(ClientArtifactsRepository, {}),
@@ -1126,7 +1131,12 @@ const eventRow = (id: string, note: string) => ({
 
 const eventPagesExportLayer = withExportReads((reads) =>
 	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
-		Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
+		Layer.provide(
+			Layer.mock(ApplicationsRepository, {
+				exportNotes: () => Effect.succeed([]),
+				defaultFor: () => Effect.succeed(null),
+			}),
+		),
 		Layer.provideMerge(
 			Layer.mergeAll(
 				Layer.mock(ClientArtifactsRepository, {}),
