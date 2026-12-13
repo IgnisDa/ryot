@@ -127,6 +127,15 @@ it.live(
 			);
 			expect(restored.forms).toEqual([{ scope, presets, key: mapped.key }]);
 			expect(restored.layout).toEqual({ ...layout, pages: [mapped.key] });
+			const restoredHistory = yield* other.client.call((api) =>
+				api.applications.history({ query: {} }),
+			);
+			const viewings = restoredHistory.entries.filter((row) =>
+				row.event?.fields.some((f) => f.id === field.id),
+			);
+			expect(viewings).toHaveLength(2);
+			expect(viewings.map((row) => row.event?.answers)).toContainEqual(capture.answers);
+			expect(viewings.map((row) => row.event?.answers)).toContainEqual({});
 			yield* apps.undoHome({
 				payload: {
 					submittedAt: nowIso(),
