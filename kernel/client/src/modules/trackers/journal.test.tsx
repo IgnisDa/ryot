@@ -111,6 +111,36 @@ it.live(
 );
 
 it.live(
+	"offers sharing only for entries with an answer that can be shared",
+	() =>
+		Effect.gen(function* () {
+			const shared: string[] = [];
+			yield* mount(
+				<JournalTimeline
+					compact
+					showItem
+					onOpen={undefined}
+					definition={definition}
+					onShare={(chosen) => shared.push(chosen.id)}
+					entries={[
+						entry("noted", "2026-01-04T12:00:00.000Z", { note: "Busy" }),
+						entry("private", "2026-01-03T12:00:00.000Z", {
+							rows: ratings([row("Soup", 4, true)]),
+							place: { latitude: 1, longitude: 2, kind: "location" },
+						}),
+					]}
+				/>,
+			);
+			yield* Effect.promise(() => screen.findByText("Busy"));
+			const buttons = screen.getAllByRole("button", { name: /^Share answers/ });
+			expect(buttons).toHaveLength(1);
+			fireEvent.click(buttons[0]);
+			expect(shared).toEqual(["noted"]);
+		}),
+	testTimeout,
+);
+
+it.live(
 	"limits history to yes answers, keeping entries without a location",
 	() =>
 		Effect.gen(function* () {

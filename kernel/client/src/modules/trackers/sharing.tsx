@@ -1,11 +1,14 @@
 import type {
 	SetTrackerAccess,
 	TrackerAccess,
+	TrackerAnswers,
 	TrackerDefinition,
 	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { ApiKeyId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
+import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -47,6 +50,19 @@ import { type TrackerEditFailure, trackerEditFailure } from "./service";
 
 export type Recipient = { readonly keyId: null | ApiKeyId };
 type AccessData = typeof TrackerAccess.Type;
+
+export const shareableAnswers = (
+	t: (message: Message) => Text,
+	formatters: Formatters,
+	definition: TrackerDefinition,
+	answers: TrackerAnswers,
+) =>
+	answerSummary(
+		t,
+		formatters,
+		{ ...definition, fields: definition.fields.filter((field) => !isStructuredField(field)) },
+		answers,
+	);
 
 const ASSISTANT_OPTION = "assistant";
 
@@ -302,15 +318,7 @@ function SharingForm(props: {
 }) {
 	const t = useT();
 	const formatters = useFormatters();
-	const answers = answerSummary(
-		t,
-		formatters,
-		{
-			...props.definition,
-			fields: props.definition.fields.filter((field) => !isStructuredField(field)),
-		},
-		props.entry.answers,
-	);
+	const answers = shareableAnswers(t, formatters, props.definition, props.entry.answers);
 	const granted = props.data.grant;
 	const [recipient, setRecipient] = useState<null | Recipient>(
 		granted === null ? null : { keyId: granted.keyId },

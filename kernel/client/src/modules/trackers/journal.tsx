@@ -34,6 +34,7 @@ import { PhotoGallery } from "./photo-gallery";
 import { formatAnswer } from "./records-answers";
 import { AnswerList } from "./records-entry";
 import type { TrackerRecordEntry } from "./records-service";
+import { shareableAnswers } from "./sharing";
 
 export type RowStory = {
 	readonly key: string;
@@ -257,7 +258,7 @@ export function JournalTimeline(props: {
 												<AppIcon name="pencil" />
 											</IconButton>
 										)}
-										{Object.keys(entry.answers).length > 0 ? (
+										{shareableAnswers(t, formatters, props.definition, entry.answers).length > 0 ? (
 											<IconButton
 												onClick={() => props.onShare(entry)}
 												label={t(
