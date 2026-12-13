@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
@@ -10,7 +10,7 @@ import { ticketUrl } from "#platform/storage/signed-tickets";
 import { ImportRunCancellationService } from "./cancellation-service";
 import { ImportsService } from "./service";
 
-export const ImportsRoutesLive = HttpApiBuilder.group(AppContract, "imports", (handlers) =>
+export const ImportsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "imports", (handlers) =>
 	handlers
 		.handle("createRun", ({ payload }) =>
 			Effect.gen(function* () {
@@ -51,7 +51,7 @@ export const ImportsRoutesLive = HttpApiBuilder.group(AppContract, "imports", (h
 );
 
 export const ImportDownloadsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"importDownloads",
 	(handlers) =>
 		handlers.handleRaw("downloadFailures", ({ query, params }) =>

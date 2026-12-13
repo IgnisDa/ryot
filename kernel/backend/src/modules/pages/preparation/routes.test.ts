@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthMiddleware } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import {
 	type ClientCompositionDocument,
 	ClientPageDocumentStale,
@@ -72,7 +72,7 @@ const document: ClientCompositionDocument = {
 	},
 };
 
-const client = HttpApiTest.groups(AppContract, ["pages"]);
+const client = HttpApiTest.groups(RyotHttpApi, ["pages"]);
 
 class RouteCredentials extends Context.Service<
 	RouteCredentials,

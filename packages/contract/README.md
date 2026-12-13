@@ -166,7 +166,7 @@ Clients decode the contract and exhaustively handle typed variants. Tests assert
   and `PolicyUnavailable` (503, a policy that could not run for want of capacity).
 - `DbError`, `SandboxRunError` and `TimeoutError` are internal: their `message` is a diagnostic and
   never reaches a client.
-- A contract test walks every `AppContract` error schema and fails on string fields named like text
+- A contract test walks every `RyotHttpApi` error schema and fails on string fields named like text
   (`message`, `detail`, `title`, …) outside its explicit list of plugin-author diagnostics.
 
 ## Query Language And AppSchema

@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { BadRequest } from "@ryot-io/contract/errors";
 import { UploadBadRequest, UploadInternalError } from "@ryot-io/contract/modules/assets/schemas";
 import { Effect, FileSystem } from "effect";
@@ -88,7 +88,7 @@ const localDownloadResponse = (
 		);
 	}).pipe(mapUploadError);
 
-export const UploadsRoutesLive = HttpApiBuilder.group(AppContract, "uploads", (handlers) =>
+export const UploadsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "uploads", (handlers) =>
 	handlers
 		.handle("createIntent", ({ payload }) =>
 			Effect.gen(function* () {
@@ -107,7 +107,7 @@ export const UploadsRoutesLive = HttpApiBuilder.group(AppContract, "uploads", (h
 );
 
 export const UploadTransfersRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"uploadTransfers",
 	(handlers) =>
 		handlers

@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { DbError, dieOnDbError } from "@ryot-io/contract/errors";
 import { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
@@ -38,7 +38,7 @@ const entityConflict = ({
 	return Effect.fail(new EntityBadRequest({ reason: { code: "mutation-conflict" } }));
 };
 
-export const EntitiesRoutesLive = HttpApiBuilder.group(AppContract, "entities", (handlers) =>
+export const EntitiesRoutesLive = HttpApiBuilder.group(RyotHttpApi, "entities", (handlers) =>
 	handlers
 		.handle("create", ({ payload }) =>
 			Effect.gen(function* () {

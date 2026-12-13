@@ -4,7 +4,7 @@ import {
 	DemoOperationProtected,
 	UserInitializing,
 } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { DbError } from "@ryot-io/contract/errors";
 import { AssistantError } from "@ryot-io/contract/modules/assistant/schemas";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
@@ -48,7 +48,7 @@ const command = <A, E, R>(effect: Effect.Effect<A, E, R>, code?: "provider-inval
 		),
 	);
 
-export const AssistantRoutesLive = HttpApiBuilder.group(AppContract, "assistant", (handlers) => {
+export const AssistantRoutesLive = HttpApiBuilder.group(RyotHttpApi, "assistant", (handlers) => {
 	return handlers
 		.handle("renameConversation", ({ payload }) =>
 			Effect.gen(function* () {

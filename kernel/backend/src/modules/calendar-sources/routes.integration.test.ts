@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { CalendarSourceNotFound } from "@ryot-io/contract/modules/calendar-sources/schemas";
 import type { AccessClass } from "@ryot-io/contract/oauth";
 import { CalendarSourceSlug, PluginId, UserId } from "@ryot-io/contract/schema/brands";
@@ -30,7 +30,7 @@ import { calendarSourcePackage } from "./test-support";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
-const client = HttpApiTest.groups(AppContract, ["calendarSources"]);
+const client = HttpApiTest.groups(RyotHttpApi, ["calendarSources"]);
 
 class RouteCaller extends Context.Service<
 	RouteCaller,

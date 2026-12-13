@@ -1,5 +1,5 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
@@ -7,7 +7,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { ReleaseNotesService } from "./service";
 
 export const ReleaseNotesRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"releaseNotes",
 	(handlers) =>
 		handlers

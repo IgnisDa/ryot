@@ -1,12 +1,12 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { SavedViewsService } from "./service";
 
-export const SavedViewsRoutesLive = HttpApiBuilder.group(AppContract, "savedViews", (handlers) =>
+export const SavedViewsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "savedViews", (handlers) =>
 	handlers
 		.handle("create", ({ payload }) =>
 			Effect.gen(function* () {

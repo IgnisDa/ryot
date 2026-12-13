@@ -1,12 +1,12 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { RemindersService } from "./service";
 
-export const RemindersRoutesLive = HttpApiBuilder.group(AppContract, "reminders", (handlers) =>
+export const RemindersRoutesLive = HttpApiBuilder.group(RyotHttpApi, "reminders", (handlers) =>
 	handlers
 		.handle("deliveryConfiguration", () =>
 			Effect.flatMap(RemindersService, (service) => service.deliveryConfiguration),

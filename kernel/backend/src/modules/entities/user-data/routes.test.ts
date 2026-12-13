@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { PolicyRejected, PolicyUnavailable } from "@ryot-io/contract/modules/changes/policies";
 import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
@@ -28,7 +28,7 @@ import { EntityUserDataRoutesLive } from "./routes";
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
 const rejection = { namespace: "kernel", key: "policy.locked" };
-const client = HttpApiTest.groups(AppContract, ["entityUserData"]);
+const client = HttpApiTest.groups(RyotHttpApi, ["entityUserData"]);
 type RecordedCommand = { changes: Changes; writer: ChangesWriter; command: DomainLifecycleCommand };
 
 class RouteCaller extends Context.Service<

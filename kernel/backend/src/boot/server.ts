@@ -1,5 +1,5 @@
 import { BunHttpServer } from "@effect/platform-bun";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { schemaValidationFailed, ValidationFailed } from "@ryot-io/contract/errors";
 import { Cause, Effect, FileSystem, Layer, Result, Schema } from "effect";
 import {
@@ -117,7 +117,7 @@ const decodeErrorsAsBadRequest = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 		return Effect.failCause(cause);
 	});
 
-const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
+const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			ApplicationsRoutesLive,
@@ -167,7 +167,7 @@ const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
 	Layer.provide(Layer.mergeAll(AuthMiddlewareLive, AdminMiddlewareLive, PublicationMiddlewareLive)),
 );
 
-const ScalarLive = HttpApiScalar.layer(AppContract, { path: "/docs" });
+const ScalarLive = HttpApiScalar.layer(RyotHttpApi, { path: "/docs" });
 
 const DecodeErrorsAsBadRequestLive = HttpRouter.middleware(decodeErrorsAsBadRequest, {
 	global: true,

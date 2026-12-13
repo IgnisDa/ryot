@@ -1,12 +1,12 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { UserSettingsService } from "./service";
 
-export const UserSettingsRoutesLive = HttpApiBuilder.group(AppContract, "account", (handlers) =>
+export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account", (handlers) =>
 	handlers
 		.handle("rename", ({ payload }) =>
 			Effect.gen(function* () {

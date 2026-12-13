@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import type { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EntityUserDataBadRequest,
@@ -66,7 +66,7 @@ const commitUserData = <A>(
 	);
 
 export const EntityUserDataRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"entityUserData",
 	(handlers) =>
 		handlers

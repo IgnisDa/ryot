@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { Effect, Schema } from "effect";
@@ -7,7 +7,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { PagesService } from "./service";
 
-export const PagesRoutesLive = HttpApiBuilder.group(AppContract, "pages", (handlers) =>
+export const PagesRoutesLive = HttpApiBuilder.group(RyotHttpApi, "pages", (handlers) =>
 	handlers
 		.handle("prepare", ({ payload }) =>
 			Effect.gen(function* () {

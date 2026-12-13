@@ -1,11 +1,11 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { RyotQLService } from "./service";
 
-export const RyotQLRoutesLive = HttpApiBuilder.group(AppContract, "ryotql", (handlers) =>
+export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (handlers) =>
 	handlers
 		.handle("describe", ({ payload }) =>
 			Effect.gen(function* () {
@@ -51,7 +51,7 @@ export const RyotQLRoutesLive = HttpApiBuilder.group(AppContract, "ryotql", (han
 		),
 );
 
-export const AdminRyotQLRoutesLive = HttpApiBuilder.group(AppContract, "adminRyotql", (handlers) =>
+export const AdminRyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "adminRyotql", (handlers) =>
 	handlers
 		.handle("describe", ({ payload }) =>
 			Effect.flatMap(RyotQLService, (service) =>

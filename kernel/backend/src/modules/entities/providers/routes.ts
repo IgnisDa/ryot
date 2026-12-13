@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { DbError } from "@ryot-io/contract/errors";
 import { ProviderEntityInternalError } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { Effect } from "effect";
@@ -20,7 +20,7 @@ const mapProviderEntityDbError = <A, E, R>(effect: Effect.Effect<A, E | DbError,
 	);
 
 export const EntityProvidersRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"entityProviders",
 	(handlers) =>
 		handlers

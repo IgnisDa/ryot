@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { DbError, dieOnDbError } from "@ryot-io/contract/errors";
 import { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
@@ -28,7 +28,7 @@ const relationshipConflict = ({
 			);
 
 export const RelationshipsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"relationships",
 	(handlers) =>
 		handlers.handle("create", ({ payload }) =>

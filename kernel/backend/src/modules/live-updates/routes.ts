@@ -1,12 +1,12 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { LiveUpdates } from "./hub";
 
-export const LiveUpdatesRoutesLive = HttpApiBuilder.group(AppContract, "live-updates", (handlers) =>
+export const LiveUpdatesRoutesLive = HttpApiBuilder.group(RyotHttpApi, "live-updates", (handlers) =>
 	handlers.handleRaw("events", () =>
 		Effect.gen(function* () {
 			const user = yield* CurrentUser;

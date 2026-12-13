@@ -1,4 +1,4 @@
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { PageBundleFileNotFound } from "@ryot-io/contract/modules/pages/schemas";
 import { Effect } from "effect";
@@ -46,7 +46,7 @@ export const servePageBundleFile = Effect.fn("servePageBundleFile")(function* (i
 	});
 });
 
-export const PageBundlesRoutesLive = HttpApiBuilder.group(AppContract, "pageBundles", (handlers) =>
+export const PageBundlesRoutesLive = HttpApiBuilder.group(RyotHttpApi, "pageBundles", (handlers) =>
 	handlers.handleRaw("file", ({ params }) =>
 		servePageBundleFile({
 			fileName: params["*"],

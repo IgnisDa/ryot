@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpServerResponse } from "effect/http";
@@ -8,7 +8,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { OAuthConnectionsService } from "./service";
 
 export const OAuthConnectionsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"oauthConnections",
 	(handlers) =>
 		handlers

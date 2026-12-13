@@ -31,7 +31,7 @@ import { SystemGroup } from "./modules/system/contract";
 import { TestSupportGroup } from "./modules/test-support/contract";
 import { UpgradeReportGroup } from "./modules/upgrade-report/contract";
 
-export type AppGroups =
+export type RyotHttpApiGroups =
 	| typeof PagesGroup
 	| typeof SystemGroup
 	| typeof EventsGroup
@@ -71,7 +71,7 @@ export type AppGroups =
 	| typeof PublicationVisitsGroup
 	| typeof ServerLogDownloadsGroup;
 
-export const AppContract: HttpApi.HttpApi<"ryot", AppGroups> = HttpApi.make("ryot")
+export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.make("ryot")
 	.add(AssistantGroup)
 	.add(SystemGroup)
 	.add(AutomationsGroup)

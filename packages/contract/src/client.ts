@@ -2,15 +2,15 @@ import type { Effect } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
 
-import { AppContract, type AppGroups } from "./contract";
+import { RyotHttpApi, type RyotHttpApiGroups } from "./contract";
 
 export type RequestHeaders = Record<string, string>;
 
 export const makeContractClient = (
 	baseUrl: string,
 	headers: RequestHeaders = {},
-): ReturnType<typeof HttpApiClient.make<"ryot", AppGroups>> =>
-	HttpApiClient.make(AppContract, {
+): ReturnType<typeof HttpApiClient.make<"ryot", RyotHttpApiGroups>> =>
+	HttpApiClient.make(RyotHttpApi, {
 		baseUrl,
 		...(Object.keys(headers).length
 			? { transformClient: HttpClient.mapRequest(HttpClientRequest.setHeaders(headers)) }
@@ -41,6 +41,6 @@ export type ContractRequest<
 type GroupKey = keyof ContractClient;
 type MethodKey<G extends GroupKey> = keyof ContractClient[G];
 type ContractEndpoint<G extends GroupKey, M extends MethodKey<G>> = HttpApiEndpoint.WithIdentifier<
-	HttpApiGroup.EndpointsWithIdentifier<AppGroups, G>,
+	HttpApiGroup.EndpointsWithIdentifier<RyotHttpApiGroups, G>,
 	Extract<M, string>
 >;

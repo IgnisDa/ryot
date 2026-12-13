@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { HttpApi } from "effect/http-api";
 
 import { AuthMiddleware } from "./auth-middleware";
-import { AppContract } from "./contract";
+import { RyotHttpApi } from "./contract";
 import { MutationPolicy, mutationPolicy } from "./http-annotations";
 import { UploadTransfersGroup } from "./modules/assets/contract";
 import { CalendarSourcesGroup } from "./modules/calendar-sources/contract";
@@ -33,7 +33,7 @@ describe("mutation policy", () => {
 	});
 
 	it("annotates only authenticated mutation endpoints", () => {
-		HttpApi.reflect(AppContract, {
+		HttpApi.reflect(RyotHttpApi, {
 			onGroup: () => undefined,
 			onEndpoint: ({ endpoint, middleware }) => {
 				if (endpoint.annotations.mapUnsafe.has(MutationPolicy.key)) {

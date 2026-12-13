@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import type { PolicyFailure } from "@ryot-io/contract/modules/changes/policies";
 import {
 	EventBadRequest,
@@ -76,7 +76,7 @@ const commitEventChange = Effect.fnUntraced(
 	),
 );
 
-export const EventsRoutesLive = HttpApiBuilder.group(AppContract, "events", (handlers) =>
+export const EventsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "events", (handlers) =>
 	handlers
 		.handle("create", ({ payload }) =>
 			Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { DbError } from "@ryot-io/contract/errors";
 import { InstanceAdminInternalFailure } from "@ryot-io/instance-contract/account-admin";
 import { Effect } from "effect";
@@ -20,7 +20,7 @@ const mapPersistenceFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	);
 
 export const InstanceAdminRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"instanceAdmin",
 	(handlers) =>
 		handlers
@@ -72,7 +72,7 @@ export const InstanceAdminRoutesLive = HttpApiBuilder.group(
 			),
 );
 
-export const ServerLogsRoutesLive = HttpApiBuilder.group(AppContract, "serverLogs", (handlers) =>
+export const ServerLogsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "serverLogs", (handlers) =>
 	handlers
 		.handle("list", ({ query }) =>
 			Effect.flatMap(ServerLogs, (service) => service.list(query.after, query.limit)),
@@ -99,7 +99,7 @@ export const ServerLogsRoutesLive = HttpApiBuilder.group(AppContract, "serverLog
 );
 
 export const ServerLogDownloadsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"serverLogDownloads",
 	(handlers) =>
 		handlers

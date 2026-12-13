@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { OpenApi } from "effect/http-api";
 
 const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const;
 
 describe("OpenAPI documentation", () => {
 	it("describes every group and route", () => {
-		const spec = OpenApi.fromApi(AppContract);
+		const spec = OpenApi.fromApi(RyotHttpApi);
 		const undocumentedGroups = spec.tags
 			.filter((tag) => !tag.description?.trim())
 			.map((tag) => tag.name);
@@ -25,7 +25,7 @@ describe("OpenAPI documentation", () => {
 	});
 
 	it("documents the user plugin installation surface", () => {
-		const spec = OpenApi.fromApi(AppContract);
+		const spec = OpenApi.fromApi(RyotHttpApi);
 		expect(spec.paths["/plugins/installations/{installationId}/state"]?.patch?.security).toEqual([
 			{ oauth: [] },
 			{ apiKey: [] },
@@ -50,7 +50,7 @@ describe("OpenAPI documentation", () => {
 	});
 
 	it("documents OAuth and API-key authentication without Better Auth cookie internals", () => {
-		const spec = OpenApi.fromApi(AppContract);
+		const spec = OpenApi.fromApi(RyotHttpApi);
 		expect(spec.paths["/ryotql/execute"]?.post?.security).toEqual([{ oauth: [] }, { apiKey: [] }]);
 		expect(spec.components.securitySchemes["oauth"]).toEqual({ type: "http", scheme: "Bearer" });
 		expect(spec.components.securitySchemes["apiKey"]).toEqual({
@@ -61,7 +61,7 @@ describe("OpenAPI documentation", () => {
 	});
 
 	it("documents durable user lifecycle operations as admin-only asynchronous requests", () => {
-		const spec = OpenApi.fromApi(AppContract);
+		const spec = OpenApi.fromApi(RyotHttpApi);
 		expect(spec.paths["/instance-admin/users/{userId}"]?.delete?.responses["202"]).toBeDefined();
 		expect(
 			spec.paths["/instance-admin/users/{userId}/reset"]?.post?.responses["202"],
@@ -79,7 +79,7 @@ describe("OpenAPI documentation", () => {
 	});
 
 	it("documents plugin-audience RyotQL as user-authenticated and admin RyotQL as admin-only", () => {
-		const spec = OpenApi.fromApi(AppContract);
+		const spec = OpenApi.fromApi(RyotHttpApi);
 		expect(spec.paths["/ryotql/plugin/execute"]?.post?.security).toEqual([
 			{ oauth: [] },
 			{ apiKey: [] },
@@ -90,7 +90,7 @@ describe("OpenAPI documentation", () => {
 	});
 
 	it("omits retired row-read endpoints while keeping their command and stream routes", () => {
-		const paths = OpenApi.fromApi(AppContract).paths;
+		const paths = OpenApi.fromApi(RyotHttpApi).paths;
 		for (const path of [
 			"/plugins",
 			"/definitions/entities",

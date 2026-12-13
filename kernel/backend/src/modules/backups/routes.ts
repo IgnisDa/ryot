@@ -1,5 +1,5 @@
 import { CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
@@ -8,7 +8,7 @@ import { ticketUrl } from "#platform/storage/signed-tickets";
 
 import { BackupsService } from "./service";
 
-export const BackupsRoutesLive = HttpApiBuilder.group(AppContract, "backups", (handlers) =>
+export const BackupsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "backups", (handlers) =>
 	handlers
 		.handle("createExport", () =>
 			Effect.gen(function* () {
@@ -44,7 +44,7 @@ export const BackupsRoutesLive = HttpApiBuilder.group(AppContract, "backups", (h
 );
 
 export const BackupDownloadsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"backupDownloads",
 	(handlers) =>
 		handlers.handleRaw("downloadRun", ({ query, params }) =>

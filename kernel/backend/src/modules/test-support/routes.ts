@@ -1,4 +1,4 @@
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError, unknownToMessage } from "@ryot-io/contract/errors";
 import {
 	TestSupportBadRequest,
@@ -47,7 +47,7 @@ const mapTestSupportFailure = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 		}),
 	);
 
-export const TestSupportRoutesLive = HttpApiBuilder.group(AppContract, "testSupport", (handlers) =>
+export const TestSupportRoutesLive = HttpApiBuilder.group(RyotHttpApi, "testSupport", (handlers) =>
 	handlers
 		.handle("runReminderScan", () =>
 			Effect.flatMap(ReminderTestSupport, (service) => service.scan()).pipe(mapTestSupportFailure),

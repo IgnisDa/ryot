@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { SchemaAST } from "effect";
 import { HttpApi } from "effect/http-api";
 
-import { AppContract } from "./contract";
+import { RyotHttpApi } from "./contract";
 
 const TEXT_FIELDS = new Set([
 	"hint",
@@ -84,7 +84,7 @@ const errorTag = (ast: SchemaAST.AST) => {
 
 const contractErrorTextFields = () => {
 	const fields = new Set<string>();
-	HttpApi.reflect(AppContract, {
+	HttpApi.reflect(RyotHttpApi, {
 		onGroup: () => undefined,
 		onEndpoint: ({ errors }) => {
 			for (const schemas of errors.values()) {
@@ -100,7 +100,7 @@ const contractErrorTextFields = () => {
 	return [...fields].sort();
 };
 
-describe("AppContract errors", () => {
+describe("RyotHttpApi errors", () => {
 	it("carry user-facing text only as messages", () => {
 		expect(contractErrorTextFields()).toEqual(
 			[...diagnosticFields, ...pendingValidationIssueFields].sort(),

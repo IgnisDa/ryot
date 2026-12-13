@@ -1,4 +1,4 @@
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { LogRouteTemplate } from "@ryot-io/contract/http-annotations";
 import { Context, Effect, Layer } from "effect";
 import type { HttpServerRequest } from "effect/http";
@@ -7,7 +7,7 @@ import { HttpApi } from "effect/http-api";
 const apiPrefix = "/api";
 const routeTemplates: string[] = [];
 
-HttpApi.reflect(AppContract, {
+HttpApi.reflect(RyotHttpApi, {
 	onGroup: () => undefined,
 	onEndpoint: ({ endpoint, mergedAnnotations }) => {
 		if (Context.get(mergedAnnotations, LogRouteTemplate)) {

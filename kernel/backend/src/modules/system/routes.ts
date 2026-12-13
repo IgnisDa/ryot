@@ -1,4 +1,4 @@
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import {
 	type SystemConfigResponse,
 	SystemHealthFailure,
@@ -55,7 +55,7 @@ export const publicSystemConfig = (
 		},
 	}) satisfies SystemConfigResponse;
 
-export const SystemRoutesLive = HttpApiBuilder.group(AppContract, "system", (handlers) =>
+export const SystemRoutesLive = HttpApiBuilder.group(RyotHttpApi, "system", (handlers) =>
 	handlers
 		.handle("health", () =>
 			Effect.gen(function* () {

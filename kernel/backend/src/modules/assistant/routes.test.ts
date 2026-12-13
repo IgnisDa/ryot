@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthMiddleware } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { EntitlementRequired, entitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
@@ -34,7 +34,7 @@ const user = {
 	},
 };
 
-const client = HttpApiTest.groups(AppContract, ["assistant"]);
+const client = HttpApiTest.groups(RyotHttpApi, ["assistant"]);
 
 const auth = makeAuthMiddleware(
 	{

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { AuthMiddleware, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import type { AccessClass } from "@ryot-io/contract/oauth";
 import { PluginId, PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
@@ -49,7 +49,7 @@ const user = {
 
 type CredentialKind = "oauth" | "api-key";
 
-const client = HttpApiTest.groups(AppContract, ["ryotql"]);
+const client = HttpApiTest.groups(RyotHttpApi, ["ryotql"]);
 
 const credential = (accessClass: AccessClass, kind: CredentialKind) => ({
 	user,

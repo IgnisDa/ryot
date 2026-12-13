@@ -1,5 +1,5 @@
 import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middleware";
-import { AppContract } from "@ryot-io/contract/contract";
+import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
@@ -27,7 +27,7 @@ export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(
 	});
 });
 
-export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (handlers) =>
+export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (handlers) =>
 	handlers
 		.handleRaw("events", () =>
 			Effect.gen(function* () {
@@ -277,7 +277,7 @@ export const PluginsRoutesLive = HttpApiBuilder.group(AppContract, "plugins", (h
 );
 
 export const PluginDownloadsRoutesLive = HttpApiBuilder.group(
-	AppContract,
+	RyotHttpApi,
 	"pluginDownloads",
 	(handlers) =>
 		handlers.handleRaw("downloadExport", ({ query, params }) =>
