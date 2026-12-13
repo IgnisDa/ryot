@@ -1786,10 +1786,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						writer.actorUserId &&
 						!(yield* history.mergeNotes(writer.actorUserId, result.mergeFrom, result.mergeInto))
 					) {
-						return yield* new ChangeSetRejected({
-							part: "merges",
-							message: "Resolve conflicting personal answers before merging.",
-						});
+						return yield* new CommitConflict({ reason: { code: "state-conflict" } });
 					}
 					merged.push(result);
 				}

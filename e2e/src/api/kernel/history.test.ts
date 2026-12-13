@@ -217,9 +217,11 @@ it.live("pages equal timestamps without dropping or repeating entries", () =>
 	}),
 );
 
-for (const newerSource of [false, true]) {
+for (const scenario of ["older", "newer", "conflicting"]) {
 	it.live(
-		`restores merged item answers with ${newerSource ? "a newer" : "an older"} source definition`,
+		scenario === "conflicting"
+			? "rejects conflicting answers without moving either history"
+			: `restores merged item answers with ${scenario} source definition`,
 		() =>
 			Effect.gen(function* () {
 				const { client } = yield* createAuthenticatedClient();
@@ -230,19 +232,19 @@ for (const newerSource of [false, true]) {
 				const fields = ["Venue", "Recommendation"].map((name) => ({
 					name,
 					id: name,
-					kind: "text" as const,
 					options: [],
 					maximum: null,
 					retired: false,
+					kind: "text" as const,
 				}));
 				for (const [index, movie] of movies.entries()) {
 					yield* client.call((c) =>
 						c.events.create({
 							payload: [
 								{
-									occurredAt: "2026-11-01T13:00:00.000Z",
 									entityId: movie.entityId,
 									properties: { timeSpent: 90 },
+									occurredAt: "2026-11-01T13:00:00.000Z",
 									eventSchemaSlug: movie.completeEventSchemaSlug,
 								},
 							],
@@ -258,15 +260,33 @@ for (const newerSource of [false, true]) {
 						payload: {
 							...item,
 							fields: fields.slice(0, index + 1),
-							answers: { [requirePresent(fields[index], "field").id]: "Saved" },
+							answers:
+								scenario === "conflicting"
+									? { Venue: "Seat " + String(index) }
+									: { [requirePresent(fields[index], "field").id]: "Saved" },
 						},
 					});
 				}
-				const [source, target] = newerSource ? movies.reverse() : movies;
-				yield* mergeEntityUserData(client, {
+				const [source, target] = scenario === "newer" ? movies.toReversed() : movies;
+				const merge = mergeEntityUserData(client, {
 					mergeFrom: EntityId.make(requirePresent(source, "source").entityId),
 					mergeInto: EntityId.make(requirePresent(target, "target").entityId),
 				});
+				if (scenario === "conflicting") {
+					const failure = yield* Effect.flip(merge);
+					assertTaggedError(failure, "EntityUserDataBadRequest");
+					expect(failure.reason.code).toBe("state-conflict");
+					const after = yield* apps.history({ query: { search: "Seat" } });
+					for (const [index, movie] of movies.entries()) {
+						expect(
+							after.entries.find((row) => row.item?.target.id === movie.entityId)?.item?.answers[
+								"Venue"
+							],
+						).toBe("Seat " + String(index));
+					}
+					return;
+				}
+				yield* merge;
 				const backup = yield* exportAndDownloadBackup(client);
 				const other = yield* createAuthenticatedClient();
 				assertCompleted((yield* restoreBackup(other.client, backup.bytes)).run, "merged answers");
