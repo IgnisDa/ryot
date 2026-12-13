@@ -1,4 +1,4 @@
-import { EventId } from "@ryot-io/contract/schema/brands";
+import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 import { strToU8, zipSync } from "fflate";
 
@@ -7,6 +7,7 @@ import {
 	exportAndDownloadBackup,
 	restoreBackup,
 } from "~/fixtures/kernel";
+import { mergeEntityUserData } from "~/fixtures/kernel/entity-user-data";
 import { pollImportRunUntilTerminal } from "~/fixtures/kernel/imports";
 import { uploadTemporaryFile } from "~/fixtures/kernel/uploads";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
@@ -78,16 +79,33 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		);
 		const changed = yield* apps.history({ query: { key: "e:" + eventId } });
 		expect(changed.entries[0]?.event?.nextDate).toBe("2026-11-18");
+		const item = requirePresent(changed.entries[0]?.item, "missing item");
+		yield* apps.updateNotes({
+			payload: { ...item, answers, fields: [{ ...fields[0], name: "Recommended by" }] },
+		});
+		const target = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		yield* mergeEntityUserData(client, {
+			mergeFrom: EntityId.make(movie.entityId),
+			mergeInto: EntityId.make(target.entityId),
+		});
+		const merged = yield* apps.history({ query: { key: "e:" + eventId } });
+		expect(merged.entries[0]?.item?.target.id).toBe(target.entityId);
+		expect(merged.entries[0]?.item?.answers).toEqual(answers);
+		expect(merged.entries[0]?.event?.answers).toEqual(answers);
 		const backup = yield* exportAndDownloadBackup(client);
 		const restored = yield* restoreBackup(other.client, backup.bytes);
 		assertCompleted(restored.run, "restore history");
 		const matches = yield* other.client.call((api) =>
 			api.applications.history({ query: { search: "Maya" } }),
 		);
-		expect(matches.entries).toHaveLength(1);
-		expect(matches.entries[0]?.event?.target.id).not.toBe(a.target.id);
-		expect(matches.entries[0]?.event?.nextDate).toBe("2026-11-18");
-		expect(matches.entries[0]?.event?.answers).toEqual(answers);
+		expect(matches.entries.filter((r) => r.event?.answers["company"] === "friend")).toHaveLength(1);
+		const annotated = requirePresent(
+			matches.entries.find((r) => r.event?.answers["company"] === "friend"),
+			"missing restored viewing",
+		);
+		expect(annotated.event?.target.id).not.toBe(a.target.id);
+		expect(annotated.event?.nextDate).toBe("2026-11-18");
+		expect(annotated.event?.answers).toEqual(answers);
 		yield* client.call((c) => c.events.delete({ params: { eventId } }));
 		const detached = requirePresent(
 			(yield* apps.history({ query: { source: "detached" } })).entries[0],
@@ -95,7 +113,9 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		);
 		expect(detached.details[0]?.value).toBe("Maya");
 		expect(
-			(yield* apps.history({ query: { source: "recorded" } })).entries[0]?.event?.nextDate,
+			(yield* apps.history({ query: { source: "recorded" } })).entries.find(
+				(r) => r.occurredAt === occurredAt,
+			)?.event?.nextDate,
 		).toBeNull();
 		const erase = {
 			key: detached.key,
@@ -159,5 +179,32 @@ it.live("recognizes a corrected movie viewing across fresh Trakt history imports
 		]);
 		yield* run("2026-11-03T13:00:00.000Z");
 		expect((yield* read).map((r) => r.occurredAt)).toEqual([corrected]);
+	}),
+);
+
+it.live("pages equal timestamps without dropping or repeating entries", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		const occurredAt = "2026-11-01T13:00:00.000Z";
+		yield* client.call((c) =>
+			c.events.create({
+				payload: Array.from({ length: 32 }, (_, i) => ({
+					occurredAt,
+					entityId: movie.entityId,
+					properties: { timeSpent: i + 1 },
+					eventSchemaSlug: movie.completeEventSchemaSlug,
+				})),
+			}),
+		);
+		const first = yield* client.call((c) => c.applications.history({ query: {} }));
+		const cursor = requirePresent(first.nextCursor, "missing cursor");
+		const second = yield* client.call((c) => c.applications.history({ query: { cursor } }));
+		const ids = [...first.entries, ...second.entries]
+			.filter((r) => r.occurredAt === occurredAt)
+			.map((r) => r.key);
+		expect(ids).toHaveLength(32);
+		expect(new Set(ids).size).toBe(32);
+		expect(second.nextCursor).toBeNull();
 	}),
 );
