@@ -388,6 +388,10 @@ the system sound. `res/raw/silent.wav` supplies silence on Android 7, where noti
 not exist. Web alerts require notification permission and a running host; closed-browser delivery is
 unsupported. No alert availability result replaces a plugin's persisted deadline.
 
+Tracker location fields read the WebView's Geolocation API only when the person chooses "Use my
+location". iOS declares when-in-use access and Android declares coarse and fine location, which
+Capacitor's WebView requests at that moment; the app never requests background location.
+
 Capacitor has no variant system, so platform build configuration owns app identity.
 `capacitor.config.ts` always records production identity and must not branch on environment.
 
@@ -492,9 +496,9 @@ interface locale.
   strings use `String(localized:)`, and the brand uses `Text(verbatim:)`. Both catalogs cover the
   authored interface locales; non-English entries are marked `needs_review` until native
   speakers check them.
-- The App target has no localizable native text. Its display name is a per-configuration build
-  setting, so it has no `InfoPlist.xcstrings`; a localized `CFBundleDisplayName` would override the
-  Debug and Release names. `CFBundleLocalizations` in `App/Info.plist` lists the interface languages, so iOS can
+- The App target's only native text is the English location usage description in `App/Info.plist`.
+  Its display name is a per-configuration build setting, so it has no `InfoPlist.xcstrings`; a
+  localized `CFBundleDisplayName` would override the Debug and Release names. `CFBundleLocalizations` in `App/Info.plist` lists the interface languages, so iOS can
   show system UI for the app, such as permission prompts and WebView form controls, in them.
 - Android `res/values/strings.xml` holds only identity strings, marked `translatable="false"`.
 - Android notification channel names are kernel messages (`client.device.alert-channel.*`), because
