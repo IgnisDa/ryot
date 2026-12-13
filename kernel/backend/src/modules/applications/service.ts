@@ -1036,10 +1036,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			const invokeAction = Effect.fn("ApplicationsService.invokeAction")(function* (
 				user: CurrentUserValue,
 				{ pin, action, capture, idempotencyKey, ...input }: typeof InvokeApplicationAction.Type,
-				credential: Pick<
-					Parameters<OperationsService["Service"]["invoke"]>[0],
-					"headers" | "credentialTarget"
-				>,
+				credential: OperationCredential,
 			) {
 				yield* requireOpenSubmission(input.submittedAt);
 				const { plugin } = yield* resolve(user, action);

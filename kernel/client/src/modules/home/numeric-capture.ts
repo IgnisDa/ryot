@@ -1,5 +1,4 @@
 import type {
-	ApplicationActionReference,
 	ApplicationShortcut,
 	CaptureForm,
 } from "@ryot-io/contract/modules/applications/schemas";
@@ -12,10 +11,7 @@ import { DEFAULT_PRESET_ID } from "#/modules/trackers/records-presets";
 
 import { isUnavailable } from "./service";
 
-export type CaptureFormRequest = {
-	readonly optionId: string;
-	readonly action: ApplicationActionReference;
-};
+type CaptureFormRequest = Pick<ApplicationShortcut, "optionId" | "action">;
 
 class CaptureFormLoadError extends Schema.TaggedError<
 	CaptureFormLoadError,
