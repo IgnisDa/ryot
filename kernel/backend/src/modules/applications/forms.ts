@@ -11,14 +11,14 @@ export const validPresets = (fields: readonly TrackerField[], presets: readonly 
 	for (const preset of presets) {
 		if (
 			ids.has(preset.id) ||
-			names.has(preset.name) ||
+			names.has(preset.name.toLowerCase()) ||
 			(preset.id === "default") !== (preset.name === "") ||
 			!/^[a-zA-Z0-9_-]+$/.test(preset.id)
 		) {
 			return false;
 		}
 		ids.add(preset.id);
-		names.add(preset.name);
+		names.add(preset.name.toLowerCase());
 		const available = new Map<string, TrackerField>();
 		const seen = new Set<string>();
 		for (const rule of preset.rules) {
@@ -62,16 +62,24 @@ export const acceptsPreset = (
 	if (!preset) {
 		return false;
 	}
+	const active = new Map(
+		fields.filter((field) => !field.retired).map((field) => [field.id, field]),
+	);
 	const visible = new Set<string>();
 	for (const rule of preset.rules) {
-		if (!fields.some((row) => row.id === rule.fieldId && !row.retired)) {
+		if (!active.has(rule.fieldId)) {
 			continue;
 		}
 		const value = answers[rule.fieldId];
+		const { when } = rule;
+		const source = when && active.get(when.fieldId);
+		const conditional =
+			source &&
+			(source.kind === "choice" || source.kind === "boolean") &&
+			validAnswers({ fields }, { [source.id]: when.value });
 		if (
 			rule.hidden ||
-			(rule.when &&
-				(!visible.has(rule.when.fieldId) || answers[rule.when.fieldId] !== rule.when.value))
+			(conditional && (!visible.has(source.id) || answers[source.id] !== when.value))
 		) {
 			if (value !== undefined) {
 				return false;
