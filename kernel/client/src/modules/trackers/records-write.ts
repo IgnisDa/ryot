@@ -28,7 +28,6 @@ export const recordFailureMessage = (failure: TrackerEditFailure) =>
 export function useRecordWrite(
 	scope: { readonly trackerId: string; readonly expectedRevision: number },
 	options: {
-		/** Writes sent earlier without a confirmed outcome, retried exactly. */
 		readonly pending?: readonly TrackerWriteInput[];
 		readonly onConfirmed?: (write: TrackerWriteInput) => void;
 		readonly onPending?: (writes: readonly TrackerWriteInput[]) => void;

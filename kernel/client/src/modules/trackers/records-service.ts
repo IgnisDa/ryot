@@ -5,7 +5,7 @@ import type {
 	TrackerWrite,
 } from "@ryot-io/contract/modules/applications/trackers";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Clock, Effect } from "effect";
+import { Effect } from "effect";
 
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -87,11 +87,9 @@ export const keepTrackerDraftMutation = createRyotHostMutation<
 	never
 >(
 	({ input, hostServices }) =>
-		Effect.flatMap(Clock.currentTimeMillis, (now) =>
-			Effect.sync(() =>
-				bestEffort(undefined, (storage) =>
-					keepTrackerDraft(storage, hostServices.scope, input.entryId, input.draft, now),
-				),
+		Effect.sync(() =>
+			bestEffort(undefined, (storage) =>
+				keepTrackerDraft(storage, hostServices.scope, input.entryId, input.draft),
 			),
 		),
 	{ hostServices: KernelHostServices },

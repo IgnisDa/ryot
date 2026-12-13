@@ -34,9 +34,9 @@ const draft: TrackerDraft = {
 
 it("keeps drafts per account and tracker and clears only the signed-out account", () => {
 	const storage = memoryStorage();
-	keepTrackerDraft(storage, owner, draft.entryId, draft, 1);
-	keepTrackerDraft(storage, owner, "entry-2", { ...draft, trackerId: "t2", entryId: "entry-2" }, 2);
-	keepTrackerDraft(storage, other, draft.entryId, draft, 3);
+	keepTrackerDraft(storage, owner, draft.entryId, draft);
+	keepTrackerDraft(storage, owner, "entry-2", { ...draft, trackerId: "t2", entryId: "entry-2" });
+	keepTrackerDraft(storage, other, draft.entryId, draft);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([draft]);
 	clearTrackerDrafts(storage, owner);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([]);
@@ -46,10 +46,10 @@ it("keeps drafts per account and tracker and clears only the signed-out account"
 
 it("replaces a draft by entry and forgets it when discarded", () => {
 	const storage = memoryStorage();
-	keepTrackerDraft(storage, owner, draft.entryId, draft, 1);
+	keepTrackerDraft(storage, owner, draft.entryId, draft);
 	const edited = { ...draft, edited: { note: "Changed" } };
-	keepTrackerDraft(storage, owner, draft.entryId, edited, 2);
+	keepTrackerDraft(storage, owner, draft.entryId, edited);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([edited]);
-	keepTrackerDraft(storage, owner, draft.entryId, null, 3);
+	keepTrackerDraft(storage, owner, draft.entryId, null);
 	expect(readTrackerDrafts(storage, owner, "tracker-1")).toEqual([]);
 });

@@ -14,7 +14,6 @@ const StoredAnswer = Schema.NullOr(
 );
 const StoredDraft = Schema.Struct({
 	entryId: Schema.String,
-	savedAt: Schema.Finite,
 	trackerId: Schema.String,
 	occurredAt: Schema.String,
 	pending: Schema.Array(TrackerWrite),
@@ -28,8 +27,7 @@ const StoredDrafts = Schema.fromJsonString(Schema.Array(StoredDraft));
 const decodeDrafts = Schema.decodeUnknownOption(StoredDrafts);
 const encodeDrafts = Schema.encodeOption(StoredDrafts);
 
-/** An entry form's unsaved values and the writes it sent without a confirmed outcome. */
-export type TrackerDraft = Omit<typeof StoredDraft.Type, "edited" | "savedAt"> & {
+export type TrackerDraft = Omit<typeof StoredDraft.Type, "edited"> & {
 	readonly edited: Readonly<Record<string, AnswerDraft>>;
 };
 
@@ -59,7 +57,7 @@ export const readTrackerDrafts = (
 ): readonly TrackerDraft[] =>
 	readAll(storage, scope)
 		.filter((draft) => draft.trackerId === trackerId)
-		.map(({ edited, savedAt: _, ...draft }) =>
+		.map(({ edited, ...draft }) =>
 			Object.assign(draft, {
 				edited: Object.fromEntries(
 					Object.entries(edited).map(([id, value]) => [id, value ?? undefined]),
@@ -72,7 +70,6 @@ export const keepTrackerDraft = (
 	scope: ApiScope,
 	entryId: string,
 	draft: null | TrackerDraft,
-	savedAt: number,
 ) => {
 	const others = readAll(storage, scope).filter((stored) => stored.entryId !== entryId);
 	if (draft === null) {
@@ -81,7 +78,6 @@ export const keepTrackerDraft = (
 	}
 	const stored = {
 		...draft,
-		savedAt,
 		edited: Object.fromEntries(
 			Object.entries(draft.edited).map(([id, value]) => [id, value ?? null]),
 		),
@@ -89,6 +85,5 @@ export const keepTrackerDraft = (
 	writeAll(storage, scope, [stored, ...others].slice(0, DRAFT_LIMIT));
 };
 
-/** Removes the entry drafts and unconfirmed entry saves this device keeps for one account. */
 export const clearTrackerDrafts = (storage: Pick<Storage, "removeItem">, scope: ApiScope) =>
 	storage.removeItem(draftsKey(scope));
