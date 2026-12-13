@@ -38,8 +38,8 @@ import { PluginDiagnosticList } from "#/modules/plugins/management/diagnostic-li
 import type {
 	ManagedPluginInstallation,
 	PendingPluginActivation,
-	PluginManagementAction,
 	PluginDraft,
+	PluginManagementAction,
 } from "#/modules/plugins/management/service";
 import { PluginSourceDialog } from "#/modules/plugins/management/source-view";
 

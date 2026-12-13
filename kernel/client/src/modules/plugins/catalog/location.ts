@@ -1,6 +1,6 @@
+import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	kernelPagePaths,
