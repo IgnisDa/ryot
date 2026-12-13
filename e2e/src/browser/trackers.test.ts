@@ -17,6 +17,22 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 			payload: { design: diary, retired: false, expectedRevision: 0 },
 		});
 		yield* apps.applyTracker({ payload: proposal });
+		yield* apps.editForms({
+			payload: {
+				scope: "entry",
+				key: "t:" + diary.id,
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: (yield* apps.arrangement()).revision,
+				presets: [
+					{
+						id: "meal",
+						name: "Meal",
+						rules: [{ when: null, hidden: false, initial: null, required: true, fieldId: "order" }],
+					},
+				],
+			},
+		});
 		yield* apps.writeTracker({
 			payload: {
 				trackerId: diary.id,
@@ -38,6 +54,7 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 			const form = page.getByRole("dialog", { name: "Visit" });
 			const order = form.getByRole("textbox", { name: "Order" });
 			yield* order.waitFor();
+			yield* form.getByRole("radio", { exact: true, name: "Meal" }).click();
 			expect(yield* order.inputValue()).toBe("");
 			if (width === 1280) {
 				yield* form.getByText("Soup", { exact: true }).waitFor();

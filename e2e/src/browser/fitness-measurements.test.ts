@@ -1,3 +1,4 @@
+import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
@@ -12,9 +13,11 @@ import {
 	fitnessFixtureInstallation,
 	readMeasurementLogReadings,
 } from "~/fixtures/plugins/fitness";
+import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
+import { nowIso } from "~/support/time";
 
 it.live(
 	"logs readings from the Measurements page and refreshes summaries, trends, and the log",
@@ -72,12 +75,45 @@ it.live("logs a single value from Home on a phone after the response is lost", (
 		const { email, client, password } = yield* createAuthenticatedClient();
 		yield* createMeasurementMetric(client, { name: "Weight" });
 		yield* createMeasurementMetric(client, { name: "Waist" });
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const initial = yield* apps.arrangement();
+		const { key } = requirePresent(
+			initial.catalog.find((row) => row.slug === "all-measurements"),
+			"Measurements",
+		);
+		const { scope } = requirePresent(
+			(yield* apps.trackerFields({ query: { key } })).find((row) =>
+				row.scope.endsWith(":measurement-reading"),
+			),
+			"reading",
+		);
+		const field = {
+			options: [],
+			id: "context",
+			maximum: null,
+			retired: false,
+			kind: "boolean",
+			name: "Before breakfast",
+		} as const;
+		yield* apps.updateTrackerFields({ payload: { key, scope, revision: 0, fields: [field] } });
+		const rule = { when: null, hidden: false, required: true, initial: false, fieldId: field.id };
+		yield* apps.editForms({
+			payload: {
+				key,
+				scope,
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: initial.revision,
+				presets: [{ id: "evening", rules: [rule], name: "Evening" }],
+			},
+		});
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password);
 		yield* page.goto(`${getFrontendUrl()}/home`);
 		yield* page.getByRole("button", { exact: true, name: "Add shortcut" }).click();
 		yield* page.getByRole("radio", { name: /Weight/ }).click();
+		yield* page.getByRole("radio", { name: "Evening" }).click();
 		yield* page.getByRole("button", { exact: true, name: "Add to Home" }).click();
 		const shortcut = page.getByRole("button", { name: /^Weight/ });
 		yield* shortcut.waitFor();
@@ -109,5 +145,9 @@ it.live("logs a single value from Home on a phone after the response is lost", (
 		});
 		expect(items).toHaveLength(1);
 		expect(items[0]?.value).toBe(72.4);
+		const history = yield* apps.history({ query: {} });
+		expect(
+			history.entries.find((row) => row.event?.target.id === items[0]?.id)?.event?.answers,
+		).toEqual({ context: false });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
