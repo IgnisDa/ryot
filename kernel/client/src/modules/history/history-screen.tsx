@@ -100,9 +100,9 @@ function useLatestRow(rows: readonly HistoryRow[], key: null | string) {
 
 function useHistoryPages(input: HistoryInput) {
 	const query = useRyotInfiniteQuery(historyPageQuery, input, {
+		initialPageParam: undefined,
 		getPageInput: historyPageInput,
 		getNextPageParam: nextHistoryCursor,
-		initialPageParam: undefined,
 	});
 	const rows = paginationItems(
 		query.pages,
