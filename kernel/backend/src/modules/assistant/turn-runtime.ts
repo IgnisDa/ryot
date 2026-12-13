@@ -69,7 +69,11 @@ export const AssistantRound = Schema.Struct({
 	continued: Schema.Boolean,
 	calls: Schema.Array(AssistantToolCall),
 });
-export type AssistantTurnPayload = { readonly userId: UserId; readonly turnId: string };
+export type AssistantTurnPayload = {
+	readonly userId: UserId;
+	readonly turnId: string;
+	readonly applicationId?: string;
+};
 type AssistantRound = typeof AssistantRound.Type;
 type AssistantRoundPart = Extract<
 	AssistantMessagePart,

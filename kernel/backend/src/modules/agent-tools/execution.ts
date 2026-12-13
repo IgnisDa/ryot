@@ -30,6 +30,7 @@ import type { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions
 import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
 import { durableHostFailure } from "#modules/scripts/host/durable-dispatcher";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
+import { CurrentApplication } from "#platform/application";
 import { DatabaseSession } from "#platform/db/session";
 import { type DeferredCompletion, DeferredCompletions } from "#platform/jobs/completion";
 import { MessageRegistry } from "#platform/messages";
@@ -60,6 +61,7 @@ const AgentCaller = Schema.Struct({
 	writes: AgentWrites,
 	actor: Schema.String,
 	accessClass: AccessClass,
+	applicationId: Schema.optionalKey(Schema.String),
 });
 export type AgentWrite = {
 	readonly index: number;
@@ -149,9 +151,9 @@ export const AgentCapabilityCallsLive = Layer.effect(
 		return AgentCapabilityCalls.of({
 			dispatch: ({ index, caller, request, principal, executionId }) =>
 				Effect.gen(function* () {
-					const { actor, writes, accessClass } = yield* Schema.decodeUnknownEffect(AgentCaller)(
-						caller,
-					).pipe(Effect.orDie);
+					const { actor, writes, accessClass, applicationId } = yield* Schema.decodeUnknownEffect(
+						AgentCaller,
+					)(caller).pipe(Effect.orDie);
 					const { subject } = principal;
 					if (subject.type !== "agent") {
 						return yield* Effect.die("Capability calls run only for model-written code");
@@ -200,9 +202,11 @@ export const AgentCapabilityCallsLive = Layer.effect(
 								yield* settle({ error: "capability-changed" });
 								return yield* badRequest(kernelMessage("error.agent-tools.capability-changed"));
 							}
-							const value = yield* catalog.invoke(resolvedAccount, entry, request.input, {
-								idempotencyKey: `${executionId}:${index}`,
-							});
+							const value = yield* catalog
+								.invoke(resolvedAccount, entry, request.input, {
+									idempotencyKey: `${executionId}:${index}`,
+								})
+								.pipe(Effect.provideService(CurrentApplication, applicationId));
 							if (write) {
 								yield* settle(value);
 							}
@@ -370,6 +374,7 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 	const userId = account.user.id;
 	const { accessClass } = account.authorization;
 	const executionId = agentExecutionId(userId, input.key);
+	const applicationId = yield* CurrentApplication;
 	const source = executeSource(
 		input.code,
 		referencedCapabilities(input.code, yield* catalog.list(account)),
@@ -480,6 +485,7 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 				compiledCode: javascript,
 				scriptSlug: manifest.slug,
 				caller: {
+					...(applicationId ? { applicationId } : {}),
 					accessClass,
 					writes: input.writes,
 					actor: account.actor ?? "assistant",

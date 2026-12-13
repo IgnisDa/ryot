@@ -20,6 +20,7 @@ import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginDraftService } from "#modules/plugins/drafts/service";
+import { CurrentApplication } from "#platform/application";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { DeferredCompletions } from "#platform/jobs/completion";
@@ -53,11 +54,13 @@ export const makeAssistantService = Effect.fn(function* (
 				return yield* effect;
 			}),
 		);
-	const start = (userId: UserId, turnId: string) =>
-		dispatchAdmittedWorkflow(engine, AssistantTurnWorkflow, userId, {
+	const start = Effect.fnUntraced(function* (userId: UserId, turnId: string) {
+		const applicationId = yield* CurrentApplication;
+		return yield* dispatchAdmittedWorkflow(engine, AssistantTurnWorkflow, userId, {
 			discard: true,
-			payload: { userId, turnId },
+			payload: { userId, turnId, ...(applicationId ? { applicationId } : {}) },
 		});
+	});
 	const submit = Effect.fn("AssistantService.submit")(function* (
 		userId: UserId,
 		input: SubmitAssistantTurnBody,

@@ -10,7 +10,11 @@ export const AssistantTurnWorkflow = Workflow.make("AssistantTurnWorkflow", {
 	success: Schema.Void,
 	error: AssistantTurnFailure,
 	idempotencyKey: ({ turnId }) => turnId,
-	payload: Schema.Struct({ userId: UserId, turnId: Schema.String }),
+	payload: Schema.Struct({
+		userId: UserId,
+		turnId: Schema.String,
+		applicationId: Schema.optionalKey(Schema.String),
+	}),
 });
 
 export const assistantApproval = (callId: string) =>

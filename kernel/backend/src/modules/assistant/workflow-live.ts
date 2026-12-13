@@ -10,6 +10,7 @@ import { agentExecutionResult } from "#modules/agent-tools/execution";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { ScriptExecutionWorkflowPayload } from "#modules/scripts/executions/workflow-payload";
+import { CurrentApplication } from "#platform/application";
 import { implementWorkflow, makeActivity } from "#platform/workflow/scope";
 
 import { concurrentBatches } from "./local-tools";
@@ -47,7 +48,12 @@ export const AssistantWorkflowLive = Layer.unwrap(
 						name,
 						error: AssistantTurnFailure,
 						success: Schema.NullOr(Schema.Union([Schema.String, PreparedExecution])),
-						execute: runtime.dispatch(payload, callId).pipe(Effect.mapError(executionFailure)),
+						execute: runtime
+							.dispatch(payload, callId)
+							.pipe(
+								Effect.provideService(CurrentApplication, payload.applicationId),
+								Effect.mapError(executionFailure),
+							),
 					});
 				if (!(yield* runtime.isActive(payload).pipe(Effect.mapError(executionFailure)))) {
 					return undefined;
