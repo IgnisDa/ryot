@@ -157,8 +157,9 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 		});
 		let proposed = false;
 		const provider = yield* startAssistantProvider(() => {
-			if (proposed)
-				{return Effect.succeed<AssistantProviderReply>({ text: "Your pages are ready." });}
+			if (proposed) {
+				return Effect.succeed<AssistantProviderReply>({ text: "Your pages are ready." });
+			}
 			proposed = true;
 			return Effect.succeed<AssistantProviderReply>({
 				name: "execute",

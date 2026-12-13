@@ -246,12 +246,10 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 			.getByRole("button", { name: "Open navigation" })
 			.tap();
 		yield* drawer.waitFor({ state: "visible" });
-		const savedViews = drawer;
-		const analytics = savedViews.getByRole("link", { exact: true, name: "Analytics" });
+		const analytics = drawer.getByRole("link", { exact: true, name: "Analytics" });
 		expect(yield* analytics.isVisible()).toBe(true);
 		expect(yield* analytics.getAttribute("href")).toBe("/v/k/analytics");
-		yield* savedViews.getByRole("link", { exact: true, name: "History" }).tap();
-		yield* drawer.waitFor({ state: "hidden" });
+		yield* drawer.getByRole("link", { exact: true, name: "History" }).tap();
 		yield* drawer.waitFor({ state: "hidden" });
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/calendar`);
 		yield* activePluginIframe(page)
@@ -264,7 +262,6 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 			.tap();
 		yield* drawer.waitFor({ state: "visible" });
 		yield* analytics.tap();
-		yield* drawer.waitFor({ state: "hidden" });
 		yield* drawer.waitFor({ state: "hidden" });
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/analytics`);
 		yield* expectEmptyAnalytics(page);
