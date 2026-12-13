@@ -1,5 +1,4 @@
 import { EventId } from "@ryot-io/contract/schema/brands";
-import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
 import { strToU8, zipSync } from "fflate";
 
@@ -12,6 +11,7 @@ import { pollImportRunUntilTerminal } from "~/fixtures/kernel/imports";
 import { uploadTemporaryFile } from "~/fixtures/kernel/uploads";
 import { createBuiltinMediaLifecycleFixture } from "~/fixtures/plugins/media";
 import { findMediaEntitySchema } from "~/fixtures/plugins/media/entity-schemas";
+import { seedGlobalMovieWithCollection } from "~/fixtures/plugins/media/media";
 import { assertCompleted, assertTaggedError, requirePresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
 
@@ -114,12 +114,12 @@ it.live("recognizes a corrected movie viewing across fresh Trakt history imports
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const { pluginId } = yield* findMediaEntitySchema(client, "movie");
-		const tmdb = Number.parseInt((yield* randomUuid).slice(0, 7), 16);
-		const movie = yield* createBuiltinMediaLifecycleFixture(client, {
-			name: "Arrival",
-			externalId: String(tmdb),
-			entitySchemaSlug: "movie",
+		const { movie } = yield* seedGlobalMovieWithCollection(client, {
+			movieName: "Arrival",
+			collectionName: "Films",
+			siblingName: "Second title",
 		});
+		const tmdb = Number(movie.externalId);
 		const run = Effect.fn(function* (watchedAt: string) {
 			const data = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))([
 				{ id: 8421, watched_at: watchedAt, movie: { title: "Arrival", ids: { tmdb, trakt: 123 } } },
@@ -145,7 +145,7 @@ it.live("recognizes a corrected movie viewing across fresh Trakt history imports
 		const read = Effect.gen(function* () {
 			return (yield* client.call((c) =>
 				c.applications.history({ query: { source: "imported" } }),
-			)).entries.filter((r) => r.item?.target.id === movie.entityId);
+			)).entries.filter((r) => r.item?.target.id === movie.id);
 		});
 		expect((yield* run(original)).status).toBe("completed");
 		const first = requirePresent((yield* read)[0]?.event, "missing imported event");
