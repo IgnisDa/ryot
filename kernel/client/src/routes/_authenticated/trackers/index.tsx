@@ -4,6 +4,8 @@ import { buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
+import { AuthService } from "#/modules/auth/service";
+import { useIsDemoSession } from "#/modules/demo-protection";
 import { AppScreen } from "#/modules/shell/app-screen";
 import { TrackerList } from "#/modules/trackers/tracker-list";
 
@@ -11,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/trackers/")({ component: T
 
 function TrackersRoute() {
 	const t = useT();
+	const { server, runtime } = Route.useRouteContext();
+	const readOnly = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	const label = t(kernelMessage("client.trackers.new"));
 	return (
 		<AppScreen
@@ -29,7 +33,7 @@ function TrackersRoute() {
 				</Link>
 			}
 		>
-			<TrackerList />
+			<TrackerList readOnly={readOnly} />
 		</AppScreen>
 	);
 }
