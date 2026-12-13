@@ -48,7 +48,7 @@ it.live("opens one ordered set of Media and Fitness pages from Home", () =>
 
 it.live("starts from a small choice of pages or keeps the suggestions", () =>
 	Effect.gen(function* () {
-		const { client, email, password } = yield* createAuthenticatedClient();
+		const { email, client, password } = yield* createAuthenticatedClient();
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
@@ -58,7 +58,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		expect((yield* client.call((api) => api.applications.arrangement())).selection).toBeNull();
 		yield* choose.click();
 		for (const name of ["Books", "Movies", "Workouts", "Measurements"]) {
-			yield* page.getByRole("checkbox", { exact: true, name }).click();
+			yield* page.getByRole("checkbox", { name, exact: true }).click();
 		}
 		yield* page.getByRole("button", { name: "Use 4 pages" }).click();
 		yield* choose.waitFor({ state: "detached" });

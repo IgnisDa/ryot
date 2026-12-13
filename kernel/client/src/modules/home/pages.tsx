@@ -84,29 +84,29 @@ export function HomePages(props: {
 	} else if (props.pages?.length === 0) {
 		content = (
 			<RowGroup>
-					<EmptyState
-						icon={<AppIcon size="lg" name="layers-3" />}
-						title={t(kernelMessage("client.home.pages.empty.title"))}
-						description={t(kernelMessage("client.home.pages.empty.description"))}
-						action={
-							<div className="flex flex-wrap justify-center gap-2">
-								<HomeLink href={ADD_TRACKER_HREF} className={buttonClassName("primary", "md")}>
-									<AppIcon name="plus" />
-									{t(kernelMessage("client.home.add-tracker"))}
-								</HomeLink>
-								{selection === null || selection.untouched ? null : (
-									<Button
-										variant="secondary"
-										loading={selection.pending}
-										disabled={selection.disabled}
-										onClick={() => selection.select(null)}
-									>
-										{t(kernelMessage("client.home.pages.use-suggested"))}
-									</Button>
-								)}
-							</div>
-						}
-					/>
+				<EmptyState
+					icon={<AppIcon size="lg" name="layers-3" />}
+					title={t(kernelMessage("client.home.pages.empty.title"))}
+					description={t(kernelMessage("client.home.pages.empty.description"))}
+					action={
+						<div className="flex flex-wrap justify-center gap-2">
+							<HomeLink href={ADD_TRACKER_HREF} className={buttonClassName("primary", "md")}>
+								<AppIcon name="plus" />
+								{t(kernelMessage("client.home.add-tracker"))}
+							</HomeLink>
+							{selection === null || selection.untouched ? null : (
+								<Button
+									variant="secondary"
+									loading={selection.pending}
+									disabled={selection.disabled}
+									onClick={() => selection.select(null)}
+								>
+									{t(kernelMessage("client.home.pages.use-suggested"))}
+								</Button>
+							)}
+						</div>
+					}
+				/>
 			</RowGroup>
 		);
 	} else if (props.pages !== undefined) {
@@ -144,8 +144,8 @@ export function HomePages(props: {
 				<div className="grid min-w-0 gap-0.5">
 					<h2
 						ref={heading}
-						id={headingId}
 						tabIndex={-1}
+						id={headingId}
 						className="text-label font-semibold text-text-muted outline-none"
 					>
 						{t(kernelMessage("client.home.pages"))}
@@ -158,8 +158,8 @@ export function HomePages(props: {
 				</div>
 				{canChoose && !chooserOpen ? (
 					<Button
-						ref={trigger}
 						size="sm"
+						ref={trigger}
 						variant="secondary"
 						disabled={selection.disabled}
 						onClick={() => setChoosing(true)}
@@ -168,9 +168,7 @@ export function HomePages(props: {
 					</Button>
 				) : null}
 			</div>
-			{selection?.failure == null ? null : (
-				<Notice tone="danger">{t(selection.failure)}</Notice>
-			)}
+			{selection?.failure == null ? null : <Notice tone="danger">{t(selection.failure)}</Notice>}
 			{content}
 		</section>
 	);

@@ -43,7 +43,7 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 				{t(kernelMessage("client.home.pages.load-failed"))}
 			</StatusMessage>
 		) : (
-			<HomePages pages={pages} catalog={data?.catalog ?? []} selection={selection} />
+			<HomePages pages={pages} selection={selection} catalog={data?.catalog ?? []} />
 		);
 	const firstUse = pages?.length === 0;
 	return (
@@ -140,7 +140,7 @@ function usePageSelection(
 		failure,
 		pending: mutation.isPending,
 		dismissFailure: () => setFailure(null),
-		untouched: arrangement.selection === null,
 		disabled: readOnly || mutation.isPending,
+		untouched: arrangement.selection === null,
 	};
 }

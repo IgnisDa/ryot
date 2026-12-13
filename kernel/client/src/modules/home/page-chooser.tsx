@@ -10,8 +10,8 @@ import type { PageSelection } from "./pages";
 
 export function PageChooser(props: {
 	readonly selection: PageSelection;
-	readonly catalog: readonly ApplicationDestination[];
 	readonly onClose: (saved: boolean) => void;
+	readonly catalog: readonly ApplicationDestination[];
 }) {
 	const t = useT();
 	const hintId = useId();
@@ -49,10 +49,10 @@ export function PageChooser(props: {
 				</p>
 				<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
 					{props.catalog.map((destination) => (
-						<li key={destination.key} className="min-w-0">
+						<li className="min-w-0" key={destination.key}>
 							<Checkbox
-								checked={picked.has(destination.key)}
 								disabled={props.selection.pending}
+								checked={picked.has(destination.key)}
 								onChange={(checked) => toggle(destination.key, checked)}
 								className="min-h-14 w-full min-w-0 cursor-pointer rounded-lg border border-border-card bg-surface px-3.5 py-3 transition-colors duration-100 hover:bg-hover has-data-checked:border-accent-border has-data-checked:bg-accent-soft motion-reduce:transition-none"
 								label={
@@ -69,11 +69,7 @@ export function PageChooser(props: {
 				</ul>
 			</fieldset>
 			<div className="flex flex-wrap gap-2">
-				<Button
-					type="submit"
-					loading={props.selection.pending}
-					disabled={props.selection.disabled}
-				>
+				<Button type="submit" loading={props.selection.pending} disabled={props.selection.disabled}>
 					{t(kernelMessage("client.home.pages.choose.submit", { count: chosen.length }))}
 				</Button>
 				<Button

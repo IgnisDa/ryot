@@ -13,6 +13,7 @@ import { requirePresent } from "~/support/assertions";
 import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
+import { nowIso } from "~/support/time";
 
 const calendarPath = savedViewPath({ kind: "kernel", slug: "calendar" });
 
@@ -88,12 +89,7 @@ it.live("keeps History reachable even with no chosen pages", () =>
 		const idempotencyKey = yield* randomUuid;
 		yield* client.call((api) =>
 			api.applications.replaceSelection({
-				payload: {
-					selection: [],
-					idempotencyKey,
-					expectedRevision: 0,
-					submittedAt: new Date().toISOString(),
-				},
+				payload: { selection: [], idempotencyKey, expectedRevision: 0, submittedAt: nowIso() },
 			}),
 		);
 		const browser = yield* Playwright.Browser;
