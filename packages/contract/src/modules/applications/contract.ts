@@ -13,6 +13,7 @@ import {
 	PluginRequestError,
 } from "../plugins/schemas";
 import { EraseNote, HistoryPage, HistoryRequest, PersonalNotes } from "./history";
+import { AppChange, AppDirectory } from "./profiles";
 import { QuestionEdit, QuestionLibrary, QuestionResult, QuestionRun } from "./questions";
 import {
 	ApplicationActionOptions,
@@ -72,6 +73,16 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.get("questionLibrary", "/application/questions", {
 			error: editErrors,
 			success: QuestionLibrary,
@@ -235,6 +246,7 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			"Record or correct an entry, rename an item or merge items of the same type.",
 		),
 		HttpApiEndpoint.get("pagePreference", "/application/page-preference", {
+			error: editErrors,
 			query: PagePreferenceRequest,
 			success: Schema.NullOr(ApplicationPagePreference),
 		}).annotate(OpenApi.Description, "Read the layout and sort order for an authorized page."),
@@ -255,6 +267,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.get("summary", "/application/summary", {
 			query: SummaryRequest,
 			success: ApplicationSummary,
@@ -262,6 +284,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(OpenApi.Description, "Read the latest item for a selected destination."),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.put("replaceSelection", "/application/selection", {
 			error: editErrors,
 			success: ApplicationHomeState,
@@ -272,6 +304,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.get("get", "/application", {
 			error: editErrors,
 			success: ApplicationHome,
@@ -281,6 +323,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.put("replaceHome", "/application/home", {
 			error: editErrors,
 			success: ApplicationHomeState,
@@ -291,6 +343,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.post("undoHome", "/application/home/undo", {
 			error: editErrors,
 			payload: UndoApplicationHome,
@@ -301,6 +363,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.get("actionOptions", "/application/action-options", {
 			query: ApplicationActionReference,
 			success: ApplicationActionOptions,
@@ -308,6 +380,16 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(OpenApi.Description, "List the available choices and units for a numeric action."),
 	)
 	.add(
+		HttpApiEndpoint.get("appDirectory", "/application/apps", {
+			error: editErrors,
+			success: AppDirectory,
+		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
+		HttpApiEndpoint.post("changeApp", "/application/apps", {
+			error: editErrors,
+			payload: AppChange,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
+
 		HttpApiEndpoint.post("invokeAction", "/application/actions", {
 			success: PluginInvokeResult,
 			payload: InvokeApplicationAction,
