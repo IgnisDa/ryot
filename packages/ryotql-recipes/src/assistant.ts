@@ -12,12 +12,14 @@ import {
 	AssistantTurnStatus,
 } from "@ryot-io/contract/modules/assistant/schemas";
 import type { PluginDraftIdentity } from "@ryot-io/contract/modules/plugins/drafts";
+import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	AssistantConversationId,
 	AssistantMessageId,
 	AssistantToolCallId,
 	AssistantTurnId,
 } from "@ryot-io/contract/schema/brands";
+import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -190,6 +192,7 @@ export const assistantConversationRecipe = defineRecipe({
 					selection: {
 						...callSelection,
 						call: selectedField(column(call, "call"), AssistantToolCall),
+						error: selectedField(castText(resultValue("error")), Schema.NullOr(Schema.String)),
 					},
 				}),
 				previews: selectedInclude(toolMessage, {
@@ -290,9 +293,10 @@ export const assistantUsageRecipe = defineRecipe({
 export type AssistantConversationList = Recipe.Success<typeof assistantConversationsRecipe>;
 export type AssistantConversationDetail = Recipe.Success<typeof assistantConversationRecipe>;
 export type AssistantStepStatus = "done" | "failed" | "running" | "declined" | "interrupted";
-export type AssistantCallRecord = {
-	readonly turnId: AssistantTurnId;
-} & AssistantMessageRecord["approvals"]["items"][number];
+export type AssistantCallRecord = { readonly turnId: AssistantTurnId } & Omit<
+	AssistantMessageRecord["approvals"]["items"][number],
+	"error"
+>;
 export type AssistantTranscriptStep =
 	| { readonly id: string; readonly text: string; readonly kind: "reasoning" }
 	| {
@@ -313,6 +317,10 @@ export type AssistantTranscriptTurn = {
 	readonly failure: null | AssistantTurnFailure;
 	readonly queued: readonly AssistantQueuedMessage[];
 	readonly entries: readonly AssistantTranscriptEntry[];
+	readonly installedWithoutHome: null | {
+		readonly reason: "failed" | "declined";
+		readonly review: PluginActivationReview;
+	};
 };
 export type AssistantTranscriptEntry =
 	| { readonly id: string; readonly kind: "compaction" }
@@ -370,6 +378,18 @@ const stepStatus = (state: AssistantCallState, active: boolean): AssistantStepSt
 	return state.error === null ? "done" : "failed";
 };
 
+const arrangeHomeId = kernelCapabilityId("application.apply");
+
+const homeOutcome = (approval: AssistantMessageRecord["approvals"]["items"][number]) => {
+	if (approval.decision === "decline") {
+		return "declined" as const;
+	}
+	if (!approval.settled) {
+		return null;
+	}
+	return approval.error === null ? ("placed" as const) : ("failed" as const);
+};
+
 const approvalState = (
 	record: AssistantCallRecord,
 	status: AssistantTurnStatus,
@@ -400,6 +420,10 @@ const projectTurn = (
 		)
 		.at(-1);
 	const entries: AssistantTranscriptEntry[] = [];
+	const install: { home: ReturnType<typeof homeOutcome>; review: null | PluginActivationReview } = {
+		home: null,
+		review: null,
+	};
 	let steps: AssistantTranscriptStep[] = [];
 	const closeSteps = () => {
 		const [opener] = steps;
@@ -493,6 +517,14 @@ const projectTurn = (
 				}
 				if (part.call.requiresApproval) {
 					pushApproval(record);
+					if (
+						part.call.review !== undefined &&
+						state.decision === "approve" &&
+						stepStatus(state, active) === "done"
+					) {
+						install.review = part.call.review;
+						install.home = null;
+					}
 				} else {
 					steps.push({
 						tool,
@@ -505,7 +537,11 @@ const projectTurn = (
 				}
 				for (const child of item.approvals.items) {
 					if (child.call.kind === "capability" && child.call.parentId === state.id) {
-						pushApproval({ ...child, turnId: item.turnId });
+						const { error: _error, ...approval } = child;
+						pushApproval({ ...approval, turnId: item.turnId });
+						if (install.review !== null && child.call.capability.id === arrangeHomeId) {
+							install.home = homeOutcome(child);
+						}
 					}
 				}
 			}
@@ -527,6 +563,12 @@ const projectTurn = (
 		createdAt: progress.createdAt,
 		completedAt: progress.completedAt,
 		partial: messages[0]?.sequence !== progress.opening,
+		installedWithoutHome:
+			!active &&
+			install.review !== null &&
+			(install.home === "failed" || install.home === "declined")
+				? { reason: install.home, review: install.review }
+				: null,
 	};
 };
 

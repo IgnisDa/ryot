@@ -12,9 +12,10 @@ import {
 	AssistantTurnId,
 	PluginCaptureId,
 	PluginId,
+	PluginPackageId,
 	PluginRevisionId,
 } from "@ryot-io/contract/schema/brands";
-import { CapabilityId } from "@ryot-io/contract/schema/capability";
+import { CapabilityId, kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 
 import { type AssistantConversationDetail, projectAssistantTranscript } from "./assistant";
@@ -125,6 +126,31 @@ const page = (
 		id: AssistantConversationId.make("conversation"),
 	},
 });
+const arrange = (id: string, outcome: Partial<ApprovalRecord>): ApprovalRecord => ({
+	error: null,
+	revision: 2,
+	settled: true,
+	decision: "approve",
+	id: AssistantToolCallId.make(id),
+	call: {
+		arguments: {},
+		hostCallIndex: 0,
+		kind: "capability",
+		requiresApproval: true,
+		id: AssistantToolCallId.make(id),
+		parentId: AssistantToolCallId.make(`${id}-execute`),
+		capability: {
+			title: "Arrange Home",
+			input: { type: "object" },
+			source: { kind: "kernel" },
+			output: { type: "object" },
+			description: "Arranges Home.",
+			id: kernelCapabilityId("application.apply"),
+			hints: { readOnly: false, idempotent: false, destructive: false },
+		},
+	},
+	...outcome,
+});
 const only = (pages: readonly AssistantConversationDetail[]) => {
 	const [turn, ...rest] = projectAssistantTranscript(pages);
 	expect(rest).toEqual([]);
@@ -141,6 +167,7 @@ describe("projectAssistantTranscript", () => {
 		const search = tool("search", "search");
 		const execute = tool("execute", "execute");
 		const write: ApprovalRecord = {
+			error: null,
 			revision: 1,
 			settled: false,
 			decision: null,
@@ -255,6 +282,63 @@ describe("projectAssistantTranscript", () => {
 				identity: { draftRevision: 3, pluginId: "plugin", revisionId: "revision" },
 			},
 		]);
+	});
+
+	it("reports a plugin installed in the turn whose Home arrangement was declined or failed, once the turn ends", () => {
+		const review = {
+			impact: [],
+			changes: [],
+			catalogs: {},
+			baseCatalogs: {},
+			metadata: {
+				icon: "puzzle",
+				version: "1.0.0",
+				name: { key: "plugin.name" },
+				description: { key: "plugin.description" },
+				packageId: PluginPackageId.make("pushed/journal"),
+			},
+		};
+		const activate: AssistantToolCall = {
+			review,
+			kind: "tool",
+			arguments: {},
+			requiresApproval: true,
+			tool: "plugin_activate",
+			modelCallId: "model-activate",
+			id: AssistantToolCallId.make("activate"),
+		};
+		const project = (
+			status: AssistantTurnStatus,
+			installed: Partial<CallState>,
+			...arrangements: readonly ApprovalRecord[]
+		) =>
+			only([
+				page([
+					message("activate", "assistant", [{ call: activate, kind: "tool-call" }], {
+						status,
+						calls: [state(activate, { decision: "approve", ...installed })],
+					}),
+					...arrangements.map((approval) => {
+						const execute = tool(`${approval.id}-execute`, "execute");
+						return message(approval.id, "assistant", [{ call: execute, kind: "tool-call" }], {
+							status,
+							approvals: [approval],
+							calls: [state(execute)],
+						});
+					}),
+				]),
+			]).installedWithoutHome;
+		const declined = arrange("declined", { decision: "decline" });
+		const failed = arrange("failed", { error: "Couldn't change Home." });
+		const placed = arrange("placed", {});
+		expect(project("completed", {}, declined)).toEqual({ review, reason: "declined" });
+		expect(project("failed", {}, failed)).toEqual({ review, reason: "failed" });
+		expect(project("completed", {}, placed)).toBeNull();
+		expect(project("completed", {}, declined, placed)).toBeNull();
+		expect(project("completed", {}, placed, failed)).toEqual({ review, reason: "failed" });
+		expect(project("awaiting-approval", {}, declined)).toBeNull();
+		expect(project("completed", { error: "tool-failed" }, declined)).toBeNull();
+		expect(project("completed", {})).toBeNull();
 	});
 
 	it("joins a turn split across pages and marks it partial until its opening message loads", () => {
