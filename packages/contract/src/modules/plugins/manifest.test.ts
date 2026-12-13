@@ -634,7 +634,17 @@ describe("definePlugin", () => {
 				expect(
 					(yield* Schema.decodeEffect(PluginManifest)({ ...manifestWithEntity, client })).client,
 				).toEqual(client);
+				const withCapture = (capturePath: string) => ({
+					...client,
+					trackers: { "all-entities": { capturePath, search: ["thing"] } },
+				});
+				expect(Schema.is(PluginManifest)({ ...manifestWithEntity, client: withCapture("/") })).toBe(
+					true,
+				);
 				const invalidClients = [
+					withCapture("/missing"),
+					withCapture("/things/$thingId"),
+					{ ...client, trackers: { "all-entities": { search: ["thing"], providerSearch: true } } },
 					{ ...client, entry: "client/index.tsx" },
 					{ ...client, homeView: "missing-view" },
 					{

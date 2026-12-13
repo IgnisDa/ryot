@@ -41,6 +41,7 @@ import {
 	RowSourceQuery,
 } from "../ryotql/row-source";
 import {
+	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredSavedViewSubject,
 	authoredSavedViewTexts,
 	withAuthoredSavedViewConfig,
@@ -1506,11 +1507,18 @@ const hasValidClientManifestReferences = (
 	}
 	const entitySchemaSlugs = new Set(manifest.entitySchemas.map(({ slug }) => slug));
 	for (const [view, tracker] of Object.entries(manifest.client?.trackers ?? {})) {
+		const page = manifest.savedViews.find(({ slug }) => slug === view);
 		if (
-			!manifest.savedViews.some(({ slug }) => slug === view) ||
+			!page ||
+			(tracker.providerSearch &&
+				(page.renderer.kind !== "kernel" ||
+					page.renderer.name !== "entity-browser" ||
+					!Schema.is(AuthoredEntityBrowserSavedViewSettings)(page.settings) ||
+					page.settings.addAction?.type !== "provider-search")) ||
 			(tracker.capturePath !== undefined &&
 				(tracker.providerSearch ||
 					!tracker.capturePath.startsWith("/") ||
+					tracker.capturePath.includes("$") ||
 					!manifest.client?.routes?.[tracker.capturePath])) ||
 			tracker.search.some((slug) => !entitySchemaSlugs.has(slug))
 		) {
