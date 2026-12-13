@@ -22,6 +22,7 @@ import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNavigationRouteImport } from './routes/_authenticated/navigation'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
+import { Route as AuthenticatedTrackerFieldsRouteImport } from './routes/_authenticated/tracker-fields'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as InstanceAdminIndexRouteImport } from './routes/instance-admin/index'
 import { Route as InstanceAdminLogsRouteImport } from './routes/instance-admin/logs'
@@ -136,6 +137,12 @@ const AuthenticatedSettingsRouteRoute =
   AuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTrackerFieldsRoute =
+  AuthenticatedTrackerFieldsRouteImport.update({
+    id: '/tracker-fields',
+    path: '/tracker-fields',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -432,6 +439,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
+  '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -491,6 +499,7 @@ export interface FileRoutesByTo {
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
+  '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -555,6 +564,7 @@ export interface FileRoutesById {
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
+  '/_authenticated/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -621,6 +631,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/navigation'
+    | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -680,6 +691,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/navigation'
+    | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -743,6 +755,7 @@ export interface FileRouteTypes {
     | '/_authenticated/history'
     | '/_authenticated/home'
     | '/_authenticated/navigation'
+    | '/_authenticated/tracker-fields'
     | '/auth_/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -905,6 +918,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tracker-fields': {
+      id: '/_authenticated/tracker-fields'
+      path: '/tracker-fields'
+      fullPath: '/tracker-fields'
+      preLoaderRoute: typeof AuthenticatedTrackerFieldsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/auth_/callback': {
@@ -1362,6 +1382,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNavigationRoute: typeof AuthenticatedNavigationRoute
+  AuthenticatedTrackerFieldsRoute: typeof AuthenticatedTrackerFieldsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
   AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
@@ -1382,6 +1403,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNavigationRoute: AuthenticatedNavigationRoute,
+  AuthenticatedTrackerFieldsRoute: AuthenticatedTrackerFieldsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
   AuthenticatedPluginPreviewPluginIdRoute:
