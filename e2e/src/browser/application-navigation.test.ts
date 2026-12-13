@@ -2,10 +2,11 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
-import { createAuthenticatedClient } from "~/fixtures/kernel";
+import { createAuthenticatedClient, pollUntil } from "~/fixtures/kernel";
 import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
+import { getFrontendUrl } from "~/support/harness-target";
 import { nowIso } from "~/support/time";
 
 it.live("opens one ordered set of Media and Fitness pages from Home", () =>
@@ -70,5 +71,41 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 				.map((row) => row.slug)
 				.sort(),
 		).toEqual(["all-books", "all-measurements", "all-movies", "all-workouts"]);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("remembers page controls across devices without saving a shared link's overrides", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const arrangement = yield* client.call((api) => api.applications.arrangement());
+		const { href } = requirePresent(
+			arrangement.catalog.find((row) => row.slug === "all-movies"),
+			"Movies",
+		);
+		const browser = yield* Playwright.Browser;
+		const phone = yield* browser.newPage();
+		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: href });
+		const controls = phone.locator("iframe").contentFrame();
+		yield* controls.getByRole("combobox", { name: /^Sort by/ }).click();
+		yield* controls.getByRole("option", { exact: true, name: "Your rating" }).click();
+		yield* controls.getByRole("radio", { name: "Table view" }).click();
+		const read = () => client.call((api) => api.applications.pagePreference({ query: { href } }));
+		const saved = yield* pollUntil(
+			"saved page controls",
+			read().pipe(
+				Effect.map((current) =>
+					current?.sort === "userRating-desc" && current.layout === "table" ? current : null,
+				),
+			),
+		);
+		const laptop = yield* browser.newPage();
+		yield* signInThroughHostedOAuth(laptop, email, password, { entryPath: href });
+		const other = laptop.locator("iframe").contentFrame();
+		yield* other.getByRole("radio", { checked: true, name: "Table view" }).waitFor();
+		yield* other.getByRole("button", { name: "Sort direction: Highest first" }).waitFor();
+		yield* laptop.goto(`${getFrontendUrl()}${href}?sort=userRating-asc&layout=grid`);
+		yield* other.getByRole("radio", { checked: true, name: "Grid view" }).waitFor();
+		yield* other.getByRole("button", { name: "Sort direction: Lowest first" }).waitFor();
+		expect(yield* read()).toEqual(saved);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
