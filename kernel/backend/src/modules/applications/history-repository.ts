@@ -220,9 +220,6 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 		input: typeof HistoryWeeks.Type,
 		owners: readonly string[],
 	) {
-		if (!owners.length) {
-			return { complete: false, reason: "Tracker unavailable" };
-		}
 		const rows = yield* session.run((db) =>
 			db.execute<Occurrence & { role: string; start: null | string }>(
 				sql`

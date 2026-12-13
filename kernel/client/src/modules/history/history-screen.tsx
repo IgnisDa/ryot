@@ -102,7 +102,7 @@ function useHistoryPages(input: HistoryInput) {
 	const query = useRyotInfiniteQuery(historyPageQuery, input, {
 		getPageInput: historyPageInput,
 		getNextPageParam: nextHistoryCursor,
-		initialPageParam: undefined as string | undefined,
+		initialPageParam: undefined,
 	});
 	const rows = paginationItems(
 		query.pages,
