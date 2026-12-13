@@ -750,6 +750,36 @@ const customize = Effect.fnUntraced(function* () {
 	return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Customize Home" }));
 });
 
+for (const pages of [null, []]) {
+	it.live(
+		`keeps the saved section order when pages are ${pages === null ? "suggested" : "cleared"}`,
+		() =>
+			Effect.gen(function* () {
+				const home = mountHome({
+					application: { home: [] },
+					arrangement: () =>
+						Effect.succeed({
+							...arranged,
+							layout: {
+								pages,
+								actions: null,
+								mode: "journal",
+								summaries: null,
+								sections: ["shortcuts", "pages"],
+							},
+						}),
+				});
+				yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(homeHeadings()).toEqual(["Shortcuts", "Pages"])),
+				);
+				expect(screen.getByRole("link", { name: /^Import data/ }).parentElement).toBe(
+					screen.getByRole("link", { name: /^Trackers/ }).parentElement,
+				);
+			}),
+	);
+}
+
 it.live("arranges Home sections, pages and latest items apart from navigation", () =>
 	Effect.gen(function* () {
 		const home = mountHome({

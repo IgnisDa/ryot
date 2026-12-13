@@ -52,6 +52,7 @@ export function HomeScreen(props: { readonly compact: boolean; readonly readOnly
 	const journal = layout.mode === "journal";
 	const startHere =
 		journal &&
+		data?.layout === undefined &&
 		shows("pages") &&
 		(pages?.length === 0 ||
 			(data?.selection === null && pins.length === 0 && home.data?.home.length === 0));
