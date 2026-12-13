@@ -140,7 +140,7 @@ export function HomePages(props: {
 	}
 	return (
 		<section className="grid gap-3" aria-labelledby={headingId}>
-			<div className="flex min-h-8 items-center justify-between gap-3">
+			<div className="flex items-center justify-between gap-3">
 				<div className="grid min-w-0 gap-0.5">
 					<h2
 						ref={heading}
