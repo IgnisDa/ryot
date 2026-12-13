@@ -11,6 +11,14 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 			const api = yield* AuthenticatedApi;
 			return {
 				get: (scope: ApiScope) => api.run(scope, (client) => client.applications.get()),
+				summary: (scope: ApiScope, request: ContractRequest<"applications", "summary">) =>
+					api.run(scope, (client) => client.applications.summary(request)),
+				arrangement: (scope: ApiScope) =>
+					api.run(scope, (client) => client.applications.arrangement()),
+				replaceSelection: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "replaceSelection">,
+				) => api.run(scope, (client) => client.applications.replaceSelection(request)),
 				undoHome: (scope: ApiScope, request: ContractRequest<"applications", "undoHome">) =>
 					api.run(scope, (client) => client.applications.undoHome(request)),
 				replaceHome: (scope: ApiScope, request: ContractRequest<"applications", "replaceHome">) =>
