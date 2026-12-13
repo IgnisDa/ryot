@@ -311,6 +311,15 @@ BEGIN
 		WHERE stat.value ->> 'name' IS NOT NULL
 	);
 
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT um.user_id, 'measurement', um.timestamp::text, 'measurement',
+		to_char(um.timestamp AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"'),
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
+	FROM "user_measurement" um
+	LEFT JOIN "entity" dest ON dest.id = ${measurementEntryIdSql} AND dest.user_id = um.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("user_measurement -> measurement-metric", [{ count: "metrics_inserted", message: "metric(s) migrated total" }])}
 	${buildReportSql("user_measurement -> measurement-entry", [{ count: "entries_inserted", message: "entry(s) migrated total" }])}
 	${buildReportSql("user_measurement -> measurement-metric-pinned", [{ count: "pins_inserted", message: "pin(s) migrated total" }])}

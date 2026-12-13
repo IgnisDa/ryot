@@ -153,6 +153,14 @@ BEGIN
 		cursor_id := next_cursor_id;
 	END LOOP;
 
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT src.user_id, 'workout_template', src.id, 'template', src.name,
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
+	FROM "workout_template" src
+	LEFT JOIN "entity" dest ON dest.id = src.id AND dest.user_id = src.user_id
+	ON CONFLICT DO NOTHING;
+
 	${buildReportSql("workout_template -> entity", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
 `;
@@ -323,6 +331,14 @@ BEGIN
 			],
 		}),
 	})}
+
+	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
+	SELECT src.user_id, 'workout', src.id, 'workout', src.name,
+		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
+		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
+	FROM "workout" src
+	LEFT JOIN "entity" dest ON dest.id = src.id AND dest.user_id = src.user_id
+	ON CONFLICT DO NOTHING;
 
 	${buildReportSql("workout -> entity", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
 END $$;
