@@ -74,6 +74,33 @@ and choices with Ryo or one named API key. Applying a design through Ryo or a ke
 keeps the design visible to that author. Editing it yourself or revoking access stops
 future reads. Previously seen details can remain in the conversation.
 
+Use the tracker capabilities directly. There is no need to read plugin documentation.
+For example, this creates a garden diary with an optional previous answer. Return the
+proposal directly to apply in the same execution. When revising, use the current
+design from the list, leave its IDs intact and send its revision as `expectedRevision`.
+Keep `revision` and `retired` outside `design`.
+
+```ts
+const design = {
+  id: "garden",
+  name: "Garden",
+  itemTypeId: "plant",
+  itemName: "Plant",
+  entryName: "Observation",
+  hintFieldId: "note",
+  fields: [
+    { id: "note", name: "Note", kind: "text", options: [], maximum: null, retired: false },
+    { id: "watered", name: "Watered", kind: "boolean", options: [], maximum: null, retired: false },
+  ],
+};
+const draft = await ryot.call("kernel:application.tracker.preview", {
+  design,
+  retired: false,
+  expectedRevision: 0,
+});
+return await ryot.call("kernel:application.tracker.apply", draft);
+```
+
 Reuse an existing item type only when the person wants both trackers
 to use the same items. For a new design, choose stable IDs and set `expectedRevision` to
 zero. Send the full design to `kernel:application.tracker.preview`, then pass the exact

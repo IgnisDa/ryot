@@ -6,9 +6,11 @@ import {
 	validationFailed,
 } from "@ryot-io/contract/errors";
 import {
+	ApplicationActionReference,
 	ApplicationSelection,
 	Customization,
 	CustomizationProposal,
+	NumericActionOption,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
 	SharedAnswers,
@@ -321,6 +323,33 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						applications
 							.customizationOptions(user, actor, authorization)
 							.pipe(Effect.mapError(arrangementError)),
+					output: toAgentJsonSchema(
+						strictStruct({
+							active: Schema.Array(Schema.String),
+							pinnedActions: Schema.Array(Schema.String),
+							actions: Schema.Array(
+								strictStruct({
+									title: Schema.String,
+									action: ApplicationActionReference,
+									options: Schema.Array(NumericActionOption),
+								}),
+							),
+							targets: Schema.Array(
+								strictStruct({
+									key: Schema.String,
+									title: Schema.String,
+									targets: Schema.Array(
+										strictStruct({
+											name: Schema.String,
+											scope: Schema.String,
+											forms: Schema.Boolean,
+											kind: Schema.Literals(["item", "event"]),
+										}),
+									),
+								}),
+							),
+						}),
+					),
 				}),
 				define({
 					hints: readHints,
