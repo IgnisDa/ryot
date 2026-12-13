@@ -522,7 +522,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 								})),
 							),
 					description:
-						"Preview a personal tracker design. Use new stable IDs for a new tracker and fields, expectedRevision 0, retired false. Reuse itemTypeId only explicitly. Set hintFieldId for a previous answer. Retire rather than delete fields. Pass the result unchanged to application.tracker.apply.",
+						"Preview a personal tracker design. Use new stable IDs for a new tracker and fields, expectedRevision 0, retired false. Reuse itemTypeId only explicitly. Set hintFieldId for a previous answer. Personal fields support ratings (ordered rows), photos, links to History and optional location. Set map true with a location field and revisitFieldId to a yes or no field for filtering. Structured answers stay private. Retire rather than delete fields. Pass the result unchanged to application.tracker.apply.",
 				}),
 				define({
 					hints: writeHints,

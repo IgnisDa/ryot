@@ -46,6 +46,21 @@ Entry deletion checks ownership and revision. A repeated submission returns the 
 receipt. The client keeps drafts and unconfirmed entry writes on the device until resumed,
 discarded, evicted by its 20-draft limit or cleared on sign-out.
 
+Journal answers are private. A rated list stores ordered observations and independent
+favorite marks. Locations, links and photo IDs remain on the entry when the presentation
+changes. Links refer to History keys owned by the account. The selected title survives
+a missing target. An optional local calendar date controls grouping without changing
+the instant used for ordering.
+
+A first-party upload stages an immutable original and JPEG thumbnail under the account
+and a random ID. The entry write claims all selected photos under the account lock.
+Another entry cannot claim them. Removing a photo deletes its row. Deleting the entry
+cascades to its photos. The next upload clears unattached files older than seven days.
+Only attached images are exported. Their checksums travel in the entry record and
+their bytes in archive blobs. Restore verifies both images and remaps History event
+links. Private originals can contain location metadata. Downloaded copies are encoded
+from pixels in the client.
+
 The shared answers capability projects only the fields explicitly granted to
 Ryo or the requesting API key. A new grant replaces the previous recipient. Correcting
 an entry or merging its parent clears the grant. The grant revision protects a newer

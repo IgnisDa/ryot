@@ -26,8 +26,8 @@ export const displayAnswers = sql`
 			where (e.answers->(f->>'id')) ? (opt->>'id')
 		), '')
 		when f->>'kind'='ratings' then (select string_agg(r->>'name',', ') from jsonb_array_elements(e.answers->(f->>'id')->'rows') r)
-when f->>'kind'='links' then (select string_agg(r->>'title',', ') from jsonb_array_elements(e.answers->(f->>'id')->'entries') r)
-else e.answers->>(f->>'id')
+		when f->>'kind'='links' then (select string_agg(r->>'title',', ') from jsonb_array_elements(e.answers->(f->>'id')->'entries') r)
+		else e.answers->>(f->>'id')
 	end as value
 	from jsonb_array_elements(t.definition->'fields') f
 	where f->>'kind' not in ('location','photos') and e.answers ? (f->>'id')`;
