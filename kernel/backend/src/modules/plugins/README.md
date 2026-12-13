@@ -552,7 +552,7 @@ with other input answers `validation-failed`. A missing or foreign workspace ans
 - `createFromTemplate` creates the plugin as `create` does from a `@ryot-io/plugin-templates`
   template (`templates.ts`) rendered under `<publisher>/<slug>` in the same transaction, with the
   given name as its English `plugin.name` message quoted so it renders as written. The backend build
-  embeds the templates in `workspaces/templates.generated.ts`.
+  embeds the templates in `drafts/templates.generated.ts`.
 - `writeFiles` creates or replaces files and `editFiles` applies a change to the tree, both at
   `expectedDraftRevision`; any other revision answers `draft-revision-stale` with the current one.
   A tree that `pluginSourceTreeIssues` refuses answers `validation-failed` with `source` diagnostics.
