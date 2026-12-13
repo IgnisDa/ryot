@@ -1,6 +1,7 @@
 import { Effect, Layer, Stream } from "effect";
 
 import { AccountApi } from "#/api/account";
+import { ApplicationsApi } from "#/api/applications";
 import { AssistantApi } from "#/api/assistant";
 import { AutomationsApi } from "#/api/automations";
 import { BackupsApi } from "#/api/backups";
@@ -163,6 +164,16 @@ const makeNotificationsApi = (overrides: Partial<NotificationsApi["Service"]> = 
 export const makeOAuthConnectionsApi = (overrides: Partial<OAuthConnectionsApi["Service"]> = {}) =>
 	Layer.succeed(OAuthConnectionsApi, { create: unused, complete: unused, ...overrides });
 
+export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"]> = {}) =>
+	Layer.succeed(ApplicationsApi, {
+		get: unused,
+		undoHome: unused,
+		replaceHome: unused,
+		invokeAction: unused,
+		actionOptions: unused,
+		...overrides,
+	});
+
 export const makeRemindersApi = (overrides: Partial<RemindersApi["Service"]> = {}) =>
 	Layer.succeed(RemindersApi, {
 		edit: unused,
@@ -256,6 +267,7 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	Layer.succeed(AnalyticsService, { send: () => Effect.void }),
 	Layer.succeed(FileDownloads, { download: unused }),
 	makeRemindersApi(),
+	makeApplicationsApi(),
 	makeAutomationsApi(),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),
 	Layer.succeed(ExternalLinks, {

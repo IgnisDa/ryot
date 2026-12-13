@@ -747,6 +747,60 @@
 		"description": "Name of the Android notification channel for alerts without sound, shown in system settings."
 	},
 	"client.device.return-shortcuts": "Return shortcuts",
+	"client.home.add.action": "Action",
+	"client.home.add.action-unavailable": "This action is no longer available.",
+	"client.home.add.choice": "What to record",
+	"client.home.add.choices-failed": "Couldn't load choices.",
+	"client.home.add.choices-loading": "Loading choices…",
+	"client.home.add.no-actions.description": "Shortcuts appear here when a plugin you use offers them.",
+	"client.home.add.no-actions.title": "Nothing to add yet",
+	"client.home.add.no-choices": "Nothing to choose from yet.",
+	"client.home.add.submit": "Add to Home",
+	"client.home.add.title": "Add shortcut",
+	"client.home.added": {
+		"message": "Added {name} to Home",
+		"description": "{name} is the shortcut's name."
+	},
+	"client.home.changed": "Home changed on another device.",
+	"client.home.edit-failed": "Couldn't update Home. Try again.",
+	"client.home.empty.description": "Put what you record most often one tap away.",
+	"client.home.empty.title": "No shortcuts yet",
+	"client.home.full": "Home is full. Remove a shortcut to add another.",
+	"client.home.load-failed": "Couldn't load Home.",
+	"client.home.loading": "Loading Home…",
+	"client.home.log.expired": "This entry took too long to confirm. Check your history before saving it again.",
+	"client.home.log.load-failed": "Couldn't load this shortcut.",
+	"client.home.log.number-required": "Enter a number.",
+	"client.home.log.saved": {
+		"message": "{hasUnit, select, yes {Saved {value, number} {unit}} no {Saved {value, number}} other {Saved {value, number}}}",
+		"description": "Shown after a shortcut entry is saved. {value} is the number entered and {unit} its unit, such as kg; {hasUnit} is yes when there is a unit."
+	},
+	"client.home.log.unavailable": "What this shortcut records is no longer available. Remove it from Home or set it up again.",
+	"client.home.log.unconfirmed": "Couldn't confirm your entry was saved. Try again.",
+	"client.home.log.unconfirmed-not-kept": "Couldn't confirm your entry was saved. Try again before closing: this device can't keep it for later.",
+	"client.home.log.unit-changed": {
+		"message": "{hasUnit, select, yes {The unit is now {unit}.} no {This no longer has a unit.} other {This no longer has a unit.}} Check the value, then save.",
+		"description": "Shown when a shortcut's unit changed while its form was open. {unit} is the new unit, such as kg; {hasUnit} is yes when there is a unit."
+	},
+	"client.home.pending.dismiss": "Dismiss",
+	"client.home.pending.unavailable": "This entry can't be sent again. Check your history to see whether it was saved.",
+	"client.home.pending.unconfirmed": {
+		"message": "{hasUnit, select, yes {Couldn't confirm your {name} entry of {value, number} {unit} was saved.} no {Couldn't confirm your {name} entry of {value, number} was saved.} other {Couldn't confirm your {name} entry of {value, number} was saved.}}",
+		"description": "Shown on Home for an entry whose save wasn't confirmed before the app closed. {name} is what was recorded, such as Weight; {value} the number entered and {unit} its unit, such as kg; {hasUnit} is yes when there is a unit."
+	},
+	"client.home.removed": {
+		"message": "Removed {name} from Home",
+		"description": "{name} is the shortcut's name."
+	},
+	"client.home.shortcut.fallback-title": "Shortcut",
+	"client.home.shortcut.needs-attention": "Needs attention",
+	"client.home.shortcut.options": {
+		"message": "Options for {name}",
+		"description": "Accessible name of a shortcut's menu. {name} is the shortcut's name."
+	},
+	"client.home.shortcut.remove": "Remove from Home",
+	"client.home.shortcuts": "Shortcuts",
+	"client.home.undo": "Undo",
 	"client.imports.activity.count": {
 		"message": "{count, number} {unit}",
 		"description": "{count} is how many items finished and {unit} names what is counted."
@@ -2381,6 +2435,7 @@
 	"client.shell.discard.title": "Discard sidebar changes?",
 	"client.shell.empty-saved-views": "No saved views yet.",
 	"client.shell.home": "Home",
+	"client.shell.overview": "Overview",
 	"client.shell.impersonation.banner": {
 		"message": "Impersonating {name} ({email}) until {expiration, date, ::yMMMdjm}.",
 		"description": "{name} and {email} identify the user being impersonated and {expiration} is when impersonation ends."
@@ -2416,6 +2471,10 @@
 	"client.shell.sidebar.workspace-summary": {
 		"message": "{count, plural, one {# view} other {# views}}",
 		"description": "{count} is the number of views in the workspace."
+	},
+	"client.shell.workspace-overview": {
+		"message": "{workspace} overview",
+		"description": "Sidebar link to a workspace's own start page. {workspace} is the workspace's name, such as Fitness."
 	},
 	"client.ui.catalog.installation": {
 		"message": "{scope, select, system {{name}} user {{name} · Private} unavailable {{name} · Unavailable} other {{name} · Unavailable}}",

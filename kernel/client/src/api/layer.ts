@@ -4,6 +4,7 @@ import { FetchHttpClient } from "effect/http";
 
 import { AccountApi } from "#/api/account";
 import { AdminApi } from "#/api/admin";
+import { ApplicationsApi } from "#/api/applications";
 import { AssistantApi } from "#/api/assistant";
 import { AuthenticatedApi } from "#/api/authenticated";
 import { AutomationsApi } from "#/api/automations";
@@ -60,6 +61,7 @@ export const ApiLive = Layer.mergeAll(
 	InstanceAdminApi.layer,
 	SavedViewsApi.layer,
 	AccountApi.layer,
+	ApplicationsApi.layer,
 	IntegrationsApi.layer,
 	NotificationsApi.layer,
 	RemindersApi.layer,
