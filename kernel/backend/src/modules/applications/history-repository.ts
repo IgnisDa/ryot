@@ -8,11 +8,12 @@ import type {
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
 import { definitionEntitySchema, definitionEventSchema } from "#schema/tables/definitions";
+import { entity } from "#schema/tables/entities";
 import { historyNotes } from "#schema/tables/trackers";
 
 import { displayAnswers } from "./tracker-repository";
@@ -154,6 +155,21 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 		);
 		return row;
 	});
+	const captureItem = (userId: UserId, pluginId: string, slug: string, id: string) =>
+		session.run((db) =>
+			db
+				.select({ title: entity.name })
+				.from(entity)
+				.where(
+					and(
+						eq(entity.id, id),
+						eq(entity.entitySchemaPluginId, pluginId),
+						eq(entity.entitySchemaSlug, slug),
+						or(eq(entity.userId, userId), isNull(entity.userId)),
+					),
+				)
+				.limit(1),
+		);
 	const questionTargets = (revision: string, slugs: readonly string[]) =>
 		session.run((db) =>
 			db
@@ -366,6 +382,7 @@ order by "sortTime" desc,key desc limit 10001`,
 		targetRow,
 		mergeNotes,
 		exportNotes,
+		captureItem,
 		questionTargets,
 		questionDefinitions,
 	};

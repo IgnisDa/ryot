@@ -69,7 +69,15 @@ export function destinations(
 			slug,
 			icon,
 			href,
-			...(tracker?.name ? { tracker: { actionHref, fields: tracker.search.length > 0 } } : {}),
+			...(tracker?.name
+				? {
+						tracker: {
+							actionHref,
+							fields: tracker.search.length > 0,
+							...(tracker.capture ? { captureOperation: tracker.capture.operationSlug } : {}),
+						},
+					}
+				: {}),
 			kind: "view",
 			packageId: view.packageId,
 			search: tracker?.search ?? [],
