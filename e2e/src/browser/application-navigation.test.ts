@@ -2,7 +2,11 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
-import { createAuthenticatedClient, pollUntil } from "~/fixtures/kernel";
+import { createAuthenticatedClient, createEventFixture, pollUntil } from "~/fixtures/kernel";
+import {
+	createBuiltinMediaLifecycleFixture,
+	waitForLibrarySummary,
+} from "~/fixtures/plugins/media";
 import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
@@ -62,7 +66,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 			yield* page.getByRole("checkbox", { name, exact: true }).click();
 		}
 		yield* page.getByRole("button", { name: "Use 4 pages" }).click();
-		yield* choose.waitFor({ state: "detached" });
+		yield* page.getByRole("button", { name: "Keep suggested" }).waitFor({ state: "detached" });
 		const actual = yield* client.call((api) => api.applications.arrangement());
 		expect(actual.selection).toHaveLength(4);
 		expect(
@@ -83,11 +87,22 @@ it.live("remembers page controls across devices without saving a shared link's o
 			"Movies",
 		);
 		const browser = yield* Playwright.Browser;
+		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		yield* createEventFixture(client, {
+			properties: {},
+			occurredAt: nowIso(),
+			entityId: movie.entityId,
+			eventSchemaSlug: movie.backlogEventSchemaSlug,
+		});
+		yield* waitForLibrarySummary(client, movie.entityId);
 		const phone = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: href });
 		const controls = phone.locator("iframe").contentFrame();
+		yield* controls.getByRole("button", { name: /^Filters/ }).click();
 		yield* controls.getByRole("combobox", { name: /^Sort by/ }).click();
 		yield* controls.getByRole("option", { exact: true, name: "Your rating" }).click();
+		yield* phone.waitForURL((url) => url.searchParams.get("sort") === "userRating-desc");
+		yield* phone.keyboard.press("Escape");
 		yield* controls.getByRole("radio", { name: "Table view" }).click();
 		const read = () => client.call((api) => api.applications.pagePreference({ query: { href } }));
 		const saved = yield* pollUntil(
@@ -102,9 +117,11 @@ it.live("remembers page controls across devices without saving a shared link's o
 		yield* signInThroughHostedOAuth(laptop, email, password, { entryPath: href });
 		const other = laptop.locator("iframe").contentFrame();
 		yield* other.getByRole("radio", { checked: true, name: "Table view" }).waitFor();
+		yield* other.getByRole("button", { name: /^Filters/ }).click();
 		yield* other.getByRole("button", { name: "Sort direction: Highest first" }).waitFor();
 		yield* laptop.goto(`${getFrontendUrl()}${href}?sort=userRating-asc&layout=grid`);
 		yield* other.getByRole("radio", { checked: true, name: "Grid view" }).waitFor();
+		yield* other.getByRole("button", { name: /^Filters/ }).click();
 		yield* other.getByRole("button", { name: "Sort direction: Lowest first" }).waitFor();
 		expect(yield* read()).toEqual(saved);
 	}).pipe(PlaywrightSpawner.withBrowser),
