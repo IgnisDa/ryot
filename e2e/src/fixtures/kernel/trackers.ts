@@ -36,3 +36,22 @@ export const diaryWithGuest: TrackerDesign = {
 };
 export const designCode = (design: TrackerDesign, expectedRevision: number) =>
 	`const change=await ryot.call("kernel:application.tracker.preview",${stableStringify({ design, retired: false, expectedRevision })});return await ryot.call("kernel:application.tracker.apply",change);`;
+
+const question = { options: [], maximum: null, retired: false };
+export const places: TrackerDesign = {
+	...diary,
+	map: true,
+	id: "places",
+	name: "Places",
+	itemName: "Place",
+	itemTypeId: "place",
+	hintFieldId: "dishes",
+	revisitFieldId: "return",
+	fields: [
+		{ ...question, id: "dishes", name: "Dishes", kind: "ratings" },
+		{ ...question, id: "return", kind: "boolean", name: "Visit again" },
+		{ ...question, id: "pin", kind: "location", name: "Location" },
+		{ ...question, id: "images", kind: "photos", name: "Photos" },
+		{ ...question, id: "notes", kind: "text", name: "Notes" },
+	],
+};
