@@ -21,11 +21,14 @@ import {
 	type SetTrackerAccess,
 	TrackerAnswers,
 	type TrackerEdit,
+	type TrackerFieldSet,
+	type TrackerFieldsQuery,
 	type TrackerProposal,
 	type TrackerRead,
 	TrackerResult,
 	type TrackerSearch,
 	type TrackerWrite,
+	type UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
@@ -228,6 +231,68 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const ids = selection?.filter((key) => key.startsWith("t:")).map((key) => key.slice(2));
 				return { matches: yield* repository.searchRecords(user.id, ids, query.search) };
 			});
+			const fieldSets = Effect.fnUntraced(function* (user: CurrentUserValue, key: string) {
+				const installed = yield* plugins.listPluginsAvailableToUser(user.id);
+				const slug = key.slice(key.lastIndexOf(":") + 1);
+				const plugin = installed.find((row) => key === "v:" + row.installationId + ":" + slug);
+				const tracker = plugin?.manifest.client?.trackers?.[slug];
+				if (!plugin || !tracker?.name || !tracker.search.length) {
+					return yield* unavailable();
+				}
+				const targets = yield* repository.questionTargets(plugin.pluginRevisionId, tracker.search);
+				const names = new Map<string, Pick<TrackerFieldSet, "kind" | "name">>();
+				for (const target of targets) {
+					const scope = plugin.packageId + ":" + target.item;
+					names.set(scope, { kind: "item", name: target.itemName });
+					names.set(scope + ":" + target.event, { kind: "event", name: target.eventName });
+				}
+				const rows = yield* repository.questionDefinitions(user.id, [...names.keys()]);
+				const sets = Array.from(names, ([scope, target]) => {
+					const row = rows.find((record) => record.scope === scope);
+					return { ...target, scope, fields: row?.fields ?? [], revision: row?.revision ?? 0 };
+				});
+				return { sets, rows };
+			});
+			const trackerFields = (user: CurrentUserValue, query: typeof TrackerFieldsQuery.Type) =>
+				fieldSets(user, query.key).pipe(Effect.map((result) => result.sets));
+			const updateTrackerFields = (
+				user: CurrentUserValue,
+				input: typeof UpdateTrackerFields.Type,
+			) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* plugins.lockCatalog([user.id]);
+						yield* database.acquireUserWriteLock(user.id);
+						const { sets, rows } = yield* fieldSets(user, input.key);
+						const target = sets.find((row) => row.scope === input.scope);
+						if (!target) {
+							return yield* unavailable();
+						}
+						if (target.revision !== input.revision) {
+							return yield* conflict();
+						}
+						if (!validFields(input.fields, target.fields)) {
+							return yield* unavailable();
+						}
+						const previous = rows.find((row) => row.scope === input.scope);
+						yield* repository.saveNote({
+							target: "",
+							answers: {},
+							userId: user.id,
+							scope: input.scope,
+							fields: input.fields,
+							title: previous?.title ?? "",
+							revision: target.revision + 1,
+							followUp: previous?.followUp ?? null,
+							occurredAt: previous?.occurredAt ?? (yield* DateTime.nowAsDate),
+						});
+						yield* publishDerivedDataUpdated(user.id).pipe(
+							Effect.provideService(DatabaseSession, database),
+						);
+						return yield* trackerFields(user, { key: input.key });
+					}),
+				);
 			const trackerPage = Effect.fn("ApplicationsService.trackerPage")(function* (
 				user: CurrentUserValue,
 				query: typeof TrackerRead.Type,
@@ -1025,6 +1090,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				updateNotes,
 				invokeAction,
 				designAccess,
+				trackerFields,
 				actionOptions,
 				commitTracker,
 				trackerAccess,
@@ -1033,6 +1099,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				previewTracker,
 				setDesignAccess,
 				setTrackerAccess,
+				updateTrackerFields,
 				updatePagePreference,
 				trackers: listTrackers,
 				weeks: repository.weeks,

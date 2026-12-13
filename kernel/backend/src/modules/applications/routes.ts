@@ -49,6 +49,20 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("trackerFields", ({ query }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.trackerFields(yield* privateAccess, query)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("updateTrackerFields", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.updateTrackerFields(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("searchTrackers", ({ query }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

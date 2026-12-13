@@ -12,6 +12,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
+import { definitionEntitySchema, definitionEventSchema } from "#schema/tables/definitions";
 import { historyNotes } from "#schema/tables/trackers";
 
 import { displayAnswers } from "./tracker-repository";
@@ -153,6 +154,41 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 		);
 		return row;
 	});
+	const questionTargets = (revision: string, slugs: readonly string[]) =>
+		session.run((db) =>
+			db
+				.select({
+					item: definitionEntitySchema.slug,
+					event: definitionEventSchema.slug,
+					itemName: definitionEntitySchema.name,
+					eventName: definitionEventSchema.name,
+				})
+				.from(definitionEntitySchema)
+				.innerJoin(
+					definitionEventSchema,
+					eq(definitionEventSchema.entitySchemaId, definitionEntitySchema.id),
+				)
+				.where(
+					and(
+						eq(definitionEntitySchema.pluginRevisionId, revision),
+						inArray(definitionEntitySchema.slug, slugs),
+					),
+				)
+				.orderBy(definitionEntitySchema.position, definitionEventSchema.position),
+		);
+	const questionDefinitions = (userId: UserId, scopes: readonly string[]) =>
+		session.run((db) =>
+			db
+				.select()
+				.from(historyNotes)
+				.where(
+					and(
+						eq(historyNotes.userId, userId),
+						eq(historyNotes.target, ""),
+						inArray(historyNotes.scope, scopes),
+					),
+				),
+		);
 	const saveNote = (note: Note) =>
 		session.run((db) =>
 			db
@@ -321,5 +357,16 @@ order by "sortTime" desc,key desc limit 10001`,
 		}
 		return true;
 	});
-	return { weeks, notes, history, saveNote, eraseNote, targetRow, mergeNotes, exportNotes };
+	return {
+		weeks,
+		notes,
+		history,
+		saveNote,
+		eraseNote,
+		targetRow,
+		mergeNotes,
+		exportNotes,
+		questionTargets,
+		questionDefinitions,
+	};
 };
