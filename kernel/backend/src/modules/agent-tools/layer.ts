@@ -8,7 +8,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
-import { PluginSourcesLive, PluginDraftServiceLive } from "#modules/plugins/layer";
+import { PluginDraftServiceLive, PluginSourcesLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsServiceLive } from "#modules/saved-views/layer";

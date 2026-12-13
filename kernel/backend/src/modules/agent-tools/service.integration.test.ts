@@ -70,6 +70,8 @@ import { AccountAdmission } from "#modules/mutations/account-admission";
 import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { pluginSourceBuilderLayer } from "#modules/plugins/builds/builder.test-support";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
+import { jpegOf } from "#modules/plugins/drafts/jpeg.test-support";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
 import { OperationsService } from "#modules/plugins/operations/service";
@@ -88,8 +90,6 @@ import {
 	pluginExportPath,
 	PluginSources,
 } from "#modules/plugins/sources/service";
-import { jpegOf } from "#modules/plugins/drafts/jpeg.test-support";
-import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
 import { SavedViewsService } from "#modules/saved-views/service";

@@ -46,7 +46,7 @@ import {
 	ryotqlOutput,
 } from "./kernel-capabilities";
 
-export type AgentAccount = Effect.Success<
+export type AgentAccount = { readonly actor?: string } & Effect.Success<
 	ReturnType<AuthService["Service"]["resolveTrustedAccount"]>
 >;
 type CapabilityInvocation = { readonly idempotencyKey?: string };
@@ -302,6 +302,7 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 						capability.id,
 						{
 							user,
+							actor: account.actor ?? "assistant",
 							accessClass: authorization.accessClass,
 							...(invocation.idempotencyKey === undefined
 								? {}

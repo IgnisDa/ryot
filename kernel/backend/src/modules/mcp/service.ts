@@ -1,3 +1,4 @@
+import { TrackerProposal } from "@ryot-io/contract/modules/applications/trackers";
 import {
 	type ActivationReviewRow,
 	activationReviewRows,
@@ -73,6 +74,39 @@ const writeConfirmationMessage = (
 ) => {
 	const { description } = approvalSubject(target, (packageId) => packageId);
 	const { capability } = target;
+	if (
+		capability.source.kind === "kernel" &&
+		capability.id === kernelCapabilityId("application.tracker.apply")
+	) {
+		const result = Schema.decodeUnknownOption(TrackerProposal)(input);
+		if (Option.isNone(result)) {
+			return confirmationMessage(target, "Decline this incomplete proposal and preview again.");
+		}
+		const { design, retired, expectedRevision } = result.value.edit;
+		const verb = expectedRevision === 0 ? "Create " : "Update ";
+		const hint = design.fields.find((field) => field.id === design.hintFieldId);
+		return confirmationMessage(
+			target,
+			[
+				(retired ? "Retire " : verb) + design.name,
+				design.itemName + " / " + design.entryName,
+				...design.fields.map(
+					(field) =>
+						field.name +
+						" (" +
+						field.kind +
+						")" +
+						(field.retired ? " retired" : "") +
+						(field.maximum ? " up to " + String(field.maximum) : "") +
+						field.options
+							.map((option) => " · " + option.name + (option.retired ? " (retired)" : ""))
+							.join(""),
+				),
+				hint ? "Show previous " + hint.name : "No previous answer hint",
+				"History is preserved. This does not grant access to recorded answers.",
+			].join("\n"),
+		);
+	}
 	if (
 		capability.source.kind === "kernel" &&
 		(capability.id === kernelCapabilityId("application.apply") ||

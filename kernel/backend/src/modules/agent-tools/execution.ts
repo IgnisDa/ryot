@@ -56,7 +56,11 @@ const AgentWrites = Schema.Union([
 ]);
 export type AgentWrites = typeof AgentWrites.Type;
 
-const AgentCaller = Schema.Struct({ writes: AgentWrites, accessClass: AccessClass });
+const AgentCaller = Schema.Struct({
+	writes: AgentWrites,
+	actor: Schema.String,
+	accessClass: AccessClass,
+});
 export type AgentWrite = {
 	readonly index: number;
 	readonly input: JsonValue;
@@ -145,7 +149,7 @@ export const AgentCapabilityCallsLive = Layer.effect(
 		return AgentCapabilityCalls.of({
 			dispatch: ({ index, caller, request, principal, executionId }) =>
 				Effect.gen(function* () {
-					const { writes, accessClass } = yield* Schema.decodeUnknownEffect(AgentCaller)(
+					const { actor, writes, accessClass } = yield* Schema.decodeUnknownEffect(AgentCaller)(
 						caller,
 					).pipe(Effect.orDie);
 					const { subject } = principal;
@@ -158,6 +162,7 @@ export const AgentCapabilityCallsLive = Layer.effect(
 						.pipe(
 							Effect.map((trusted): AgentAccount => ({
 								...trusted,
+								actor,
 								authorization: { accessClass, writeAccess: writeAccessOf(writes) },
 							})),
 						);
@@ -474,7 +479,11 @@ export const prepareAgentExecution = Effect.fn("prepareAgentExecution")(function
 				metadata: manifest,
 				compiledCode: javascript,
 				scriptSlug: manifest.slug,
-				caller: { accessClass, writes: input.writes } satisfies AgentCaller,
+				caller: {
+					accessClass,
+					writes: input.writes,
+					actor: account.actor ?? "assistant",
+				} satisfies AgentCaller,
 			},
 		},
 	} satisfies PreparedAgentExecution;

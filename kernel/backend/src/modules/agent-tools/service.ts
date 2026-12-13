@@ -2,11 +2,11 @@ import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest, notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
 import type { AssistantMessagePart } from "@ryot-io/contract/modules/assistant/schemas";
 import { pluginExportFileName } from "@ryot-io/contract/modules/plugins/contract";
+import type { PluginDraft } from "@ryot-io/contract/modules/plugins/drafts";
 import {
 	type PluginActivationReview,
 	PluginConflictError,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import type { PluginDraft } from "@ryot-io/contract/modules/plugins/drafts";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AuthorizationContext, WriteAccess } from "@ryot-io/contract/oauth";
 import {
@@ -49,9 +49,9 @@ import { IdempotencyKeys } from "#modules/mutations/idempotency";
 import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { rootRouteResolves } from "#modules/pages/preparation/prepare";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
+import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { OperationsService } from "#modules/plugins/operations/service";
 import { PluginSources } from "#modules/plugins/sources/service";
-import { PluginDraftService } from "#modules/plugins/drafts/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
@@ -178,9 +178,7 @@ const keyed = (key: string | undefined, suffix: string) =>
 
 const encoder = new TextEncoder();
 
-type PluginDraftSummary = Effect.Success<
-	ReturnType<PluginDraftService["Service"]["list"]>
->[number];
+type PluginDraftSummary = Effect.Success<ReturnType<PluginDraftService["Service"]["list"]>>[number];
 
 /** A workspace as models read it, its plugin named in English by its built or active revision. */
 const pluginDraftSummary = (workspace: PluginDraftSummary) => ({
@@ -869,7 +867,24 @@ export class AgentToolsService extends Context.Service<AgentToolsService>()(
 			const call = (input: AgentToolInvocation & { readonly headers: PlatformHeaders.Headers }) =>
 				auth
 					.resolveRequestCredential(new Headers(input.headers), { resource: input.resource })
-					.pipe(Effect.flatMap((account) => callForAccount(account, input, false)));
+					.pipe(
+						Effect.flatMap((account) =>
+							callForAccount(
+								{
+									...account,
+									actor:
+										account.authorization.credential.kind === "api-key"
+											? "key:" + account.authorization.credential.keyId
+											: "oauth:" +
+												account.authorization.credential.clientId +
+												":" +
+												(account.authorization.credential.sessionId ?? ""),
+								},
+								input,
+								false,
+							),
+						),
+					);
 			const listTrusted = (userId: UserId) =>
 				auth
 					.resolveTrustedAccount(userId)

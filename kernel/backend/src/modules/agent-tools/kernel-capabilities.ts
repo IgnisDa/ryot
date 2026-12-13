@@ -6,6 +6,12 @@ import {
 	validationFailed,
 } from "@ryot-io/contract/errors";
 import { ApplicationSelection } from "@ryot-io/contract/modules/applications/schemas";
+import {
+	TrackerCatalog,
+	TrackerEdit,
+	TrackerProposal,
+	TrackerResult,
+} from "@ryot-io/contract/modules/applications/trackers";
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -54,6 +60,7 @@ import { dataItems, describeData, modelDisplayText } from "./data-catalog";
 
 type CapabilityFailure = { readonly message: string };
 type KernelCapabilityContext = {
+	readonly actor: string;
 	readonly user: CurrentUserValue;
 	readonly idempotencyKey?: string;
 	readonly accessClass: "demo" | "standard";
@@ -339,6 +346,60 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						}),
 					description:
 						"Preview an ordered list of destination keys. Use null for defaults or [] for no destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
+				}),
+				define({
+					hints: readHints,
+					input: strictStruct({}),
+					title: "Read tracker designs",
+					slug: "application.tracker.list",
+					output: toAgentJsonSchema(strictStruct({ trackers: TrackerCatalog })),
+					description:
+						"Read private tracker designs, field IDs and revisions. Does not return items, entries or answers.",
+					handle: ({ user }) =>
+						applications
+							.trackers(user)
+							.pipe(
+								Effect.mapBoth({
+									onFailure: arrangementError,
+									onSuccess: (trackers) => ({ trackers }),
+								}),
+							),
+				}),
+				define({
+					hints: readHints,
+					input: TrackerEdit,
+					title: "Preview tracker changes",
+					slug: "application.tracker.preview",
+					output: toAgentJsonSchema(TrackerProposal),
+					handle: ({ user, actor }, input) =>
+						applications
+							.previewTracker(user, input, actor)
+							.pipe(
+								Effect.mapError(() => ({
+									message: "Review the tracker design, field types and current revision.",
+								})),
+							),
+					description:
+						"Preview a personal tracker design. Use new stable IDs for a new tracker and fields, expectedRevision 0, retired false. Reuse itemTypeId only explicitly. Set hintFieldId for a previous answer. Retire rather than delete fields. Pass the result unchanged to application.tracker.apply.",
+				}),
+				define({
+					hints: writeHints,
+					input: TrackerProposal,
+					title: "Change tracker",
+					slug: "application.tracker.apply",
+					output: toAgentJsonSchema(TrackerResult),
+					description:
+						"Confirm the exact tracker preview. Entries stay private and existing history remains available.",
+					handle: ({ user, actor, idempotencyKey }, proposal) =>
+						idempotencyKey
+							? applications
+									.commitTracker(user, proposal, actor)
+									.pipe(
+										Effect.mapError(() => ({
+											message: "Preview the tracker again before applying it.",
+										})),
+									)
+							: Effect.fail({ message: "A confirmed tracker change is required." }),
 				}),
 				commitSelection(false),
 				commitSelection(true),
