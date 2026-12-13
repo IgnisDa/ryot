@@ -18,6 +18,8 @@ import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
+import { createMeasurementMetric } from "~/fixtures/plugins/fitness/measurements";
+import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { assert, expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -201,12 +203,71 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
+it.live("tries a numeric shortcut locally and approves only its placement", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const { entityId } = yield* createMeasurementMetric(client, { unit: "kg", name: "Weight" });
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const { action } = requirePresent((yield* apps.get()).actions[0], "measurement");
+		const change = { action, remove: false, kind: "shortcut", optionId: entityId };
+		let asked = false;
+		const provider = yield* startAssistantProvider(() => {
+			if (asked) {
+				return Effect.succeed<AssistantProviderReply>({ text: "Your shortcut is ready." });
+			}
+			asked = true;
+			return Effect.succeed<AssistantProviderReply>({
+				name: "execute",
+				arguments: {
+					code: `const draft=await ryot.call("kernel:application.customize.preview",${stableStringify({ change })});return await ryot.call("kernel:application.customize.apply",draft);`,
+				},
+			});
+		});
+		yield* client.call((api) =>
+			api.assistant.configureProvider({
+				payload: {
+					model: "local",
+					imageInput: false,
+					api: "openai-compatible",
+					baseUrl: `${provider.url}/v1`,
+				},
+			}),
+		);
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.getByRole("button", { name: "Open navigation" }).click();
+		yield* page
+			.getByRole("button", { name: /^Ask Ryo/ })
+			.first()
+			.click();
+		yield* page
+			.getByRole("textbox", { name: "Message Ryo" })
+			.fill("Put a shortcut to log my weight on Home");
+		yield* page.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page
+			.getByRole("region", { name: "Try it" })
+			.getByRole("textbox", { name: "Weight" })
+			.fill("72.45");
+		expect((yield* apps.get()).home).toEqual([]);
+		yield* page.getByRole("button", { exact: true, name: "Approve" }).click();
+		yield* page.getByText("Your shortcut is ready.").waitFor();
+		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("72.45");
+		expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
 it.live("confirms a private diary design before adding it to Home", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		let step = 0;
 		const provider = yield* startAssistantProvider(() => {
-			const turn = step++;
+			const turn = step++ - 1;
+			if (turn === -1) {
+				return Effect.succeed<AssistantProviderReply>({
+					name: "execute",
+					arguments: { code: designCode({ ...diary, hintFieldId: null }, 0) },
+				});
+			}
 			if (turn === 1) {
 				return Effect.succeed<AssistantProviderReply>({ text: "Your diary is ready." });
 			}
@@ -252,11 +313,23 @@ return "visible-"+${index}+"-"+result.trackers.length+"-"+(JSON.stringify(result
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
 		yield* panel.getByText("Dining diary", { exact: true }).first().waitFor();
 		yield* panel.getByText("Adds it to Home, navigation and search.").waitFor();
+		yield* panel.getByRole("button", { name: "Try an entry" }).click();
+		yield* panel.getByRole("textbox", { name: "Order" }).fill("Private test meal");
+		yield* panel.getByRole("button", { name: "Revise" }).click();
+		const feedback = "Show the previous order as a hint";
+		yield* panel.getByRole("textbox", { name: "What should Ryo change?" }).fill(feedback);
+		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* panel.getByRole("button", { exact: true, name: "Approve" }).waitFor();
+		expect(stableStringify(provider.requests.at(-1)?.body)).toContain(feedback);
+		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("Private test meal");
 		expect(yield* client.call((api) => api.applications.trackers())).toEqual([]);
 		yield* panel.getByRole("button", { exact: true, name: "Approve" }).click();
 		yield* panel.getByText("Your diary is ready.").waitFor();
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
-		expect((yield* apps.trackers())[0]?.name).toBe("Dining diary");
+		expect((yield* apps.trackers())[0]).toMatchObject({
+			name: "Dining diary",
+			hintFieldId: "order",
+		});
 		const inspect = Effect.fn(function* (index: number, expected: string) {
 			yield* panel
 				.getByRole("textbox", { name: "Message Ryo" })
