@@ -1,0 +1,182 @@
+import { expect } from "bun:test";
+
+import type { PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import { ApplicationConflict } from "@ryot-io/contract/modules/applications/schemas";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect } from "effect";
+
+import { AuthenticatedApiError } from "#/api/authenticated";
+import { makeApplicationsApi } from "#/api/ports.test-layer";
+import { mountHostedTestScreen } from "#/host-screen.test-support";
+
+import { PersonalFields } from "./personal-fields";
+
+const target = { kind: "event", id: "viewing-a" } as const;
+
+const mountNotes = (notes: PersonalNotes, conflicts = 0) => {
+	const writes: PersonalNotes[] = [];
+	const view = mountHostedTestScreen(<PersonalFields notes={notes} />, {
+		query: () => Effect.succeed({ data: {} }),
+		layer: makeApplicationsApi({
+			updateNotes: (_scope, request) =>
+				Effect.suspend(() => {
+					writes.push(request.payload);
+					return writes.length <= conflicts
+						? Effect.fail(
+								new AuthenticatedApiError({
+									cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
+								}),
+							)
+						: Effect.succeed({ ...request.payload, revision: request.payload.revision + 1 });
+				}),
+		}),
+	});
+	return { view, writes };
+};
+
+const clearDrafts = Effect.addFinalizer(() => Effect.sync(() => sessionStorage.clear()));
+
+const typeInto = (label: string, value: string) =>
+	fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+it.live("adds a shared field with a choice and answers it for this entry only", () =>
+	Effect.gen(function* () {
+		yield* clearDrafts;
+		const { view, writes } = mountNotes({
+			target,
+			fields: [],
+			answers: {},
+			revision: 0,
+			recordRevision: 2,
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "This entry" }));
+		fireEvent.click(screen.getByRole("button", { name: "Add field" }));
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Several choices" })),
+		);
+		typeInto("Field name", "Watched with");
+		fireEvent.click(screen.getByRole("button", { name: "Add choice" }));
+		typeInto("Choice 1", "Maya");
+		fireEvent.click(screen.getByRole("button", { name: "Done" }));
+		fireEvent.click(screen.getByRole("button", { name: "Maya" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(1)));
+		const [field] = writes[0].fields;
+		expect(writes[0]).toEqual({
+			target,
+			revision: 0,
+			recordRevision: 2,
+			answers: { [field.id]: [field.options[0].id] },
+			fields: [
+				{
+					id: field.id,
+					maximum: null,
+					retired: false,
+					kind: "multiple",
+					name: "Watched with",
+					options: [{ name: "Maya", retired: false, id: field.options[0].id }],
+				},
+			],
+		});
+		yield* Effect.promise(() =>
+			waitFor(() => expect(screen.queryByText("Unsaved changes")).toBeNull()),
+		);
+		expect(sessionStorage.length).toBe(0);
+	}),
+);
+
+it.live("restores unsaved answers after a reload and keeps them on newer notes", () =>
+	Effect.gen(function* () {
+		yield* clearDrafts;
+		const notes: PersonalNotes = {
+			target,
+			revision: 3,
+			recordRevision: 1,
+			answers: { old: "Historic" },
+			fields: [
+				{ id: "mood", options: [], name: "Mood", kind: "text", maximum: null, retired: false },
+				{ id: "old", options: [], kind: "text", maximum: null, retired: true, name: "Earlier" },
+			],
+		};
+		const first = mountNotes(notes);
+		yield* Effect.promise(() => screen.findByRole("textbox", { name: "Mood" }));
+		typeInto("Mood", "Calm");
+		expect(screen.getByText("Unsaved changes")).toBeTruthy();
+		expect(screen.getByText("No longer asked")).toBeTruthy();
+		expect(screen.getByText("Historic")).toBeTruthy();
+		yield* Effect.promise(first.view.dispose);
+
+		const { view, writes } = mountNotes({
+			...notes,
+			revision: 4,
+			answers: { mood: "Tired", old: "Historic" },
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		const mood = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Mood" }));
+		expect(mood).toHaveProperty("value", "Calm");
+		expect(screen.getByText("These notes changed somewhere else.")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save changes" })).toHaveProperty("disabled", true);
+		fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(1)));
+		expect(writes[0]).toMatchObject({ revision: 4, answers: { mood: "Calm", old: "Historic" } });
+	}),
+);
+
+it.live("renames and archives choices by id and recovers from a conflicting save", () =>
+	Effect.gen(function* () {
+		yield* clearDrafts;
+		const { view, writes } = mountNotes(
+			{
+				revision: 5,
+				recordRevision: 9,
+				answers: { with: ["maya"] },
+				target: { kind: "item", id: "title-1" },
+				fields: [
+					{
+						id: "with",
+						maximum: null,
+						retired: false,
+						kind: "multiple",
+						name: "Watched with",
+						options: [
+							{ id: "maya", name: "Maya", retired: false },
+							{ id: "sam", name: "Sam", retired: false },
+						],
+					},
+				],
+			},
+			1,
+		);
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByRole("heading", { name: "This item" }));
+		fireEvent.click(screen.getByRole("button", { name: "Edit fields" }));
+		typeInto("Choice 1", "Maya R.");
+		fireEvent.click(screen.getByRole("button", { name: "Archive Sam" }));
+		expect(screen.getByText("Archived choices")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(screen.getByRole("button", { name: "Maya R." })).toHaveProperty("ariaPressed", "true");
+		expect(screen.queryByRole("button", { name: "Sam" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => screen.findByText("These notes changed somewhere else."));
+		fireEvent.click(screen.getByRole("button", { name: "Keep my changes" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+		yield* Effect.promise(() => waitFor(() => expect(writes).toHaveLength(2)));
+		expect(writes[1]).toMatchObject({
+			revision: 5,
+			recordRevision: 9,
+			answers: { with: ["maya"] },
+			fields: [
+				{
+					id: "with",
+					options: [
+						{ id: "maya", retired: false, name: "Maya R." },
+						{ id: "sam", name: "Sam", retired: true },
+					],
+				},
+			],
+		});
+	}),
+);

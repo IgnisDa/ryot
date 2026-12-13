@@ -67,8 +67,8 @@ export const newOption = (createId: () => string): FieldOption => ({
 	retired: false,
 });
 
-export const designOf = (draft: TrackerDesign): TrackerDesign => {
-	const fields = draft.fields.map((field) => ({
+export const designFields = (fields: readonly TrackerField[]): TrackerField[] =>
+	fields.map((field) => ({
 		...field,
 		name: field.name.trim(),
 		maximum: field.kind === "rating" ? field.maximum : null,
@@ -76,6 +76,9 @@ export const designOf = (draft: TrackerDesign): TrackerDesign => {
 			? field.options.map((option) => ({ ...option, name: option.name.trim() }))
 			: [],
 	}));
+
+export const designOf = (draft: TrackerDesign): TrackerDesign => {
+	const fields = designFields(draft.fields);
 	const hint = fields.find((field) => field.id === draft.hintFieldId && !field.retired);
 	return {
 		...draft,
@@ -117,20 +120,15 @@ export type DraftIssue = "required" | "duplicate" | "no-options" | "rating-range
 const blank = (value: string) => value.trim().length === 0;
 const nameKey = (value: string) => value.trim().toLocaleLowerCase();
 
-export const draftIssues = (draft: TrackerDesign): ReadonlyMap<string, DraftIssue> => {
+export const fieldIssues = (fields: readonly TrackerField[]): Map<string, DraftIssue> => {
 	const issues = new Map<string, DraftIssue>();
-	for (const key of ["name", "itemName", "entryName"] as const) {
-		if (blank(draft[key])) {
-			issues.set(key, "required");
-		}
-	}
 	const activeNames = new Map<string, number>();
-	for (const field of draft.fields) {
+	for (const field of fields) {
 		if (!field.retired && !blank(field.name)) {
 			activeNames.set(nameKey(field.name), (activeNames.get(nameKey(field.name)) ?? 0) + 1);
 		}
 	}
-	for (const field of draft.fields) {
+	for (const field of fields) {
 		if (blank(field.name)) {
 			issues.set(`field:${field.id}`, "required");
 		} else if (!field.retired && (activeNames.get(nameKey(field.name)) ?? 0) > 1) {
@@ -163,6 +161,16 @@ export const draftIssues = (draft: TrackerDesign): ReadonlyMap<string, DraftIssu
 			} else if (!option.retired && (optionNames.get(nameKey(option.name)) ?? 0) > 1) {
 				issues.set(`option:${option.id}`, "duplicate");
 			}
+		}
+	}
+	return issues;
+};
+
+export const draftIssues = (draft: TrackerDesign): ReadonlyMap<string, DraftIssue> => {
+	const issues = fieldIssues(draft.fields);
+	for (const key of ["name", "itemName", "entryName"] as const) {
+		if (blank(draft[key])) {
+			issues.set(key, "required");
 		}
 	}
 	return issues;
