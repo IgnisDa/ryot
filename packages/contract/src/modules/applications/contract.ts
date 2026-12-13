@@ -40,6 +40,7 @@ import {
 	UndoApplicationHome,
 	UpdatePagePreference,
 } from "./schemas";
+import { TemplateApproval, TemplatePlan, TemplateReview, TrackerTemplate } from "./templates";
 import {
 	DesignAccess,
 	DesignAccessQuery,
@@ -74,6 +75,21 @@ const editErrors = [
 export const ApplicationsGroup = HttpApiGroup.make("applications")
 	.annotate(OpenApi.Description, "Arrange and use the account's application.")
 	.add(
+		HttpApiEndpoint.get("exportTemplate", "/application/templates", {
+			error: editErrors,
+			success: TrackerTemplate,
+			query: Schema.Struct({ trackerId: Schema.String }),
+		}).annotate(OpenApi.Description, "Export a tracker design without records."),
+		HttpApiEndpoint.post("previewTemplate", "/application/templates/preview", {
+			error: editErrors,
+			payload: TemplatePlan,
+			success: TemplateReview,
+		}).annotate(OpenApi.Description, "Review an independent copy or an update."),
+		HttpApiEndpoint.post("applyTemplate", "/application/templates/apply", {
+			error: editErrors,
+			payload: TemplateApproval,
+			success: Schema.Struct({ id: Schema.String }),
+		}).annotate(OpenApi.Description, "Install the reviewed design in your account."),
 		HttpApiEndpoint.get("ruleLibrary", "/application/rules", {
 			error: editErrors,
 			success: RuleLibrary,
@@ -289,16 +305,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.get("summary", "/application/summary", {
 			query: SummaryRequest,
 			success: ApplicationSummary,
@@ -306,16 +312,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(OpenApi.Description, "Read the latest item for a selected destination."),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.put("replaceSelection", "/application/selection", {
 			error: editErrors,
 			success: ApplicationHomeState,
@@ -326,16 +322,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.get("get", "/application", {
 			error: editErrors,
 			success: ApplicationHome,
@@ -345,16 +331,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.put("replaceHome", "/application/home", {
 			error: editErrors,
 			success: ApplicationHomeState,
@@ -365,16 +341,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.post("undoHome", "/application/home/undo", {
 			error: editErrors,
 			payload: UndoApplicationHome,
@@ -385,16 +351,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.get("actionOptions", "/application/action-options", {
 			query: ApplicationActionReference,
 			success: ApplicationActionOptions,
@@ -402,16 +358,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(OpenApi.Description, "List the available choices and units for a numeric action."),
 	)
 	.add(
-		HttpApiEndpoint.get("appDirectory", "/application/apps", {
-			error: editErrors,
-			success: AppDirectory,
-		}).annotate(OpenApi.Description, "List your applications and their launch settings."),
-		HttpApiEndpoint.post("changeApp", "/application/apps", {
-			error: editErrors,
-			payload: AppChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
-
 		HttpApiEndpoint.post("invokeAction", "/application/actions", {
 			success: PluginInvokeResult,
 			payload: InvokeApplicationAction,

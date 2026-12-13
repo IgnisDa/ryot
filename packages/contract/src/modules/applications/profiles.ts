@@ -20,6 +20,7 @@ export const AppProfile = strictStruct({
 	id,
 	revision: Schema.Int,
 	isDefault: Schema.Boolean,
+	templateSource: Schema.optionalKey(TrackerField.fields.id),
 });
 export type AppProfile = typeof AppProfile.Type;
 export const AppDirectory = strictStruct({ apps: Schema.Array(AppProfile) });
