@@ -43,6 +43,7 @@ const capabilities = [
 	}),
 ];
 const account: AgentAccount = {
+	actor: "key:registry-test",
 	authorization: { writeAccess: "confirm", accessClass: "standard" },
 	user: {
 		image: null,
@@ -137,8 +138,12 @@ layer(agentLayer)((test) => {
 					subject: { type: "agent", accessClass: "standard", userId: account.user.id },
 					agent: {
 						scriptSlug: "agent.execute",
-						caller: { accessClass: "standard", writes: { _tag: "caller" } },
 						metadata: objectContaining({ capabilities: ["invokeCapability"] }),
+						caller: {
+							accessClass: "standard",
+							actor: "key:registry-test",
+							writes: { _tag: "caller" },
+						},
 					},
 				});
 			}),

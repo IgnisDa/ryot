@@ -641,7 +641,7 @@ const execute = (
 				index,
 				request,
 				executionId: "execution",
-				caller: { writes, accessClass },
+				caller: { writes, accessClass, actor: "key:registry-test" },
 				principal: {
 					providerId: null,
 					contentHash: "hash",
@@ -757,7 +757,7 @@ layer(registryLayer)("agent tools", (test) => {
 				yield* installRevisionPackage(registryPackage("search-owner"), owner);
 				expect(value((yield* call("search", {}, gate)).result)).toMatchObject({
 					namespaces: [
-						{ writes: 5, namespace: "kernel" },
+						{ writes: 6, namespace: "kernel" },
 						{ writes: 1, capabilities: 2, namespace: "testing/search-owner" },
 					],
 				});
