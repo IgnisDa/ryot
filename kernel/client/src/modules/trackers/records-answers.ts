@@ -79,7 +79,6 @@ export const answerProblems: Readonly<Record<AnswerProblem, (field: TrackerField
 		kernelMessage("client.records.answer.rating-invalid", { maximum: field.maximum ?? 0 }),
 };
 
-/** Applies only the edited drafts, so answers the person did not touch keep their stored values. */
 export const buildAnswers = (
 	fields: readonly TrackerField[],
 	original: TrackerAnswers,
@@ -103,7 +102,6 @@ export const buildAnswers = (
 	return { answers, problems };
 };
 
-/** Active options plus any retired option the answer still holds. */
 export const offeredOptions = (field: TrackerField, draft: AnswerDraft) =>
 	field.options.filter(
 		(option) =>
@@ -163,7 +161,6 @@ export const formatAnswer = (
 	return answerFormats[field.kind]({ t, field, value, formatters });
 };
 
-/** Labelled answers in field order, including retired fields that still hold an answer. */
 export const answerSummary = (
 	t: (message: Message) => Text,
 	formatters: Formatters,

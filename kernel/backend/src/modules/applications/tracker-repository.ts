@@ -179,10 +179,7 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		userId: UserId,
 		definition: TrackerDefinition,
 		query: typeof TrackerRead.Type,
-		editing:
-			| undefined
-			| typeof personalEntry.$inferSelect
-			| Pick<typeof personalEntry.$inferSelect, "id" | "createdAt">,
+		editing: undefined | Pick<typeof personalEntry.$inferSelect, "id" | "createdAt">,
 	) {
 		const { itemId, before, search, offset = 0 } = query;
 		const itemScope = and(

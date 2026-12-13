@@ -448,7 +448,6 @@ export class PluginDraftService extends Context.Service<PluginDraftService>()(
 					),
 			);
 
-			/** The caller's workspaces, as `PluginDraftRepository.summaries` describes them. */
 			const list = Effect.fn("PluginDraftService.list")((userId: UserId) =>
 				workspaces.summaries({ ownerUserId: userId }),
 			);

@@ -51,8 +51,6 @@ export const TrackerEntry = strictStruct({
 	answers: TrackerAnswers,
 	occurredAt: IsoUtcString,
 });
-export type TrackerItem = typeof TrackerItem.Type;
-export type TrackerEntry = typeof TrackerEntry.Type;
 export const TrackerCatalog = Schema.Array(TrackerDefinition);
 export const TrackerRead = strictStruct({
 	trackerId: id,

@@ -28,10 +28,6 @@ const failureMessages: Readonly<Record<Exclude<TrackerEditFailure["kind"], "reje
 export const recordFailureMessage = (failure: TrackerEditFailure) =>
 	failure.kind === "rejected" ? failure.reason : failureMessages[failure.kind];
 
-/**
- * Submits record changes in order. An unconfirmed write keeps its submission key so trying again
- * cannot record it twice; other failures start fresh submissions on the next attempt.
- */
 export function useRecordWrite(scope: {
 	readonly trackerId: string;
 	readonly expectedRevision: number;
