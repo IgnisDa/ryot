@@ -33,6 +33,7 @@ import { EntitiesRoutesLive } from "#modules/entities/routes";
 import { EntityUserDataRoutesLive } from "#modules/entities/user-data/routes";
 import { EventsRoutesLive } from "#modules/events/routes";
 import { ImportDownloadsRoutesLive, ImportsRoutesLive } from "#modules/imports/routes";
+import { UpgradeReportRoutesLive } from "#modules/imports/upgrade-report";
 import {
 	InstanceAdminRoutesLive,
 	ServerLogDownloadsRoutesLive,
@@ -120,6 +121,7 @@ const ApiLive = HttpApiBuilder.layer(AppContract).pipe(
 	Layer.provide(
 		Layer.mergeAll(
 			ApplicationsRoutesLive,
+			UpgradeReportRoutesLive,
 			SystemRoutesLive,
 			AutomationsRoutesLive,
 			AssistantRoutesLive,

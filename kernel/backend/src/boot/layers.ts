@@ -84,6 +84,7 @@ import {
 	IntegrationEventFlushJobProvidedLive,
 } from "#modules/imports/layer";
 import { ImportsRepository } from "#modules/imports/repository";
+import { UpgradeReportService } from "#modules/imports/upgrade-report";
 import { InstanceAdminServiceLive } from "#modules/instance-admin/layer";
 import { IntegrationWorkflowDefinitionsLive } from "#modules/integrations/integration-workflow-live";
 import {
@@ -334,7 +335,10 @@ const ServicesLive = Layer.mergeAll(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
 );
 
-const ServicesWithTestSupportLive = ApplicationsService.layer.pipe(
+const ServicesWithTestSupportLive = Layer.merge(
+	ApplicationsService.layer,
+	UpgradeReportService.layer,
+).pipe(
 	Layer.provide(
 		Layer.mergeAll(ApplicationsRepository.layer, AccountAdmission.layer, IdempotencyKeys.layer),
 	),
