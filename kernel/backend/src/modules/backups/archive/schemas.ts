@@ -4,6 +4,11 @@ import {
 	ApplicationShortcuts,
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
+	TrackerDefinition,
+	TrackerEntry,
+	TrackerItem,
+} from "@ryot-io/contract/modules/applications/trackers";
+import {
 	type DataEntityRecord,
 	DataRecordProperties,
 	DataRecordTimestamp,
@@ -39,7 +44,7 @@ import { PluginPackageId, PluginPackageSegment } from "@ryot-io/contract/schema/
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
-import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { MessageKey, MessageValueParam } from "@ryot-io/i18n/message";
 import {
@@ -76,6 +81,7 @@ export const ARCHIVE_SECTION_PATHS = [
 	"entity-dependencies.ndjson",
 	"relationships.ndjson",
 	"events.ndjson",
+	"trackers.ndjson",
 	"plugin-workspaces.ndjson",
 	"saved-views.ndjson",
 	"calendar-source-overrides.ndjson",
@@ -770,6 +776,11 @@ export const ArchivePublication = strictStruct({
 });
 export type ArchivePublication = typeof ArchivePublication.Type;
 
+export const ArchiveTrackerRecord = Schema.Union([
+	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
+	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
+	strictStruct({ kind: Schema.Literal("entry"), ...TrackerEntry.fields, createdAt: IsoUtcString }),
+]);
 export const ARCHIVE_CODECS = {
 	"events.ndjson": ArchiveEvent,
 	"profile.json": ArchiveProfile,
@@ -777,6 +788,7 @@ export const ARCHIVE_CODECS = {
 	"entities.ndjson": ArchiveUserEntity,
 	"fold-values.ndjson": ArchiveFoldValue,
 	"saved-views.ndjson": ArchiveSavedView,
+	"trackers.ndjson": ArchiveTrackerRecord,
 	"publications.ndjson": ArchivePublication,
 	"integrations.ndjson": ArchiveIntegration,
 	"assistant.ndjson": ArchiveAssistantRecord,

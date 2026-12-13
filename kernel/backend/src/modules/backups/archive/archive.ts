@@ -1092,6 +1092,7 @@ const validateExtracted = (
 	const streamedSections: ArchiveSections = {
 		"events.ndjson": createSectionReader("events.ndjson", ARCHIVE_CODECS["events.ndjson"]),
 		"entities.ndjson": createSectionReader("entities.ndjson", ARCHIVE_CODECS["entities.ndjson"]),
+		"trackers.ndjson": createSectionReader("trackers.ndjson", ARCHIVE_CODECS["trackers.ndjson"]),
 		"assistant.ndjson": createSectionReader("assistant.ndjson", ARCHIVE_CODECS["assistant.ndjson"]),
 		"reminders.ndjson": createSectionReader("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 		"fold-values.ndjson": createSectionReader(

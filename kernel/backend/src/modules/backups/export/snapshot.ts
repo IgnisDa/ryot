@@ -1929,6 +1929,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					const spools = {
 						assistant: spool("assistant.ndjson", ArchiveAssistantRecord),
 						entities: spool("entities.ndjson", ARCHIVE_CODECS["entities.ndjson"]),
+						trackers: spool("trackers.ndjson", ARCHIVE_CODECS["trackers.ndjson"]),
 						reminders: spool("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
 						savedViews: spool("saved-views.ndjson", ARCHIVE_CODECS["saved-views.ndjson"]),
@@ -2095,6 +2096,51 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 
 					if (!metadata) {
 						return yield* archiveError("invalid_entry", "Backup metadata is unavailable");
+					}
+					if (metadata.profile.application) {
+						const trackerDefinitions = yield* applications.list(userId);
+						for (const definition of trackerDefinitions) {
+							yield* spools.trackers.append([{ kind: "definition", ...definition }]);
+						}
+						let cursor = "";
+						for (;;) {
+							const items = yield* applications.exportItems(userId, cursor);
+							const last = items.at(-1);
+							if (!last) {
+								break;
+							}
+							yield* spools.trackers.append(
+								items.map((item) => ({
+									id: item.id,
+									name: item.name,
+									kind: "item" as const,
+									revision: item.revision,
+									itemTypeId: item.itemTypeId,
+								})),
+							);
+							cursor = last.id;
+						}
+						cursor = "";
+						for (;;) {
+							const entries = yield* applications.exportEntries(userId, cursor);
+							const last = entries.at(-1);
+							if (!last) {
+								break;
+							}
+							yield* spools.trackers.append(
+								entries.map((entry) => ({
+									id: entry.id,
+									itemId: entry.itemId,
+									answers: entry.answers,
+									kind: "entry" as const,
+									revision: entry.revision,
+									trackerId: entry.trackerId,
+									createdAt: entry.createdAt.toISOString(),
+									occurredAt: entry.occurredAt.toISOString(),
+								})),
+							);
+							cursor = last.id;
+						}
 					}
 					const activeSourceHashes = new Map(
 						metadata.privatePlugins.map((plugin) => [plugin.key, pluginSourceHash(plugin.source)]),

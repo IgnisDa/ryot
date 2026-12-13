@@ -44,6 +44,7 @@ const archiveFixtureSections = (
 	events: ArchiveFixtureEvents,
 ): ReadonlyArray<ArchiveSectionInput> => [
 	encodeSection("assistant.ndjson", [], ARCHIVE_CODECS["assistant.ndjson"]),
+	encodeSection("trackers.ndjson", [], ARCHIVE_CODECS["trackers.ndjson"]),
 	encodeSection("plugin-workspaces.ndjson", [], ARCHIVE_CODECS["plugin-workspaces.ndjson"]),
 	encodeSection("entities.ndjson", records.entities, ARCHIVE_CODECS["entities.ndjson"]),
 	encodeSection(

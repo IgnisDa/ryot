@@ -65,6 +65,7 @@ import { SecureRandom } from "effect/crypto";
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
+import { validAnswers, validDesign } from "#modules/applications/tracker-values";
 import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
 import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -142,6 +143,7 @@ import {
 	ArchiveRequiredPlugin,
 	ArchiveSavedView,
 	type ArchiveSavedViewReference,
+	ArchiveTrackerRecord,
 	ArchiveUserEntity,
 	decodeArchiveJsonObject,
 } from "../archive/schemas";
@@ -459,6 +461,7 @@ const archiveSectionNamespaces = {
 	"saved-views.ndjson": "saved-view",
 	"integrations.ndjson": "integration",
 	"publications.ndjson": "publication",
+	"trackers.ndjson": "personal-tracker",
 	"relationships.ndjson": "relationship",
 	"entity-dependencies.ndjson": "entity",
 	"plugin-workspaces.ndjson": "plugin-workspace",
@@ -480,6 +483,10 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	}
 	if (path === "fold-values.ndjson") {
 		return typeof value["entityId"] === "string" ? value["entityId"] : "";
+	}
+	if (path === "trackers.ndjson") {
+		const order = ["definition", "item", "entry"].indexOf(String(value["kind"]));
+		return order + ":" + String(value["id"]);
 	}
 	if (path === "plugin-workspaces.ndjson") {
 		return typeof value["packageKey"] === "string" ? value["packageKey"] : "";
@@ -2054,6 +2061,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									);
 									break;
 								}
+								case "trackers.ndjson": {
+									for (const row of rows) {
+										yield* Schema.decodeUnknownEffect(ArchiveTrackerRecord)(row.value);
+									}
+									break;
+								}
 								case "assistant.ndjson":
 									return yield* Effect.void;
 								case "reminders.ndjson": {
@@ -3487,6 +3500,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										}
 										break;
 									}
+									case "trackers.ndjson":
+									case "integrations.ndjson":
+									case "publications.ndjson":
+									case "plugin-workspaces.ndjson":
+										break;
 									case "assistant.ndjson":
 										for (const row of rows) {
 											mappings.push({ id: row.id, destinationId: yield* newUuid });
@@ -3517,10 +3535,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										}
 										break;
 									}
-									case "integrations.ndjson":
-									case "publications.ndjson":
-									case "plugin-workspaces.ndjson":
-										break;
 									case "relationships.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
 											Schema.decodeUnknownEffect(ArchiveRelationship)(row.value),
@@ -3977,6 +3991,59 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					}
 					yield* forEachStagePage(runId, path, (rows) =>
 						Effect.gen(function* () {
+							if (path === "trackers.ndjson") {
+								const trackerDefinitions = [...(yield* applications.list(userId))];
+								const invalid = () =>
+									archiveError("invalid_entry", "Invalid personal tracker record", path);
+								for (const row of rows) {
+									const value = yield* Schema.decodeUnknownEffect(ArchiveTrackerRecord)(row.value);
+									if (value.revision < 1) {
+										return yield* invalid();
+									}
+									if (value.kind === "definition") {
+										const { kind: _kind, ...definition } = value;
+										if (
+											!validDesign(
+												{ retired: false, design: definition, expectedRevision: 0 },
+												trackerDefinitions,
+											)
+										) {
+											return yield* invalid();
+										}
+										yield* applications.define(userId, definition);
+										trackerDefinitions.push(definition);
+									} else if (value.kind === "item") {
+										const { kind: _kind, ...item } = value;
+										if (
+											!trackerDefinitions.some((d) => d.itemTypeId === item.itemTypeId) ||
+											(yield* applications.item(userId, item.id))
+										) {
+											return yield* invalid();
+										}
+										yield* applications.saveItem({ ...item, userId });
+									} else {
+										const { kind: _kind, ...entry } = value;
+										const definition = trackerDefinitions.find((d) => d.id === entry.trackerId);
+										const parent = yield* applications.item(userId, entry.itemId);
+										if (
+											!definition ||
+											parent?.itemTypeId !== definition.itemTypeId ||
+											!validAnswers(definition, entry.answers, undefined, true) ||
+											(yield* applications.entry(userId, entry.id))
+										) {
+											return yield* invalid();
+										}
+										yield* applications.saveEntry({
+											...entry,
+											userId,
+											itemTypeId: definition.itemTypeId,
+											createdAt: parseDate(entry.createdAt),
+											occurredAt: parseDate(entry.occurredAt),
+										});
+									}
+								}
+								return yield* Effect.void;
+							}
 							if (path === "assistant.ndjson") {
 								for (const row of rows) {
 									const value = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(
@@ -4149,9 +4216,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					}),
 				).pipe(
 					Stream.mapEffect((row) =>
-						Effect.flatMap(
-							Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value),
-							(workspace) => readArchivedWorkspace(workspace, metadata, blobs),
+						Effect.flatMap(Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value), (workspace) =>
+							readArchivedWorkspace(workspace, metadata, blobs),
 						),
 					),
 				);
