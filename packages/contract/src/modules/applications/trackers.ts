@@ -81,7 +81,9 @@ export const TrackerProposal = strictStruct({
 	idempotencyKey: id,
 	submittedAt: IsoUtcString,
 	fingerprint: Schema.String,
+	sharedWith: Schema.Array(label),
 	expectedApplicationRevision: revision,
+	placement: Schema.Literals(["add", "remove", "unchanged"]),
 });
 export const TrackerWrite = strictStruct({
 	trackerId: id,
@@ -89,6 +91,7 @@ export const TrackerWrite = strictStruct({
 	submittedAt: IsoUtcString,
 	expectedRevision: revision,
 	change: Schema.Union([
+		strictStruct({ id, revision, kind: Schema.Literal("delete-entry") }),
 		strictStruct({ id, revision, name: label, kind: Schema.Literal("item") }),
 		strictStruct({
 			id,
@@ -103,6 +106,15 @@ export const TrackerWrite = strictStruct({
 });
 export const TrackerResult = strictStruct({ id, revision });
 
+export const DesignAccessQuery = strictStruct({ trackerId: id });
+export const DesignGrant = strictStruct({ keyId: Schema.NullOr(ApiKeyId) });
+export type DesignGrant = typeof DesignGrant.Type;
+export const DesignAccess = strictStruct({ revision, grant: Schema.NullOr(DesignGrant) });
+export const SetDesignAccess = strictStruct({
+	...DesignAccessQuery.fields,
+	trackerRevision: revision,
+	...DesignAccess.fields,
+});
 export const TrackerAccessQuery = strictStruct({ entryId: id });
 export const TrackerGrant = strictStruct({
 	keyId: Schema.NullOr(ApiKeyId),

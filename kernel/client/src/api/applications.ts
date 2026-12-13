@@ -34,6 +34,8 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.applyTracker(request)),
 				invokeAction: (scope: ApiScope, request: ContractRequest<"applications", "invokeAction">) =>
 					api.run(scope, (client) => client.applications.invokeAction(request)),
+				designAccess: (scope: ApiScope, request: ContractRequest<"applications", "designAccess">) =>
+					api.run(scope, (client) => client.applications.designAccess(request)),
 				trackerAccess: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "trackerAccess">,
@@ -50,6 +52,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "pagePreference">,
 				) => api.run(scope, (client) => client.applications.pagePreference(request)),
+				setDesignAccess: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "setDesignAccess">,
+				) => api.run(scope, (client) => client.applications.setDesignAccess(request)),
 				setTrackerAccess: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "setTrackerAccess">,

@@ -31,6 +31,9 @@ import {
 	UpdatePagePreference,
 } from "./schemas";
 import {
+	DesignAccess,
+	DesignAccessQuery,
+	SetDesignAccess,
 	SetTrackerAccess,
 	TrackerAccess,
 	TrackerAccessQuery,
@@ -75,6 +78,19 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		}).annotate(
 			OpenApi.Description,
 			"Save private field definitions and answers against a specific record revision.",
+		),
+		HttpApiEndpoint.get("designAccess", "/application/trackers/design-access", {
+			error: editErrors,
+			success: DesignAccess,
+			query: DesignAccessQuery,
+		}).annotate(OpenApi.Description, "Read the current design recipient for one tracker."),
+		HttpApiEndpoint.post("setDesignAccess", "/application/trackers/design-access", {
+			error: editErrors,
+			success: DesignAccess,
+			payload: SetDesignAccess,
+		}).annotate(
+			OpenApi.Description,
+			"Replace or revoke one design grant after checking the tracker and access revisions.",
 		),
 		HttpApiEndpoint.get("trackerAccess", "/application/trackers/access", {
 			error: editErrors,
@@ -138,6 +154,7 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			"Save an explicit page preference independently of navigation edits.",
 		),
 		HttpApiEndpoint.get("arrangement", "/application/arrangement", {
+			error: editErrors,
 			success: ApplicationArrangement,
 		}).annotate(
 			OpenApi.Description,
@@ -162,7 +179,10 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("get", "/application", { success: ApplicationHome }).annotate(
+		HttpApiEndpoint.get("get", "/application", {
+			error: editErrors,
+			success: ApplicationHome,
+		}).annotate(
 			OpenApi.Description,
 			"Read Home shortcuts and the actions available to this account.",
 		),

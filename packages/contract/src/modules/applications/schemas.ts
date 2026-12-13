@@ -41,6 +41,12 @@ export type ApplicationHomeState = typeof ApplicationHomeState.Type;
 export const ApplicationHome = strictStruct({
 	...ApplicationHomeState.fields,
 	actions: Schema.Array(strictStruct({ title: Message, action: ApplicationActionReference })),
+	undoTracker: Schema.optionalKey(
+		strictStruct({
+			name: Schema.String,
+			kind: Schema.Literals(["create", "change", "archive", "restore"]),
+		}),
+	),
 });
 
 const submissionFields = {
