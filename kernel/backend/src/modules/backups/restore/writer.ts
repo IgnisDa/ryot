@@ -3797,8 +3797,46 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						"entity",
 						all.map(({ optionId }) => optionId),
 					);
+					const keys = [...(application.selection ?? []), ...(application.previousSelection ?? [])];
+					const mappedViews = yield* staging.resolveMappings(
+						runId,
+						"saved-view",
+						keys.filter((key) => key.startsWith("u:")).map((key) => key.slice(2)),
+					);
+					const mappedLists = yield* staging.resolveMappings(
+						runId,
+						"entity",
+						keys.filter((key) => key.startsWith("c:")).map((key) => key.slice(2)),
+					);
+					const placementInstallations = new Map(installationIdByKey);
+					const remapSelection = Effect.fnUntraced(function* (
+						selection: typeof application.selection,
+					) {
+						if (!selection) {
+							return null;
+						}
+						return yield* Effect.forEach(
+							selection,
+							Effect.fnUntraced(function* (key) {
+								const prefix = key.slice(0, 2);
+								let mapping = placementInstallations;
+								if (prefix === "u:") {
+									mapping = mappedViews;
+								} else if (prefix === "c:") {
+									mapping = mappedLists;
+								} else if (prefix !== "v:" && prefix !== "p:") {
+									return key;
+								}
+								const end = prefix === "v:" ? key.lastIndexOf(":") : key.length;
+								const id = key.slice(2, end);
+								const mapped = mapping.get(id) ?? (yield* newUuid);
+								mapping.set(id, mapped);
+								return prefix + mapped + key.slice(end);
+							}),
+						);
+					});
 					const placements = new Map<string, string>();
-					const missingInstallations = new Map<string, string>();
+
 					const remap = Effect.fnUntraced(function* (home: typeof application.home) {
 						return yield* Effect.forEach(
 							home,
@@ -3806,10 +3844,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								const placement = placements.get(id) ?? (yield* newUuid);
 								placements.set(id, placement);
 								const installationId =
-									installationIdByKey.get(action.installationId) ??
-									missingInstallations.get(action.installationId) ??
-									(yield* newUuid);
-								missingInstallations.set(action.installationId, installationId);
+									placementInstallations.get(action.installationId) ?? (yield* newUuid);
+								placementInstallations.set(action.installationId, installationId);
 								const entityId = optionIds.get(optionId) ?? (yield* newUuid);
 								optionIds.set(optionId, entityId);
 								return { id: placement, optionId: entityId, action: { ...action, installationId } };
@@ -3822,6 +3858,8 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						revision: 1,
 						isDefault: true,
 						home: yield* remap(application.home),
+						selection: yield* remapSelection(application.selection),
+						previousSelection: yield* remapSelection(application.previousSelection),
 						previousHome:
 							application.previousHome === null ? null : yield* remap(application.previousHome),
 					});

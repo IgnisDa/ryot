@@ -1,4 +1,7 @@
-import { ApplicationShortcuts } from "@ryot-io/contract/modules/applications/schemas";
+import {
+	ApplicationSelection,
+	ApplicationShortcuts,
+} from "@ryot-io/contract/modules/applications/schemas";
 import {
 	type DataEntityRecord,
 	DataRecordProperties,
@@ -195,7 +198,12 @@ export const ArchiveProfile = strictStruct({
 	image: Schema.NullOr(Schema.String),
 	pluginPublisher: Schema.NullOr(PluginPackageSegment),
 	application: Schema.optionalKey(
-		strictStruct({ home: ApplicationShortcuts, previousHome: Schema.NullOr(ApplicationShortcuts) }),
+		strictStruct({
+			home: ApplicationShortcuts,
+			selection: ApplicationSelection,
+			previousSelection: ApplicationSelection,
+			previousHome: Schema.NullOr(ApplicationShortcuts),
+		}),
 	),
 });
 export type ArchiveProfile = typeof ArchiveProfile.Type;

@@ -2433,7 +2433,13 @@ describe("account backup restore in PostgreSQL", () => {
 							isDefault: true,
 							home: [placement],
 							userId: sourceUser,
+							previousSelection: [],
 							previousHome: [placement],
+							selection: [
+								"p:" + originalInstallation.id,
+								"v:" + originalInstallation.id + ":weather",
+								"k:calendar",
+							],
 						});
 						const fs = yield* FileSystem.FileSystem;
 						const directory = yield* fs.makeTempDirectoryScoped();
@@ -2604,6 +2610,12 @@ describe("account backup restore in PostgreSQL", () => {
 							if (index === 1) {
 								assert(installation);
 								expect(shortcut.action.installationId).toBe(installation.id);
+								expect(restoredHome.selection).toEqual([
+									"p:" + installation.id,
+									"v:" + installation.id + ":weather",
+									"k:calendar",
+								]);
+								expect(restoredHome.previousSelection).toEqual([]);
 								const [restoredOption] = yield* session.run((db) =>
 									db
 										.select({ id: tables.entity.id })

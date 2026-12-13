@@ -930,11 +930,27 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						}
 						return { ...shortcut, action: { ...action, installationId: key ?? "unavailable" } };
 					});
+				const portableSelection = (selection: NonNullable<typeof application>["selection"]) =>
+					selection?.map((key) => {
+						if (!key.startsWith("v:") && !key.startsWith("p:")) {
+							return key;
+						}
+						const end = key.startsWith("v:") ? key.lastIndexOf(":") : key.length;
+						const id = key.slice(2, end);
+						const installation = installationById.get(id);
+						const portable = installation && pluginKeyById.get(installation.pluginId);
+						if (portable) {
+							referencedInstallationIds.add(id);
+						}
+						return key.slice(0, 2) + (portable ?? "missing:" + id) + key.slice(end);
+					}) ?? null;
 				const portableProfile = application
 					? {
 							...profile,
 							application: {
 								home: portableHome(application.home),
+								selection: portableSelection(application.selection),
+								previousSelection: portableSelection(application.previousSelection),
 								previousHome:
 									application.previousHome === null ? null : portableHome(application.previousHome),
 							},
