@@ -515,7 +515,7 @@ describe("Native data JSON imports", () => {
 			const stranger = yield* createAuthenticatedClient();
 			const strangerSchema = yield* createPluginEntitySchema(stranger.client, {
 				schemaSlug,
-				schemaName: "Data JSON inaccessible entity",
+				schemaName: "Data JSON inaccessible item",
 			});
 			const foreignImport = yield* startDataJsonImport(stranger, {
 				events: [],
