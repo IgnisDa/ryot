@@ -24,8 +24,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							pagePreferences: application.pagePreferences,
 							undoTracker: applicationRevision.undoTracker,
 							previousHome: applicationRevision.previousHome,
+							presentation: applicationRevision.presentation,
 							pinnedActions: applicationRevision.pinnedActions,
 							previousSelection: applicationRevision.previousSelection,
+							previousPresentation: applicationRevision.previousPresentation,
 							previousPinnedActions: applicationRevision.previousPinnedActions,
 						})
 						.from(application)
@@ -48,8 +50,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						| "selection"
 						| "undoTracker"
 						| "previousHome"
+						| "presentation"
 						| "pinnedActions"
 						| "previousSelection"
+						| "previousPresentation"
 						| "previousPinnedActions"
 					>,
 			) {
@@ -58,8 +62,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 					selection,
 					undoTracker,
 					previousHome,
+					presentation,
 					pinnedActions,
 					previousSelection,
+					previousPresentation,
 					previousPinnedActions,
 					...head
 				} = row;
@@ -87,8 +93,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							selection,
 							undoTracker,
 							previousHome,
+							presentation,
 							pinnedActions,
 							previousSelection,
+							previousPresentation,
 							previousPinnedActions,
 							applicationId: row.id,
 							revision: row.revision,

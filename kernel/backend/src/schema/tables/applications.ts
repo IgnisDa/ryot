@@ -2,6 +2,7 @@ import type {
 	ApplicationHome,
 	ApplicationPagePreference,
 	ApplicationShortcut,
+	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { sql } from "drizzle-orm";
@@ -40,11 +41,13 @@ export const applicationRevision = snakeCase.table(
 	{
 		revision: integer().notNull(),
 		selection: jsonb().$type<readonly string[]>(),
+		previousPresentation: jsonb().$type<Presentation>(),
 		previousSelection: jsonb().$type<readonly string[]>(),
 		previousHome: jsonb().$type<readonly ApplicationShortcut[]>(),
 		home: jsonb().$type<readonly ApplicationShortcut[]>().notNull(),
 		pinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
 		previousPinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
+		presentation: jsonb().$type<Presentation>().notNull().default({ forms: [], layout: null }),
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),

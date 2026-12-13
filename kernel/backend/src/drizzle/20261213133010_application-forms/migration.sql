@@ -1,0 +1,2 @@
+ALTER TABLE "application_revision" ADD COLUMN "presentation" jsonb DEFAULT '{"layout":null,"forms":[]}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "application_revision" ADD COLUMN "previous_presentation" jsonb;
