@@ -7,7 +7,11 @@ import { UploadServicesLive } from "@ryot-io/kernel-backend/modules/assets/layer
 import { UploadIntentsService } from "@ryot-io/kernel-backend/modules/assets/uploads/intents";
 import { ImportsServiceLive } from "@ryot-io/kernel-backend/modules/imports/layer";
 import { ImportsService } from "@ryot-io/kernel-backend/modules/imports/service";
-import { MediaHistoryEvent, MediaHistoryItem } from "@ryot-io/media-plugin/shared/media-history";
+import {
+	mediaEventOperationId,
+	MediaHistoryEvent,
+	MediaHistoryItem,
+} from "@ryot-io/media-plugin/shared/media-history";
 import { CryptoHasher } from "bun";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 
@@ -24,7 +28,9 @@ const handoffPhase = "history handoff -> import runs";
 const mediaHistorySource = "media-history";
 
 const StagedRow = Schema.Struct({
+	kind: Schema.String,
 	title: Schema.String,
+	sourceId: Schema.String,
 	pluginId: Schema.String,
 	event: MediaHistoryEvent,
 	externalId: Schema.String,
@@ -34,7 +40,13 @@ const StagedRow = Schema.Struct({
 });
 
 /** A part of a user's history document; its SHA-256 `hash` is the admission key of its import run. */
-export type HistoryPart = { hash: string; pluginId: string; fileName: string; bytes: Uint8Array };
+export type HistoryPart = {
+	hash: string;
+	pluginId: string;
+	fileName: string;
+	bytes: Uint8Array;
+	operations: { kind: string; sourceId: string; operationId: string }[];
+};
 
 type StagedRow = typeof StagedRow.Type;
 
@@ -65,16 +77,19 @@ const buildHistoryParts = Effect.fn("buildHistoryParts")(function* (
 ) {
 	const items: Array<{
 		pluginId: string;
+		sources: StagedRow[];
 		parentEntityId: string;
 		item: MediaHistoryItem & { events: Array<StagedRow["event"]> };
 	}> = [];
 	for (const row of rows) {
 		const current = items.at(-1);
 		if (current?.parentEntityId === row.parentEntityId) {
+			current.sources.push(row);
 			current.item.events.push(row.event);
 			continue;
 		}
 		items.push({
+			sources: [row],
 			pluginId: row.pluginId,
 			parentEntityId: row.parentEntityId,
 			item: {
@@ -87,7 +102,9 @@ const buildHistoryParts = Effect.fn("buildHistoryParts")(function* (
 		});
 	}
 	const parts: HistoryPart[] = [];
-	let pending: undefined | { size: number; pluginId: string; encoded: string[] };
+	let pending:
+		| undefined
+		| { size: number; pluginId: string; encoded: string[]; operations: HistoryPart["operations"] };
 	const flush = () => {
 		if (pending) {
 			const bytes = encoder.encode(`[${pending.encoded.join(",")}]`);
@@ -96,18 +113,26 @@ const buildHistoryParts = Effect.fn("buildHistoryParts")(function* (
 				hash,
 				bytes,
 				pluginId: pending.pluginId,
+				operations: pending.operations,
 				fileName: `media-history-${hash.slice(0, 16)}.json`,
 			});
 		}
 	};
-	for (const { item, pluginId } of items) {
+	for (const { item, sources, pluginId } of items) {
 		const encoded = yield* encodeItem(item).pipe(Effect.orDie);
 		const size = encoder.encode(encoded).length + 1;
 		if (pending && (pending.pluginId !== pluginId || pending.size + size > UPLOAD_MAX_FILE_BYTES)) {
 			flush();
 			pending = undefined;
 		}
-		pending ??= { size: 1, pluginId, encoded: [] };
+		pending ??= { size: 1, pluginId, encoded: [], operations: [] };
+		for (const [eventIndex, source] of sources.entries()) {
+			pending.operations.push({
+				kind: source.kind,
+				sourceId: source.sourceId,
+				operationId: mediaEventOperationId(pending.encoded.length, eventIndex),
+			});
+		}
 		pending.encoded.push(encoded);
 		pending.size += size;
 	}
@@ -152,7 +177,7 @@ const readStagedRows = (userId: string) =>
 	withReservedConnection((connection) =>
 		connection
 			.execute(
-				`SELECT "plugin_id" AS "pluginId", "parent_entity_id" AS "parentEntityId", "title",
+				`SELECT legacy_kind AS kind,legacy_record_id AS "sourceId","plugin_id" AS "pluginId", "parent_entity_id" AS "parentEntityId", "title",
 					"external_id" AS "externalId", "provider_slug" AS "providerSlug",
 					"entity_schema_slug" AS "entitySchemaSlug", "event"
 				FROM "${historyHandoffTable}" WHERE "user_id" = $1
@@ -161,6 +186,37 @@ const readStagedRows = (userId: string) =>
 				undefined,
 			)
 			.pipe(Effect.flatMap(decodeStagedRows), Effect.orDie),
+	);
+
+const decodeBound = Schema.decodeUnknownEffect(
+	Schema.Array(Schema.Struct({ count: Schema.Int, admitted: Schema.NullOr(Schema.Boolean) })),
+);
+const bindPart = (userId: string, part: HistoryPart) =>
+	withReservedConnection((connection) =>
+		Effect.gen(function* () {
+			const rows = yield* connection.execute(
+				`WITH bound AS (
+UPDATE upgrade_outcome o SET admission_key=$2,operation_id=p.operation
+FROM unnest($3::text[],$4::text[],$5::text[]) AS p(kind,id,operation)
+WHERE o.user_id=$1 AND o.source_kind=p.kind AND o.source_id=p.id
+AND (o.admission_key IS NULL OR (o.admission_key=$2 AND o.operation_id=p.operation))
+RETURNING o.run_id)
+SELECT count(*)::int AS count,bool_and(run_id IS NOT NULL) AS admitted FROM bound`,
+				[
+					userId,
+					part.hash,
+					part.operations.map((v) => v.kind),
+					part.operations.map((v) => v.sourceId),
+					part.operations.map((v) => v.operationId),
+				],
+				undefined,
+			);
+			const [bound] = yield* decodeBound(rows);
+			if (bound?.count !== part.operations.length) {
+				return yield* Effect.die(new Error("History source mapping changed before admission"));
+			}
+			return bound.admitted;
+		}).pipe(Effect.orDie),
 	);
 
 export const handOffLegacyHistory = Effect.gen(function* () {
@@ -194,6 +250,10 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 			preferences: user.preferences,
 		};
 		for (const part of yield* buildHistoryParts(yield* readStagedRows(userId))) {
+			if (yield* bindPart(userId, part)) {
+				runs++;
+				continue;
+			}
 			const outcome = yield* admission
 				.admit(currentUser, part)
 				.pipe(
@@ -208,6 +268,14 @@ export const handOffLegacyHistory = Effect.gen(function* () {
 				runs++;
 				continue;
 			}
+			yield* withReservedConnection((connection) =>
+				connection
+					.executeRaw(
+						`UPDATE "upgrade_outcome" SET status='attention',reason=$3 WHERE user_id=$1 AND admission_key=$2 AND run_id IS NULL`,
+						[userId, part.hash, outcome === "source-unavailable" ? "unavailable" : "setup"],
+					)
+					.pipe(Effect.orDie),
+			);
 			if (outcome === "source-unavailable") {
 				unavailableUsers++;
 			} else {

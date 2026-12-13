@@ -5,7 +5,12 @@ import {
 	buildEpisodeResolutionFallbackSql,
 	handedOffConsequence,
 } from "./episode-resolution-sql";
-import { buildHistoryHandoffStagingSql, episodeLocatorSql, isoUtcSql } from "./history-handoff-sql";
+import {
+	buildHistoryHandoffStagingSql,
+	episodeLocatorSql,
+	historyOutcomeSql,
+	isoUtcSql,
+} from "./history-handoff-sql";
 import {
 	buildSeenConsumptionFactsSql,
 	consumptionBasisSql,
@@ -274,5 +279,6 @@ BEGIN
 		{ count: "term_inserted", message: "terminal status events" },
 		{ message: "canonical seen source facts copied" },
 	])}
+${historyOutcomeSql("seen")}
 END $$;
 `;

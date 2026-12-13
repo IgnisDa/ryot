@@ -4,7 +4,12 @@ import {
 	buildEpisodeResolutionFallbackSql,
 	handedOffConsequence,
 } from "./episode-resolution-sql";
-import { buildHistoryHandoffStagingSql, episodeLocatorSql, isoUtcSql } from "./history-handoff-sql";
+import {
+	buildHistoryHandoffStagingSql,
+	episodeLocatorSql,
+	historyOutcomeSql,
+	isoUtcSql,
+} from "./history-handoff-sql";
 // V1 review.entity_id (generated COALESCE of the entity FK columns) equals the V2 entity.id since
 // legacy ids are preserved; reviews whose entity was not migrated are skipped via INNER JOIN.
 // Ratings are clamped to 100 via a CASE guard — LEAST(NULL, 100) returns 100, not NULL. Manga
@@ -407,5 +412,6 @@ BEGIN
 	})}
 
 	${buildReportSql("review -> event", [{ count: "rows_inserted", message: "row(s) migrated total" }])}
+${historyOutcomeSql("review")}
 END $$;
 `;
