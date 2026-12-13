@@ -1,5 +1,6 @@
 import type { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import type {
+	DesignGrant,
 	TrackerAnswers,
 	TrackerDefinition,
 	TrackerField,
@@ -34,6 +35,8 @@ export const personalTracker = snakeCase.table(
 		userId: owner(),
 		id: text().notNull(),
 		itemTypeId: text().notNull(),
+		designGrant: jsonb().$type<DesignGrant>(),
+		accessRevision: integer().notNull().default(0),
 		definition: jsonb().$type<TrackerDefinition>().notNull(),
 	},
 	(t) => [

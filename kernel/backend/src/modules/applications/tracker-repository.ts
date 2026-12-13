@@ -1,4 +1,5 @@
 import type {
+	DesignGrant,
 	TrackerDefinition,
 	TrackerGrant,
 	TrackerRead,
@@ -35,18 +36,31 @@ const entryTime = <T extends { occurredAt: Date }>(row: T) => ({
 	...row,
 	occurredAt: row.occurredAt.toISOString(),
 });
+const trackerWhere = (userId: UserId, id: string) =>
+	and(eq(personalTracker.userId, userId), eq(personalTracker.id, id));
 export const trackerRepository = (session: DatabaseSession["Service"]) => {
-	const list = Effect.fnUntraced(function* (userId: UserId) {
+	const list = Effect.fnUntraced(function* (userId: UserId, actor = "owner") {
 		const rows = yield* session.run((db) =>
 			db
 				.select({ definition: personalTracker.definition })
 				.from(personalTracker)
-				.where(eq(personalTracker.userId, userId))
+				.where(
+					and(
+						eq(personalTracker.userId, userId),
+						actor === "owner"
+							? undefined
+							: sql`${personalTracker.designGrant} is not null and coalesce('key:' || (${personalTracker.designGrant}->>'keyId'),'assistant') = ${actor}`,
+					),
+				)
 				.orderBy(asc(personalTracker.id)),
 		);
 		return rows.map((row) => row.definition);
 	});
-	const define = Effect.fnUntraced(function* (userId: UserId, definition: TrackerDefinition) {
+	const define = Effect.fnUntraced(function* (
+		userId: UserId,
+		definition: TrackerDefinition,
+		designGrant: null | DesignGrant = null,
+	) {
 		const { id, itemTypeId } = definition;
 		yield* session.run((db) =>
 			db.insert(personalType).values({ userId, id: itemTypeId }).onConflictDoNothing(),
@@ -54,13 +68,49 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		yield* session.run((db) =>
 			db
 				.insert(personalTracker)
-				.values({ id, userId, itemTypeId, definition })
+				.values({ id, userId, itemTypeId, definition, designGrant })
 				.onConflictDoUpdate({
-					set: { definition },
 					target: [personalTracker.userId, personalTracker.id],
+					set: {
+						definition,
+						designGrant,
+						accessRevision: sql`${personalTracker.accessRevision}+1`,
+					},
 				}),
 		);
 	});
+
+	const designAccess = Effect.fnUntraced(function* (userId: UserId, id: string) {
+		const [row] = yield* session.run((db) =>
+			db
+				.select({
+					grant: personalTracker.designGrant,
+					definition: personalTracker.definition,
+					revision: personalTracker.accessRevision,
+				})
+				.from(personalTracker)
+				.where(trackerWhere(userId, id)),
+		);
+		return row;
+	});
+	const setDesignAccess = (
+		userId: UserId,
+		id: string,
+		designGrant: null | DesignGrant,
+		accessRevision: number,
+	) =>
+		session.run((db) =>
+			db
+				.update(personalTracker)
+				.set({ designGrant, accessRevision })
+				.where(trackerWhere(userId, id)),
+		);
+	const deleteEntry = (userId: UserId, id: string) =>
+		session.run((db) =>
+			db
+				.delete(personalEntry)
+				.where(and(eq(personalEntry.userId, userId), eq(personalEntry.id, id))),
+		);
 	const item = Effect.fnUntraced(function* (userId: UserId, id: string) {
 		const [row] = yield* session.run((db) =>
 			db
@@ -89,7 +139,14 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 			db
 				.select({ id: apikey.id })
 				.from(apikey)
-				.where(and(eq(apikey.referenceId, userId), eq(apikey.id, keyId), eq(apikey.enabled, true))),
+				.where(
+					and(
+						eq(apikey.referenceId, userId),
+						eq(apikey.id, keyId),
+						eq(apikey.enabled, true),
+						sql`nullif(trim(${apikey.name}),'') is not null and (${apikey.expiresAt} is null or ${apikey.expiresAt}>now())`,
+					),
+				),
 		);
 		return Boolean(key);
 	});
@@ -296,7 +353,10 @@ export const trackerRepository = (session: DatabaseSession["Service"]) => {
 		saveEntry,
 		setAccess,
 		exportItems,
+		deleteEntry,
+		designAccess,
 		sharedAnswers,
 		exportEntries,
+		setDesignAccess,
 	};
 };

@@ -22,6 +22,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							home: applicationRevision.home,
 							selection: applicationRevision.selection,
 							pagePreferences: application.pagePreferences,
+							undoTracker: applicationRevision.undoTracker,
 							previousHome: applicationRevision.previousHome,
 							previousSelection: applicationRevision.previousSelection,
 						})
@@ -41,10 +42,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				row: typeof application.$inferInsert &
 					Pick<
 						typeof applicationRevision.$inferInsert,
-						"home" | "selection" | "previousHome" | "previousSelection"
+						"home" | "selection" | "undoTracker" | "previousHome" | "previousSelection"
 					>,
 			) {
-				const { home, selection, previousHome, previousSelection, ...head } = row;
+				const { home, selection, undoTracker, previousHome, previousSelection, ...head } = row;
 				const updated = yield* session.run((db) =>
 					db
 						.insert(application)
@@ -67,6 +68,7 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.values({
 							home,
 							selection,
+							undoTracker,
 							previousHome,
 							previousSelection,
 							applicationId: row.id,

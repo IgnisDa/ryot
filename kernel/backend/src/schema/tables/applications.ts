@@ -2,6 +2,7 @@ import type {
 	ApplicationPagePreference,
 	ApplicationShortcut,
 } from "@ryot-io/contract/modules/applications/schemas";
+import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { sql } from "drizzle-orm";
 import {
 	boolean,
@@ -44,6 +45,13 @@ export const applicationRevision = snakeCase.table(
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),
+		undoTracker: jsonb().$type<{
+			id: string;
+			name: string;
+			revision: number;
+			previous: null | TrackerDefinition;
+			kind: "create" | "change" | "archive" | "restore";
+		}>(),
 	},
 	(table) => [primaryKey({ columns: [table.applicationId, table.revision] })],
 );
