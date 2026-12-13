@@ -71,3 +71,19 @@ the item name and the number of entries for that item in that tracker. The weekl
 capability reads only active domain records, groups sessions by their owner's start property
 and exposes links back to History. It declines exact counts above 10,000 occurrences and
 reports incomplete coverage for unknown dates and capped output.
+
+## Forms and Home
+
+The application revision stores its layout and form sets together with the previous
+presentation for undo. A null list follows suggestions. An empty list is an explicit
+choice. A personal tracker uses its own entry scope. A built-in form references an
+installed destination and the domain occurrence type declared by its capture mapping.
+The full form bypasses presentation rules while retaining field validation.
+
+The host resolves the operation input to an account-visible item before asking
+questions. Only the operation input goes to plugin code. The private answers participate
+in the submission fingerprint. Inside the change transaction, the receipt writer
+requires one recorded event for the expected item and scope, validates the current
+questions and stores the answers against that event ID. A mismatch rolls back the
+write. A retry with the same identity returns the committed result. Matching on
+title or timestamp would conflate separate occurrences.
