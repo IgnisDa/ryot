@@ -1,484 +1,269 @@
 import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
-import { SubmissionExpired } from "@ryot-io/contract/errors";
-import {
-	ApplicationActionUnavailable,
-	ApplicationConflict,
-	type ApplicationShortcut,
+import type {
+	ApplicationArrangement,
+	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
-import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { AuthenticatedApiError } from "#/api/authenticated";
+import { AuthenticatedApiError, makeAuthenticatedApi } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
+import { makeOAuthTokenServiceStub } from "#/modules/auth/token-service.test-layer";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
 import { HomeShortcuts } from "./home-shortcuts";
 
+type Arrangement = typeof ApplicationArrangement.Type;
+type SummaryReply = null | "failed" | "unavailable" | { readonly name: string };
+
+const packageId = PluginPackageId.make("test/garden");
+const destination = (
+	key: string,
+	name: string,
+	overrides: Partial<ApplicationDestination> = {},
+): ApplicationDestination => ({
+	key,
+	name,
+	packageId,
+	slug: key,
+	search: [],
+	kind: "view",
+	icon: "folder",
+	summary: false,
+	href: `/v/p/test/garden/${key}`,
+	installationId: "installation-garden",
+	...overrides,
+});
+const catalog = [
+	destination("seedlings", "Seedlings", { summary: true }),
+	destination("harvests", "Harvests", { summary: true, kind: "collection" }),
+	destination("overview", "Garden", { kind: "overview", href: "/p/test/garden" }),
+];
+const arranged: Arrangement = {
+	catalog,
+	revision: 7,
+	canUndo: false,
+	selection: null,
+	applicationId: "application-1",
+	active: ["seedlings", "removed-page", "harvests", "overview"],
+};
 const action = {
 	operationSlug: "record-reading",
 	installationId: "installation-climate",
 	packageId: PluginPackageId.make("test/climate"),
 };
-const pin = { revisionId: "revision-1", configRevisionId: "config-1" };
-const options = [
-	{ unit: "°C", id: "temperature", name: "Room temperature" },
-	{ unit: "%", id: "humidity", name: "Humidity" },
-];
-const shortcut: ApplicationShortcut = {
-	action,
-	optionId: "temperature",
-	id: "6f1c3c1e-8a52-4d47-9d1f-4b8f6f0f6d11",
-};
+const shortcut = { action, optionId: "temperature", id: "6f1c3c1e-8a52-4d47-9d1f-4b8f6f0f6d11" };
+
+const tokens = makeOAuthTokenServiceStub({
+	accessToken: () => Effect.succeed("test.eyJzdWIiOiJ1c2VyLTEifQ.signature"),
+});
 
 const mountHome = (
-	options_: {
-		readonly pin?: typeof pin;
-		readonly writable?: boolean;
-		readonly stored?: Map<string, string>;
-		readonly home?: readonly ApplicationShortcut[];
-		readonly lookup?: Effect.Effect<void, AuthenticatedApiError>;
-		readonly replace?: (attempt: number) => undefined | AuthenticatedApiError;
-		readonly invoke?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
+	options: {
+		readonly summary?: (key: string, attempt: number) => SummaryReply;
+		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 	} = {},
 ) => {
-	const state = { revision: 3, canUndo: false, home: options_.home ?? [] };
-	const history: (typeof state)[] = [];
-	const replaced: Array<ContractRequest<"applications", "replaceHome">> = [];
-	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
-	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
-	const snapshot = () => ({ ...state, applicationId: "application-1" });
-	const stored = options_.stored ?? new Map<string, string>();
+	const selections: Array<ContractRequest<"applications", "replaceSelection">> = [];
+	const summaryAttempts = new Map<string, number>();
+	const http = HttpClient.make((request, url) => {
+		const key = url.searchParams.get("key") ?? "";
+		const attempt = (summaryAttempts.get(key) ?? 0) + 1;
+		summaryAttempts.set(key, attempt);
+		const reply = options.summary?.(key, attempt) ?? null;
+		let response = Response.json({ item: null });
+		if (reply === "failed") {
+			response = new Response("unavailable", { status: 503 });
+		} else if (reply === "unavailable") {
+			response = Response.json(
+				{ _tag: "ApplicationActionUnavailable", reason: { code: "action-unavailable" } },
+				{ status: 404 },
+			);
+		} else if (reply !== null) {
+			response = Response.json({ item: { name: reply.name, entityId: `entity-${key}` } });
+		}
+		return Effect.succeed(HttpClientResponse.fromWeb(request, response));
+	});
 	const view = mountHostedTestScreen(<HomeShortcuts compact={false} readOnly={false} />, {
 		query: () => Effect.succeed({ data: {} }),
 		catalogs: [testMessageCatalog("Record a reading")],
-		layer: Layer.merge(
-			fakeClientStorageLayer({
-				getItem: (key) => stored.get(key) ?? null,
-				removeItem: (key) => void stored.delete(key),
-				setItem: (key, value) => {
-					if (options_.writable === false) {
-						throw new DOMException("Storage is full", "QuotaExceededError");
-					}
-					stored.set(key, value);
-				},
-			}),
+		routes: { "/v/p/test/garden/seedlings": <p>Seedlings page</p> },
+		layer: Layer.mergeAll(
+			fakeClientStorageLayer(),
+
 			makeApplicationsApi({
+				summary: (scope, request) =>
+					makeAuthenticatedApi(tokens, http).run(scope, (client) =>
+						client.applications.summary(request),
+					),
+				arrangement: () =>
+					Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
+				replaceSelection: (_scope, request) =>
+					Effect.sync(() => {
+						selections.push(request);
+						return { home: [], revision: 8, canUndo: true, applicationId: "application-1" };
+					}),
 				actionOptions: () =>
-					(options_.lookup ?? Effect.void).pipe(Effect.as({ options, pin: options_.pin ?? pin })),
+					Effect.succeed({
+						pin: { configRevisionId: null, revisionId: "revision-1" },
+						options: [{ unit: "°C", id: "temperature", name: "Room temperature" }],
+					}),
 				get: () =>
 					Effect.succeed({
-						...snapshot(),
+						revision: 7,
+						canUndo: false,
+						home: [shortcut],
+						applicationId: "application-1",
 						actions: [{ action, title: testMessage("Record a reading") }],
-					}),
-				invokeAction: (_scope, request) => {
-					invoked.push(request);
-					return (options_.invoke?.(invoked.length) ?? Effect.void).pipe(
-						Effect.as({ result: null, committed: { events: [] } }),
-					);
-				},
-				undoHome: (_scope, request) =>
-					Effect.sync(() => {
-						undone.push(request);
-						const previous = history.pop() ?? state;
-						Object.assign(state, {
-							canUndo: false,
-							home: previous.home,
-							revision: state.revision + 1,
-						});
-						return snapshot();
-					}),
-				replaceHome: (_scope, request) =>
-					Effect.suspend(() => {
-						replaced.push(request);
-						const failure = options_.replace?.(replaced.length);
-						if (failure !== undefined) {
-							return Effect.fail(failure);
-						}
-						history.push({ ...state });
-						Object.assign(state, {
-							canUndo: true,
-							home: request.payload.home,
-							revision: state.revision + 1,
-						});
-						return Effect.succeed(snapshot());
 					}),
 			}),
 		),
 	});
-	return { view, stored, undone, invoked, replaced };
+	return { view, selections, summaryAttempts };
 };
 
-const openShortcut = Effect.fnUntraced(function* () {
-	fireEvent.click(
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ })),
-	);
-	return yield* Effect.promise(() => screen.findByRole("dialog", { name: "Record a reading" }));
-});
+const pageNames = () =>
+	within(screen.getByRole("list", { name: "Pages" }))
+		.getAllByRole("link")
+		.map((link) => link.textContent);
 
-it.live("adds a shortcut to an empty Home and undoes it", () =>
+it.live("shows arranged pages in order with their latest items", () =>
 	Effect.gen(function* () {
-		const home = mountHome();
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() => screen.findByText("No shortcuts yet"));
-		fireEvent.click(screen.getByRole("button", { name: "Add shortcut" }));
-		const dialog = yield* Effect.promise(() =>
-			screen.findByRole("dialog", { name: "Add shortcut" }),
-		);
-		const add = within(dialog).getByRole("button", { name: "Add to Home" });
-		expect(add.hasAttribute("disabled")).toBe(true);
-		fireEvent.click(
-			yield* Effect.promise(() => within(dialog).findByRole("radio", { name: "Humidity" })),
-		);
-		fireEvent.click(add);
-		yield* Effect.promise(() => screen.findByText("Added Humidity to Home"));
-		expect(home.replaced).toHaveLength(1);
-		expect(home.replaced[0].payload).toMatchObject({
-			expectedRevision: 3,
-			home: [{ action, optionId: "humidity" }],
+		const home = mountHome({
+			summary: (key) => (key === "seedlings" ? { name: "Tomato, cherry" } : null),
 		});
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Humidity/ }));
-		fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-		yield* Effect.promise(() => screen.findByText("No shortcuts yet"));
-		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([4]);
-	}),
-);
-
-it.live("logs a value through the shortcut with its current unit", () =>
-	Effect.gen(function* () {
-		const home = mountHome({ home: [shortcut] });
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		expect(within(sheet).getByText("°C")).toBeTruthy();
-		const input = within(sheet).getByLabelText("Room temperature");
-		fireEvent.change(input, { target: { value: "warm" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		expect(within(sheet).getByText("Enter a number.")).toBeTruthy();
-		expect(home.invoked).toEqual([]);
-		fireEvent.change(input, { target: { value: "21.5" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => screen.findByText("Saved 21.5 °C"));
-		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(home.invoked.map(({ payload }) => payload)).toMatchObject([
-			{ pin, action, value: 21.5, optionId: "temperature" },
+		const latest = yield* Effect.promise(() =>
+			screen.findByRole("link", { name: "Tomato, cherry" }),
+		);
+		expect(latest.getAttribute("href")).toBe("/e/entity-seedlings");
+		yield* Effect.promise(() => screen.findByText("Nothing here yet"));
+		expect(pageNames()).toEqual([
+			"Seedlings",
+			"Page unavailable",
+			"Harvests",
+			"Garden",
+			"Add tracker",
 		]);
-		expect(home.stored.size).toBe(0);
+		expect(screen.getByRole("link", { name: "Add tracker" }).getAttribute("href")).toBe(
+			"/navigation?section=add",
+		);
+		expect(screen.getByRole("link", { name: /^Page unavailable/ }).getAttribute("href")).toBe(
+			"/navigation?section=shown",
+		);
+		expect(new Set(home.summaryAttempts.keys())).toEqual(new Set(["harvests", "seedlings"]));
+		expect(screen.getByRole("link", { name: "History" }).getAttribute("href")).toBe(
+			"/v/k/calendar",
+		);
+		fireEvent.click(within(screen.getByRole("list", { name: "Pages" })).getByText("Seedlings"));
+		yield* Effect.promise(() => screen.findByText("Seedlings page"));
 	}),
 );
 
-it.live("retries an unconfirmed save with the same submission", () =>
+it.live("keeps the rest of Home usable when one summary fails", () =>
 	Effect.gen(function* () {
 		const home = mountHome({
-			home: [shortcut],
-			invoke: (attempt) =>
-				attempt === 1
-					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
-					: Effect.void,
+			summary: (key, attempt) => {
+				if (key === "harvests") {
+					return { name: "First beans" };
+				}
+				return attempt === 1 ? "failed" : { name: "Basil" };
+			},
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() =>
-			within(sheet).findByText("Couldn't confirm your entry was saved. Try again."),
+		yield* Effect.promise(() => screen.findByText("Couldn't load the latest item."));
+		expect(screen.getByRole("link", { name: "First beans" })).toBeTruthy();
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ })),
 		);
-		expect(within(sheet).getByLabelText("Room temperature").hasAttribute("disabled")).toBe(false);
-		expect(within(sheet).getByLabelText("Room temperature").closest("fieldset")?.disabled).toBe(
-			true,
-		);
-		fireEvent.click(within(sheet).getByRole("button", { name: "Try again" }));
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(home.invoked).toHaveLength(2);
-		expect(home.invoked[1].payload).toEqual(home.invoked[0].payload);
-	}),
-);
-
-it.live("keeps a rejected value editable and sends a correction as a new submission", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			home: [shortcut],
-			invoke: (attempt) =>
-				attempt === 1
-					? Effect.fail(
-							new AuthenticatedApiError({
-								cause: new PluginOperationRejected({ reason: testMessage("Too high") }),
-							}),
-						)
-					: Effect.void,
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		const input = within(sheet).getByLabelText("Room temperature");
-		fireEvent.change(input, { target: { value: "190" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => waitFor(() => expect(home.invoked).toHaveLength(1)));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(within(sheet).getByRole("alert")).toBeTruthy()),
-		);
-		fireEvent.change(input, { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(home.invoked[1].payload.value).toBe(19);
-		expect(home.invoked[1].payload.idempotencyKey).not.toBe(home.invoked[0].payload.idempotencyKey);
-	}),
-);
-
-it.live("offers removal when a shortcut's choice is gone", () =>
-	Effect.gen(function* () {
-		const home = mountHome({ home: [{ ...shortcut, optionId: "pressure" }] });
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() => screen.findByText("Needs attention"));
-		fireEvent.click(screen.getByRole("button", { name: /^Record a reading/ }));
 		const sheet = yield* Effect.promise(() =>
 			screen.findByRole("dialog", { name: "Record a reading" }),
 		);
-		expect(within(sheet).queryByRole("textbox")).toBeNull();
-		fireEvent.click(within(sheet).getByRole("button", { name: "Remove from Home" }));
-		yield* Effect.promise(() => screen.findByText("No shortcuts yet"));
-		expect(home.replaced.map(({ payload }) => payload.home)).toEqual([[]]);
-	}),
-);
-
-it.live("reports a Home changed elsewhere instead of overwriting it", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			home: [shortcut],
-			replace: () =>
-				new AuthenticatedApiError({
-					cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
-				}),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		fireEvent.click(
-			yield* Effect.promise(() =>
-				screen.findByRole("button", { name: "Options for Room temperature" }),
-			),
-		);
-		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Remove from Home" })),
-		);
-		yield* Effect.promise(() => screen.findByText("Home changed on another device."));
-		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-		expect(screen.getByRole("button", { name: "Reload" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: /^Room temperature/ })).toBeTruthy();
-	}),
-);
-
-const connectionLost = () => new AuthenticatedApiError({ cause: "Connection lost" });
-
-const storedKinds = (stored: Map<string, string>) =>
-	[...stored.keys()].map((key) => key.split(":")[1]);
-
-const storeUnconfirmedSave = Effect.fnUntraced(function* () {
-	const first = mountHome({ home: [shortcut], invoke: () => Effect.fail(connectionLost()) });
-	const sheet = yield* openShortcut();
-	fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-	fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-	yield* Effect.promise(() =>
-		waitFor(() => expect(storedKinds(first.stored)).toEqual(["pending-actions"])),
-	);
-	yield* Effect.promise(first.view.dispose);
-	return first.stored;
-});
-
-const retryWhenReady = Effect.fnUntraced(function* () {
-	const retry = yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" }));
-	yield* Effect.promise(() => waitFor(() => expect(retry.hasAttribute("disabled")).toBe(false)));
-	fireEvent.click(retry);
-});
-
-const typeDraft = Effect.fnUntraced(function* (value: string) {
-	const first = mountHome({ home: [shortcut] });
-	const sheet = yield* openShortcut();
-	fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value } });
-	yield* Effect.promise(() =>
-		waitFor(() => expect(storedKinds(first.stored)).toEqual(["action-drafts"])),
-	);
-	yield* Effect.promise(first.view.dispose);
-	return first.stored;
-});
-
-it.live("restores an unsent entry after a reload until it is cancelled", () =>
-	Effect.gen(function* () {
-		const stored = yield* typeDraft("21.5");
-		const reloaded = mountHome({ stored, home: [shortcut] });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		let sheet = yield* openShortcut();
-		expect(within(sheet).getByLabelText<HTMLInputElement>("Room temperature").value).toBe("21.5");
-		expect(reloaded.invoked).toEqual([]);
-		fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+		fireEvent.keyDown(sheet, { key: "Escape" });
 		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
-		expect(stored.size).toBe(0);
-		sheet = yield* openShortcut();
-		expect(within(sheet).getByLabelText<HTMLInputElement>("Room temperature").value).toBe("");
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		yield* Effect.promise(() => screen.findByRole("link", { name: "Basil" }));
+		expect(home.summaryAttempts.get("seedlings")).toBe(2);
 	}),
 );
 
-it.live("does not restore an unsent entry for a changed action", () =>
-	Effect.gen(function* () {
-		const stored = yield* typeDraft("21.5");
-		const reloaded = mountHome({
-			stored,
-			home: [shortcut],
-			pin: { ...pin, configRevisionId: "config-2" },
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		const sheet = yield* openShortcut();
-		expect(within(sheet).getByLabelText<HTMLInputElement>("Room temperature").value).toBe("");
-	}),
-);
-
-it.live("keeps an unconfirmed save through a reload and retries it unchanged", () =>
-	Effect.gen(function* () {
-		const first = mountHome({ home: [shortcut], invoke: () => Effect.fail(connectionLost()) });
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() =>
-			within(sheet).findByText("Couldn't confirm your entry was saved. Try again."),
-		);
-		const sent = first.invoked[0].payload;
-		fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		yield* Effect.promise(first.view.dispose);
-
-		const reloaded = mountHome({ home: [shortcut], stored: first.stored });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		expect(reloaded.invoked).toEqual([]);
-		yield* retryWhenReady();
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(reloaded.invoked.map(({ payload }) => payload)).toEqual([sent]);
-		expect(reloaded.stored.size).toBe(0);
-		expect(screen.queryByText(/^Couldn't confirm/)).toBeNull();
-	}),
-);
-
-it.live("waits for an unconfirmed save's choice before retrying it", () =>
-	Effect.gen(function* () {
-		const stored = yield* storeUnconfirmedSave();
-		const lookup = yield* Deferred.make<void>();
-		const reloaded = mountHome({ stored, home: [shortcut], lookup: Deferred.await(lookup) });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		const retry = yield* Effect.promise(() => screen.findByRole("button", { name: "Try again" }));
-		expect(retry.hasAttribute("disabled")).toBe(true);
-		yield* Deferred.succeed(lookup, undefined);
-		yield* Effect.promise(() =>
-			screen.findByText("Couldn't confirm your Room temperature entry of 19 °C was saved."),
-		);
-		yield* retryWhenReady();
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(screen.queryByText(/^Couldn't confirm/)).toBeNull()),
-		);
-		expect(screen.getByText("Saved 19 °C")).toBeTruthy();
-		expect(reloaded.invoked).toHaveLength(1);
-	}),
-);
-
-for (const [outcome, cause] of [
-	["is unavailable", new ApplicationActionUnavailable({ reason: { code: "action-unavailable" } })],
-	["fails", "Connection lost"],
-] as const) {
-	it.live(`retries an unconfirmed save when its choice lookup ${outcome}`, () =>
-		Effect.gen(function* () {
-			const stored = yield* storeUnconfirmedSave();
-			const reloaded = mountHome({
-				stored,
-				home: [],
-				lookup: Effect.fail(new AuthenticatedApiError({ cause })),
-			});
-			yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-			yield* Effect.promise(() =>
-				screen.findByText("Couldn't confirm your Record a reading entry of 19 was saved."),
-			);
-			yield* retryWhenReady();
-			yield* Effect.promise(() => screen.findByText("Saved 19"));
-			expect(reloaded.invoked).toHaveLength(1);
-		}),
-	);
-}
-
-it.live("stops keeping an unconfirmed save the server no longer accepts", () =>
-	Effect.gen(function* () {
-		const stored = yield* storeUnconfirmedSave();
-		const reloaded = mountHome({
-			stored,
-			home: [shortcut],
-			invoke: () =>
-				Effect.fail(
-					new AuthenticatedApiError({
-						cause: new SubmissionExpired({ reason: testMessage("Expired") }),
-					}),
-				),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		yield* retryWhenReady();
-		yield* Effect.promise(() =>
-			screen.findByText(
-				"This entry took too long to confirm. Check your history before saving it again.",
-			),
-		);
-		expect(reloaded.stored.size).toBe(0);
-		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-	}),
-);
-
-it.live("forgets a dismissed unconfirmed save without sending it", () =>
-	Effect.gen(function* () {
-		const stored = yield* storeUnconfirmedSave();
-		const reloaded = mountHome({ stored, home: [] });
-		yield* Effect.addFinalizer(() => Effect.promise(reloaded.view.dispose));
-		fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Dismiss" })));
-		yield* Effect.promise(() =>
-			waitFor(() => expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull()),
-		);
-		expect(reloaded.stored.size).toBe(0);
-		expect(reloaded.invoked).toEqual([]);
-	}),
-);
-
-it.live("warns when this device cannot keep an unconfirmed save", () =>
+it.live("leaves out a summary whose source is no longer available", () =>
 	Effect.gen(function* () {
 		const home = mountHome({
-			writable: false,
-			home: [shortcut],
-			invoke: () => Effect.fail(connectionLost()),
+			summary: (key) => (key === "seedlings" ? "unavailable" : { name: "First beans" }),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		yield* Effect.promise(() => screen.findByRole("link", { name: "First beans" }));
+		const summaries = screen.getByRole("list", { name: "Latest" });
 		yield* Effect.promise(() =>
-			within(sheet).findByText(
-				"Couldn't confirm your entry was saved. Try again before closing: this device can't keep it for later.",
-			),
+			waitFor(() => expect(within(summaries).getAllByRole("listitem")).toHaveLength(1)),
 		);
-		expect(home.stored.size).toBe(0);
+		expect(screen.queryByText("Couldn't load the latest item.")).toBeNull();
+		expect(pageNames()).toContain("Seedlings");
 	}),
 );
 
-it.live("stops offering new shortcuts once Home is full", () =>
+it.live("keeps shortcuts usable while pages can't load", () =>
 	Effect.gen(function* () {
+		const connection = { lost: true };
 		const home = mountHome({
-			home: Array.from({ length: 20 }, (_, index) => ({ ...shortcut, id: `shortcut-${index}` })),
+			arrangement: () =>
+				connection.lost
+					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
+					: Effect.succeed(arranged),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() =>
-			screen.findByText("Home is full. Remove a shortcut to add another."),
+		yield* Effect.promise(() => screen.findByText("Couldn't load your pages."));
+		expect(screen.queryByRole("list", { name: "Latest" })).toBeNull();
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ })),
 		);
-		expect(screen.getByRole("button", { name: "Add shortcut" }).hasAttribute("disabled")).toBe(
-			true,
+		const sheet = yield* Effect.promise(() =>
+			screen.findByRole("dialog", { name: "Record a reading" }),
 		);
+		fireEvent.keyDown(sheet, { key: "Escape" });
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+		connection.lost = false;
+		fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+		yield* Effect.promise(() => screen.findByRole("list", { name: "Pages" }));
+		expect(pageNames()[0]).toBe("Seedlings");
+	}),
+);
+
+it.live("offers suggested pages after the person cleared every page", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () => Effect.succeed({ ...arranged, active: [], selection: [] }),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByText("No pages yet"));
+		expect(screen.getByRole("link", { name: "Add tracker" }).getAttribute("href")).toBe(
+			"/navigation?section=add",
+		);
+		expect(screen.getByRole("link", { name: /^Import data/ }).getAttribute("href")).toBe(
+			"/settings/import-data",
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Use suggested pages" }));
+		yield* Effect.promise(() => waitFor(() => expect(home.selections).toHaveLength(1)));
+		expect(home.selections[0].payload).toMatchObject({ selection: null, expectedRevision: 7 });
+	}),
+);
+
+it.live("offers only new trackers when no pages are suggested", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			arrangement: () => Effect.succeed({ ...arranged, active: [], catalog: [] }),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByText("No pages yet"));
+		expect(screen.queryByRole("button", { name: "Use suggested pages" })).toBeNull();
+		expect(screen.getByRole("link", { name: "Add tracker" })).toBeTruthy();
 	}),
 );

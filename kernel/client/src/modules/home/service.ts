@@ -31,6 +31,9 @@ class HomeLoadError extends Schema.TaggedError<HomeLoadError, { readonly brand: 
 const causeOf = (error: unknown) =>
 	error instanceof AuthenticatedApiError ? error.cause : undefined;
 
+export const isUnavailable = (error: unknown) =>
+	Schema.is(ApplicationActionUnavailable)(causeOf(error));
+
 export const sameAction = (left: ApplicationActionReference, right: ApplicationActionReference) =>
 	left.packageId === right.packageId &&
 	left.installationId === right.installationId &&
@@ -56,10 +59,7 @@ export const actionOptionsQuery = createRyotHostQuery<
 			.runSync(ApplicationsApi)
 			.actionOptions(hostServices.scope, { query: input })
 			.pipe(
-				Effect.catchIf(
-					(error) => Schema.is(ApplicationActionUnavailable)(causeOf(error)),
-					() => Effect.succeed(null),
-				),
+				Effect.catchIf(isUnavailable, () => Effect.succeed(null)),
 				Effect.mapError((cause) => new HomeLoadError({ cause })),
 			),
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
