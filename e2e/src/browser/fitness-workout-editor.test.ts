@@ -214,7 +214,10 @@ it.live("retries a committed workout after a lost response and reload without du
 			),
 		);
 		yield* frame.getByRole("button", { exact: true, name: "Save workout" }).click();
-		yield* frame.getByText("Waiting to save", { exact: true }).waitFor({ state: "visible" });
+		yield* frame
+			.getByRole("status")
+			.getByText("Waiting to save", { exact: true })
+			.waitFor({ state: "visible" });
 		yield* frame
 			.getByRole("button", { exact: true, disabled: true, name: "Details" })
 			.waitFor({ state: "visible" });
