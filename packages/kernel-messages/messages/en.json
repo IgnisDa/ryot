@@ -102,6 +102,116 @@
 	"client.access.write-access.none.label": "Read only",
 	"client.access.write-access.unattended.detail": "Can change and delete your data, including through your plugins, without asking.",
 	"client.access.write-access.unattended.label": "Allow changes without asking",
+	"client.app-start.empty.ask": {
+		"message": "Ask {name}",
+		"description": "{name} is the assistant's name."
+	},
+	"client.app-start.empty.ask.description": "Describe what you want to keep track of.",
+	"client.app-start.empty.create": "Create a tracker",
+	"client.app-start.empty.create.description": "Choose the fields you want to fill in.",
+	"client.app-start.empty.title": "Choose what to record",
+	"client.app-start.photos.empty.description": "Photos you add to entries show up here, newest first.",
+	"client.app-start.photos.empty.title": "No photos yet",
+	"client.app-start.photos.load-failed": "Couldn't load your photos.",
+	"client.app-start.photos.title": "Photo journal",
+	"client.app-start.session.clock": {
+		"message": "{hours}:{minutes}:{seconds}",
+		"description": "A running stopwatch. {hours}, {minutes} and {seconds} are already formatted numbers; minutes and seconds always have two digits."
+	},
+	"client.app-start.session.finish": "Finish",
+	"client.app-start.session.finished": {
+		"message": "Session finished after {duration}.",
+		"description": "{duration} is a stopwatch reading such as 0:42:05."
+	},
+	"client.app-start.session.pause": "Pause",
+	"client.app-start.session.resume": "Resume",
+	"client.app-start.session.start": "Start",
+	"client.app-start.session.title": "Session",
+	"client.app-switcher.go-home": "Go to Home",
+	"client.app-switcher.label": "Switch app",
+	"client.app-switcher.load-failed": "Couldn't load apps.",
+	"client.app-switcher.manage": "Manage apps",
+	"client.app-switcher.missing": "This app isn't available anymore.",
+	"client.app-switcher.trigger": {
+		"message": "{name}, switch app",
+		"description": "Accessible name of the app switcher. {name} is the open app."
+	},
+	"client.apps.changed": "This app changed somewhere else.",
+	"client.apps.create": "Create app",
+	"client.apps.create-failed": "Couldn't create this app. Try again.",
+	"client.apps.created": {
+		"message": "{name} is ready",
+		"description": "Title shown after an app is created. {name} is the new app's name."
+	},
+	"client.apps.delete": "Delete app",
+	"client.apps.delete-detail": {
+		"message": "Your records stay in {name}.",
+		"description": "{name} is the default app's name."
+	},
+	"client.apps.delete-failed": "Couldn't delete this app. Try again.",
+	"client.apps.delete-title": {
+		"message": "Delete {name}?",
+		"description": "{name} is the name of the app being deleted."
+	},
+	"client.apps.detail": {
+		"message": "{isDefault, select, yes {Default · } no {} other {}}{current, select, yes {In use · } no {} other {}}Opens on {start, select, home {Home} session {Session} photos {Photos} other {}}",
+		"description": "Summary under an app in the app list. {isDefault} is yes for the default app, {current} is yes for the app in use, and {start} is the page the app opens on."
+	},
+	"client.apps.edit-label": {
+		"message": "Edit {name}",
+		"description": "Accessible name of the button that edits one app. {name} is the app's name."
+	},
+	"client.apps.edit-title": "Edit app",
+	"client.apps.from": "Start from",
+	"client.apps.from.copy": "Another app",
+	"client.apps.from.copy-detail": "Copies its pages and layout.",
+	"client.apps.from.copy-field": "App to copy",
+	"client.apps.from.empty": "Nothing",
+	"client.apps.from.empty-detail": {
+		"message": "Open it and ask {assistant} on Home to set it up.",
+		"description": "{assistant} is the assistant's name."
+	},
+	"client.apps.from.tracker": "A tracker",
+	"client.apps.from.tracker-field": "Tracker",
+	"client.apps.home-screen": "Add to Home Screen",
+	"client.apps.home-screen.android": "On Android, open the link in Chrome, open the menu, then tap Add to Home screen.",
+	"client.apps.home-screen.apple": "On iPhone or iPad, open the link in Safari, tap Share, then tap Add to Home Screen.",
+	"client.apps.link": "Link",
+	"client.apps.link-hint": "Opening this link switches to this app.",
+	"client.apps.load-failed": "Couldn't load apps. Try again.",
+	"client.apps.locked": {
+		"message": "This app is read-only. Manage apps from {name}.",
+		"description": "{name} is the default app's name."
+	},
+	"client.apps.name": "Name",
+	"client.apps.new": "New app",
+	"client.apps.open": "Open",
+	"client.apps.open-label": {
+		"message": "Open {name}",
+		"description": "Opens an app. {name} is the app's name."
+	},
+	"client.apps.read-only": "Read-only",
+	"client.apps.read-only.default": "The default app can always change records.",
+	"client.apps.read-only.detail": {
+		"message": "Records can't be added or changed in this app. Change them from {name}.",
+		"description": "{name} is the default app's name."
+	},
+	"client.apps.rule": "Rule",
+	"client.apps.rule.detail": "Changes how this app reads your records. The records themselves stay the same.",
+	"client.apps.rule.empty": "Save a question in Questions to use it as a rule.",
+	"client.apps.rule.none": "No rule",
+	"client.apps.save-failed": "Couldn't save this app. Try again.",
+	"client.apps.start": "Opens on",
+	"client.apps.start.home": "Home",
+	"client.apps.start.photos": "Photos",
+	"client.apps.start.session": "Session",
+	"client.apps.theme": "Theme",
+	"client.apps.theme.dark": "Dark",
+	"client.apps.theme.inherit": "Use my appearance setting",
+	"client.apps.theme.light": "Light",
+	"client.apps.theme.system": "System",
+	"client.apps.title": "Apps",
+	"client.apps.use-latest": "Use latest",
 	"client.assistant.activity.needs-answer": "Needs your answer",
 	"client.assistant.activity.needs-approval": "Needs your approval",
 	"client.assistant.activity.review": "Review",
