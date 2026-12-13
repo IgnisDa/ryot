@@ -21,6 +21,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 	"applications",
 	(handlers) =>
 		handlers
+			.handle("appDirectory", () =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.appDirectory(yield* privateAccess)
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("questionLibrary", () =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
@@ -32,6 +39,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
 						.runQuestion(yield* privateAccess, payload)
+						.pipe(dieOnDbError);
+				}),
+			)
+			.handle("changeApp", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.changeApp(yield* privateAccess, payload)
 						.pipe(dieOnDbError);
 				}),
 			)

@@ -1,6 +1,7 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
+import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import type { QuestionEdit, QuestionRun } from "@ryot-io/contract/modules/applications/questions";
 import {
 	APPLICATION_SHORTCUT_LIMIT,
@@ -65,6 +66,7 @@ import { requireOpenSubmission } from "#modules/mutations/submission-window";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { OperationsService } from "#modules/plugins/operations/service";
 import { RyotQLService } from "#modules/ryotql/service";
+import { CurrentApplication } from "#platform/application";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 
@@ -234,7 +236,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					}),
 				);
 			const state = Effect.fnUntraced(function* (user: CurrentUserValue) {
-				const current = yield* repository.defaultFor(user.id);
+				const id = yield* CurrentApplication;
+				const current = yield* repository.defaultFor(user.id, id);
+				if (id !== undefined && !current) {
+					return yield* unavailable();
+				}
 				return {
 					current,
 					home: current?.home ?? [],
@@ -272,6 +278,121 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					data: navigationData(views.items, collections.items),
 				};
 			});
+			const personalSettings: AppSettings = {
+				rule: null,
+				start: "home",
+				readOnly: false,
+				name: "Personal",
+				theme: "inherit",
+			};
+			const appDirectory = Effect.fnUntraced(function* (user: CurrentUserValue) {
+				const rows = yield* repository.listApps(user.id);
+				const personal = rows.find((row) => row.isDefault);
+				const apps = [
+					{
+						...(personal?.settings ?? personalSettings),
+						id: user.id,
+						isDefault: true,
+						revision: personal?.revision ?? 0,
+					},
+					...rows.flatMap((row) =>
+						row.isDefault || !row.settings
+							? []
+							: [{ ...row.settings, id: row.id, isDefault: false, revision: row.revision }],
+					),
+				];
+				return { apps };
+			});
+			const changeApp = (user: CurrentUserValue, input: AppChange) =>
+				database.transaction(
+					Effect.gen(function* () {
+						yield* admission.admitAccount(user.id);
+						yield* database.acquireUserWriteLock(user.id);
+						const id =
+							input.kind === "create"
+								? "app-" + sha256Base64Url(stableStringify([user.id, input.id]))
+								: input.id;
+						const personal = id === user.id;
+						const current = yield* repository.defaultFor(user.id, id);
+						if (input.kind !== "create" && !current && !personal) {
+							return yield* unavailable();
+						}
+						if (input.kind !== "create" && input.revision !== (current?.revision ?? 0)) {
+							return yield* conflict();
+						}
+						if (input.kind === "remove") {
+							if (personal) {
+								return yield* unavailable();
+							}
+							yield* repository.removeApp(user.id, id);
+						} else {
+							const { settings } = input;
+							if (personal && settings.readOnly) {
+								return yield* unavailable();
+							}
+							if (
+								settings.rule &&
+								!validQuestion((yield* readQuestions(user)).sources, settings.rule.question)
+							) {
+								return yield* unavailable();
+							}
+							let source = current;
+							let selection = current?.selection ?? null;
+							let pinnedActions = current?.pinnedActions ?? [];
+							if (input.kind === "create") {
+								if (current) {
+									return yield* conflict();
+								}
+								if (input.copyFrom !== null && input.tracker !== null) {
+									return yield* unavailable();
+								}
+								if (input.copyFrom !== null) {
+									source = yield* repository.defaultFor(user.id, input.copyFrom);
+									if (!source && input.copyFrom !== user.id) {
+										return yield* unavailable();
+									}
+									selection = source?.selection ?? null;
+									pinnedActions = source?.pinnedActions ?? [];
+								} else {
+									selection = [];
+									if (input.tracker !== null) {
+										const { catalog } = yield* arrangement(user);
+										if (!catalog.some((d) => d.key === input.tracker && d.tracker)) {
+											return yield* unavailable();
+										}
+										selection = [input.tracker];
+										pinnedActions = selection;
+									}
+								}
+								if (!(yield* repository.defaultFor(user.id))) {
+									yield* repository.save({
+										home: [],
+										id: user.id,
+										revision: 0,
+										userId: user.id,
+										isDefault: true,
+									});
+								}
+							}
+							yield* repository.save({
+								id,
+								settings,
+								selection,
+								pinnedActions,
+								userId: user.id,
+								isDefault: personal,
+								home: source?.home ?? [],
+								revision: (current?.revision ?? 0) + 1,
+								pagePreferences: source?.pagePreferences ?? [],
+								presentation: source?.presentation ?? initialPresentation,
+							});
+						}
+						yield* publishDerivedDataUpdated(user.id).pipe(
+							Effect.provideService(DatabaseSession, database),
+						);
+						return { id };
+					}),
+				);
 			const arrangement = Effect.fn("ApplicationsService.arrangement")(function* (
 				user: CurrentUserValue,
 				actor = "owner",
@@ -395,9 +516,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				user: CurrentUserValue,
 				query: typeof TrackerSearch.Type,
 			) {
-				const selection = query.everywhere
-					? null
-					: (yield* repository.defaultFor(user.id))?.selection;
+				const selection = query.everywhere ? null : (yield* state(user)).current?.selection;
 				const ids = selection?.filter((key) => key.startsWith("t:")).map((key) => key.slice(2));
 				return { matches: yield* repository.searchRecords(user.id, ids, query.search) };
 			});
@@ -738,11 +857,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										home,
 										selection,
 										author: actor,
-										isDefault: true,
 										userId: user.id,
 										id: applicationId,
 										previousHome: home,
 										revision: revision + 1,
+										isDefault: applicationId === user.id,
 										pinnedActions: current?.pinnedActions ?? [],
 										previousSelection: current?.selection ?? null,
 										previousPinnedActions: current?.pinnedActions ?? [],
@@ -934,15 +1053,15 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							kept.push(next);
 						}
 						if (current) {
-							yield* repository.savePreferences(user.id, kept);
+							yield* repository.savePreferences(applicationId, user.id, kept);
 						} else if (kept.length) {
 							yield* repository.save({
 								home: [],
 								revision: 0,
 								userId: user.id,
-								isDefault: true,
 								id: applicationId,
 								pagePreferences: kept,
+								isDefault: applicationId === user.id,
 							});
 						}
 						return next;
@@ -1212,7 +1331,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					) {
 						return yield* stale();
 					}
-					const { current } = yield* state(user);
+					const { current } = yield* state(user).pipe(
+						Effect.catchTag("ApplicationActionUnavailable", () => Effect.fail(stale())),
+					);
 					const presets =
 						current?.presentation.forms.find(
 							(form) => form.key === capture.key && form.scope === capture.scope,
@@ -1632,7 +1753,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					userId: user.id,
 					kind: "application:edit",
 					key: request.idempotencyKey,
-					request: { actor, request, proposal, review: custom?.review },
+					request: {
+						actor,
+						request,
+						proposal,
+						review: custom?.review,
+						app: yield* CurrentApplication,
+					},
 				});
 				return yield* database
 					.transaction(
@@ -1867,10 +1994,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									presentation,
 									pinnedActions,
 									userId: user.id,
-									isDefault: true,
 									id: applicationId,
 									author: actor ?? null,
 									revision: revision + 1,
+									isDefault: applicationId === user.id,
 									previousPinnedActions: undo ? [] : pins,
 									previousPresentation: undo ? null : priorPresentation,
 									previousSelection: undo ? null : (current?.selection ?? null),
@@ -1901,6 +2028,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				preview,
 				summary,
 				eraseNote,
+				changeApp,
 				arrangement,
 				uploadPhoto,
 				trackerPage,
@@ -1909,6 +2037,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				runQuestion,
 				invokeAction,
 				designAccess,
+				appDirectory,
 				trackerFields,
 				actionOptions,
 				commitTracker,
