@@ -798,6 +798,11 @@
 	"client.home.add.no-actions.description": "Shortcuts appear here when a plugin you use offers them.",
 	"client.home.add.no-actions.title": "Nothing to add yet",
 	"client.home.add.no-choices": "Nothing to choose from yet.",
+	"client.home.add.preset": {
+		"message": "Form",
+		"description": "Label of the choice of which saved form a new Home shortcut opens."
+	},
+	"client.home.add.presets-failed": "Couldn't load forms.",
 	"client.home.add.submit": "Add to Home",
 	"client.home.add.title": "Add shortcut",
 	"client.home.added": {
@@ -805,6 +810,7 @@
 		"description": "{name} is the shortcut's name."
 	},
 	"client.home.changed": "Home changed on another device.",
+	"client.home.customize": "Customize Home",
 	"client.home.edit-failed": "Couldn't update Home. Try again.",
 	"client.home.empty.description": "Put what you record most often one tap away.",
 	"client.home.empty.title": "No shortcuts yet",
@@ -842,6 +848,33 @@
 	"client.home.history": "History",
 	"client.home.import": "Import data",
 	"client.home.import.description": "Bring your history from another app.",
+	"client.home.layout.add-label": {
+		"message": "Add {name}",
+		"description": "{name} is a section or page that can go on Home."
+	},
+	"client.home.layout.add-latest": "Add to Latest",
+	"client.home.layout.add-page": "Add a page",
+	"client.home.layout.empty": "Empty",
+	"client.home.layout.empty.description": "Leaves Home clear until you choose another layout.",
+	"client.home.layout.focused": "Focused",
+	"client.home.layout.focused.description": "Starts with pinned trackers and shortcuts.",
+	"client.home.layout.hidden": "Not on Home",
+	"client.home.layout.journal": "Journal",
+	"client.home.layout.journal.description": "What you record, the latest items and your pages.",
+	"client.home.layout.latest.full": {
+		"message": "Latest shows up to {count, plural, one {# page} other {# pages}}. Remove one to add another.",
+		"description": "{count} is the most pages Latest can show."
+	},
+	"client.home.layout.latest.none": "Nothing in Latest.",
+	"client.home.layout.mode": "Layout",
+	"client.home.layout.pages.none": "No pages on Home.",
+	"client.home.layout.remove-label": {
+		"message": "Remove {name}",
+		"description": "{name} is a section or page on Home."
+	},
+	"client.home.layout.sections": "Sections",
+	"client.home.layout.sections.none": "No sections on Home.",
+	"client.home.layout.use-suggested": "Use suggested",
 	"client.home.load-failed": "Couldn't load Home.",
 	"client.home.loading": "Loading Home…",
 	"client.home.log.expired": "This entry took too long to confirm. Check your history before saving it again.",
@@ -895,6 +928,10 @@
 	"client.home.shortcut.options": {
 		"message": "Options for {name}",
 		"description": "Accessible name of a shortcut's menu. {name} is the shortcut's name."
+	},
+	"client.home.shortcut.preset-name": {
+		"message": "{name} · {preset}",
+		"description": "Name of a Home shortcut that opens a saved form. {name} is what it records and {preset} is the form's name."
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
@@ -1734,6 +1771,7 @@
 		"message": "From 1 to {maximum, number}",
 		"description": "Hint under a rating field. {maximum} is the highest rating."
 	},
+	"client.records.answer.required": "Add an answer.",
 	"client.records.draft.discard": {
 		"message": "Discard",
 		"description": "Button on a notice that drops an unfinished or unconfirmed entry kept on this device."
@@ -1776,6 +1814,18 @@
 	"client.records.entry.previous": {
 		"message": "Last time, {date, date, medium}",
 		"description": "Label above the answer from the most recent earlier entry. {date} is when that entry happened."
+	},
+	"client.records.form.default": {
+		"message": "Default",
+		"description": "Option that shows the questions someone set up for everyday logging."
+	},
+	"client.records.form.full": {
+		"message": "All questions",
+		"description": "Option that shows every question without shortcuts, defaults or required answers."
+	},
+	"client.records.form.label": {
+		"message": "Questions",
+		"description": "Accessible name of the control that chooses which questions a log form asks."
 	},
 	"client.records.history.empty": "Nothing logged yet",
 	"client.records.history.load-failed": "Couldn't load history. Try again.",
@@ -1840,6 +1890,46 @@
 	"client.tracker-fields.scope.item": "Kept for each item, wherever you track it.",
 	"client.tracker-fields.title": "Fields",
 	"client.tracker-fields.unsaved": "Unsaved changes",
+	"client.tracker-forms.choose": "Form",
+	"client.tracker-forms.close-label": "Close form editor",
+	"client.tracker-forms.customize": "Customize form",
+	"client.tracker-forms.default": "Everyday form",
+	"client.tracker-forms.default.hint": "Opens when you log",
+	"client.tracker-forms.default.scope": "Changes the questions you see each time you log here.",
+	"client.tracker-forms.description": "Applies only when you log here. The full form with every question stays available.",
+	"client.tracker-forms.failure.changed": "Your forms changed on another device.",
+	"client.tracker-forms.failure.save": "Couldn't save the form. Try again.",
+	"client.tracker-forms.issue.condition": "Choose a shown question above this one.",
+	"client.tracker-forms.issue.duplicate": "Another shortcut has this name.",
+	"client.tracker-forms.issue.initial": "Enter a valid answer.",
+	"client.tracker-forms.issue.name": "Enter a name.",
+	"client.tracker-forms.issue.summary": "Fix the questions that need attention to continue.",
+	"client.tracker-forms.load-failed": "Couldn't load forms.",
+	"client.tracker-forms.loading": "Loading forms…",
+	"client.tracker-forms.question.always": "Always ask",
+	"client.tracker-forms.question.answer": "Answer is",
+	"client.tracker-forms.question.back": "All questions",
+	"client.tracker-forms.question.edit-label": {
+		"message": "Edit {name}",
+		"description": "{name} is the name of a question in the form."
+	},
+	"client.tracker-forms.question.initial": "Default answer",
+	"client.tracker-forms.question.required": "Required",
+	"client.tracker-forms.question.shown": "Show this question",
+	"client.tracker-forms.question.shown-hint": "Hidden questions keep their default answer.",
+	"client.tracker-forms.question.when": "Ask only when",
+	"client.tracker-forms.question.when-hint": "Move a shown yes or no or single-choice question above this one to use it here.",
+	"client.tracker-forms.questions": "Questions",
+	"client.tracker-forms.shortcut.add": "New shortcut",
+	"client.tracker-forms.shortcut.hint": "Separate shortcut",
+	"client.tracker-forms.shortcut.name": "Shortcut name",
+	"client.tracker-forms.shortcut.remove": "Remove shortcut",
+	"client.tracker-forms.shortcut.scope": "A separate shortcut that asks only the questions you keep shown. The everyday form stays as it is.",
+	"client.tracker-forms.shortcut.untitled": "Untitled shortcut",
+	"client.tracker-forms.status.attention": "Needs attention",
+	"client.tracker-forms.status.conditional": "Conditional",
+	"client.tracker-forms.status.hidden": "Hidden",
+	"client.tracker-forms.status.initial": "Prefilled",
 	"client.trackers.access.changed": "This tracker or its design access changed somewhere else. Review it and try again.",
 	"client.trackers.access.description": "Let one agent see its fields and choices, never your entries.",
 	"client.trackers.access.dialog-description": {
@@ -1869,6 +1959,9 @@
 	"client.trackers.archive.description": "Its pages leave navigation. Entries stay in your history.",
 	"client.trackers.archived": "Archived",
 	"client.trackers.archived-notice": "This tracker is archived. Its entries stay in your history.",
+	"client.trackers.capture.load-failed": "Couldn't load these questions.",
+	"client.trackers.capture.private": "Only you can see these answers.",
+	"client.trackers.capture.title": "Private questions",
 	"client.trackers.change.archive": "Archive this tracker. Its entries stay in your history.",
 	"client.trackers.change.create": {
 		"message": "Create “{name}”",
