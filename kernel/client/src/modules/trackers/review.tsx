@@ -1,15 +1,32 @@
-import type { TrackerDesign } from "@ryot-io/contract/modules/applications/trackers";
+import type {
+	TrackerDesign,
+	TrackerProposal,
+} from "@ryot-io/contract/modules/applications/trackers";
+import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { RowGroup } from "@ryot-io/plugin-ui-sdk";
+import { Notice, RowGroup } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useId } from "react";
 
 import type { TrackerChange } from "./draft";
 import { changeIcon, changeMessage, fieldKindIcons, fieldSummary } from "./presentation";
 
+type Proposal = typeof TrackerProposal.Type;
+
+export const PLACEMENT_ICON = "panel-left";
+
+export const placementMessage = (placement: Proposal["placement"]) =>
+	kernelMessage("client.trackers.change.placement", { placement });
+
+export const sharedItemsMessage = (formatters: Formatters, sharedWith: readonly string[]) =>
+	kernelMessage("client.trackers.change.shared", {
+		trackers: formatters.list().format(sharedWith),
+	});
+
 export function TrackerChanges(props: {
-	readonly sharedWith: readonly string[];
+	readonly existing: boolean;
+	readonly proposal: Proposal;
 	readonly changes: readonly TrackerChange[];
 }) {
 	const t = useT();
@@ -26,18 +43,18 @@ export function TrackerChanges(props: {
 						const title = t(changeMessage(change));
 						return <PreviewRow key={title} title={title} icon={changeIcon(change)} />;
 					})}
-					{props.sharedWith.length === 0 ? null : (
+					{props.proposal.sharedWith.length === 0 ? null : (
 						<PreviewRow
 							icon="layers-3"
-							title={t(
-								kernelMessage("client.trackers.change.shared", {
-									trackers: formatters.list().format(props.sharedWith),
-								}),
-							)}
+							title={t(sharedItemsMessage(formatters, props.proposal.sharedWith))}
 						/>
 					)}
+					<PreviewRow icon={PLACEMENT_ICON} title={t(placementMessage(props.proposal.placement))} />
 				</ul>
 			</RowGroup>
+			{props.existing ? (
+				<Notice tone="warning">{t(kernelMessage("client.trackers.access.edit-note"))}</Notice>
+			) : null}
 		</section>
 	);
 }

@@ -4,7 +4,7 @@ import {
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
-import { useT } from "@ryot-io/i18n/react";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -12,18 +12,21 @@ import clsx from "clsx";
 import { Option, Schema } from "effect";
 import { useId } from "react";
 
+import { PLACEMENT_ICON, placementMessage, sharedItemsMessage } from "#/modules/trackers/review";
+
 import { ASSISTANT_NAME } from "./presentation";
 
 const decodeProposal = Schema.decodeUnknownOption(TrackerProposal);
 
 const applyTrackerId = kernelCapabilityId("application.tracker.apply");
 
-type TrackerChange = typeof TrackerProposal.Type.edit;
+type TrackerChange = Proposal["edit"];
+type Proposal = typeof TrackerProposal.Type;
 
 export const trackerApproval = (
 	target: ApprovalTarget,
 	input: unknown,
-): null | "unreadable" | TrackerChange => {
+): null | Proposal | "unreadable" => {
 	if (
 		target.kind !== "capability" ||
 		target.capability.source.kind !== "kernel" ||
@@ -31,10 +34,7 @@ export const trackerApproval = (
 	) {
 		return null;
 	}
-	return Option.match(decodeProposal(input), {
-		onSome: ({ edit }) => edit,
-		onNone: () => "unreadable" as const,
-	});
+	return Option.getOrElse(decodeProposal(input), () => "unreadable" as const);
 };
 
 const changes = {
@@ -50,11 +50,13 @@ const changeKind = (edit: TrackerChange) => {
 	return edit.expectedRevision === 0 ? "create" : "revise";
 };
 
-export function TrackerChangeSummary(props: { readonly edit: TrackerChange }) {
+export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 	const t = useT();
+	const formatters = useFormatters();
 	const fieldsId = useId();
-	const { design } = props.edit;
-	const kind = changeKind(props.edit);
+	const { edit, placement, sharedWith } = props.proposal;
+	const { design } = edit;
+	const kind = changeKind(edit);
 	const change = changes[kind];
 	return (
 		<div className="grid min-w-0 gap-3">
@@ -99,8 +101,18 @@ export function TrackerChangeSummary(props: { readonly edit: TrackerChange }) {
 					{t(kernelMessage("client.assistant.tracker.history"))}
 				</p>
 				<p className="flex items-center gap-2">
+					<AppIcon size="xs" className="shrink-0" name={PLACEMENT_ICON} />
+					{t(placementMessage(placement))}
+				</p>
+				{sharedWith.length === 0 ? null : (
+					<p className="flex items-center gap-2">
+						<AppIcon size="xs" name="layers-3" className="shrink-0" />
+						{t(sharedItemsMessage(formatters, sharedWith))}
+					</p>
+				)}
+				<p className="flex items-center gap-2">
 					<AppIcon size="xs" name="lock" />
-					{t(kernelMessage("client.assistant.tracker.no-access", { name: ASSISTANT_NAME }))}
+					{t(kernelMessage("client.assistant.tracker.design-access", { name: ASSISTANT_NAME }))}
 				</p>
 			</div>
 		</div>

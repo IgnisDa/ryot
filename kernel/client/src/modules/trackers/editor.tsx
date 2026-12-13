@@ -25,6 +25,7 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { TrackerDesignAccess } from "./design-access";
 import {
 	designOf,
 	draftIssues,
@@ -214,10 +215,7 @@ export function TrackerEditor(props: {
 							: kernelMessage("client.trackers.review.title"),
 					)}
 				</h2>
-				<TrackerChanges
-					changes={changes}
-					sharedWith={creating && sharedType !== undefined ? sharedType.trackers : []}
-				/>
+				<TrackerChanges changes={changes} existing={!creating} proposal={step.proposal} />
 				{edit.retired ? null : <TrackerFormPreview design={edit.design} />}
 				{failureNotice}
 				<div className="flex flex-wrap gap-2">
@@ -529,23 +527,30 @@ export function TrackerEditor(props: {
 					{t(kernelMessage("common.action.cancel"))}
 				</Button>
 			</div>
-			{base === null || base.retired ? null : (
+			{props.latest === null ? null : (
 				<RowGroup>
-					<Row
-						title={t(kernelMessage("client.trackers.archive"))}
-						description={t(kernelMessage("client.trackers.archive.description"))}
-						trailing={
-							<Button
-								size="sm"
-								disabled={disabled}
-								variant="dangerGhost"
-								onClick={() => requestReview(true, draft, base)}
-							>
-								<AppIcon name="archive" />
-								{t(kernelMessage("client.trackers.archive.action"))}
-							</Button>
-						}
+					<TrackerDesignAccess
+						disabled={disabled}
+						tracker={props.latest}
+						onRefresh={props.onRefresh}
 					/>
+					{base === null || base.retired ? null : (
+						<Row
+							title={t(kernelMessage("client.trackers.archive"))}
+							description={t(kernelMessage("client.trackers.archive.description"))}
+							trailing={
+								<Button
+									size="sm"
+									disabled={disabled}
+									variant="dangerGhost"
+									onClick={() => requestReview(true, draft, base)}
+								>
+									<AppIcon name="archive" />
+									{t(kernelMessage("client.trackers.archive.action"))}
+								</Button>
+							}
+						/>
+					)}
 				</RowGroup>
 			)}
 		</div>

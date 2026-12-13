@@ -13,6 +13,7 @@ import { Effect } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeApplicationsApi } from "#/api/ports.test-layer";
 import { mountHostedTestScreen } from "#/host-screen.test-support";
+import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 
 import { TrackerEditor } from "./editor";
 
@@ -40,6 +41,15 @@ const saved: TrackerDefinition = {
 	],
 };
 
+const placementOf = (preview: Preview): Proposal["placement"] => {
+	if (preview.expectedRevision === 0) {
+		return "add";
+	}
+	return preview.retired ? "remove" : "unchanged";
+};
+
+const wideEdge = { compact: false, intent: "none", owner: "kernel" } as const;
+
 const mountEditor = (
 	options: {
 		readonly latest?: null | TrackerDefinition;
@@ -51,17 +61,20 @@ const mountEditor = (
 	const applied: Proposal[] = [];
 	const savedIds: string[] = [];
 	let refreshes = 0;
+	const catalog = options.catalog ?? [];
 	const view = mountHostedTestScreen(
-		<TrackerEditor
-			readOnly={false}
-			onCancel={() => undefined}
-			catalog={options.catalog ?? []}
-			latest={options.latest ?? null}
-			onSaved={(id) => savedIds.push(id)}
-			onRefresh={() => {
-				refreshes += 1;
-			}}
-		/>,
+		<EdgeContext.Provider value={wideEdge}>
+			<TrackerEditor
+				readOnly={false}
+				catalog={catalog}
+				onCancel={() => undefined}
+				latest={options.latest ?? null}
+				onSaved={(id) => savedIds.push(id)}
+				onRefresh={() => {
+					refreshes += 1;
+				}}
+			/>
+		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
 			layer: makeApplicationsApi({
@@ -76,9 +89,15 @@ const mountEditor = (
 						return {
 							edit: request.payload,
 							expectedApplicationRevision: 9,
+							placement: placementOf(request.payload),
 							submittedAt: "2026-12-13T10:00:00.000Z",
 							idempotencyKey: `key-${previews.length}`,
 							fingerprint: `fingerprint-${previews.length}`,
+							sharedWith: catalog.flatMap(({ id, name, itemTypeId }) =>
+								id !== request.payload.design.id && itemTypeId === request.payload.design.itemTypeId
+									? [name]
+									: [],
+							),
 						};
 					}),
 			}),
@@ -102,6 +121,7 @@ it.live("creates a tracker with a choice field and a previous-answer hint", () =
 		const editor = mountEditor();
 		yield* Effect.addFinalizer(() => Effect.promise(editor.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Review/ }));
+		expect(screen.queryByText("Design access")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Review tracker" }));
 		expect(screen.getAllByText("Enter a name.")).toHaveLength(3);
 		expect(editor.previews).toEqual([]);
@@ -136,6 +156,8 @@ it.live("creates a tracker with a choice field and a previous-answer hint", () =
 		expect(preview.design.id).not.toBe(preview.design.itemTypeId);
 		expect(mood).toMatchObject({ name: "Mood", kind: "choice", options: [{ name: "Calm" }] });
 		expect(screen.getByText("Create “Journal”")).toBeTruthy();
+		expect(screen.getByText("Adds it to Home, navigation and search.")).toBeTruthy();
+		expect(screen.queryByText(/^Shares its items/)).toBeNull();
 		expect(screen.getByText("One of Calm")).toBeTruthy();
 		expect(screen.getByText("Shows previous answer")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Back to editing" }));
@@ -163,16 +185,20 @@ it.live("reuses another tracker's items", () =>
 		expect(screen.getByLabelText<HTMLInputElement>("Item name").value).toBe("Subject");
 		typeInto("Entry name", "Mention");
 		fireEvent.click(screen.getByRole("button", { name: "Review tracker" }));
-		yield* Effect.promise(() => screen.findByText("Use the same items as Journal"));
+		yield* Effect.promise(() => screen.findByText("Shares its items with Journal."));
 		expect(editor.previews[0].design).toMatchObject({ itemName: "Subject", itemTypeId: "type-1" });
 	}),
 );
 
 it.live("keeps saved field types and archives instead of deleting", () =>
 	Effect.gen(function* () {
-		const editor = mountEditor({ latest: saved, catalog: [saved] });
+		const editor = mountEditor({
+			latest: saved,
+			catalog: [saved, { ...saved, name: "Second", id: "tracker-2" }],
+		});
 		yield* Effect.addFinalizer(() => Effect.promise(editor.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Review/ }));
+		expect(screen.getByText("Design access")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Review changes" }).hasAttribute("disabled")).toBe(
 			true,
 		);
@@ -190,6 +216,8 @@ it.live("keeps saved field types and archives instead of deleting", () =>
 		expect(
 			changes.getByText("Archive choice “Calm” in “Mood”. Entries that used it keep it."),
 		).toBeTruthy();
+		expect(changes.getByText("Home, navigation and search stay the same.")).toBeTruthy();
+		expect(changes.getByText("Shares its items with Second.")).toBeTruthy();
 		expect(editor.previews[0]).toMatchObject({ retired: false, expectedRevision: 4 });
 		expect(editor.previews[0].design.fields).toMatchObject([
 			{ id: "field-1", retired: true, options: [{ retired: true, id: "option-1" }] },
@@ -216,6 +244,11 @@ it.live("archives a tracker after review and recovers from a conflicting change"
 		fireEvent.click(screen.getByRole("button", { name: "Archive" }));
 		yield* Effect.promise(() => screen.findByRole("button", { name: "Archive tracker" }));
 		expect(editor.previews[0]).toMatchObject({ retired: true, expectedRevision: 4 });
+		const changes = within(screen.getByRole("region", { name: "Changes" }));
+		expect(
+			changes.getByText("Archive this tracker. Its entries stay in your history."),
+		).toBeTruthy();
+		expect(changes.getByText("Removes it from Home, navigation and search.")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Archive tracker" }));
 		yield* Effect.promise(() => screen.findByText("Your trackers changed on another device."));
 		expect(editor.refreshes()).toBe(1);

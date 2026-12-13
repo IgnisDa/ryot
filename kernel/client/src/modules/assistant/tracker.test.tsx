@@ -51,7 +51,14 @@ const design = {
 	],
 };
 
-const proposal = (expectedRevision: number, retired: boolean) => ({
+const proposal = (
+	expectedRevision: number,
+	retired: boolean,
+	placement: "add" | "remove" | "unchanged",
+	sharedWith: readonly string[] = [],
+) => ({
+	placement,
+	sharedWith,
 	fingerprint: "fingerprint",
 	idempotencyKey: "tracker-key",
 	expectedApplicationRevision: 4,
@@ -112,7 +119,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const decisions: DecideAssistantToolCallBody[] = [];
-			const record = trackerCall(proposal(0, false));
+			const record = trackerCall(proposal(0, false, "add", ["Library"]));
 			const view = mountApproval(record, decisions);
 			try {
 				const card = yield* findCard();
@@ -135,8 +142,12 @@ it.live(
 				expect(
 					within(card).getByText("Entries you've already recorded stay as they are."),
 				).toBeDefined();
+				expect(within(card).getByText("Adds it to Home, navigation and search.")).toBeDefined();
+				expect(within(card).getByText("Shares its items with Library.")).toBeDefined();
 				expect(
-					within(card).getByText("This doesn't let Ryo read or change your entries."),
+					within(card).getByText(
+						"Approving lets Ryo see the resulting fields and choices until someone else changes them or you revoke access. Ryo still can't read or change your entries.",
+					),
 				).toBeDefined();
 				expect(within(card).queryByText(/reading|book|fingerprint|tracker-key/)).toBeNull();
 				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
@@ -155,12 +166,14 @@ it.live(
 	"marks a change to an existing tracker as a revision",
 	() =>
 		Effect.gen(function* () {
-			const view = mountApproval(trackerCall(proposal(3, false)));
+			const view = mountApproval(trackerCall(proposal(3, false, "unchanged")));
 			try {
 				const card = yield* findCard();
 				expect(within(card).getByText("Changes a tracker")).toBeDefined();
 				expect(within(card).queryByText("Creates a tracker")).toBeNull();
 				expect(within(card).getByRole("region", { name: "Fields" })).toBeDefined();
+				expect(within(card).getByText("Home, navigation and search stay the same.")).toBeDefined();
+				expect(within(card).queryByText(/^Shares its items/)).toBeNull();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -172,7 +185,7 @@ it.live(
 	"retires a tracker without listing its fields",
 	() =>
 		Effect.gen(function* () {
-			const view = mountApproval(trackerCall(proposal(3, true)));
+			const view = mountApproval(trackerCall(proposal(3, true, "remove")));
 			try {
 				const card = yield* findCard();
 				expect(within(card).getByText("Retires a tracker")).toBeDefined();
@@ -180,6 +193,9 @@ it.live(
 				expect(within(card).queryByRole("region", { name: "Fields" })).toBeNull();
 				expect(
 					within(card).getByText("Entries you've already recorded stay as they are."),
+				).toBeDefined();
+				expect(
+					within(card).getByText("Removes it from Home, navigation and search."),
 				).toBeDefined();
 			} finally {
 				yield* Effect.promise(view.dispose);
@@ -193,7 +209,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const decisions: DecideAssistantToolCallBody[] = [];
-			const view = mountApproval(trackerCall({ proposal: proposal(0, false) }), decisions);
+			const view = mountApproval(trackerCall({ proposal: proposal(0, false, "add") }), decisions);
 			try {
 				const card = yield* findCard();
 				expect(within(card).getByRole("status").textContent).toBe(

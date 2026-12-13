@@ -150,7 +150,7 @@ export function AssistantApproval(props: {
 					<ArrangementChange proposal={arrangement} />
 				) : null}
 				{tracker !== null && tracker !== "unreadable" ? (
-					<TrackerChangeSummary edit={tracker} />
+					<TrackerChangeSummary proposal={tracker} />
 				) : null}
 				{generic ? (
 					<div className="rounded-md bg-bg p-3">
