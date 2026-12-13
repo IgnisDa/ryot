@@ -28,6 +28,10 @@ export class PluginsApi extends Context.Service<PluginsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"plugins", "resetUserSettings">,
 				) => api.run(scope, (client) => client.plugins.resetUserSettings(request)),
+				captureOperation: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "captureOperation">,
+				) => api.run(scope, (client) => client.applications.captureOperation(request)),
 			};
 		}),
 	},

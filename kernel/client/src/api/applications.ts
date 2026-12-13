@@ -22,8 +22,14 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.undoHome(request)),
 				eraseNote: (scope: ApiScope, request: ContractRequest<"applications", "eraseNote">) =>
 					api.run(scope, (client) => client.applications.eraseNote(request)),
+				editForms: (scope: ApiScope, request: ContractRequest<"applications", "editForms">) =>
+					api.run(scope, (client) => client.applications.editForms(request)),
 				pinAction: (scope: ApiScope, request: ContractRequest<"applications", "pinAction">) =>
 					api.run(scope, (client) => client.applications.pinAction(request)),
+				editLayout: (scope: ApiScope, request: ContractRequest<"applications", "editLayout">) =>
+					api.run(scope, (client) => client.applications.editLayout(request)),
+				captureForm: (scope: ApiScope, request: ContractRequest<"applications", "captureForm">) =>
+					api.run(scope, (client) => client.applications.captureForm(request)),
 				updateNotes: (scope: ApiScope, request: ContractRequest<"applications", "updateNotes">) =>
 					api.run(scope, (client) => client.applications.updateNotes(request)),
 				trackerPage: (scope: ApiScope, request: ContractRequest<"applications", "trackerPage">) =>

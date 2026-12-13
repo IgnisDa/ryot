@@ -2,6 +2,8 @@ import type {
 	ApplicationArrangement,
 	ApplicationHomeState,
 	ApplicationSummary,
+	EditForms,
+	EditLayout,
 	PinAction,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { createRyotHostMutation, createRyotHostQuery } from "@ryot-io/plugin-client-sdk/react";
@@ -42,6 +44,33 @@ export const pinActionMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.pinAction(hostServices.scope, { payload: input })
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+	{ hostServices: KernelHostServices },
+);
+
+export const editFormsMutation = createRyotHostMutation<
+	typeof EditForms.Type,
+	ApplicationHomeState,
+	KernelHostServices,
+	AuthenticatedApiError
+>(
+	({ input, client, hostServices }) =>
+		hostServices.runtime
+			.runSync(ApplicationsApi)
+			.editForms(hostServices.scope, { payload: input })
+			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+	{ hostServices: KernelHostServices },
+);
+export const editLayoutMutation = createRyotHostMutation<
+	typeof EditLayout.Type,
+	ApplicationHomeState,
+	KernelHostServices,
+	AuthenticatedApiError
+>(
+	({ input, client, hostServices }) =>
+		hostServices.runtime
+			.runSync(ApplicationsApi)
+			.editLayout(hostServices.scope, { payload: input })
 			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 	{ hostServices: KernelHostServices },
 );
