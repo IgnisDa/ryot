@@ -29,6 +29,7 @@ import { AdminRyotQLGroup, RyotQLGroup } from "./modules/ryotql/contract";
 import { SavedViewsGroup } from "./modules/saved-views/contract";
 import { SystemGroup } from "./modules/system/contract";
 import { TestSupportGroup } from "./modules/test-support/contract";
+import { UpgradeReportGroup } from "./modules/upgrade-report/contract";
 
 export type AppGroups =
 	| typeof PagesGroup
@@ -52,6 +53,7 @@ export type AppGroups =
 	| typeof AdminRyotQLGroup
 	| typeof LiveUpdatesGroup
 	| typeof ApplicationsGroup
+	| typeof UpgradeReportGroup
 	| typeof PublicationsGroup
 	| typeof IntegrationsGroup
 	| typeof ReleaseNotesGroup
@@ -81,6 +83,7 @@ export const AppContract: HttpApi.HttpApi<"ryot", AppGroups> = HttpApi.make("ryo
 	.add(EntityUserDataGroup)
 	.add(AccountGroup)
 	.add(ApplicationsGroup)
+	.add(UpgradeReportGroup)
 	.add(EventsGroup)
 	.add(UploadsGroup)
 	.add(UploadTransfersGroup)

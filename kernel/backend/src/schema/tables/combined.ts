@@ -30,3 +30,4 @@ export * from "./workflow-executions";
 export * from "./provider-rate-limits";
 
 export * from "./signal-schedule-deliveries";
+export * from "./upgrade-outcomes";
