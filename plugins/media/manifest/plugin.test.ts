@@ -88,6 +88,7 @@ it.effect(
 			yield* Schema.decodeEffect(AuthoredPluginManifest)(mediaPlugin);
 			expect(mediaPlugin.client).toEqual<unknown>({
 				homeView: null,
+				ongoing: "ongoing",
 				entities: anyOf(Object),
 				trackers: objectContaining({
 					"all-movies": objectContaining({ search: ["movie"] }),
