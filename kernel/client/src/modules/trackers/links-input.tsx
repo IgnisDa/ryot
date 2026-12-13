@@ -12,7 +12,6 @@ import {
 	RowGroup,
 	SearchField,
 	Skeleton,
-	StatusMessage,
 	TextField,
 	Timeline,
 	TimelineEntry,
@@ -23,6 +22,7 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { HistoryLoadFailed } from "#/modules/history/load-failed";
 import {
 	formatHistoryDay,
 	formatHistoryTime,
@@ -54,18 +54,6 @@ function LoadingRows() {
 			<Skeleton className="h-11 rounded-md" />
 			<Skeleton className="h-11 rounded-md" />
 		</div>
-	);
-}
-
-function LoadFailed(props: { readonly retry: () => void }) {
-	const t = useT();
-	return (
-		<StatusMessage
-			tone="error"
-			action={{ onClick: props.retry, label: t(kernelMessage("common.action.try-again")) }}
-		>
-			{t(kernelMessage("client.history.load-failed"))}
-		</StatusMessage>
 	);
 }
 
@@ -178,7 +166,7 @@ function Candidates(props: {
 					{t(kernelMessage("client.links.full", { count: LINK_LIMIT }))}
 				</p>
 			) : null}
-			{query.isError ? <LoadFailed retry={query.retry} /> : null}
+			{query.isError ? <HistoryLoadFailed retry={query.retry} /> : null}
 			{query.isPending ? <LoadingRows /> : null}
 			{query.isSuccess && candidates.length === 0 ? (
 				<p className="px-1 text-label text-text-muted">
@@ -235,7 +223,7 @@ export function LinkedTimeline(props: { readonly entries: readonly Link[] }) {
 	const formatters = useFormatters();
 	const result = useRyotQuery(historyEntriesQuery, { keys: props.entries.map((link) => link.key) });
 	if (result.data === undefined) {
-		return result.isError ? <LoadFailed retry={result.refetch} /> : <LoadingRows />;
+		return result.isError ? <HistoryLoadFailed retry={result.refetch} /> : <LoadingRows />;
 	}
 	const timeZone = deviceTimeZone();
 	const rows = [...result.data].sort(

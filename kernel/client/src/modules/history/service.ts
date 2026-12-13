@@ -26,7 +26,7 @@ export const historySources: readonly HistorySource[] = [
 	"detached",
 ];
 
-export const historyPageQuery = createRyotHostQuery<
+const historyPageQuery = createRyotHostQuery<
 	HistoryInput,
 	HistoryPageData,
 	KernelHostServices,
@@ -57,10 +57,10 @@ export const historyEntriesQuery = createRyotHostQuery<
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
 
-export const historyPageInput = (input: HistoryInput, cursor: string | undefined) =>
+const historyPageInput = (input: HistoryInput, cursor: string | undefined) =>
 	cursor === undefined ? input : { ...input, cursor };
 
-export const nextHistoryCursor = (page: HistoryPageData) => page.nextCursor;
+const nextHistoryCursor = (page: HistoryPageData) => page.nextCursor;
 
 export function useHistoryPages(input: HistoryInput) {
 	const query = useRyotInfiniteQuery(historyPageQuery, input, {

@@ -16,7 +16,6 @@ import {
 	RowGroup,
 	SearchField,
 	Skeleton,
-	StatusMessage,
 	Timeline,
 	TimelineEntry,
 	TimelineGroup,
@@ -34,6 +33,7 @@ import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 import { useSettledSearch } from "#/modules/trackers/records-items";
 import { trackerEditFailure } from "#/modules/trackers/service";
 
+import { HistoryLoadFailed } from "./load-failed";
 import { PendingAnswers } from "./pending-answers";
 import { PersonalFields } from "./personal-fields";
 import { eraseNoteMutation } from "./personal-service";
@@ -53,18 +53,6 @@ export function HistoryScreen(props: { readonly entryKey: string | undefined }) 
 		<HistoryBrowser />
 	) : (
 		<HistoryEvidence entryKey={props.entryKey} />
-	);
-}
-
-function HistoryLoadFailed(props: { readonly retry: () => void }) {
-	const t = useT();
-	return (
-		<StatusMessage
-			tone="error"
-			action={{ onClick: props.retry, label: t(kernelMessage("common.action.try-again")) }}
-		>
-			{t(kernelMessage("client.history.load-failed"))}
-		</StatusMessage>
 	);
 }
 
