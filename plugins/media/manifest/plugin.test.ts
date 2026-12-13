@@ -89,6 +89,10 @@ it.effect(
 			expect(mediaPlugin.client).toEqual<unknown>({
 				homeView: null,
 				entities: anyOf(Object),
+				trackers: objectContaining({
+					"all-movies": objectContaining({ search: ["movie"] }),
+					"all-books": objectContaining({ search: ["book"], summary: "latest-reading" }),
+				}),
 				analyticsSections: {
 					media: {
 						icon: "film",

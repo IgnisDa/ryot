@@ -212,7 +212,7 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
-		yield* page.waitForURL((url) => /^\/p\/[^/]+\/[^/]+$/.test(url.pathname));
+		yield* page.waitForURL((url) => url.pathname === "/home");
 
 		for (const compact of [false, true]) {
 			yield* page.setViewportSize(
