@@ -13,7 +13,7 @@ executes their code.
 | `preferences/`   | Non-secret per-user settings                                                  |
 | `catalog/`       | Resolved availability, readiness, rate-limit policy, and catalog invalidation |
 | `operations/`    | Product-facing plugin operation entrypoints                                   |
-| `workspaces/`    | Each private plugin's draft source tree and its last build                    |
+| `drafts/`    | Each private plugin's draft source tree and its last build                    |
 | `sources/`       | Exported source archives and the sources of plugins others depend on          |
 
 Operation callers may supply their transport-owned expected OAuth resource. Authentication still resolves
@@ -465,7 +465,7 @@ Archive installs and updates don't check the publisher, and publishers are not u
 accounts, so a user can install an archive exported under another publisher; its package ID is a
 name, not proof of who wrote it. The installed plugin is the installer's own private plugin: they
 export it, back it up, read it and depend on it as any of theirs. Authoring tools can't change it
-(see [Workspaces](#workspaces)), its author's archives still update it, a push of it answers
+(see [Drafts](#drafts)), its author's archives still update it, a push of it answers
 `publisher-mismatch`, and it never locks the installer's publisher (see
 [Account publisher](#account-publisher)). Setting the account publisher to the plugin's, an explicit
 first-party action, declares the user its author, so they can then edit and push it; they should
@@ -516,7 +516,7 @@ filter makes the query return no rows, and a removed declared query or a changed
 make the extension show errors or nothing until it is updated, so extensions declare their own
 manifest queries over the dependency's entity types.
 
-## Workspaces
+## Drafts
 
 `plugin_draft` holds a private plugin's draft: its fenced `draftRevision`, the `origin` of the
 last write, the hash of its tree, and its last build with the revision that build staged.
@@ -533,11 +533,11 @@ Restoring a backup creates each archived workspace through `PluginBackupRestore`
 from its active source for every restored active private plugin without one, at draft revision 1
 (`PluginDraftRepository.createRestored`). A draft whose source matches its plugin's active
 revision records that revision as the build; any other draft queues a `plugin-workspace-build` job
-(`workspaces/build-queue.ts`, handled in `workspaces/build-job.ts`) that runs `build` after the
+(`drafts/build-queue.ts`, handled in `drafts/build-job.ts`) that runs `build` after the
 restore commits and does nothing once the draft has moved on or the plugin is gone. See the
 [backups README](../backups/README.md).
 
-`PluginDraftService` (`workspaces/service.ts`) changes workspaces. Its trusted callers supply
+`PluginDraftService` (`drafts/service.ts`) edits private drafts. Its trusted callers supply
 `{ userId, kind: "user" | "assistant" }`, which each write records as its origin. Every command takes the user's write lock and account admission after the ingestion
 lock: shared for draft writes, exclusive for create, build and discard, which change the user's
 plugins. An optional idempotency key commits the command's result with its change; reusing a key
@@ -661,7 +661,7 @@ capture of its build's preview in each layout (`phone` or `full`): a JPEG with i
 revision and draft revision it shows, kept as plain values. `PUT
 /plugins/drafts/:pluginId/captures/:layout` saves one from a first-party app with Pro
 (`PluginFirstPartyAppRequired` and `entitlement-required` otherwise). The image is at most
-`PLUGIN_CAPTURE_MAX_BYTES`; one that is not a JPEG whose frame header (`workspaces/jpeg.ts`) declares
+`PLUGIN_CAPTURE_MAX_BYTES`; one that is not a JPEG whose frame header (`drafts/jpeg.ts`) declares
 a size with a long edge of at most `PLUGIN_CAPTURE_MAX_EDGE` pixels answers `validation-failed`.
 Under the draft write fence and the workspace's row lock, a revision and draft revision that are not
 the workspace's build answer `draft-revision-stale` with the current draft revision. Saving replaces

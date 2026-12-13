@@ -130,7 +130,7 @@ or plugin activation for every confirmation surface.
 ## Drafts and documentation
 
 The plugin tools author private plugins through `PluginDraftService` with assistant origin (see
-[Workspaces](../plugins/README.md#workspaces)). `plugin_create` takes a template, an English name and
+[Drafts](../plugins/README.md#drafts)). `plugin_create` takes a template, an English name and
 a package ID segment as the slug, and creates `<publisher>/<slug>`. `plugin_write` upserts UTF-8
 `{ path, text }` files and `plugin_edit` applies `draft-files.ts` edits in order to the draft's file
 tree: exact-text replacement (unique unless `replaceAll`), whole-file writes and deletes. Both work
