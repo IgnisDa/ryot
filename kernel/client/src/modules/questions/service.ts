@@ -28,7 +28,7 @@ export const libraryQuery = createRyotHostQuery<
 	{ hostServices: KernelHostServices },
 );
 
-export const runQuestionQuery = createRyotHostQuery<
+const runQuestionQuery = createRyotHostQuery<
 	typeof QuestionRun.Type,
 	QuestionResult,
 	KernelHostServices,
