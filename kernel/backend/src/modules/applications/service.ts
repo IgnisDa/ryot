@@ -142,11 +142,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							yield* repository.savePreferences(user.id, kept);
 						} else if (kept.length) {
 							yield* repository.save({
-								id: applicationId,
+								home: [],
+								revision: 0,
 								userId: user.id,
 								isDefault: true,
-								revision: 0,
-								home: [],
+								id: applicationId,
 								pagePreferences: kept,
 							});
 						}

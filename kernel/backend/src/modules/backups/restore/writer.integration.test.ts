@@ -2442,9 +2442,9 @@ describe("account backup restore in PostgreSQL", () => {
 							],
 							pagePreferences: [
 								{
-									key: "v:" + originalInstallation.id + ":weather",
 									layout: "list",
 									sort: "name-desc",
+									key: "v:" + originalInstallation.id + ":weather",
 								},
 							],
 						});

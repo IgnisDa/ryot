@@ -171,12 +171,12 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		summary: unused,
 		undoHome: unused,
 		arrangement: unused,
-		pagePreference: () => Effect.succeed(null),
-		updatePagePreference: unused,
 		replaceHome: unused,
 		invokeAction: unused,
 		actionOptions: unused,
 		replaceSelection: unused,
+		updatePagePreference: unused,
+		pagePreference: () => Effect.succeed(null),
 		...overrides,
 	});
 

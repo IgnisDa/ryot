@@ -10,14 +10,6 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;
 			return {
-				pagePreference: (
-					scope: ApiScope,
-					request: ContractRequest<"applications", "pagePreference">,
-				) => api.run(scope, (client) => client.applications.pagePreference(request)),
-				updatePagePreference: (
-					scope: ApiScope,
-					request: ContractRequest<"applications", "updatePagePreference">,
-				) => api.run(scope, (client) => client.applications.updatePagePreference(request)),
 				get: (scope: ApiScope) => api.run(scope, (client) => client.applications.get()),
 				arrangement: (scope: ApiScope) =>
 					api.run(scope, (client) => client.applications.arrangement()),
@@ -33,10 +25,18 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
 				) => api.run(scope, (client) => client.applications.actionOptions(request)),
+				pagePreference: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "pagePreference">,
+				) => api.run(scope, (client) => client.applications.pagePreference(request)),
 				replaceSelection: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "replaceSelection">,
 				) => api.run(scope, (client) => client.applications.replaceSelection(request)),
+				updatePagePreference: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "updatePagePreference">,
+				) => api.run(scope, (client) => client.applications.updatePagePreference(request)),
 			};
 		}),
 	},

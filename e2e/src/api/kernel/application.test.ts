@@ -87,7 +87,7 @@ it.live("keeps page preferences across navigation undo and separate from another
 		const { client } = yield* createAuthenticatedClient();
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
 		const initial = yield* apps.arrangement();
-		const { href, key } = requirePresent(
+		const { key, href } = requirePresent(
 			initial.catalog.find((row) => row.slug === "all-books"),
 			"Books",
 		);
@@ -96,17 +96,17 @@ it.live("keeps page preferences across navigation undo and separate from another
 		yield* apps.updatePagePreference({ payload: { key, layout: "list" } });
 		const edit = yield* apps.replaceSelection({
 			payload: {
-				expectedRevision: initial.revision,
 				selection: [],
 				submittedAt: nowIso(),
 				idempotencyKey: yield* randomUuid,
+				expectedRevision: initial.revision,
 			},
 		});
 		yield* apps.updatePagePreference({ payload: { key, sort: "name-desc" } });
 		yield* apps.undoHome({
 			payload: {
-				expectedRevision: edit.revision,
 				submittedAt: nowIso(),
+				expectedRevision: edit.revision,
 				idempotencyKey: yield* randomUuid,
 			},
 		});
@@ -121,6 +121,6 @@ it.live("keeps page preferences across navigation undo and separate from another
 			"ApplicationActionUnavailable",
 		);
 		yield* apps.updatePagePreference({ payload: { key, sort: null } });
-		expect(yield* read()).toEqual({ key, layout: "list", sort: null });
+		expect(yield* read()).toEqual({ key, sort: null, layout: "list" });
 	}),
 );

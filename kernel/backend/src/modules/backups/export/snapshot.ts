@@ -952,9 +952,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								previousSelection: application.previousSelection?.map(portableDestination) ?? null,
 								previousHome:
 									application.previousHome === null ? null : portableHome(application.previousHome),
-								pagePreferences: application.pagePreferences.map((item) => ({
-									...item,
-									key: portableDestination(item.key),
+								pagePreferences: application.pagePreferences.map(({ key, sort, layout }) => ({
+									sort,
+									layout,
+									key: portableDestination(key),
 								})),
 							},
 						}
