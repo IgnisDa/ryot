@@ -1482,6 +1482,57 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
+		"requires a matching numeric input and an explicit option projection",
+		() =>
+			Effect.gen(function* () {
+				const source = queryDocument.queries.entities;
+				const selection = {
+					...source,
+					output: {
+						...source.output,
+						fields: ["id", "name", "unit"].map((key) => ({
+							key,
+							expr: { field: key, type: "column", tableAlias: "entity" },
+						})),
+					},
+				};
+				const queries = {
+					options: {
+						kind: "document",
+						title: "Options",
+						description: "Choose a sensor",
+						document: { queries: { choices: selection } },
+					},
+				};
+				const numericAction = { rows: "choices", query: "options", title: { key: "test.record" } };
+				const required = ["value", "optionId", "occurredAt", "submissionId", "submittedAt"];
+				const input = {
+					required,
+					type: "object",
+					properties: Object.fromEntries(
+						required.map((key) => [key, { type: key === "value" ? "number" : "string" }]),
+					),
+				};
+				const operation = { ...operations[0], input, numericAction };
+				const decode = (candidate: unknown) =>
+					Schema.decodeUnknownEffect(PluginManifest)({
+						...manifest,
+						queries,
+						operations: [candidate],
+					});
+				yield* decode(operation);
+				yield* Effect.flip(decode({ ...operation, input: operations[0].input }));
+				yield* Effect.flip(
+					decode({ ...operation, numericAction: { ...numericAction, rows: "missing" } }),
+				);
+				yield* Effect.flip(
+					decode({ ...operation, numericAction: { ...numericAction, query: "missing" } }),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"accepts operation scripts and validates operation declarations",
 		() =>
 			Effect.gen(function* () {

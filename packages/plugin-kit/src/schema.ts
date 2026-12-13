@@ -7,6 +7,7 @@ export { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "./submission";
 export type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 export { DataRecordEntry } from "@ryot-io/contract/modules/data-records/records";
 export type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
+export { NumericActionInput } from "@ryot-io/contract/modules/applications/schemas";
 export { isEntitled, type Entitlement } from "@ryot-io/contract/schema/entitlement";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";

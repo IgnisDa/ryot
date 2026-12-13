@@ -1,6 +1,7 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
+import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { DateTime, Option, Result, Schema, SchemaGetter } from "effect";
 
 import { PluginPackageId, SignalSchemaSlug } from "../../schema/brands";
@@ -956,7 +957,17 @@ const PluginOperationPublicFields = {
 
 const PluginOperationAccess = {
 	integration: { auth: Schema.Literal("integration") },
-	user: { auth: Schema.Literal("user"), demoAccess: Schema.Literals(["allowed", "protected"]) },
+	user: {
+		auth: Schema.Literal("user"),
+		demoAccess: Schema.Literals(["allowed", "protected"]),
+		numericAction: Schema.optional(
+			strictStruct({
+				title: ManifestText,
+				query: sandboxManifestSlug,
+				rows: Schema.NonEmptyString,
+			}),
+		),
+	},
 };
 
 /** What an operation definition declares to be callable by clients and the assistant. */
@@ -1716,12 +1727,55 @@ export const AuthoredPluginManifest = AuthoredPluginManifestFields.pipe(
 
 export type AuthoredPluginManifest = Schema.Schema.Type<typeof AuthoredPluginManifest>;
 
+const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
+	const variants = input["anyOf"];
+	const candidates = isUnknownArray(variants) ? variants : [input];
+	return candidates.some((variant) => {
+		if (!isObjectRecord(variant) || variant["type"] !== "object") {
+			return false;
+		}
+		const properties = variant["properties"];
+		const required = variant["required"];
+		if (!isObjectRecord(properties) || !isUnknownArray(required)) {
+			return false;
+		}
+		const fields = ["value", "optionId", "occurredAt", "submittedAt", "submissionId"];
+		return (
+			required.every((key) => typeof key === "string" && fields.includes(key)) &&
+			fields.every((key) => {
+				const property = properties[key];
+				return (
+					isObjectRecord(property) && property["type"] === (key === "value" ? "number" : "string")
+				);
+			})
+		);
+	});
+};
+
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
 	if (
 		!hasValidAuthoredPluginManifestReferences(manifest) ||
 		!hasValidHookTargets(manifest) ||
 		!hasValidFoldSubjects(manifest) ||
-		!hasValidIntegrationProviderConnections(manifest)
+		!hasValidIntegrationProviderConnections(manifest) ||
+		manifest.operations.some((operation) => {
+			if (operation.auth !== "user" || !operation.numericAction) {
+				return false;
+			}
+			const { rows, query } = operation.numericAction;
+			const source = manifest.queries?.[query];
+			if (source?.kind !== "document") {
+				return true;
+			}
+			const output = source.document.queries[rows]?.output;
+			return (
+				output?.type !== "rows" ||
+				!["id", "name", "unit"].every((key) =>
+					output.fields.some((field) => "key" in field && field.key === key),
+				) ||
+				!acceptsNumericAction(operation.input)
+			);
+		})
 	) {
 		return false;
 	}
@@ -1967,6 +2021,7 @@ export const definePlugin = <const Manifest extends AuthoredPluginManifest>(
 
 /** A built manifest, whose derived entries and provider search options carry display text too. */
 export type ManifestTextSource = ManifestTextFields & {
+	readonly operations?: PluginManifest["operations"];
 	readonly entitySchemas: AuthoredPluginManifest["entitySchemas"];
 };
 
@@ -2052,6 +2107,16 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 		query.kind === "document"
 			? schemaTexts(`queries.${name}.document.parameters`, query.document.parameters)
 			: schemaTexts(`queries.${name}.parameters`, query.parameters),
+	),
+	...(manifest.operations ?? []).flatMap((operation) =>
+		operation.auth === "user" && operation.numericAction
+			? [
+					{
+						text: operation.numericAction.title,
+						path: `operations.${operation.slug}.numericAction.title`,
+					},
+				]
+			: [],
 	),
 	...(manifest.calendarSources ?? []).map(({ slug, name }) => ({
 		text: name,

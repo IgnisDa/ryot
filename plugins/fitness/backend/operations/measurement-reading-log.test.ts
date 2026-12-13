@@ -15,10 +15,14 @@ const occurredAt = "2026-04-27T08:00:00.000Z";
 
 const host = defineSandboxTestHost(manifest, { executeRyotql: executeMeasurementRyotql });
 
-const log = (input: {
-	readonly comment?: string;
-	readonly values: readonly { readonly value: number; readonly metricId: string }[];
-}) =>
+const log = (
+	input:
+		| { readonly value: number; readonly optionId: string }
+		| {
+				readonly comment?: string;
+				readonly values: readonly { readonly value: number; readonly metricId: string }[];
+		  },
+) =>
 	runSandboxTestScript(
 		logDefinition,
 		{ ...input, occurredAt, submittedAt: occurredAt, submissionId: "submission-test" },
@@ -37,6 +41,12 @@ const reading = (metricId: string, value: number) => ({
 });
 
 describe("measurement reading log operation", () => {
+	it.live("writes the same session and reading through the shortcut and the full form", () =>
+		Effect.gen(function* () {
+			const shortcut = yield* log({ value: 72.4, optionId: "weight" });
+			expect(shortcut).toEqual(yield* log({ values: [{ value: 72.4, metricId: "weight" }] }));
+		}),
+	);
 	it.live(
 		"records every value, including zero, at one time with the shared comment",
 		() =>
