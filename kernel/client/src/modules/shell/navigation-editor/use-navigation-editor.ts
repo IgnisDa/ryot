@@ -18,9 +18,9 @@ import {
 	type NavigationEdit,
 } from "#/modules/shell/navigation-editor/service";
 
-export type NavigationEditorFailure = "failed" | "changed";
-
 export type NavigationEditorState = ReturnType<typeof useNavigationEditor>;
+
+type NavigationEditorFailure = "failed" | "changed";
 
 type Arrangement = typeof ApplicationArrangement.Type;
 

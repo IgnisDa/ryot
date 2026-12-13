@@ -67,7 +67,7 @@ export function NavigationEditorSidebarPanel(props: EditorFrameProps) {
 	const t = useT();
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="flex shrink-0 items-start gap-3 border-b border-border px-4 py-4">
+			<div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
 				<h1 className="min-w-0 flex-1 font-display text-body font-semibold text-text">
 					{t(kernelMessage("client.shell.customize.title"))}
 				</h1>
