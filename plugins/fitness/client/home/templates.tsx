@@ -1,7 +1,7 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters, useRyotQuery, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { buttonClassName, Card } from "@ryot-io/plugin-ui-sdk";
+import { buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
@@ -29,37 +29,34 @@ export function TemplatesSection(props: { readonly now: Date; readonly timeZone:
 		>
 			<QueryBody result={result} noun="templates">
 				{(data) => (
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
-						{buildTemplateCards(t, formatters, text, { ...data, ...props }).map(
-							(template, index) => (
-								<Card key={template.id} className="flex min-w-0 flex-col gap-2">
-									<div className="flex items-baseline justify-between gap-2">
-										<h3 className="truncate text-body font-semibold text-text">{template.name}</h3>
-										<span
-											className={clsx(
-												"shrink-0 text-label text-text-muted",
-												index === 0 && "font-semibold text-accent-text",
-											)}
-										>
-											{template.last}
-										</span>
-									</div>
-									<span className="text-label text-text-muted">{template.meta}</span>
-									<Chips names={template.chips} more={template.moreChips} />
-									<PluginLink
-										to={fitnessRoute(`/templates/${encodeURIComponent(template.id)}/start`)}
-										className={clsx(buttonClassName("secondary", "sm"), "mt-auto self-start")}
-										aria-label={text("client.home.template-start-label", { name: template.name })}
-									>
-										<AppIcon name="play" />
-										{text("client.home.template-start")}
-									</PluginLink>
-								</Card>
-							),
-						)}
+					<div className="grid divide-y divide-border">
+						{buildTemplateCards(t, formatters, text, { ...data, ...props }).map((template) => (
+							<div
+								key={template.id}
+								className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
+							>
+								<div className="flex items-baseline justify-between gap-2">
+									<h3 className="truncate text-body font-semibold text-text">{template.name}</h3>
+									<span className="shrink-0 text-label text-text-muted">{template.last}</span>
+								</div>
+								<span className="text-label text-text-muted">{template.meta}</span>
+								<Chips names={template.chips} more={template.moreChips} />
+								<PluginLink
+									to={fitnessRoute(`/templates/${encodeURIComponent(template.id)}/start`)}
+									aria-label={text("client.home.template-start-label", { name: template.name })}
+									className={clsx(
+										buttonClassName("secondary", "sm"),
+										"col-start-2 row-start-1 row-span-3",
+									)}
+								>
+									<AppIcon name="play" />
+									{text("client.home.template-start")}
+								</PluginLink>
+							</div>
+						))}
 						<PluginLink
 							to={fitnessRoute("/templates/new")}
-							className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-emphasis text-label font-medium text-text-muted"
+							className="flex min-h-12 items-center gap-2 text-label font-medium text-accent-text"
 						>
 							<AppIcon size="lg" name="plus" />
 							<span>{text("client.home.setup.template-action")}</span>

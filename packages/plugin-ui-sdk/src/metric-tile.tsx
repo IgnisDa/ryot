@@ -70,8 +70,8 @@ export function ChartCard(props: {
 }
 
 /**
- * Labelled figures with an optional change badge. `tiles` give each headline figure its own
- * surface; `panel` shares one surface in a denser grid; `plain` adds no surface.
+ * Labelled figures with an optional change badge. `tiles` group headline figures in a
+ * strip; `panel` shares one surface in a denser grid; `plain` adds no surface.
  */
 export function MetricGrid(props: {
 	readonly compact: boolean;
@@ -132,30 +132,20 @@ export function MetricGrid(props: {
 				)}
 			</>
 		);
-		return primary ? (
-			<Card key={metric.key} className="flex min-w-0 flex-col gap-1.5">
-				{body}
-			</Card>
-		) : (
+		return (
 			<div key={metric.key} className="flex min-w-0 flex-col gap-1">
 				{body}
 			</div>
 		);
 	});
 	const columns = props.compact ? "grid-cols-2" : "grid-cols-4";
-	if (primary) {
-		return (
-			<div ref={report} className="contents">
-				<dl className={clsx("grid min-w-0 gap-3", columns, props.className)}>{items}</dl>
-			</div>
-		);
-	}
 	const grid = (
 		<dl
 			className={clsx(
 				"grid min-w-0 gap-x-6 gap-y-5",
 				columns,
-				props.variant === "plain" && props.className,
+				primary && "border-y border-border py-4",
+				props.variant !== "panel" && props.className,
 			)}
 		>
 			{items}

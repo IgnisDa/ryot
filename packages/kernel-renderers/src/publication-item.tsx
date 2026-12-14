@@ -13,7 +13,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	kernelPublicationItemContract,
@@ -83,20 +83,19 @@ const ItemDetails = ({ details }: { readonly details: readonly PublicationItemDe
 			<h2 id="publication-item-details" className="text-body font-semibold text-text">
 				{t(kernelMessage("renderer.publication.details"))}
 			</h2>
-			<Card>
-				<dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
-					{details.map((detail) => (
-						<div key={detail.key} className="contents">
-							<dt className="text-label font-semibold text-text-muted sm:pt-0.5">
-								{displayText(detail.label)}
-							</dt>
-							<dd className="text-body text-text">
-								<CellValue value={detail.value} />
-							</dd>
-						</div>
-					))}
-				</dl>
-			</Card>
+
+			<dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
+				{details.map((detail) => (
+					<div key={detail.key} className="contents">
+						<dt className="text-label font-semibold text-text-muted sm:pt-0.5">
+							{displayText(detail.label)}
+						</dt>
+						<dd className="text-body text-text">
+							<CellValue value={detail.value} />
+						</dd>
+					</div>
+				))}
+			</dl>
 		</section>
 	);
 };
