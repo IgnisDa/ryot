@@ -1088,7 +1088,6 @@
 	"client.upgrade-report.load-more-failed": "Não foi possível carregar mais registos.",
 	"client.upgrade-report.loading": "A carregar relatório de atualização…",
 	"client.upgrade-report.notice.attention": "{count, plural, one {# registo de antes da atualização precisa da sua atenção} other {# registos de antes da atualização precisam da sua atenção}}",
-	"client.upgrade-report.notice.complete": "A sua atualização está concluída",
 	"client.upgrade-report.notice.dismiss": "Dispensar",
 	"client.upgrade-report.notice.review": "Rever",
 	"client.upgrade-report.open": "Abrir",

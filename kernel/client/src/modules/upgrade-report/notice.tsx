@@ -10,7 +10,6 @@ import { useState } from "react";
 import {
 	dismissUpgradeNoticeMutation,
 	upgradeNoticeDismissedQuery,
-	upgradeRecordCount,
 	useUpgradeSummary,
 } from "./service";
 
@@ -28,23 +27,21 @@ export function UpgradeNotice() {
 		dismissed.data !== false ||
 		totals === undefined ||
 		totals.pending > 0 ||
-		upgradeRecordCount(totals) === 0
+		totals.attention === 0
 	) {
 		return null;
 	}
-	const issues = totals.attention > 0;
+
 	const close = () => {
 		setClosed(true);
 		void Effect.runPromise(dismiss.mutateEffect(undefined));
 	};
 	return (
 		<Notice
-			tone={issues ? "warning" : "success"}
-			icon={<AppIcon name={issues ? "circle-alert" : "circle-check"} />}
+			tone="warning"
+			icon={<AppIcon name="circle-alert" />}
 			title={t(
-				issues
-					? kernelMessage("client.upgrade-report.notice.attention", { count: totals.attention })
-					: kernelMessage("client.upgrade-report.notice.complete"),
+				kernelMessage("client.upgrade-report.notice.attention", { count: totals.attention }),
 			)}
 			action={
 				<div className="flex shrink-0 items-center gap-1">

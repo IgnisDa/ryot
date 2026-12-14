@@ -2752,7 +2752,6 @@
 		"message": "{count, plural, one {# record from before the upgrade needs your attention} other {# records from before the upgrade need your attention}}",
 		"description": "{count} is how many records from before the upgrade need the person to act."
 	},
-	"client.upgrade-report.notice.complete": "Your upgrade is complete",
 	"client.upgrade-report.notice.dismiss": "Dismiss",
 	"client.upgrade-report.notice.review": "Review",
 	"client.upgrade-report.open": "Open",

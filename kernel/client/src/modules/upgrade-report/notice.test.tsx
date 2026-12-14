@@ -51,21 +51,8 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"confirms a clean upgrade",
-	() =>
-		Effect.gen(function* () {
-			const { view } = mountUpgradeScreen(
-				<UpgradeNotice />,
-				report(upgradeTotals({ omitted: 1, transferred: 5 })),
-			);
-			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
-			yield* Effect.promise(() => screen.findByText("Your upgrade is complete"));
-		}),
-	testTimeout,
-);
-
 for (const [name, totals] of [
+	["no action is needed", upgradeTotals({ omitted: 1, transferred: 5 })],
 	["nothing came from before the upgrade", upgradeTotals()],
 	["records are still being moved", upgradeTotals({ pending: 1, transferred: 5 })],
 ] as const) {

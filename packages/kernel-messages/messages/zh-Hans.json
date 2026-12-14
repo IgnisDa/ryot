@@ -1294,7 +1294,6 @@
 	"client.upgrade-report.load-more-failed": "无法加载更多记录。",
 	"client.upgrade-report.loading": "正在加载升级报告…",
 	"client.upgrade-report.notice.attention": "{count, plural, other {升级前的 # 条记录需要你处理}}",
-	"client.upgrade-report.notice.complete": "升级已完成",
 	"client.upgrade-report.notice.dismiss": "关闭",
 	"client.upgrade-report.notice.review": "查看",
 	"client.upgrade-report.open": "打开",
