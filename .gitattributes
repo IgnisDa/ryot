@@ -1,1 +1,2 @@
 * text=auto eol=lf
+kernel/backend/src/drizzle/*/snapshot.json linguist-generated=true

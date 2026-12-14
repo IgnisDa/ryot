@@ -117,4 +117,26 @@ describe("printGraphqlQuerySchema", () => {
 			}),
 		testTimeout,
 	);
+
+	effectIt.effect(
+		"prunes unreferenced fields and input fields when queries are supplied",
+		() =>
+			Effect.gen(function* () {
+				const responseBody = yield* encodeJson({ data: introspectionFromSchema(buildSchema(sdl)) });
+				const printed = yield* printGraphqlQuerySchema(responseBody, [
+					bookQuery(
+						Schema.NullOr(Schema.Struct({ id: Schema.Int, title: Schema.NullOr(Schema.String) })),
+					),
+				]);
+				expect(printed).toBe(
+					[
+						"type Book {\n  id: Int!\n  title: String\n}",
+						"input BookFilter {\n  title: TextFilter\n}",
+						"type Query {\n  book(id: Int!): Book\n  books(where: BookFilter): [Book!]!\n}",
+						"input TextFilter {\n  _eq: String\n}",
+					].join("\n\n"),
+				);
+			}),
+		testTimeout,
+	);
 });
