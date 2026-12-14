@@ -360,6 +360,26 @@ export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 	Schema.isMaxLength(PLUGIN_ASSISTANT_STARTERS_MAX),
 );
 
+export const JournalCommands = strictStruct({
+	operationSlug: Schema.NonEmptyString,
+	complete: Schema.optionalKey(Schema.Record(Schema.String, JsonValue)),
+	bookmark: Schema.optionalKey(Schema.Record(Schema.String, JsonValue)),
+	advance: Schema.optionalKey(
+		strictStruct({
+			parent: Schema.NonEmptyString,
+			children: Schema.NonEmptyString,
+			fields: Schema.Record(Schema.String, JsonValue),
+		}),
+	),
+	progress: Schema.optionalKey(
+		strictStruct({
+			percent: Schema.NonEmptyString,
+			fields: Schema.Record(Schema.String, JsonValue),
+			amount: Schema.optionalKey(Schema.NonEmptyString),
+		}),
+	),
+});
+
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
 	ongoing: Schema.optional(pluginManifestSlug),
@@ -389,6 +409,7 @@ export const PluginClientEntry = strictStruct({
 				suggested: Schema.optional(Schema.Boolean),
 				action: Schema.optional(pluginManifestSlug),
 				summary: Schema.optional(pluginManifestSlug),
+				journal: Schema.optionalKey(JournalCommands),
 				providerSearch: Schema.optional(Schema.Boolean),
 				capturePath: Schema.optional(Schema.NonEmptyString),
 				capture: Schema.optional(
@@ -460,11 +481,15 @@ const PluginRelationshipProjection = strictStruct({
 });
 
 export const EventHistory = strictStruct({
+	component: Schema.optionalKey(Schema.Boolean),
+	percentage: Schema.optionalKey(Schema.NonEmptyString),
 	importedBy: Schema.optionalKey(Schema.NonEmptyString),
 	unknownDate: Schema.optionalKey(Schema.NonEmptyString),
+	unitProperty: Schema.optionalKey(Schema.NonEmptyString),
 	sessionStart: Schema.optionalKey(Schema.NonEmptyString),
 	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
 	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
+	durationProperty: Schema.optionalKey(Schema.NonEmptyString),
 	details: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
 	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),
 });
@@ -1821,6 +1846,14 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 		}
 	}
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
+		if (
+			tracker.journal &&
+			!manifest.operations.some(
+				(op) => op.slug === tracker.journal?.operationSlug && op.auth === "user",
+			)
+		) {
+			return false;
+		}
 		const capture = tracker.capture;
 		if (
 			capture &&

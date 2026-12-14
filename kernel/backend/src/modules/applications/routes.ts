@@ -245,6 +245,13 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
+			.handle("addJournalNote", ({ payload }) =>
+				Effect.gen(function* () {
+					return yield* (yield* ApplicationsService)
+						.commitTracker(yield* privateAccess, payload, "owner")
+						.pipe(dieOnDbError);
+				}),
+			)
 			.handle("writeTracker", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)

@@ -49,7 +49,7 @@ const isNotNsfw = (entity: Table) =>
 		eq(propertyBoolean(entity, "isNsfw"), literal(false)),
 	);
 
-const isSuggestible = (target: Table, alias: string) =>
+export const isSuggestible = (target: Table, alias: string) =>
 	and(not(libraryLinkExists(target, alias, "in-media-library")), isNotNsfw(target));
 
 /**

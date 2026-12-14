@@ -43,6 +43,7 @@ import {
 	formatHistoryWhen,
 	historyDays,
 	historyMarker,
+	historyValue,
 } from "./presentation";
 import { type HistorySource, historySources, useHistoryPages } from "./service";
 
@@ -288,6 +289,7 @@ function HistoryEvidence(props: { readonly entryKey: string }) {
 function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () => void }) {
 	const t = useT();
 	const navigate = useNavigate();
+	const formatters = useFormatters();
 	const { row } = props;
 	const href = row.href;
 	return (
@@ -304,7 +306,8 @@ function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () 
 									{formatDisplayText(t, detail.label)}
 								</dt>
 								<dd className="min-w-0 text-right text-body break-words text-text">
-									{detail.value}
+									{historyValue(formatters, detail)}
+									{detail.unit ? <> {detail.unit}</> : null}
 								</dd>
 							</div>
 						))}

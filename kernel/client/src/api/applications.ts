@@ -83,6 +83,10 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "actionOptions">,
 				) => api.run(scope, (client) => client.applications.actionOptions(request)),
+				addJournalNote: (
+					scope: ApiScope,
+					request: ContractRequest<"applications", "addJournalNote">,
+				) => api.run(scope, (client) => client.applications.addJournalNote(request)),
 				exportTemplate: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "exportTemplate">,

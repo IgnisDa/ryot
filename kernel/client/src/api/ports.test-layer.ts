@@ -195,6 +195,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		trackerFields: unused,
 		trackerAccess: unused,
 		actionOptions: unused,
+		addJournalNote: unused,
 		exportTemplate: unused,
 		searchTrackers: unused,
 		previewTracker: unused,

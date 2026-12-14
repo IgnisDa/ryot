@@ -6,6 +6,11 @@ import { column, descending, field, table } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
 import {
+	isEpisodicParent,
+	isPositional,
+	mediaProgressUnit,
+} from "../shared/media-activity-profiles";
+import {
 	builtinMediaEntitySchemaSlugs,
 	mediaBacklogLibraryMembership,
 	mediaLibraryMembership,
@@ -87,6 +92,35 @@ const mediaViews: Record<
 	},
 };
 
+const journalCommands = (slug: string) => {
+	const operationSlug = "media-activity-log";
+	const when = { kind: "now" };
+	if (isEpisodicParent(slug)) {
+		return {
+			operationSlug,
+			bookmark: { kind: "status", status: "backlog" },
+			advance: {
+				parent: "parentEntityId",
+				children: "episodeEntityIds",
+				fields: { when, kind: "episodes" },
+			},
+		};
+	}
+	return {
+		operationSlug,
+		complete: { when, kind: "complete" },
+		bookmark: { kind: "status", status: "backlog" },
+		...(!isPositional(slug)
+			? {
+					progress: {
+						percent: "progressPercent",
+						fields: { when, kind: "progress" },
+						...(mediaProgressUnit(slug)?.field === "pages" ? { amount: "progressPages" } : {}),
+					},
+				}
+			: {}),
+	};
+};
 export const mediaTrackers = {
 	"all-people": { search: ["person"] },
 	"all-companies": { search: ["company"] },
@@ -96,7 +130,7 @@ export const mediaTrackers = {
 			{
 				search: [slug],
 				...(builtinMediaEntitySchemaSlugs.some((kind) => kind === slug)
-					? { providerSearch: true, name: mediaViews[slug].name }
+					? { providerSearch: true, name: mediaViews[slug].name, journal: journalCommands(slug) }
 					: {}),
 				...(slug === "book" ? { suggested: true, summary: "latest-reading" } : {}),
 				...(slug === "movie"

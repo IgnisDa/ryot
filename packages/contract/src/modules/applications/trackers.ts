@@ -149,6 +149,14 @@ export const TrackerProposal = strictStruct({
 	expectedApplicationRevision: revision,
 	placement: Schema.Literals(["add", "remove", "unchanged"]),
 });
+export const JournalNote = strictStruct({
+	dayName: label,
+	noteName: label,
+	idempotencyKey: id,
+	journalName: label,
+	submittedAt: IsoUtcString,
+	note: Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(4096)),
+});
 export const TrackerWrite = strictStruct({
 	trackerId: id,
 	idempotencyKey: id,

@@ -1,5 +1,6 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
+import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import {
 	type EraseNote,
 	JournalItem,
@@ -34,6 +35,7 @@ import {
 } from "@ryot-io/contract/modules/applications/schemas";
 import {
 	type DesignGrant,
+	type JournalNote,
 	type PhotoRead,
 	type PhotoUpload,
 	type SetDesignAccess,
@@ -61,7 +63,8 @@ import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/naviga
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { Context, DateTime, Effect, Layer, Schema } from "effect";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -459,6 +462,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return saved;
 					}),
 				);
+			const decodeJournalItem = Schema.decodeUnknownOption(
+				Schema.Struct({ ...JournalItem.fields, schemaSlug: Schema.String }),
+				{ onExcessProperty: "ignore" },
+			);
+			const JOURNAL_ID = "personal-journal";
 			const listTrackers = (user: CurrentUserValue, actor?: string) =>
 				repository.list(user.id, actor);
 			const searchTrackers = Effect.fn("ApplicationsService.searchTrackers")(function* (
@@ -646,7 +654,10 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				) {
 					return yield* conflict();
 				}
-				if (!validDesign(edit, existing)) {
+				if (
+					(!prior && (design.id === JOURNAL_ID || design.itemTypeId === JOURNAL_ID)) ||
+					!validDesign(edit, existing)
+				) {
 					return yield* conflict();
 				}
 				const { revision, applicationId } = yield* state(user);
@@ -742,7 +753,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				);
 			const commitTracker = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
-				body: typeof TrackerWrite.Type | typeof TrackerProposal.Type,
+				body: typeof JournalNote.Type | typeof TrackerWrite.Type | typeof TrackerProposal.Type,
 				actor: string,
 			) {
 				yield* requireOpenSubmission(body.submittedAt);
@@ -828,6 +839,87 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										Effect.provideService(DatabaseSession, database),
 									);
 									return { id: design.id, revision: next.revision };
+								}
+								if ("note" in body) {
+									const { applicationId } = yield* state(user);
+									if (applicationId !== user.id || actor !== "owner") {
+										return yield* unavailable();
+									}
+									const definitions = yield* listTrackers(user);
+									const trackerId = JOURNAL_ID;
+									const prior = definitions.find((d) => d.id === trackerId);
+									if (
+										prior &&
+										(prior.retired ||
+											prior.itemTypeId !== trackerId ||
+											!prior.fields.some((f) => f.id === "note" && f.kind === "text" && !f.retired))
+									) {
+										return yield* unavailable();
+									}
+									if (!prior) {
+										if (definitions.some((d) => d.itemTypeId === trackerId)) {
+											return yield* unavailable();
+										}
+										yield* repository.define(
+											user.id,
+											{
+												revision: 1,
+												id: trackerId,
+												retired: false,
+												hintFieldId: null,
+												itemTypeId: trackerId,
+												name: body.journalName,
+												itemName: body.dayName,
+												entryName: body.noteName,
+												fields: [
+													{
+														id: "note",
+														options: [],
+														kind: "text",
+														maximum: null,
+														retired: false,
+														name: body.noteName,
+													},
+												],
+											},
+											null,
+										);
+									}
+									const localDate = localDateOf(
+										body.submittedAt,
+										user.preferences.reportingTimeZone,
+									);
+									const itemId = trackerId + "-" + localDate;
+									const day = yield* repository.item(user.id, itemId);
+									if (day && day.itemTypeId !== trackerId) {
+										return yield* conflict();
+									}
+									if (!day) {
+										yield* repository.saveItem({
+											id: itemId,
+											revision: 1,
+											userId: user.id,
+											name: localDate,
+											itemTypeId: trackerId,
+										});
+									}
+									const id = body.idempotencyKey;
+									if (yield* repository.entry(user.id, id)) {
+										return yield* conflict();
+									}
+									yield* repository.saveEntry({
+										id,
+										itemId,
+										trackerId,
+										localDate,
+										revision: 1,
+										userId: user.id,
+										itemTypeId: trackerId,
+										answers: { note: body.note },
+										createdAt: yield* DateTime.nowAsDate,
+										occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(body.submittedAt)),
+									});
+									return { id, revision: 1 };
 								}
 								const { change, trackerId, expectedRevision } = body;
 								const definition = (yield* listTrackers(user)).find((row) => row.id === trackerId);
@@ -1035,16 +1127,37 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const selected = catalog.filter((row) => row.tracker && active.includes(row.key));
 				const moments = yield* repository.journalMoments(
 					user.id,
-					selected.flatMap((row) => row.search.map((slug) => row.packageId + ":" + slug)),
-					selected.filter((row) => row.kind === "tracker").map((row) => row.slug),
+					new Map([
+						...selected.flatMap((row) =>
+							row.search.map((slug) => [row.packageId + ":" + slug, row.name] as const),
+						),
+						...definitions.map((row) => ["t:" + row.id, row.name] as const),
+					]),
+					[
+						...new Set([
+							...selected.filter((row) => row.kind === "tracker").map((row) => row.slug),
+							...definitions.filter((d) => d.id === JOURNAL_ID && !d.retired).map((d) => d.id),
+						]),
+					],
+					user.preferences.reportingTimeZone,
 				);
 				const ongoing = new Map<string, JournalItem>();
+				const upcoming: JournalItem[] = [];
+				const rails = {
+					revisit: new Map<string, JournalItem>(),
+					trending: new Map<string, JournalItem>(),
+					discover: new Map<string, JournalItem>(),
+					suggestions: new Map<string, JournalItem>(),
+				};
+				const saved: JournalItem[] = [];
 				for (const plugin of installed) {
 					const query = plugin.manifest.client?.ongoing;
-					const allowed = selected
-						.filter((row) => row.installationId === plugin.installationId)
-						.flatMap((row) => row.search);
-					if (!query || !allowed.length) {
+					const allowed = new Map(
+						selected
+							.filter((row) => row.installationId === plugin.installationId)
+							.flatMap((row) => row.search.map((slug) => [slug, row.name] as const)),
+					);
+					if (!query || !allowed.size) {
 						continue;
 					}
 					const items = yield* queries
@@ -1061,25 +1174,99 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							},
 						)
 						.pipe(
-							Effect.flatMap((response) => {
-								const rows = ["recentProgress", "ongoing"].flatMap((key) => {
+							Effect.map((response) =>
+								(
+									[
+										"recentProgress",
+										"ongoing",
+										"upcoming",
+										"discover",
+										"saved",
+										"trending",
+										"suggestions",
+										"revisit",
+									] as const
+								).flatMap((key) => {
 									const result = response.data[key];
-									return result?.type === "rows" ? result.items : [];
-								});
-								return Schema.decodeUnknownEffect(
-									Schema.Array(Schema.Struct({ ...JournalItem.fields, schemaSlug: Schema.String })),
-									{ onExcessProperty: "ignore" },
-								)(rows);
-							}),
+									if (result?.type !== "rows") {
+										return [];
+									}
+									return result.items.flatMap((raw) => {
+										if (key === "trending" && raw["isInMediaLibrary"] === true) {
+											return [];
+										}
+										const decoded = decodeJournalItem({
+											progress: null,
+											entityId: raw["id"],
+											...raw,
+										});
+										if (Option.isNone(decoded)) {
+											return [];
+										}
+										const { schemaSlug, action: _action, ...item } = decoded.value;
+										const category = allowed.get(schemaSlug);
+										if (category === undefined) {
+											return [];
+										}
+										const commands = Object.values(plugin.manifest.client?.trackers ?? {}).find(
+											(tracker) => tracker.search.includes(schemaSlug),
+										)?.journal;
+										const action = commands
+											? { commands, packageId: plugin.packageId, contentHash: plugin.contentHash }
+											: undefined;
+										return [{ key, item: { ...item, category, ...(action ? { action } : {}) } }];
+									});
+								}),
+							),
 							Effect.orElseSucceed(() => []),
 						);
-					for (const { schemaSlug, ...item } of items) {
-						if (allowed.includes(schemaSlug)) {
+					for (const { key, item } of items) {
+						if (key === "saved") {
+							saved.push(item);
+						} else if (
+							key === "discover" ||
+							key === "suggestions" ||
+							key === "trending" ||
+							key === "revisit"
+						) {
+							rails[key].set(item.entityId, item);
+						} else if (key === "upcoming") {
+							upcoming.push(item);
+						} else {
 							ongoing.set(item.entityId, item);
 						}
 					}
 				}
-				return { ...moments, ongoing: [...ongoing.values()].slice(0, 10) };
+				const excluded = new Set([
+					...ongoing.keys(),
+					...saved.map((item) => item.entityId),
+					...upcoming.map((item) => item.entityId),
+				]);
+				const sections: Partial<Record<keyof typeof rails, JournalItem[]>> = {};
+				for (const key of ["suggestions", "trending", "discover", "revisit"] as const) {
+					const items = [...rails[key].values()]
+						.filter((item) => !excluded.has(item.entityId))
+						.slice(0, 10);
+					if (items.length) {
+						sections[key] = items;
+						for (const item of items) {
+							excluded.add(item.entityId);
+						}
+					}
+				}
+				return {
+					...sections,
+					...moments,
+					ongoing: [...ongoing.values()].slice(0, 10),
+					...(upcoming.length
+						? {
+								upcoming: upcoming
+									.sort((a, b) => compareCodeUnits(a.date ?? "", b.date ?? ""))
+									.slice(0, 5),
+							}
+						: {}),
+					...(saved.length ? { saved } : {}),
+				};
 			});
 			const summary = Effect.fn("ApplicationsService.summary")(function* (
 				user: CurrentUserValue,

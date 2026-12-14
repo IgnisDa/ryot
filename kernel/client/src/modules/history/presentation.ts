@@ -66,3 +66,19 @@ export const formatHistoryWhen = (formatters: Formatters, row: HistoryRow) => {
 		: ({ dateStyle: "long", timeStyle: "short" } as const);
 	return formatters.dateTime(options).format(Date.parse(row.occurredAt));
 };
+
+export function historyValue(formatters: Formatters, detail: HistoryRow["details"][number]) {
+	const number = Number(detail.value);
+	if (!detail.format || !Number.isFinite(number)) {
+		return detail.value;
+	}
+	if (detail.format === "percent") {
+		return formatters.number({ style: "percent", maximumFractionDigits: 1 }).format(number / 100);
+	}
+	if (detail.format === "seconds") {
+		return formatters
+			.number({ style: "unit", maximumFractionDigits: 1, unit: number < 60 ? "second" : "minute" })
+			.format(number < 60 ? number : number / 60);
+	}
+	return formatters.number({ maximumFractionDigits: 12 }).format(number);
+}

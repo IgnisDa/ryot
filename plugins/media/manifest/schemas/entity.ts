@@ -266,6 +266,8 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 				importedBy: "sourceRun",
 				unknownDate: "dateUnknown",
 				calendarDate: "calendarDate",
+				percentage: "progressPercent",
+				details: ["progressPercent", "progressPages"],
 			},
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(

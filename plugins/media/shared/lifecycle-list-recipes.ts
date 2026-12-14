@@ -5,6 +5,7 @@ import {
 	column,
 	countAll,
 	countIf,
+	dateAdd,
 	defineRecipe,
 	descending,
 	entitySchemaPredicate,
@@ -12,6 +13,7 @@ import {
 	exists,
 	foldBacklogPredicate,
 	foldStatusMeasures,
+	gte,
 	inArray,
 	isNotNull,
 	isNull,
@@ -19,6 +21,7 @@ import {
 	join,
 	latestEventField,
 	literal,
+	lte,
 	parameters,
 	type ProjectionProcessing,
 	projectionProcessingState,
@@ -39,7 +42,15 @@ import {
 } from "@ryot-io/plugin-kit/schema";
 
 import { MediaPosition } from "./consumption";
-import { syncedMediaPresentationSelection } from "./entity-presentations";
+import {
+	isSuggestible,
+	latestCompletionSuggestionsRecipe,
+	trendingLatestMediaRecipe,
+} from "./discovery-recipes";
+import {
+	mediaDetailArtworkSelection,
+	syncedMediaPresentationSelection,
+} from "./entity-presentations";
 import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
 import { episodicEpisodeSelection } from "./episodic-recipes";
 import { librarySummary, storedLibraryProjection } from "./library-summary";
@@ -50,6 +61,8 @@ import {
 	mediaLifecycleExpressions,
 	MediaLifecycleStateSchema,
 	podcastEpisodicKindConfig,
+	publishDate,
+	reportingToday,
 	type ScalarExpression,
 	showEpisodicKindConfig,
 } from "./lifecycle-expressions";
@@ -393,27 +406,63 @@ const lifecycleItems = <Success, const Parameters extends AuthoredPropertySchema
 
 export const ongoingTitles = (reference: PluginIdentityReference) => {
 	const library = storedLibraryList(reference, [literal("in_progress")]);
+	const saved = storedLibraryList(reference, [literal("backlog")]);
 	const { entity } = library;
+	const completed = storedLibraryList(reference, [literal("complete")]);
 	const event = table("event", "resumeEvent");
 	const lifecycle = mediaLifecycleExpressions(entity, "ongoingLifecycle");
-	const selection = {
+	const child = table("entity", "upNext");
+	const titleFields = {
 		image: syncedMediaPresentationSelection(entity).image,
 		name: selectedField(column(entity, "name"), Schema.String),
 		entityId: selectedField(column(entity, "id"), Schema.String),
+		backdrop: mediaDetailArtworkSelection(entity, "cover").backdropPreviewImage,
 		schemaSlug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
-		progress: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
 	};
-	return defineRecipe({
+	const titleFilter = and(
+		schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
+		isOneOf(column(entity, "entitySchemaSlug"), builtinMediaEntitySchemaSlugs),
+	);
+	const selection = {
+		...titleFields,
+		progress: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+		maximum: selectedField(propertyNumber(entity, "pages"), Schema.NullOr(Schema.Finite)),
+	};
+	const document = defineRecipe({
 		queries: {
-			ongoing: selectedRows(library.projection, {
-				limit: 24,
-				selection,
-				joins: library.joins,
-				orderBy: library.orderBy,
+			saved: selectedRows(saved.projection, {
+				limit: 18,
+				joins: saved.joins,
+				orderBy: saved.orderBy,
+				selection: titleFields,
+				where: and(saved.where, titleFilter),
+			}),
+			revisit: selectedRows(completed.projection, {
+				limit: 12,
+				selection: titleFields,
+				joins: completed.joins,
+				where: and(completed.where, titleFilter),
+				orderBy: [ascending(completed.lastActivityAt), ascending(column(entity, "id"))],
+			}),
+			discover: selectedRows(entity, {
+				limit: 18,
+				selection: titleFields,
+				orderBy: [descending(publishDate(entity)), ascending(column(entity, "id"))],
 				where: and(
-					library.where,
-					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
-					isOneOf(column(entity, "entitySchemaSlug"), builtinMediaEntitySchemaSlugs),
+					titleFilter,
+					isSuggestible(entity, "discoverLibrary"),
+					lte(publishDate(entity), reportingToday),
+				),
+			}),
+			upcoming: selectedRows(entity, {
+				limit: 12,
+				orderBy: [ascending(publishDate(entity)), ascending(column(entity, "id"))],
+				selection: { ...titleFields, date: selectedField(publishDate(entity), IsoDateString) },
+				where: and(
+					titleFilter,
+					libraryLinkExists(entity, "journalLibrary", "in-media-library"),
+					gte(publishDate(entity), reportingToday),
+					lte(publishDate(entity), dateAdd(reportingToday, 7, "day")),
 				),
 			}),
 			recentProgress: selectedRows(event, {
@@ -429,6 +478,37 @@ export const ongoingTitles = (reference: PluginIdentityReference) => {
 					libraryLinkExists(entity, "resumeLibrary", "in-media-library"),
 				),
 			}),
+			ongoing: selectedRows(library.projection, {
+				limit: 24,
+				orderBy: library.orderBy,
+				joins: [
+					...library.joins,
+					join("left", child, eq(column(child, "id"), library.summary.nextUpEpisodeId)),
+				],
+				where: and(
+					library.where,
+					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
+					isOneOf(column(entity, "entitySchemaSlug"), builtinMediaEntitySchemaSlugs),
+				),
+				selection: {
+					...selection,
+					nextId: selectedField(column(child, "id"), Schema.NullOr(Schema.String)),
+					nextName: selectedField(column(child, "name"), Schema.NullOr(Schema.String)),
+				},
+			}),
 		},
 	}).document;
+	const suggestions = latestCompletionSuggestionsRecipe({ reference }).document.queries.items;
+	const trending = trendingLatestMediaRecipe({ reference }).document.queries.trending;
+	if (suggestions?.output.type !== "rows" || trending?.output.type !== "rows") {
+		throw new Error("Discovery recipes must return rows");
+	}
+	return {
+		...document,
+		queries: {
+			...document.queries,
+			trending: { ...trending, output: { ...trending.output, pagination: { limit: 24 } } },
+			suggestions: { ...suggestions, output: { ...suggestions.output, pagination: { limit: 18 } } },
+		},
+	};
 };

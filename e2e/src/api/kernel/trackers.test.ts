@@ -384,3 +384,28 @@ it.live("undo retires added questions and preserves the answers recorded since r
 		]);
 	}),
 );
+
+it.live("keeps a retried Today note once in the owner's journal and history", () =>
+	Effect.gen(function* () {
+		const { client } = yield* createAuthenticatedClient();
+		const other = yield* createAuthenticatedClient();
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const payload = {
+			dayName: "Day",
+			noteName: "Note",
+			note: "First light",
+			submittedAt: nowIso(),
+			journalName: "Journal",
+			idempotencyKey: yield* randomUuid,
+		};
+		const saved = yield* apps.addJournalNote({ payload });
+		expect(yield* apps.addJournalNote({ payload })).toEqual(saved);
+		const journal = yield* apps.journal();
+		expect(journal.recent).toHaveLength(1);
+		expect(journal.recent[0]?.details).toContainEqual({ label: "Note", value: "First light" });
+		expect(journal.days?.at(-1)?.count).toBe(1);
+		expect(journal.totals).toEqual([{ count: 1, label: "Journal" }]);
+		expect((yield* apps.history({ query: {} })).entries).toHaveLength(1);
+		expect((yield* other.client.call((api) => api.applications.journal())).recent).toEqual([]);
+	}),
+);

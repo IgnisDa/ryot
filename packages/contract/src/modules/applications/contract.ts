@@ -44,6 +44,7 @@ import { TemplateApproval, TemplatePlan, TemplateReview, TrackerTemplate } from 
 import {
 	DesignAccess,
 	DesignAccessQuery,
+	JournalNote,
 	PhotoData,
 	PhotoId,
 	PhotoRead,
@@ -279,6 +280,11 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			OpenApi.Description,
 			"Apply the reviewed tracker design and its navigation change together.",
 		),
+		HttpApiEndpoint.post("addJournalNote", "/application/journal/note", {
+			error: editErrors,
+			payload: JournalNote,
+			success: TrackerResult,
+		}).annotate(OpenApi.Description, "Add a private note to the personal journal."),
 		HttpApiEndpoint.post("writeTracker", "/application/trackers/write", {
 			error: editErrors,
 			payload: TrackerWrite,
