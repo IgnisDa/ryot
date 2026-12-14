@@ -70,7 +70,7 @@ export function LogShortcutSheet(props: {
 	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly onClose: () => void;
-	readonly onRemove: () => void;
+	readonly onRemove?: () => void;
 	readonly onSettled: () => void;
 	readonly shortcut: ApplicationShortcut;
 	readonly onSaved: (logged: LoggedValue) => void;
@@ -137,9 +137,11 @@ export function LogShortcutSheet(props: {
 				<Button variant="secondary" onClick={props.onClose}>
 					{t(kernelMessage("common.action.close"))}
 				</Button>
-				<Button onClick={props.onRemove} disabled={props.readOnly}>
-					{t(kernelMessage("client.home.shortcut.remove"))}
-				</Button>
+				{props.onRemove ? (
+					<Button onClick={props.onRemove} disabled={props.readOnly}>
+						{t(kernelMessage("client.home.shortcut.remove"))}
+					</Button>
+				) : null}
 			</>,
 		);
 	}

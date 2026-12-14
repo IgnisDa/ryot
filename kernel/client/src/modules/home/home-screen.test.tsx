@@ -1073,7 +1073,9 @@ it.live("welcomes a new Personal journal with real ways to start", () =>
 			arrangement: () => Effect.succeed(journaling),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		yield* Effect.promise(() => screen.findByRole("heading", { name: "Start your journal" }));
+		yield* Effect.promise(() =>
+			screen.findByRole("heading", { name: "What would you like to track?" }),
+		);
 		const record = screen.getByRole("list", { name: "Record" });
 		expect(
 			within(record)
@@ -1117,17 +1119,25 @@ it.live("leads a Personal journal with what was recorded and keeps shortcuts and
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Recently" }));
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
-		expect(homeHeadings().slice(0, 3)).toEqual(["Pinned", "Shortcuts", "Recently"]);
-		expect(screen.queryByRole("heading", { name: "Start your journal" })).toBeNull();
+		expect(homeHeadings().slice(0, 3)).toEqual(["Recently", "Pinned", "Shortcuts"]);
+		expect(screen.queryByRole("heading", { name: "What would you like to track?" })).toBeNull();
 		expect(
 			within(screen.getByRole("list", { name: "Pinned" }))
 				.getAllByRole("link")
 				.map((link) => link.getAttribute("aria-label")),
 		).toEqual(["Record in Movies"]);
+		fireEvent.click(screen.getByRole("button", { name: "Log" }));
+		const log = screen.getByRole("dialog", { name: "Log" });
+		expect(within(log).getByRole("link", { name: "Record in Books" })).toBeTruthy();
+		expect(within(log).getByRole("link", { name: "Record in Movies" })).toBeTruthy();
+		fireEvent.click(within(log).getByRole("button", { name: "Close" }));
+		yield* Effect.promise(() =>
+			waitFor(() => expect(screen.queryByRole("dialog", { name: "Log" })).toBeNull()),
+		);
 		expect(screen.queryByRole("list", { name: "Pages" })).toBeNull();
 		expect(screen.queryByRole("link", { name: /^Create a tracker/ })).toBeNull();
-		expect(screen.getByRole("link", { name: /^Trackers/ }).getAttribute("href")).toBe("/trackers");
-		expect(screen.getByRole("link", { name: /^Import data/ })).toBeTruthy();
+		expect(screen.queryByRole("link", { name: /^Trackers/ })).toBeNull();
+		expect(screen.queryByRole("link", { name: /^Import data/ })).toBeNull();
 		expect(screen.getByRole("button", { name: "Customize Home" })).toBeTruthy();
 	}),
 );
@@ -1173,6 +1183,6 @@ it.live("keeps a customized Personal Home to its sections without the journal", 
 			waitFor(() => expect(homeHeadings()).toEqual(["Shortcuts", "Pages"])),
 		);
 		expect(home.journals.count).toBe(0);
-		expect(screen.queryByRole("heading", { name: "Start your journal" })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "What would you like to track?" })).toBeNull();
 	}),
 );

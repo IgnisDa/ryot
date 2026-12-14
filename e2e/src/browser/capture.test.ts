@@ -72,6 +72,7 @@ it.live("records private answers during movie logging and customizes Home indepe
 		);
 		expect(viewing.event?.answers).toEqual({ companion: "Maya" });
 		yield* page.goto(`${frontendUrl}/home`);
+		yield* page.getByText("More options", { exact: true }).click();
 		yield* page.getByRole("button", { name: "Customize Home" }).click();
 		const layout = page.getByRole("dialog", { name: "Customize Home" });
 		yield* layout.getByRole("radio", { name: "Focused" }).click();

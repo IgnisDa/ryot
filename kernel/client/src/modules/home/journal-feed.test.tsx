@@ -124,6 +124,7 @@ it.live("draws a titled jacket by title when art is missing or fails to load", (
 		expect(jacket(first)?.textContent).toBe("Quiet field");
 		expect(jacket(first)?.getAttribute("style")).toBe(jacket(second)?.getAttribute("style") ?? "");
 
+		fireEvent.click(screen.getByRole("button", { name: "See all" }));
 		const harbor = within(rail).getByRole("link", { name: "Harbor lights" });
 		const image = harbor.querySelector("img");
 		assert(image !== null);
@@ -162,5 +163,52 @@ it.live("shows recent moments with details and photos, and only new memories", (
 				.map((link) => link.textContent),
 		).toEqual(["Lake path"]);
 		expect(within(memories).getByText("March 4, 2023")).toBeTruthy();
+	}),
+);
+
+it.live("shows weekly categories and recorded units, with no guessed unit for other readings", () =>
+	Effect.gen(function* () {
+		const view = mountFeed({
+			ongoing: [],
+			memories: [],
+			totals: [{ count: 8, label: "Walks" }],
+			days: [
+				{ count: 8, date: "2024-03-04" },
+				{ count: 0, date: "2024-03-03" },
+			],
+			recent: [
+				row("reading", {
+					details: [
+						{ unit: "cm", label: "Depth", value: "4.500", format: "number" },
+						{ value: "42", label: "Score", format: "number" },
+					],
+				}),
+			],
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByText("4.5 cm"));
+		expect(screen.getByText("Score").nextElementSibling?.textContent).toBe("42");
+		expect(screen.getByText("Active days").nextElementSibling?.textContent).toBe("1");
+		expect(screen.getByText("Walks").nextElementSibling?.textContent).toBe("8");
+	}),
+);
+it.live("separates recommendations, trending and past activity", () =>
+	Effect.gen(function* () {
+		const view = mountFeed({
+			recent: [],
+			ongoing: [],
+			memories: [],
+			trending: [ongoing("b", "Park")],
+			revisit: [ongoing("c", "Harbor")],
+			suggestions: [ongoing("a", "Orchard")],
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() =>
+			screen.findByRole("heading", { name: "Based on your recent completions" }),
+		);
+		expect(screen.queryByText("Trending")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Discover" }));
+		expect(screen.getByRole("heading", { name: "Trending" })).toBeTruthy();
+		expect(screen.getByRole("heading", { name: "Rediscover" })).toBeTruthy();
 	}),
 );

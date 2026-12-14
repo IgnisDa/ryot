@@ -1,15 +1,23 @@
-import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
+import type {
+	ApplicationArrangement,
+	ApplicationShortcut,
+} from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { createUuid } from "@ryot-io/ts-utils/uuid";
 import clsx from "clsx";
-import { useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 
+import { useEdge } from "#/modules/shell/authenticated-shell-context";
+
+import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
 import { HomeLink } from "./home-link";
 import type { PinnedAction } from "./layout";
-
-const DAILY_ACTION_LIMIT = 6;
+import { LogShortcutSheet } from "./log-sheet";
+import { pendingEntriesQuery } from "./service";
 
 const suggestedFirst = (left: PinnedAction, right: PinnedAction) =>
 	Number(right.tracker.suggested === true) - Number(left.tracker.suggested === true);
@@ -24,8 +32,7 @@ export const dailyActions = (
 				? []
 				: [{ ...destination, tracker: destination.tracker }];
 		})
-		.sort(suggestedFirst)
-		.slice(0, DAILY_ACTION_LIMIT);
+		.sort(suggestedFirst);
 
 const columns = (count: number) => {
 	if (count === 1) {
@@ -34,8 +41,36 @@ const columns = (count: number) => {
 	return count === 2 || count === 4 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3";
 };
 
+export function ActionTarget(props: {
+	readonly label: string;
+	readonly className: string;
+	readonly children: ReactNode;
+	readonly action: PinnedAction;
+	readonly numeric: readonly HomeAction[];
+}) {
+	const { label, action, children, className } = props;
+	const match = props.numeric.find(
+		({ action: ref }) =>
+			ref.installationId === action.installationId &&
+			ref.operationSlug === action.tracker.captureOperation,
+	);
+	if (!match) {
+		return (
+			<HomeLink aria-label={label} className={className} href={action.tracker.actionHref}>
+				{children}
+			</HomeLink>
+		);
+	}
+	return (
+		<QuickReading label={label} action={match} className={className}>
+			{children}
+		</QuickReading>
+	);
+}
+
 export function DailyActions(props: {
 	readonly compact: boolean;
+	readonly numeric: readonly HomeAction[];
 	readonly actions: readonly PinnedAction[];
 }) {
 	const t = useT();
@@ -58,9 +93,10 @@ export function DailyActions(props: {
 				<ul aria-labelledby={headingId} className="flex flex-wrap gap-2">
 					{actions.map((action) => (
 						<li key={action.key} className="min-w-0">
-							<HomeLink
-								aria-label={label(action)}
-								href={action.tracker.actionHref}
+							<ActionTarget
+								action={action}
+								label={label(action)}
+								numeric={props.numeric}
 								className="group flex min-h-11 min-w-0 items-center gap-2 rounded-pill border border-border-card bg-surface py-2 ps-3 pe-3.5 transition-colors duration-100 hover:border-accent-border hover:bg-accent-soft motion-reduce:transition-none"
 							>
 								<AppIcon name={action.icon} className="shrink-0 text-accent-text" />
@@ -72,7 +108,7 @@ export function DailyActions(props: {
 									name="plus"
 									className="shrink-0 text-text-subtle transition-colors duration-100 group-hover:text-accent-text motion-reduce:transition-none"
 								/>
-							</HomeLink>
+							</ActionTarget>
 						</li>
 					))}
 				</ul>
@@ -89,10 +125,11 @@ export function DailyActions(props: {
 									"col-span-2 sm:col-span-1",
 							)}
 						>
-							<HomeLink
-								aria-label={label(action)}
-								href={action.tracker.actionHref}
-								className="group grid h-full min-h-20 content-between gap-3 rounded-xl border border-border-card bg-surface p-3.5 shadow-card transition-colors duration-100 hover:border-accent-border hover:bg-hover motion-reduce:transition-none"
+							<ActionTarget
+								action={action}
+								label={label(action)}
+								numeric={props.numeric}
+								className="group grid h-full w-full min-h-20 content-between gap-3 rounded-xl border border-border-card bg-surface p-3.5 shadow-card transition-colors duration-100 hover:border-accent-border hover:bg-hover motion-reduce:transition-none"
 							>
 								<span className="flex items-start justify-between gap-2">
 									<AppIcon size="lg" name={action.icon} className="shrink-0 text-accent-text" />
@@ -106,11 +143,62 @@ export function DailyActions(props: {
 								<span className="text-body font-semibold text-pretty break-words text-text">
 									{formatDisplayText(t, action.name)}
 								</span>
-							</HomeLink>
+							</ActionTarget>
 						</li>
 					))}
 				</ul>
 			)}
 		</section>
+	);
+}
+
+function QuickReading(props: {
+	readonly label: string;
+	readonly className: string;
+	readonly action: HomeAction;
+	readonly children: ReactNode;
+}) {
+	const { compact } = useEdge();
+	const [open, setOpen] = useState(false);
+	const [shortcut, setShortcut] = useState<ApplicationShortcut>();
+	const pending = useRyotQuery(pendingEntriesQuery);
+	const close = () => setShortcut(undefined);
+	return (
+		<>
+			<button
+				type="button"
+				aria-label={props.label}
+				onClick={() => setOpen(true)}
+				className={clsx(props.className, "text-left")}
+			>
+				{props.children}
+			</button>
+			{open ? (
+				<AddShortcutDialog
+					immediate
+					failure={null}
+					pending={false}
+					readOnly={false}
+					compact={compact}
+					actions={[props.action]}
+					onClose={() => setOpen(false)}
+					onAdd={(action, optionId, _name, presetId) => {
+						setOpen(false);
+						setShortcut({ action, optionId, id: createUuid(), ...(presetId ? { presetId } : {}) });
+					}}
+				/>
+			) : null}
+			{shortcut ? (
+				<LogShortcutSheet
+					onClose={close}
+					onSaved={close}
+					readOnly={false}
+					compact={compact}
+					shortcut={shortcut}
+					title={props.action.title}
+					onSettled={pending.refetch}
+				/>
+			) : null}
+		</>
 	);
 }

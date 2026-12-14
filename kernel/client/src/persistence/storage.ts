@@ -16,6 +16,11 @@ import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { type RecentDestination, RecentDestinations } from "#/modules/command-center/recents";
 import { DeviceState, emptyDeviceState } from "#/modules/device/state";
+import {
+	journalDraftKey,
+	writeHiddenTitles,
+	writeJournalDraft,
+} from "#/modules/home/journal-draft";
 import { isThemePreference, type ThemePreference } from "#/modules/theme/preference";
 import { clearQueuedPhotos } from "#/modules/trackers/photo-storage";
 import { clearTrackerDrafts } from "#/modules/trackers/records-storage";
@@ -321,6 +326,8 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 	},
 	clearAccountStorage: (scope) =>
 		bestEffort(undefined, () => {
+			writeJournalDraft(journalDraftKey(scope), "");
+			writeHiddenTitles(journalDraftKey(scope), []);
 			if (storage) {
 				clearTrackerDrafts(storage, scope);
 				for (const key of [recentDestinationsKey, pendingActionsKey, actionDraftsKey]) {

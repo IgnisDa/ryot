@@ -40,6 +40,7 @@ export function AddShortcutDialog(props: {
 	readonly compact: boolean;
 	readonly pending: boolean;
 	readonly readOnly: boolean;
+	readonly immediate?: boolean;
 	readonly onClose: () => void;
 	readonly failure: null | Message;
 	readonly actions: readonly HomeAction[];
@@ -62,8 +63,12 @@ export function AddShortcutDialog(props: {
 			onClose={props.onClose}
 			dismissible={!props.pending}
 			placement={props.compact ? "sheet" : "center"}
-			title={t(kernelMessage("client.home.add.title"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
+			title={
+				props.immediate
+					? t(kernelMessage("client.home.journal.log"))
+					: t(kernelMessage("client.home.add.title"))
+			}
 			footer={
 				props.actions.length === 0 ? undefined : (
 					<>
@@ -96,7 +101,9 @@ export function AddShortcutDialog(props: {
 								);
 							}}
 						>
-							{t(kernelMessage("client.home.add.submit"))}
+							{props.immediate
+								? t(kernelMessage("client.home.journal.log"))
+								: t(kernelMessage("client.home.add.submit"))}
 						</Button>
 					</>
 				)

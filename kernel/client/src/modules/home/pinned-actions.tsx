@@ -13,13 +13,15 @@ import { useId, useRef, useState } from "react";
 import { pinActionMutation } from "#/modules/applications/service";
 import { isNavigationConflict } from "#/modules/shell/navigation-editor/service";
 
-import { HomeLink } from "./home-link";
+import type { HomeAction } from "./add-shortcut";
+import { ActionTarget } from "./daily-actions";
 import type { PinnedAction } from "./layout";
 
 export function PinnedActions(props: {
 	readonly readOnly: boolean;
 	readonly reload: () => void;
 	readonly pins: readonly PinnedAction[];
+	readonly numeric?: readonly HomeAction[];
 	readonly arrangement: typeof ApplicationArrangement.Type;
 }) {
 	const t = useT();
@@ -82,6 +84,7 @@ export function PinnedActions(props: {
 						<PinnedRow
 							pin={pin}
 							key={pin.key}
+							numeric={props.numeric ?? []}
 							onUnpin={() => unpin(pin.key)}
 							disabled={props.readOnly || mutation.isPending}
 						/>
@@ -96,14 +99,16 @@ function PinnedRow(props: {
 	readonly pin: PinnedAction;
 	readonly disabled: boolean;
 	readonly onUnpin: () => void;
+	readonly numeric: readonly HomeAction[];
 }) {
 	const t = useT();
 	const name = formatDisplayText(t, props.pin.name);
 	return (
 		<li className="flex items-center gap-1 pr-2">
-			<HomeLink
-				href={props.pin.tracker.actionHref}
-				aria-label={t(kernelMessage("client.home.pinned.record", { name }))}
+			<ActionTarget
+				action={props.pin}
+				numeric={props.numeric}
+				label={t(kernelMessage("client.home.pinned.record", { name }))}
 				className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 px-4 py-3 transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
 			>
 				<AppIcon name={props.pin.icon} className="shrink-0 text-text-muted" />
@@ -114,7 +119,7 @@ function PinnedRow(props: {
 				>
 					<AppIcon name="plus" />
 				</span>
-			</HomeLink>
+			</ActionTarget>
 			<MenuButton
 				disabled={props.disabled}
 				label={t(kernelMessage("client.home.shortcut.options", { name }))}

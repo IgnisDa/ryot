@@ -58,7 +58,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
-		yield* page.getByRole("heading", { name: "Start your journal" }).waitFor();
+		yield* page.getByRole("heading", { name: "What would you like to track?" }).waitFor();
 		const sidebar = page.getByTestId("desktop-sidebar");
 		for (const name of ["Media", "Fitness", "Calendar"]) {
 			yield* sidebar.getByRole("link", { name, exact: true }).waitFor();
@@ -183,6 +183,13 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
+		yield* page.getByRole("button", { name: "Update progress" }).click();
+		const dialog = page.getByRole("dialog");
+		yield* dialog.getByRole("spinbutton").fill("62");
+		yield* dialog.getByRole("button", { name: "Update progress" }).click();
+		yield* page.locator('[role="progressbar"][aria-valuenow="62"]').waitFor();
+		yield* page.getByRole("list", { name: "Recently" }).getByText("62%", { exact: true }).waitFor();
+		expect((yield* apps.journal()).ongoing[0]?.progress).toBe(62);
 		yield* page.locator(`a[href="/e/${movie.entityId}"]`).click();
 		yield* page.waitForURL((url) => url.pathname === "/e/" + movie.entityId);
 		const current = yield* apps.arrangement();
@@ -195,5 +202,23 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 			},
 		});
 		expect(yield* apps.journal()).toEqual({ recent: [], ongoing: [], memories: [] });
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
+it.live("saves a first note on a phone without configuring a tracker", () =>
+	Effect.gen(function* () {
+		const { email, password } = yield* createAuthenticatedClient();
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
+		yield* page.getByRole("textbox", { name: "Today’s note" }).fill("First light");
+		yield* page.reload();
+		expect(yield* page.getByRole("textbox", { name: "Today’s note" }).inputValue()).toBe(
+			"First light",
+		);
+		yield* page.getByRole("button", { name: "Save note" }).click();
+		yield* page.getByText("First light", { exact: true }).waitFor();
+		yield* page.getByRole("button", { exact: true, name: "Journal" }).click();
+		yield* page.getByText("First light", { exact: true }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

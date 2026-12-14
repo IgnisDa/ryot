@@ -1,6 +1,7 @@
 import type { Journal } from "@ryot-io/contract/modules/applications/history";
 import type { AppProfile } from "@ryot-io/contract/modules/applications/profiles";
 import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
+import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -24,6 +25,7 @@ import {
 import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
 import { DailyActions, dailyActions } from "./daily-actions";
+import { HomeLink } from "./home-link";
 import { JournalFeed } from "./journal-feed";
 import { journalQuery } from "./journal-service";
 import { UndoLatestChange } from "./latest-change";
@@ -334,6 +336,8 @@ function PersonalHome(props: HomeProps & { readonly children: ReactNode }) {
 	const [customizing, setCustomizing] = useState(false);
 	const pins = data === undefined ? [] : homeActions(data, DEFAULT_HOME_LAYOUT);
 	const firstRun = journal.data !== undefined && !hasActivity(journal.data);
+	const allActions = data ? dailyActions(data) : [];
+	const numeric = props.readOnly ? [] : (home.data?.actions ?? []);
 	let actions: ReactNode = null;
 	if (data === undefined) {
 		actions = (
@@ -351,77 +355,114 @@ function PersonalHome(props: HomeProps & { readonly children: ReactNode }) {
 		actions = (
 			<PinnedActions
 				pins={pins}
+				numeric={numeric}
 				arrangement={data}
 				readOnly={props.readOnly}
 				reload={arrangement.refetch}
 			/>
 		);
 	} else {
-		actions = <DailyActions compact={!firstRun} actions={dailyActions(data)} />;
-	}
-	let feed: ReactNode = null;
-	if (journal.data === undefined) {
-		feed = journal.isError ? (
-			<StatusMessage
-				tone="error"
-				action={{ onClick: journal.refetch, label: t(kernelMessage("common.action.try-again")) }}
-			>
-				{t(kernelMessage("client.home.journal.load-failed"))}
-			</StatusMessage>
-		) : (
-			<div
-				role="status"
-				className="grid gap-3"
-				aria-label={t(kernelMessage("client.home.loading"))}
-			>
-				<Skeleton className="h-4 w-24 rounded-md" />
-				<Skeleton className="h-20 rounded-lg" />
-				<Skeleton className="h-20 rounded-lg" />
-			</div>
-		);
-	} else if (!firstRun) {
-		feed = <JournalFeed journal={journal.data} />;
-	}
-	const shortcuts =
-		home.data === undefined && !home.isError ? null : (
-			<ShortcutList
-				collapseEmpty
-				compact={props.compact}
-				readOnly={props.readOnly}
-				inlineEmpty={home.data?.home.length === 0}
+		actions = (
+			<DailyActions
+				numeric={numeric}
+				compact={!firstRun}
+				actions={allActions.slice(0, firstRun ? 6 : 4)}
 			/>
 		);
+	}
+	if (journal.isPending || home.isPending) {
+		return <HomeLoading />;
+	}
+	const shortcuts = (
+		<ShortcutList
+			collapseEmpty
+			compact={props.compact}
+			readOnly={props.readOnly}
+			inlineEmpty={home.data?.home.length === 0}
+		/>
+	);
 	const listed = (home.data?.home.length ?? 0) > 0 || home.isError;
-	return (
-		<div className="grid gap-8">
-			{firstRun ? <WelcomeIntro /> : null}
+	const quickActions = (
+		<>
 			{actions}
 			{listed ? shortcuts : null}
-			{feed}
+		</>
+	);
+	return (
+		<div className="mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-6">
+			{journal.data ? (
+				<JournalFeed
+					journal={journal.data}
+					actions={quickActions}
+					readOnly={props.readOnly}
+					welcome={firstRun ? <WelcomeIntro /> : null}
+					phoneLog={props.compact && !!data?.guidedNavigation}
+					log={
+						allActions.length ? (
+							<DailyActions compact numeric={numeric} actions={allActions} />
+						) : null
+					}
+					explore={
+						allActions.length ? (
+							<div className="flex flex-wrap gap-2">
+								{allActions.map((action) => (
+									<HomeLink
+										key={action.key}
+										href={action.href}
+										className="flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-label hover:bg-hover"
+									>
+										<AppIcon name={action.icon} />
+										{formatDisplayText(t, action.name)}
+									</HomeLink>
+								))}
+							</div>
+						) : null
+					}
+				/>
+			) : (
+				<>
+					{quickActions}
+					<StatusMessage
+						tone="error"
+						action={{
+							onClick: journal.refetch,
+							label: t(kernelMessage("common.action.try-again")),
+						}}
+					>
+						{t(kernelMessage("client.home.journal.load-failed"))}
+					</StatusMessage>
+				</>
+			)}
 			<UpgradeNotice />
-			<JournalLinks
-				firstRun={firstRun}
-				selection={selection}
-				readOnly={props.readOnly}
-				catalog={data === undefined ? [] : listCandidates(data, "pages")}
-			/>
+			{firstRun ? (
+				<JournalLinks
+					selection={selection}
+					readOnly={props.readOnly}
+					catalog={data === undefined ? [] : listCandidates(data, "pages")}
+				/>
+			) : null}
 			{props.children}
 			<UndoLatestChange readOnly={props.readOnly} />
-			<div className="flex flex-wrap items-center gap-2">
-				{data === undefined ? null : (
-					<Button
-						size="sm"
-						ref={customize}
-						variant="ghost"
-						disabled={props.readOnly}
-						onClick={() => setCustomizing(true)}
-					>
-						<AppIcon name="sliders-horizontal" />
-						{t(kernelMessage("client.home.customize"))}
-					</Button>
-				)}
-				{listed ? null : shortcuts}
-			</div>
+			<details className="text-label text-text-muted">
+				<summary className="cursor-pointer py-2">
+					{t(kernelMessage("client.home.journal.options"))}
+				</summary>
+				<div className="flex flex-wrap items-center gap-2">
+					{data === undefined ? null : (
+						<Button
+							size="sm"
+							ref={customize}
+							variant="ghost"
+							disabled={props.readOnly}
+							onClick={() => setCustomizing(true)}
+						>
+							<AppIcon name="sliders-horizontal" />
+							{t(kernelMessage("client.home.customize"))}
+						</Button>
+					)}
+					{listed ? null : shortcuts}
+				</div>
+			</details>
 			{customizing && data !== undefined ? (
 				<HomeLayoutEditor
 					arrangement={data}
