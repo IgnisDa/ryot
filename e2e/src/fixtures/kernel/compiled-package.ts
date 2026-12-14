@@ -21,11 +21,9 @@ import {
 	compiledPluginModules,
 	compilePluginManifestScripts,
 	derivePluginSandboxScripts,
-} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
-import {
-	compileClientPluginModule,
-	type PluginClientCompilerPackageInput,
-} from "@ryot-io/plugin-client-compiler";
+} from "@ryot-io/plugin-build/backend/plugin-manifest";
+import type { PluginClientCompilerPackageInput } from "@ryot-io/plugin-build/client/input";
+import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_DIRECTORY } from "@ryot-io/plugin-kit/messages-module";
 import { Effect, Schema } from "effect";

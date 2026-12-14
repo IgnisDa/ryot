@@ -1,9 +1,9 @@
 import { BunServices } from "@effect/platform-bun";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
 import { integrationTestLayer } from "@ryot-io/testing/integration-test";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, Layer, Result, Schema } from "effect";
 
 import { SANDBOX_LIMITS } from "../protocol/limits";

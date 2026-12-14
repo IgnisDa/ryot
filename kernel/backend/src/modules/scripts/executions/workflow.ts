@@ -13,7 +13,6 @@ import {
 } from "@ryot-io/contract/modules/scripts/schemas";
 import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import {
 	type WorkflowDurableCallRequest,
 	workflowDurableCallRequestSchema,
@@ -24,6 +23,7 @@ import {
 	type WorkflowReplayJournalEntry,
 	workflowReplayJournalEntrySchema,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
 import { sandboxMetricKind } from "@ryot-io/sandbox/host/metrics";
 import { SANDBOX_LIMITS, sandboxWorkflowJournalByteError } from "@ryot-io/sandbox/protocol/limits";

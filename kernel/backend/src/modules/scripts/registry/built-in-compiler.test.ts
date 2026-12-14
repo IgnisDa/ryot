@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
-import { compileBuiltInSandboxEntry } from "@ryot-io/plugin-backend-compiler/builtins";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
+import { compileBuiltInSandboxEntry } from "@ryot-io/plugin-build/backend/builtins";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 

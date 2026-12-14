@@ -2,12 +2,12 @@ import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
+import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
+import { TypeScriptSession } from "@ryot-io/plugin-build/typescript/session";
+import { ViteBuildService } from "@ryot-io/plugin-build/vite/vite";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { TypeScriptSession } from "@ryot-io/typescript-compiler";
-import { ViteBuildService } from "@ryot-io/vite-compiler";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer } from "effect";
 

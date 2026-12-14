@@ -9,11 +9,11 @@ import {
 import {
 	makePluginPackageCompilerSupervisor,
 	makeSandboxCompilerSupervisor,
-} from "@ryot-io/plugin-backend-compiler/supervisor";
-import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-backend-compiler/warm-up";
+} from "@ryot-io/plugin-build/backend/supervisor";
+import { SANDBOX_COMPILER_WARM_UP_SOURCE } from "@ryot-io/plugin-build/backend/warm-up";
+import { makeClientCompilerSupervisor } from "@ryot-io/plugin-build/client/supervisor";
+import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-build/client/warm-up";
 import { lintPluginSources, oxlintPluginSourceLinter } from "@ryot-io/plugin-build/lint";
-import { makeClientCompilerSupervisor } from "@ryot-io/plugin-client-compiler/supervisor";
-import { CLIENT_COMPILER_WARM_UP_INPUT } from "@ryot-io/plugin-client-compiler/warm-up";
 import { Effect, Layer, Path, Result } from "effect";
 
 const packagedWorkerPath = (specifier: string, file: string) =>
@@ -30,7 +30,7 @@ const program = Effect.gen(function* () {
 		workerPath:
 			process.argv[2] ??
 			(yield* packagedWorkerPath(
-				"@ryot-io/plugin-client-compiler/worker",
+				"@ryot-io/plugin-build/client/worker",
 				"plugin-client-compiler-worker.js",
 			)),
 	});
@@ -49,7 +49,7 @@ const program = Effect.gen(function* () {
 	yield* Effect.log("Client compiler worker smoke passed");
 
 	const backendWorkerPath = yield* packagedWorkerPath(
-		"@ryot-io/plugin-backend-compiler/worker",
+		"@ryot-io/plugin-build/backend/worker",
 		"plugin-backend-compiler-worker.js",
 	);
 	const backend = yield* makeSandboxCompilerSupervisor({

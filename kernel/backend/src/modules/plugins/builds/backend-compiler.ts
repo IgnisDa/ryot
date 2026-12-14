@@ -1,12 +1,12 @@
 import { BunServices } from "@effect/platform-bun";
-import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
-import { makePluginPackageCompilerSupervisor } from "@ryot-io/plugin-backend-compiler/supervisor";
+import { makePluginPackageCompilerSupervisor } from "@ryot-io/plugin-build/backend/supervisor";
 import {
 	compilerPluginDiagnostics,
 	pluginBuildFailure,
 	PluginBuildUnavailable,
 } from "@ryot-io/plugin-build/diagnostics";
 import { PluginBackendCompiler } from "@ryot-io/plugin-build/ports";
+import { CompilerWorkerUnavailable } from "@ryot-io/plugin-build/worker/pool";
 import { Effect, Layer } from "effect";
 
 import { compilerWorkerPath } from "#platform/process/compiler-worker";
@@ -25,7 +25,7 @@ export const PluginBackendCompilerLive = Layer.effect(
 	Effect.gen(function* () {
 		const supervisor = yield* makePluginPackageCompilerSupervisor({
 			workerPath: yield* compilerWorkerPath(
-				"@ryot-io/plugin-backend-compiler/worker",
+				"@ryot-io/plugin-build/backend/worker",
 				"plugin-backend-compiler-worker.js",
 			),
 		});

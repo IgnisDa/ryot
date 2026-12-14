@@ -1,11 +1,11 @@
 import { BunServices } from "@effect/platform-bun";
+import type { DefinitionSetChange, DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
+import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
 import {
 	type CompilerJobFailure,
 	CompilerWorkerUnavailable,
 	makeCompilerWorkerPool,
-} from "@ryot-io/compiler-worker/pool";
-import type { DefinitionSetChange, DefinitionSetPlugin } from "@ryot-io/definitions/definition-set";
-import type { DefinitionSource } from "@ryot-io/definitions/snapshot";
+} from "@ryot-io/plugin-build/worker/pool";
 import { Context, Effect, Layer, Match } from "effect";
 
 import { compilerWorkerPath } from "#platform/process/compiler-worker";

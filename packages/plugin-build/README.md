@@ -36,7 +36,7 @@ same manifest, scripts and catalogs wherever it builds.
    each dependency package its `dependencies` name, once per package and in declaration order, to
    its client exports and source tree. The build compiles each package's English catalog from its
    `shared/messages/` and stages the package with the client compiler's `stageDependencySources`
-   (`@ryot-io/plugin-client-compiler/dependency-staging`), counting the bytes it stages: its
+   (`src/client/dependency-staging.ts`), counting the bytes it stages: its
    non-test `client/` and `shared/` TypeScript sources and the message builder generated from that
    catalog. Every alias of a package that is unavailable, whose catalog is invalid or that stages
    more than `PLUGIN_DEPENDENCY_LIMITS.sourceBytes` gets a `validate`-phase

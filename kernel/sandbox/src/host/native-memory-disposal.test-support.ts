@@ -1,5 +1,5 @@
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Context, Deferred, Effect, FileSystem, Layer, Queue } from "effect";
 
 import {

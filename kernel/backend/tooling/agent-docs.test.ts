@@ -2,10 +2,10 @@ import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
+import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { clientDeclarationHash } from "@ryot-io/plugin-client-contract";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 

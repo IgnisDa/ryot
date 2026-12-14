@@ -5,14 +5,14 @@ import { SandboxRunError } from "@ryot-io/contract/errors";
 import type { SandboxExecutionSubject } from "@ryot-io/contract/modules/scripts/schemas";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import { PLUGIN_SOURCE_ROOTS, pluginSourcePathIssue } from "@ryot-io/plugin-archive/source";
-import { compilePluginPackage } from "@ryot-io/plugin-backend-compiler/plugin-manifest";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
+import { compilePluginPackage } from "@ryot-io/plugin-build/backend/plugin-manifest";
 import { compilePluginCatalogs } from "@ryot-io/plugin-build/catalogs";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Layer, Path } from "effect";
 

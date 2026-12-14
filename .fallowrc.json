@@ -21,8 +21,7 @@
 		"**/test-fixtures/**",
 		"**/tests/fixtures/**",
 		"apps/kodi/**",
-		"kernel/sandbox/native/**",
-		"packages/vite-compiler/src/fixtures/**"
+		"kernel/sandbox/native/**"
 	],
 	"ignoreDependencies": [
 		"@capacitor/android",

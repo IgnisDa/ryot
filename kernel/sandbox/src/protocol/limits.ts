@@ -3,7 +3,7 @@ import {
 	SANDBOX_HOST_CAPABILITIES,
 	SANDBOX_SCRATCH_MAX_BYTES,
 } from "@ryot-io/contract/modules/scripts/wire";
-import { SANDBOX_COMPILER_LIMITS } from "@ryot-io/plugin-backend-compiler/limits";
+import { SANDBOX_COMPILER_LIMITS } from "@ryot-io/plugin-build/backend/limits";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { jsonByteLength } from "@ryot-io/ts-utils/json";
 

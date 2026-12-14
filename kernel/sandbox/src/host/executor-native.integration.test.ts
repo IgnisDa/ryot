@@ -3,6 +3,7 @@ import { expect } from "bun:test";
 import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import { SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import {
 	anyOf,
 	arrayContaining,
@@ -11,7 +12,6 @@ import {
 } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Deferred, Effect, Exit, Fiber, FileSystem, Layer, Path, Schema } from "effect";
 

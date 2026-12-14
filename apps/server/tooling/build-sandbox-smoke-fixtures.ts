@@ -1,4 +1,4 @@
-import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-backend-compiler/plugins";
+import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-build/backend/plugins";
 import { Effect, FileSystem, Schema } from "effect";
 
 import {

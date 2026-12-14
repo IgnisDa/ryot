@@ -18,13 +18,10 @@ cp -R apps/server/plugins "$stage/home/plugins"
 cp apps/server/release-notes.json "$stage/home/release-notes.json"
 
 compilers="$stage/compilers"
-bun turbo prune @ryot-io/plugin-client-compiler @ryot-io/plugin-backend-compiler @ryot-io/plugin-build \
-	--docker --out-dir "$compilers"
+bun turbo prune @ryot-io/plugin-build --docker --out-dir "$compilers"
 (
 	cd "$compilers/json"
-	bun install --linker hoisted --filter @ryot-io/plugin-client-compiler \
-		--filter @ryot-io/plugin-backend-compiler --filter @ryot-io/plugin-build --production \
-		--frozen-lockfile
+	bun install --linker hoisted --filter @ryot-io/plugin-build --production --frozen-lockfile
 )
 mv "$compilers/json/node_modules" "$stage/home/node_modules"
 mv "$compilers/full/packages" "$stage/home/packages"

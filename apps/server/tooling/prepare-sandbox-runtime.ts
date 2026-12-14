@@ -15,7 +15,7 @@ import { SandboxHostConfigLive } from "@ryot-io/kernel-backend/modules/scripts/h
 import { appConfigDefinition } from "@ryot-io/kernel-backend/platform/config/definition";
 import { AppConfig } from "@ryot-io/kernel-backend/platform/config/service";
 import { ServerRun } from "@ryot-io/kernel-backend/platform/server-run";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { SandboxSidecarAdmission } from "@ryot-io/sandbox/host/admission";
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { SandboxSidecarClient } from "@ryot-io/sandbox/host/client";

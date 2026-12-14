@@ -1,4 +1,3 @@
-import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
 import { badRequest, SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
 import { SandboxCompilationFailure } from "@ryot-io/contract/modules/scripts/schemas";
 import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
@@ -13,6 +12,7 @@ import {
 	type WorkflowDurableResult,
 	workflowDurableResultSchema,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { CompilerWorkerUnavailable } from "@ryot-io/plugin-build/worker/pool";
 import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";

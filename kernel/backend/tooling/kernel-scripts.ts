@@ -2,12 +2,12 @@
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { catalog } from "@ryot-io/kernel-messages/locales/en";
-import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-backend-compiler/plugins";
-import { walkSourceFiles } from "@ryot-io/plugin-backend-compiler/runtime-build/source-tree";
+import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-build/backend/plugins";
+import { walkSourceFiles } from "@ryot-io/plugin-build/backend/runtime-build/source-tree";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { canonicalFileRecordHash } from "@ryot-io/ts-utils/crypto";
 import { encodeJsonString, encodeUnknownJson } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Ref } from "effect";
 
 import { kernelScripts } from "../src/modules/definitions/builtin-scripts";

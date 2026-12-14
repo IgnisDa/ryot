@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";

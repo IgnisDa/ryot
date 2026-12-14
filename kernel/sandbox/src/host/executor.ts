@@ -1,6 +1,6 @@
 import { SandboxRunError, TimeoutError, unknownToMessage } from "@ryot-io/contract/errors";
 import { isSandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { jsonByteLength, stableStringify } from "@ryot-io/ts-utils/json";

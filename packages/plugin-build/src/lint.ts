@@ -1,5 +1,4 @@
 import { PLUGIN_KIT_IMPORTS, SANDBOX_SDK_IMPORTS } from "@ryot-io/plugin-backend-sdk/imports";
-import { CLIENT_PLUGIN_COMPILER_LIMITS } from "@ryot-io/plugin-client-compiler/limits";
 import {
 	PLUGIN_CLIENT_AMBIENT_DECLARATIONS,
 	PLUGIN_CLIENT_DEPENDENCY_REGISTRY,
@@ -7,12 +6,13 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_MODULE } from "@ryot-io/plugin-kit/messages-module";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { sanitizeEnvironment } from "@ryot-io/vite-compiler/environment";
 import { Duration, Effect, FileSystem, Layer, Path, Schema, Semaphore, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { CLIENT_PLUGIN_COMPILER_LIMITS } from "./client/limits";
 import { buildError, pluginBuildFailure, PluginBuildUnavailable, position } from "./diagnostics";
 import { type PluginLintInput, type PluginLintSource, PluginSourceLinter } from "./ports";
+import { sanitizeEnvironment } from "./vite/environment";
 
 export const LINTED_SOURCE_ROOTS = ["backend/", "client/", "manifest/", "shared/"];
 

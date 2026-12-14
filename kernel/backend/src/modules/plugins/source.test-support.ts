@@ -5,7 +5,7 @@ import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import {
 	compiledPluginModules,
 	derivePluginSandboxScripts,
-} from "@ryot-io/plugin-backend-compiler/plugin-manifest";
+} from "@ryot-io/plugin-build/backend/plugin-manifest";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,

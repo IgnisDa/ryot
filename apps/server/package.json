@@ -22,12 +22,9 @@
 		"@ryot-io/kernel-backend": "workspace:*",
 		"@ryot-io/languages": "workspace:*",
 		"@ryot-io/media-plugin": "workspace:*",
-		"@ryot-io/plugin-backend-compiler": "workspace:*",
 		"@ryot-io/plugin-backend-sdk": "workspace:*",
 		"@ryot-io/plugin-build": "workspace:*",
-		"@ryot-io/plugin-client-compiler": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
-		"@ryot-io/vite-compiler": "workspace:*",
 		"drizzle-orm": "1.0.0-rc.6",
 		"effect": "4.2.1"
 	},

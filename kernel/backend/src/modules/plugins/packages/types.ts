@@ -5,7 +5,7 @@ import type {
 	PluginArchivePackage,
 } from "@ryot-io/plugin-archive";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
-import type { PluginScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
+import type { PluginScriptMetadata } from "@ryot-io/plugin-build/backend/script-metadata";
 import type { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 
 export type PluginPersistenceIdentity = PluginOwnership & { readonly pluginId?: string };

@@ -15,16 +15,13 @@ import {
 	type PluginSourceTree,
 	pluginSourceTreeIssues,
 } from "@ryot-io/plugin-archive/source";
-import {
-	isStagedDependencySource,
-	stageDependencySources,
-} from "@ryot-io/plugin-client-compiler/dependency-staging";
 import { clientDeclarationHash, isPluginSourceFile } from "@ryot-io/plugin-client-contract";
 import { jsonByteLength } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect, Result, Schema } from "effect";
 
 import { compilePluginCatalogs, sourceCatalog, sourceTexts } from "./catalogs";
+import { isStagedDependencySource, stageDependencySources } from "./client/dependency-staging";
 import { assembleDeclaredManifest } from "./declarations";
 import { buildError, catalogPluginDiagnostic, pluginBuildFailure } from "./diagnostics";
 import { LINTED_SOURCE_ROOTS, lintPluginSources } from "./lint";

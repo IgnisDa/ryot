@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { sandboxRuntimeInputs } from "@ryot-io/plugin-backend-compiler/runtime-build/inputs";
-import { buildSandboxRuntimePayload } from "@ryot-io/plugin-backend-compiler/runtime-build/payload";
-import { walkSourceFiles } from "@ryot-io/plugin-backend-compiler/runtime-build/source-tree";
 import { SANDBOX_RUNTIME_REGISTRY } from "@ryot-io/plugin-backend-sdk/runtime-registry";
+import { sandboxRuntimeInputs } from "@ryot-io/plugin-build/backend/runtime-build/inputs";
+import { buildSandboxRuntimePayload } from "@ryot-io/plugin-build/backend/runtime-build/payload";
+import { walkSourceFiles } from "@ryot-io/plugin-build/backend/runtime-build/source-tree";
+import { buildSandboxEsm } from "@ryot-io/plugin-build/vite/sandbox";
+import { ViteBuildService } from "@ryot-io/plugin-build/vite/vite";
 import { canonicalFileRecordHash } from "@ryot-io/ts-utils/crypto";
-import { buildSandboxEsm, ViteBuildService } from "@ryot-io/vite-compiler";
 import { Effect, FileSystem, Layer, Path, Ref, Schema } from "effect";
 
 class RunnerGenerationError extends Schema.TaggedError<
@@ -70,8 +71,8 @@ const compileTrustedRunner = (sandboxDirectory: string) =>
 					),
 				},
 				{
-					find: "@ryot-io/plugin-backend-compiler/limits",
-					replacement: Bun.resolveSync("@ryot-io/plugin-backend-compiler/limits", import.meta.dir),
+					find: "@ryot-io/plugin-build/backend/limits",
+					replacement: Bun.resolveSync("@ryot-io/plugin-build/backend/limits", import.meta.dir),
 				},
 				{
 					find: "@ryot-io/ts-utils/bytes",

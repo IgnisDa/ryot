@@ -1,7 +1,7 @@
 # Client SDK
 
 The client SDK provides environment-neutral application APIs for kernel and plugin callers. The
-[shared client runtime](../plugin-client-compiler/README.md#vite-module) supplies its implementation.
+shared client runtime (`packages/plugin-build/src/client/runtime.ts`) supplies its implementation.
 
 ## Bridge Bootstrap
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { Effect, Layer, Schema } from "effect";
 
 import { buildSandboxSmokeFixtures } from "./build-sandbox-smoke-fixtures";
@@ -23,10 +23,7 @@ const build = Effect.gen(function* () {
 			outdir: `${serverRoot}/dist`,
 			define: { "process.env.RYOT_VERSION": version },
 			naming: { entry: "[name].[ext]", chunk: "[name]-[hash].[ext]" },
-			external: [
-				"@ryot-io/plugin-client-compiler/worker",
-				"@ryot-io/plugin-backend-compiler/worker",
-			],
+			external: ["@ryot-io/plugin-build/client/worker", "@ryot-io/plugin-build/backend/worker"],
 			entrypoints: [
 				`${serverRoot}/src/main.ts`,
 				`${serverRoot}/tooling/plugin-client-compiler-worker.ts`,

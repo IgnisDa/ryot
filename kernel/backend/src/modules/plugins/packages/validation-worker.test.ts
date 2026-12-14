@@ -4,9 +4,9 @@ import { BunServices } from "@effect/platform-bun";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { validateDefinitionSet } from "@ryot-io/definitions/definition-set";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber, Layer } from "effect";
 

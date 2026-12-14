@@ -1,6 +1,7 @@
 import { BunServices } from "@effect/platform-bun";
 import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
 import { hostFailure } from "@ryot-io/plugin-backend-sdk/wire";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { SandboxSidecarClient } from "@ryot-io/sandbox/host/client";
 import { selectSnapshotTier } from "@ryot-io/sandbox/host/snapshot-tier";
 import { MiB, SANDBOX_LIMITS } from "@ryot-io/sandbox/protocol/limits";
@@ -13,7 +14,6 @@ import {
 } from "@ryot-io/sandbox/protocol/messages";
 import { integrationTestLayer } from "@ryot-io/testing/integration-test";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Context, Effect, Exit, Layer, Result, Schema, Semaphore } from "effect";
 
 import { loadPluginSandboxScripts } from "#modules/plugins/source.test-support";

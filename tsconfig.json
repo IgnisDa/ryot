@@ -14,7 +14,6 @@
 		{ "path": "kernel/sandbox" },
 		{ "path": "plugins/fitness" },
 		{ "path": "plugins/fixture" },
-		{ "path": "packages/compiler-worker" },
 		{ "path": "packages/definitions" },
 		{ "path": "packages/i18n" },
 		{ "path": "packages/kernel-messages" },
@@ -28,7 +27,6 @@
 		{ "path": "packages/release-notes" },
 		{ "path": "packages/plugin-kit" },
 		{ "path": "packages/plugin-ui-sdk" },
-		{ "path": "packages/vite-compiler" },
 		{ "path": "apps/browser-extension" },
 		{ "path": "packages/plugin-archive" },
 		{ "path": "packages/plugin-build" },
@@ -38,9 +36,6 @@
 		{ "path": "packages/plugin-templates" },
 		{ "path": "packages/plugin-client-sdk" },
 		{ "path": "packages/plugin-backend-sdk" },
-		{ "path": "packages/typescript-compiler" },
-		{ "path": "packages/plugin-client-compiler" },
-		{ "path": "packages/plugin-client-contract" },
-		{ "path": "packages/plugin-backend-compiler" }
+		{ "path": "packages/plugin-client-contract" }
 	]
 }

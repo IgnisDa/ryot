@@ -14,8 +14,9 @@ import {
 	writePluginArchive,
 } from "@ryot-io/plugin-archive";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
-import { compilePluginPackage } from "@ryot-io/plugin-backend-compiler/plugin-manifest";
+import { compilePluginPackage } from "@ryot-io/plugin-build/backend/plugin-manifest";
 import { buildPluginSource } from "@ryot-io/plugin-build/build";
+import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
 import type { DeclaredPluginManifest } from "@ryot-io/plugin-build/declarations";
 import {
 	buildError,
@@ -29,10 +30,9 @@ import {
 	PluginDeclarer,
 	PluginDependencySources,
 } from "@ryot-io/plugin-build/ports";
-import { compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { pluginClientFileExtension } from "@ryot-io/plugin-client-contract";
 import { CATALOG_MESSAGES_DIRECTORY } from "@ryot-io/plugin-kit/messages-module";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import {
 	type Context,
 	Effect,

@@ -1,5 +1,5 @@
 import { SandboxScriptManifest } from "@ryot-io/contract/modules/scripts/schemas";
-import { compileSandboxSource } from "@ryot-io/plugin-backend-compiler/core";
+import { compileSandboxSource } from "@ryot-io/plugin-build/backend/core";
 import { Effect, Schema } from "effect";
 
 export const compileTestScript = Effect.fnUntraced(function* (source: string) {

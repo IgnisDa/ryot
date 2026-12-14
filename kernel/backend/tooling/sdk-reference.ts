@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { generateClientSdkReference } from "@ryot-io/plugin-client-compiler/sdk-reference";
+import { generateClientSdkReference } from "@ryot-io/plugin-build/client/sdk-reference";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path } from "effect";
 
 const program = Effect.gen(function* () {

@@ -1,7 +1,7 @@
 import { BunServices } from "@effect/platform-bun";
-import { CompilerWorkerUnavailable } from "@ryot-io/compiler-worker/pool";
 import { SandboxCompilationFailure } from "@ryot-io/contract/modules/scripts/schemas";
-import { makeSandboxCompilerSupervisor } from "@ryot-io/plugin-backend-compiler/supervisor";
+import { makeSandboxCompilerSupervisor } from "@ryot-io/plugin-build/backend/supervisor";
+import { CompilerWorkerUnavailable } from "@ryot-io/plugin-build/worker/pool";
 import { Context, Effect, Layer } from "effect";
 
 import { compilerWorkerPath } from "#platform/process/compiler-worker";
@@ -10,7 +10,7 @@ export const makeSandboxCompiler = (workspaceDirectory?: string) =>
 	Effect.gen(function* () {
 		const supervisor = yield* makeSandboxCompilerSupervisor({
 			workerPath: yield* compilerWorkerPath(
-				"@ryot-io/plugin-backend-compiler/worker",
+				"@ryot-io/plugin-build/backend/worker",
 				"plugin-backend-compiler-worker.js",
 			),
 			...(workspaceDirectory === undefined ? {} : { workspaceDirectory }),

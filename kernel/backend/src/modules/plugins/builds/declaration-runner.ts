@@ -7,7 +7,7 @@ import {
 	PLUGIN_SOURCE_MANIFEST_ENTRY,
 	pluginSourcePathIssue,
 } from "@ryot-io/plugin-archive/source";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import { pluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
 import { type PluginBackendCompilation, PluginDeclarer } from "@ryot-io/plugin-build/ports";
 import type { SandboxExecutor } from "@ryot-io/sandbox/host/executor";

@@ -1,7 +1,6 @@
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import type { ExecutionLane } from "@ryot-io/contract/modules/automations/lifecycle";
 import { JsonValue } from "@ryot-io/contract/schema/json";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
 import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
 import { hostFailure, hostSuccess, type SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import type {
@@ -9,6 +8,7 @@ import type {
 	WorkflowDurableResult,
 	WorkflowHostRequest,
 } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
 import {
 	bindSandboxHostFunctions,
 	decodeSandboxHostArguments,

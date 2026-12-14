@@ -19,10 +19,11 @@ import {
 	PluginArchiveError,
 	type PluginArchiveRyotUpgradeRequired,
 } from "@ryot-io/plugin-archive";
-import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-backend-compiler/protocol";
-import { declaredScriptMetadata } from "@ryot-io/plugin-backend-compiler/script-metadata";
 import { SANDBOX_RUNTIME_EXTERNAL_SPECIFIERS } from "@ryot-io/plugin-backend-sdk/imports";
+import { SANDBOX_COMPILED_FORMAT } from "@ryot-io/plugin-build/backend/protocol";
+import { declaredScriptMetadata } from "@ryot-io/plugin-build/backend/script-metadata";
 import type { PluginBuildFailure, PluginBuildUnavailable } from "@ryot-io/plugin-build/diagnostics";
+import { auditSandboxEsmOutput } from "@ryot-io/plugin-build/vite/sandbox-audit";
 import {
 	clientArtifactMetadata,
 	clientDeclarationHash,
@@ -34,7 +35,6 @@ import { decodeExecutableText, encodeExecutableText } from "@ryot-io/ts-utils/ex
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
-import { auditSandboxEsmOutput } from "@ryot-io/vite-compiler/sandbox-audit";
 import { Effect, Match, Result, Schema } from "effect";
 
 import type { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";

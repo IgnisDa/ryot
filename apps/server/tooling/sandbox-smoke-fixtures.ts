@@ -1,5 +1,5 @@
 import { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
-import { CompilerWorkerSuccessValue } from "@ryot-io/plugin-backend-compiler/protocol";
+import { CompilerWorkerSuccessValue } from "@ryot-io/plugin-build/backend/protocol";
 import { Schema } from "effect";
 
 export const smokeSourceManifest = {

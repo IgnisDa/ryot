@@ -16,9 +16,10 @@ import {
 	kernelResultsTableRenderer,
 } from "@ryot-io/kernel-renderers";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
-import { buildClientRuntime, compileClientPluginModule } from "@ryot-io/plugin-client-compiler";
+import { compileClientPluginModule } from "@ryot-io/plugin-build/client/module";
+import { buildClientRuntime } from "@ryot-io/plugin-build/client/runtime";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { clientArtifactMetadata, type PluginClientArtifact } from "@ryot-io/plugin-client-contract";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { writeReleaseNotes } from "./release-notes";

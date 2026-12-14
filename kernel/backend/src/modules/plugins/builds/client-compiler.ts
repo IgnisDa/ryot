@@ -1,6 +1,6 @@
 import { BunServices } from "@effect/platform-bun";
+import { makeClientCompilerSupervisor } from "@ryot-io/plugin-build/client/supervisor";
 import { PluginClientCompiler } from "@ryot-io/plugin-build/ports";
-import { makeClientCompilerSupervisor } from "@ryot-io/plugin-client-compiler/supervisor";
 import { Context, Effect, Layer } from "effect";
 
 import { compilerWorkerPath } from "#platform/process/compiler-worker";
@@ -13,7 +13,7 @@ export class ClientPluginCompiler extends Context.Service<ClientPluginCompiler>(
 		make: Effect.gen(function* () {
 			return yield* makeClientCompilerSupervisor({
 				workerPath: yield* compilerWorkerPath(
-					"@ryot-io/plugin-client-compiler/worker",
+					"@ryot-io/plugin-build/client/worker",
 					"plugin-client-compiler-worker.js",
 				),
 			});

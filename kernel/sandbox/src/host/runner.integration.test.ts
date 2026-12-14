@@ -1,8 +1,8 @@
 import { expect } from "bun:test";
 
-import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-backend-compiler/plugins";
 import { hostFailure, hostSuccess } from "@ryot-io/plugin-backend-sdk/wire";
 import type { WorkflowReplayJournalEntry } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import { compilePluginSandboxSourceEntries } from "@ryot-io/plugin-build/backend/plugins";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf, objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";

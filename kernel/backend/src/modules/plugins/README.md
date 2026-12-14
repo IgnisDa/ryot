@@ -805,7 +805,7 @@ controls independently, and builds the definition snapshot. Invalid declarations
 closure; ingestion still validates every archive.
 
 System package ingestion runs its CPU-heavy checks in `PluginValidationWorker`, a pool of one
-`@ryot-io/compiler-worker` process (`packages/plugin-validation-worker.ts`) speaking
+`@ryot-io/plugin-build/worker` process (`packages/plugin-validation-worker.ts`) speaking
 `packages/validation-worker-protocol.ts`. An ingestion leases the worker before it takes the ingestion
 lock, so a lock holder never waits for it, and runs two jobs on it:
 

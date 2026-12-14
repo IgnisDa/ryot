@@ -2,7 +2,7 @@
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 

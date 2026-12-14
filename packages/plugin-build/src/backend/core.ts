@@ -1,0 +1,56 @@
+import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
+import { Effect } from "effect";
+
+import type { CompilerWorkspaceOptions } from "../vite/workspace";
+import { bundleUserScript } from "./bundle";
+import { resolveSandboxCompilerDependencies } from "./dependencies";
+import {
+	asSandboxCompilationFailure,
+	pluginBackendCompilerDiagnostic,
+	SANDBOX_SOURCE_FILE,
+	sandboxCompilationFailure,
+} from "./diagnostics";
+import { SANDBOX_COMPILER_LIMITS } from "./limits";
+import { finalizeCompiledModule } from "./metadata";
+import { createTypeScriptSourcesProject } from "./project";
+import {
+	inspectSandboxEntry,
+	validateSandboxEntry,
+	validateSandboxProjectDiagnostics,
+} from "./validation";
+
+export const compileSandboxSource = (source: string, workspaceOptions?: CompilerWorkspaceOptions) =>
+	Effect.gen(function* () {
+		if (utf8ByteLength(source) > SANDBOX_COMPILER_LIMITS.sourceBytes) {
+			return yield* sandboxCompilationFailure([
+				pluginBackendCompilerDiagnostic(
+					"RYOT_SOURCE_SIZE",
+					`Sandbox TypeScript source exceeds ${SANDBOX_COMPILER_LIMITS.sourceBytes} UTF-8 bytes`,
+				),
+			]);
+		}
+
+		const dependencies = yield* resolveSandboxCompilerDependencies;
+		const project = yield* createTypeScriptSourcesProject(
+			{ entry: SANDBOX_SOURCE_FILE, files: { [SANDBOX_SOURCE_FILE]: source } },
+			dependencies.sdkEntries,
+			dependencies.tsserverPath,
+		).pipe(Effect.mapError(asSandboxCompilationFailure));
+		const inspected = yield* inspectSandboxEntry(project.entry, source, {
+			allowRelativeImports: false,
+		});
+		yield* validateSandboxProjectDiagnostics(project);
+		const validated = yield* validateSandboxEntry({
+			inspected,
+			moduleDiagnostics: [],
+			sourceFiles: project.sourceFiles,
+		});
+
+		const compiled = yield* bundleUserScript(source, dependencies.sdkEntries, workspaceOptions);
+		return yield* finalizeCompiledModule({
+			manifest: validated.manifest,
+			metadata: validated.metadata,
+			javascript: compiled.javascript,
+			runtimeImports: compiled.runtimeImports,
+		});
+	});

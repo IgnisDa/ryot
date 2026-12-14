@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	limitSandboxCompilationDiagnostics,
 	pluginBackendCompilerDiagnostic,
-} from "@ryot-io/plugin-backend-compiler/diagnostics";
+} from "@ryot-io/plugin-build/backend/diagnostics";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 

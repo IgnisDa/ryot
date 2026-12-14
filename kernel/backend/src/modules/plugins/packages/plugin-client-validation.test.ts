@@ -4,6 +4,7 @@ import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { readPluginArchive, writePluginArchive } from "@ryot-io/plugin-archive";
+import { compilerPlatformLayer } from "@ryot-io/plugin-build/vite/platform";
 import {
 	clientArtifactFile,
 	clientArtifactMetadata,
@@ -11,7 +12,6 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { compilerPlatformLayer } from "@ryot-io/vite-compiler/platform";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
