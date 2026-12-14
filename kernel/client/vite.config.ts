@@ -26,6 +26,7 @@ const config = defineConfig((_conf) => {
 		server: {
 			cors: true,
 			allowedHosts: true,
+			headers: { "Cache-Control": "no-store" },
 			proxy: {
 				"^/(?:api|\\.well-known)(?:/|$)": {
 					ws: true,

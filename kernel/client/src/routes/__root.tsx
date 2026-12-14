@@ -1,4 +1,4 @@
-import "#/styles/index.css";
+import "#/styles/app.css";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
