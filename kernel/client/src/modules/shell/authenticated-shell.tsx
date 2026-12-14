@@ -358,11 +358,16 @@ export function AuthenticatedShell(props: {
 									/>
 									{phoneBar && (
 										<PhoneBar
+											pathname={pathname}
 											activeKey={activeKey}
 											homeActive={homeActive}
 											onNavigate={navigateTo}
+											historyActive={pathname === "/history"}
 											onOpenSearch={() => setSearchOpen(true)}
 											destinations={phoneDestinations(shellNav)}
+											guided={
+												!isDemo && arrangement.data?.guidedNavigation ? arrangement.data : undefined
+											}
 										/>
 									)}
 								</div>

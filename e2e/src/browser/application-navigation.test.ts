@@ -102,6 +102,12 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		yield* page.getByText("Changes saved.", { exact: true }).waitFor();
 		const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: "/home" });
+		const bar = phone.getByTestId("phone-bar");
+		yield* bar.getByRole("button", { exact: true, name: "Record" }).click();
+		const log = phone.getByRole("dialog", { name: "Log", exact: true });
+		yield* log.getByRole("link", { name: "Record in Books" }).waitFor();
+		yield* log.getByRole("button", { name: "Close" }).click();
+		yield* log.waitFor({ state: "detached" });
 		const record = phone.getByRole("link", { name: "Record in Movies" });
 		yield* record.waitFor();
 		yield* record.click();
