@@ -1,24 +1,15 @@
-import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { BackupRunId, EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
+import { BackupRunId } from "@ryot-io/contract/schema/brands";
 import { backupRunRecipe } from "@ryot-io/ryotql-recipes/backups";
-import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect, Option, Schema } from "effect";
 import { unzipSync } from "fflate";
 
-import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { requirePresent } from "~/support/assertions";
 
 import type { Client } from "./auth";
 import { pollUntil } from "./polling";
 import { executeRyotQLRecipe } from "./ryotql";
-import {
-	fakeProviderDetailsResult,
-	providerSandboxScript,
-	providerSandboxSource,
-} from "./sandbox-provider";
 import { uploadTemporaryArchive } from "./temporary-archive";
-import { installTestPluginBundle, uninstallTestPlugin } from "./test-plugin";
 
 export const pollBackupRunUntilTerminal = (client: Client, runId: string) =>
 	pollUntil(
@@ -102,122 +93,3 @@ export const readBackupSection = (
 		(line) =>
 			Schema.decodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)))(line),
 	);
-
-export const installBackupReferencePlugin = Effect.fn(function* (
-	options: { readonly providerUnavailable?: boolean } = {},
-) {
-	const suffix = yield* randomUuid;
-	const entitySchemaSlug = EntitySchemaSlug.make(`backup-record-${suffix}`);
-	const eventSchemaSlug = EventSchemaSlug.make(`backup-captured-${suffix}`);
-	const providerSlug = `backup-provider-${suffix}`;
-	const providerEntry = `backend/providers/${providerSlug}/provider.sandbox.ts`;
-	const providerSource = providerSandboxSource({
-		slug: providerSlug,
-		entitySchema: entitySchemaSlug,
-		operations: [
-			{
-				operation: "details",
-				...(options.providerUnavailable
-					? { executionFailure: "Fixture provider is unavailable" }
-					: {}),
-				result: fakeProviderDetailsResult({
-					name: "Shared reference",
-					properties: { quantity: 99 },
-				}),
-			},
-		],
-	});
-	const plugin = yield* Effect.acquireRelease(
-		installTestPluginBundle({
-			scope: "system",
-			pluginSlug: `backup-references-${suffix}`,
-			files: { [providerEntry]: providerSource },
-			scripts: [{ ...providerSandboxScript(providerSource), entry: providerEntry }],
-			providers: [
-				{
-					slug: providerSlug,
-					information: { source: "e2e" },
-					rootEntitySchemaSlug: entitySchemaSlug,
-					name: manifestText("Backup reference provider"),
-				},
-			],
-			entitySchemas: [
-				{
-					icon: "book",
-					slug: entitySchemaSlug,
-					name: manifestText("Backup record"),
-					propertiesSchema: {
-						fields: {
-							quantity: {
-								type: "number",
-								label: manifestText("Quantity"),
-								description: "Current quantity",
-							},
-						},
-					},
-					eventSchemas: [
-						{
-							slug: eventSchemaSlug,
-							name: manifestText("Snapshot captured"),
-							propertiesSchema: {
-								fields: {
-									snapshot: {
-										type: "object",
-										label: manifestText("Snapshot"),
-										description: "Retained quantities and references",
-										properties: {
-											count: {
-												type: "integer",
-												description: "Frozen count",
-												label: manifestText("Count"),
-											},
-											quantity: {
-												type: "number",
-												description: "Frozen quantity",
-												label: manifestText("Quantity"),
-											},
-											groups: {
-												type: "array",
-												label: manifestText("Groups"),
-												description: "Ordered snapshot groups",
-												items: {
-													type: "object",
-													label: manifestText("Group"),
-													description: "Frozen group snapshot",
-													properties: {
-														quantity: {
-															type: "number",
-															label: manifestText("Quantity"),
-															description: "Frozen group quantity",
-														},
-														entityIds: {
-															type: "array",
-															label: manifestText("References"),
-															description: "Entities retained in the snapshot",
-															items: {
-																type: "string",
-																label: manifestText("Reference"),
-																description: "Retained entity identity",
-																reference: { required: true, kind: "entity-id" },
-															},
-														},
-													},
-												},
-											},
-										},
-									},
-								},
-							},
-						},
-					],
-				},
-			],
-		}),
-		uninstallTestPlugin,
-	);
-	return {
-		providerSlug,
-		eventSchemaSlug,
-		entitySchema: { slug: entitySchemaSlug, owner: definitionOwner(plugin.pluginId) },
-	};
-});

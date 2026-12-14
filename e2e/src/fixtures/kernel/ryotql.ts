@@ -1,4 +1,4 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { RowItem, RowsResult, RyotQLResult } from "@ryot-io/contract/modules/ryotql/language";
 import {
@@ -18,7 +18,6 @@ import type { Client } from "./auth";
 import { getApiClient } from "./contract-client";
 
 export type RyotQLPayload = ContractPayload<"ryotql", "execute">;
-export type RyotQLResponse = ContractSuccess<"ryotql", "execute">;
 
 export const executeRyotQL = (client: Client, request: RyotQLPayload) =>
 	client.call((contract) => contract.ryotql.execute({ payload: request }));
@@ -178,6 +177,3 @@ export const requireRyotQLText = (item: RowItem, key: string) =>
 
 export const requireRyotQLDate = (item: RowItem, key: string) =>
 	requireString(requireRyotQLValue(item, key), `Expected '${key}' to contain a date`);
-
-export const executeRyotQLError = (client: Client, request: RyotQLPayload) =>
-	Effect.flip(executeRyotQL(client, request));

@@ -47,6 +47,3 @@ export const findMediaEntitySchema = (client: Client, slug: string) =>
 		});
 		return { ...selected, pluginId: installation.pluginId };
 	});
-
-export const findBuiltinSchemaWithProviders = (client: Client) =>
-	findMediaEntitySchema(client, "book");

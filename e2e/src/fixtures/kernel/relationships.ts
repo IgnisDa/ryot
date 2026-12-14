@@ -1,6 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { EntityId } from "@ryot-io/contract/schema/brands";
 import { and, column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
 import { Effect } from "effect";
 
@@ -20,22 +19,6 @@ export const createRelationship = (client: Client, body: CreateRelationshipBody)
 		);
 		const relationship = requirePresent(result.relationship, "Failed to create relationship");
 		return relationship;
-	});
-
-export const insertRelationshipRow = (
-	client: Client,
-	input: {
-		sourceEntityId: string;
-		targetEntityId: string;
-		properties?: Record<string, unknown>;
-		relationshipSchema: CreateRelationshipBody["relationshipSchema"];
-	},
-) =>
-	createRelationship(client, {
-		properties: input.properties,
-		relationshipSchema: input.relationshipSchema,
-		sourceEntityId: EntityId.make(input.sourceEntityId),
-		targetEntityId: EntityId.make(input.targetEntityId),
 	});
 
 export const findRelationshipBySchema = (

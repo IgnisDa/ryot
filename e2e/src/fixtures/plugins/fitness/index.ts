@@ -3,7 +3,6 @@ export * from "./workouts";
 export * from "./exercises";
 export * from "./editor-page";
 export * from "./measurements";
-export * from "./exercise-notes";
 export * from "./workout-editor";
 export * from "./workout-details";
 export * from "./exercise-details";

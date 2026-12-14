@@ -1,13 +1,7 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationHealth } from "@ryot-io/contract/modules/plugins/schemas";
-import {
-	EntityId,
-	PluginId,
-	PluginPackageId,
-	pluginPackageSegments,
-	SandboxProviderId,
-} from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { Message } from "@ryot-io/i18n/message";
 import {
@@ -23,7 +17,6 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
-import { RowOwnership } from "@ryot-io/ryotql-recipes/codecs";
 import { Effect, Result, Schema } from "effect";
 
 import { manifestEnglish, manifestText } from "~/fixtures/kernel/manifest-text";
@@ -39,14 +32,12 @@ import { providerSandboxScript, providerSandboxSource } from "./sandbox-provider
 import { uploadPrivatePluginPackage } from "./temporary-archive";
 import { encodePluginSourceFiles, testPluginManifest, testPluginPackageId } from "./test-plugin";
 
-type NamespaceInvocation = ContractPayload<"plugins", "invoke">;
 type NamespaceInstallResult = Extract<
 	ContractSuccess<"plugins", "install">,
 	{ readonly status: "active" }
 >;
 
 const entity = table("entity", "namespaceEntity");
-const definition = table("entitySchema", "namespaceDefinition");
 const plugin = table("plugin", "namespacePlugin");
 const installationTable = table("pluginInstallation", "namespaceInstallation");
 
@@ -87,92 +78,7 @@ const namespaceInstallationsRecipe = (() => {
 export const listNamespaceInstallations = (client: Client) =>
 	executeRyotQLRecipe(client, namespaceInstallationsRecipe, {});
 
-const namespaceProvider = table("sandboxProvider", "namespaceProvider");
-const namespaceRelationship = table("relationship", "namespaceRelationship");
-const namespaceSubscription = table("notificationSubscription", "namespaceSubscription");
-export const namespaceProvidersRecipe = (reference: PluginIdentityReference) => {
-	return defineRecipe({
-		map: ({ providers }) => Result.succeed(providers.items),
-		queries: {
-			providers: selectedRows(namespaceProvider, {
-				limit: 100,
-				orderBy: [ascending(column(namespaceProvider, "id"))],
-				where: and(
-					eq(column(namespaceProvider, "pluginId"), pluginId(reference)),
-					eq(column(namespaceProvider, "slug"), literal("catalog")),
-				),
-				selection: {
-					id: selectedField(column(namespaceProvider, "id"), SandboxProviderId),
-					root: selectedField(column(namespaceProvider, "rootEntitySchemaSlug"), Schema.String),
-				},
-			}),
-		},
-	});
-};
-export const namespaceRelationshipsRecipe = (reference: PluginIdentityReference) => {
-	return defineRecipe({
-		map: ({ relationships }) => Result.succeed(relationships.items),
-		queries: {
-			relationships: selectedRows(namespaceRelationship, {
-				limit: 100,
-				orderBy: [ascending(column(namespaceRelationship, "id"))],
-				where: eq(column(namespaceRelationship, "relationshipSchemaPluginId"), pluginId(reference)),
-				selection: {
-					sourceId: selectedField(column(namespaceRelationship, "sourceEntityId"), EntityId),
-					targetId: selectedField(column(namespaceRelationship, "targetEntityId"), EntityId),
-					ownership: selectedField(column(namespaceRelationship, "ownership"), RowOwnership),
-					slug: selectedField(
-						column(namespaceRelationship, "relationshipSchemaSlug"),
-						Schema.String,
-					),
-				},
-			}),
-		},
-	});
-};
-export const namespaceEntityGraphRecipe = (reference: PluginIdentityReference) => {
-	return defineRecipe({
-		map: ({ entities }) => Result.succeed(entities.items),
-		queries: {
-			entities: selectedRows(entity, {
-				limit: 100,
-				orderBy: [ascending(column(entity, "id"))],
-				where: eq(column(entity, "entitySchemaPluginId"), pluginId(reference)),
-				selection: {
-					id: selectedField(column(entity, "id"), EntityId),
-					ownership: selectedField(column(entity, "ownership"), RowOwnership),
-					slug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
-					externalId: selectedField(column(entity, "externalId"), Schema.NullOr(Schema.String)),
-					providerId: selectedField(column(entity, "providerId"), Schema.NullOr(SandboxProviderId)),
-				},
-			}),
-		},
-	});
-};
-export const namespaceSubscriptionsRecipe = (reference: PluginIdentityReference) => {
-	return defineRecipe({
-		map: ({ subscriptions }) => Result.succeed(subscriptions.items),
-		queries: {
-			subscriptions: selectedRows(namespaceSubscription, {
-				limit: 100,
-				orderBy: [ascending(column(namespaceSubscription, "id"))],
-				where: and(
-					eq(column(namespaceSubscription, "signalSchemaSlug"), literal("tasted")),
-					eq(column(namespaceSubscription, "signalSchemaPluginId"), pluginId(reference)),
-				),
-				selection: {
-					isActive: selectedField(column(namespaceSubscription, "isActive"), Schema.Boolean),
-					pluginId: selectedField(column(namespaceSubscription, "signalSchemaPluginId"), PluginId),
-				},
-			}),
-		},
-	});
-};
-
-export const namespaceBottlesRecipe = (input: {
-	readonly joinDefinitions?: boolean;
-	readonly reference: PluginIdentityReference;
-}) => {
+const namespaceBottlesRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	return defineRecipe({
 		map: ({ bottles }) => Result.succeed(bottles.items),
 		queries: {
@@ -183,58 +89,12 @@ export const namespaceBottlesRecipe = (input: {
 					eq(column(entity, "entitySchemaSlug"), literal("bottle")),
 					eq(column(entity, "entitySchemaPluginId"), pluginId(input.reference)),
 				),
-				joins: input.joinDefinitions
-					? [
-							join(
-								"inner",
-								definition,
-								and(
-									eq(column(entity, "entitySchemaSlug"), column(definition, "slug")),
-									eq(column(entity, "entitySchemaPluginId"), column(definition, "pluginId")),
-								),
-							),
-						]
-					: [],
 				selection: {
 					id: selectedField(column(entity, "id"), Schema.String),
 					name: selectedField(column(entity, "name"), Schema.String),
 					properties: selectedField(column(entity, "properties"), Schema.Unknown),
 					owner: selectedField(column(entity, "entitySchemaPluginId"), Schema.String),
 				},
-			}),
-		},
-	});
-};
-
-const otherEntity = table("entity", "namespaceOtherEntity");
-export const namespacePairRecipe = (input: {
-	readonly a: PluginIdentityReference;
-	readonly b: PluginIdentityReference;
-}) => {
-	return defineRecipe({
-		map: ({ pairs }) => Result.succeed(pairs.items),
-		queries: {
-			pairs: selectedRows(entity, {
-				limit: 100,
-				orderBy: [ascending(column(entity, "id")), ascending(column(otherEntity, "id"))],
-				where: and(
-					eq(column(entity, "entitySchemaSlug"), literal("bottle")),
-					eq(column(entity, "entitySchemaPluginId"), pluginId(input.a)),
-				),
-				selection: {
-					aName: selectedField(column(entity, "name"), Schema.String),
-					bName: selectedField(column(otherEntity, "name"), Schema.String),
-				},
-				joins: [
-					join(
-						"inner",
-						otherEntity,
-						and(
-							eq(column(otherEntity, "entitySchemaSlug"), literal("bottle")),
-							eq(column(otherEntity, "entitySchemaPluginId"), pluginId(input.b)),
-						),
-					),
-				],
 			}),
 		},
 	});
@@ -1150,32 +1010,6 @@ export const installNamespacePackage = (
 		const installation = yield* namespaceInstallation(client, installed.pluginId);
 		return { ...installed, installation, pluginPackage };
 	});
-
-export const invokeNamespaceOperation = (
-	client: Client,
-	targetPackageId: PluginPackageId,
-	payload: NamespaceInvocation["payload"] = {},
-	contentHash?: string,
-) =>
-	client.call((contract) =>
-		contract.plugins.invoke({
-			payload: { payload, ...(contentHash ? { contentHash } : {}) },
-			params: { ...pluginPackageSegments(targetPackageId), operationSlug: "inspect" },
-		}),
-	);
-
-/** Invokes the retained writer, which waits for `gateUrl` before returning a bottle to write. */
-export const invokeRetainedWriter = (
-	client: Client,
-	targetPackageId: PluginPackageId,
-	gateUrl: string,
-) =>
-	client.call((contract) =>
-		contract.plugins.invoke({
-			payload: { payload: { gateUrl } },
-			params: { ...pluginPackageSegments(targetPackageId), operationSlug: "retained-writer" },
-		}),
-	);
 
 export const updateNamespacePackage = (
 	client: Client,

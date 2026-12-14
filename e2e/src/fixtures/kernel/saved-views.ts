@@ -1,6 +1,5 @@
 import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type {
-	PluginIdentityReference,
 	QueryOwnerReference,
 	SavedViewReference,
 } from "@ryot-io/contract/modules/plugins/references";
@@ -11,7 +10,6 @@ import {
 	type PluginId,
 	type PluginPackageId,
 } from "@ryot-io/contract/schema/brands";
-import { mediaPlugin } from "@ryot-io/media-plugin";
 import {
 	and,
 	ascending,
@@ -48,7 +46,7 @@ class SavedViewFixtureError extends Schema.TaggedError<
 
 const entity = table("entity", "entity");
 const properties = column(entity, "properties");
-export const rowsFields = [
+const rowsFields = [
 	field("entityId", column(entity, "id")),
 	field("image", castJson(jsonPath(properties, "images", 0))),
 	field("name", column(entity, "name")),
@@ -104,17 +102,6 @@ export const buildPluginSavedViewDataSources = (
 	};
 };
 
-const mediaPluginPackage = { scope: "system", packageId: mediaPlugin.metadata.packageId } as const;
-
-const mediaPluginOwner: PluginIdentityReference = { kind: "package", ...mediaPluginPackage };
-
-export const pluginRowsDataSources: PluginRyotQLDocument = buildPluginSavedViewDataSources(
-	["book"],
-	mediaPluginOwner,
-);
-
-export const rowsDataSourceDependencies = { media: mediaPluginPackage };
-
 export const buildAuthoredEntityBrowserSettings = (
 	schemaSlug = "book",
 	owner: AuthoredEntityBrowserSavedViewSettings["subject"]["schemas"][number]["owner"] = {
@@ -134,9 +121,6 @@ export const buildAuthoredEntityBrowserSettings = (
 		{ field: "year", displayKind: "number", label: manifestText("Year") },
 	],
 });
-
-export const authoredEntityBrowserSettings: AuthoredEntityBrowserSavedViewSettings =
-	buildAuthoredEntityBrowserSettings("book", { kind: "self" });
 
 export const listSavedViews = (
 	client: Client,
@@ -167,7 +151,7 @@ export const findBuiltinSavedView = (client: Client, reference: SavedViewReferen
 		return requirePresent(view.isBuiltin ? view : undefined, "Built-in saved view not found");
 	});
 
-export const getSavedView = (client: Client, reference: SavedViewReference) =>
+const getSavedView = (client: Client, reference: SavedViewReference) =>
 	Effect.gen(function* () {
 		const decoded = yield* executeRyotQLRecipe(
 			client,

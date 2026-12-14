@@ -32,11 +32,7 @@ import { createRelationship } from "~/fixtures/kernel/relationships";
 import { executeRyotQL, requireRows, requireRyotQLText } from "~/fixtures/kernel/ryotql";
 import { assertPresent, requirePresent } from "~/support/assertions";
 
-import {
-	findBuiltinSchemaWithProviders,
-	findMediaEntitySchema,
-	mediaFixtureInstallation,
-} from "./entity-schemas";
+import { findMediaEntitySchema, mediaFixtureInstallation } from "./entity-schemas";
 
 export const queryInMediaLibraryRelationship = (
 	client: Client,
@@ -223,11 +219,6 @@ const seedShowEpisodeEntity = (
 		return { ...entity, seasonNumber, episodeNumber: episode.episodeNumber };
 	});
 
-export const seedShowEpisode = (client: Client, input: ShowEpisodeSeedInput) =>
-	loadShowSeedSchemas(client).pipe(
-		Effect.flatMap((schemas) => seedShowEpisodeEntity(client, schemas, input)),
-	);
-
 /**
  * A global show whose seasons hold the given episodes, in the owner's library unless
  * `inLibrary` is false. `properties` override the derived totals.
@@ -304,92 +295,6 @@ export const seedShow = (
 				`Missing seeded S${seasonNumber}E${episodeNumber}`,
 			).id;
 		return { show, suffix, seasons, episodes, episodeId };
-	});
-
-/**
- * A global podcast holding the given episodes, in the owner's library unless
- * `inLibrary` is false. `properties` override the derived total.
- */
-export const seedPodcast = (
-	client: Client,
-	input: {
-		readonly name?: string;
-		readonly inLibrary?: boolean;
-		readonly episodes: readonly SeedEpisodeSpec[];
-		readonly properties?: Record<string, unknown>;
-	},
-) =>
-	Effect.gen(function* () {
-		const [podcastSchema, episodeSchema] = yield* Effect.all([
-			findMediaEntitySchema(client, "podcast"),
-			findMediaEntitySchema(client, "podcast-episode"),
-		]);
-		const owner = podcastSchema.schema.reference.owner;
-		const relationshipSchemas = yield* listRelationshipSchemas(client, {
-			owner,
-			slugs: ["podcast-to-podcast-episode"],
-		});
-		const relationshipSchema = requireRelationshipSchemaBySlug(
-			relationshipSchemas,
-			"podcast-to-podcast-episode",
-			owner,
-		).reference;
-		const suffix = yield* randomUuid;
-		const podcast = yield* seedMediaEntity({
-			userId: null,
-			providerId: null,
-			target: client.target,
-			externalId: `seeded-podcast-${suffix}`,
-			name: input.name ?? `Podcast ${suffix}`,
-			entitySchemaSlug: podcastSchema.schema.id,
-			properties: { images: [], totalEpisodes: input.episodes.length, ...input.properties },
-		});
-		if (input.inLibrary !== false) {
-			yield* insertLibraryMembership(client, { mediaEntityId: podcast.id });
-		}
-		const episodes: Array<SeededMedia & { episodeNumber: number }> = [];
-		for (const episode of input.episodes) {
-			const entity = yield* seedMediaEntity({
-				userId: null,
-				providerId: null,
-				target: client.target,
-				entitySchemaSlug: episodeSchema.schema.id,
-				name: `Podcast Episode ${episode.episodeNumber} ${suffix}`,
-				externalId: `seeded-podcast-episode-${episode.episodeNumber}-${suffix}`,
-				properties: {
-					images: episode.images ?? [],
-					episodeNumber: episode.episodeNumber,
-					publishDate: resolvePublishDate(episode),
-					...episode.properties,
-				},
-			});
-			yield* insertGlobalRelationship({
-				relationshipSchema,
-				target: client.target,
-				targetEntityId: entity.id,
-				sourceEntityId: podcast.id,
-			});
-			episodes.push({ ...entity, episodeNumber: episode.episodeNumber });
-		}
-		return { suffix, podcast, episodes };
-	});
-
-export const createGlobalBookEntityFixture = (
-	client: Client,
-	options: { name?: string; externalId?: string } = {},
-) =>
-	Effect.gen(function* () {
-		const { schema, pluginId } = yield* findBuiltinSchemaWithProviders(client);
-		const entity = yield* seedMediaEntity({
-			userId: null,
-			properties: {},
-			target: client.target,
-			entitySchemaSlug: schema.id,
-			name: options.name ?? `Global Built-in Book ${yield* randomUuid}`,
-			externalId: options.externalId ?? `global-book-${yield* randomUuid}`,
-			providerId: requirePresent(schema.providers[0]?.providerId, "Missing book provider"),
-		});
-		return { entity, schema, pluginId };
 	});
 
 export const seedGlobalShowEpisodeTree = (
@@ -1009,24 +914,6 @@ export const insertOwnedCopy = (client: Client, entityId: string) =>
 			targetEntityId: EntityId.make(entityId),
 			sourceEntityId: EntityId.make(libraryId),
 			properties: { origin: "manual", format: "digital" },
-		});
-	});
-
-export const insertMediaMonitoring = (client: Client, entityId: string) =>
-	Effect.gen(function* () {
-		const mediaLibraryEntityId = yield* getMediaLibraryEntityId(client);
-		const schemas = yield* listRelationshipSchemas(client, { slugs: ["media-monitoring"] });
-		const monitoringSchema = requireRelationshipSchemaBySlug(
-			schemas,
-			"media-monitoring",
-			definitionOwner((yield* mediaFixtureInstallation(client.target)).id),
-		);
-
-		yield* createRelationship(client, {
-			properties: {},
-			sourceEntityId: EntityId.make(entityId),
-			relationshipSchema: monitoringSchema.reference,
-			targetEntityId: EntityId.make(mediaLibraryEntityId),
 		});
 	});
 

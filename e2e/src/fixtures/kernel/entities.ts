@@ -292,11 +292,6 @@ export const getGlobalEntityByProvenance = (
 	input: { externalId: string; providerId: string; entitySchemaSlug: string },
 ) => getEntityByProvenance(client, input, true);
 
-export const getVisibleEntityByProvenance = (
-	client: Client,
-	input: { externalId: string; providerId: string; entitySchemaSlug: string },
-) => getEntityByProvenance(client, input, false);
-
 export const waitForEntityPopulated = (
 	client: Client,
 	input: { externalId: string; providerId: string; entitySchemaSlug: string },

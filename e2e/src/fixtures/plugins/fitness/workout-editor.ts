@@ -1,6 +1,5 @@
 import {
 	exerciseOverrideUpdateRecipe,
-	workoutDeleteRecipe,
 	workoutEditorSaveRecipe,
 	workoutTimeCorrectionRecipe,
 } from "@ryot-io/fitness-plugin/contracts/operation-recipes";
@@ -73,18 +72,15 @@ export const correctWorkoutTimes = (
 	input: RecipeInput<typeof workoutTimeCorrectionRecipe>,
 ) => invokeOperation(client, workoutTimeCorrectionRecipe, input);
 
-export const deleteWorkout = (client: Client, input: RecipeInput<typeof workoutDeleteRecipe>) =>
-	invokeOperation(client, workoutDeleteRecipe, input);
-
 export const updateExerciseOverrides = (
 	client: Client,
 	input: RecipeInput<typeof exerciseOverrideUpdateRecipe>,
 ) => invokeOperation(client, exerciseOverrideUpdateRecipe, input);
 
-export type WorkoutSetInput = WorkoutOccurrenceInput["sets"][number];
 export type WorkoutOccurrenceInput = WorkoutData["occurrences"][number];
 export type WorkoutData = Extract<SaveInput["data"], { kind: "workout" }>;
 type SaveInput = RecipeInput<typeof workoutEditorSaveRecipe>;
+type WorkoutSetInput = WorkoutOccurrenceInput["sets"][number];
 type TemplateData = Extract<SaveInput["data"], { kind: "template" }>;
 
 export const workoutReference = (client: Client) =>

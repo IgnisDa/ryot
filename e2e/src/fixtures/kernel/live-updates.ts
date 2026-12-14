@@ -7,8 +7,6 @@ import {
 import { Deferred, Duration, Effect, Fiber, Schema, Stream } from "effect";
 
 import type { ContractSession } from "./contract-client";
-import { getEntity } from "./entities";
-import { pollUntil } from "./polling";
 
 export const GRACE_WINDOW_MS = 3000;
 
@@ -138,20 +136,4 @@ export const openLiveUpdatesScoped = (auth: { readonly client: ContractSession }
 					),
 				),
 		};
-	});
-
-export const populateRelatedInteractively = (
-	auth: { readonly client: ContractSession },
-	entityId: string,
-) =>
-	Effect.gen(function* () {
-		yield* populateEntities(auth, [entityId], "interactive");
-		return yield* pollUntil(
-			`entity '${entityId}' related level populated`,
-			getEntity(auth.client, entityId).pipe(
-				Effect.map((entity) =>
-					entity.relatedPopulationStatus.availability === "complete" ? entity : null,
-				),
-			),
-		);
 	});

@@ -1,46 +1,18 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { SignalSchemaReference } from "@ryot-io/contract/modules/plugins/references";
-import { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
-import {
-	column,
-	defineRecipe,
-	eq,
-	selectedAggregate,
-	selectedMeasure,
-	table,
-} from "@ryot-io/ryotql";
-import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
-import {
-	notificationSubscriptionRecipe,
-	notificationSubscriptionsRecipe,
-} from "@ryot-io/ryotql-recipes/notification-subscriptions";
-import { parameters } from "@ryot-io/ryotql/authoring";
-import { Effect, Result, Schema } from "effect";
+import { notificationSubscriptionsRecipe } from "@ryot-io/ryotql-recipes/notification-subscriptions";
+import { Effect } from "effect";
 
 import type { HarnessTarget } from "~/support/harness-target";
 
 import type { Client } from "./auth";
 import { getApiClient } from "./contract-client";
 import { pollUntil } from "./polling";
-import { collectRyotQLRecipeItems, executeAdminRyotQLRecipe, executeRyotQLRecipe } from "./ryotql";
+import { collectRyotQLRecipeItems } from "./ryotql";
 
-export type { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
-
-export type AutomationTriggerFilter = Omit<
+type AutomationTriggerFilter = Omit<
 	ContractPayload<"testSupport", "listAutomationTriggers">,
-	"offset"
->;
-export type AutomationRun = ScriptRun & {
-	readonly hookName: string;
-	readonly hookSlug: NonNullable<ScriptRun["hookSlug"]>;
-	readonly triggerId: NonNullable<ScriptRun["triggerId"]>;
-};
-type ScriptRun = ContractSuccess<"testSupport", "listAutomationRuns">[number];
-type AutomationRunFilter = Omit<ContractPayload<"testSupport", "listAutomationRuns">, "offset">;
-
-type AutomationTriggerRecipientFilter = Omit<
-	ContractPayload<"testSupport", "listAutomationRecipients">,
 	"offset"
 >;
 
@@ -58,9 +30,6 @@ const collectAutomationRecords = <Item, Error, Requirements>(
 		return records;
 	});
 
-export const listAutomationCatalog = (client: Client) =>
-	collectRyotQLRecipeItems(client, activeSignalSchemasRecipe, {}, "signals");
-
 export const listNotificationSubscriptions = (client: Client) =>
 	collectRyotQLRecipeItems(
 		client,
@@ -69,35 +38,7 @@ export const listNotificationSubscriptions = (client: Client) =>
 		"notificationSubscriptions",
 	);
 
-export const getNotificationSubscription = (client: Client, ruleId: string) =>
-	executeRyotQLRecipe(client, notificationSubscriptionRecipe, { id: ruleId });
-
-export const installNotificationRule = (
-	client: Client,
-	signalSchema: ContractPayload<"automations", "installRule">["signalSchema"],
-) => client.call((c) => c.automations.installRule({ payload: { signalSchema } }));
-
-export const setNotificationRuleActive = (client: Client, ruleId: string, isActive: boolean) => {
-	const params = { ruleId: NotificationSubscriptionId.make(ruleId) };
-	return client.call((c) =>
-		isActive ? c.automations.activateRule({ params }) : c.automations.deactivateRule({ params }),
-	);
-};
-
-export const deleteNotificationRule = (client: Client, ruleId: string) =>
-	client.call((c) =>
-		c.automations.deleteRule({ params: { ruleId: NotificationSubscriptionId.make(ruleId) } }),
-	);
-
-const automationFilterLabel = (filter: AutomationRunFilter | AutomationTriggerFilter): string =>
-	filter.triggerId ??
-	filter.rootExecutionId ??
-	("hookSlug" in filter ? filter.hookSlug : undefined) ??
-	(filter.sourceRecord
-		? `${filter.sourceRecord.resource}:${filter.sourceRecord.id}`
-		: "matching filters");
-
-export const listAutomationTriggers = (payload: AutomationTriggerFilter, target?: HarnessTarget) =>
+const listAutomationTriggers = (payload: AutomationTriggerFilter, target?: HarnessTarget) =>
 	collectAutomationRecords((offset) =>
 		getApiClient(target).adminCall((c) =>
 			c.testSupport.listAutomationTriggers({ payload: { ...payload, offset } }),
@@ -135,16 +76,6 @@ export const listSignalTriggers = (filter: SignalTriggerFilter, target?: Harness
 		),
 	);
 
-export const listAutomationTriggerRecipients = (
-	payload: AutomationTriggerRecipientFilter,
-	target?: HarnessTarget,
-) =>
-	collectAutomationRecords((offset) =>
-		getApiClient(target).adminCall((c) =>
-			c.testSupport.listAutomationRecipients({ payload: { ...payload, offset } }),
-		),
-	);
-
 export const pollSignalTrigger = (filter: SignalTriggerFilter, target?: HarnessTarget) =>
 	pollUntil(
 		`signal trigger for '${filter.signalSchema.slug}'`,
@@ -153,90 +84,3 @@ export const pollSignalTrigger = (filter: SignalTriggerFilter, target?: HarnessT
 			return trigger ?? null;
 		}),
 	);
-
-export const pollSignalTriggerWithRecipientCount = (
-	filter: SignalTriggerFilter,
-	count: number,
-	target?: HarnessTarget,
-) =>
-	pollUntil(
-		`${count} recipient(s) for signal trigger '${filter.signalSchema.slug}'`,
-		Effect.gen(function* () {
-			const triggers = yield* listSignalTriggers(filter, target);
-			for (const trigger of triggers) {
-				const recipients = yield* listAutomationTriggerRecipients(
-					{ triggerId: trigger.id },
-					target,
-				);
-				if (recipients.length === count) {
-					return { ...trigger, recipientUserIds: recipients.map(({ userId }) => userId) };
-				}
-			}
-			return null;
-		}),
-	);
-
-const afterHookRun = ({ hookName, hookSlug, triggerId, ...run }: ScriptRun) =>
-	hookName === null || hookSlug === null || triggerId === null
-		? Effect.die(`Script run '${run.id}' is not an after-hook run`)
-		: Effect.succeed<AutomationRun>({ ...run, hookName, hookSlug, triggerId });
-
-export const listAutomationRuns = (payload: AutomationRunFilter, target?: HarnessTarget) =>
-	collectAutomationRecords((offset) =>
-		getApiClient(target).adminCall((c) =>
-			c.testSupport.listAutomationRuns({ payload: { ...payload, offset } }),
-		),
-	).pipe(Effect.flatMap((runs) => Effect.forEach(runs, afterHookRun)));
-
-export const pollAutomationRuns = (
-	payload: AutomationRunFilter,
-	minimumCount = 1,
-	target?: HarnessTarget,
-) =>
-	pollUntil(
-		`at least ${minimumCount} automation run(s) for '${automationFilterLabel(payload)}'`,
-		listAutomationRuns(payload, target).pipe(
-			Effect.map((runs) => (runs.length >= minimumCount ? runs : null)),
-		),
-	);
-
-const terminalRunStatuses = new Set(["failed", "skipped", "succeeded"]);
-
-export const pollTerminalAutomationRuns = (payload: AutomationRunFilter, target?: HarnessTarget) =>
-	pollUntil(
-		`terminal automation run(s) for '${automationFilterLabel(payload)}'`,
-		Effect.gen(function* () {
-			const runs = yield* listAutomationRuns(payload, target);
-			return runs.length > 0 && runs.every((run) => terminalRunStatuses.has(run.status))
-				? runs
-				: null;
-		}),
-	);
-
-const subscription = table("notificationSubscription", "subscription");
-
-const automationRuleCountRecipe = (() => {
-	const recipeParameters = parameters({
-		fields: {
-			userId: {
-				type: "string",
-				label: "userId",
-				description: "Query argument",
-				validation: { required: true },
-			},
-		},
-	});
-	return defineRecipe({
-		parameters: recipeParameters.schema,
-		map: ({ rules }) => Result.succeed(rules.count),
-		queries: {
-			rules: selectedAggregate(subscription, {
-				measures: { count: selectedMeasure({ function: "count" }, Schema.Int) },
-				where: eq(column(subscription, "userId"), recipeParameters.value("userId")),
-			}),
-		},
-	});
-})();
-
-export const getAutomationRuleCount = (userId: string, target?: HarnessTarget) =>
-	executeAdminRyotQLRecipe(automationRuleCountRecipe, { userId: userId }, target);

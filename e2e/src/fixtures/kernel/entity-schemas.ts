@@ -1,11 +1,10 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
-import type { AuthoredEntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type DefinitionOwner,
 	definitionOwner,
 } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginId, SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import type { PluginId } from "@ryot-io/contract/schema/brands";
 import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Brand, Effect } from "effect";
@@ -18,7 +17,7 @@ import type { Client } from "./auth";
 import { createPluginScope, findPluginInstallationByPluginId } from "./plugins";
 import { pollUntil } from "./polling";
 import { collectRyotQLRecipeItems } from "./ryotql";
-import { findTestEntitySchema, installTestDefinitions } from "./test-plugin";
+import { installTestDefinitions } from "./test-plugin";
 
 type PluginEntitySchema = PluginManifest["entitySchemas"][number];
 type ImportProviderEntityBody = ContractPayload<"entityProviders", "import">;
@@ -94,7 +93,7 @@ export const listEntitySchemas = (
 			);
 	});
 
-export const getEntitySchema = (
+const getEntitySchema = (
 	client: Client,
 	reference: ContractPayload<"entities", "create">["entitySchema"],
 ) =>
@@ -154,12 +153,6 @@ export const pollProviderEntityImportResult = (client: Client, jobId: string) =>
 		}),
 	);
 
-export function getFirstProviderScriptId(schema: {
-	providers: ReadonlyArray<{ scriptId: SandboxScriptId }>;
-}) {
-	return requirePresent(schema.providers[0]?.scriptId, "No provider found for schema");
-}
-
 export const createPluginSchema = (
 	client: Client,
 	options: Partial<Omit<CreateEntitySchemaOptions, "pluginSlug">> = {},
@@ -168,21 +161,4 @@ export const createPluginSchema = (
 		const pluginSlug = createPluginScope();
 		const schema = yield* createEntitySchema(client, { ...options, pluginSlug });
 		return { ...schema, pluginSlug };
-	});
-
-export const setTestEntitySchemaBrowse = (
-	client: Client,
-	reference: Parameters<typeof findTestEntitySchema>[1],
-	browse: AuthoredEntitySchemaBrowse,
-) =>
-	Effect.gen(function* () {
-		const existing = requirePresent(
-			findTestEntitySchema(client, reference),
-			"Fixture schema missing",
-		);
-		yield* installTestDefinitions({
-			client,
-			pluginSlug: existing.pluginSlug,
-			entitySchemas: [{ ...existing.schema, browse }],
-		});
 	});

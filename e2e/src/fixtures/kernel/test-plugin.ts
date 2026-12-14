@@ -42,11 +42,6 @@ import { approvedInstall, approvedPackageUpdate } from "./plugin-approval";
 import { listInstalledPlugins } from "./plugins";
 import { pollUntil } from "./polling";
 import { executeAdminRyotQLRecipe } from "./ryotql";
-import {
-	authoredEntityBrowserSettings,
-	pluginRowsDataSources,
-	rowsDataSourceDependencies,
-} from "./saved-views";
 import { uploadPrivatePluginPackage } from "./temporary-archive";
 
 export type TestPluginScript = PluginScript extends infer Script
@@ -137,7 +132,6 @@ export type InstalledTestPlugin = {
 	configRevisionId: null | PluginConfigRevisionId;
 };
 
-type InstalledScriptRegistration = { targetSlug: string; installed: InstalledTestPlugin };
 type TestDefinitionRegistration = {
 	client: Client;
 	pluginId: PluginId;
@@ -148,7 +142,6 @@ type TestDefinitionRegistration = {
 };
 
 const encoder = new TextEncoder();
-const installedByScriptId = new Map<string, InstalledScriptRegistration>();
 const definitionManifests = new Map<string, TestDefinitionRegistration>();
 
 export const testPluginPackageId = () => PluginPackageId.make(`test/${crypto.randomUUID()}`);
@@ -304,24 +297,6 @@ export const testPluginEntitySchema = (input: {
 			},
 		},
 	},
-});
-
-export const testPluginSavedViews = (input: {
-	readonly slug: string;
-	readonly name?: string;
-}): Pick<TestPluginManifest, "savedViews" | "dependencies"> => ({
-	dependencies: rowsDataSourceDependencies,
-	savedViews: [
-		{
-			icon: "star",
-			sortOrder: 0,
-			slug: input.slug,
-			dataSources: pluginRowsDataSources,
-			settings: authoredEntityBrowserSettings,
-			name: manifestText(input.name ?? "E2E Plugin View"),
-			renderer: { kind: "kernel", name: "entity-browser" },
-		},
-	],
 });
 
 /** Stored script IDs by slug; a provider's own slug names its `details` operation's script. */
@@ -517,7 +492,6 @@ export const installTestPlugin = (
 			scope: input.scope === "system" ? "system" : "user",
 			activePluginRevisionId: operationResult.activePluginRevisionId,
 		};
-		installedByScriptId.set(scriptId, { installed, targetSlug: input.script.slug });
 		return installed;
 	});
 
@@ -626,9 +600,6 @@ export const installTestPluginBundle = (
 			activePluginRevisionId: operationResult.activePluginRevisionId,
 			slug: input.providers?.[0]?.slug ?? input.scripts[0]?.slug ?? pluginSlug,
 		};
-		for (const [targetSlug, id] of Object.entries(scriptIds)) {
-			installedByScriptId.set(id, { installed, targetSlug });
-		}
 		return installed;
 	});
 
@@ -717,98 +688,7 @@ export const installTestDefinitions = (input: {
 		return { ...manifest, pluginId: exactPluginId };
 	});
 
-export const reinstallTestPluginScript = (
-	targetScriptId: string,
-	source: string,
-	script: TestPluginScript,
-) =>
-	Effect.gen(function* () {
-		const registration = installedByScriptId.get(targetScriptId);
-		if (!registration) {
-			throw new Error(`Installed test plugin for script '${targetScriptId}' was not found`);
-		}
-		const { installed } = registration;
-		const targetSlug = registration.targetSlug;
-		const targetIndex = installed.manifest.scripts.findIndex(({ slug }) => slug === targetSlug);
-		const target = installed.manifest.scripts[targetIndex];
-		if (!target) {
-			throw new Error(`Installed test plugin '${installed.pluginSlug}' has no script entry`);
-		}
-		const files = { ...installed.files, [target.entry]: encoder.encode(source) };
-		const scripts = [...installed.manifest.scripts];
-		scripts[targetIndex] = {
-			runtimeImports: [],
-			oauthConnectionFields: [],
-			executableDependencies: [],
-			optionalPluginConfigKeys: [],
-			...script,
-			entry: target.entry,
-		};
-		const manifest = { ...installed.manifest, scripts };
-		let operationResult: PluginOperationResult;
-		if (installed.scope === "system") {
-			operationResult = yield* updateTestSupportSystemPlugin({
-				files,
-				manifest,
-				target: installed.target,
-				pluginId: installed.pluginId,
-				contentHash: installed.contentHash,
-			});
-		} else {
-			const client = requirePresent(installed.client, "User test plugin has no client");
-			const uploadToken = yield* uploadPrivatePluginPackage(client, { files, manifest });
-			const updated = yield* client.call((c) =>
-				approvedPackageUpdate(c, {
-					payload: { uploadToken, contentHash: installed.contentHash },
-					params: {
-						installationId: requirePresent(
-							installed.installationId,
-							"Private installation ID missing",
-						),
-					},
-				}),
-			);
-			operationResult = yield* privatePluginOperationResult(updated.id, installed.target);
-		}
-		const nextScriptIds = operationScriptIds(operationResult, manifest);
-		const scriptId = requirePresent(
-			nextScriptIds[script.slug],
-			`Updated test plugin script '${script.slug}' was not returned`,
-		);
-		const updatesPrimaryScript = installed.scriptId === installed.scriptIds[targetSlug];
-		const contentHash = yield* installedSourceHash(
-			installed.scope,
-			operationResult.pluginId,
-			operationResult.installationId,
-			installed.client,
-			installed.target,
-		);
-		const nextInstalled: InstalledTestPlugin = {
-			...installed,
-			files,
-			manifest,
-			contentHash,
-			scriptIds: nextScriptIds,
-			pluginSlug: installed.pluginSlug,
-			pluginId: operationResult.pluginId,
-			activationId: operationResult.activationId,
-			installationId: operationResult.installationId,
-			configRevisionId: operationResult.configRevisionId,
-			scriptId: updatesPrimaryScript ? scriptId : installed.scriptId,
-			activePluginRevisionId: operationResult.activePluginRevisionId,
-		};
-		for (const [registeredId, current] of installedByScriptId) {
-			if (current.installed === installed) {
-				installedByScriptId.set(registeredId, { ...current, installed: nextInstalled });
-			}
-		}
-		for (const [scriptSlug, id] of Object.entries(nextScriptIds)) {
-			installedByScriptId.set(id, { targetSlug: scriptSlug, installed: nextInstalled });
-		}
-		return nextInstalled;
-	});
-
-export const uninstallTestPluginStrict = (installed: InstalledTestPlugin) =>
+const uninstallTestPluginStrict = (installed: InstalledTestPlugin) =>
 	Effect.gen(function* () {
 		if (!installed.active) {
 			return;
@@ -834,11 +714,6 @@ export const uninstallTestPluginStrict = (installed: InstalledTestPlugin) =>
 			);
 		}
 		installed.active = false;
-		for (const [scriptId, registration] of installedByScriptId) {
-			if (registration.installed.pluginId === installed.pluginId) {
-				installedByScriptId.delete(scriptId);
-			}
-		}
 	});
 
 export const uninstallTestPlugin = (installed: InstalledTestPlugin) =>

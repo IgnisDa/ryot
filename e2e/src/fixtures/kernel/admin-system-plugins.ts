@@ -19,7 +19,7 @@ import { collectAdminRyotQLRecipeItems } from "./ryotql";
 
 const plugin = table("plugin", "plugin");
 
-export const adminSystemPluginsRecipe = (() => {
+const adminSystemPluginsRecipe = (() => {
 	return defineRecipe({
 		map: ({ plugins }) => Result.succeed(plugins),
 		queries: {

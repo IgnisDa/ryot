@@ -1,4 +1,4 @@
-import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import type { ContractPayload } from "@ryot-io/contract/client";
 import { pluginUserSettingsRecipe } from "@ryot-io/ryotql-recipes/plugin-user-settings";
 import { Effect } from "effect";
 
@@ -11,12 +11,12 @@ import {
 } from "./private-plugin";
 import { collectRyotQLRecipeItems } from "./ryotql";
 
-export type PreferencePluginUserSettingsSchema = NonNullable<PluginManifest["userSettingsSchema"]>;
 type PluginManifest = ContractPayload<"testSupport", "installSystemPlugin">["manifest"];
-
 type PrivatePluginFactoryInput = NonNullable<Parameters<typeof privatePluginPackage>[0]>;
 
-export const preferencePluginUserSettingsSchema = {
+type PreferencePluginUserSettingsSchema = NonNullable<PluginManifest["userSettingsSchema"]>;
+
+const preferencePluginUserSettingsSchema = {
 	unknownKeys: "strict",
 	fields: {
 		enabled: {
@@ -64,7 +64,7 @@ export default defineOperation({
 });
 `;
 
-export const preferencePrivatePluginPackage = (
+const preferencePrivatePluginPackage = (
 	input: Pick<PrivatePluginFactoryInput, "packageId" | "pluginSlug"> = {},
 ) => {
 	const pluginPackage = privatePluginPackage(input);
@@ -116,17 +116,3 @@ export const installPreferencePrivatePlugin = (input: {
 		}
 		return { setting, installation, pluginPackage };
 	});
-
-export const savePluginUserSettings = (
-	client: Client,
-	installationId: ContractPathParams<"plugins", "saveUserSettings">["installationId"],
-	payload: ContractPayload<"plugins", "saveUserSettings">,
-) =>
-	client.call((contract) =>
-		contract.plugins.saveUserSettings({ payload, params: { installationId } }),
-	);
-
-export const resetPluginUserSettings = (
-	client: Client,
-	installationId: ContractPathParams<"plugins", "resetUserSettings">["installationId"],
-) => client.call((contract) => contract.plugins.resetUserSettings({ params: { installationId } }));

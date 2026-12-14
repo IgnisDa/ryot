@@ -43,4 +43,3 @@ export * from "./relationship-schemas";
 export * from "./admin-sandbox-scripts";
 export * from "./plugin-catalog-events";
 export * from "./admin-global-relationships";
-export * from "./integration-provider-plugin";

@@ -3,7 +3,7 @@ import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { mediaAnalyticsSummaryRecipe } from "@ryot-io/media-plugin/shared/analytics-recipes";
 import type { Recipe } from "@ryot-io/ryotql";
 import { reportingArguments } from "@ryot-io/ryotql-recipes/reporting-parameters";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";
 import { pollUntil } from "~/fixtures/kernel/polling";
@@ -42,16 +42,3 @@ export const requireMediaConsumptionGroup = (report: MediaConsumptionReport, med
 		report.current.types.find((row) => row.mediaType === mediaType),
 		`Consumption report group '${mediaType}' missing`,
 	);
-
-const decodeMeasureAmount = (value: unknown) =>
-	value === null ? Effect.succeed(0) : Schema.decodeUnknownEffect(Schema.Finite)(value);
-
-export const mediaConsumptionMeasure = (
-	row: ReturnType<typeof requireMediaConsumptionGroup>,
-	unit: "pages" | "minutes" | "chapters",
-) =>
-	Effect.gen(function* () {
-		const recorded = yield* decodeMeasureAmount(Reflect.get(row, `${unit}Recorded`));
-		const estimated = yield* decodeMeasureAmount(Reflect.get(row, `${unit}Estimated`));
-		return { recorded, estimated, total: recorded + estimated };
-	});

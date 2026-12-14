@@ -2,8 +2,7 @@ import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client"
 import { IntegrationId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { mediaPlugin } from "@ryot-io/media-plugin";
-import type { Recipe } from "@ryot-io/ryotql";
-import { integrationRecipe, integrationsRecipe } from "@ryot-io/ryotql-recipes/integrations";
+import { integrationRecipe } from "@ryot-io/ryotql-recipes/integrations";
 import { Effect, Option } from "effect";
 
 import { requirePresent } from "~/support/assertions";
@@ -11,7 +10,7 @@ import { requirePresent } from "~/support/assertions";
 import type { Client } from "./auth";
 import { pollImportRunUntilTerminal } from "./imports";
 import { findPluginInstallationByPackage } from "./plugins";
-import { collectRyotQLRecipeItems, executeRyotQLRecipe } from "./ryotql";
+import { executeRyotQLRecipe } from "./ryotql";
 
 type CreateIntegrationBody = ContractPayload<"integrations", "create">;
 
@@ -30,45 +29,11 @@ export const createKodiIntegration = (client: Client) =>
 		});
 	});
 
-export const createAudiobookshelfIntegration = (client: Client) =>
-	Effect.gen(function* () {
-		const installation = yield* findPluginInstallationByPackage(client, {
-			scope: "system",
-			packageId: mediaPlugin.metadata.packageId,
-		});
-		return yield* createIntegration(client, {
-			name: "ABS",
-			isDisabled: true,
-			provider: {
-				slug: "audiobookshelf",
-				owner: { kind: "plugin", pluginId: installation.pluginId },
-			},
-			providerSpecifics: {
-				token: "test-token",
-				kind: "audiobookshelf",
-				baseUrl: "https://abs.example.com",
-			},
-		});
-	});
-
-export const listIntegrations = (
-	client: Client,
-	options: Partial<Recipe.Arguments<typeof integrationsRecipe>> = {},
-) =>
-	collectRyotQLRecipeItems(
-		client,
-		integrationsRecipe,
-		{ provider: options.provider, isDisabled: options.isDisabled },
-		"integrations",
-	);
-
 export const getIntegration = (client: Client, id: string) =>
 	executeRyotQLRecipe(client, integrationRecipe, { id });
 
 export const deleteIntegration = (client: Client, id: string) =>
 	client.call((c) => c.integrations.delete({ params: { integrationId: IntegrationId.make(id) } }));
-
-export const syncIntegrations = (client: Client) => client.call((c) => c.integrations.sync());
 
 export const postIntegrationWebhook = (
 	client: Client,

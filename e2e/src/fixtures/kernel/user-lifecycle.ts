@@ -1,4 +1,3 @@
-import type { ContractSuccess } from "@ryot-io/contract/client";
 import type { UserLifecycleOperation } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { userLifecycleOperationRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
@@ -11,19 +10,12 @@ import { getApiClient } from "./contract-client";
 import { pollUntil } from "./polling";
 import { executeAdminRyotQLRecipe } from "./ryotql";
 
-export type DeleteUserOperation = ContractSuccess<"instanceAdmin", "deleteUser">;
-
 const requestUserDeletion = (userId: string, target = getSharedHarnessTarget()) =>
 	getApiClient(target).adminCall((c) =>
 		c.instanceAdmin.deleteUser({ params: { userId: UserId.make(userId) } }),
 	);
 
-export const requestUserReset = (userId: string, target = getSharedHarnessTarget()) =>
-	getApiClient(target).adminCall((c) =>
-		c.instanceAdmin.resetUser({ params: { userId: UserId.make(userId) } }),
-	);
-
-export const pollUserLifecycleOperation = (
+const pollUserLifecycleOperation = (
 	operationId: UserLifecycleOperation["id"],
 	target = getSharedHarnessTarget(),
 ) =>
@@ -41,15 +33,6 @@ export const pollUserLifecycleOperation = (
 
 export const deleteUserAndWait = (userId: string, target = getSharedHarnessTarget()) =>
 	requestUserDeletion(userId, target).pipe(
-		Effect.flatMap(({ operationId }) => pollUserLifecycleOperation(operationId, target)),
-		Effect.map((operation) => {
-			assertCompleted(operation, `User lifecycle operation '${operation.id}'`);
-			return operation;
-		}),
-	);
-
-export const resetUserAndWait = (userId: string, target = getSharedHarnessTarget()) =>
-	requestUserReset(userId, target).pipe(
 		Effect.flatMap(({ operationId }) => pollUserLifecycleOperation(operationId, target)),
 		Effect.map((operation) => {
 			assertCompleted(operation, `User lifecycle operation '${operation.id}'`);

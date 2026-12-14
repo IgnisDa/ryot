@@ -1,21 +1,17 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
 import { EntityId, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
-import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { HarnessTarget } from "~/support/harness-target";
 
-import { type Client, createAuthenticatedClient } from "./auth";
+import type { Client } from "./auth";
 import { getApiClient } from "./contract-client";
 import { createEntity } from "./entities";
 import { createEntitySchema } from "./entity-schemas";
-import { createEventSchema } from "./event-schemas";
 import { listEventsForEntity } from "./events";
 import { createPluginScope } from "./plugins";
 import { pollUntil } from "./polling";
-import { createRelationshipSchema } from "./relationship-schemas";
-import { createRelationship } from "./relationships";
 
 export const createPluginEntitySchema = (
 	client: Client,
@@ -115,115 +111,3 @@ export const insertGlobalRelationship = (input: {
 			},
 		}),
 	);
-
-export const createCourseLessonFilterFixture = Effect.gen(function* () {
-	const { client } = yield* createAuthenticatedClient();
-	const pluginSlug = createPluginScope();
-	const {
-		slug: courseSlug,
-		schemaId: courseSchemaId,
-		reference: courseReference,
-	} = yield* createPluginEntitySchema(client, { pluginSlug, schemaName: "FilterCourse" });
-	const {
-		slug: moduleSlug,
-		schemaId: moduleSchemaId,
-		reference: moduleReference,
-	} = yield* createPluginEntitySchema(client, { pluginSlug, schemaName: "FilterModule" });
-	const {
-		slug: lessonSlug,
-		schemaId: lessonSchemaId,
-		reference: lessonReference,
-	} = yield* createPluginEntitySchema(client, {
-		pluginSlug,
-		schemaName: "FilterLesson",
-		propertiesSchema: {
-			fields: {
-				durationMinutes: {
-					type: "integer",
-					label: manifestText("Duration Minutes"),
-					description: "Lesson duration in minutes",
-				},
-			},
-		},
-	});
-	const completeSlug = `filter-complete-${yield* randomUuid}`;
-	const completeSchema = yield* createEventSchema(client, {
-		slug: completeSlug,
-		entitySchema: lessonReference,
-		name: manifestText("Filter Complete"),
-	});
-	const courseModuleSlug = `filter-course-module-${yield* randomUuid}`;
-	const moduleLessonSlug = `filter-module-lesson-${yield* randomUuid}`;
-	const courseModuleSchema = yield* createRelationshipSchema(client, {
-		pluginSlug,
-		slug: courseModuleSlug,
-		targetEntitySchemaSlug: moduleSchemaId,
-		sourceEntitySchemaSlug: courseSchemaId,
-		name: manifestText("Filter Course Module"),
-	});
-	const moduleLessonSchema = yield* createRelationshipSchema(client, {
-		pluginSlug,
-		slug: moduleLessonSlug,
-		targetEntitySchemaSlug: lessonSchemaId,
-		sourceEntitySchemaSlug: moduleSchemaId,
-		name: manifestText("Filter Module Lesson"),
-	});
-
-	const createCourse = (
-		name: string,
-		lessons: readonly { complete: boolean; durationMinutes: number }[],
-	) =>
-		Effect.gen(function* () {
-			const course = yield* createEntityFixture(client, { name, entitySchema: courseReference });
-			yield* Effect.forEach(lessons, (lessonInput, index) =>
-				Effect.gen(function* () {
-					const [module, lesson] = yield* Effect.all([
-						createEntityFixture(client, {
-							entitySchema: moduleReference,
-							name: `${name} Module ${index + 1}`,
-						}),
-						createEntityFixture(client, {
-							entitySchema: lessonReference,
-							name: `${name} Lesson ${index + 1}`,
-							properties: { durationMinutes: lessonInput.durationMinutes },
-						}),
-					]);
-					yield* Effect.all([
-						createRelationship(client, {
-							targetEntityId: module.id,
-							sourceEntityId: course.id,
-							relationshipSchema: courseModuleSchema.reference,
-						}),
-						createRelationship(client, {
-							targetEntityId: lesson.id,
-							sourceEntityId: module.id,
-							relationshipSchema: moduleLessonSchema.reference,
-						}),
-					]);
-					if (lessonInput.complete) {
-						yield* createEventFixture(client, {
-							entityId: lesson.id,
-							eventSchemaSlug: completeSchema.id,
-						});
-					}
-				}),
-			);
-		});
-
-	yield* createCourse("Advanced Course", [
-		{ complete: true, durationMinutes: 35 },
-		{ complete: true, durationMinutes: 65 },
-	]);
-	yield* createCourse("Short Course", [{ complete: true, durationMinutes: 30 }]);
-	yield* createCourse("Long Incomplete Course", [{ complete: false, durationMinutes: 90 }]);
-
-	return {
-		client,
-		courseSlug,
-		moduleSlug,
-		lessonSlug,
-		completeSlug,
-		moduleLessonSlug,
-		courseModuleSlug,
-	};
-});

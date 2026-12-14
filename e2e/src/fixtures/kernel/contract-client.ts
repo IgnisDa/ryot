@@ -4,8 +4,7 @@ import {
 	type RequestHeaders,
 } from "@ryot-io/contract/client";
 import type { UserId } from "@ryot-io/contract/schema/brands";
-import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 
 import { getSharedHarnessTarget, type HarnessTarget } from "~/support/harness-target";
@@ -42,15 +41,3 @@ export const makeSession = (
 };
 
 export const getApiClient = (target?: HarnessTarget): ContractSession => makeSession(target);
-
-export const postApiJson = (client: ContractSession, path: string, body: unknown, token?: string) =>
-	Effect.gen(function* () {
-		return yield* webRequest(`${client.target.apiUrl}${path}`, {
-			method: "POST",
-			body: yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(body),
-			headers: {
-				"Content-Type": "application/json",
-				...(token ? { Authorization: `Bearer ${token}` } : {}),
-			},
-		});
-	});

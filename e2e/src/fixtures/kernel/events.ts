@@ -23,7 +23,6 @@ import {
 	foldStatusMeasures,
 	projectionProcessingState,
 } from "@ryot-io/ryotql-recipes/projection-status";
-import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Result } from "effect";
 
 import { manifestText } from "~/fixtures/kernel/manifest-text";
@@ -32,8 +31,6 @@ import { expect } from "~/support/effect-test";
 
 import type { Client } from "./auth";
 import { createEntity } from "./entities";
-import { createPluginSchema } from "./entity-schemas";
-import { createEventSchema } from "./event-schemas";
 import { pollUntil } from "./polling";
 import {
 	executeRyotQL,
@@ -61,15 +58,6 @@ export const waitForEventProjections = (client: Client) =>
 			Effect.map((state) => (state === "pending" ? null : state)),
 		),
 	).pipe(Effect.tap((state) => Effect.sync(() => expect(state).toBe("ready"))));
-
-export const waitForEventCount = (client: Client, entityId: string, expectedCount: number) =>
-	pollUntil(
-		`${expectedCount} events on entity ${entityId}`,
-		Effect.gen(function* () {
-			const events = yield* listEventsForEntity(client, entityId, undefined, 100);
-			return events.length >= expectedCount ? events : null;
-		}),
-	);
 
 export const ratedItemEntitySchema = {
 	...testPluginEntitySchema({ slug: "item", name: "Rated item" }),
@@ -102,87 +90,6 @@ export const createRatedItem = (client: Client, pluginId: PluginId) =>
 			eventSchemaSlug: EventSchemaSlug.make("finished"),
 		}),
 	);
-
-export const createEventTestFixture = (client: Client) =>
-	Effect.gen(function* () {
-		const { reference, schemaId: entitySchemaSlug } = yield* createPluginSchema(client, {
-			name: manifestText("Test Item"),
-			slug: `item-${yield* randomUuid}`,
-		});
-		const eventSchema = yield* createEventSchema(client, {
-			entitySchema: reference,
-			name: manifestText("Finished"),
-			slug: `finished-${yield* randomUuid}`,
-			propertiesSchema: {
-				fields: {
-					rating: {
-						type: "number" as const,
-						description: "Rating score",
-						label: manifestText("Rating"),
-						validation: { required: true as const },
-					},
-				},
-			},
-		});
-		const entity = yield* createEntity(client, {
-			name: "Test Book",
-			entitySchema: reference,
-			properties: { title: "Test" },
-		});
-		return {
-			entitySchemaSlug,
-			entityId: entity.id,
-			eventSchemaSlug: eventSchema.id,
-			entitySchemaReference: reference,
-			eventSchemaReference: eventSchema.reference,
-		};
-	});
-
-export const createRuleEventFixture = (client: Client) =>
-	Effect.gen(function* () {
-		const { reference } = yield* createPluginSchema(client, {
-			name: manifestText("Rule Test Item"),
-			slug: `rule-item-${yield* randomUuid}`,
-		});
-		const eventSchema = yield* createEventSchema(client, {
-			entitySchema: reference,
-			name: manifestText("Progress Log"),
-			slug: `progress-log-${yield* randomUuid}`,
-			propertiesSchema: {
-				rules: [
-					{
-						path: ["progressPercent"],
-						kind: "validation" as const,
-						validation: { required: true as const },
-						when: { path: ["status"], value: "completed", operator: "eq" as const },
-					},
-				],
-				fields: {
-					progressPercent: {
-						type: "number" as const,
-						description: "Progress percentage",
-						label: manifestText("Progress Percent"),
-					},
-					status: {
-						type: "string" as const,
-						label: manifestText("Status"),
-						description: "Workflow status",
-						validation: { required: true as const },
-					},
-				},
-			},
-		});
-		const entity = yield* createEntity(client, {
-			name: "Rule Test Book",
-			entitySchema: reference,
-			properties: { title: "Rule Test" },
-		});
-		return {
-			entityId: entity.id,
-			eventSchemaSlug: eventSchema.id,
-			eventSchemaReference: eventSchema.reference,
-		};
-	});
 
 export const listEventsForEntity = (
 	client: Client,

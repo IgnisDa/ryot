@@ -16,7 +16,6 @@ import {
 	type SandboxProviderId,
 	type SandboxScriptId,
 } from "@ryot-io/contract/schema/brands";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
 import type {
 	providerAssetsResultSchema,
@@ -43,7 +42,6 @@ import {
 	encodePluginSourceFiles,
 	type InstalledTestPlugin,
 	installTestPluginBundle,
-	reinstallTestPluginScript,
 	testPluginEntitySchema,
 	testPluginManifest,
 	type TestPluginScript,
@@ -229,7 +227,7 @@ const resolveTestProviders = <Key extends string>(
 		),
 	);
 
-export const installTestProviders = <Key extends string>(
+const installTestProviders = <Key extends string>(
 	input: TestProviderPlugin & { providers: Readonly<Record<Key, TestProviderSpec>> },
 ) =>
 	Effect.gen(function* () {
@@ -400,28 +398,6 @@ export const testProviderEntitySchema = (provider: InstalledTestProvider) => ({
 export const uninstallTestProvider = (seeded: InstalledTestProvider) =>
 	uninstallTestPlugin({ ...seeded, slug: seeded.providerSlug, scriptId: seeded.providerScriptId });
 
-/** Recompiles an installed provider's module with `changes` applied to the spec it was installed from. */
-export const updateTestProvider = (
-	provider: Pick<InstalledTestProvider, "providerSlug" | "providerScriptId">,
-	changes: Partial<TestProviderSpec>,
-) =>
-	Effect.suspend(() => {
-		const spec = {
-			...requirePresent(
-				specsBySlug.get(provider.providerSlug),
-				`Provider '${provider.providerSlug}' was not installed by this fixture`,
-			),
-			...changes,
-		};
-		const [source] = Object.values(testProviderDeclaration(spec).files);
-		const present = requirePresent(source, `Provider '${provider.providerSlug}' has no source`);
-		return reinstallTestPluginScript(
-			provider.providerScriptId,
-			present,
-			providerSandboxScript(present),
-		);
-	}).pipe(Effect.asVoid);
-
 type FakeSearchItem = Pick<
 	ProviderSearchResult["items"][number],
 	"title" | "metadata" | "externalId"
@@ -431,6 +407,12 @@ export function fakeProviderSearchResult(
 	items: ReadonlyArray<FakeSearchItem>,
 ): ProviderSearchResult {
 	return { items };
+}
+
+export function fakeProviderTranslations(
+	translations: Record<string, ProviderTranslateResult>,
+): Readonly<Record<string, ProviderTranslateResult>> {
+	return translations;
 }
 
 export function fakeProviderDetailsResult(
@@ -443,14 +425,6 @@ export function fakeProviderDetailsResult(
 		...(result.childEntities ? { childEntities: result.childEntities } : {}),
 		...(result.relatedEntityGroups ? { relatedEntityGroups: result.relatedEntityGroups } : {}),
 	};
-}
-
-export const relatedPageKey = (continuation: JsonValue) => JSON.stringify(continuation);
-
-export function fakeProviderTranslations(
-	translations: Record<string, ProviderTranslateResult>,
-): Readonly<Record<string, ProviderTranslateResult>> {
-	return translations;
 }
 
 const providerMetadataBySource = new Map<string, Extract<TestPluginScript, { kind: "provider" }>>();

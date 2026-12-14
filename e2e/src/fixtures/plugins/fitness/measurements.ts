@@ -1,7 +1,5 @@
 import {
 	measurementMetricCreateRecipe,
-	measurementMetricPinRecipe,
-	measurementReadingDeleteRecipe,
 	measurementReadingLogRecipe,
 	measurementReadingUpdateRecipe,
 } from "@ryot-io/fitness-plugin/contracts/operation-recipes";
@@ -16,8 +14,6 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";
-import { createEntity } from "~/fixtures/kernel/entities";
-import { listEventSchemas, requireEventSchemaBySlug } from "~/fixtures/kernel/event-schemas";
 import {
 	invokeEncodedCommittingOperation,
 	invokeEncodedOperation,
@@ -28,7 +24,7 @@ import {
 import type { RyotQLPayload } from "~/fixtures/kernel/ryotql";
 import { requirePresent } from "~/support/assertions";
 
-import { findFitnessEntitySchema, fitnessRecipes } from "./exercises";
+import { fitnessRecipes } from "./exercises";
 
 export const createMeasurementMetric = (
 	client: Client,
@@ -39,11 +35,6 @@ export const createMeasurementMetric = (
 			entityId: requirePresent(committed.entityId, "Expected the created metric ID"),
 		})),
 	);
-
-export const pinMeasurementMetric = (
-	client: Client,
-	input: RecipeInput<typeof measurementMetricPinRecipe>,
-) => invokeOperation(client, measurementMetricPinRecipe, input);
 
 type SubmissionKeys = "submittedAt" | "submissionId";
 type ReadingLogInput = RecipeEncodedInput<typeof measurementReadingLogRecipe>;
@@ -65,47 +56,6 @@ export const updateMeasurementReadings = (
 	client: Client,
 	input: RecipeInput<typeof measurementReadingUpdateRecipe>,
 ) => invokeOperation(client, measurementReadingUpdateRecipe, input);
-
-export const deleteMeasurementReadings = (
-	client: Client,
-	input: RecipeInput<typeof measurementReadingDeleteRecipe>,
-) => invokeOperation(client, measurementReadingDeleteRecipe, input);
-
-export const createMeasurementReadingFixture = (client: Client) =>
-	Effect.gen(function* () {
-		const { schema: metricSchema } = yield* findFitnessEntitySchema(client, "measurement-metric");
-		const readingSchema = requireEventSchemaBySlug(
-			yield* listEventSchemas(client, metricSchema.reference),
-			"measurement-reading",
-		);
-
-		const metric = yield* createEntity(client, {
-			name: "Weight",
-			entitySchema: metricSchema.reference,
-			properties: { unit: "kg", key: "weight" },
-		});
-		const { schema: entrySchema } = yield* findFitnessEntitySchema(client, "measurement-entry");
-		const entry = yield* createEntity(client, {
-			name: "Measurement",
-			entitySchema: entrySchema.reference,
-			properties: { comment: "Morning", occurredAt: "2026-04-27T08:00:00.000Z" },
-		});
-		yield* client.call((c) =>
-			c.events.create({
-				payload: [
-					{
-						entityId: metric.id,
-						sessionEntityId: entry.id,
-						properties: { value: 75.5 },
-						eventSchemaSlug: readingSchema.id,
-						occurredAt: "2026-04-27T08:00:00Z",
-					},
-				],
-			}),
-		);
-
-		return { entryId: entry.id, metricId: metric.id };
-	});
 
 export const readMeasurementLogReadings = Effect.fn(function* (
 	client: Client,
