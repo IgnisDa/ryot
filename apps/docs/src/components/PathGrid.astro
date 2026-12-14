@@ -31,7 +31,7 @@ const { paths } = Astro.props;
 <style>
 	.paths {
 		display: grid;
-		gap: 1rem;
+		gap: 2rem;
 		margin-block: 2.5rem 1rem;
 	}
 
@@ -39,9 +39,8 @@ const { paths } = Astro.props;
 		display: flex;
 		flex-direction: column;
 		gap: 0.625rem;
-		padding: 1.5rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 6px;
+		padding-block-start: 1rem;
+		border-block-start: 1px solid var(--sl-color-gray-5);
 	}
 
 	h2 {
@@ -66,12 +65,12 @@ const { paths } = Astro.props;
 	li a {
 		color: var(--sl-color-text-accent);
 		font-weight: 600;
-		text-decoration: none;
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
 	}
 
 	li a:hover {
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
+		text-decoration-thickness: 2px;
 	}
 
 	@media (min-width: 50rem) {

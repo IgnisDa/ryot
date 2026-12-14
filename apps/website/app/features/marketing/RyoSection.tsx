@@ -62,8 +62,8 @@ export const RyoSection = () => (
 				<RyoSprite />
 				<h2>Ask Ryo about your library</h2>
 				<p className="lede">
-					Ryo is the assistant inside Ryot. Ask a question about your data, have it tidy something
-					up, or ask it to build a plugin. It shows each step and asks before it changes anything.
+					Find what you finished, save a list or build a plugin with Ryo. Review proposed changes
+					before they go into your library.
 				</p>
 				<p className="small">
 					Ryo uses the AI model you choose, including one running on your own computer. You can also
@@ -77,13 +77,9 @@ export const RyoSection = () => (
 					<div className="reply">
 						<RyoAvatar />
 						<div>
-							<ul className="steps">
-								<li>Searched your library for horror movies</li>
-								<li>Read your completions since 1 January</li>
-							</ul>
 							<p>
-								Two: <b>Hereditary</b>, finished on 29 October, and <b>Annabelle</b>. Want a view
-								that lists them with your ratings?
+								You finished <b>Hereditary</b> on 29 October and <b>Annabelle</b>. Want a view that
+								lists them with your ratings?
 							</p>
 						</div>
 					</div>

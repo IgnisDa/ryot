@@ -8,9 +8,8 @@ export const HeroSection = () => (
 			<div className="hero-copy">
 				<h1>Keep track of everything you watch, read, play and lift.</h1>
 				<p className="lede">
-					Ryot keeps your movies, shows, books, games, music and workouts in one library, each with
-					its own details and history. Plugins add anything else you want to keep. Run it on your
-					own server, or let us host it.
+					Pick up a book where you left off, find your next episode or repeat last week’s workout.
+					Keep your history on your own server or let us host it.
 				</p>
 				<div className="ctas">
 					<Link to={startUrl} className="btn btn-primary">

@@ -319,9 +319,7 @@ a.btn-line:hover {
 .hero-shot img {
 	width: 100%;
 	border-radius: 12px;
-	box-shadow:
-		0 0 0 1px rgb(0 0 0 / 12%),
-		0 18px 40px -16px rgb(0 0 0 / 45%);
+	border: 1px solid var(--green-rule);
 }
 
 .shot img {
@@ -485,30 +483,6 @@ figcaption {
 .reply svg {
 	width: 30px;
 	height: auto;
-}
-
-.steps {
-	display: grid;
-	gap: 6px;
-	margin-bottom: 10px;
-	font-size: 15px;
-	color: var(--muted);
-}
-
-.steps li {
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-}
-
-.steps li::before {
-	content: "";
-	flex: none;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: #2f8f5b;
-	transform: translateY(-2px);
 }
 
 .ask {
