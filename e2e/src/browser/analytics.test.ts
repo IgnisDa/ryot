@@ -84,6 +84,7 @@ it.live("opens kernel Analytics from global saved views and command-center keybo
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/calendar`);
 
 		const savedViews = page.getByTestId("desktop-sidebar");
+		yield* savedViews.getByText("More pages", { exact: true }).click();
 		const analytics = savedViews.getByRole("link", { exact: true, name: "Analytics" });
 		yield* analytics.waitFor({ state: "visible" });
 		expect(yield* analytics.getAttribute("href")).toBe("/v/k/analytics");
@@ -261,6 +262,7 @@ it.live("opens Analytics by touch in the drawer and restores its reporting URL w
 		yield* page.goBack();
 		yield* page.getByRole("button", { name: "Open navigation" }).tap();
 		yield* drawer.waitFor({ state: "visible" });
+		yield* drawer.getByText("More pages", { exact: true }).tap();
 		yield* analytics.tap();
 		yield* drawer.waitFor({ state: "hidden" });
 		yield* page.waitForURL(`${getFrontendUrl()}/v/k/analytics`);
