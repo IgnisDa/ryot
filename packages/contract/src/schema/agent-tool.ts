@@ -265,15 +265,6 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		description:
 			"Change files of a plugin draft at expectedDraftRevision, then build it. Each edit is { path, oldText, newText } to replace text that occurs exactly once (or every occurrence with replaceAll), { path, text } to create or overwrite a file, or { path, delete: true } to remove a file. Edits apply in order. Returns the new draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair with another edit.",
 	},
-	plugin_create: {
-		approval: "none",
-		hints: writeHints,
-		name: "plugin_create",
-		title: "Create a plugin",
-		input: toAgentJsonSchema(PluginCreateInput),
-		description:
-			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair.',
-	},
 	plugin_activate: {
 		hints: writeHints,
 		approval: "activation",
@@ -291,6 +282,15 @@ export const agentTools: { readonly [Name in AgentToolName]: AgentToolDescriptor
 		input: toAgentJsonSchema(ModelPluginTryInput),
 		description:
 			"Dry-run an operation or a declared query of a plugin draft's build at draftRevision against the person's real data, without writing anything. Give exactly one of operation, with its input (default {}), or query, with its arguments and pages. An operation's outbound HTTP calls still happen, to the origins the draft declares; host calls that store values are refused. Returns an operation's output, a summary of the changes it would write by part and schema, and its logs; a query's response; or why the run failed or was refused, with the logs of a script that ran. Every result has timing in milliseconds: totalMs for the whole call and, for a completed query, pageMs for reading this page of its result sets.",
+	},
+	plugin_create: {
+		approval: "none",
+		hints: writeHints,
+		name: "plugin_create",
+		title: "Create a plugin",
+		input: toAgentJsonSchema(PluginCreateInput),
+		description:
+			'Create a private plugin draft from a template, then build it. template is "blank", "tracker" (an item type with a log operation and a list view), "screen" (a screen over existing data) or "provider" (fetches from an outside API). name is the plugin\'s English name and slug its lowercase package name; the package ID is <publisher>/<slug>. For screens, lead with the main task and real records, use the UI SDK SegmentedControl for exclusive choices, and keep empty states actionable. Avoid nested cards, decorative labels and status badges for normal states. Returns the pluginId and draftRevision with the build: the staged revision with the authority it adds over the active revision and its warnings, or diagnostics to repair.',
 	},
 	plugin_read: {
 		hints: readHints,

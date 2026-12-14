@@ -178,6 +178,12 @@ components instead of styling your own versions:
   use `AppIcon` size tokens (`xs` to `2xl`).
 - Section labels are sentence case `text-label font-semibold text-text-muted`. Never add uppercase,
   letter-spaced or monospace labels above headings.
+- Begin with the work someone came to do. A reading list can lead with covers and progress,
+  a workout with the next set. Put the next action beside that content. In an empty view,
+  offer a first action instead of showing example records or empty totals.
+- Use `SegmentedControl` for mutually exclusive filters and `Tabs` for separate panels.
+  Keep the selected option distinct from hover and keyboard focus in both themes. Reuse the
+  component’s selected style. A group of secondary buttons loses that distinction.
 - Structure a screen with spacing, dividers and type. Never put a card inside a card: a review step
   inside a wizard uses dividers, not a second bordered box. A single setting is a `Row` in a
   `RowGroup`, not a card of its own.
