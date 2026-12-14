@@ -102,7 +102,7 @@ export function AssistantComposer(props: {
 						submit.send(submit.text);
 					}
 				}}
-				className="grid gap-1.5 rounded-xl border border-border-emphasis bg-surface p-2 pl-3 shadow-sm focus-within:border-border-strong"
+				className="grid gap-1.5 rounded-xl border border-border-emphasis bg-surface p-2 pl-3 focus-within:border-border-strong"
 			>
 				<label htmlFor={inputId} className="sr-only">
 					{t(kernelMessage("client.assistant.composer.label", { name: ASSISTANT_NAME }))}

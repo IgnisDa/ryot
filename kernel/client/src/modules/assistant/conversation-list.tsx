@@ -92,7 +92,7 @@ export function AssistantConversationList(props: {
 						className={clsx(
 							"grid gap-0.5 rounded-md px-2.5 hover:bg-hover",
 							props.compact ? "border-b border-border py-3" : "py-2",
-							item.id === props.activeId && "bg-surface shadow-sm hover:bg-surface",
+							item.id === props.activeId && "bg-surface font-semibold hover:bg-surface",
 						)}
 					>
 						<span className="truncate text-label font-medium text-text">

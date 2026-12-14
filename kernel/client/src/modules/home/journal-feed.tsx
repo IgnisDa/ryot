@@ -14,7 +14,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ManagedAssetProvider, useAssetUrl, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
-	Card,
 	Dialog,
 	groupColors,
 	groupColorVariable,
@@ -259,7 +258,7 @@ export function JournalFeed(props: {
 								<Art
 									name={feature.name}
 									image={feature.image}
-									className="col-start-2 row-span-2 row-start-1 hidden max-h-56 max-w-60 rounded-lg shadow-card @lg:block"
+									className="col-start-2 row-span-2 row-start-1 hidden max-h-56 max-w-60 rounded-lg @lg:block"
 								/>
 							) : null}
 						</div>
@@ -423,6 +422,48 @@ function Upcoming({ items }: { readonly items: readonly JournalItem[] }) {
 	);
 }
 
+function Week({
+	days,
+	totals,
+}: {
+	readonly days: NonNullable<Journal["days"]>;
+	readonly totals: NonNullable<Journal["totals"]>;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const active = days.filter((day) => day.count > 0).length;
+	if (!active) {
+		return null;
+	}
+	return (
+		<FeedSection title={t(kernelMessage("client.home.journal.week"))}>
+			{(heading) => (
+				<dl
+					aria-labelledby={heading}
+					className="grid grid-cols-2 gap-4 border-y border-border py-4"
+				>
+					{[
+						{ count: active, label: t(kernelMessage("client.home.journal.active-days")) },
+						...totals.slice(0, 5),
+					].map(({ label, count }, index) => (
+						<div key={JSON.stringify(label)} className="flex min-w-0 flex-col-reverse gap-1">
+							<dt className="text-label text-text-muted">{formatDisplayText(t, label)}</dt>
+							<dd
+								className={clsx(
+									"text-title font-semibold tabular-nums",
+									index === 0 && "text-accent-text",
+								)}
+							>
+								{formatters.number().format(count)}
+							</dd>
+						</div>
+					))}
+				</dl>
+			)}
+		</FeedSection>
+	);
+}
+
 function Discover({
 	items,
 	onHide,
@@ -467,48 +508,6 @@ function Discover({
 				</div>
 			))}
 		</Shelf>
-	);
-}
-
-function Week({
-	days,
-	totals,
-}: {
-	readonly days: NonNullable<Journal["days"]>;
-	readonly totals: NonNullable<Journal["totals"]>;
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	const active = days.filter((day) => day.count > 0).length;
-	if (!active) {
-		return null;
-	}
-	return (
-		<FeedSection title={t(kernelMessage("client.home.journal.week"))}>
-			{(heading) => (
-				<dl
-					aria-labelledby={heading}
-					className="grid grid-cols-2 gap-4 rounded-xl border border-border-card bg-surface p-4"
-				>
-					{[
-						{ count: active, label: t(kernelMessage("client.home.journal.active-days")) },
-						...totals.slice(0, 5),
-					].map(({ label, count }, index) => (
-						<div key={JSON.stringify(label)} className="flex min-w-0 flex-col-reverse gap-1">
-							<dt className="text-label text-text-muted">{formatDisplayText(t, label)}</dt>
-							<dd
-								className={clsx(
-									"text-title font-semibold tabular-nums",
-									index === 0 && "text-accent-text",
-								)}
-							>
-								{formatters.number().format(count)}
-							</dd>
-						</div>
-					))}
-				</dl>
-			)}
-		</FeedSection>
 	);
 }
 
@@ -618,7 +617,6 @@ function Jacket(props: {
 			</svg>
 			{props.titled === true ? (
 				<span className="flex h-full flex-col gap-2 p-3">
-					<span className="h-0.5 w-6 shrink-0 rounded-pill bg-current opacity-60" />
 					<span className="line-clamp-6 font-display text-label font-semibold text-balance break-words">
 						{props.name}
 					</span>
@@ -725,7 +723,7 @@ function Memory(props: { readonly row: HistoryRow }) {
 		);
 	}
 	return (
-		<Card className="flex h-full min-w-0 items-center gap-3">
+		<div className="flex min-w-0 items-center gap-3 py-2">
 			{visual}
 			<div className="grid min-w-0 flex-1 gap-0.5">
 				<MomentWhen row={row} className="text-label font-medium text-accent-text" />
@@ -747,7 +745,7 @@ function Memory(props: { readonly row: HistoryRow }) {
 						</span>
 					))}
 			</div>
-		</Card>
+		</div>
 	);
 }
 
@@ -784,7 +782,7 @@ function ContinueRail({
 									titled
 									name={item.name}
 									image={item.image}
-									className="aspect-2/3 w-16 shrink-0 rounded-md shadow-card"
+									className="aspect-2/3 w-16 shrink-0 rounded-md"
 								/>
 								<span className="grid flex-1 gap-1 text-body font-medium">
 									{item.name}
