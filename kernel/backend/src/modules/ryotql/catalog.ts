@@ -1,4 +1,3 @@
-import { KernelSavedViewRendererName } from "@ryot-io/contract/modules/saved-views/schemas";
 import type { AccessClass } from "@ryot-io/contract/oauth";
 import type { WeekDay } from "@ryot-io/i18n/locale";
 import {
@@ -733,52 +732,6 @@ const plugin: TableBinding<"plugin"> = {
 	},
 };
 
-const kernelSavedViewRendererNames = KernelSavedViewRendererName.literals
-	.map((name) => `'${name}'`)
-	.join(", ");
-
-const usableHomeSavedView = (
-	view: string,
-	userId: string,
-) => `NOT ${view}.is_hidden AND CASE ${view}.renderer ->> 'kind'
-	WHEN 'kernel' THEN COALESCE(${view}.renderer ->> 'name' IN (${kernelSavedViewRendererNames}), false)
-	WHEN 'plugin' THEN EXISTS (
-		SELECT 1 FROM user_plugin home_renderer_plugin
-		INNER JOIN plugin_revision home_renderer_revision ON home_renderer_revision.id = home_renderer_plugin.active_revision_id
-		WHERE home_renderer_plugin.user_id = ${userId}
-			AND home_renderer_plugin.plugin_id = ${view}.renderer ->> 'pluginId'
-			AND home_renderer_plugin.health = 'ready'
-			AND NOT home_renderer_plugin.is_hidden
-			AND home_renderer_revision.client -> 'exports' -> (${view}.renderer ->> 'exportName') ->> 'kind' = 'page'
-	)
-	ELSE false
-END`;
-
-const effectiveHomeSavedView: FieldBinding = {
-	resolve: ({ sqlAlias }) =>
-		sql.raw(`COALESCE(
-			(SELECT ${sqlAlias}.home_saved_view FROM user_saved_view_effective home_selected
-				WHERE CASE ${sqlAlias}.home_saved_view ->> 'kind'
-					WHEN 'custom' THEN NOT home_selected.is_builtin AND home_selected.id = ${sqlAlias}.home_saved_view ->> 'savedViewId'
-					WHEN 'kernel' THEN home_selected.is_builtin AND home_selected.plugin_id IS NULL AND home_selected.slug = ${sqlAlias}.home_saved_view ->> 'slug'
-					WHEN 'plugin' THEN home_selected.is_builtin AND home_selected.plugin_id = ${sqlAlias}.home_saved_view ->> 'pluginId' AND home_selected.slug = ${sqlAlias}.home_saved_view ->> 'slug'
-					ELSE false END
-					AND home_selected.user_id = ${sqlAlias}.user_id
-					AND ${usableHomeSavedView("home_selected", `${sqlAlias}.user_id`)}),
-			(SELECT jsonb_build_object('kind', 'plugin', 'pluginId', home_plugin.id, 'slug', home_fallback.slug) FROM plugin home_plugin
-				INNER JOIN plugin_revision home_revision ON home_revision.id = home_plugin.active_revision_id
-				INNER JOIN user_saved_view_effective home_fallback ON home_fallback.slug = home_revision.client ->> 'homeView'
-				WHERE home_plugin.id = ${sqlAlias}.plugin_id
-					AND home_plugin.status = 'active'
-					AND (home_plugin.owner_user_id IS NULL OR home_plugin.owner_user_id = ${sqlAlias}.user_id)
-					AND home_fallback.user_id = ${sqlAlias}.user_id
-					AND home_fallback.is_builtin
-					AND home_fallback.plugin_id = home_plugin.id
-					AND home_fallback.plugin_installation_id = ${sqlAlias}.id
-					AND ${usableHomeSavedView("home_fallback", `${sqlAlias}.user_id`)})
-		)`),
-};
-
 const pluginInstallation: TableBinding<"pluginInstallation"> = {
 	relation: "plugin_installation",
 	policies: {
@@ -800,7 +753,6 @@ const pluginInstallation: TableBinding<"pluginInstallation"> = {
 		updatedAt: column("updated_at"),
 		sortOrder: column("sort_order"),
 		config: column("client_config"),
-		homeSavedView: effectiveHomeSavedView,
 		healthReason: column("health_reason"),
 		userSettings: column("user_settings"),
 		isInitialized: column("is_initialized"),
@@ -1218,7 +1170,7 @@ const savedView: TableBinding<"savedView"> = {
 		reference: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(
-					`CASE WHEN NOT ${sqlAlias}.is_builtin THEN jsonb_build_object('kind', 'custom', 'savedViewId', ${sqlAlias}.id) WHEN ${sqlAlias}.plugin_id IS NULL THEN jsonb_build_object('kind', 'kernel', 'slug', ${sqlAlias}.slug) ELSE jsonb_build_object('kind', 'plugin', 'pluginId', ${sqlAlias}.plugin_id, 'slug', ${sqlAlias}.slug) END`,
+					`CASE WHEN ${sqlAlias}.plugin_id IS NULL THEN jsonb_build_object('kind', 'kernel', 'slug', ${sqlAlias}.slug) ELSE jsonb_build_object('kind', 'plugin', 'pluginId', ${sqlAlias}.plugin_id, 'slug', ${sqlAlias}.slug) END`,
 				),
 		},
 	},

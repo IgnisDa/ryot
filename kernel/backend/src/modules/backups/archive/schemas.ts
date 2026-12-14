@@ -23,8 +23,6 @@ import {
 	DataRecordProperties,
 	DataRecordTimestamp,
 } from "@ryot-io/contract/modules/data-records/records";
-import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
-import { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
@@ -36,21 +34,12 @@ import {
 	ReminderScheduleEvidence,
 	ReminderState,
 } from "@ryot-io/contract/modules/reminders/schemas";
-import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import {
-	EntityBrowserPluginRouteAddAction,
-	EntityBrowserSavedViewSettings,
-	KernelSavedViewRendererName,
-	ResultsTableSavedViewSettings,
-	SavedViewTableColumn,
-} from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginPackageId, PluginPackageSegment } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
-import { MessageKey, MessageValueParam } from "@ryot-io/i18n/message";
 import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
@@ -82,7 +71,6 @@ export const ARCHIVE_SECTION_PATHS = [
 	"events.ndjson",
 	"trackers.ndjson",
 	"plugin-workspaces.ndjson",
-	"saved-views.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
 	"notification-subscriptions.ndjson",
@@ -248,13 +236,6 @@ export const recordedPrivatePlugin = (
 	...(plugin.compiledClient ? { compiledClient: plugin.compiledClient } : {}),
 });
 
-const ArchiveSavedViewReference = Schema.Union([
-	strictStruct({ savedViewId: Schema.String, kind: Schema.Literal("custom") }),
-	strictStruct({ slug: Schema.String, kind: Schema.Literal("kernel") }),
-	strictStruct({ slug: Schema.String, pluginKey: Schema.String, kind: Schema.Literal("plugin") }),
-]);
-export type ArchiveSavedViewReference = typeof ArchiveSavedViewReference.Type;
-
 const ArchiveInstallation = strictStruct({
 	sortOrder: Schema.Finite,
 	packageKey: Schema.String,
@@ -266,7 +247,6 @@ const ArchiveInstallation = strictStruct({
 	userSettings: DataRecordProperties,
 	healthReason: Schema.NullOr(Schema.String),
 	configuredSecretPaths: Schema.Array(Schema.String),
-	homeSavedView: Schema.NullOr(ArchiveSavedViewReference),
 	incompatibilityReason: Schema.NullOr(PluginInstallationIncompatibilityReason),
 	lifecycleIntent: Schema.Literals(["ready", "needs-configuration", "hidden", "incompatible"]),
 });
@@ -548,109 +528,6 @@ export const ArchiveEvent = archiveRecordRow(
 );
 export type ArchiveEvent = typeof ArchiveEvent.Type;
 
-export type ArchiveMessageParam = ArchiveMessage | MessageValueParam;
-
-export interface ArchiveMessage {
-	readonly key: string;
-	readonly pluginKey: null | string;
-	readonly params?: { readonly [name: string]: ArchiveMessageParam };
-}
-
-const ArchiveMessage = strictStruct({
-	key: MessageKey,
-	pluginKey: Schema.NullOr(Schema.String),
-	params: Schema.optionalKey(
-		Schema.Record(
-			Schema.String,
-			Schema.Union([
-				MessageValueParam,
-				Schema.suspend((): Schema.Codec<ArchiveMessage> => ArchiveMessage),
-			]),
-		),
-	),
-});
-
-const ArchiveDisplayText = Schema.Union([ArchiveMessage, Schema.String]);
-export type ArchiveDisplayText = string | ArchiveMessage;
-
-const savedViewFields = {
-	id: Schema.String,
-	slug: Schema.String,
-	icon: Schema.String,
-	name: ArchiveDisplayText,
-	sortOrder: Schema.Finite,
-	isHidden: Schema.Boolean,
-	createdAt: DataRecordTimestamp,
-	updatedAt: DataRecordTimestamp,
-	filter: Schema.optional(Filter),
-	sort: Schema.optional(Schema.String),
-	pluginKey: Schema.NullOr(Schema.String),
-	dataSources: Schema.NullOr(RyotQLDocument),
-	settings: Schema.Record(Schema.String, JsonValue),
-	arguments: Schema.Record(Schema.String, JsonValue),
-	renderer: Schema.Union([
-		strictStruct({ kind: Schema.Literal("kernel"), name: KernelSavedViewRendererName }),
-		strictStruct({
-			pluginKey: Schema.String,
-			exportName: Schema.String,
-			kind: Schema.Literal("plugin"),
-		}),
-	]),
-};
-
-const ArchiveEntitySchemaReference = strictStruct({
-	slug: Schema.String,
-	pluginKey: Schema.NullOr(Schema.String),
-});
-type ArchiveEntitySchemaReference = typeof ArchiveEntitySchemaReference.Type;
-
-const ArchiveSavedViewTableColumn = strictStruct({
-	...SavedViewTableColumn.fields,
-	label: ArchiveDisplayText,
-});
-
-export const ArchiveResultsTableSavedViewSettings = strictStruct({
-	...ResultsTableSavedViewSettings.fields,
-	columns: Schema.NonEmptyArray(ArchiveSavedViewTableColumn),
-});
-
-export const ArchiveEntityBrowserSavedViewSettings = strictStruct({
-	...EntityBrowserSavedViewSettings.fields,
-	tableColumns: Schema.NullOr(Schema.NonEmptyArray(ArchiveSavedViewTableColumn)),
-	subject: strictStruct({
-		entityAlias: Schema.NonEmptyString,
-		schemas: Schema.NonEmptyArray(ArchiveEntitySchemaReference),
-	}),
-	addAction: Schema.NullOr(
-		Schema.Union([
-			strictStruct({
-				library: ProviderLibraryMembership,
-				schema: ArchiveEntitySchemaReference,
-				type: Schema.Literal("provider-search"),
-			}),
-			EntityBrowserPluginRouteAddAction,
-		]),
-	),
-});
-
-export const ArchiveSavedView = Schema.Union([
-	strictStruct({
-		...savedViewFields,
-		kind: Schema.Literal("custom"),
-		isBuiltin: Schema.Literal(false),
-	}),
-	strictStruct({
-		id: Schema.String,
-		slug: Schema.String,
-		sortOrder: Schema.Finite,
-		isHidden: Schema.Boolean,
-		isBuiltin: Schema.Literal(true),
-		pluginKey: Schema.NullOr(Schema.String),
-		kind: Schema.Literal("builtin-override"),
-	}),
-]);
-export type ArchiveSavedView = typeof ArchiveSavedView.Type;
-
 export const ArchiveFoldValue = strictStruct({
 	value: JsonValue,
 	entityId: Schema.String,
@@ -779,7 +656,6 @@ export const ARCHIVE_CODECS = {
 	"reminders.ndjson": ArchiveReminder,
 	"entities.ndjson": ArchiveUserEntity,
 	"fold-values.ndjson": ArchiveFoldValue,
-	"saved-views.ndjson": ArchiveSavedView,
 	"trackers.ndjson": ArchiveTrackerRecord,
 	"integrations.ndjson": ArchiveIntegration,
 	"assistant.ndjson": ArchiveAssistantRecord,
@@ -797,7 +673,6 @@ export type ArchiveRecords = {
 	readonly reminders: ReadonlyArray<ArchiveReminder>;
 	readonly entities: ReadonlyArray<ArchiveUserEntity>;
 	readonly foldValues: ReadonlyArray<ArchiveFoldValue>;
-	readonly savedViews: ReadonlyArray<ArchiveSavedView>;
 	readonly integrations: ReadonlyArray<ArchiveIntegration>;
 	readonly installations: ReadonlyArray<ArchiveInstallation>;
 	readonly relationships: ReadonlyArray<ArchiveRelationship>;

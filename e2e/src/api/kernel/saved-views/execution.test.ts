@@ -1,6 +1,6 @@
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import { EntitySchemaSlug, EventSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	ascending,
@@ -22,19 +22,17 @@ import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
 
 import {
-	buildSavedViewDataSources,
+	buildAuthoredEntityBrowserSettings,
+	buildPluginSavedViewDataSources,
 	createAuthenticatedClient,
 	createCollection,
 	createEntityFixture,
 	createEventFixture,
 	createEventSchema,
 	createPluginEntitySchema,
-	createSavedView,
-	entityBrowserSettings,
 	executeRyotQLRecipe,
-	findSavedViewById,
 	getSavedView,
-	listInstalledPlugins,
+	installTestDefinitions,
 	rowsFields,
 } from "~/fixtures/kernel";
 import { setTestEntitySchemaBrowse } from "~/fixtures/kernel/entity-schemas";
@@ -73,12 +71,9 @@ describe("saved views execution", () => {
 	it.live("counts rows from the persisted data source and its filter", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const { schemaId, pluginId, reference } = yield* createPluginEntitySchema(client, {
-				schemaName: `Saved View Count ${yield* randomUuid}`,
-			});
-			const workspace = requirePresent(
-				(yield* listInstalledPlugins(client)).find((plugin) => plugin.pluginId === pluginId),
-				"Saved-view workspace installation is missing",
+			const { schemaId, pluginId, reference, pluginSlug } = yield* createPluginEntitySchema(
+				client,
+				{ schemaName: `Saved View Count ${yield* randomUuid}` },
 			);
 			const matchingNames = [
 				`Saved View Count Match One ${yield* randomUuid}`,
@@ -90,7 +85,7 @@ describe("saved views execution", () => {
 			);
 
 			const entity = table("entity", "entity");
-			const base = buildSavedViewDataSources([schemaId], { pluginId, kind: "local" });
+			const base = buildPluginSavedViewDataSources([schemaId], { kind: "self" });
 			const query = requirePresent(base.queries.savedView, "Saved-view query is missing");
 			const dataSources = {
 				...base,
@@ -105,20 +100,26 @@ describe("saved views execution", () => {
 					},
 				},
 			};
-			const settings = entityBrowserSettings(pluginId);
-			const created = yield* createSavedView(client, {
-				dataSources,
-				name: `Saved View Count ${yield* randomUuid}`,
-				workspaceInstallationId: workspace.installationId,
-				settings: {
-					...settings,
-					subject: {
-						...settings.subject,
-						schemas: [{ slug: schemaId, owner: { pluginId, kind: "plugin" } }],
+			yield* installTestDefinitions({
+				client,
+				pluginSlug,
+				savedViews: [
+					{
+						dataSources,
+						icon: "star",
+						sortOrder: 0,
+						slug: "count-view",
+						name: manifestText("Saved View Count"),
+						renderer: { kind: "kernel", name: "entity-browser" },
+						settings: buildAuthoredEntityBrowserSettings(schemaId, { kind: "self" }),
 					},
-				},
+				],
 			});
-			const persisted = yield* findSavedViewById(client, created.id);
+			const persisted = yield* getSavedView(client, {
+				pluginId,
+				kind: "plugin",
+				slug: "count-view",
+			});
 
 			expect(yield* countSavedView(client, persisted)).toBe(2);
 		}),
@@ -165,29 +166,28 @@ describe("saved views execution", () => {
 	it.live("executes an entity-browser filter tree with matching page and count", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const { schemaId, pluginId, reference } = yield* createPluginEntitySchema(client, {
-				schemaName: `Saved View Filter ${yield* randomUuid}`,
-				propertiesSchema: {
-					fields: {
-						reps: { description: "Reps", type: "integer" as const, label: manifestText("Reps") },
-						level: {
-							description: "Level",
-							type: "enum" as const,
-							label: manifestText("Level"),
-							choices: choices(["beginner", "advanced"]),
-						},
-						muscles: {
-							description: "Muscles",
-							type: "enum-array" as const,
-							label: manifestText("Muscles"),
-							choices: choices(["chest", "back", "legs"]),
+			const { schemaId, pluginId, reference, pluginSlug } = yield* createPluginEntitySchema(
+				client,
+				{
+					schemaName: `Saved View Filter ${yield* randomUuid}`,
+					propertiesSchema: {
+						fields: {
+							reps: { description: "Reps", type: "integer" as const, label: manifestText("Reps") },
+							level: {
+								description: "Level",
+								type: "enum" as const,
+								label: manifestText("Level"),
+								choices: choices(["beginner", "advanced"]),
+							},
+							muscles: {
+								description: "Muscles",
+								type: "enum-array" as const,
+								label: manifestText("Muscles"),
+								choices: choices(["chest", "back", "legs"]),
+							},
 						},
 					},
 				},
-			});
-			const workspace = requirePresent(
-				(yield* listInstalledPlugins(client)).find((plugin) => plugin.pluginId === pluginId),
-				"Saved-view workspace installation is missing",
 			);
 			const create = (name: string, properties: Record<string, unknown>) =>
 				createEntityFixture(client, {
@@ -214,7 +214,7 @@ describe("saved views execution", () => {
 
 			const entity = table("entity", "entity");
 			const entityProperties = column(entity, "properties");
-			const base = buildSavedViewDataSources([schemaId], { pluginId, kind: "local" });
+			const base = buildPluginSavedViewDataSources([schemaId], { kind: "self" });
 			const query = requirePresent(base.queries.savedView, "Saved-view query is missing");
 			const dataSources = {
 				...base,
@@ -266,21 +266,30 @@ describe("saved views execution", () => {
 					},
 				],
 			});
-			const settings: EntityBrowserSavedViewSettings = {
-				...entityBrowserSettings(pluginId),
+			const settings: AuthoredEntityBrowserSavedViewSettings = {
+				...buildAuthoredEntityBrowserSettings(schemaId, { kind: "self" }),
 				pageSize: 50,
-				subject: {
-					entityAlias: "entity",
-					schemas: [{ slug: schemaId, owner: { pluginId, kind: "plugin" as const } }],
-				},
 			};
-			const created = yield* createSavedView(client, {
-				settings,
-				dataSources,
-				name: `Saved View Filter ${yield* randomUuid}`,
-				workspaceInstallationId: workspace.installationId,
+			yield* installTestDefinitions({
+				client,
+				pluginSlug,
+				savedViews: [
+					{
+						settings,
+						dataSources,
+						icon: "star",
+						sortOrder: 0,
+						slug: "filter-view",
+						name: manifestText("Saved View Filter"),
+						renderer: { kind: "kernel", name: "entity-browser" },
+					},
+				],
 			});
-			const persisted = yield* findSavedViewById(client, created.id);
+			const persisted = yield* getSavedView(client, {
+				pluginId,
+				kind: "plugin",
+				slug: "filter-view",
+			});
 
 			const matching = Effect.fn(function* (filter: Filter) {
 				const response = yield* executeRyotQL(client, {
@@ -364,10 +373,6 @@ describe("saved views execution", () => {
 					name: manifestText("Logged"),
 				});
 			}
-			const workspace = requirePresent(
-				(yield* listInstalledPlugins(client)).find((plugin) => plugin.pluginId === pluginId),
-				"Saved-view workspace installation is missing",
-			);
 			const create = (name: string, entitySchema: typeof workoutSchema.reference) =>
 				createEntityFixture(client, { entitySchema, name: `${name} ${crypto.randomUUID()}` });
 			const bench = yield* create("Bench", exerciseSchema.reference);
@@ -408,7 +413,7 @@ describe("saved views execution", () => {
 				],
 			});
 			const entity = table("entity", "entity");
-			const base = buildSavedViewDataSources([workoutSchema.schemaId], { pluginId, kind: "local" });
+			const base = buildPluginSavedViewDataSources([workoutSchema.schemaId], { kind: "self" });
 			const query = requirePresent(base.queries.savedView, "Saved-view query is missing");
 			const dataSources = {
 				...base,
@@ -421,22 +426,29 @@ describe("saved views execution", () => {
 					}),
 				}),
 			};
-			const created = yield* createSavedView(client, {
-				dataSources,
-				name: `Saved View Session ${yield* randomUuid}`,
-				workspaceInstallationId: workspace.installationId,
-				settings: {
-					...entityBrowserSettings(pluginId),
-					pageSize: 50,
-					subject: {
-						entityAlias: "entity",
-						schemas: [
-							{ slug: workoutSchema.schemaId, owner: { pluginId, kind: "plugin" as const } },
-						],
+			yield* installTestDefinitions({
+				client,
+				pluginSlug,
+				savedViews: [
+					{
+						dataSources,
+						icon: "star",
+						sortOrder: 0,
+						slug: "session-view",
+						name: manifestText("Saved View Session"),
+						renderer: { kind: "kernel", name: "entity-browser" },
+						settings: {
+							...buildAuthoredEntityBrowserSettings(workoutSchema.schemaId, { kind: "self" }),
+							pageSize: 50,
+						},
 					},
-				},
+				],
 			});
-			const persisted = yield* findSavedViewById(client, created.id);
+			const persisted = yield* getSavedView(client, {
+				pluginId,
+				kind: "plugin",
+				slug: "session-view",
+			});
 
 			const matching = Effect.fn(function* (filter: Filter) {
 				const response = yield* executeRyotQL(client, {

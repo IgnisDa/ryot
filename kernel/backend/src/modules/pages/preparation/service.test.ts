@@ -36,7 +36,6 @@ import { DatabaseSession } from "#platform/db/session";
 import { composeClientPage } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
 import { resolveClientPageGraph, type ResolvedClientPageGraph } from "./graph";
-import { PagesRepository } from "./repository";
 import { PagesService } from "./service";
 
 const createdAt = new Date(0);
@@ -157,7 +156,10 @@ const savedView = (id: SavedViewId, revision: number, exportName = "main") => ({
 });
 
 type SavedView = ReturnType<typeof savedView>;
-const savedViewReferenceKey = (reference: SavedViewReference) => JSON.stringify(reference);
+const savedViewReferenceKey = (reference: SavedViewReference) =>
+	reference.kind === "plugin"
+		? `plugin:${reference.pluginId}:${reference.slug}`
+		: `kernel:${reference.slug}`;
 
 class RecordedPrepareCalls extends Context.Service<
 	RecordedPrepareCalls,
@@ -166,10 +168,7 @@ class RecordedPrepareCalls extends Context.Service<
 
 class PageSelections extends Context.Service<
 	PageSelections,
-	{
-		readonly setHome: (reference: null | SavedViewReference) => Effect.Effect<void>;
-		readonly setView: (reference: SavedViewReference, view: SavedView) => Effect.Effect<void>;
-	}
+	{ readonly setView: (reference: SavedViewReference, view: SavedView) => Effect.Effect<void> }
 >()("@ryot-io/kernel-backend/modules/pages/preparation/service.test/PageSelections") {}
 
 class AvailablePlugins extends Context.Service<
@@ -265,29 +264,21 @@ const pagesLayer = PagesService.layer.pipe(
 			),
 			Layer.effectContext(
 				Effect.gen(function* () {
-					const home = yield* Ref.make<null | SavedViewReference>(null);
 					const views = yield* Ref.make<ReadonlyMap<string, SavedView>>(new Map());
 					return Context.make(
-						PagesRepository,
-						PagesRepository.of(
-							partialFake<PagesRepository["Service"]>({ findHomeSavedView: () => Ref.get(home) }),
+						SavedViewsRepository,
+						SavedViewsRepository.of(
+							partialFake<SavedViewsRepository["Service"]>({
+								findByReference: (_userId: unknown, reference: SavedViewReference) =>
+									Ref.get(views).pipe(
+										Effect.map(
+											(current) => current.get(savedViewReferenceKey(reference))?.view ?? null,
+										),
+									),
+							}),
 						),
 					).pipe(
-						Context.add(
-							SavedViewsRepository,
-							SavedViewsRepository.of(
-								partialFake<SavedViewsRepository["Service"]>({
-									findByReference: (_userId: unknown, reference: SavedViewReference) =>
-										Ref.get(views).pipe(
-											Effect.map(
-												(current) => current.get(savedViewReferenceKey(reference))?.view ?? null,
-											),
-										),
-								}),
-							),
-						),
 						Context.add(PageSelections, {
-							setHome: (reference) => Ref.set(home, reference),
 							setView: (reference, view) =>
 								Ref.update(views, (current) =>
 									new Map(current).set(savedViewReferenceKey(reference), view),
@@ -415,15 +406,16 @@ layer(pagesLayer)((test) => {
 	);
 
 	test.effect(
-		"uses the same changing home selection for preparation and freshness",
+		"tracks built-in saved view revision and renderer changes for freshness",
 		() =>
 			Effect.gen(function* () {
 				const user = { id: UserId.make("user-1") };
-				const firstReference = { kind: "custom" as const, savedViewId: SavedViewId.make("view-a") };
-				const secondReference = {
-					kind: "custom" as const,
-					savedViewId: SavedViewId.make("view-b"),
+				const reference = {
+					slug: "view-a",
+					kind: "plugin" as const,
+					pluginId: PluginId.make(plugin.id),
 				};
+				const target = { reference, kind: "saved-view" as const };
 				const service = yield* PagesService;
 				const selections = yield* PageSelections;
 				const recorded = yield* RecordedPrepareCalls;
@@ -439,63 +431,36 @@ layer(pagesLayer)((test) => {
 					expect(yield* recorded.calls).toEqual(before);
 				});
 
-				const route = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, routeTarget),
+				yield* selections.setView(reference, savedView(SavedViewId.make("view-a"), 1));
+				const initial = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
+					yield* service.prepare(user, target),
 				);
-				expect(route.identity.kind).toBe("plugin-page");
-				expect(yield* service.isIdentityCurrent(user.id, route.identity)).toBe(true);
-
-				yield* selections.setView(firstReference, savedView(firstReference.savedViewId, 1));
-				yield* selections.setHome(firstReference);
-				yield* assertStaleWithoutMaterialization(route.identity);
-				const firstHome = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, routeTarget),
-				);
-				expect(firstHome.identity).toMatchObject({
+				expect(initial.identity).toMatchObject({
+					target,
 					viewRevision: 1,
 					exportName: "main",
-					target: routeTarget,
 					kind: "plugin-saved-view",
-					savedViewId: firstReference.savedViewId,
+					savedViewId: SavedViewId.make("view-a"),
 				});
-				expect(firstHome.context.target).toEqual({ kind: "saved-view", reference: firstReference });
+				expect(yield* service.isIdentityCurrent(user.id, initial.identity)).toBe(true);
 
-				yield* selections.setView(firstReference, savedView(firstReference.savedViewId, 2));
-				yield* assertStaleWithoutMaterialization(firstHome.identity);
-				const revisedHome = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, routeTarget),
+				yield* selections.setView(reference, savedView(SavedViewId.make("view-a"), 2));
+				yield* assertStaleWithoutMaterialization(initial.identity);
+				const revised = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
+					yield* service.prepare(user, target),
 				);
-				expect(revisedHome.identity).toMatchObject({ viewRevision: 2, exportName: "main" });
+				expect(revised.identity).toMatchObject({ viewRevision: 2, exportName: "main" });
 
-				yield* selections.setView(
-					firstReference,
-					savedView(firstReference.savedViewId, 2, "alternate"),
+				yield* selections.setView(reference, savedView(SavedViewId.make("view-a"), 2, "alternate"));
+				yield* assertStaleWithoutMaterialization(revised.identity);
+				const alternate = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
+					yield* service.prepare(user, target),
 				);
-				yield* assertStaleWithoutMaterialization(revisedHome.identity);
-				const alternateHome = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, routeTarget),
-				);
-				expect(alternateHome.identity).toMatchObject({
+				expect(alternate.identity).toMatchObject({
 					viewRevision: 2,
 					exportName: "alternate",
 					kind: "plugin-saved-view",
 				});
-
-				yield* selections.setView(secondReference, savedView(secondReference.savedViewId, 1));
-				yield* selections.setHome(secondReference);
-				yield* assertStaleWithoutMaterialization(alternateHome.identity);
-				const secondHome = yield* Schema.decodeUnknownEffect(PreparedClientPage)(
-					yield* service.prepare(user, routeTarget),
-				);
-				expect(secondHome.identity).toMatchObject({
-					viewRevision: 1,
-					kind: "plugin-saved-view",
-					savedViewId: secondReference.savedViewId,
-				});
-
-				yield* selections.setHome(null);
-				yield* assertStaleWithoutMaterialization(secondHome.identity);
-				expect(yield* service.isIdentityCurrent(user.id, route.identity)).toBe(true);
 			}),
 		testTimeout,
 	);

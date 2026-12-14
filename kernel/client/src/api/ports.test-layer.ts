@@ -20,7 +20,6 @@ import { PluginsApi } from "#/api/plugins";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
-import { SavedViewsApi } from "#/api/saved-views";
 import { UpgradeReportApi } from "#/api/upgrade-report";
 import { UploadsApi } from "#/api/uploads";
 import { AnalyticsService } from "#/modules/analytics/service";
@@ -313,7 +312,6 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	makeBackupsApi(),
 	makeUploadsApi(),
 	makePluginsApi(),
-	Layer.succeed(SavedViewsApi, { create: unused, update: unused, reorder: unused }),
 	makeAccountApi(),
 	makeAssistantApi(),
 	makeIntegrationsApi(),

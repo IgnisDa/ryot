@@ -148,7 +148,6 @@ import {
 	ReminderWorkerLive,
 } from "#modules/reminders/layer";
 import { RyotQLService } from "#modules/ryotql/service";
-import { SavedViewsServiceLive } from "#modules/saved-views/layer";
 import { FrequentCronSchedulerLive } from "#modules/scheduler/frequent-cron";
 import { PluginCronSchedulerProvidedLive, PluginCronServiceLive } from "#modules/scheduler/layer";
 import { SandboxExecutionAuthorityLive } from "#modules/scripts/authorization/authority";
@@ -300,7 +299,6 @@ const ServicesLive = Layer.mergeAll(
 	ProviderEntitySearchServiceLive,
 	RelationshipsServiceLive,
 	ScriptExecutionServiceLive,
-	SavedViewsServiceLive,
 	CalendarSourcesServiceLive,
 	SignalScheduleWorkerLive,
 	RyotQLService.layer,
@@ -444,10 +442,9 @@ const RuntimeLive = Layer.mergeAll(
 	RuntimeSchedulersLive,
 );
 
-const MigrationBootstrapServicesLive = Layer.mergeAll(
-	NotificationSubscriptionsServiceLive,
-	SavedViewsServiceLive,
-).pipe(Layer.provide(ContentLifecycleRepositoriesLive));
+const MigrationBootstrapServicesLive = NotificationSubscriptionsServiceLive.pipe(
+	Layer.provide(ContentLifecycleRepositoriesLive),
+);
 
 export const SchemaMigrationLive = MigrationsComplete.layer;
 

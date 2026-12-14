@@ -103,7 +103,6 @@ export const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
-		homeSavedView: null,
 		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
@@ -177,7 +176,7 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 			name: "Global View",
 			installationId: null,
 			key: "view:global-view",
-			href: "/v/c/global-view",
+			href: "/v/k/global-view",
 		},
 	],
 };

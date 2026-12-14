@@ -1,38 +1,46 @@
-import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { fitnessPlugin } from "@ryot-io/fitness-plugin";
 import { mediaPlugin } from "@ryot-io/media-plugin";
 import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";
-import { ascending, column, table } from "@ryot-io/ryotql";
-import { sort } from "@ryot-io/ryotql/authoring";
+import {
+	and,
+	ascending,
+	column,
+	document as ryotqlDocument,
+	eq,
+	field,
+	join,
+	jsonPath,
+	literal,
+	rows,
+	table,
+} from "@ryot-io/ryotql";
+import { filter, sort } from "@ryot-io/ryotql/authoring";
 import { stringContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Option, Schema } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
-	buildEntityBrowserSavedViewPayload,
+	buildPluginEntityBrowserSavedView,
 	createAuthenticatedClient,
 	createEntity,
-	createEntityBrowserSavedView,
 	createEntitySchema,
 	createEventFixture,
 	createEventSchema,
-	createPluginSavedView,
-	createResultsTableSavedView,
-	findSavedViewById,
 	fixtureClientRevisionSelector,
 	installFixtureClientPlugin,
+	installTestDefinitions,
 	listEntitySchemas,
 	listEventSchemas,
 	prepareClientPage,
 	requireEventSchemaBySlug,
-	savedViewRecordPath,
 	uploadPermanentAsset,
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { createExerciseEntityFixture, seedExerciseWorkout } from "~/fixtures/plugins/fitness";
 import { findMediaEntitySchema, seedGlobalShowEpisodeTree } from "~/fixtures/plugins/media";
-import { assertCondition, requirePresent, requireString } from "~/support/assertions";
+import { assertCondition, requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth, waitForSearchParam } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -72,17 +80,56 @@ it.live("retains the document and bridge across same-composition saved views", (
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const { exercise, exerciseId } = yield* createExerciseEntityFixture(client);
-		const first = yield* createEntityBrowserSavedView(client, { name: "Composition first view" }, [
-			exerciseId,
-		]);
-		const second = yield* createEntityBrowserSavedView(
+		const installed = yield* installTestDefinitions({
 			client,
-			{ name: "Composition second view" },
-			[exerciseId],
-		);
-		const firstPage = yield* prepareClientPage(client, first.reference);
-		const secondPage = yield* prepareClientPage(client, second.reference);
+			pluginSlug: `composition-${yield* randomUuid}`,
+			savedViews: [
+				buildPluginEntityBrowserSavedView({
+					sortOrder: 0,
+					slug: "first-view",
+					entityIds: [exerciseId],
+					name: "Composition first view",
+				}),
+				buildPluginEntityBrowserSavedView({
+					sortOrder: 1,
+					slug: "second-view",
+					entityIds: [exerciseId],
+					name: "Composition second view",
+				}),
+			],
+		});
+		const firstReference = {
+			slug: "first-view",
+			kind: "plugin" as const,
+			pluginId: installed.pluginId,
+		};
+		const secondReference = {
+			slug: "second-view",
+			kind: "plugin" as const,
+			pluginId: installed.pluginId,
+		};
+		const firstPage = yield* prepareClientPage(client, firstReference);
+		const secondPage = yield* prepareClientPage(client, secondReference);
 		expect(firstPage.composition.hash).toBe(secondPage.composition.hash);
+
+		const apps = yield* client.call((api) => Effect.succeed(api.applications));
+		const { catalog, revision } = yield* apps.arrangement();
+		const firstDestination = requirePresent(
+			catalog.find((item) => item.slug === "first-view"),
+			"First view destination",
+		);
+		const secondDestination = requirePresent(
+			catalog.find((item) => item.slug === "second-view"),
+			"Second view destination",
+		);
+		yield* apps.replaceSelection({
+			payload: {
+				submittedAt: nowIso(),
+				expectedRevision: revision,
+				idempotencyKey: yield* randomUuid,
+				selection: [firstDestination.key, secondDestination.key],
+			},
+		});
 
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
@@ -92,7 +139,17 @@ it.live("retains the document and bridge across same-composition saved views", (
 			nativePage.on("request", (request) => requests.push(new URL(request.url()).pathname));
 			return Promise.resolve();
 		});
-		yield* page.goto(`${getFrontendUrl()}${savedViewPath(first.reference)}`);
+		const firstUrl = `${getFrontendUrl()}${savedViewPath({
+			kind: "plugin",
+			slug: "first-view",
+			packageId: installed.metadata.packageId,
+		})}`;
+		const secondUrl = `${getFrontendUrl()}${savedViewPath({
+			kind: "plugin",
+			slug: "second-view",
+			packageId: installed.metadata.packageId,
+		})}`;
+		yield* page.goto(firstUrl);
 		const frame = activeClientFrame(page);
 		yield* frame
 			.contentFrame()
@@ -115,7 +172,7 @@ it.live("retains the document and bridge across same-composition saved views", (
 			.getByTestId("desktop-sidebar")
 			.getByRole("link", { exact: true, name: "Composition second view" })
 			.click();
-		yield* page.waitForURL(`${getFrontendUrl()}${savedViewPath(second.reference)}`);
+		yield* page.waitForURL(secondUrl);
 		yield* frame
 			.contentFrame()
 			.getByRole("heading", { level: 1, name: "Composition second view" })
@@ -134,19 +191,11 @@ it.live("retains the document and bridge across same-composition saved views", (
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("renders a saved view from an installed client plugin page", () =>
+it.live("renders a page from an installed client plugin and transitions to a shipped view", () =>
 	Effect.gen(function* () {
 		const apiUrl = getApiUrl();
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const installation = yield* installFixtureClientPlugin(client);
-		const fixturePluginId = installation.pluginId;
-		const view = yield* createPluginSavedView(
-			client,
-			{ kind: "plugin", pluginId: fixturePluginId, exportName: "fixture-home" },
-			{},
-			{ name: "Fixture plugin saved view" },
-		);
-		const viewRecord = yield* findSavedViewById(client, view.id);
 
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
 		const { catalog, revision } = yield* apps.arrangement();
@@ -165,7 +214,7 @@ it.live("renders a saved view from an installed client plugin page", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+		yield* page.goto(`${getFrontendUrl()}${pluginPath(installation.packageId)}`);
 
 		const frame = activeClientFrame(page);
 		yield* frame.waitFor({ state: "visible" });
@@ -220,9 +269,10 @@ it.live("renders a saved view from an installed client plugin page", () =>
 it.live("keeps configured entity-browser controls within their declared source", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
+		const pluginSlug = `browser-controls-${yield* randomUuid}`;
 		const schema = yield* createEntitySchema(client, {
+			pluginSlug,
 			name: manifestText("Browser controls"),
-			pluginSlug: `browser-controls-${yield* randomUuid}`,
 		});
 		const [alpha, zulu, excluded] = yield* Effect.all([
 			createEntity(client, {
@@ -241,70 +291,81 @@ it.live("keeps configured entity-browser controls within their declared source",
 				entitySchema: schema.reference,
 			}),
 		]);
-		const base = buildEntityBrowserSavedViewPayload({}, [alpha.id, zulu.id]);
+		const base = buildPluginEntityBrowserSavedView({
+			slug: "configured-browser",
+			entityIds: [alpha.id, zulu.id],
+			name: "Configured entity browser",
+			schemas: [{ slug: schema.slug, owner: { kind: "self" } }],
+		});
 		const source = requirePresent(base.dataSources.queries.entities, "Browser source missing");
 		assertCondition(source.output.type === "rows", "Expected browser rows");
 		const entity = table("entity", "browserEntity");
-		const view = yield* createEntityBrowserSavedView(client, {
-			arguments: base.arguments,
-			name: "Configured entity browser",
-			settings: {
-				pageSize: 10,
-				addAction: null,
-				defaultLayout: "grid",
-				sourceName: "entities",
-				layouts: ["grid", "list", "table"],
-				summary: { image: null, subtitle: null },
-				controls: { sort: true, search: "search" },
-				subject: {
-					entityAlias: "browserEntity",
-					schemas: [{ slug: schema.reference.slug, owner: schema.reference.owner }],
-				},
-				tableColumns: [
-					{ label: "Schema", displayKind: "text", field: "entitySchemaSlug" },
-					{ field: "name", label: "Name", displayKind: "text" },
-				],
-			},
-			dataSources: {
-				...base.dataSources,
-				queries: {
-					entities: {
-						...source,
-						output: {
-							...source.output,
-							orderBy: sort([ascending(column(entity, "name")), ascending(column(entity, "id"))]),
+		const installed = yield* installTestDefinitions({
+			client,
+			pluginSlug,
+			savedViews: [
+				{
+					...base,
+					settings: {
+						...base.settings,
+						pageSize: 10,
+						layouts: ["grid", "list", "table"],
+						controls: { sort: true, search: "search" },
+						tableColumns: [
+							{ displayKind: "text", field: "entitySchemaSlug", label: manifestText("Schema") },
+							{ field: "name", displayKind: "text", label: manifestText("Name") },
+						],
+					},
+					dataSources: {
+						...base.dataSources,
+						queries: {
+							entities: {
+								...source,
+								output: {
+									...source.output,
+									orderBy: sort([
+										ascending(column(entity, "name")),
+										ascending(column(entity, "id")),
+									]),
+								},
+							},
+						},
+						controls: {
+							sort: {
+								kind: "outputs",
+								query: "entities",
+								fields: [
+									{
+										key: "name",
+										type: "text",
+										kind: "value",
+										field: "name",
+										label: "Name",
+										sort: {
+											label: "Name",
+											ascending: "A–Z",
+											descending: "Z–A",
+											defaultDirection: "asc",
+										},
+									},
+								],
+							},
 						},
 					},
 				},
-				controls: {
-					sort: {
-						kind: "outputs",
-						query: "entities",
-						fields: [
-							{
-								key: "name",
-								type: "text",
-								kind: "value",
-								field: "name",
-								label: "Name",
-								sort: {
-									label: "Name",
-									ascending: "A–Z",
-									descending: "Z–A",
-									defaultDirection: "asc",
-								},
-							},
-						],
-					},
-				},
-			},
+			],
 		});
-		const viewRecord = yield* findSavedViewById(client, view.id);
 
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}?keep=1&layout=table`);
+		yield* page.goto(
+			`${getFrontendUrl()}${savedViewPath({
+				kind: "plugin",
+				slug: "configured-browser",
+				packageId: installed.metadata.packageId,
+			})}?keep=1&layout=table`,
+		);
 		const runtime = activeClientFrame(page).contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: "Configured entity browser" }).waitFor();
 		yield* runtime.getByText(alpha.name, { exact: true }).waitFor({ state: "visible" });
@@ -351,9 +412,10 @@ it.live("warms private Pokemon presentation files without evaluating them until 
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const installation = yield* installFixtureClientPlugin(client, "A", "", true);
+		const fallbackPluginSlug = `lazy-fallback-${yield* randomUuid}`;
 		const fallbackSchema = yield* createEntitySchema(client, {
+			pluginSlug: fallbackPluginSlug,
 			name: manifestText("Lazy presentation fallback"),
-			pluginSlug: `lazy-fallback-${yield* randomUuid}`,
 		});
 		const fallback = yield* Effect.forEach(["01 Fallback", "02 Fallback"], (name) =>
 			createEntity(client, {
@@ -380,12 +442,18 @@ it.live("warms private Pokemon presentation files without evaluating them until 
 				types: ["Grass", "Poison"],
 			},
 		});
-		const view = yield* createEntityBrowserSavedView(
+		const installed = yield* installTestDefinitions({
 			client,
-			{ name: "Private lazy presentation" },
-			[...fallback.map(({ id }) => id), pokemon.id],
-		);
-		const viewRecord = yield* findSavedViewById(client, view.id);
+			pluginSlug: fallbackPluginSlug,
+			savedViews: [
+				buildPluginEntityBrowserSavedView({
+					slug: "lazy-presentation",
+					name: "Private lazy presentation",
+					entityIds: [...fallback.map(({ id }) => id), pokemon.id],
+					schemas: [{ owner: { kind: "self" }, slug: fallbackSchema.slug }],
+				}),
+			],
+		});
 
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
@@ -401,7 +469,13 @@ it.live("warms private Pokemon presentation files without evaluating them until 
 			nativePage.on("requestfinished", (request) => finished.push(new URL(request.url()).pathname));
 			return Promise.resolve();
 		});
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+		yield* page.goto(
+			`${getFrontendUrl()}${savedViewPath({
+				kind: "plugin",
+				slug: "lazy-presentation",
+				packageId: installed.metadata.packageId,
+			})}`,
+		);
 		const frame = activeClientFrame(page);
 		const runtime = frame.contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: "Private lazy presentation" }).waitFor();
@@ -467,9 +541,10 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const { email, client, password } = yield* createAuthenticatedClient();
+			const pluginSlug = `results-table-${yield* randomUuid}`;
 			const schema = yield* createEntitySchema(client, {
+				pluginSlug,
 				name: manifestText("Results table item"),
-				pluginSlug: `results-table-${yield* randomUuid}`,
 			});
 			const eventSchema = yield* createEventSchema(client, {
 				entitySchema: schema.reference,
@@ -492,35 +567,100 @@ it.live(
 					eventSchemaSlug: eventSchema.slug,
 				});
 			}
-			const view = yield* createResultsTableSavedView(client, {
-				entityId: entity.id,
-				eventSchemaSlug: eventSchema.slug,
+			const viewName = `Results table ${yield* randomUuid}`;
+			const eventTable = table("event", "resultEvent");
+			const entityTable = table("entity", "resultEntity");
+			const installed = yield* installTestDefinitions({
+				client,
+				pluginSlug,
+				savedViews: [
+					{
+						sortOrder: 0,
+						icon: "table",
+						slug: "results-table-view",
+						name: manifestText(viewName),
+						renderer: { kind: "kernel", name: "results-table" },
+						settings: {
+							pageSize: 10,
+							sourceName: "events",
+							controls: { filter: true },
+							rowKeyFields: ["entityId", "occurredAt"],
+							entityLink: { entityIdField: "entityId" },
+							columns: [
+								{ field: "note", displayKind: "text", label: manifestText("Note") },
+								{ field: "occurredAt", displayKind: "date", label: manifestText("Occurred") },
+								{ field: "missing", displayKind: "managed-asset", label: manifestText("Missing") },
+							],
+						},
+						dataSources: {
+							controls: {
+								filter: {
+									kind: "outputs",
+									query: "events",
+									fields: [
+										{ key: "note", type: "text", field: "note", kind: "value", label: "Note" },
+									],
+								},
+							},
+							...ryotqlDocument({
+								events: rows(eventTable, {
+									limit: 10,
+									orderBy: [ascending(column(eventTable, "occurredAt"))],
+									joins: [
+										join(
+											"inner",
+											entityTable,
+											eq(column(entityTable, "id"), column(eventTable, "entityId")),
+										),
+									],
+									where: and(
+										eq(column(eventTable, "entityId"), literal(entity.id)),
+										filter(),
+										eq(column(eventTable, "eventSchemaSlug"), literal(eventSchema.slug)),
+									),
+									fields: [
+										field("entityId", column(entityTable, "id")),
+										field("occurredAt", column(eventTable, "occurredAt")),
+										field("note", jsonPath(column(eventTable, "properties"), "note")),
+										field("missing", jsonPath(column(eventTable, "properties"), "missing")),
+									],
+								}),
+							}),
+						},
+					},
+				],
 			});
-			const viewRecord = yield* findSavedViewById(client, view.id);
-			const viewName = requireString(viewRecord.name, "Results table view name is user text");
 
 			const browser = yield* Playwright.Browser;
 			const page = yield* browser.newPage();
 			yield* signInThroughHostedOAuth(page, email, password);
-			yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+			yield* page.goto(
+				`${getFrontendUrl()}${savedViewPath({
+					kind: "plugin",
+					slug: "results-table-view",
+					packageId: installed.metadata.packageId,
+				})}`,
+			);
 			const runtime = activeClientFrame(page).contentFrame();
 			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
-			const rows = runtime.locator("tbody tr");
-			yield* rows.nth(1).waitFor();
+			const tableRows = runtime.locator("tbody tr");
+			yield* tableRows.nth(1).waitFor();
 			expect(yield* runtime.getByRole("columnheader").allInnerTexts()).toEqual([
 				"Note",
 				"Occurred",
 				"Missing",
 			]);
-			expect(yield* rows.count).toBe(2);
-			expect(yield* rows.allInnerTexts()).toEqual<unknown>([
+			expect(yield* tableRows.count).toBe(2);
+			expect(yield* tableRows.allInnerTexts()).toEqual<unknown>([
 				stringContaining("First row"),
 				stringContaining("Second row"),
 			]);
-			expect(yield* rows.locator("td:last-child").allInnerTexts()).toEqual(["", ""]);
-			expect(yield* rows.getByRole("link").count).toBe(2);
-			expect(yield* rows.getByRole("link").first().getAttribute("href")).toContain(entity.id);
-			expect((yield* rows.allInnerTexts()).every((row) => !row.includes("2026-09-07T"))).toBe(true);
+			expect(yield* tableRows.locator("td:last-child").allInnerTexts()).toEqual(["", ""]);
+			expect(yield* tableRows.getByRole("link").count).toBe(2);
+			expect(yield* tableRows.getByRole("link").first().getAttribute("href")).toContain(entity.id);
+			expect((yield* tableRows.allInnerTexts()).every((row) => !row.includes("2026-09-07T"))).toBe(
+				true,
+			);
 
 			yield* createEventFixture(client, {
 				entityId: entity.id,
@@ -530,8 +670,8 @@ it.live(
 			});
 			yield* page.reload();
 			yield* runtime.getByRole("heading", { level: 1, name: viewName }).waitFor();
-			yield* rows.getByText("Third row", { exact: true }).waitFor({ state: "visible" });
-			expect(yield* rows.count).toBe(3);
+			yield* tableRows.getByText("Third row", { exact: true }).waitFor({ state: "visible" });
+			expect(yield* tableRows.count).toBe(3);
 
 			const filtersDialog = runtime.getByRole("dialog", { exact: true, name: "Filters" });
 			yield* runtime.getByRole("button", { name: /^Filters/ }).click();
@@ -543,9 +683,9 @@ it.live(
 			yield* runtime
 				.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
 				.waitFor();
-			yield* rows.nth(1).waitFor({ state: "detached" });
-			yield* rows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
-			expect(yield* rows.allInnerTexts()).toEqual<unknown>([stringContaining("Second row")]);
+			yield* tableRows.nth(1).waitFor({ state: "detached" });
+			yield* tableRows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
+			expect(yield* tableRows.allInnerTexts()).toEqual<unknown>([stringContaining("Second row")]);
 			expect(new URL(page.url()).searchParams.get("filters")).not.toBeNull();
 
 			yield* page.reload();
@@ -553,8 +693,8 @@ it.live(
 			yield* runtime
 				.getByRole("button", { exact: true, name: "Filters, 1 active filter" })
 				.waitFor();
-			yield* rows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
-			expect(yield* rows.count).toBe(1);
+			yield* tableRows.getByText("Second row", { exact: true }).waitFor({ state: "visible" });
+			expect(yield* tableRows.count).toBe(1);
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
 
@@ -570,9 +710,10 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 			fileName: "composed-pokemon.svg",
 			body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="40" fill="#16a34a"/></svg>',
 		});
+		const mixedPluginSlug = `mixed-fallback-${yield* randomUuid}`;
 		const fallbackSchema = yield* createEntitySchema(client, {
+			pluginSlug: mixedPluginSlug,
 			name: manifestText("Mixed fallback"),
-			pluginSlug: `mixed-fallback-${yield* randomUuid}`,
 		});
 		const fallbackEntities = yield* Effect.forEach(
 			["01 Alpha fallback", "02 Beta fallback"],
@@ -644,13 +785,18 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 				sourceUrl: "https://example.invalid/pokemon/bulbasaur",
 			},
 		});
-		const view = yield* createEntityBrowserSavedView(client, { name: "Mixed entity browser" }, [
-			...fallbackEntities.map(({ id }) => id),
-			showId,
-			workoutId,
-			pokemon.id,
-		]);
-		const viewRecord = yield* findSavedViewById(client, view.id);
+		const installed = yield* installTestDefinitions({
+			client,
+			pluginSlug: mixedPluginSlug,
+			savedViews: [
+				buildPluginEntityBrowserSavedView({
+					slug: "mixed-browser",
+					name: "Mixed entity browser",
+					schemas: [{ owner: { kind: "self" }, slug: fallbackSchema.slug }],
+					entityIds: [...fallbackEntities.map(({ id }) => id), showId, workoutId, pokemon.id],
+				}),
+			],
+		});
 
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
@@ -673,7 +819,13 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 			});
 			return Promise.resolve();
 		});
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+		yield* page.goto(
+			`${getFrontendUrl()}${savedViewPath({
+				kind: "plugin",
+				slug: "mixed-browser",
+				packageId: installed.metadata.packageId,
+			})}`,
+		);
 
 		const frame = activeClientFrame(page);
 		yield* frame.waitFor({ state: "visible" });
@@ -802,6 +954,9 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 		expect(assetRequests).toContain(`${runtimeBase}runtime.css`);
 		expect(fontRequests.length).toBeGreaterThan(0);
 		expect(fontRequests.every((path) => path.startsWith(runtimeBase))).toBe(true);
+		const expectedViewContext = {
+			savedView: { kind: "plugin", slug: "mixed-browser", pluginId: installed.pluginId },
+		};
 		expect(
 			yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown))(
 				requirePresent(
@@ -809,7 +964,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 					"Pokemon grid view context is missing",
 				),
 			),
-		).toEqual({ savedView: { kind: "custom", savedViewId: viewRecord.id } });
+		).toEqual(expectedViewContext);
 
 		yield* runtime.getByRole("radio", { name: "List view" }).click();
 		const showList = runtime.locator(`[data-entity-id="${showId}"][data-layout="list"]`);
@@ -828,7 +983,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 					"Pokemon list view context is missing",
 				),
 			),
-		).toEqual({ savedView: { kind: "custom", savedViewId: viewRecord.id } });
+		).toEqual(expectedViewContext);
 		expect(yield* runtime.locator("body").getAttribute("data-e2e-page")).toBe("stable");
 		expect(yield* frame.evaluate((current, initial) => current === initial, iframe)).toBe(true);
 		expect(yield* frame.count).toBe(1);

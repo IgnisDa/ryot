@@ -159,7 +159,8 @@ const preparedFor = (
 	};
 };
 
-const preparedSavedView = (savedViewId: SavedViewId): PreparedClientPage => {
+const preparedSavedView = (slug: string): PreparedClientPage => {
+	const savedViewId = SavedViewId.make(slug);
 	const prepared = preparedFor({
 		path: "/",
 		search: "",
@@ -172,7 +173,7 @@ const preparedSavedView = (savedViewId: SavedViewId): PreparedClientPage => {
 			...prepared.context,
 			view: { icon: "list", name: "Fixture View" },
 			renderer: { kind: "kernel", name: "dashboard" },
-			target: { kind: "saved-view", reference: { savedViewId, kind: "custom" } },
+			target: { kind: "saved-view", reference: { slug, kind: "kernel" } },
 		},
 		identity: {
 			savedViewId,
@@ -184,7 +185,7 @@ const preparedSavedView = (savedViewId: SavedViewId): PreparedClientPage => {
 			compositionKey: prepared.identity.compositionKey,
 			compositionHash: prepared.identity.compositionHash,
 			operationTargets: prepared.identity.operationTargets,
-			target: { kind: "saved-view", reference: { savedViewId, kind: "custom" } },
+			target: { kind: "saved-view", reference: { slug, kind: "kernel" } },
 		},
 	};
 };
@@ -206,7 +207,7 @@ const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) =
 	if (target.kind !== "saved-view") {
 		return Effect.die("not used");
 	}
-	const prepared = preparedSavedView(SavedViewId.make("internal-id"));
+	const prepared = preparedSavedView("internal-id");
 	return Effect.succeed({
 		...prepared,
 		context: {
@@ -278,15 +279,7 @@ function mount(options: {
 				return Effect.die("Preview is not used by this fixture");
 			}
 			if (target.kind === "saved-view") {
-				return Effect.succeed(
-					preparedSavedView(
-						SavedViewId.make(
-							target.reference.kind === "custom"
-								? target.reference.savedViewId
-								: target.reference.slug,
-						),
-					),
-				);
+				return Effect.succeed(preparedSavedView(target.reference.slug));
 			}
 			const pluginId =
 				target.kind === "plugin-route" ? target.packageId.replace("test/", "") : "plugin-1";
@@ -450,9 +443,9 @@ describe("client page routes", () => {
 			}),
 		},
 		{
-			entry: "/v/c/fixture-view",
+			entry: "/v/k/fixture-view",
 			title: "Opening Fixture View",
-			prepared: preparedSavedView(SavedViewId.make("fixture-view")),
+			prepared: preparedSavedView("fixture-view"),
 		},
 		{
 			entry: "/e/entity-1",
@@ -492,11 +485,11 @@ describe("client page routes", () => {
 		"prepares a saved-view slug without loading a saved-view record",
 		() =>
 			Effect.gen(function* () {
-				const view = mount({ entry: "/v/c/fixture-view" });
+				const view = mount({ entry: "/v/k/fixture-view" });
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(view.targets).toEqual<unknown>([
-							{ kind: "saved-view", reference: { kind: "custom", savedViewId: "fixture-view" } },
+							{ kind: "saved-view", reference: { kind: "kernel", slug: "fixture-view" } },
 						]),
 					),
 				);
@@ -508,7 +501,7 @@ describe("client page routes", () => {
 		"reprepares same-composition saved views when only the path changes",
 		() =>
 			Effect.gen(function* () {
-				const view = mount({ entry: "/v/c/first-view" });
+				const view = mount({ entry: "/v/k/first-view" });
 				const frame = yield* Effect.promise(() =>
 					screen.findByTitle<HTMLIFrameElement>("Fixture View plugin"),
 				);
@@ -517,7 +510,7 @@ describe("client page routes", () => {
 				const bridge = yield* connectReadyFrame(frame);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
 				const srcDoc = frame.getAttribute("srcdoc");
-				yield* Effect.promise(() => view.router.navigate({ href: "/v/c/second-view" }));
+				yield* Effect.promise(() => view.router.navigate({ href: "/v/k/second-view" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(bridge.messages).toContainEqual(
@@ -526,7 +519,7 @@ describe("client page routes", () => {
 								page: objectContaining({
 									target: {
 										kind: "saved-view",
-										reference: { kind: "custom", savedViewId: "second-view" },
+										reference: { kind: "kernel", slug: "second-view" },
 									},
 								}),
 							}),
@@ -534,21 +527,21 @@ describe("client page routes", () => {
 					),
 				);
 				expect(view.targets).toEqual<unknown>([
-					{ kind: "saved-view", reference: { kind: "custom", savedViewId: "first-view" } },
-					{ kind: "saved-view", reference: { kind: "custom", savedViewId: "second-view" } },
+					{ kind: "saved-view", reference: { kind: "kernel", slug: "first-view" } },
+					{ kind: "saved-view", reference: { kind: "kernel", slug: "second-view" } },
 				]);
 				expect(screen.getByTitle<HTMLIFrameElement>("Fixture View plugin")).toBe(frame);
 				expect(window.getComputedStyle(frame).visibility).toBe("visible");
 				expect(frame.closest('main[aria-hidden="true"]')).toBeNull();
 				expect(frame.getAttribute("srcdoc")).toBe(srcDoc);
 				expect(view.getDocumentLoads()).toBe(1);
-				yield* Effect.promise(() => view.router.navigate({ href: "/v/c/first-view" }));
+				yield* Effect.promise(() => view.router.navigate({ href: "/v/k/first-view" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(view.targets).toEqual<unknown>([
-							{ kind: "saved-view", reference: { kind: "custom", savedViewId: "first-view" } },
-							{ kind: "saved-view", reference: { kind: "custom", savedViewId: "second-view" } },
-							{ kind: "saved-view", reference: { kind: "custom", savedViewId: "first-view" } },
+							{ kind: "saved-view", reference: { kind: "kernel", slug: "first-view" } },
+							{ kind: "saved-view", reference: { kind: "kernel", slug: "second-view" } },
+							{ kind: "saved-view", reference: { kind: "kernel", slug: "first-view" } },
 						]),
 					),
 				);
@@ -601,10 +594,10 @@ describe("client page routes", () => {
 			Effect.gen(function* () {
 				let preparations = 0;
 				const view = mount({
-					entry: "/v/c/fixture-view?keep=1",
+					entry: "/v/k/fixture-view?keep=1",
 					prepare: () => {
 						preparations++;
-						return Effect.succeed(preparedSavedView(SavedViewId.make("fixture-view")));
+						return Effect.succeed(preparedSavedView("fixture-view"));
 					},
 				});
 				const bridge = yield* connectReadyFrame(
@@ -640,13 +633,13 @@ describe("client page routes", () => {
 		"opens a page with remembered controls and saves only deliberate changes",
 		() =>
 			Effect.gen(function* () {
-				const view = mountRememberedView("/v/c/fixture-view?keep=1");
+				const view = mountRememberedView("/v/k/fixture-view?keep=1");
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(view.search()).toEqual({ keep: "1", layout: "grid", sort: "name-desc" }),
 					),
 				);
-				expect(view.hrefs).toEqual(["/v/c/fixture-view"]);
+				expect(view.hrefs).toEqual(["/v/k/fixture-view"]);
 				const bridge = yield* connectReadyFrame(
 					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture View plugin")),
 				);
@@ -679,7 +672,7 @@ describe("client page routes", () => {
 		"keeps controls from an opened link without saving them",
 		() =>
 			Effect.gen(function* () {
-				const view = mountRememberedView("/v/c/fixture-view?sort=name-asc");
+				const view = mountRememberedView("/v/k/fixture-view?sort=name-asc");
 				const bridge = yield* connectReadyFrame(
 					yield* Effect.promise(() => screen.findByTitle<HTMLIFrameElement>("Fixture View plugin")),
 				);
@@ -706,7 +699,7 @@ describe("client page routes", () => {
 		() =>
 			Effect.gen(function* () {
 				const view = mount({
-					entry: "/v/c/fixture-view",
+					entry: "/v/k/fixture-view",
 					prepare: prepareEntityBrowser,
 					loadProviders: () =>
 						Effect.succeed({
@@ -719,7 +712,7 @@ describe("client page routes", () => {
 				);
 				const bridge = yield* connectReadyFrame(frame);
 				expect(bridge.init.page?.settings).toMatchObject({ defaultLayout: "list" });
-				expect(view.router.state.location.pathname).toBe("/v/c/fixture-view");
+				expect(view.router.state.location.pathname).toBe("/v/k/fixture-view");
 				bridge.port.postMessage({
 					type: "pick-entity-screen",
 					requestId: "pick-entity-screen-1",
@@ -795,7 +788,7 @@ describe("client page routes", () => {
 				const filters =
 					"eyJmaWVsZCI6ImxldmVsIiwidmFsdWVzIjpbImJlZ2lubmVyIl0sIm9wZXJhdG9yIjoiYW55T2YifQ";
 				const view = mount({
-					entry: `/v/c/fixture-view?filters=${filters}`,
+					entry: `/v/k/fixture-view?filters=${filters}`,
 					loadProviders: () =>
 						Effect.succeed({
 							items: [],
@@ -806,7 +799,7 @@ describe("client page routes", () => {
 						if (target.kind !== "saved-view") {
 							return Effect.die("not used");
 						}
-						const prepared = preparedSavedView(SavedViewId.make("internal-id"));
+						const prepared = preparedSavedView("internal-id");
 						const schema = { slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } };
 						return Effect.succeed({
 							...prepared,
@@ -877,13 +870,13 @@ describe("client page routes", () => {
 		() =>
 			Effect.gen(function* () {
 				mount({
-					entry: "/v/c/fixture-view",
+					entry: "/v/k/fixture-view",
 					prepare: (_scope, request) => {
 						const target = request.payload.target;
 						if (target.kind !== "saved-view") {
 							return Effect.die("not used");
 						}
-						const prepared = preparedSavedView(SavedViewId.make("internal-id"));
+						const prepared = preparedSavedView("internal-id");
 						return Effect.succeed({
 							...prepared,
 							context: {
@@ -913,13 +906,13 @@ describe("client page routes", () => {
 					packageId: PluginPackageId.make("test/target"),
 				};
 				const view = mount({
-					entry: "/v/c/fixture-view?add=true",
+					entry: "/v/k/fixture-view?add=true",
 					prepare: (_scope, request) => {
 						const target = request.payload.target;
 						if (target.kind !== "saved-view") {
 							return Effect.die("not used");
 						}
-						const prepared = preparedSavedView(SavedViewId.make("internal-id"));
+						const prepared = preparedSavedView("internal-id");
 						return Effect.succeed({
 							...prepared,
 							context: {
@@ -1433,14 +1426,10 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"renders the selected home view at the plugin overview URL through one page host",
+		"renders the plugin overview URL through one page host",
 		() =>
 			Effect.gen(function* () {
-				const savedViewId = SavedViewId.make("home-view-1");
-				const view = mount({
-					entry: "/p/test/plugin-1",
-					entries: [{ ...catalog[0], homeSavedView: { savedViewId, kind: "custom" } }],
-				});
+				const view = mount({ entry: "/p/test/plugin-1" });
 				const frame = yield* Effect.promise(() =>
 					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
 				);
@@ -1469,29 +1458,12 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"uses the normal plugin home route when no override is selected",
+		"shows a plugin overview preparation error without falling back",
 		() =>
 			Effect.gen(function* () {
-				const view = mount({ entry: "/p/test/plugin-1" });
-				yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
-
-				expect(view.targets).toEqual<unknown>([
-					{ path: "/", search: "", kind: "plugin-route", packageId: "test/plugin-1" },
-				]);
-				expect(view.router.state.location.pathname).toBe("/p/test/plugin-1");
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"shows a selected home-view preparation error without falling back",
-		() =>
-			Effect.gen(function* () {
-				const savedViewId = SavedViewId.make("broken-home-view");
 				const targets: ClientPageTarget[] = [];
 				mount({
 					entry: "/p/test/plugin-1",
-					entries: [{ ...catalog[0], homeSavedView: { savedViewId, kind: "custom" } }],
 					prepare: (_scope, request) => {
 						targets.push(request.payload.target);
 						return preparationFailure({ code: "plugin-unavailable", pluginId: "renderer-plugin" });
@@ -1508,14 +1480,12 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"shows a selected home-view build failure without falling back",
+		"shows a plugin overview build failure without falling back",
 		() =>
 			Effect.gen(function* () {
-				const savedViewId = SavedViewId.make("failed-home-view");
 				const targets: ClientPageTarget[] = [];
 				mount({
 					entry: "/p/test/plugin-1",
-					entries: [{ ...catalog[0], homeSavedView: { savedViewId, kind: "custom" } }],
 					prepare: (_scope, request) => {
 						targets.push(request.payload.target);
 						return Effect.fail(new AuthenticatedApiError({ cause: new Error("build failed") }));
@@ -1832,15 +1802,7 @@ describe("client page routes", () => {
 							return Effect.die("Preview is not used by this fixture");
 						}
 						if (target.kind === "saved-view") {
-							return Effect.succeed(
-								preparedSavedView(
-									SavedViewId.make(
-										target.reference.kind === "custom"
-											? target.reference.savedViewId
-											: target.reference.slug,
-									),
-								),
-							);
+							return Effect.succeed(preparedSavedView(target.reference.slug));
 						}
 						const prepared = preparedFor(
 							target,

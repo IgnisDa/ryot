@@ -1,21 +1,8 @@
 import type { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
-import {
-	and,
-	asc,
-	eq,
-	exists,
-	getTableColumns,
-	gt,
-	inArray,
-	isNotNull,
-	isNull,
-	or,
-	sql,
-} from "drizzle-orm";
+import { and, asc, eq, exists, getTableColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DatabaseSession } from "#platform/db/session";
 import * as assistantTables from "#schema/tables/assistant";
 import * as schema from "#schema/tables/combined";
@@ -37,7 +24,6 @@ const propertyReferenceDeclarationSchema = Schema.Struct({
 		"signal",
 		"config",
 		"user-settings",
-		"view-settings",
 	]),
 });
 
@@ -52,7 +38,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const catalogs = yield* DefinitionCatalog;
 			const replacementReminder = alias(schema.reminder, "replacement");
 			const assertMetadataBounds = Effect.fn("BackupExportRepository.assertMetadataBounds")(
 				function* (userId: UserId, maxBytes: number) {
@@ -164,34 +149,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 							on conflict do nothing
 						`),
 					);
-					yield* session.run((db) =>
-						db.execute(sql`
-                        with arguments as (
-                            select field.value as definition,
-                                coalesce(view.arguments -> field.key, field.value -> 'defaultValue') as value
-                            from ${schema.savedView} as view
-                            cross join lateral jsonb_each(view.data_sources -> 'parameters' -> 'fields') as field
-                            where view.user_id = ${userId}
-                        ), saved_reference as (
-                            select value #>> '{}' as id from arguments
-                            where definition ->> 'type' = 'string'
-                                and definition #>> '{reference,kind}' = 'entity-id'
-                                and jsonb_typeof(value) = 'string'
-                            union
-                            select element.value #>> '{}' from arguments
-                            cross join lateral jsonb_array_elements(case when jsonb_typeof(arguments.value) = 'array' then arguments.value else '[]'::jsonb end) as element(value)
-                            where definition ->> 'type' = 'array'
-                                and definition #>> '{items,type}' = 'string'
-                                and definition #>> '{items,reference,kind}' = 'entity-id'
-                                and jsonb_typeof(element.value) = 'string'
-                        )
-                        insert into ${schema.backupStagingRecord} (run_id, namespace, id, section, value)
-                        select ${runId}, 'entity', target.id, 'entity-dependencies.ndjson', 'null'::jsonb
-                        from saved_reference inner join ${schema.entity} as target on target.id = saved_reference.id
-                        where target.user_id is null
-                        on conflict do nothing
-                    `),
-					);
 
 					if (declarations.length === 0) {
 						return;
@@ -244,12 +201,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 									null::text, null::text, installation.user_settings
 								from ${schema.pluginInstallation} as installation
 								where installation.user_id = ${userId}
-								union all
-								select 'view-settings', view.renderer ->> 'exportName',
-									view.renderer ->> 'pluginId', null::text, null::text, view.settings
-								from ${schema.savedView} as view
-								where view.user_id = ${userId}
-									and view.renderer ->> 'kind' = 'plugin'
 							), declarations as (
 								select encoded_declaration.kind, encoded_declaration.slug,
 									encoded_declaration."pluginId" as plugin_id,
@@ -412,44 +363,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				);
 				return row?.count ?? 0;
 			});
-			const listSavedViewOverrides = Effect.fn("BackupExportRepository.listSavedViewOverrides")(
-				function* (
-					userId: UserId,
-					page: {
-						readonly limit: number;
-						readonly after?:
-							undefined | { readonly slug: string; readonly pluginId: null | string };
-					} = { limit: 256 },
-				) {
-					const builtins = (yield* catalogs.forUser(userId)).savedViews;
-					return yield* session.run((db) =>
-						db
-							.select()
-							.from(schema.savedViewOverride)
-							.where(
-								and(
-									eq(schema.savedViewOverride.userId, userId),
-									page.after === undefined
-										? undefined
-										: sql`(coalesce(${schema.savedViewOverride.pluginId}, ''), ${schema.savedViewOverride.slug}) > (${page.after.pluginId ?? ""}, ${page.after.slug})`,
-									builtins.length === 0
-										? undefined
-										: sql`(coalesce(${schema.savedViewOverride.pluginId}, ''), ${schema.savedViewOverride.slug}) not in (${sql.join(
-												builtins.map(
-													({ slug, pluginId }) => sql`(${pluginId ?? ""}::text, ${slug}::text)`,
-												),
-												sql`, `,
-											)})`,
-								),
-							)
-							.orderBy(
-								asc(sql`coalesce(${schema.savedViewOverride.pluginId}, '')`),
-								asc(schema.savedViewOverride.slug),
-							)
-							.limit(page.limit),
-					);
-				},
-			);
 			const listFoldValues = Effect.fn("BackupExportRepository.listFoldValues")(function* (
 				userId: UserId,
 				page: {
@@ -565,30 +478,16 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 						.where(
 							and(
 								eq(schema.pluginInstallation.userId, userId),
-								or(
-									exists(
-										db
-											.select({ id: schema.integration.id })
-											.from(schema.integration)
-											.where(
-												and(
-													eq(schema.integration.pluginInstallationId, schema.pluginInstallation.id),
-													eq(schema.integration.userId, userId),
-												),
+								exists(
+									db
+										.select({ id: schema.integration.id })
+										.from(schema.integration)
+										.where(
+											and(
+												eq(schema.integration.pluginInstallationId, schema.pluginInstallation.id),
+												eq(schema.integration.userId, userId),
 											),
-									),
-									exists(
-										db
-											.select({ id: schema.savedView.id })
-											.from(schema.savedView)
-											.where(
-												and(
-													eq(schema.savedView.pluginInstallationId, schema.pluginInstallation.id),
-													eq(schema.savedView.userId, userId),
-												),
-											),
-									),
-									isNotNull(schema.pluginInstallation.homeSavedView),
+										),
 								),
 							),
 						)
@@ -768,7 +667,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				listAssistantMessages,
 				readAssistantProvider,
 				listAssistantToolCalls,
-				listSavedViewOverrides,
 				listAssistantConversations,
 				listCalendarSourceOverrides,
 				discoverSnapshotDependencies,
@@ -777,7 +675,5 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 		}),
 	},
 ) {
-	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(DefinitionCatalog.layer),
-	);
+	static readonly layer = Layer.effect(this, this.make);
 }

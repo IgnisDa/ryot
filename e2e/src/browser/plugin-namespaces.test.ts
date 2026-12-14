@@ -7,7 +7,6 @@ import {
 	checkClientPageFreshness,
 	createAuthenticatedClient,
 	getApiClient,
-	getSavedView,
 	installNamespacePackage,
 	installTestSupportSystemPlugin,
 	pluginNamespacePackages,
@@ -35,26 +34,6 @@ describe("Whiskey namespace workspaces", () => {
 					const b = yield* installNamespacePackage(user.client, packages.b);
 					const a = yield* installNamespacePackage(user.client, packages.a);
 					const aView = { slug: "all-bottles", pluginId: a.pluginId, kind: "plugin" as const };
-					const bView = { slug: "all-bottles", pluginId: b.pluginId, kind: "plugin" as const };
-					yield* user.client.call((contract) =>
-						contract.savedViews.update({ payload: { isHidden: true, reference: aView } }),
-					);
-					expect((yield* getSavedView(user.client, aView)).isHidden).toBe(true);
-					expect((yield* getSavedView(user.client, bView)).isHidden).toBe(false);
-					yield* user.client.call((contract) =>
-						contract.savedViews.update({ payload: { isHidden: false, reference: aView } }),
-					);
-					for (const [installed, reference] of [
-						[a, aView],
-						[b, bView],
-					] as const) {
-						yield* user.client.call((contract) =>
-							contract.plugins.setHomeView({
-								payload: { savedView: reference },
-								params: { installationId: installed.id },
-							}),
-						);
-					}
 					const originalView = yield* user.client.call((contract) =>
 						contract.pages.prepare({
 							payload: { target: { reference: aView, kind: "saved-view" } },

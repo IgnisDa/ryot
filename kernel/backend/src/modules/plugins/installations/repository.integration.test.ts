@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { type PluginPackageId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -383,65 +383,6 @@ describe("installation revision persistence", () => {
 						health: "incompatible",
 						incompatibilityReason: "ryot-upgrade-required",
 					});
-				}),
-			testTimeout,
-		);
-	});
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"resolves kernel and plugin saved-view renderers without custom renderer state",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* PluginInstallationRepository;
-					const session = yield* DatabaseSession;
-					const renderers = [
-						{ kind: "kernel", name: "entity-browser" },
-						{ kind: "plugin", exportName: "home", pluginId: "plugin-id" },
-					] as const;
-					for (const [index, renderer] of renderers.entries()) {
-						const id = `saved-view-${index}`;
-						yield* session.run((db) =>
-							db
-								.insert(tables.savedView)
-								.values({
-									id,
-									slug: id,
-									name: id,
-									renderer,
-									icon: "view",
-									settings: {},
-									userId: owner,
-								}),
-						);
-						expect(
-							yield* repository.findHomeSavedView(owner, {
-								kind: "custom",
-								savedViewId: SavedViewId.make(id),
-							}),
-						).toEqual({ view: { renderer, isHidden: false } });
-					}
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(revisionDatabaseLayer)((test) => {
-		test.effect(
-			"scopes home-view writes to the owning user",
-			() =>
-				Effect.gen(function* () {
-					const repository = yield* PluginInstallationRepository;
-					const installed = yield* installRevisionPackage(revisionPackage("notes"), owner);
-					expect(
-						yield* repository.setHomeSavedView(
-							UserId.make("recipient"),
-							installed.installation.id,
-							null,
-						),
-					).toBe(false);
-					expect(yield* repository.setHomeSavedView(owner, installed.installation.id, null)).toBe(
-						true,
-					);
 				}),
 			testTimeout,
 		);

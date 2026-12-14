@@ -29,7 +29,7 @@ import * as tables from "./tables/combined";
 describe("plugin namespaces in the generated migration baseline", () => {
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"enforces plugin identity and saved-view namespace constraints",
+			"enforces plugin identity namespace constraints",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -37,7 +37,7 @@ describe("plugin namespaces in the generated migration baseline", () => {
 					const packageValue = revisionPackage("whiskey", "v1", "bottle");
 					const otherPackage = revisionPackage("other", "v1", "other-bottle");
 					const system = yield* installRevisionPackage(packageValue);
-					const privatePlugin = yield* installRevisionPackage(packageValue, owner);
+					yield* installRevisionPackage(packageValue, owner);
 					const otherSystem = yield* installRevisionPackage(otherPackage);
 
 					const duplicateSystemPackage = yield* Effect.result(
@@ -143,52 +143,6 @@ describe("plugin namespaces in the generated migration baseline", () => {
 					assert(Result.isFailure(mismatchedActiveRevision));
 					assert(mismatchedActiveRevision.failure instanceof DbError);
 					expect(mismatchedActiveRevision.failure.code).toBe("23503");
-
-					const override = { sortOrder: 0, userId: owner, slug: "bottle" };
-					yield* session.run((db) =>
-						db.insert(tables.savedViewOverride).values([
-							{ ...override, pluginId: null },
-							{ ...override, pluginId: system.pluginId },
-							{ ...override, pluginId: privatePlugin.pluginId },
-						]),
-					);
-
-					const duplicateKernelOverride = yield* Effect.result(
-						session.run((db) =>
-							db.transaction((tx) =>
-								tx.insert(tables.savedViewOverride).values({ ...override, pluginId: null }),
-							),
-						),
-					);
-					assert(Result.isFailure(duplicateKernelOverride));
-					assert(duplicateKernelOverride.failure instanceof DbError);
-					expect(duplicateKernelOverride.failure.code).toBe("23505");
-
-					const duplicateSystemOverride = yield* Effect.result(
-						session.run((db) =>
-							db.transaction((tx) =>
-								tx
-									.insert(tables.savedViewOverride)
-									.values({ ...override, pluginId: system.pluginId }),
-							),
-						),
-					);
-					assert(Result.isFailure(duplicateSystemOverride));
-					assert(duplicateSystemOverride.failure instanceof DbError);
-					expect(duplicateSystemOverride.failure.code).toBe("23505");
-
-					const duplicatePrivateOverride = yield* Effect.result(
-						session.run((db) =>
-							db.transaction((tx) =>
-								tx
-									.insert(tables.savedViewOverride)
-									.values({ ...override, pluginId: privatePlugin.pluginId }),
-							),
-						),
-					);
-					assert(Result.isFailure(duplicatePrivateOverride));
-					assert(duplicatePrivateOverride.failure instanceof DbError);
-					expect(duplicatePrivateOverride.failure.code).toBe("23505");
 				}),
 			testTimeout,
 		);

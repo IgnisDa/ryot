@@ -24,7 +24,6 @@ import {
 	PluginConfigSchema,
 	PluginMetadata,
 } from "./manifest";
-import { SavedViewReference } from "./references";
 
 const PLUGIN_DIAGNOSTIC_LIMITS = { count: 100, bytes: 256 * 1024 } as const;
 
@@ -126,8 +125,6 @@ const PluginRequestFailureReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("upload-unavailable") }),
 	Schema.Struct({ packageId: PluginPackageId, code: Schema.Literal("reserved-system-identity") }),
 	Schema.Struct({ code: Schema.Literal("publisher-reserved") }),
-	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("home-view-hidden") }),
-	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("home-view-not-found") }),
 	Schema.Struct({
 		pluginId: PluginId,
 		packageId: PluginPackageId,
@@ -160,10 +157,6 @@ const PluginRequestFailureReason = Schema.Union([
 		operationSlug: Schema.String,
 		code: Schema.Literal("invalid-operation-scope"),
 	}),
-	Schema.Struct({
-		reference: SavedViewReference,
-		code: Schema.Literal("home-view-renderer-unavailable"),
-	}),
 ]);
 
 const PluginConflictReason = Schema.Union([
@@ -182,7 +175,6 @@ const PluginConflictReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("publisher-locked") }),
 	Schema.Struct({ publisher: PluginPackageSegment, code: Schema.Literal("publisher-mismatch") }),
 	Schema.Struct({ conflict: CommitConflictCode, code: Schema.Literal("changes-conflict") }),
-	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("saved-view-referenced") }),
 	Schema.Struct({ pluginId: PluginId, code: Schema.Literal("integration-referenced") }),
 	Schema.Struct({
 		pluginId: PluginId,
@@ -362,12 +354,6 @@ export const UpdatePluginInstallationBody = strictStruct({
 });
 
 export type UpdatePluginInstallationBody = typeof UpdatePluginInstallationBody.Type;
-
-export const PluginHomeViewSelection = strictStruct({
-	savedView: Schema.NullOr(SavedViewReference),
-});
-
-export type PluginHomeViewSelection = typeof PluginHomeViewSelection.Type;
 
 export const PluginInstallationHealth = Schema.Literals([
 	"ready",

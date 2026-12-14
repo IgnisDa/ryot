@@ -37,7 +37,6 @@ import {
 	PluginApprovalRequired,
 	PluginConflictError,
 	PluginFirstPartyAppRequired,
-	PluginHomeViewSelection,
 	PluginInspection,
 	PluginInstallationWriteResult,
 	PluginInstallResult,
@@ -325,17 +324,6 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			OpenApi.Description,
 			"Update the caller's plugin installation. A supplied config replaces the stored one; omitted secrets keep their stored values.",
 		),
-	)
-	.add(
-		HttpApiEndpoint.put("setHomeView", "/plugins/installations/:installationId/home-view", {
-			payload: PluginHomeViewSelection,
-			success: PluginHomeViewSelection,
-			params: { installationId: Schema.String },
-			error: [
-				PluginRequestError.pipe(HttpApiSchema.status(400)),
-				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-			],
-		}).annotate(OpenApi.Description, "Sets or clears the caller's plugin home saved view."),
 	)
 	.add(
 		HttpApiEndpoint.put(

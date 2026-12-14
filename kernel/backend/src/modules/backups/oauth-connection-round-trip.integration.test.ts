@@ -292,7 +292,6 @@ layer(roundTripLayer)((test) => {
 					sortOrder: 0,
 					health: "ready",
 					isHidden: false,
-					homeSavedView: null,
 				});
 				const pluginRestore = yield* PluginBackupRestore;
 				const pluginIdByKey = yield* (yield* BackupRestoreWriter).assertRequiredPlugins(

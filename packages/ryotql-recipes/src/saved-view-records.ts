@@ -104,35 +104,24 @@ const savedViewReferenceFields = {
 		description: "Local saved view plugin ID",
 		label: kernelMessage("recipe.parameter.plugin"),
 	},
-	savedViewId: {
-		type: "string",
-		defaultValue: "",
-		description: "Custom saved view ID",
-		label: kernelMessage("recipe.parameter.saved-view"),
-	},
 	referenceKind: {
 		type: "enum",
 		defaultValue: "kernel",
 		description: "Saved view reference kind",
 		label: kernelMessage("recipe.parameter.reference-kind"),
-		choices: {
-			kind: "static",
-			values: [{ value: "custom" }, { value: "kernel" }, { value: "plugin" }],
-		},
+		choices: { kind: "static", values: [{ value: "kernel" }, { value: "plugin" }] },
 	},
 } as const;
 
 export const savedViewReferenceArguments = (reference: SavedViewReference) => ({
+	slug: reference.slug,
 	referenceKind: reference.kind,
-	slug: reference.kind === "custom" ? "" : reference.slug,
 	pluginId: reference.kind === "plugin" ? reference.pluginId : "",
-	savedViewId: reference.kind === "custom" ? reference.savedViewId : "",
 });
 
 const savedViewReferencePredicate = (
 	reference: ScalarExpression,
 	input: {
-		readonly id: ScalarExpression;
 		readonly kind: ScalarExpression;
 		readonly slug: ScalarExpression;
 		readonly pluginId: ScalarExpression;
@@ -141,10 +130,6 @@ const savedViewReferencePredicate = (
 	and(
 		eq(castText(jsonPath(reference, "kind")), input.kind),
 		or(
-			and(
-				eq(input.kind, literal("custom")),
-				eq(castText(jsonPath(reference, "savedViewId")), input.id),
-			),
 			and(eq(input.kind, literal("kernel")), eq(castText(jsonPath(reference, "slug")), input.slug)),
 			and(
 				eq(input.kind, literal("plugin")),
@@ -163,7 +148,6 @@ export const savedViewRecordRecipe = defineRecipe({
 			orderBy: [ascending(column(savedView, "id"))],
 			where: savedViewReferencePredicate(column(savedView, "reference"), {
 				slug: referenceParameters.value("slug"),
-				id: referenceParameters.value("savedViewId"),
 				pluginId: referenceParameters.value("pluginId"),
 				kind: referenceParameters.value("referenceKind"),
 			}),

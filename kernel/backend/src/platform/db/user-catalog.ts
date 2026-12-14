@@ -97,16 +97,14 @@ const builtinSavedViews = (arm: {
 	readonly pluginId: string;
 	readonly packageId: string;
 	readonly installationId: string;
-	readonly overridePluginId: string;
 }) => `select ${builtinSavedViewId(arm.userId, arm.pluginId)} as id, ${arm.pluginId} as plugin_id,
 		${arm.packageId} as package_id, ${arm.userId} as user_id, d.slug, d.name, d.icon,
 		${arm.installationId} as plugin_installation_id,
-		(('x' || left(md5(d.id), 8))::bit(32)::integer & 1073741823) + coalesce(o.revision, 0) as revision,
-		coalesce(o.sort_order, d.sort_order) as sort_order, d.sort_order as default_sort_order, d.data_sources,
-		true as is_builtin, coalesce(o.is_hidden, false) as is_hidden, d.renderer, null::timestamptz as created_at,
+		(('x' || left(md5(d.id), 8))::bit(32)::integer & 1073741823) as revision,
+		d.sort_order, d.sort_order as default_sort_order, d.data_sources,
+		true as is_builtin, false as is_hidden, d.renderer, null::timestamptz as created_at,
 		d.settings, null::timestamptz as updated_at, d.arguments, d.filter, d.sort
 	from ${arm.from}
-	left join saved_view_override o on o.user_id = ${arm.userId} and o.slug = d.slug and ${arm.overridePluginId}
 	where ${arm.where}`;
 
 const executableColumns =
@@ -167,6 +165,26 @@ const catalogViews = new Map([
 		and script.metadata -> 'providerOperations' ? o.operation`,
 	],
 	[
+		"user_saved_view_effective",
+		`${builtinSavedViews({
+			userId: "u.id",
+			pluginId: "null::text",
+			packageId: "null::text",
+			installationId: "null::text",
+			where: "d.plugin_revision_id is null",
+			from: 'definition_saved_view d cross join "user" u',
+		})}
+	union all
+	${builtinSavedViews({
+		userId: "p.user_id",
+		where: "p.is_listed",
+		pluginId: "p.plugin_id",
+		packageId: "p.package_id",
+		installationId: "p.installation_id",
+		from: "user_plugin p join definition_saved_view d on d.plugin_revision_id = p.active_revision_id",
+	})}`,
+	],
+	[
 		"user_integration_provider",
 		`select ${executableColumns}, script.id as script_id, d.script_slug, d.lot, d.plan, d.entitlement, d.settings_schema
 	from user_plugin p join definition_integration_provider d on d.plugin_revision_id = p.active_revision_id
@@ -192,35 +210,6 @@ const catalogViews = new Map([
 		kernelMessage("definition.import-source.data-json.description"),
 	)}, 'data-json', null, null, null, ${jsonb(dataJsonImportInputSchema)}, '{}'
 	from "user" u`,
-	],
-	[
-		"user_saved_view_effective",
-		`select s.id, null::text as plugin_id, custom_plugin.package_id, s.user_id, s.slug, s.name, s.icon,
-		s.plugin_installation_id, s.revision, s.sort_order, null::integer as default_sort_order, s.data_sources,
-		false as is_builtin, s.is_hidden, s.renderer, s.created_at, s.settings, s.updated_at, s.arguments, s.filter, s.sort
-	from saved_view s
-	left join plugin_installation custom_installation on custom_installation.id = s.plugin_installation_id
-	left join plugin custom_plugin on custom_plugin.id = custom_installation.plugin_id
-	union all
-	${builtinSavedViews({
-		userId: "u.id",
-		pluginId: "null::text",
-		packageId: "null::text",
-		installationId: "null::text",
-		where: "d.plugin_revision_id is null",
-		overridePluginId: "o.plugin_id is null",
-		from: 'definition_saved_view d cross join "user" u',
-	})}
-	union all
-	${builtinSavedViews({
-		userId: "p.user_id",
-		where: "p.is_listed",
-		pluginId: "p.plugin_id",
-		packageId: "p.package_id",
-		installationId: "p.installation_id",
-		overridePluginId: "o.plugin_id = p.plugin_id",
-		from: "user_plugin p join definition_saved_view d on d.plugin_revision_id = p.active_revision_id",
-	})}`,
 	],
 ]);
 

@@ -135,9 +135,6 @@ export function toNavigationRequest(
 		Match.when({ kind: "saved-view" }, (view) => {
 			const reference = view.reference;
 			return Match.value(reference).pipe(
-				Match.when({ kind: "custom" }, ({ savedViewId }) =>
-					savedViewId.length === 0 ? undefined : view,
-				),
 				Match.when({ kind: "plugin" }, ({ slug, pluginId }) =>
 					pluginId.length === 0 || slug.length === 0 ? undefined : view,
 				),

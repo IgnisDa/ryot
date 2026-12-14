@@ -1,7 +1,4 @@
-import {
-	PluginPackageReference,
-	SavedViewReference,
-} from "@ryot-io/contract/modules/plugins/references";
+import { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginInstallationHealth,
 	type PluginRevisionClient,
@@ -58,10 +55,6 @@ export const pluginClientCatalogRecipe = defineRecipe({
 				sortOrder: selectedField(column(installation, "sortOrder"), Schema.Finite),
 				health: selectedField(column(installation, "health"), PluginInstallationHealth),
 				scope: selectedField(column(plugin, "scope"), PluginPackageReference.fields.scope),
-				homeSavedView: selectedField(
-					column(installation, "homeSavedView"),
-					Schema.NullOr(SavedViewReference),
-				),
 			},
 		}),
 	},

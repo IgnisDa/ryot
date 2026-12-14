@@ -1873,9 +1873,6 @@
 	"client.plugins.error.draft-revision-stale": "This draft changed. Refresh and try again.",
 	"client.plugins.error.entity-referenced": "Your library still has items from this plugin.",
 	"client.plugins.error.first-party-app-required": "Only Ryot's own apps can make this change.",
-	"client.plugins.error.home-view-hidden": "The plugin's home view is hidden.",
-	"client.plugins.error.home-view-not-found": "The plugin's home view does not exist.",
-	"client.plugins.error.home-view-renderer-unavailable": "The plugin's home view can't be shown.",
 	"client.plugins.error.installation-not-found": "This plugin is no longer installed.",
 	"client.plugins.error.installation-not-ready": "This plugin isn't ready for that change yet.",
 	"client.plugins.error.integration-referenced": "Your integrations still use this plugin.",
@@ -1898,7 +1895,6 @@
 	"client.plugins.error.referenced-definition-incompatible": "This update doesn't work with data you already have.",
 	"client.plugins.error.reserved-system-identity": "This package ID is reserved for Ryot's own plugins. Change the publisher in the plugin's package ID, rebuild it, and try again.",
 	"client.plugins.error.ryot-upgrade-required": "This archive needs Ryot {release} or later.",
-	"client.plugins.error.saved-view-referenced": "Your saved views still use this plugin.",
 	"client.plugins.error.schema-evolution-failed": "This update can't keep your existing data from this plugin.",
 	"client.plugins.error.source-revision-stale": "This plugin changed. Refresh and try again.",
 	"client.plugins.error.system-plugin": "Built-in plugins are managed by your server administrator.",
@@ -4243,7 +4239,6 @@
 		"message": "Run",
 		"description": "Query parameter label. An import run."
 	},
-	"recipe.parameter.saved-view": "Saved view",
 	"recipe.parameter.search": "Search",
 	"recipe.parameter.session": {
 		"message": "Session",
@@ -4387,10 +4382,6 @@
 	"renderer.results-table.loading": "Loading results…",
 	"renderer.results-table.title": "Results table",
 	"renderer.results-table.unavailable": "Results unavailable.",
-	"saved-views.copy-name": {
-		"message": "{name} (Copy)",
-		"description": "Name of a copied saved view; {name} is the original view's name."
-	},
 	"sdk.analytics-export.failed": "The image couldn't be saved. Try again.",
 	"sdk.analytics-export.retry": "Retry image export",
 	"sdk.analytics-export.save": "Save image",

@@ -5,7 +5,6 @@ import { INTEGRATION_LIMITS } from "@ryot-io/contract/modules/integrations/schem
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
 import {
-	builtinSavedViewReference,
 	definitionKey,
 	definitionOwner,
 	identityTupleKey,
@@ -13,10 +12,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
-import {
-	EntityBrowserSavedViewSettings,
-	type SavedViewRenderer,
-} from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	AssistantConversationId,
 	AssistantMessageId,
@@ -30,7 +25,6 @@ import {
 	PluginId,
 	RelationshipId,
 	RelationshipSchemaSlug,
-	SavedViewId,
 	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -41,11 +35,6 @@ import type {
 } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
-import { deriveSavedViewQueries } from "@ryot-io/definitions/saved-view-queries";
-import {
-	isEntityBrowserRenderer,
-	validateSavedViewDefinition,
-} from "@ryot-io/definitions/saved-views";
 import {
 	buildDefinitionSnapshot,
 	type DefinitionSnapshot,
@@ -109,7 +98,6 @@ import {
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import type { reminder } from "#schema/tables/reminders";
@@ -119,9 +107,6 @@ import type { ValidatedArchiveBinary } from "../archive/archive";
 import { archiveError } from "../archive/error";
 import {
 	collectReferencedPluginKeys,
-	importQueryPluginReferences,
-	importRendererSettings,
-	restoredDisplayText,
 	rewriteEventReferences,
 	rewriteRelationshipReferences,
 } from "../archive/references";
@@ -140,8 +125,6 @@ import {
 	ArchiveRelationship,
 	ArchiveReminder,
 	ArchiveRequiredPlugin,
-	ArchiveSavedView,
-	type ArchiveSavedViewReference,
 	ArchiveTrackerRecord,
 	ArchiveUserEntity,
 	decodeArchiveJsonObject,
@@ -155,7 +138,6 @@ import {
 } from "../archive/sections";
 import { ArchiveAssistantRecord, assistantArchiveId, assistantReferences } from "../assistant";
 import { readArchivedWorkspace } from "../plugin-drafts";
-import { importSavedArguments, savedArgumentSources } from "../saved-arguments";
 import { BACKUP_STAGE_BATCH_SIZE, BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "../staging";
 
 export class RequiredBackupPluginUnavailable extends Schema.TaggedError<
@@ -419,7 +401,6 @@ const emptyArchiveRecords = (
 			ArchiveRecords,
 			| "entities"
 			| "reminders"
-			| "savedViews"
 			| "integrations"
 			| "relationships"
 			| "entityDependencies"
@@ -432,7 +413,6 @@ const emptyArchiveRecords = (
 	entities: [],
 	reminders: [],
 	foldValues: [],
-	savedViews: [],
 	integrations: [],
 	relationships: [],
 	entityDependencies: [],
@@ -447,7 +427,6 @@ const archiveSectionNamespaces = {
 	"reminders.ndjson": "reminder",
 	"assistant.ndjson": "assistant",
 	"fold-values.ndjson": "fold-value",
-	"saved-views.ndjson": "saved-view",
 	"integrations.ndjson": "integration",
 	"trackers.ndjson": "personal-tracker",
 	"relationships.ndjson": "relationship",
@@ -687,20 +666,6 @@ export const preflightProvenance = Effect.fn(function* (
 		}
 		return yield* Effect.void;
 	});
-	const assertArchivedSavedView = Effect.fn(function* (
-		reference: ArchiveSavedViewReference,
-		kind: string,
-	) {
-		if (reference.kind === "custom") {
-			return yield* Effect.void;
-		}
-		const key = reference.kind === "plugin" ? reference.pluginKey : null;
-		return yield* assertOwner(
-			key,
-			definitions.savedViews[yield* definition("saved-view", reference.slug, key)],
-			kind,
-		);
-	});
 	const contracts = new Map([
 		...records.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
 		...requiredPlugins.map(
@@ -761,9 +726,6 @@ export const preflightProvenance = Effect.fn(function* (
 			installation.userSettings,
 			contracts.get(installation.packageKey)?.userSettingsSchema,
 		);
-		if (installation.homeSavedView) {
-			yield* assertArchivedSavedView(installation.homeSavedView, "home saved view");
-		}
 	}
 	for (const integration of records.integrations) {
 		if (integration.packageKey !== null) {
@@ -923,93 +885,6 @@ export const preflightProvenance = Effect.fn(function* (
 			"calendar source",
 		);
 	}
-	for (const view of records.savedViews) {
-		if (view.kind === "builtin-override") {
-			yield* assertOwner(
-				view.pluginKey,
-				definitions.savedViews[yield* definition("saved-view", view.slug, view.pluginKey)],
-				"saved view",
-			);
-		} else {
-			if (view.pluginKey !== null) {
-				yield* mappedPluginId(pluginIdByKey, view.pluginKey);
-			}
-			let dataSources = yield* importQueryPluginReferences(view.dataSources, pluginIdByKey);
-			for (const { source } of (yield* savedArgumentSources(dataSources, view.arguments)).sources) {
-				if (source.kind === "saved-view" && source.reference.kind !== "custom") {
-					const reference = source.reference;
-					yield* assertArchivedSavedView(
-						reference.kind === "kernel"
-							? reference
-							: { kind: "plugin", slug: reference.slug, pluginKey: reference.pluginId },
-						"saved argument source",
-					);
-				}
-			}
-
-			const settings = yield* importRendererSettings(view.renderer, view.settings, pluginIdByKey);
-			if (isEntityBrowserRenderer(view.renderer)) {
-				const decoded = yield* Schema.decodeUnknownEffect(EntityBrowserSavedViewSettings)(
-					settings,
-				).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
-				const schemas = [
-					...decoded.subject.schemas,
-					...(decoded.addAction?.type === "provider-search" ? [decoded.addAction.schema] : []),
-				];
-				if (
-					schemas.some(
-						({ slug, owner }) => !definitions.entitySchemas[definitionKey("entity", owner, slug)],
-					)
-				) {
-					return yield* archiveError(
-						"invalid_entry",
-						"Backup renderer references an unavailable entity schema",
-					);
-				}
-			}
-			const renderer: SavedViewRenderer =
-				view.renderer.kind === "plugin"
-					? {
-							kind: "plugin",
-							exportName: view.renderer.exportName,
-							pluginId:
-								(yield* mappedPluginId(pluginIdByKey, view.renderer.pluginKey)) ??
-								(yield* archiveError("invalid_entry", "Backup renderer owner is unavailable")),
-						}
-					: view.renderer;
-			const page =
-				view.renderer.kind === "plugin"
-					? contracts.get(view.renderer.pluginKey)?.client?.exports?.[view.renderer.exportName]
-					: undefined;
-			if (dataSources !== null) {
-				dataSources = yield* Effect.fromResult(
-					deriveSavedViewQueries(renderer, settings, dataSources, true),
-				).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
-			}
-
-			yield* Effect.fromResult(
-				validateSavedViewDefinition({
-					renderer,
-					settings,
-					dataSources,
-					options: { kernelBuiltin: false },
-					pluginPage: page?.kind === "page" ? page : null,
-					schemas: Object.values(definitions.entitySchemas).map((entry) =>
-						Object.assign({}, entry, {
-							packageId: null,
-							pluginScope: null,
-							isEffective: true,
-							browse: entry.browse ?? null,
-						}),
-					),
-				}),
-			).pipe(
-				Effect.mapError(() =>
-					archiveError("invalid_entry", "Backup saved view definition is invalid"),
-				),
-			);
-		}
-	}
 	for (const subscription of records.notificationSubscriptions) {
 		const schema =
 			definitions.signalSchemas[
@@ -1068,24 +943,6 @@ export const preflightProvenance = Effect.fn(function* (
 
 type DependencyTarget = { readonly id: EntityId; readonly inserted: boolean };
 
-const restoredSavedViewReference = Effect.fn(function* (
-	reference: ArchiveSavedViewReference,
-	pluginIdByKey: ReadonlyMap<string, string>,
-	customViewIds: ReadonlyMap<string, string>,
-	kind: string,
-) {
-	if (reference.kind === "custom") {
-		const savedViewId = customViewIds.get(reference.savedViewId);
-		return savedViewId
-			? ({ kind: reference.kind, savedViewId: SavedViewId.make(savedViewId) } as const)
-			: yield* archiveError("invalid_entry", `Backup ${kind} mapping is incomplete`);
-	}
-	return builtinSavedViewReference(
-		yield* mappedPluginId(pluginIdByKey, reference.kind === "plugin" ? reference.pluginKey : null),
-		reference.slug,
-	);
-});
-
 type RestoredEvent = Parameters<EventsRepository["Service"]["insertMany"]>[0][number] & {
 	readonly id: string;
 	readonly references: ReadonlyArray<EventPropertyReference>;
@@ -1096,7 +953,6 @@ type RestoreRecordBatchContext = {
 	readonly reminderIds: ReadonlyMap<string, string>;
 	readonly entityIdMap: ReadonlyMap<string, EntityId>;
 	readonly relationshipIdMap: ReadonlyMap<string, string>;
-	readonly customViewIds: ReadonlyMap<string, SavedViewId>;
 	readonly bootstrapMappings: ReadonlyMap<string, EntityId>;
 	readonly installationIdByKey: ReadonlyMap<string, string>;
 	readonly dependencyTargets: ReadonlyMap<string, DependencyTarget>;
@@ -1116,7 +972,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
 			const assistant = yield* AssistantRepository;
-			const savedViews = yield* SavedViewsRepository;
 			const automations = yield* AutomationsRepository;
 			const integrations = yield* IntegrationsRepository;
 			const translations = yield* TranslationsRepository;
@@ -1261,13 +1116,9 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						let batch: Array<{ readonly id: string; readonly value: unknown }> = [];
 						let batchBytes = 0;
 						let auxiliaryBatch: Array<{ readonly id: string; readonly value: unknown }> = [];
-						let customViewBatch: Array<{ readonly id: string; readonly value: unknown }> = [];
 						let dependencyIdentityBatch: Array<{ readonly id: string; readonly value: unknown }> =
 							[];
 						let auxiliaryNamespace = "entity-translation";
-						if (path === "saved-views.ndjson") {
-							auxiliaryNamespace = "saved-view-slug";
-						}
 						if (path === "assistant.ndjson") {
 							auxiliaryNamespace = "assistant-identity";
 						}
@@ -1281,10 +1132,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							if (auxiliaryBatch.length > 0) {
 								yield* staging.putRecords(runId, auxiliaryNamespace, "auxiliary", auxiliaryBatch);
 								auxiliaryBatch = [];
-							}
-							if (customViewBatch.length > 0) {
-								yield* staging.putRecords(runId, "saved-view-custom", "auxiliary", customViewBatch);
-								customViewBatch = [];
 							}
 							if (dependencyIdentityBatch.length > 0) {
 								yield* staging.putRecords(
@@ -1343,24 +1190,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								batch.push({ id, value });
 								batchBytes += valueBytes;
-								if (path === "saved-views.ndjson" && isObjectRecord(value)) {
-									const kind = value["kind"];
-									const slug = value["slug"];
-									const owner = value["pluginKey"];
-									if (
-										(kind === "custom" || kind === "builtin-override") &&
-										typeof slug === "string" &&
-										(owner === null || typeof owner === "string")
-									) {
-										auxiliaryBatch.push({
-											value: { id, kind, slug, owner },
-											id: identityTupleKey(kind, owner, slug),
-										});
-										if (kind === "custom") {
-											customViewBatch.push({ id, value });
-										}
-									}
-								}
 								if (
 									path === "entity-dependencies.ndjson" &&
 									isObjectRecord(value) &&
@@ -1634,14 +1463,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								);
 							}
 						}
-						if (installation.homeSavedView?.kind === "custom") {
-							add(
-								"installation",
-								installation.packageKey,
-								"saved-view-custom",
-								installation.homeSavedView.savedViewId,
-							);
-						}
 					}
 					yield* flushReferences();
 
@@ -1764,54 +1585,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									add("reminder", value.id, "entity", value.entityId);
 									add("reminder", value.id, "entity", value.parentEntityId);
 									add("reminder", value.id, "reminder", value.replacementId);
-								}),
-							{ discard: true },
-						),
-					);
-					yield* forEachReferencePage("saved-views.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveSavedView)(row.value);
-									if (value.kind === "custom") {
-										const savedValues = yield* savedArgumentSources(
-											value.dataSources,
-											value.arguments,
-										);
-										if (value.dataSources?.parameters) {
-											addProperties(
-												"saved-view",
-												value.id,
-												savedValues.bound,
-												value.dataSources.parameters,
-											);
-										}
-										for (const { source } of savedValues.sources) {
-											if (source.kind === "collection") {
-												add("saved-view", value.id, "entity", source.collectionId);
-											} else if (source.reference.kind === "custom") {
-												add(
-													"saved-view",
-													value.id,
-													"saved-view-custom",
-													source.reference.savedViewId,
-												);
-											} else if (source.reference.kind === "plugin") {
-												add("saved-view", value.id, "installation", source.reference.pluginId);
-											}
-										}
-										if (value.pluginKey !== null) {
-											add("saved-view", value.id, "installation", value.pluginKey);
-										}
-										if (value.renderer.kind === "plugin") {
-											const client = pluginByKey.get(value.renderer.pluginKey)?.manifest.client;
-											const page = client?.exports?.[value.renderer.exportName];
-											if (page?.kind === "page") {
-												addProperties("saved-view", value.id, value.settings, page.settingsSchema);
-											}
-										}
-									}
 								}),
 							{ discard: true },
 						),
@@ -1957,19 +1730,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									);
 									break;
 								}
-								case "saved-views.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveSavedView)(row.value),
-									);
-									yield* preflight(
-										emptyArchiveRecords(metadata, { savedViews: values }),
-										emptyEvents,
-										pluginIdByKey,
-										definitions,
-										required,
-									);
-									break;
-								}
 								case "fold-values.ndjson": {
 									yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveFoldValue)(row.value),
@@ -2095,7 +1855,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				const entityIds = new Set<string>();
 				const relationshipIds = new Set<string>();
 				const eventIds = new Set<string>();
-				const savedViewIds = new Set<string>();
 				const reminderIds = new Set<string>();
 				const addPropertyRefs = (
 					properties: unknown,
@@ -2203,35 +1962,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						: undefined;
 					addPropertyRefs(event.properties, eventSchema?.propertiesSchema);
 				}
-				for (const view of records.savedViews) {
-					if (view.kind !== "custom") {
-						continue;
-					}
-					savedViewIds.add(view.id);
-					if (view.dataSources?.parameters) {
-						addPropertyRefs(
-							(yield* savedArgumentSources(view.dataSources, view.arguments)).bound,
-							view.dataSources.parameters,
-						);
-					}
-					for (const { source } of (yield* savedArgumentSources(view.dataSources, view.arguments))
-						.sources) {
-						if (source.kind === "collection") {
-							entityIds.add(source.collectionId);
-						} else if (source.reference.kind === "custom") {
-							savedViewIds.add(source.reference.savedViewId);
-						}
-					}
-					if (view.renderer.kind !== "plugin") {
-						continue;
-					}
-					const page = contracts.get(view.renderer.pluginKey)?.client?.exports?.[
-						view.renderer.exportName
-					];
-					if (page?.kind === "page") {
-						addPropertyRefs(view.settings, page.settingsSchema);
-					}
-				}
 				for (const integration of records.integrations) {
 					const settingsSchema = resolveIntegrationSettingsSchema(
 						integration,
@@ -2253,9 +1983,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					addPropertyRefs(subscription.metadata, schema?.propertiesSchema);
 				}
 				for (const installation of metadata.installations) {
-					if (installation.homeSavedView?.kind === "custom") {
-						savedViewIds.add(installation.homeSavedView.savedViewId);
-					}
 					const plugin = contracts.get(installation.packageKey);
 					if (plugin) {
 						addPropertyRefs(installation.config, plugin.configSchema);
@@ -2272,12 +1999,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					...relationshipIds,
 				]);
 				const eventIdMap = yield* staging.resolveMappings(runId, "event", [...eventIds]);
-				const mappedViews = yield* staging.resolveMappings(runId, "saved-view", [...savedViewIds]);
-				const customViewIds = new Map(
-					[...mappedViews].map(
-						([id, destinationId]) => [id, SavedViewId.make(destinationId)] as const,
-					),
-				);
 				const reminderIdsMap = yield* staging.resolveMappings(runId, "reminder", [...reminderIds]);
 				const entitySchemaById = new Map<EntityId, EntitySchemaSlug>();
 				for (const identity of entityIdentityRows) {
@@ -2323,7 +2044,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				return {
 					eventIdMap,
 					entityIdMap,
-					customViewIds,
 					entitySchemaById,
 					relationshipIdMap,
 					bootstrapMappings,
@@ -2870,132 +2590,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				}
 				yield* restoreEventBatch(eventBatch.splice(0));
 
-				for (const view of records.savedViews) {
-					if (view.kind === "builtin-override") {
-						const pluginId = yield* mappedPluginId(pluginIdByKey, view.pluginKey);
-						if (
-							!definitions.savedViews[
-								definitionKey("saved-view", definitionOwner(pluginId), view.slug)
-							]
-						) {
-							return yield* archiveError(
-								"invalid_entry",
-								"Backup references an unavailable built-in saved view",
-							);
-						}
-						yield* savedViews.upsertOverride({
-							userId,
-							pluginId,
-							slug: view.slug,
-							isHidden: view.isHidden,
-							sortOrder: view.sortOrder,
-						});
-						continue;
-					}
-					const pluginInstallationId =
-						view.pluginKey === null ? null : context.installationIdByKey.get(view.pluginKey);
-					if (view.pluginKey !== null && !pluginInstallationId) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup saved view installation mapping is invalid",
-						);
-					}
-					let renderer: SavedViewRenderer;
-					if (view.renderer.kind === "plugin") {
-						const pluginId = pluginIdByKey.get(view.renderer.pluginKey);
-						if (!pluginId) {
-							return yield* archiveError(
-								"invalid_entry",
-								"Backup saved view renderer mapping is invalid",
-							);
-						}
-						renderer = { pluginId, kind: "plugin", exportName: view.renderer.exportName };
-					} else {
-						renderer = view.renderer;
-					}
-					const pluginPage =
-						renderer.kind === "plugin"
-							? installedPlugins.get(renderer.pluginId)?.client?.exports?.[renderer.exportName]
-							: undefined;
-					let dataSources = yield* importQueryPluginReferences(view.dataSources, pluginIdByKey);
-					const sourceArguments = yield* importSavedArguments(
-						dataSources,
-						view.arguments,
-						pluginIdByKey,
-						context.entityIdMap,
-						context.customViewIds,
-					);
-					const argumentsValue = dataSources?.parameters
-						? yield* rewriteProperties(sourceArguments, dataSources.parameters)
-						: sourceArguments;
-					let settings = yield* importRendererSettings(view.renderer, view.settings, pluginIdByKey);
-					if (pluginPage?.kind === "page") {
-						settings = yield* rewriteProperties(settings, pluginPage.settingsSchema);
-					}
-					if (dataSources !== null) {
-						dataSources = yield* Effect.fromResult(
-							deriveSavedViewQueries(renderer, settings, dataSources, true),
-						).pipe(Effect.mapError((error) => archiveError("invalid_entry", error.message)));
-					}
-
-					yield* Effect.fromResult(
-						validateSavedViewDefinition({
-							renderer,
-							settings,
-							dataSources,
-							options: { kernelBuiltin: false },
-							pluginPage: pluginPage?.kind === "page" ? pluginPage : null,
-							schemas: Object.values(definitions.entitySchemas).map((entry) =>
-								Object.assign({}, entry, {
-									packageId: null,
-									pluginScope: null,
-									isEffective: true,
-									browse: entry.browse ?? null,
-								}),
-							),
-						}),
-					).pipe(
-						Effect.mapError(() =>
-							archiveError("invalid_entry", "Backup saved view definition is invalid"),
-						),
-					);
-					if (pluginPage?.kind === "page") {
-						yield* assetReferences
-							.lock([
-								{
-									ownerUserId: userId,
-									properties: settings,
-									propertiesSchema: pluginPage.settingsSchema,
-								},
-							])
-							.pipe(Effect.catchTag("ManagedAssetReferenceRejected", assetForbidden));
-					}
-					const [restored] = yield* savedViews.insertMany([
-						{
-							userId,
-							renderer,
-							settings,
-							dataSources,
-							slug: view.slug,
-							icon: view.icon,
-							pluginInstallationId,
-							sort: view.sort ?? null,
-							isHidden: view.isHidden,
-							arguments: argumentsValue,
-							sortOrder: view.sortOrder,
-							filter: view.filter ?? null,
-							createdAt: parseDate(view.createdAt),
-							updatedAt: parseDate(view.updatedAt),
-							name: yield* restoredDisplayText(pluginIdByKey, view.name),
-							id:
-								context.customViewIds.get(view.id) ??
-								(yield* archiveError("invalid_entry", "Backup custom view mapping is incomplete")),
-						},
-					]);
-					if (!restored) {
-						return yield* archiveError("invalid_entry", "Backup saved view could not be restored");
-					}
-				}
 				for (const override of records.calendarSourceOverrides) {
 					const pluginId = yield* mappedPluginId(pluginIdByKey, override.pluginKey);
 					if (
@@ -3209,15 +2803,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									case "reminders.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
 											Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
-										);
-										for (const value of values) {
-											mappings.push({ id: value.id, destinationId: yield* newUuid });
-										}
-										break;
-									}
-									case "saved-views.ndjson": {
-										const values = yield* Effect.forEach(rows, (row) =>
-											Schema.decodeUnknownEffect(ArchiveSavedView)(row.value),
 										);
 										for (const value of values) {
 											mappings.push({ id: value.id, destinationId: yield* newUuid });
@@ -3494,7 +3079,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				userId: UserId,
 				runId: BackupRunId,
 				metadata: ArchiveMetadata,
-				pluginIdByKey: ReadonlyMap<string, string>,
 				installationIdByKey: ReadonlyMap<string, string>,
 				activations: ReadonlyArray<{
 					readonly id: string;
@@ -3539,11 +3123,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						...(application.selection ?? []),
 						...(application.previousSelection ?? []),
 					];
-					const mappedViews = yield* staging.resolveMappings(
-						runId,
-						"saved-view",
-						keys.filter((key) => key.startsWith("u:")).map((key) => key.slice(2)),
-					);
 					const mappedLists = yield* staging.resolveMappings(
 						runId,
 						"entity",
@@ -3553,9 +3132,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					const remapDestination = Effect.fnUntraced(function* (key: string) {
 						const prefix = key.slice(0, 2);
 						let mapping = placementInstallations;
-						if (prefix === "u:") {
-							mapping = mappedViews;
-						} else if (prefix === "c:") {
+						if (prefix === "c:") {
 							mapping = mappedLists;
 						} else if (prefix !== "v:" && prefix !== "p:") {
 							return key;
@@ -3636,34 +3213,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),
 						),
 					});
-				}
-				const customIds = yield* staging.resolveMappings(
-					runId,
-					"saved-view",
-					metadata.installations.flatMap((state) =>
-						state.homeSavedView?.kind === "custom" ? [state.homeSavedView.savedViewId] : [],
-					),
-				);
-				for (const state of metadata.installations) {
-					if (state.homeSavedView === null) {
-						continue;
-					}
-					const installationId = installationIdByKey.get(state.packageKey);
-					const reference = yield* restoredSavedViewReference(
-						state.homeSavedView,
-						pluginIdByKey,
-						customIds,
-						"home saved view",
-					);
-					if (
-						!installationId ||
-						!(yield* installations.setHomeSavedView(userId, installationId, reference))
-					) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup installation home saved view could not be restored",
-						);
-					}
 				}
 				for (const activation of activations) {
 					if (!(yield* installations.activateRestored(activation))) {
@@ -3956,13 +3505,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									);
 									return yield* restoreFoldValues(userId, runId, values, pluginIdByKey);
 								}
-								case "saved-views.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchiveSavedView)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { savedViews: values });
-									break;
-								}
 								case "integrations.ndjson": {
 									const values = yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveIntegration)(row.value),
@@ -4053,7 +3595,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					userId,
 					runId,
 					metadata,
-					pluginIdByKey,
 					restoredMetadata.installationIdByKey,
 					restoredMetadata.activations,
 				);

@@ -993,19 +993,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 						referenced.add(`integration-provider:${row.provider}`);
 					}
 				}
-				if (removedExports.length > 0) {
-					const views = yield* database.run((db) =>
-						db
-							.select({ renderer: schema.savedView.renderer })
-							.from(schema.savedView)
-							.where(sql`${schema.savedView.renderer}->>'pluginId' = ${previous.id}`),
-					);
-					for (const { renderer } of views) {
-						if (renderer.kind === "plugin" && removedExports.includes(renderer.exportName)) {
-							referenced.add(`client-export:${renderer.exportName}`);
-						}
-					}
-				}
 				if (removedExports.length > 0 || removedOperations.length > 0) {
 					const consumers = yield* database.run((db) =>
 						db

@@ -7,15 +7,10 @@ import { DatabaseSession } from "#platform/db/session";
 const rows = (table: string, order: string, userId: SQL) =>
 	sql`coalesce((select string_agg(r::text, ',' order by ${sql.raw(order)}) from ${sql.raw(table)} r where r.user_id = ${userId}), '')`;
 
-/** Hashes the user's stored catalog inputs: installations, their resolved plugin state, and saved views. */
+/** Hashes the user's stored catalog inputs: installations and their resolved plugin state. */
 export const pluginCatalogVersion = (userId: SQL) =>
 	sql`md5(concat_ws('|', ${sql.join(
-		[
-			rows("user_plugin", "r.installation_id", userId),
-			rows("plugin_installation", "r.id", userId),
-			rows("saved_view", "r.id", userId),
-			rows("saved_view_override", "r.plugin_id nulls first, r.slug", userId),
-		],
+		[rows("user_plugin", "r.installation_id", userId), rows("plugin_installation", "r.id", userId)],
 		sql`, `,
 	)}))`;
 

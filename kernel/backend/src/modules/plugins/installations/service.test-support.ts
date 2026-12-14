@@ -21,7 +21,6 @@ import { PluginPendingActivationRepository } from "../activations/repository";
 import { PluginActivationRetirements } from "../activations/retirements";
 import { PluginSourceBuilder } from "../builds/builder";
 import { PluginCatalogInvalidator } from "../catalog/events";
-import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import { PluginIngestionRetirement } from "../packages/ingestion-retirement";
@@ -31,7 +30,6 @@ import { SystemPlugins } from "../packages/system";
 import type { BuiltPluginPackage } from "../packages/types";
 import { PluginPublishers } from "../publishers/service";
 import { recordedAsBuilt } from "../source.test-support";
-import { PluginHomeSavedViewReferences } from "./home-saved-view-references";
 import { PluginInstallationLifecycleDispatcher } from "./job";
 import { PluginInstallationService } from "./service";
 
@@ -151,7 +149,6 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 				PluginPendingActivationRepository.layer,
 				PluginDraftRepository.layer,
 				PluginInstallationLifecycleDispatcher.layer,
-				Layer.effect(PluginSavedViewReferences, PluginSavedViewReferences.make),
 				Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),
 				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
 				NotificationAdmissionsLive.pipe(
@@ -183,8 +180,6 @@ export const retiringPluginServiceLayer = <E, R, RetirementsError, RetirementsRe
 	retirements: Layer.Layer<PluginActivationRetirements, RetirementsError, RetirementsRequirement>,
 ) =>
 	pluginServiceLayer(uploads, retirements).pipe(
-		Layer.provideMerge(
-			Layer.merge(SandboxWorkflowReferenceRepository.layer, PluginHomeSavedViewReferences.layer),
-		),
+		Layer.provideMerge(SandboxWorkflowReferenceRepository.layer),
 		Layer.provideMerge(relationshipChangeSetsLayer()),
 	);

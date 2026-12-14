@@ -39,19 +39,6 @@ layer(PluginCatalogVersions.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 				);
 				const hidden = yield* versions.forUser(owner);
 				expect(hidden).not.toBe(initial);
-
-				yield* session.run((db) =>
-					db
-						.insert(tables.savedViewOverride)
-						.values({
-							sortOrder: 1,
-							userId: owner,
-							isHidden: true,
-							slug: "library",
-							pluginId: installed.pluginId,
-						}),
-				);
-				expect(yield* versions.forUser(owner)).not.toBe(hidden);
 				expect(yield* versions.forUser(recipient)).toBe(untouched);
 			}),
 		testTimeout,

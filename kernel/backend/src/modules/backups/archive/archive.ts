@@ -246,7 +246,6 @@ const validatePluginKeys = (
 		entities: [],
 		reminders: [],
 		foldValues: [],
-		savedViews: [],
 		integrations: [],
 		relationships: [],
 		entityDependencies: [],
@@ -1097,10 +1096,6 @@ const validateExtracted = (
 		"fold-values.ndjson": createSectionReader(
 			"fold-values.ndjson",
 			ARCHIVE_CODECS["fold-values.ndjson"],
-		),
-		"saved-views.ndjson": createSectionReader(
-			"saved-views.ndjson",
-			ARCHIVE_CODECS["saved-views.ndjson"],
 		),
 		"integrations.ndjson": createSectionReader(
 			"integrations.ndjson",

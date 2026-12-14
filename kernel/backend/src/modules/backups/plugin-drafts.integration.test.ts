@@ -37,7 +37,6 @@ import { PluginInstallationRepository } from "#modules/plugins/installations/rep
 import { privatePluginServiceLayer } from "#modules/plugins/installations/service.test-support";
 import { PluginBackupRestoreLive } from "#modules/plugins/layer";
 import { fixtureClientArtifact, recordedAsBuilt } from "#modules/plugins/source.test-support";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { LocalStorageService } from "#platform/storage/local-storage";
@@ -163,7 +162,6 @@ const testLayer = Layer.mergeAll(
 						Layer.mergeAll(
 							AuthRepository.layer,
 							DefinitionRepository.layer,
-							SavedViewsRepository.layer,
 							AutomationsRepository.layer,
 							PluginInstallationRepository.layer,
 						),

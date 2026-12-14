@@ -11,7 +11,6 @@ import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-reso
 import { PluginDraftServiceLive, PluginSourcesLive } from "#modules/plugins/layer";
 import { OperationsServiceLive } from "#modules/plugins/operations/layer";
 import { RyotQLService } from "#modules/ryotql/service";
-import { SavedViewsServiceLive } from "#modules/saved-views/layer";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
 
 import { CapabilityCatalog } from "./catalog";
@@ -38,7 +37,6 @@ const CapabilityCatalogLive = CapabilityCatalog.layer.pipe(
 								),
 							),
 						),
-						SavedViewsServiceLive,
 						RyotQLService.layer,
 						DefinitionCatalog.layer,
 						DefinitionRepository.layer,

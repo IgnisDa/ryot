@@ -92,7 +92,6 @@ import {
 } from "#modules/plugins/sources/service";
 import { ComputedQueries, ComputedQueryFailed } from "#modules/ryotql/computed";
 import { RyotQLService } from "#modules/ryotql/service";
-import { SavedViewsService } from "#modules/saved-views/service";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { AgentCapabilityCalls } from "#modules/scripts/host/agent-capabilities";
 import { SandboxCompiler } from "#modules/scripts/registry/compiler";
@@ -241,7 +240,6 @@ const servicesLayer = Layer.unwrap(
 							),
 					),
 			}),
-			Layer.mock(SavedViewsService)({}),
 			Layer.succeed(AgentDocs, [
 				{ topic: "execute", content: "# execute" },
 				{ topic: "client-sdk", content: "# Client SDK" },

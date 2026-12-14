@@ -6,7 +6,6 @@ import { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
-import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -30,7 +29,6 @@ import {
 	revisionDatabaseLayer,
 } from "#modules/plugins/packages/revision.test-support";
 import { fixturePluginSource } from "#modules/plugins/source.test-support";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { ServerRelease } from "#platform/build-info";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
@@ -132,8 +130,6 @@ const seedKernelDefinitions = Effect.gen(function* () {
 	);
 });
 
-const shelf = table("entity", "book");
-
 const seedGoldenAccount = Effect.gen(function* () {
 	yield* seedKernelDefinitions;
 	yield* provisionAccount(owner);
@@ -232,31 +228,6 @@ const seedGoldenAccount = Effect.gen(function* () {
 	);
 	yield* session.run((db) =>
 		db
-			.insert(tables.savedView)
-			.values({
-				icon: "book",
-				slug: "shelf",
-				name: "Shelf",
-				userId: owner,
-				id: "golden-shelf",
-				renderer: { kind: "kernel", name: "results-table" },
-				settings: {
-					pageSize: 50,
-					sourceName: "shelf",
-					rowKeyFields: ["id"],
-					entityLink: { entityIdField: "id" },
-					columns: [{ field: "name", label: "Title", displayKind: "text" }],
-				},
-				dataSources: document({
-					shelf: rows(shelf, {
-						orderBy: [ascending(column(shelf, "name"))],
-						fields: [field("id", column(shelf, "id")), field("name", column(shelf, "name"))],
-					}),
-				}),
-			}),
-	);
-	yield* session.run((db) =>
-		db
 			.insert(tables.reminder)
 			.values({
 				userId: owner,
@@ -343,7 +314,6 @@ const goldenLayer = Layer.mergeAll(
 						Layer.mergeAll(
 							AuthRepository.layer,
 							DefinitionRepository.layer,
-							SavedViewsRepository.layer,
 							AutomationsRepository.layer,
 							PluginInstallationRepository.layer,
 						),
@@ -524,13 +494,6 @@ layer(goldenLayer)((test) => {
 							.where(eq(tables.reminder.userId, userId)),
 					);
 					expect(reminder).toEqual({ state: "cancelled", message: "Lend it to Sam" });
-					const [view] = yield* session.run((db) =>
-						db
-							.select({ name: tables.savedView.name, settings: tables.savedView.settings })
-							.from(tables.savedView)
-							.where(and(eq(tables.savedView.userId, userId), eq(tables.savedView.slug, "shelf"))),
-					);
-					expect(view).toMatchObject({ name: "Shelf", settings: { sourceName: "shelf" } });
 				}
 			}),
 		testTimeout,

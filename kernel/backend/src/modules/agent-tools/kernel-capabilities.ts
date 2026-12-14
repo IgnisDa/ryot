@@ -25,15 +25,10 @@ import {
 	TrackerResult,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
-import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { rowsResultSchema, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import { ExecutionRequest, RequestValues } from "@ryot-io/contract/modules/ryotql/request";
-import {
-	CreateSavedViewBody,
-	UpdateSavedViewBody,
-} from "@ryot-io/contract/modules/saved-views/schemas";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { DiscoveryInput, toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";
 import type { UserId } from "@ryot-io/contract/schema/brands";
@@ -67,7 +62,6 @@ import { HistoryWeeks } from "#modules/applications/weeks";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { RyotQLService } from "#modules/ryotql/service";
-import { SavedViewsService } from "#modules/saved-views/service";
 import { MessageRegistry } from "#platform/messages";
 
 import { dataItems, describeData, modelDisplayText } from "./data-catalog";
@@ -87,7 +81,6 @@ const arrangementError = (error: { readonly _tag: string }) => ({
 			? "The layout has changed or there is no navigation edit to undo. Read the application and preview again."
 			: "A destination is unavailable. Read the application and preview again.",
 });
-const deleteHints = { ...writeHints, destructive: true } as const;
 const objectOutput: PluginOperationJsonSchema = { type: "object" };
 export const ryotqlOutput = toAgentJsonSchema(Schema.toCodecJson(RyotQLResponse));
 const encodeResponseJson = Schema.encodeEffect(Schema.toCodecJson(RyotQLResponse));
@@ -222,7 +215,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 	"@ryot-io/kernel-backend/modules/agent-tools/kernel-capabilities/KernelCapabilities",
 	{
 		make: Effect.gen(function* () {
-			const views = yield* SavedViewsService;
 			const ryotql = yield* RyotQLService;
 			const definitions = yield* DefinitionRepository;
 			const catalogs = yield* DefinitionCatalog;
@@ -690,35 +682,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					title: "Read saved view",
 					document: savedViewRecordRecipe.document,
 					description:
-						"Read a saved view using arguments.referenceKind (custom, kernel or plugin), savedViewId for custom, slug for builtins, and pluginId for plugin builtins.",
-				}),
-				define({
-					hints: writeHints,
-					slug: "saved-views.create",
-					title: "Create saved view",
-					input: CreateSavedViewBody,
-					handle: (context, input) =>
-						views.create(context.user, input, undefined, context.idempotencyKey),
-					description:
-						"Create a saved view; a plugin renderer names a page export of a ready plugin available to the user.",
-				}),
-				define({
-					hints: writeHints,
-					slug: "saved-views.update",
-					title: "Update saved view",
-					description: "Update a saved view by reference.",
-					input: Schema.Struct({ body: UpdateSavedViewBody, reference: SavedViewReference }),
-					handle: (context, input) =>
-						views.update(context.user, input.reference, input.body, context.idempotencyKey),
-				}),
-				define({
-					hints: deleteHints,
-					slug: "saved-views.delete",
-					title: "Delete saved view",
-					description: "Delete a custom saved view by reference.",
-					input: Schema.Struct({ reference: SavedViewReference }),
-					handle: (context, input) =>
-						views.delete(context.user, input.reference, context.idempotencyKey),
+						"Read a saved view using arguments.referenceKind (kernel or plugin), slug, and pluginId for plugin views.",
 				}),
 			];
 			const byId = new Map<string, KernelCapabilityDefinition>(

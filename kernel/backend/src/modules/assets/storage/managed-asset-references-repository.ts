@@ -177,11 +177,6 @@ export class ManagedAssetReferencesRepository extends Context.Service<ManagedAss
 							tables.automationTrigger.payload,
 							ownedOrUnowned(tables.automationTrigger.scopeUserId),
 						),
-						scan(
-							sql`${tables.savedView}`,
-							tables.savedView.settings,
-							owned(tables.savedView.userId),
-						),
 						// Kernel definitions have no plugin revision and system plugins have no owner, so both
 						// resolve to a null owner and stay in scope.
 						scan(

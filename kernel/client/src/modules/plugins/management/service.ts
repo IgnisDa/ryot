@@ -143,7 +143,6 @@ const failureDetails: Record<
 	"asset-forbidden": kernelMessage("client.plugins.error.asset-forbidden"),
 	"plugin-not-found": kernelMessage("client.plugins.error.plugin-not-found"),
 	"plugin-activated": kernelMessage("client.plugins.error.plugin-activated"),
-	"home-view-hidden": kernelMessage("client.plugins.error.home-view-hidden"),
 	"changes-conflict": kernelMessage("client.plugins.error.changes-conflict"),
 	"rebuild-required": kernelMessage("client.plugins.error.rebuild-required"),
 	"publisher-locked": kernelMessage("client.plugins.error.publisher-locked"),
@@ -157,11 +156,9 @@ const failureDetails: Record<
 	"publisher-reserved": kernelMessage("client.plugins.error.publisher-reserved"),
 	"operation-not-found": kernelMessage("client.plugins.error.operation-not-found"),
 	"workflow-referenced": kernelMessage("client.plugins.error.workflow-referenced"),
-	"home-view-not-found": kernelMessage("client.plugins.error.home-view-not-found"),
 	"package-id-mismatch": kernelMessage("client.plugins.error.package-id-mismatch"),
 	"draft-revision-stale": kernelMessage("client.plugins.error.draft-revision-stale"),
 	"data-impact-too-large": kernelMessage("client.plugins.error.data-impact-too-large"),
-	"saved-view-referenced": kernelMessage("client.plugins.error.saved-view-referenced"),
 	"definition-referenced": kernelMessage("client.plugins.error.definition-referenced"),
 	"source-revision-stale": kernelMessage("client.plugins.error.source-revision-stale"),
 	"installation-not-found": kernelMessage("client.plugins.error.installation-not-found"),
@@ -184,9 +181,6 @@ const failureDetails: Record<
 	),
 	"unsupported-manifest-surface": kernelMessage(
 		"client.plugins.error.unsupported-manifest-surface",
-	),
-	"home-view-renderer-unavailable": kernelMessage(
-		"client.plugins.error.home-view-renderer-unavailable",
 	),
 	"referenced-definition-incompatible": kernelMessage(
 		"client.plugins.error.referenced-definition-incompatible",

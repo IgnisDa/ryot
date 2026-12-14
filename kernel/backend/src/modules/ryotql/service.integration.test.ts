@@ -13,13 +13,11 @@ import type {
 } from "@ryot-io/contract/modules/ryotql/authored";
 import type { RowItem, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
-import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	NotificationSubscriptionId,
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
-	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { UTC } from "@ryot-io/contract/schema/time-zone";
@@ -117,7 +115,6 @@ import { event } from "#schema/tables/events";
 import { migrationReport } from "#schema/tables/migration-reports";
 import { oauthConnection } from "#schema/tables/oauth-connections";
 import { entityTranslation } from "#schema/tables/translations";
-import { savedView, savedViewOverride } from "#schema/tables/views";
 import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
@@ -296,23 +293,6 @@ const importSourceDefinition = (
 	inputSchema: { fields: {}, unknownKeys: "strict" as const },
 });
 
-const view = (
-	id: string,
-	userId: string,
-	slug: string,
-	renderer: SavedViewRenderer,
-	input: Partial<typeof savedView.$inferInsert> = {},
-): typeof savedView.$inferInsert => ({
-	id,
-	slug,
-	userId,
-	renderer,
-	name: slug,
-	icon: "box",
-	settings: {},
-	...input,
-});
-
 const seedCatalog = Effect.gen(function* () {
 	const session = yield* DatabaseSession;
 	yield* session.run((db) =>
@@ -394,12 +374,7 @@ const seedCatalog = Effect.gen(function* () {
 					uninstalledAt: occurredAt,
 					pluginId: "removed-plugin",
 				},
-				{
-					userId: "owner",
-					id: "owner-system",
-					pluginId: "system-plugin",
-					homeSavedView: { kind: "custom", savedViewId: SavedViewId.make("view-kernel") },
-				},
+				{ userId: "owner", id: "owner-system", pluginId: "system-plugin" },
 				{
 					userId: "owner",
 					id: "owner-private",
@@ -407,21 +382,9 @@ const seedCatalog = Effect.gen(function* () {
 					healthReason: "configured",
 					configuredSecretPaths: ["token"],
 					clientConfig: { visible: "yes" },
-					homeSavedView: { kind: "custom", savedViewId: SavedViewId.make("view-component") },
 				},
-				{
-					isHidden: true,
-					userId: "owner",
-					id: "owner-disabled",
-					pluginId: "disabled-plugin",
-					homeSavedView: { kind: "custom", savedViewId: SavedViewId.make("view-plugin-component") },
-				},
-				{
-					userId: "other",
-					id: "other-system",
-					pluginId: "system-plugin",
-					homeSavedView: { kind: "custom", savedViewId: SavedViewId.make("view-kernel") },
-				},
+				{ isHidden: true, userId: "owner", id: "owner-disabled", pluginId: "disabled-plugin" },
+				{ userId: "other", id: "other-system", pluginId: "system-plugin" },
 				{ userId: "other", id: "other-private", pluginId: "other-plugin" },
 			]);
 			yield* db
@@ -544,21 +507,6 @@ const seedCatalog = Effect.gen(function* () {
 					description: { key: "test.missing", namespace: "system-plugin" },
 				},
 			]);
-			yield* db
-				.insert(savedView)
-				.values([
-					view("view-kernel", "owner", "kernel-view", { kind: "kernel", name: "entity-browser" }),
-					view("view-component", "owner", "component-view", {
-						kind: "plugin",
-						exportName: "widget",
-						pluginId: "system-plugin",
-					}),
-					view("view-plugin-component", "owner", "plugin-component", {
-						kind: "plugin",
-						exportName: "widget",
-						pluginId: "system-plugin",
-					}),
-				]);
 			yield* db.insert(definitionSavedView).values([
 				{
 					...definition("private-home", "private-plugin"),
@@ -585,15 +533,6 @@ const seedCatalog = Effect.gen(function* () {
 					renderer: { kind: "plugin", exportName: "page", pluginId: "system-plugin" },
 				},
 			]);
-			yield* db
-				.insert(savedViewOverride)
-				.values({
-					sortOrder: 0,
-					isHidden: true,
-					userId: "owner",
-					slug: "disabled-home",
-					pluginId: "disabled-plugin",
-				});
 			yield* db.insert(backupRun).values([
 				{
 					kind: "export",
@@ -2278,9 +2217,6 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						{
 							id: builtinSavedViewId("owner", definitionOwner("disabled-plugin"), "disabled-home"),
 						},
-						{ id: "view-component" },
-						{ id: "view-kernel" },
-						{ id: "view-plugin-component" },
 					]);
 					expect(yield* readRows(other, "savedView", ["id"])).toEqual([
 						{ id: builtinSavedViewId("other", definitionOwner("system-plugin"), "system-home") },
@@ -2296,9 +2232,6 @@ const ownedViews = [
 	builtinSavedViewId("owner", definitionOwner("system-plugin"), "system-home"),
 	builtinSavedViewId("owner", definitionOwner("private-plugin"), "private-home"),
 	builtinSavedViewId("owner", definitionOwner("disabled-plugin"), "disabled-home"),
-	"view-component",
-	"view-kernel",
-	"view-plugin-component",
 ];
 const paddedViews = (padBytes: number) =>
 	rows(views, {
@@ -2541,44 +2474,6 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						availableConfigKeys: ["apiToken"],
 					});
 					expect(stableStringify(source)).not.toContain(secretDefault);
-				}),
-			testTimeout,
-		);
-	},
-);
-
-layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
-	"ryotql catalog harness",
-	(test) => {
-		test.effect(
-			"derives the effective home view from usable selections and manifest defaults",
-			() =>
-				Effect.gen(function* () {
-					const expected = [
-						{ id: "installed", homeSavedView: null },
-						{ id: "other-private", homeSavedView: null },
-						{
-							id: "other-system",
-							homeSavedView: { kind: "plugin", slug: "system-home", pluginId: "system-plugin" },
-						},
-						{ homeSavedView: null, id: "owner-disabled" },
-						{
-							id: "owner-private",
-							homeSavedView: { kind: "plugin", slug: "private-home", pluginId: "private-plugin" },
-						},
-						{ id: "owner-system", homeSavedView: { kind: "custom", savedViewId: "view-kernel" } },
-						{ id: "uninstalled", homeSavedView: null },
-					];
-
-					expect(yield* readRows("admin", "pluginInstallation", ["id", "homeSavedView"])).toEqual(
-						expected,
-					);
-					expect(
-						yield* readRows({ userId: "owner", audience: "plugin" }, "pluginInstallation", [
-							"id",
-							"homeSavedView",
-						]),
-					).toEqual(expected.filter(({ id }) => id === "installed" || id.startsWith("owner-")));
 				}),
 			testTimeout,
 		);

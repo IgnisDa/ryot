@@ -26,7 +26,6 @@ import { PublicApi } from "#/api/public";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
-import { SavedViewsApi } from "#/api/saved-views";
 import { UpgradeReportApi } from "#/api/upgrade-report";
 import { UploadsApi } from "#/api/uploads";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
@@ -59,7 +58,6 @@ export const ApiLive = Layer.mergeAll(
 	PluginsApi.layer,
 	ImportsApi.layer,
 	InstanceAdminApi.layer,
-	SavedViewsApi.layer,
 	AccountApi.layer,
 	ApplicationsApi.layer,
 	UpgradeReportApi.layer,

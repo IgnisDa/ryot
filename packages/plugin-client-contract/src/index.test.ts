@@ -389,7 +389,10 @@ describe("plugin client bridge contract", () => {
 			Result.isSuccess(
 				decode({
 					...base,
-					target: { kind: "saved-view", reference: { kind: "custom", savedViewId: "view-1" } },
+					target: {
+						kind: "saved-view",
+						reference: { kind: "plugin", slug: "view-1", pluginId: "plugin-1" },
+					},
 				}),
 			),
 		).toBe(true);

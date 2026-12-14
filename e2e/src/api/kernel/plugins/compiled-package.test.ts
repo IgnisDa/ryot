@@ -1,16 +1,8 @@
-import { anyOf } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { Effect } from "effect";
 
-import {
-	createAuthenticatedClient,
-	createPluginSavedView,
-	createSavedView,
-	findSavedViewById,
-	getSavedView,
-	prepareClientPage,
-} from "~/fixtures/kernel";
+import { createAuthenticatedClient } from "~/fixtures/kernel";
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
 import { getApiClient } from "~/fixtures/kernel/contract-client";
 import { literalSandboxSource } from "~/fixtures/kernel/sandbox-source";
@@ -18,40 +10,12 @@ import {
 	encodePluginSourceFiles,
 	installTestSupportSystemPlugin,
 	testPluginManifest,
-	testPluginPackageId,
-	testPluginSavedViews,
 } from "~/fixtures/kernel/test-plugin";
 import { expect, it } from "~/support/effect-test";
 import { getApiUrl } from "~/support/harness-target";
 import { runFileOnIsolatedServer } from "~/support/isolated-harness";
 
 runFileOnIsolatedServer("Compiled Package");
-
-it.live("installs a system built-in view whose slug matches another user's custom view", () =>
-	Effect.gen(function* () {
-		const owner = yield* createAuthenticatedClient();
-		const view = yield* createSavedView(owner.client, { name: `Collision ${yield* randomUuid}` });
-		const custom = yield* findSavedViewById(owner.client, view.id);
-		const installed = yield* Effect.acquireRelease(
-			installTestSupportSystemPlugin({
-				files: {},
-				manifest: testPluginManifest({
-					packageId: testPluginPackageId(),
-					pluginSlug: `e2e-collision-${yield* randomUuid}`,
-					...testPluginSavedViews({ slug: custom.slug }),
-				}),
-			}),
-			({ pluginId, activationId }) =>
-				getApiClient()
-					.adminCall((c) =>
-						c.testSupport.uninstallSystemPlugin({ params: { pluginId, activationId } }),
-					)
-					.pipe(Effect.orDie),
-		);
-		expect((yield* getSavedView(owner.client, custom.reference)).id).toBe(custom.id);
-		expect(installed.activePluginRevisionId).toEqual<unknown>(anyOf(String));
-	}),
-);
 
 it.live(
 	"compiles and installs synthetic backend and client sources without server compilation",
@@ -74,6 +38,7 @@ it.live(
 				],
 				clientDefinition: {
 					homeView: null,
+					routes: { "/": "fixture-page" },
 					exports: {
 						"fixture-page": {
 							kind: "page",
@@ -121,12 +86,18 @@ it.live(
 			}
 			const apiUrl = getApiUrl();
 			const { client } = yield* createAuthenticatedClient();
-			const view = yield* createPluginSavedView(
-				client,
-				{ kind: "plugin", exportName: "fixture-page", pluginId: installed.pluginId },
-				{},
+			const page = yield* client.call((contract) =>
+				contract.pages.prepare({
+					payload: {
+						target: {
+							path: "/",
+							search: "",
+							kind: "plugin-route",
+							packageId: manifest.metadata.packageId,
+						},
+					},
+				}),
 			);
-			const page = yield* prepareClientPage(client, view.reference);
 			const document = yield* client.call((contract) =>
 				contract.pages.document({ payload: { identity: page.identity } }),
 			);

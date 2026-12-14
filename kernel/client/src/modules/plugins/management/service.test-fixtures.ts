@@ -18,7 +18,6 @@ export const managedInstallation = (
 	version: "1.0.0",
 	needsUpdate: false,
 	isInitialized: true,
-	homeSavedView: null,
 	configuredSecrets: [],
 	health: "incompatible",
 	contentHash: "source-hash",

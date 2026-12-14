@@ -11,16 +11,13 @@ import {
 	pluginPackageKey,
 } from "@ryot-io/contract/modules/plugins/references";
 import { PLUGIN_USER_SETTINGS_MAX_BYTES } from "@ryot-io/contract/modules/plugins/user-settings";
-import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	BackupRunId,
 	EntityId,
 	EntitySchemaSlug,
 	IntegrationWebhookToken,
-	PluginId,
 	RelationshipId,
 	RelationshipSchemaSlug,
-	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -29,17 +26,7 @@ import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import {
-	ascending,
-	column,
-	document,
-	field,
-	literal,
-	pluginId,
-	rows,
-	table,
-} from "@ryot-io/ryotql";
-import { parameters } from "@ryot-io/ryotql/authoring";
+import { column, document, field, pluginId, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { anyOf } from "@ryot-io/testing/matchers";
@@ -84,7 +71,6 @@ import {
 } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
@@ -493,20 +479,8 @@ it.effect(
 	testTimeout,
 );
 
-const provenanceEntity = table("entity", "owner-entity");
-const provenanceQuery = document({
-	savedView: rows(provenanceEntity, {
-		orderBy: [ascending(column(provenanceEntity, "name"))],
-		fields: [
-			field("id", column(provenanceEntity, "id")),
-			field("name", column(provenanceEntity, "name")),
-		],
-	}),
-});
 const provenanceRecords = (
 	input: {
-		readonly builtinView?: boolean;
-		readonly viewKey?: null | string;
 		readonly entityKey?: null | string;
 		readonly calendarSourceKey?: string;
 		readonly dependencyKey?: null | string;
@@ -589,41 +563,6 @@ const provenanceRecords = (
 			entitySchemaPluginKey: input.dependencyKey === undefined ? "owner-key" : input.dependencyKey,
 		},
 	],
-	savedViews: [
-		input.builtinView
-			? {
-					sortOrder: 0,
-					isBuiltin: true,
-					isHidden: false,
-					slug: "owner-view",
-					id: "saved-view-id",
-					kind: "builtin-override",
-					pluginKey: input.viewKey === undefined ? "owner-key" : input.viewKey,
-				}
-			: {
-					sortOrder: 0,
-					icon: "list",
-					arguments: {},
-					kind: "custom",
-					isHidden: false,
-					isBuiltin: false,
-					name: "Owner view",
-					id: "saved-view-id",
-					slug: "archived-user-view",
-					dataSources: provenanceQuery,
-					createdAt: "2026-08-23T12:00:00.000Z",
-					updatedAt: "2026-08-23T12:00:00.000Z",
-					renderer: { kind: "kernel", name: "results-table" },
-					pluginKey: input.viewKey === undefined ? "owner-key" : input.viewKey,
-					settings: {
-						pageSize: 50,
-						entityLink: null,
-						rowKeyFields: ["id"],
-						sourceName: "savedView",
-						columns: [{ field: "name", label: "Name", displayKind: "text" }],
-					},
-				},
-	],
 });
 
 const provenanceEntityDefinition: DefinitionSnapshot["entitySchemas"][string] = {
@@ -644,6 +583,7 @@ const provenanceEntityDefinition: DefinitionSnapshot["entitySchemas"][string] = 
 };
 
 const provenanceDefinitions: DefinitionSnapshot = {
+	savedViews: {},
 	entitySchemas: {
 		[definitionKey("entity", definitionOwner("owner-id"), "owner-entity")]:
 			provenanceEntityDefinition,
@@ -656,18 +596,6 @@ const provenanceDefinitions: DefinitionSnapshot = {
 			propertiesSchema: { fields: {} },
 			sourceEntitySchemaSlug: "owner-entity",
 			targetEntitySchemaSlug: "owner-entity",
-		},
-	},
-	savedViews: {
-		[definitionKey("saved-view", definitionOwner("owner-id"), "owner-view")]: {
-			icon: "list",
-			sortOrder: 0,
-			settings: {},
-			slug: "owner-view",
-			pluginId: "owner-id",
-			dataSources: provenanceQuery,
-			name: { key: "test.owner-view" },
-			renderer: { kind: "kernel", name: "entity-browser" },
 		},
 	},
 	signalSchemas: {
@@ -743,11 +671,6 @@ it.effect(
 					event: provenanceEvent(),
 					name: "plugin-owned relationship with null key",
 					records: provenanceRecords({ relationshipKey: null }),
-				},
-				{
-					event: provenanceEvent(),
-					name: "plugin-owned builtin view with null key",
-					records: provenanceRecords({ viewKey: null, builtinView: true }),
 				},
 				{
 					event: provenanceEvent(),
@@ -854,7 +777,6 @@ it.effect(
 			assert(entity);
 			const records: ArchiveRecords = {
 				...provenanceRecords(),
-				savedViews: [],
 				relationships: [],
 				entityDependencies: [],
 				notificationSubscriptions: [],
@@ -917,7 +839,6 @@ it.effect(
 			const records: ArchiveRecords = {
 				...provenanceRecords(),
 				entities: [],
-				savedViews: [],
 				relationships: [],
 				notificationSubscriptions: [],
 				entityDependencies: [
@@ -1005,7 +926,6 @@ const restoreArchivedEvents = (
 		const records: ArchiveRecords = {
 			reminders: [],
 			foldValues: [],
-			savedViews: [],
 			integrations: [],
 			installations: [],
 			relationships: [],
@@ -1133,7 +1053,6 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 					Layer.mock(FoldMarks, {}),
 					Layer.mock(RemindersRepository, {}),
 					Layer.mock(AssistantRepository, {}),
-					Layer.mock(SavedViewsRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
@@ -1481,17 +1400,17 @@ describe("account backup restore in PostgreSQL", () => {
 	const archivedTimestamp = new Date("2026-09-16T00:00:00.000Z");
 
 	layer(
-		Layer.merge(AuthRepository.layer, SavedViewsRepository.layer).pipe(
+		Layer.merge(AuthRepository.layer, AutomationsRepository.layer).pipe(
 			Layer.provideMerge(revisionDatabaseLayer),
 		),
 	)((test) => {
 		test.effect(
-			"rolls back historical profile and saved-view writes together",
+			"rolls back historical profile and notification subscription writes together",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
 					const auth = yield* AuthRepository;
-					const savedViews = yield* SavedViewsRepository;
+					const automations = yield* AutomationsRepository;
 					const userId = UserId.make("recipient");
 					yield* session
 						.transaction(
@@ -1511,27 +1430,13 @@ describe("account backup restore in PostgreSQL", () => {
 										},
 									}),
 								).toBe(true);
-								expect(
-									yield* savedViews.insertMany([
-										{
-											userId,
-											sort: null,
-											filter: null,
-											icon: "view",
-											settings: {},
-											sortOrder: 0,
-											arguments: {},
-											isHidden: false,
-											dataSources: null,
-											id: "archived-view",
-											slug: "archived-view",
-											name: "Archived view",
-											createdAt: archivedTimestamp,
-											updatedAt: archivedTimestamp,
-											renderer: { kind: "kernel", name: "entity-browser" },
-										},
-									]),
-								).toHaveLength(1);
+								yield* automations.insertNotificationSubscription({
+									userId,
+									metadata: null,
+									isActive: false,
+									signalSchemaPluginId: null,
+									signalSchemaSlug: SignalSchemaSlug.make("archived.signal"),
+								});
 								return yield* new DbError({ message: "Abort restore" });
 							}),
 						)
@@ -1543,10 +1448,13 @@ describe("account backup restore in PostgreSQL", () => {
 							.where(eq(tables.user.id, userId)),
 					);
 					expect(profile?.name).toBe("Recipient");
-					const views = yield* session.run((db) =>
-						db.select().from(tables.savedView).where(eq(tables.savedView.id, "archived-view")),
+					const subscriptions = yield* session.run((db) =>
+						db
+							.select()
+							.from(tables.notificationSubscription)
+							.where(eq(tables.notificationSubscription.userId, userId)),
 					);
-					expect(views).toEqual([]);
+					expect(subscriptions).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -1557,7 +1465,6 @@ describe("account backup restore in PostgreSQL", () => {
 		EventsRepository.layer,
 		EntitiesRepository.layer,
 		PluginRepository.layer,
-		SavedViewsRepository.layer,
 		IntegrationsRepository.layer,
 		AutomationsRepository.layer,
 		TranslationsRepository.layer,
@@ -1676,7 +1583,6 @@ describe("account backup restore in PostgreSQL", () => {
 					const records: ArchiveRecords = {
 						reminders: [],
 						foldValues: [],
-						savedViews: [],
 						integrations: [],
 						privatePlugins: [],
 						entityDependencies: [],
@@ -1734,7 +1640,6 @@ describe("account backup restore in PostgreSQL", () => {
 								healthReason: null,
 								hiddenIntent: false,
 								isInitialized: true,
-								homeSavedView: null,
 								createdAt: timestamp,
 								updatedAt: timestamp,
 								packageKey: pluginKey,
@@ -1886,7 +1791,6 @@ describe("account backup restore in PostgreSQL", () => {
 					const records: ArchiveRecords = {
 						...provenanceRecords(),
 						entities: [],
-						savedViews: [],
 						relationships: [],
 						notificationSubscriptions: [],
 						entityDependencies: [
@@ -1979,7 +1883,6 @@ describe("account backup restore in PostgreSQL", () => {
 						const plugins = yield* PluginRepository;
 						const events = yield* EventsRepository;
 						const entities = yield* EntitiesRepository;
-						const savedViews = yield* SavedViewsRepository;
 						const integrations = yield* IntegrationsRepository;
 						const relationships = yield* RelationshipsRepository;
 						const calendarSources = yield* CalendarSourcesRepository;
@@ -2081,57 +1984,6 @@ describe("account backup restore in PostgreSQL", () => {
 									),
 							);
 							const entityId = EntityId.make(yield* randomUuid);
-							const entityTable = table("entity", "bottles");
-							const sourceProperty = {
-								type: "string",
-								label: "Source",
-								description: "Saved source",
-								reference: { kind: "entity-source" },
-							} as const;
-							const savedParameters = parameters({
-								fields: {
-									customSource: sourceProperty,
-									opaque: {
-										label: "Text",
-										type: "string",
-										defaultValue: sourceId,
-										description: "Ordinary text",
-									},
-									entity: {
-										type: "string",
-										label: "Entity",
-										defaultValue: entityId,
-										description: "Selected entity",
-										reference: { kind: "entity-id" },
-									},
-									source: {
-										...sourceProperty,
-										defaultValue: encodeEntitySourceReference({
-											kind: "saved-view",
-											reference: {
-												kind: "plugin",
-												slug: "all-bottles",
-												pluginId: PluginId.make(sourceId),
-											},
-										}),
-									},
-								},
-							});
-							const dataSources = {
-								parameters: savedParameters.schema,
-								...document({
-									records: rows(entityTable, {
-										fields: [
-											field("id", column(entityTable, "id")),
-											field(
-												"owner",
-												pluginId({ kind: "local", pluginId: PluginId.make(sourceId) }),
-											),
-											field("literal", literal(sourceId)),
-										],
-									}),
-								}),
-							};
 							yield* session.transaction(
 								Effect.gen(function* () {
 									const installation = yield* installations.restoreState({
@@ -2219,20 +2071,12 @@ describe("account backup restore in PostgreSQL", () => {
 										signalSchemaPluginId: sourceId,
 										signalSchemaSlug: SignalSchemaSlug.make("whiskey.signal"),
 									});
-									yield* savedViews.upsertOverride({
-										userId: sourceUser,
-										pluginId: sourceId,
-										slug: "all-bottles",
-										isHidden: label === "A",
-										sortOrder: label === "A" ? 4 : 8,
-									});
 									if (label === "A") {
 										yield* calendarSources.upsertOverride(
 											{ userId: sourceUser, pluginId: sourceId, slug: "bottle-dates" },
 											true,
 										);
 									}
-									let firstViewId: string | undefined;
 									for (const suffix of ["", "-extra", "-unassociated"]) {
 										const pluginInstallationId =
 											suffix === "-unassociated" ? null : installation.id;
@@ -2259,51 +2103,6 @@ describe("account backup restore in PostgreSQL", () => {
 														: null,
 											},
 										]);
-										const [view] = yield* savedViews.insertMany([
-											{
-												sort: null,
-												name: label,
-												icon: "box",
-												dataSources,
-												filter: null,
-												sortOrder: 0,
-												isHidden: false,
-												userId: sourceUser,
-												pluginInstallationId,
-												createdAt: fixedDate,
-												updatedAt: fixedDate,
-												id: yield* randomUuid,
-												slug: `bottles-${label.toLowerCase()}${suffix}`,
-												renderer: { kind: "kernel", name: "results-table" },
-												settings: {
-													pageSize: 50,
-													entityLink: null,
-													rowKeyFields: ["id"],
-													sourceName: "records",
-													columns: [{ field: "owner", label: "Owner", displayKind: "text" }],
-												},
-												arguments:
-													firstViewId === undefined
-														? {}
-														: {
-																customSource: encodeEntitySourceReference({
-																	kind: "saved-view",
-																	reference: {
-																		kind: "custom",
-																		savedViewId: SavedViewId.make(firstViewId),
-																	},
-																}),
-															},
-											},
-										]);
-										assert(view);
-										firstViewId ??= view.id;
-										if (suffix === "") {
-											yield* installations.setHomeSavedView(sourceUser, installation.id, {
-												kind: "custom",
-												savedViewId: SavedViewId.make(view.id),
-											});
-										}
 									}
 								}),
 							);
@@ -2588,76 +2387,6 @@ describe("account backup restore in PostgreSQL", () => {
 							expect(row.provider?.pluginId).toBe<unknown>(row.entitySchemaPluginId);
 							expect(sources.map(({ entityId }) => entityId)).not.toContain(row.id);
 						}
-						const restoredViews = yield* (yield* SavedViewsRepository).listForBackup(
-							destinationUser,
-						);
-						expect(restoredViews.filter((view) => !view.isBuiltin)).toHaveLength(6);
-						for (const view of restoredViews) {
-							if (!view.isBuiltin) {
-								const viewName = view.name;
-								assert(typeof viewName === "string");
-								const index = viewName === "A" ? 0 : 1;
-								const source = sources[index];
-								assert(source);
-								const destinationId = ids.get(
-									pluginPackageKey({
-										scope: "user",
-										packageId: source.packageValue.manifest.metadata.packageId,
-									}),
-								);
-
-								const selectedEntity = restoredEntities.find((entity) => entity.name === viewName);
-								assert(selectedEntity && destinationId);
-								const firstView = restoredViews.find(
-									(candidate) => candidate.slug === `bottles-${viewName.toLowerCase()}`,
-								);
-								assert(firstView);
-								expect(view.arguments).toEqual({
-									opaque: source.sourceId,
-									entity: selectedEntity.id,
-									source: encodeEntitySourceReference({
-										kind: "saved-view",
-										reference: {
-											kind: "plugin",
-											slug: "all-bottles",
-											pluginId: PluginId.make(destinationId),
-										},
-									}),
-									...(view.id === firstView.id
-										? {}
-										: {
-												customSource: encodeEntitySourceReference({
-													kind: "saved-view",
-													reference: {
-														kind: "custom",
-														savedViewId: SavedViewId.make(firstView.id),
-													},
-												}),
-											}),
-								});
-								assert(view.dataSources?.queries["count"] && view.dataSources.queries["ids"]);
-								expect(view.dataSources.queries["records"]?.output).toMatchObject({
-									fields: [
-										{},
-										{ expr: { reference: { kind: "local", pluginId: destinationId } } },
-										{ expr: { value: source.sourceId } },
-									],
-								});
-								const installation = yield* installations.findByUserAndPlugin(
-									destinationUser,
-									destinationId,
-								);
-								expect(view.pluginInstallationId).toBe<unknown>(
-									view.slug.endsWith("-unassociated") ? null : installation?.id,
-								);
-								if (!view.slug.endsWith("-extra") && !view.slug.endsWith("-unassociated")) {
-									expect(installation?.homeSavedView).toEqual({
-										kind: "custom",
-										savedViewId: view.id,
-									});
-								}
-							}
-						}
 						const reexportRunId = BackupRunId.make(yield* randomUuid);
 						yield* session.run((db) =>
 							db
@@ -2703,34 +2432,20 @@ describe("account backup restore in PostgreSQL", () => {
 						expect(manifestsByKey(reexported.records.privatePlugins)).toEqual(
 							manifestsByKey(exported.records.privatePlugins),
 						);
-						expect(
-							reexportedRecords.savedViews.filter((view) => view.kind === "builtin-override"),
-						).toHaveLength(2);
-						for (const view of reexportedRecords.savedViews) {
-							if (view.kind === "builtin-override") {
-								const source = sources[view.sortOrder === 4 ? 0 : 1];
-								assert(source);
-								const targetId = ids.get(
-									pluginPackageKey({
-										scope: "user",
-										packageId: source.packageValue.manifest.metadata.packageId,
-									}),
-								);
-								const definitions = yield* pluginRestore.buildDefinitions(prepared, ids);
-								const definition =
-									definitions.savedViews[
-										definitionKey("saved-view", definitionOwner(targetId ?? null), "all-bottles")
-									];
-								expect(definition?.dataSources?.queries["records"]?.output).toMatchObject({
-									fields: [{}, { expr: { reference: { kind: "local", pluginId: targetId } } }],
-								});
-								expect(view.pluginKey).toBe(
-									pluginPackageKey({
-										scope: "user",
-										packageId: source.packageValue.manifest.metadata.packageId,
-									}),
-								);
-							}
+						for (const source of sources) {
+							const targetId = ids.get(
+								pluginPackageKey({
+									scope: "user",
+									packageId: source.packageValue.manifest.metadata.packageId,
+								}),
+							);
+							const definition =
+								restoredDefinitions.savedViews[
+									definitionKey("saved-view", definitionOwner(targetId ?? null), "all-bottles")
+								];
+							expect(definition?.dataSources?.queries["records"]?.output).toMatchObject({
+								fields: [{}, { expr: { reference: { kind: "local", pluginId: targetId } } }],
+							});
 						}
 						expect(reexportedRecords.calendarSourceOverrides).toEqual(
 							exportedRecords.calendarSourceOverrides,
@@ -2912,9 +2627,6 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 								? Effect.void
 								: Effect.die("A rejected translation must not be restored"),
 					}),
-					Layer.mock(SavedViewsRepository, {
-						insertMany: () => Effect.die("A rejected saved view must not be restored"),
-					}),
 					Layer.mock(AuthRepository, { setPortableProfile: () => Effect.succeed(true) }),
 					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
 					Layer.mock(FoldMarks, {}),
@@ -2934,7 +2646,6 @@ const assetRecords = (overrides: Partial<ArchiveRecords>): ArchiveRecords => ({
 	entities: [],
 	reminders: [],
 	foldValues: [],
-	savedViews: [],
 	integrations: [],
 	installations: [],
 	relationships: [],
@@ -3026,78 +2737,6 @@ layer(assetRestoreLayer("user-id"))((test) => {
 										updatedAt: "2026-08-23T12:00:00.000Z",
 									},
 								]),
-							],
-						}),
-					),
-					assetForbidden,
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(assetRestoreLayer("user-id"))((test) => {
-	test.effect(
-		"rejects a restored custom view rendered by the kernel calendar",
-		() =>
-			Effect.gen(function* () {
-				assertExitFails(
-					yield* restoreAssetRecords(
-						assetRecords({
-							savedViews: [
-								{
-									sortOrder: 0,
-									settings: {},
-									arguments: {},
-									kind: "custom",
-									isHidden: false,
-									pluginKey: null,
-									icon: "calendar",
-									isBuiltin: false,
-									dataSources: null,
-									id: "calendar-copy",
-									name: "Calendar copy",
-									slug: "calendar-copy",
-									createdAt: "2026-08-23T12:00:00.000Z",
-									updatedAt: "2026-08-23T12:00:00.000Z",
-									renderer: { kind: "kernel", name: "calendar" },
-								},
-							],
-						}),
-					),
-					archiveError("invalid_entry", "Backup saved view definition is invalid"),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-layer(assetRestoreLayer("foreign-owner"))((test) => {
-	test.effect(
-		"rejects a restored saved view whose settings reference a foreign asset",
-		() =>
-			Effect.gen(function* () {
-				assertExitFails(
-					yield* restoreAssetRecords(
-						assetRecords({
-							savedViews: [
-								{
-									icon: "box",
-									sortOrder: 0,
-									arguments: {},
-									kind: "custom",
-									isHidden: false,
-									pluginKey: null,
-									isBuiltin: false,
-									id: "asset-view",
-									dataSources: null,
-									slug: "asset-view",
-									name: "Asset view",
-									settings: { image: archivedAsset },
-									createdAt: "2026-08-23T12:00:00.000Z",
-									updatedAt: "2026-08-23T12:00:00.000Z",
-									renderer: { kind: "plugin", exportName: "summary", pluginKey: assetPluginKey },
-								},
 							],
 						}),
 					),

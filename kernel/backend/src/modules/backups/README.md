@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -44,7 +44,7 @@ all, so the backup fails as `ryot-upgrade-required` naming the plugin's release.
 
 `fixtures/11.0.0.zip` is a golden backup that `golden.integration.test.ts` restores on its own
 release, a later minor and the next major, checking the profile, private plugin and its installation
-health, entities, event, relationships, saved view and reminder, and refuses on an earlier release.
+health, entities, event, relationships, and reminder, and refuses on an earlier release.
 The same file's export test writes it when run with
 `RYOT_WRITE_GOLDEN_BACKUP=1 bun run --cwd kernel/backend test:integration src/modules/backups/golden.integration.test.ts`,
 and refuses to replace an existing file: delete it first. Regenerate it only on purpose, never to
@@ -76,7 +76,7 @@ account preferences still make the target unclean.
 ## Streaming
 
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
-plugin workspaces, saved views, calendar overrides, integrations, subscriptions, reminders and assistant history. Export uses stable
+plugin workspaces, calendar overrides, integrations, subscriptions, reminders and assistant history. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
 advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
 so a highly compressible entry never inflates into one large buffer. Profile, private packages,
@@ -168,14 +168,12 @@ reminders and events are inserted once per staged page (events in batches of
 were allocated before their snapshot is rewritten (`EntitiesRepository.reserveGlobalEntity` and
 `replaceGlobalEntity`), installation state with its config revision and client projection
 (`PluginInstallationRepository.restoreState` and `activateRestored`), the profile
-(`AuthRepository.setPortableProfile`), default notification subscriptions, built-in overrides and
+(`AuthRepository.setPortableProfile`), default notification subscriptions, and
 calendar-source overrides use those repositories' methods. Restore runs no hooks, policies,
 notifications or reminders, and queues the restored plugins' fold rebuilds; the jobs run after it
 commits. Entity, relationship and event inserts skip conflicting rows, so a duplicate archived ID
 returns fewer rows than were given and fails the restore (`duplicate_record_id` for events,
 `invalid_entry` otherwise); other tables fail on the unique violation.
-
-`export/repository.ts` reads stored built-in overrides independently of executable saved-view catalogs. Export uses the retained private manifest to keep quarantined view state without exposing its client code.
 
 Export, restore, and Data import share property-reference and managed-asset handling from
 `modules/data-records`. Entity, entity-dependency, relationship, and event rows decode as the shared
@@ -190,14 +188,12 @@ Private packages and installation identities are mapped to destination-local rec
 
 Installation records require `isInitialized`, the persisted completion marker from the installation/bootstrap lifecycle. Export and restore preserve it independently of health, quarantine, and hidden intent. A completed installation can skip bootstrap during explicit validated recovery; an incomplete quarantined installation remains uninitialized and uses the existing workflow with a fresh activation token. Account restore does not run bootstrap or infer completion from archived data. Archives missing this field are rejected.
 
-Each installation is identified only by its scoped package key, and installation records sort by that key. Custom view workspace associations and integration owners reference this key directly; null means an unassociated view or a kernel integration. Renderer ownership is independent of workspace association. Duplicate installation keys and references to missing installations are rejected. Installation configuration redaction paths use the JSON Pointer-escaped package key. One map binds these keys to destination installation IDs, reusing existing system installations without replacing environment configuration.
+Each installation is identified only by its scoped package key, and installation records sort by that key. Integration owners reference this key directly; null means a kernel integration. Duplicate installation keys and references to missing installations are rejected. Installation configuration redaction paths use the JSON Pointer-escaped package key. One map binds these keys to destination installation IDs, reusing existing system installations without replacing environment configuration.
 
 Bounded metadata maps bind package keys to destination plugins and installations. Indexed staging
-binds record IDs, including custom saved views and reminder replacements. Events use deterministic
+binds record IDs, including reminder replacements. Events use deterministic
 destination-user-scoped IDs with indexed duplicate detection. Providers, sessions, integrations,
-subscriptions, renderer owners, workspace associations, home references, and built-in overrides keep
-their exact ownership. Only typed query plugin references and the known renderer schema-reference
-codec remap plugin ownership. Ordinary query literals and opaque plugin JSON remain unchanged.
+and subscriptions keep their exact ownership.
 
 Installation records include per-user plugin preferences as JSON. Plugin manifest settings schemas forbid secret fields, so these preferences are included as non-secret data and validated against the active manifest during restore. The archive format version remains 1.
 

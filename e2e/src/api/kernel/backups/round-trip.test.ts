@@ -20,28 +20,23 @@ import { unzipSync, zipSync } from "fflate";
 
 import {
 	type Client,
-	cloneSavedView,
 	collectRyotQLRecipeItems,
 	createAuthenticatedClient,
 	createEntity,
 	createIntegration,
-	createPluginSavedView,
 	createPluginScope,
 	createRelationship,
 	deleteUserAndWait,
 	enqueueProviderEntityImport,
 	exportAndDownloadBackup,
 	fakeProviderDetailsResult,
-	findBuiltinSavedView,
 	findEntityIdByName,
 	findPluginInstallationByPackage,
 	findRelationshipBySchema,
-	findSavedViewById,
 	getEntity,
 	getEntitySchema,
 	getGlobalEntityByProvenance,
 	getNotificationSubscription,
-	getSavedView,
 	getUserSettings,
 	installFixtureClientPlugin,
 	installPrivatePluginPackage,
@@ -52,7 +47,6 @@ import {
 	listIntegrations,
 	listNotificationSubscriptions,
 	listRelationshipSchemas,
-	listSavedViews,
 	literalSandboxSource,
 	pollImportRunUntilTerminal,
 	pollProviderEntityImportResult,
@@ -62,7 +56,6 @@ import {
 	seedEntity,
 	sendDataWebhook,
 	setNotificationRuleActive,
-	setPluginHomeView,
 	settledPrivateInstallation,
 	testPluginEntitySchema,
 	testPluginManifest,
@@ -493,23 +486,11 @@ describe("backup export and restore round trip", () => {
 		);
 	}
 
-	it.live("maps plugin and saved-view identities while the source account still exists", () =>
+	it.live("maps private plugin identities while the source account still exists", () =>
 		Effect.gen(function* () {
 			const source = yield* createAuthenticatedClient();
 			const target = yield* createAuthenticatedClient();
 			const fixturePlugin = yield* installFixtureClientPlugin(source.client);
-			const pluginId = fixturePlugin.pluginId;
-			const mediaInstallation = yield* findPluginInstallationByPackage(source.client, {
-				scope: "system",
-				packageId: mediaPlugin.metadata.packageId,
-			});
-			const view = yield* createPluginSavedView(
-				source.client,
-				{ pluginId, kind: "plugin", exportName: "fixture-home" },
-				{},
-				{ name: "Coexisting backup view", workspaceInstallationId: fixturePlugin.installationId },
-			);
-			yield* setPluginHomeView(source.client, mediaInstallation.installationId, view.reference);
 
 			const { bytes } = yield* exportAndDownloadBackup(source.client);
 			const restored = yield* restoreBackup(target.client, bytes);
@@ -519,24 +500,14 @@ describe("backup export and restore round trip", () => {
 				scope: "user",
 				packageId: fixturePlugin.packageId,
 			});
-			const restoredViewRecord = requirePresent(
-				(yield* listSavedViews(target.client, {
-					installationId: targetFixturePlugin.installationId,
-				})).find(({ name }) => name === "Coexisting backup view"),
-				"Restored fixture saved view was not found",
-			);
-			const restoredView = yield* getSavedView(target.client, restoredViewRecord.reference);
-			expect(restoredView.id).not.toBe(view.id);
-			assert(restoredView.renderer.kind === "plugin");
-			expect(restoredView.renderer.pluginId).not.toBe(pluginId);
-			expect(restoredView.renderer.exportName).toBe("fixture-home");
-			const targetMediaInstallation = yield* findPluginInstallationByPackage(target.client, {
-				scope: "system",
-				packageId: mediaPlugin.metadata.packageId,
-			});
-			expect(targetMediaInstallation.homeSavedView).toEqual(restoredViewRecord.reference);
+			expect(targetFixturePlugin.pluginId).not.toBe(fixturePlugin.pluginId);
+			expect(targetFixturePlugin.installationId).not.toBe(fixturePlugin.installationId);
 
-			expect((yield* getSavedView(source.client, view.reference)).id).toBe(view.id);
+			const sourceFixturePlugin = yield* findPluginInstallationByPackage(source.client, {
+				scope: "user",
+				packageId: fixturePlugin.packageId,
+			});
+			expect(sourceFixturePlugin.pluginId).toBe(fixturePlugin.pluginId);
 		}),
 	);
 
@@ -776,28 +747,10 @@ describe("backup export and restore round trip", () => {
 					params: { installationId: privateSettings.id },
 				}),
 			);
-			const sourcePluginInstallation = yield* findPluginInstallationByPackage(source.client, {
-				scope: "system",
-				packageId: systemPlugin.manifest.metadata.packageId,
-			});
-			const pluginOwnedView = requirePresent(
-				(yield* listSavedViews(source.client, {
-					pluginId: systemPlugin.pluginId,
-					installationId: sourcePluginInstallation.installationId,
-				})).find(({ slug }) => slug === pluginViewSlug),
-				"Plugin-owned backup view is missing",
-			);
-			const clonedPluginView = yield* cloneSavedView(source.client, pluginOwnedView.reference);
-			const clonedPluginViewRecord = yield* findSavedViewById(source.client, clonedPluginView.id);
 			const sourceMediaInstallation = yield* findPluginInstallationByPackage(source.client, {
 				scope: "system",
 				packageId: mediaPlugin.metadata.packageId,
 			});
-			yield* setPluginHomeView(
-				source.client,
-				sourceMediaInstallation.installationId,
-				clonedPluginViewRecord.reference,
-			);
 
 			const firstProperties = {
 				details: {
@@ -856,26 +809,6 @@ describe("backup export and restore round trip", () => {
 			const newerOutcome = createdEvents.outcomes.find(({ index }) => index === 1);
 			assert(olderOutcome?.status === "written");
 			assert(newerOutcome?.status === "written");
-
-			const builtinView = yield* findBuiltinSavedView(source.client, {
-				kind: "plugin",
-				slug: "all-people",
-				pluginId: sourceMediaInstallation.pluginId,
-			});
-			const targetMediaInstallation = yield* findPluginInstallationByPackage(target.client, {
-				scope: "system",
-				packageId: mediaPlugin.metadata.packageId,
-			});
-			expect(
-				(yield* getSavedView(target.client, {
-					kind: "plugin",
-					slug: builtinView.slug,
-					pluginId: targetMediaInstallation.pluginId,
-				})).isHidden,
-			).toBe(false);
-			yield* source.client.call((c) =>
-				c.savedViews.update({ payload: { isHidden: true, reference: builtinView.reference } }),
-			);
 
 			const sourceSubscriptions = yield* listNotificationSubscriptions(source.client);
 			const notificationSubscription = requirePresent(
@@ -1005,25 +938,9 @@ describe("backup export and restore round trip", () => {
 				propertiesSchema: relationshipSchema.propertiesSchema,
 			});
 
-			const restoredView = yield* getSavedView(target.client, {
-				kind: "plugin",
-				slug: builtinView.slug,
-				pluginId: targetMediaInstallation.pluginId,
-			});
-			expect(restoredView).toMatchObject({ isHidden: true, slug: builtinView.slug });
 			const restoredMediaInstallation = yield* findPluginInstallationByPackage(target.client, {
 				scope: "system",
 				packageId: mediaPlugin.metadata.packageId,
-			});
-			const restoredPluginViewReference = requirePresent(
-				restoredMediaInstallation.homeSavedView,
-				"Restored media home view is missing",
-			);
-			const restoredPluginView = yield* getSavedView(target.client, restoredPluginViewReference);
-			expect(restoredPluginView).toMatchObject({
-				settings: {},
-				dataSources: null,
-				renderer: { kind: "plugin", exportName: "backup-page" },
 			});
 			const restoredSubscriptions = yield* listNotificationSubscriptions(target.client);
 			expect(

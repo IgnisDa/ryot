@@ -4,16 +4,12 @@ import { tmpdir } from "node:os";
 import { BunFileSystem } from "@effect/platform-bun";
 import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
-import type {
-	AuthoredResultsTableSavedViewSettings,
-	ListedSavedView,
-} from "@ryot-io/contract/modules/saved-views/schemas";
+import type { AuthoredResultsTableSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	BackupRunId,
 	EntitySchemaSlug,
 	NotificationSubscriptionId,
 	PluginPackageId,
-	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
@@ -52,7 +48,6 @@ import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-s
 import { PluginRevisionIncompatibleError } from "#modules/plugins/packages/validation";
 import { fixtureClientArtifact, fixturePluginSource } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
 import * as tables from "#schema/tables/combined";
@@ -222,7 +217,6 @@ const installationRow = (input: {
 	healthReason: null,
 	isInitialized: true,
 	uninstalledAt: null,
-	homeSavedView: null,
 	health: "ready" as const,
 	incompatibilityReason: null,
 	activeConfigRevisionId: null,
@@ -550,10 +544,7 @@ const storedSystemPlugin = (id: string, packageId: PluginPackageId, contentHash:
 	},
 });
 
-const privateRecordsExportLayer = (
-	savedViews: ListedSavedView[] = [],
-	unreadable: ReadonlyArray<UnreadablePrivatePlugin> = [],
-) =>
+const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePlugin> = []) =>
 	withExportReads((reads) =>
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 			Layer.provide(
@@ -582,21 +573,6 @@ const privateRecordsExportLayer = (
 						discoverSnapshotDependencies: () => Effect.succeed(0),
 						addDependencyIds: (_runId, ids) => Ref.set(reads.embeddedDependencyIds, ids),
 						listReferencedInstallationIds: () => Effect.succeed(["installation-private"]),
-						listSavedViewOverrides: (_userId, page) =>
-							Effect.succeed(
-								page?.after === undefined
-									? [
-											{
-												userId,
-												revision: 1,
-												sortOrder: 4,
-												isHidden: true,
-												slug: "retained-view",
-												pluginId: "private-plugin-id",
-											},
-										]
-									: [],
-							),
 						listCalendarSourceOverrides: (_userId, page) =>
 							Effect.succeed(
 								page?.after === undefined
@@ -709,10 +685,6 @@ const privateRecordsExportLayer = (
 									: [],
 							),
 					}),
-					Layer.mock(SavedViewsRepository, {
-						listForBackup: (_userId, page) =>
-							Effect.succeed(page?.afterId === undefined ? savedViews : []),
-					}),
 					Layer.mock(RelationshipsRepository, {
 						listUserRelationshipsForBackup: () => Effect.succeed([]),
 					}),
@@ -823,15 +795,6 @@ layer(privateRecordsExportLayer())((test) => {
 					}),
 				]);
 				expect(prepared.records.privatePlugins[0]).not.toHaveProperty("files");
-				expect(records.savedViews).toEqual<unknown>([
-					objectContaining({
-						sortOrder: 4,
-						isHidden: true,
-						slug: "retained-view",
-						pluginKey: privateKey,
-						kind: "builtin-override",
-					}),
-				]);
 				expect(records.calendarSourceOverrides).toEqual([
 					{ isHidden: true, pluginKey: privateKey, slug: "retained-dates" },
 				]);
@@ -897,66 +860,23 @@ layer(privateRecordsExportLayer())((test) => {
 	);
 });
 
-const danglingViewId = SavedViewId.make("dangling-view");
+const unreadablePackageId = PluginPackageId.make("test/unreadable");
 layer(
 	privateRecordsExportLayer([
 		{
-			icon: "box",
-			sortOrder: 0,
-			settings: {},
-			isHidden: false,
-			isBuiltin: false,
-			dataSources: null,
-			id: danglingViewId,
-			name: "Dangling workspace",
-			slug: "dangling-workspace",
-			createdAt: "2026-08-24T12:00:00.000Z",
-			updatedAt: "2026-08-24T12:00:00.000Z",
-			pluginInstallationId: "missing-installation",
-			renderer: { kind: "kernel", name: "results-table" },
-			reference: { kind: "custom", savedViewId: danglingViewId },
+			scope: "user",
+			ownerId: userId,
+			status: "active",
+			contentHash: "unreadable",
+			id: "unreadable-plugin-id",
+			packageId: unreadablePackageId,
+			activationId: "unreadable-activation",
+			unreadable: new PluginRevisionIncompatibleError({
+				pluginId: "unreadable-plugin-id",
+				requirement: { code: "rebuild-required" },
+			}),
 		},
 	]),
-)((test) => {
-	test.effect(
-		"rejects a missing source workspace instead of exporting an unassociated view",
-		() =>
-			Effect.gen(function* () {
-				const snapshot = yield* BackupExportSnapshot;
-				assertExitFails(
-					yield* Effect.exit(
-						snapshot.prepareExportSnapshot(userId, privateRecordsEventsPath, privateRecordsRunId),
-					),
-					archiveError(
-						"invalid_entry",
-						"Backup saved view references unavailable plugin installation",
-					),
-				);
-			}),
-		testTimeout,
-	);
-});
-
-const unreadablePackageId = PluginPackageId.make("test/unreadable");
-layer(
-	privateRecordsExportLayer(
-		[],
-		[
-			{
-				scope: "user",
-				ownerId: userId,
-				status: "active",
-				contentHash: "unreadable",
-				id: "unreadable-plugin-id",
-				packageId: unreadablePackageId,
-				activationId: "unreadable-activation",
-				unreadable: new PluginRevisionIncompatibleError({
-					pluginId: "unreadable-plugin-id",
-					requirement: { code: "rebuild-required" },
-				}),
-			},
-		],
-	),
 )((test) => {
 	test.effect(
 		"refuses to export while a private plugin can't be read instead of leaving it out",
@@ -1074,7 +994,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 					listAssistantOutputs: () => Effect.succeed([]),
 					listAssistantMessages: () => Effect.succeed([]),
 					listAssistantToolCalls: () => Effect.succeed([]),
-					listSavedViewOverrides: () => Effect.succeed([]),
 					listAssistantConversations: () => Effect.succeed([]),
 					listCalendarSourceOverrides: () => Effect.succeed([]),
 					discoverSnapshotDependencies: () => Effect.succeed(0),
@@ -1148,7 +1067,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 								: [],
 						),
 				}),
-				Layer.mock(SavedViewsRepository, { listForBackup: () => Effect.succeed([]) }),
 				Layer.mock(IntegrationsRepository, { listForBackup: () => Effect.succeed([]) }),
 				Layer.mock(RelationshipsRepository, {
 					listUserRelationshipsForBackup: () => Effect.succeed([]),

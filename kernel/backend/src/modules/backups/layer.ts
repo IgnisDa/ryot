@@ -20,7 +20,6 @@ import { PluginBackupRestoreLive } from "#modules/plugins/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { ExportBackupJobLive, ExportBackupOperationsLive } from "./export/job";
 import { BackupExportSnapshot } from "./export/snapshot";
@@ -40,7 +39,6 @@ export const BackupExportSnapshotLive = BackupExportSnapshot.layer.pipe(
 			EntitiesRepositoryLive,
 			UploadServicesLive,
 			DefinitionRepository.layer,
-			SavedViewsRepository.layer,
 			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
 			RelationshipsRepository.layer,
@@ -55,7 +53,6 @@ const BackupAccountCleanlinessLive = BackupAccountCleanliness.layer.pipe(
 		Layer.mergeAll(
 			AuthRepository.layer,
 			DefinitionRepository.layer,
-			SavedViewsRepository.layer,
 			AutomationsRepository.layer,
 			PluginInstallationRepository.layer,
 		),
@@ -73,7 +70,6 @@ export const BackupRestoreWriterLive = BackupRestoreWriter.layer.pipe(
 			EntitiesRepositoryLive,
 			RemindersRepository.layer,
 			AssistantRepository.layer,
-			SavedViewsRepository.layer,
 			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
 			TranslationsRepository.layer,

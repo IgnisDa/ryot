@@ -5,7 +5,6 @@ import {
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
-	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import type { DisplayText } from "@ryot-io/i18n/message";
 import { testText } from "@ryot-io/kernel-messages/testing";
@@ -243,10 +242,6 @@ const openChannel = (
 			Match.when({ kind: "saved-view" }, ({ reference }) => ({
 				kind: "saved-view" as const,
 				reference: Match.value(reference).pipe(
-					Match.when({ kind: "custom" }, ({ savedViewId }) => ({
-						kind: "custom" as const,
-						savedViewId: SavedViewId.make(savedViewId),
-					})),
 					Match.when({ kind: "kernel" }, ({ slug }) => ({ slug, kind: "kernel" as const })),
 					Match.when({ kind: "plugin" }, ({ slug, pluginId }) => ({
 						slug,

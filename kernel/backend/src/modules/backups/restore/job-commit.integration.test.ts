@@ -222,7 +222,6 @@ const dependencies = Layer.unwrap(
 										entities: [],
 										reminders: [],
 										foldValues: [],
-										savedViews: [],
 										integrations: [],
 										installations: [],
 										relationships: [],

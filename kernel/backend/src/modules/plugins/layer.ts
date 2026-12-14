@@ -12,7 +12,6 @@ import { IngestionRetirementLive } from "#modules/imports/layer";
 import { IngestionRetirement } from "#modules/imports/retirement-service";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { NotificationAdmissionsLive } from "#modules/notifications/layer";
-import { SavedViewPluginReferencesProvidedLive } from "#modules/saved-views/layer";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 
 import { PluginPendingActivationRepository } from "./activations/repository";
@@ -164,7 +163,6 @@ export const PluginInstallationMigrationLive = PluginInstallationService.layerMi
 			PluginInstallationLifecycleDispatcher.layer,
 			UploadServicesLive,
 			ObjectStorageServiceLive,
-			SavedViewPluginReferencesProvidedLive,
 		),
 	),
 );
@@ -179,7 +177,6 @@ export const PluginInstallationRuntimeLive = PluginInstallationService.layerRunt
 			PluginInstallationLifecycleDispatcherLive,
 			UploadServicesLive,
 			ObjectStorageServiceLive,
-			SavedViewPluginReferencesProvidedLive,
 			PluginCatalogInvalidatorLive,
 		),
 	),

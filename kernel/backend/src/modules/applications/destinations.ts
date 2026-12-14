@@ -57,7 +57,7 @@ export function destinations(
 			key = "v:" + plugin.installationId + ":" + slug;
 			href = savedViewPath({ slug, kind: "plugin", packageId: plugin.packageId });
 		} else {
-			key = reference.kind === "kernel" ? "k:" + slug : "u:" + reference.savedViewId;
+			key = "k:" + slug;
 			href = savedViewPath(reference);
 		}
 		const tracker =

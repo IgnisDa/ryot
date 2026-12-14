@@ -32,7 +32,6 @@ import {
 import { fixturePluginSource } from "#modules/plugins/source.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -149,7 +148,6 @@ const dependencies = Layer.mergeAll(
 	EntitiesRepository.layer,
 	RemindersRepository.layer,
 	AssistantRepository.layer,
-	SavedViewsRepository.layer,
 	AutomationsRepository.layer,
 	IntegrationsRepository.layer,
 	TranslationsRepository.layer,

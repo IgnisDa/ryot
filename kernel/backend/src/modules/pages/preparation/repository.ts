@@ -2,9 +2,8 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
-import type { UserId } from "@ryot-io/contract/schema/brands";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -15,25 +14,6 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const findHomeSavedView = Effect.fn("PagesRepository.findHomeSavedView")(function* (
-				userId: UserId,
-				pluginId: string,
-			) {
-				const [row] = yield* session.run((db) =>
-					db
-						.select({ reference: schema.pluginInstallation.homeSavedView })
-						.from(schema.pluginInstallation)
-						.where(
-							and(
-								eq(schema.pluginInstallation.userId, userId),
-								eq(schema.pluginInstallation.pluginId, pluginId),
-							),
-						)
-						.limit(1),
-				);
-				return row?.reference ?? null;
-			});
-
 			const findComposition = Effect.fn("PagesRepository.findComposition")(function* (
 				compositionKey: string,
 			) {
@@ -72,7 +52,7 @@ export class PagesRepository extends Context.Service<PagesRepository>()(
 				}
 				return row?.compositionKey ?? existing?.compositionKey ?? input.compositionKey;
 			});
-			return { findComposition, createComposition, findHomeSavedView };
+			return { findComposition, createComposition };
 		}),
 	},
 ) {

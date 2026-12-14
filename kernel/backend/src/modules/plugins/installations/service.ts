@@ -15,14 +15,12 @@ import {
 	type PluginActivationReview,
 	PluginApprovalRequired,
 	PluginConflictError,
-	type PluginHomeViewSelection,
 	type PluginMessageCatalogs,
 	PluginNotFoundError,
 	PluginRequestError,
 	type UpdatePluginInstallationBody,
 	type UpdatePrivatePluginBody,
 } from "@ryot-io/contract/modules/plugins/schemas";
-import { KernelSavedViewRendererName } from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginId, type PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { buildValidatedDefinitionSnapshot } from "@ryot-io/definitions/definition-set";
@@ -64,7 +62,6 @@ import { pluginAuthority } from "../authority/projection";
 import { PluginSourceBuilder } from "../builds/builder";
 import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
 import { PluginCatalogInvalidator, userCatalogTransaction } from "../catalog/events";
-import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { resolvePluginConfig } from "../configuration/revisions";
 import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionFence } from "../packages/ingestion-fence";
@@ -142,10 +139,6 @@ type DraftActivationTarget = {
 	readonly draftRevision: number;
 };
 
-type HomeSavedViewTarget = NonNullable<
-	Effect.Success<ReturnType<PluginInstallationRepository["Service"]["findHomeSavedView"]>>
->;
-
 type PluginUpload = Pick<
 	Effect.Success<ReturnType<UploadIntentsService["Service"]["claimTemporaryUpload"]>>,
 	"locator" | "derivative"
@@ -220,23 +213,6 @@ const isRebuildFailure = (error: unknown) =>
 		error instanceof PluginBuildUnavailable ||
 		(error instanceof PluginConflictError && error.reason.code === "source-revision-stale")
 	);
-
-const isUsableHomeSavedView = (
-	target: HomeSavedViewTarget,
-	pluginsById: ReadonlyMap<string, Pick<StoredPlugin, "manifest">>,
-) => {
-	if (target.view.isHidden) {
-		return false;
-	}
-	if (target.view.renderer.kind === "kernel") {
-		return Schema.is(KernelSavedViewRendererName)(target.view.renderer.name);
-	}
-	return (
-		pluginsById.get(target.view.renderer.pluginId)?.manifest.client?.exports?.[
-			target.view.renderer.exportName
-		]?.kind === "page"
-	);
-};
 
 const catalogsLimitedTo = (
 	catalogs: PluginMessageCatalogs,
@@ -343,7 +319,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 			const transaction = userCatalogTransaction(database, invalidator);
 			const installations = yield* PluginInstallationRepository;
 			const userSettings = yield* PluginUserSettingsWriter;
-			const savedViewReferences = yield* PluginSavedViewReferences;
 			const lifecycleDispatcher = yield* PluginInstallationLifecycleDispatcher;
 			const entitlements = yield* EntitlementService;
 			const builder = yield* PluginSourceBuilder;
@@ -1417,62 +1392,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				}
 			});
 
-			const setHomeView = Effect.fn("PluginInstallationService.setHomeView")(function* (
-				userId: UserId,
-				installationId: string,
-				payload: PluginHomeViewSelection,
-			) {
-				const { plugin, installation: state } = yield* findOwnedInstallation(
-					userId,
-					installationId,
-				);
-				const pluginId = PluginId.make(plugin.id);
-				const updated = yield* transaction(
-					userId,
-					Effect.gen(function* () {
-						yield* repository.lockIngestionForUser(userId);
-						yield* findOwnedInstallation(userId, installationId);
-						yield* database.acquireUserWriteLock(userId);
-						const usablePluginIds = new Set(
-							(yield* installations.listForUser(userId))
-								.filter((candidate) => candidate.health === "ready" && !candidate.isHidden)
-								.map((candidate) => candidate.pluginId),
-						);
-						const rendererPlugins = new Map(
-							[
-								...(yield* repository.listActiveSystemPlugins()),
-								...(yield* repository.listPrivateForUser(userId)),
-							]
-								.filter((candidate) => usablePluginIds.has(candidate.id))
-								.map((candidate) => [candidate.id, candidate]),
-						);
-						if (payload.savedView !== null) {
-							const target = yield* installations.findHomeSavedView(userId, payload.savedView);
-							if (!target) {
-								return yield* new PluginRequestError({
-									reason: { code: "home-view-not-found", reference: payload.savedView },
-								});
-							}
-							if (target.view.isHidden) {
-								return yield* new PluginRequestError({
-									reason: { code: "home-view-hidden", reference: payload.savedView },
-								});
-							}
-							if (!isUsableHomeSavedView(target, rendererPlugins)) {
-								return yield* new PluginRequestError({
-									reason: { reference: payload.savedView, code: "home-view-renderer-unavailable" },
-								});
-							}
-						}
-						return yield* installations.setHomeSavedView(userId, state.id, payload.savedView);
-					}),
-				);
-				if (!updated) {
-					return yield* new PluginNotFoundError({ reason: { pluginId, code: "plugin-not-found" } });
-				}
-				return payload;
-			});
-
 			const installPrivateUnlocked = Effect.fn("PluginInstallationService.installPrivateUnlocked")(
 				function* (input: DecodedInstallPrivatePluginInput) {
 					const normalized = yield* validateCandidate(
@@ -2340,16 +2259,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 							reason: { pluginId, code: "entity-referenced" },
 						});
 					}
-					if (
-						yield* savedViewReferences.hasCustomSavedViewReferences(
-							UserId.make(installation.userId),
-							installation.id,
-						)
-					) {
-						return yield* new PluginConflictError({
-							reason: { pluginId, code: "saved-view-referenced" },
-						});
-					}
 					return yield* Effect.void;
 				},
 			);
@@ -2475,12 +2384,6 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				provisionSystemInstallations,
 				reconcileSystemInstallations,
 				dispatchPendingInstallationLifecycle,
-				setHomeView: (...input: Parameters<typeof setHomeView>) =>
-					setHomeView(...input).pipe(
-						Effect.catchTag("PluginRevisionIncompatibleError", (error) =>
-							Effect.fail(new PluginRequestError({ reason: error.requirement })),
-						),
-					),
 			};
 		}),
 	},

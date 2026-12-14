@@ -23,39 +23,6 @@ import {
 } from "../ryotql/authored";
 import { OutputFieldKey } from "../ryotql/language";
 
-const SavedViewBadRequestReason = Schema.Union([
-	Schema.Struct({ code: Schema.Literal("asset-forbidden") }),
-	Schema.Struct({ code: Schema.Literal("duplicate-name") }),
-	Schema.Struct({ code: Schema.Literal("renderer-not-found") }),
-	Schema.Struct({ code: Schema.Literal("renderer-kind-unavailable") }),
-	Schema.Struct({ installationId: Schema.String, code: Schema.Literal("plugin-not-found") }),
-	Schema.Struct({ code: Schema.Literal("settings-incompatible") }),
-	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("builtin-view-immutable") }),
-	Schema.Struct({
-		code: Schema.Literal("required-field"),
-		field: Schema.Literals(["name", "slug"]),
-	}),
-	Schema.Struct({
-		code: Schema.Literal("invalid-reorder"),
-		references: Schema.Array(SavedViewReference),
-		issue: Schema.Literals(["empty", "duplicate", "unknown-view"]),
-	}),
-]);
-
-const SavedViewNotFoundReason = Schema.Union([
-	Schema.Struct({ reference: SavedViewReference, code: Schema.Literal("saved-view-not-found") }),
-]);
-
-export class SavedViewNotFound extends Schema.TaggedError<
-	SavedViewNotFound,
-	{ readonly brand: unique symbol }
->()("SavedViewNotFound", { reason: SavedViewNotFoundReason }) {}
-
-export class SavedViewBadRequest extends Schema.TaggedError<
-	SavedViewBadRequest,
-	{ readonly brand: unique symbol }
->()("SavedViewBadRequest", { reason: SavedViewBadRequestReason }) {}
-
 export const SavedViewDisplayKind = Schema.Literals([
 	"text",
 	"date",
@@ -312,24 +279,14 @@ const ListedSavedViewFields = {
 	dataSources: Schema.NullOr(AuthoredRyotQLDocument),
 };
 
-export const ListedSavedView = Schema.Union([
-	strictStruct({
-		...ListedSavedViewFields,
-		createdAt: Schema.String,
-		updatedAt: Schema.String,
-		isBuiltin: Schema.Literal(false),
-	}),
-	strictStruct({
-		...ListedSavedViewFields,
-		createdAt: Schema.Null,
-		updatedAt: Schema.Null,
-		isBuiltin: Schema.Literal(true),
-	}),
-]);
+export const ListedSavedView = strictStruct({
+	...ListedSavedViewFields,
+	createdAt: Schema.Null,
+	updatedAt: Schema.Null,
+	isBuiltin: Schema.Literal(true),
+});
 
 export type ListedSavedView = typeof ListedSavedView.Type;
-
-export const SavedViewCommandResponse = strictStruct({ id: SavedViewId });
 
 const EntityBrowserKernelRenderer = strictStruct({
 	kind: Schema.Literal("kernel"),
@@ -341,36 +298,12 @@ const ResultsTableKernelRenderer = strictStruct({
 	name: Schema.Literal("results-table"),
 });
 
-const PluginSavedViewRenderer = strictStruct({
-	pluginId: Schema.String,
-	exportName: Schema.String,
-	kind: Schema.Literal("plugin"),
-});
-
 const AuthoredPluginSavedViewRenderer = strictStruct({
 	exportName: Schema.String,
 	kind: Schema.Literal("plugin"),
 });
 
 const AuthoredQueryDocument = Schema.toType(PluginRyotQLDocument);
-
-const savedViewConfigFields = [
-	{
-		dataSources: AuthoredRyotQLDocument,
-		renderer: EntityBrowserKernelRenderer,
-		settings: EntityBrowserSavedViewSettings,
-	},
-	{
-		dataSources: AuthoredRyotQLDocument,
-		renderer: ResultsTableKernelRenderer,
-		settings: ResultsTableSavedViewSettings,
-	},
-	{
-		renderer: PluginSavedViewRenderer,
-		settings: Schema.Record(Schema.String, JsonValue),
-		dataSources: Schema.NullOr(AuthoredRyotQLDocument),
-	},
-] as const;
 
 const authoredSavedViewConfigFields = [
 	{
@@ -390,76 +323,9 @@ const authoredSavedViewConfigFields = [
 	},
 ] as const;
 
-const withSavedViewConfig = <
-	Common extends Schema.Struct.Fields,
-	Entity extends Schema.Struct.Fields,
-	Table extends Schema.Struct.Fields,
-	Plugin extends Schema.Struct.Fields,
->(
-	common: Common,
-	[entity, table, plugin]: readonly [Entity, Table, Plugin],
-) =>
-	Schema.Union([
-		strictStruct({ ...common, ...entity }),
-		strictStruct({ ...common, ...table }),
-		strictStruct({ ...common, ...plugin }),
-	]);
-
-export const SavedViewRendererConfig = withSavedViewConfig(
-	SavedViewSelection,
-	savedViewConfigFields,
-);
-export type SavedViewRendererConfig = typeof SavedViewRendererConfig.Type;
-
-const AuthoredSavedViewRendererConfig = withSavedViewConfig(
-	SavedViewSelection,
-	authoredSavedViewConfigFields,
-);
-type AuthoredSavedViewRendererConfig = typeof AuthoredSavedViewRendererConfig.Type;
-
 export const withAuthoredSavedViewConfig = <Common extends Schema.Struct.Fields>(common: Common) =>
-	withSavedViewConfig({ ...SavedViewSelection, ...common }, authoredSavedViewConfigFields);
-
-const createCommon = {
-	...SavedViewSelection,
-	icon: Schema.String,
-	name: Schema.String,
-	workspaceInstallationId: Schema.optional(Schema.String),
-};
-
-export const CreateSavedViewBody = withSavedViewConfig(createCommon, savedViewConfigFields);
-
-export type CreateSavedViewBody = typeof CreateSavedViewBody.Type;
-
-const updateCommon = {
-	...SavedViewSelection,
-	isHidden: Schema.Boolean,
-	icon: Schema.optional(Schema.String),
-	name: Schema.optional(Schema.String),
-	filter: Schema.optional(Schema.NullOr(Filter)),
-	sort: Schema.optional(Schema.NullOr(Schema.NonEmptyString)),
-	workspaceInstallationId: Schema.optional(Schema.NullOr(Schema.String)),
-};
-
-export const updateSavedViewBody = <Common extends Schema.Struct.Fields>(common: Common) =>
 	Schema.Union([
-		strictStruct({ ...common, ...updateCommon }),
-		withSavedViewConfig({ ...common, ...updateCommon }, savedViewConfigFields),
+		strictStruct({ ...SavedViewSelection, ...common, ...authoredSavedViewConfigFields[0] }),
+		strictStruct({ ...SavedViewSelection, ...common, ...authoredSavedViewConfigFields[1] }),
+		strictStruct({ ...SavedViewSelection, ...common, ...authoredSavedViewConfigFields[2] }),
 	]);
-
-export const UpdateSavedViewBody = updateSavedViewBody({});
-
-export type UpdateSavedViewBody = typeof UpdateSavedViewBody.Type;
-
-export const ReorderSavedViewsBody = Schema.Struct({
-	references: Schema.Array(SavedViewReference),
-	installationId: Schema.optional(Schema.String),
-});
-
-export type ReorderSavedViewsBody = typeof ReorderSavedViewsBody.Type;
-
-export const ReorderSavedViewsResponse = Schema.Struct({
-	references: Schema.Array(SavedViewReference),
-});
-
-export type ReorderSavedViewsResponse = typeof ReorderSavedViewsResponse.Type;

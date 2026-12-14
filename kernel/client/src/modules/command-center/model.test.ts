@@ -137,8 +137,8 @@ const record = (
 	isBuiltin: false,
 	name: `View ${id}`,
 	id: SavedViewId.make(id),
+	reference: { slug: id, kind: "kernel" },
 	renderer: { kind: "kernel", name: "entity-browser" },
-	reference: { kind: "custom", savedViewId: SavedViewId.make(id) },
 	...overrides,
 });
 
@@ -151,7 +151,6 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
-		homeSavedView: null,
 		contentHash: "hash",
 		hasRootRoute: false,
 		clientEntities: null,
@@ -167,7 +166,6 @@ const catalog: PluginClientCatalog = [
 		isHidden: true,
 		scope: "system",
 		health: "ready",
-		homeSavedView: null,
 		contentHash: "hash",
 		hasRootRoute: false,
 		clientEntities: null,
@@ -213,7 +211,7 @@ const destinationCatalog: readonly ApplicationDestination[] = [
 		installationId: "installation-1",
 		packageId: PluginPackageId.make("test/plugin-1"),
 	}),
-	destination("view-a", { name: "View a", href: "/v/c/a" }),
+	destination("view-a", { name: "View a", href: "/v/k/a" }),
 	destination("items", { name: "Items", search: ["item"] }),
 ];
 
@@ -354,7 +352,7 @@ describe("command center library views", () => {
 		);
 
 		expect(found.map(({ id }) => id)).toEqual(["keep", "hidden"]);
-		expect(found[0]?.href).toBe("/v/c/keep");
+		expect(found[0]?.href).toBe("/v/k/keep");
 	});
 
 	it("scopes a view by its own place, otherwise by every schema it browses", () => {
@@ -679,7 +677,7 @@ describe("command center results", () => {
 			]),
 		});
 
-		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/c/items?q=dusk&add=true");
+		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/k/items?q=dusk&add=true");
 		expect(withHit.empty).toBe(false);
 		expect(nothing.empty).toBe(true);
 		expect(nothing.failed).toEqual(["View journals"]);
@@ -735,7 +733,7 @@ describe("command center results", () => {
 			icon: "list",
 			label: "Items",
 			group: "Go to",
-			href: "/v/c/items",
+			href: "/v/k/items",
 			id: "destination:items",
 		};
 		const empty = (query: string) =>
@@ -753,7 +751,7 @@ describe("command center results", () => {
 				commit: empty(query),
 			}).groups.find(({ key }) => key === "actions")?.options;
 
-		expect(actions("item")?.map(({ href }) => href)).toEqual(["/v/c/items?q=item&add=true"]);
+		expect(actions("item")?.map(({ href }) => href)).toEqual(["/v/k/items?q=item&add=true"]);
 		expect(actions("movies")).toBeUndefined();
 	});
 

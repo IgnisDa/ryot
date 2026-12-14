@@ -4,16 +4,13 @@ import {
 	BackupConflict,
 } from "@ryot-io/contract/modules/backups/schemas";
 import {
-	builtinSavedViewReference,
 	definitionOwner,
 	type SignalSchemaReference,
 } from "@ryot-io/contract/modules/plugins/references";
-import { mapPluginIdentityReferences } from "@ryot-io/contract/modules/ryotql/authored";
-import { PluginId, SignalSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
+import { SignalSchemaSlug, type UserId } from "@ryot-io/contract/schema/brands";
 import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
-import type { SavedViewDefinition } from "@ryot-io/definitions/snapshot";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
-import { Context, Effect, Layer, Result } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { AuthRepository, type PortableUserProfile } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
@@ -22,12 +19,10 @@ import {
 	type StoredNotificationSubscription,
 } from "#modules/automations/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
-import { definitionText } from "#modules/definitions/text";
 import {
 	type PluginInstallationHydratedState,
 	PluginInstallationRepository,
 } from "#modules/plugins/installations/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { BackupExportRepository } from "../export/repository";
 import { isDefaultSystemInstallation } from "../installation-state";
@@ -46,17 +41,11 @@ export type AccountCleanlinessState = {
 	readonly hasNotificationChannels: boolean;
 	readonly hasCalendarSourceOverrides: boolean;
 	readonly profile: null | PortableUserProfile;
-	readonly savedViews: ReadonlyArray<SavedViewRecord>;
 	readonly defaultPreferences: Record<string, unknown>;
-	readonly expectedSavedViews: ReadonlyArray<SavedViewDefinition>;
 	readonly pluginState: ReadonlyArray<PluginInstallationHydratedState>;
 	readonly expectedNotificationSubscriptions: ReadonlyArray<SignalSchemaReference>;
 	readonly notificationSubscriptions: ReadonlyArray<StoredNotificationSubscription>;
 };
-
-type SavedViewRecord = Effect.Success<
-	ReturnType<SavedViewsRepository["Service"]["listForBackup"]>
->[number];
 
 const sameUnorderedRecords = (actual: ReadonlyArray<unknown>, expected: ReadonlyArray<unknown>) => {
 	if (actual.length !== expected.length) {
@@ -109,73 +98,6 @@ export const classifyAccountCleanliness = (
 	if (state.hasManagedAssets) {
 		return "managed-assets";
 	}
-	const savedViews = state.savedViews.map(
-		({
-			slug,
-			name,
-			icon,
-			sort,
-			filter,
-			renderer,
-			settings,
-			isHidden,
-			isBuiltin,
-			sortOrder,
-			reference,
-			dataSources,
-			pluginInstallationId,
-			arguments: argumentsValue,
-		}) => ({
-			slug,
-			name,
-			icon,
-			renderer,
-			settings,
-			isHidden,
-			isBuiltin,
-			sortOrder,
-			reference,
-			dataSources,
-			pluginInstallationId,
-			sort: sort ?? undefined,
-			filter: filter ?? undefined,
-			arguments: argumentsValue ?? {},
-		}),
-	);
-	const expectedSavedViews = state.expectedSavedViews.map((view) => {
-		const ownerPluginId = view.pluginId;
-		return {
-			slug: view.slug,
-			isBuiltin: true,
-			icon: view.icon,
-			isHidden: false,
-			sort: view.sort,
-			filter: view.filter,
-			renderer: view.renderer,
-			settings: view.settings,
-			sortOrder: view.sortOrder,
-			arguments: view.arguments ?? {},
-			name: definitionText(ownerPluginId, view.name),
-			reference: builtinSavedViewReference(ownerPluginId, view.slug),
-			pluginInstallationId:
-				ownerPluginId === null
-					? null
-					: (state.pluginState.find(({ pluginId }) => pluginId === ownerPluginId)?.id ?? null),
-			dataSources:
-				view.dataSources === null || ownerPluginId === null
-					? view.dataSources
-					: Result.getOrThrow(
-							mapPluginIdentityReferences(view.dataSources, (reference) =>
-								reference.kind === "self"
-									? { kind: "local", pluginId: PluginId.make(ownerPluginId) }
-									: reference,
-							),
-						),
-		};
-	});
-	if (!sameUnorderedRecords(savedViews, expectedSavedViews)) {
-		return "saved-views";
-	}
 	const subscriptions = state.notificationSubscriptions.map(
 		({ isActive, metadata, signalSchemaSlug, signalSchemaPluginId }) => ({
 			isActive,
@@ -213,7 +135,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 			const auth = yield* AuthRepository;
 			const applications = yield* ApplicationsRepository;
 			const definitions = yield* DefinitionRepository;
-			const savedViews = yield* SavedViewsRepository;
 			const automations = yield* AutomationsRepository;
 			const installations = yield* PluginInstallationRepository;
 			const backupReads = yield* BackupExportRepository;
@@ -238,16 +159,12 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 					if (!flags) {
 						return yield* new BackupBadRequest({ reason: { code: "account-not-found" } });
 					}
-					const expectedSavedViews = Object.values(snapshot.savedViews);
 					const expectedNotificationSubscriptions = Object.values(snapshot.signalSchemas)
 						.filter(({ catalogState }) => catalogState === "active")
 						.map(({ slug, pluginId }) => ({
 							owner: definitionOwner(pluginId),
 							slug: SignalSchemaSlug.make(slug),
 						}));
-					const views = yield* savedViews.listForBackup(userId, {
-						limit: expectedSavedViews.length + 1,
-					});
 					const subscriptions = yield* automations.listNotificationSubscriptionsForBackup(userId, {
 						limit: expectedNotificationSubscriptions.length + 1,
 					});
@@ -258,8 +175,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 					const category = classifyAccountCleanliness({
 						...flags,
 						profile,
-						savedViews: views,
-						expectedSavedViews,
 						pluginState: states,
 						expectedNotificationSubscriptions,
 						notificationSubscriptions: subscriptions,

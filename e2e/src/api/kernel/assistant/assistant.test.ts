@@ -21,7 +21,6 @@ import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { listInstalledPlugins } from "~/fixtures/kernel/plugins";
 import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
-import { cloneSavedView, listSavedViews } from "~/fixtures/kernel/saved-views";
 import { assert, expect, it } from "~/support/effect-test";
 import { startIsolatedApiServer } from "~/support/isolated-harness";
 
@@ -135,16 +134,15 @@ it.live(
 				"question",
 				"read_result",
 			]);
-			const view = yield* cloneSavedView(client, { kind: "kernel", slug: "collections" });
-			const deleteView = {
+			const clearNavigation = {
 				name: "execute",
 				arguments: {
-					code: `return await ryot.call("kernel:saved-views.delete", { reference: { kind: "custom", savedViewId: "${view.id}" } });`,
+					code: 'const preview = await ryot.call("kernel:application.preview", { selection: [], undo: false }); return await ryot.call("kernel:application.apply", { proposal: preview.proposal });',
 				},
 			};
-			const viewExists = listSavedViews(client, { includeHidden: true }).pipe(
-				Effect.map((views) => views.some(({ id }) => id === view.id)),
-			);
+			const navigationCleared = client
+				.call((api) => api.applications.arrangement())
+				.pipe(Effect.map(({ selection }) => Array.isArray(selection) && selection.length === 0));
 			const activate = (acknowledgeUntried: boolean) =>
 				executeRyotQLRecipe(client, pluginDraftsRecipe, {}).pipe(
 					Effect.map((workspaces) => ({
@@ -163,9 +161,9 @@ it.live(
 						arguments: { slug: "habits", name: "Habits", template: "tracker" },
 					},
 					{ text: "Draft ready." },
-					deleteView,
+					clearNavigation,
 					{ text: "Decision handled." },
-					deleteView,
+					clearNavigation,
 					{ text: "Decision handled." },
 					activate(false),
 					activate(true),
@@ -195,12 +193,12 @@ it.live(
 				workspaces.items.map(({ build, isActivated }) => ({ isActivated, build: build.status })),
 			).toEqual([{ build: "built", isActivated: false }]);
 			for (const decision of ["decline", "approve"] as const) {
-				yield* submit(`Delete the view: ${decision}`);
+				yield* submit(`Clear navigation: ${decision}`);
 				const pending = yield* pollUntil("stored approval", detail.pipe(Effect.map(pendingCall)));
 				assert(pending.call.kind === "capability", "The pending write is a capability call");
 				expect(pending.call.capability).toMatchObject({
-					title: "Delete saved view",
-					id: kernelCapabilityId("saved-views.delete"),
+					title: "Change navigation",
+					id: kernelCapabilityId("application.apply"),
 				});
 				expect(
 					(yield* executeRyotQLRecipe(client, assistantConversationsRecipe, {})).items.find(
@@ -233,7 +231,7 @@ it.live(
 					}),
 				);
 				yield* finished();
-				expect(yield* viewExists).toBe(decision === "decline");
+				expect(yield* navigationCleared).toBe(decision === "approve");
 			}
 			const stopped = yield* submit("Activate the tracker");
 			const waiting = yield* pollUntil("approval to stop", detail.pipe(Effect.map(pendingCall)));

@@ -28,7 +28,6 @@ import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-s
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { reminderTestInput } from "#modules/reminders/reminders.test-support";
 import { RemindersRepository } from "#modules/reminders/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -49,7 +48,6 @@ const dependencies = Layer.mergeAll(
 	IntegrationsRepository.layer,
 	PluginInstallationRepository.layer,
 	RelationshipsRepository.layer,
-	SavedViewsRepository.layer,
 	TranslationsRepository.layer,
 ).pipe(Layer.provide(makeAppConfigLayer()));
 const services = Layer.mergeAll(

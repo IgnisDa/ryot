@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { SavedViewId } from "@ryot-io/contract/schema/brands";
 import { Result } from "effect";
 
 import {
@@ -23,7 +22,7 @@ const item = {
 	packageId: "ryot/fixture",
 	createdAt: "2026-01-01T01:00:00+02:00",
 	updatedAt: "2026-01-02T01:00:00+02:00",
-	reference: { kind: "custom", savedViewId: "view-1" },
+	reference: { kind: "kernel", slug: "view-one" },
 	renderer: { kind: "kernel", name: "entity-browser" },
 };
 const pageInfo = { limit: 2, hasMore: true, nextCursor: "next" };
@@ -75,19 +74,18 @@ describe("saved-view record recipes", () => {
 		const query = requireRowsQuery(
 			bindRecipe(
 				savedViewRecordRecipe,
-				savedViewReferenceArguments({ kind: "custom", savedViewId: SavedViewId.make("view-1") }),
+				savedViewReferenceArguments({ kind: "kernel", slug: "view-one" }),
 			).document.queries.savedView,
 		);
 
 		expect(query.output.pagination).toEqual({ limit: 2 });
 		expect(query.where).toMatchObject({
 			predicates: [
-				{ right: { value: "custom" } },
+				{ right: { value: "kernel" } },
 				{
 					type: "or",
 					predicates: [
-						{ predicates: [{ right: { value: "custom" } }, { right: { value: "view-1" } }] },
-						{},
+						{ predicates: [{ right: { value: "kernel" } }, { right: { value: "view-one" } }] },
 						{},
 					],
 				},
@@ -120,7 +118,7 @@ describe("saved-view record recipes", () => {
 	it("decodes optional detail and rejects excess cardinality", () => {
 		const recipe = bindRecipe(
 			savedViewRecordRecipe,
-			savedViewReferenceArguments({ kind: "custom", savedViewId: SavedViewId.make("view-1") }),
+			savedViewReferenceArguments({ kind: "kernel", slug: "view-one" }),
 		);
 
 		expect(Result.getOrThrow(recipe.decode({ data: { savedView: rows([], 2) } }))).toBeUndefined();

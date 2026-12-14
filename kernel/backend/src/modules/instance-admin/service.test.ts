@@ -20,7 +20,6 @@ import { PluginUserBootstrapDispatcher } from "#modules/accounts/provisioning/pl
 import { NotificationSubscriptionsService } from "#modules/automations/notification-subscriptions-service";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
-import { SavedViewsService } from "#modules/saved-views/service";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
 import { InstanceAdminRepository } from "./repository";
@@ -125,7 +124,6 @@ const instanceAdminLayer = (options: {
 					fakeAuthLayer(options.errors ?? {}),
 					Layer.mock(DefinitionRepository)({}),
 					Layer.mock(NotificationSubscriptionsService)({ ensureDefaultRules: () => Effect.void }),
-					Layer.mock(SavedViewsService)({}),
 					Layer.mock(PluginUserBootstrapDispatcher)({ dispatchAll: () => Effect.void }),
 					options.lifecycle ?? defaultUserLifecycleServiceLayer,
 				).pipe(Layer.provideMerge(selectingDatabaseLayer(options.rows))),

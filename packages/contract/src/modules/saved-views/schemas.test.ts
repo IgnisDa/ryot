@@ -5,12 +5,9 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Result, Schema } from "effect";
 
 import {
-	CreateSavedViewBody,
 	EntityBrowserSavedViewSettings,
 	ResultsTableSavedViewSettings,
 	SavedViewDisplayValue,
-	SavedViewRendererConfig,
-	UpdateSavedViewBody,
 } from "./schemas";
 
 const browserSettings = {
@@ -28,22 +25,7 @@ const browserSettings = {
 	},
 } as const;
 
-const emptyDocument = { queries: {} };
-
 describe("saved-view schemas", () => {
-	it("rejects removed layout payloads", () => {
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(CreateSavedViewBody)({
-					layouts: {},
-					icon: "table",
-					name: "Old view",
-					entitySchemaSlug: null,
-				}),
-			),
-		).toBe(true);
-	});
-
 	it.effect(
 		"decodes canonical managed-asset display values",
 		() =>
@@ -163,92 +145,5 @@ describe("saved-view schemas", () => {
 				}),
 			),
 		).toBe(true);
-	});
-
-	it("types renderer config by renderer", () => {
-		const entityBrowser = { kind: "kernel", name: "entity-browser" } as const;
-		expect(
-			Result.isSuccess(
-				Schema.decodeResult(SavedViewRendererConfig)({
-					renderer: entityBrowser,
-					settings: browserSettings,
-					dataSources: emptyDocument,
-				}),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(SavedViewRendererConfig)({
-					renderer: entityBrowser,
-					dataSources: emptyDocument,
-					settings: { ...browserSettings, subject: undefined },
-				}),
-			),
-		).toBe(true);
-		expect(
-			Result.isSuccess(
-				Schema.decodeResult(SavedViewRendererConfig)({
-					dataSources: null,
-					settings: { anything: [1, "two"] },
-					renderer: { pluginId: "p", kind: "plugin", exportName: "view" },
-				}),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(CreateSavedViewBody)({
-					icon: "table",
-					name: "Browser",
-					renderer: entityBrowser,
-					dataSources: emptyDocument,
-					settings: { pageSize: 10 },
-				}),
-			),
-		).toBe(true);
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(CreateSavedViewBody)({
-					icon: "table",
-					name: "Browser",
-					dataSources: null,
-					renderer: entityBrowser,
-					settings: browserSettings,
-				}),
-			),
-		).toBe(true);
-	});
-
-	it("accepts update bodies with no config or a full config and rejects partial configs", () => {
-		const decode = Schema.decodeUnknownResult(UpdateSavedViewBody);
-		const renderer = { pluginId: "p", kind: "plugin", exportName: "view" } as const;
-		expect(Result.isSuccess(decode({ isHidden: true, name: "Renamed" }))).toBe(true);
-		expect(
-			Result.isSuccess(decode({ renderer, settings: {}, isHidden: false, dataSources: null })),
-		).toBe(true);
-		expect(Result.isFailure(decode({ renderer, isHidden: false }))).toBe(true);
-		expect(Result.isFailure(decode({ settings: {}, isHidden: false }))).toBe(true);
-		expect(Result.isFailure(decode({ renderer, settings: {}, isHidden: false }))).toBe(true);
-	});
-
-	it("rejects calendar renderer configs in create and update bodies", () => {
-		const config = {
-			settings: {},
-			dataSources: null,
-			renderer: { kind: "kernel", name: "calendar" },
-		};
-		expect(
-			Result.isFailure(
-				Schema.decodeUnknownResult(CreateSavedViewBody)({
-					...config,
-					name: "Mine",
-					icon: "calendar",
-				}),
-			),
-		).toBe(true);
-		const update: unknown = { ...config, isHidden: false };
-		expect(Result.isFailure(Schema.decodeUnknownResult(UpdateSavedViewBody)(update))).toBe(true);
-		expect(Result.isFailure(Schema.decodeUnknownResult(SavedViewRendererConfig)(config))).toBe(
-			true,
-		);
 	});
 });

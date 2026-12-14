@@ -67,9 +67,9 @@ changed page or plugin state and offers an explicit reload. There is no plugin-o
 selection or grant route.
 
 The kernel resolves every committed URL explicitly. Kernel routes render kernel surfaces;
-`/p/<publisher>/<name>/*`, `/v/p/<publisher>/<name>/<slug>`, `/v/c/<savedViewId>`, `/v/k/<slug>`, and
+`/p/<publisher>/<name>/*`, `/v/p/<publisher>/<name>/<slug>`, `/v/k/<slug>`, and
 `/e/:entityId` resolve to client-page targets for plugin routes,
-saved views, and persisted entity provenance. A plugin overview resolves to its selected saved-view
+saved views, and persisted entity provenance. A plugin overview resolves to its manifest home view
 target while retaining the plugin URL. The shell retains up to three iframe runtimes keyed by
 artifact hash. A different page using the same artifact replaces the document context and remounts
 the page React tree while retaining the iframe, bridge, and SDK runtime. Plugin routes that select
@@ -107,7 +107,7 @@ interaction rules live in
 
 `AuthenticatedApi` and `AdminApi` are the only services that run contract programs, and `ClientLive`
 does not export them. Other modules depend on narrow group ports such as `RyotQLApi` or
-`SavedViewsApi`; adding an endpoint widens its owning port rather than exposing the full client.
+`ApplicationsApi`; adding an endpoint widens its owning port rather than exposing the full client.
 
 Authenticated kernel settings and account screens load and change data through the same shared query
 and mutation layer as client pages. Route loaders retain access decisions, redirects, and not-found

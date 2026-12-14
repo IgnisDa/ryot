@@ -37,7 +37,6 @@ const pluginRouteIds = new Set<string>([
 	"/_authenticated/plugin-preview/$pluginId",
 	"/_authenticated/p/$publisher/$name",
 	"/_authenticated/e/$entityId",
-	"/_authenticated/v/c/$savedViewId",
 	"/_authenticated/v/k/$slug",
 	"/_authenticated/v/p/$publisher/$name/$slug",
 ] satisfies ReadonlyArray<keyof FileRoutesById>);

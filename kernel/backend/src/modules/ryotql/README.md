@@ -238,11 +238,9 @@ declared slug), `subjectEntityId` and the fold's `rowKey`, with the declared val
 and `day`, its reporting day at UTC midnight in the owner's reporting time zone, both null when
 undated. Filtering by plugin, rollup and a `day` range reads `derived_rollup_day_idx`.
 
-Definition catalog tables read the committed [catalog views](../plugins/README.md#catalog-views), including inside sandbox runs. `savedView` reads from `user_saved_view_effective`, combining custom user rows with listed built-in definitions and optional per-user order and visibility overrides. A definition change is visible without copying it into each account.
+Definition catalog tables read the committed [catalog views](../plugins/README.md#catalog-views), including inside sandbox runs. `savedView` reads from `user_saved_view_effective`, projecting listed built-in definitions from the kernel and the user's plugins. A definition change is visible without copying it into each account.
 
 `calendarSource` reads from `user_calendar_source_effective`: the active revision's calendar sources of the user's effective installations, keyed by `pluginId` and `slug`, with `isHidden` from the user's per-source override. It has no `id`, so queries order by explicit fields.
-
-`pluginInstallation.homeSavedView` is the effective tagged custom, kernel, or plugin view reference: the selected view when usable, otherwise the exact installation owner's built-in view named by the active manifest's `client.homeView` when usable, otherwise null. A usable view is enabled and uses a kernel renderer or a `page` export of a ready and enabled plugin of the same user.
 
 `importSource.missingPluginConfigKeys` lists required keys absent from the exact configuration revision, using `RYOT_PLUGIN_*` names for system plugins and config field names for private plugins. `isStartable` requires a workflow script and no missing unconditional keys. Both catalogs expose secret-free `readinessMetadata`; their recipes evaluate unconditional picker requirements or the supplied selected settings with the shared ingestion readiness evaluator. Integration readiness also uses owned, connected, unexpired account projections. `integrationProvider.hasScript` is true for push providers or when the provider script exists.
 

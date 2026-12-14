@@ -25,7 +25,6 @@ import { RelationshipsGroup } from "./modules/relationships/contract";
 import { ReleaseNotesGroup } from "./modules/release-notes/contract";
 import { RemindersGroup } from "./modules/reminders/contract";
 import { AdminRyotQLGroup, RyotQLGroup } from "./modules/ryotql/contract";
-import { SavedViewsGroup } from "./modules/saved-views/contract";
 import { SystemGroup } from "./modules/system/contract";
 import { TestSupportGroup } from "./modules/test-support/contract";
 import { UpgradeReportGroup } from "./modules/upgrade-report/contract";
@@ -43,7 +42,6 @@ export type RyotHttpApiGroups =
 	| typeof EntitiesGroup
 	| typeof AssistantGroup
 	| typeof RemindersGroup
-	| typeof SavedViewsGroup
 	| typeof ServerLogsGroup
 	| typeof AutomationsGroup
 	| typeof CollectionsGroup
@@ -84,7 +82,6 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(EventsGroup)
 	.add(UploadsGroup)
 	.add(UploadTransfersGroup)
-	.add(SavedViewsGroup)
 	.add(CalendarSourcesGroup)
 	.add(RemindersGroup)
 	.add(CollectionsGroup)

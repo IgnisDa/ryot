@@ -1,26 +1,24 @@
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import {
-	buildSavedViewDataSources,
+	buildAuthoredEntityBrowserSettings,
+	buildPluginEntityBrowserSavedView,
+	buildPluginSavedViewDataSources,
 	createAuthenticatedClient,
 	createEntity,
-	createEntityBrowserSavedView,
 	createRelationship,
-	createSavedView,
-	entityBrowserSettings,
 	fakeProviderDetailsResult,
 	fakeProviderSearchResult,
 	fakeProviderTranslations,
-	findSavedViewById,
 	getEntity,
 	type InstalledTestProvider,
 	installTestProvider,
 	makeEntitySchemaSlug,
 	pollUntil,
-	savedViewRecordPath,
 	seedEntity,
 	setUserContentLanguage,
 	uninstallTestProvider,
@@ -31,7 +29,6 @@ import {
 	findFitnessEntitySchema,
 	findFitnessRelationshipSchema,
 } from "~/fixtures/plugins/fitness";
-import { assertTaggedError } from "~/support/assertions";
 import { signInThroughHostedOAuth, waitForSearchParam } from "~/support/browser";
 import { afterAll, beforeAll, expect, it, runPromise } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -152,59 +149,37 @@ beforeAll(() =>
 						},
 					},
 				],
-			});
-			const ownerPluginId = provider.pluginId;
-			const settings = {
-				pageSize: 10,
-				tableColumns: null,
-				sourceName: "entities",
-				controls: { search: "search" },
-				defaultLayout: "grid" as const,
-				layouts: ["grid", "list"] as const,
-				summary: { image: null, subtitle: null },
-				subject: {
-					entityAlias: "browserEntity",
-					schemas: [
-						{
-							owner: definitionOwner(ownerPluginId),
-							slug: makeEntitySchemaSlug(ENTITY_SCHEMA_SLUG),
-						},
-					] as const,
-				},
-				addAction: {
-					type: "provider-search" as const,
-					schema: {
-						owner: definitionOwner(ownerPluginId),
-						slug: makeEntitySchemaSlug(ENTITY_SCHEMA_SLUG),
-					},
-					library: {
-						entryEvent: null,
-						librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
-						relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
-					},
-				},
-			};
-			const mismatch = yield* Effect.flip(
-				createEntityBrowserSavedView(
-					client,
-					{
-						name: `${VIEW_NAME} mismatched owner`,
+				savedViews: [
+					buildPluginEntityBrowserSavedView({
+						slug: "items",
+						name: VIEW_NAME,
+						schemas: [{ owner: { kind: "self" }, slug: makeEntitySchemaSlug(ENTITY_SCHEMA_SLUG) }],
 						settings: {
-							...settings,
+							pageSize: 10,
+							tableColumns: null,
+							defaultLayout: "grid",
+							sourceName: "entities",
+							layouts: ["grid", "list"],
+							controls: { search: "search" },
+							summary: { image: null, subtitle: null },
 							addAction: {
-								...settings.addAction,
-								schema: { ...settings.addAction.schema, owner: definitionOwner("wrong-plugin-id") },
+								type: "provider-search",
+								schema: { owner: { kind: "self" }, slug: makeEntitySchemaSlug(ENTITY_SCHEMA_SLUG) },
+								library: {
+									entryEvent: null,
+									librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
+									relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
+								},
 							},
 						},
-					},
-					[],
-				),
-			);
-			assertTaggedError(mismatch, "SavedViewBadRequest");
-			expect(mismatch.reason).toMatchObject({ code: "settings-incompatible" });
-			const view = yield* createEntityBrowserSavedView(client, { settings, name: VIEW_NAME }, []);
-			const viewRecord = yield* findSavedViewById(client, view.id);
-			viewUrl = `${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`;
+					}),
+				],
+			});
+			viewUrl = `${getFrontendUrl()}${savedViewPath({
+				slug: "items",
+				kind: "plugin",
+				packageId: provider.manifest.metadata.packageId,
+			})}`;
 		}),
 	),
 );
@@ -244,6 +219,17 @@ it.live("automatically populates and translates entities rendered by a saved vie
 					},
 				},
 			],
+			savedViews: [
+				{
+					icon: "star",
+					sortOrder: 0,
+					slug: "interest-view",
+					name: manifestText(`Interest View ${id}`),
+					renderer: { kind: "kernel", name: "entity-browser" },
+					settings: buildAuthoredEntityBrowserSettings(schemaSlug, { kind: "self" }),
+					dataSources: buildPluginSavedViewDataSources([schemaSlug], { kind: "self" }),
+				},
+			],
 		});
 		yield* Effect.addFinalizer(() => uninstallTestProvider(offlineProvider));
 		const user = yield* createAuthenticatedClient();
@@ -260,16 +246,6 @@ it.live("automatically populates and translates entities rendered by a saved vie
 				owner: definitionOwner(offlineProvider.pluginId),
 			},
 		});
-		const view = yield* createSavedView(client, {
-			name: `Interest View ${id}`,
-			settings: entityBrowserSettings(offlineProvider.pluginId, schemaSlug),
-			dataSources: buildSavedViewDataSources([schemaSlug], {
-				kind: "package",
-				scope: "system",
-				packageId: offlineProvider.manifest.metadata.packageId,
-			}),
-		});
-		const viewRecord = yield* findSavedViewById(client, view.id);
 		expect((yield* getEntity(client, entity.id)).populationStatus).toEqual({
 			state: "idle",
 			availability: "missing",
@@ -277,7 +253,13 @@ it.live("automatically populates and translates entities rendered by a saved vie
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ locale: "en-US" });
 		yield* signInThroughHostedOAuth(page, user.email, user.password);
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+		yield* page.goto(
+			`${getFrontendUrl()}${savedViewPath({
+				kind: "plugin",
+				slug: "interest-view",
+				packageId: offlineProvider.manifest.metadata.packageId,
+			})}`,
+		);
 		const runtime = page.locator("iframe").contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: `Interest View ${id}` }).waitFor();
 		yield* pollUntil(
@@ -332,6 +314,17 @@ it.live("keeps source data visible when the provider has no translation", () =>
 					},
 				},
 			],
+			savedViews: [
+				{
+					icon: "star",
+					sortOrder: 0,
+					slug: "translating-view",
+					name: manifestText(`Translating View ${id}`),
+					renderer: { kind: "kernel", name: "entity-browser" },
+					settings: buildAuthoredEntityBrowserSettings(schemaSlug, { kind: "self" }),
+					dataSources: buildPluginSavedViewDataSources([schemaSlug], { kind: "self" }),
+				},
+			],
 		});
 		yield* Effect.addFinalizer(() => uninstallTestProvider(untranslatedProvider));
 		const user = yield* createAuthenticatedClient();
@@ -348,20 +341,16 @@ it.live("keeps source data visible when the provider has no translation", () =>
 				owner: definitionOwner(untranslatedProvider.pluginId),
 			},
 		});
-		const view = yield* createSavedView(client, {
-			name: `Translating View ${id}`,
-			settings: entityBrowserSettings(untranslatedProvider.pluginId, schemaSlug),
-			dataSources: buildSavedViewDataSources([schemaSlug], {
-				kind: "package",
-				scope: "system",
-				packageId: untranslatedProvider.manifest.metadata.packageId,
-			}),
-		});
-		const viewRecord = yield* findSavedViewById(client, view.id);
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ locale: "en-US" });
 		yield* signInThroughHostedOAuth(page, user.email, user.password);
-		yield* page.goto(`${getFrontendUrl()}${savedViewRecordPath(viewRecord)}`);
+		yield* page.goto(
+			`${getFrontendUrl()}${savedViewPath({
+				kind: "plugin",
+				slug: "translating-view",
+				packageId: untranslatedProvider.manifest.metadata.packageId,
+			})}`,
+		);
 		const runtime = page.locator("iframe").contentFrame();
 		yield* pollUntil(
 			"saved-view entity population without a translation",

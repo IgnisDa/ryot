@@ -1,5 +1,6 @@
-import type { ContractPayload, ContractRequest } from "@ryot-io/contract/client";
-import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { ContractRequest } from "@ryot-io/contract/client";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { fixturePlugin } from "@ryot-io/fixture-plugin";
 import {
@@ -8,33 +9,26 @@ import {
 	column,
 	contains,
 	document,
-	eq,
 	field,
 	inArray,
-	join,
-	jsonPath,
 	literal,
 	rows,
 	table,
 } from "@ryot-io/ryotql";
-import { filter, parameters } from "@ryot-io/ryotql/authoring";
-import { slugify } from "@ryot-io/ts-utils/slug";
-import { Effect } from "effect";
+import { parameters } from "@ryot-io/ryotql/authoring";
 
 import type { Client } from "./auth";
-import { getEntity } from "./entities";
+import { manifestText } from "./manifest-text";
 
 type PrepareClientPageRequest = ContractRequest<"pages", "prepare">;
-type CreateSavedViewPayload = ContractPayload<"savedViews", "create">;
-type SubjectSchemas = KernelSavedViewPayload["settings"]["subject"]["schemas"];
 type CheckClientPageFreshnessRequest = ContractRequest<"pages", "checkFreshness">;
-type PluginSavedViewPayload = Extract<CreateSavedViewPayload, { renderer: { kind: "plugin" } }>;
+type AuthoredSubjectSchemas = AuthoredEntityBrowserSavedViewSettings["subject"]["schemas"];
 type SavedViewClientPageTarget = Extract<
 	PrepareClientPageRequest["payload"]["target"],
 	{ kind: "saved-view" }
 >;
-type KernelSavedViewPayload = Extract<
-	CreateSavedViewPayload,
+type PluginEntityBrowserSavedView = Extract<
+	PluginManifest["savedViews"][number],
 	{ renderer: { name: "entity-browser" | "collection-browser" } }
 >;
 
@@ -51,63 +45,51 @@ export const checkClientPageFreshness = (
 	identity: CheckClientPageFreshnessRequest["payload"]["identity"],
 ) => client.call((contract) => contract.pages.checkFreshness({ payload: { identity } }));
 
-const buildPluginSavedViewPayload = (
-	renderer: PluginSavedViewPayload["renderer"],
-	settings: PluginSavedViewPayload["settings"],
-	overrides: Partial<Omit<PluginSavedViewPayload, "renderer" | "settings">> = {},
-): PluginSavedViewPayload => ({
-	settings,
-	renderer,
-	dataSources: null,
-	icon: "layout-dashboard",
-	name: `Plugin view ${crypto.randomUUID()}`,
-	...overrides,
-});
-
-export const createPluginSavedView = (
-	client: Client,
-	renderer: Parameters<typeof buildPluginSavedViewPayload>[0],
-	settings: Parameters<typeof buildPluginSavedViewPayload>[1],
-	overrides: Parameters<typeof buildPluginSavedViewPayload>[2] = {},
-) => {
-	const payload = buildPluginSavedViewPayload(renderer, settings, overrides);
-	return client
-		.call((contract) => contract.savedViews.create({ payload }))
-		.pipe(
-			Effect.map((result) => ({
-				...result,
-				slug: slugify(payload.name),
-				reference: { savedViewId: result.id, kind: "custom" as const },
-			})),
-		);
-};
-
-const defaultSubjectSchemas: SubjectSchemas = [
+const defaultAuthoredSubjectSchemas: AuthoredSubjectSchemas = [
 	{ owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("collection") },
 ];
 
-export const buildEntityBrowserSavedViewPayload = (
-	overrides: Partial<KernelSavedViewPayload> = {},
-	entityIds: readonly string[] = [],
-	schemas: SubjectSchemas = defaultSubjectSchemas,
-): KernelSavedViewPayload => {
+export const buildPluginEntityBrowserSavedView = (input: {
+	readonly slug: string;
+	readonly name: string;
+	readonly icon?: string;
+	readonly sortOrder?: number;
+	readonly entityIds?: readonly string[];
+	readonly schemas?: AuthoredSubjectSchemas;
+	readonly dataSources?: PluginEntityBrowserSavedView["dataSources"];
+	readonly settings?: Partial<AuthoredEntityBrowserSavedViewSettings>;
+}): PluginEntityBrowserSavedView => {
 	const entity = table("entity", "browserEntity");
 	const inputs = parameters({
 		fields: {
-			search: { type: "string", label: "Search", description: "Entity name contains" },
-			ids: {
-				type: "array",
-				label: "Entities",
-				description: "Selected entity identities",
-				items: { type: "string", label: "Identity", description: "Entity identity" },
+			search: {
+				type: "string",
+				label: manifestText("Search"),
+				description: "Entity name contains",
 			},
 		},
 	});
+	const entityIds = input.entityIds ?? [];
+	const searchPredicate = inputs.whenSet(
+		"search",
+		contains(column(entity, "name"), inputs.value("search")),
+	);
+	const where =
+		entityIds.length > 0
+			? and(
+					inArray(
+						column(entity, "id"),
+						entityIds.map((id) => literal(id)),
+					),
+					searchPredicate,
+				)
+			: searchPredicate;
 	return {
-		icon: "library",
-		name: `Entity browser ${crypto.randomUUID()}`,
+		slug: input.slug,
+		icon: input.icon ?? "library",
+		name: manifestText(input.name),
+		sortOrder: input.sortOrder ?? 0,
 		renderer: { kind: "kernel", name: "entity-browser" },
-		arguments: entityIds.length === 0 ? {} : { ids: entityIds },
 		settings: {
 			pageSize: 2,
 			addAction: null,
@@ -117,134 +99,27 @@ export const buildEntityBrowserSavedViewPayload = (
 			layouts: ["grid", "list"],
 			controls: { search: "search" },
 			summary: { image: null, subtitle: null },
-			subject: { schemas, entityAlias: "browserEntity" },
+			subject: {
+				entityAlias: "browserEntity",
+				schemas: input.schemas ?? defaultAuthoredSubjectSchemas,
+			},
+			...input.settings,
 		},
-		dataSources: {
+		dataSources: input.dataSources ?? {
 			parameters: inputs.schema,
 			...document({
 				entities: rows(entity, {
+					where,
 					limit: 2,
 					orderBy: [ascending(column(entity, "name")), ascending(column(entity, "id"))],
 					fields: [
 						field("name", column(entity, "name")),
 						field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 					],
-					where: and(
-						inputs.whenSet("ids", inArray(column(entity, "id"), inputs.list("ids"))),
-						inputs.whenSet("search", contains(column(entity, "name"), inputs.value("search"))),
-					),
 				}),
 			}),
 		},
-		...overrides,
 	};
-};
-
-export const createEntityBrowserSavedView = (
-	client: Client,
-	overrides: Partial<KernelSavedViewPayload> = {},
-	entityIds: readonly string[] = [],
-	schemas?: SubjectSchemas,
-) =>
-	Effect.gen(function* () {
-		const entities = yield* Effect.forEach(entityIds, (entityId) => getEntity(client, entityId));
-		const unique = new Map(
-			entities.map(({ entitySchemaSlug, entitySchemaPluginId }) => {
-				const owner = definitionOwner(entitySchemaPluginId);
-				return [
-					definitionKey("entity", owner, entitySchemaSlug),
-					{ owner, slug: entitySchemaSlug },
-				] as const;
-			}),
-		);
-		const [first, ...rest] = unique.values();
-		const subject: SubjectSchemas =
-			schemas ?? (first === undefined ? defaultSubjectSchemas : [first, ...rest]);
-		const payload = buildEntityBrowserSavedViewPayload(overrides, entityIds, subject);
-		const result = yield* client.call((contract) => contract.savedViews.create({ payload }));
-		return {
-			...result,
-			slug: slugify(payload.name),
-			reference: { savedViewId: result.id, kind: "custom" as const },
-		};
-	});
-
-export const createResultsTableSavedView = (
-	client: Client,
-	input: { readonly entityId: string; readonly eventSchemaSlug: string },
-) => {
-	const inputParameters = parameters({
-		fields: {
-			entityId: {
-				type: "string",
-				label: "Entity",
-				description: "Event owner",
-				validation: { required: true },
-			},
-		},
-	});
-	const event = table("event", "resultEvent");
-	const entity = table("entity", "resultEntity");
-	return client
-		.call((contract) =>
-			contract.savedViews.create({
-				payload: {
-					icon: "table",
-					arguments: { entityId: input.entityId },
-					name: `Results table ${crypto.randomUUID()}`,
-					renderer: { kind: "kernel", name: "results-table" },
-					settings: {
-						pageSize: 10,
-						sourceName: "events",
-						controls: { filter: true },
-						rowKeyFields: ["entityId", "occurredAt"],
-						entityLink: { entityIdField: "entityId" },
-						columns: [
-							{ field: "note", label: "Note", displayKind: "text" },
-							{ label: "Occurred", field: "occurredAt", displayKind: "date" },
-							{ field: "missing", label: "Missing", displayKind: "managed-asset" },
-						],
-					},
-					dataSources: {
-						parameters: inputParameters.schema,
-						controls: {
-							filter: {
-								kind: "outputs",
-								query: "events",
-								fields: [
-									{ key: "note", type: "text", label: "Note", field: "note", kind: "value" },
-								],
-							},
-						},
-						...document({
-							events: rows(event, {
-								limit: 10,
-								orderBy: [ascending(column(event, "occurredAt"))],
-								joins: [join("inner", entity, eq(column(entity, "id"), column(event, "entityId")))],
-								where: and(
-									eq(column(event, "entityId"), inputParameters.value("entityId")),
-									filter(),
-									eq(column(event, "eventSchemaSlug"), literal(input.eventSchemaSlug)),
-								),
-								fields: [
-									field("entityId", column(entity, "id")),
-									field("occurredAt", column(event, "occurredAt")),
-									field("note", jsonPath(column(event, "properties"), "note")),
-									field("missing", jsonPath(column(event, "properties"), "missing")),
-								],
-							}),
-						}),
-					},
-				},
-			}),
-		)
-		.pipe(
-			Effect.map((result) =>
-				Object.assign({}, result, {
-					reference: { savedViewId: result.id, kind: "custom" as const },
-				}),
-			),
-		);
 };
 
 export const collectionWorkflowRendererSource = `

@@ -1,6 +1,5 @@
 import { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
-import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	PluginInstallationHealth,
 	PluginInstallationIncompatibilityReason,
@@ -74,10 +73,6 @@ export const pluginInstallationsRecipe = defineRecipe({
 				healthReason: selectedField(
 					column(installation, "healthReason"),
 					Schema.NullOr(Schema.String),
-				),
-				homeSavedView: selectedField(
-					column(installation, "homeSavedView"),
-					Schema.NullOr(SavedViewReference),
 				),
 				configuredSecrets: selectedField(
 					column(installation, "configuredSecrets"),

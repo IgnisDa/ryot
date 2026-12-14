@@ -65,7 +65,6 @@ import { PluginPendingActivationRepository } from "../activations/repository";
 import { PluginSourceBuilder } from "../builds/builder";
 import { pluginSourceBuilderTestLayer } from "../builds/builder.test-support";
 import { PluginCatalogInvalidator } from "../catalog/events";
-import { PluginSavedViewReferences } from "../catalog/saved-view-references";
 import { PluginDraftRepository } from "../drafts/repository";
 import { PluginIngestionLock } from "../packages/ingestion-lock";
 import { PluginIngestionRetirement } from "../packages/ingestion-retirement";
@@ -95,9 +94,6 @@ const compiledScriptsFor = (
 		entry,
 		javascript: `export const fixture = ${JSON.stringify(files[entry] ? new TextDecoder("utf-8", { fatal: true }).decode(files[entry]) : "")};`,
 	}));
-type HomeSavedView = Effect.Success<
-	ReturnType<PluginInstallationRepository["Service"]["findHomeSavedView"]>
->;
 
 const failureOf = (exit: Exit.Exit<unknown, unknown>) => {
 	assert(Exit.isFailure(exit));
@@ -177,7 +173,6 @@ const installationRow = (
 	isInitialized: true,
 	uninstalledAt: null,
 	pluginScope: "user",
-	homeSavedView: null,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 	incompatibilityReason: null,
@@ -200,9 +195,7 @@ type Recordings = {
 	readonly deactivated: ReadonlyArray<string>;
 	readonly invalidatedAll: ReadonlyArray<void>;
 	readonly deletedUploads: ReadonlyArray<string>;
-	readonly homeViewEvents: ReadonlyArray<string>;
 	readonly retirementEvents: ReadonlyArray<string>;
-	readonly savedViewFences: ReadonlyArray<unknown>;
 	readonly invalidatedUsers: ReadonlyArray<UserId>;
 	readonly integrationFences: ReadonlyArray<unknown>;
 	readonly persisted: ReadonlyArray<PersistedPlugin>;
@@ -212,10 +205,8 @@ type Recordings = {
 	readonly readUploads: ReadonlyArray<Record<string, unknown>>;
 	readonly healthUpdates: ReadonlyArray<Record<string, unknown>>;
 	readonly claimedUploads: ReadonlyArray<Record<string, unknown>>;
-	readonly homeViewUpdates: ReadonlyArray<Record<string, unknown>>;
 	readonly artifactReadScopes: ReadonlyArray<"root" | "transaction">;
 	readonly pendingActivations: ReadonlyArray<Record<string, unknown>>;
-	readonly homeViewTransactionScopes: ReadonlyArray<"root" | "transaction">;
 	readonly activationRotations: ReadonlyArray<
 		Parameters<PluginRepository["Service"]["rotatePrivateActivation"]>[0]
 	>;
@@ -244,10 +235,7 @@ const emptyRecordings: Recordings = {
 	healthUpdates: [],
 	invalidatedAll: [],
 	deletedUploads: [],
-	homeViewEvents: [],
 	claimedUploads: [],
-	savedViewFences: [],
-	homeViewUpdates: [],
 	retirementEvents: [],
 	invalidatedUsers: [],
 	integrationFences: [],
@@ -256,7 +244,6 @@ const emptyRecordings: Recordings = {
 	activationRotations: [],
 	lifecycleDispatches: [],
 	clearedPendingActivations: [],
-	homeViewTransactionScopes: [],
 };
 
 type FakeInstallationOptions = {
@@ -272,7 +259,6 @@ type FakeInstallationOptions = {
 	readonly hasEntityReferences?: boolean;
 	readonly activeRevisionChanged?: boolean;
 	readonly hasWorkflowReferences?: boolean;
-	readonly hasSavedViewReferences?: boolean;
 	readonly hasDefinitionReferences?: boolean;
 	readonly hasIntegrationReferences?: boolean;
 	readonly pendingLifecycle?: ReadonlyArray<string>;
@@ -287,7 +273,6 @@ type FakeInstallationOptions = {
 	readonly archiveBytes?: Uint8Array | Effect.Effect<Uint8Array>;
 	readonly retainedManifests?: Readonly<Record<string, unknown>>;
 	readonly currentInstallationOnLock?: PluginInstallationHydratedState;
-	readonly homeTargets?: ReadonlyMap<string, NonNullable<HomeSavedView>>;
 	readonly installations?: ReadonlyArray<PluginInstallationHydratedState>;
 	readonly privateInstallations?: ReadonlyArray<PluginPrivateInstallationRow>;
 	readonly built?: PluginBuildFailure | PluginArchivePackage | PluginBuildUnavailable;
@@ -393,10 +378,7 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 				healthUpdates: read("healthUpdates"),
 				invalidatedAll: read("invalidatedAll"),
 				deletedUploads: read("deletedUploads"),
-				homeViewEvents: read("homeViewEvents"),
 				claimedUploads: read("claimedUploads"),
-				savedViewFences: read("savedViewFences"),
-				homeViewUpdates: read("homeViewUpdates"),
 				retirementEvents: read("retirementEvents"),
 				invalidatedUsers: read("invalidatedUsers"),
 				integrationFences: read("integrationFences"),
@@ -405,7 +387,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 				activationRotations: read("activationRotations"),
 				lifecycleDispatches: read("lifecycleDispatches"),
 				clearedPendingActivations: read("clearedPendingActivations"),
-				homeViewTransactionScopes: read("homeViewTransactionScopes"),
 				loadSystemPlugin: (plugin) =>
 					Ref.update(systemPlugins, (current) => {
 						const index = current.findIndex(({ packageId }) => packageId === plugin.packageId);
@@ -681,23 +662,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 								})),
 						);
 					},
-					findHomeSavedView: (_ownerId, reference) =>
-						Effect.gen(function* () {
-							yield* record(recordings, "homeViewTransactionScopes", yield* transactionScope);
-							yield* record(recordings, "homeViewEvents", "lock-saved-view");
-							return (
-								options.homeTargets?.get(
-									reference.kind === "custom" ? reference.savedViewId : reference.slug,
-								) ?? null
-							);
-						}),
-					setHomeSavedView: (ownerId, id, homeSavedView) =>
-						Effect.gen(function* () {
-							yield* record(recordings, "homeViewTransactionScopes", yield* transactionScope);
-							yield* record(recordings, "homeViewEvents", "set-installation");
-							yield* record(recordings, "homeViewUpdates", { id, homeSavedView, userId: ownerId });
-							return installations.some((row) => row.id === id && row.userId === ownerId);
-						}),
 					quarantinePackageIdentityConflicts: (packageId) =>
 						Effect.gen(function* () {
 							const conflicts = (options.privateInstallations ?? []).filter(
@@ -742,12 +706,6 @@ const makeLayer = (options: FakeInstallationOptions = {}) => {
 				}),
 				Layer.mock(SandboxWorkflowReferenceRepository)({
 					hasInstallationReferences: () => Effect.succeed(options.hasWorkflowReferences ?? false),
-				}),
-				Layer.succeed(PluginSavedViewReferences, {
-					hasCustomSavedViewReferences: (ownerId, installationId) =>
-						record(recordings, "savedViewFences", { installationId, userId: ownerId }).pipe(
-							Effect.as(options.hasSavedViewReferences ?? false),
-						),
 				}),
 				Layer.mock(UploadIntentsService)({
 					storeTemporaryDerivative: () => Effect.void,
@@ -1806,166 +1764,6 @@ layer(makeLayer({ privatePlugins: [privatePlugin] }))("plugin installation harne
 	);
 });
 
-const globalHomeViewSlug = "global-view";
-
-layer(
-	makeLayer({
-		privatePlugins: [privatePlugin],
-		installations: [privateInstallation],
-		homeTargets: new Map<string, NonNullable<HomeSavedView>>([
-			[
-				globalHomeViewSlug,
-				{ view: { isHidden: false, renderer: { kind: "kernel", name: "entity-browser" } } },
-			],
-		]),
-	}),
-)("plugin installation harness", (test) => {
-	test.effect(
-		"sets and clears a usable home view without requiring workspace placement",
-		() => {
-			const savedViewSlug = globalHomeViewSlug;
-			return Effect.gen(function* () {
-				const fake = yield* FakeInstallationDependencies;
-				const service = yield* PluginInstallationService;
-				expect(
-					yield* service.setHomeView(userId, privateInstallation.id, {
-						savedView: { kind: "kernel", slug: savedViewSlug },
-					}),
-				).toEqual({ savedView: { kind: "kernel", slug: savedViewSlug } });
-				expect(
-					yield* service.setHomeView(userId, privateInstallation.id, { savedView: null }),
-				).toEqual({ savedView: null });
-				expect(yield* fake.homeViewUpdates).toEqual([
-					{
-						userId,
-						id: privateInstallation.id,
-						homeSavedView: { kind: "kernel", slug: savedViewSlug },
-					},
-					{ userId, homeSavedView: null, id: privateInstallation.id },
-				]);
-				expect(yield* fake.invalidatedUsers).toEqual([userId, userId]);
-				expect(yield* fake.homeViewEvents).toEqual([
-					"lock-saved-view",
-					"set-installation",
-					"set-installation",
-				]);
-				expect(yield* fake.homeViewTransactionScopes).toEqual([
-					"transaction",
-					"transaction",
-					"transaction",
-				]);
-			});
-		},
-		testTimeout,
-	);
-});
-
-const pageHomeViewSlug = "plugin-view";
-const pagePlugin = storedPrivatePlugin(
-	privateManifest({
-		client: {
-			homeView: null,
-			exports: {
-				summary: {
-					kind: "page",
-					entry: "client/summary.tsx",
-					settingsSchema: { fields: {} },
-					automaticEntityPresentations: false,
-				},
-			},
-		},
-	}),
-);
-
-layer(
-	makeLayer({
-		privatePlugins: [pagePlugin],
-		installations: [installationRow({ pluginId: pagePlugin.id })],
-		homeTargets: new Map([
-			[
-				pageHomeViewSlug,
-				{
-					view: {
-						isHidden: false,
-						renderer: { kind: "plugin", exportName: "summary", pluginId: pagePlugin.id },
-					},
-				},
-			],
-		]),
-	}),
-)("plugin installation harness", (test) => {
-	test.effect(
-		"accepts a home view backed by an advertised plugin page",
-		() => {
-			const savedViewSlug = pageHomeViewSlug;
-			return Effect.gen(function* () {
-				const service = yield* PluginInstallationService;
-				expect(
-					yield* service.setHomeView(userId, `${pagePlugin.id}-installation`, {
-						savedView: { kind: "kernel", slug: savedViewSlug },
-					}),
-				).toEqual({ savedView: { kind: "kernel", slug: savedViewSlug } });
-			});
-		},
-		testTimeout,
-	);
-});
-
-const hiddenHomeViewSlug = "hidden-view";
-const unavailableHomeViewSlug = "unavailable-view";
-const missingHomeViewSlug = "missing-view";
-
-layer(
-	makeLayer({
-		privatePlugins: [privatePlugin],
-		installations: [privateInstallation],
-		homeTargets: new Map<string, NonNullable<HomeSavedView>>([
-			[
-				hiddenHomeViewSlug,
-				{ view: { isHidden: true, renderer: { kind: "kernel", name: "entity-browser" } } },
-			],
-			[
-				unavailableHomeViewSlug,
-				{
-					view: {
-						isHidden: false,
-						renderer: { kind: "plugin", exportName: "missing", pluginId: privatePlugin.id },
-					},
-				},
-			],
-		]),
-	}),
-)("plugin installation harness", (test) => {
-	test.effect(
-		"rejects missing, hidden, and unusable home views",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeInstallationDependencies;
-				const service = yield* PluginInstallationService;
-				for (const [savedViewSlug, code] of [
-					[missingHomeViewSlug, "home-view-not-found"],
-					[hiddenHomeViewSlug, "home-view-hidden"],
-					[unavailableHomeViewSlug, "home-view-renderer-unavailable"],
-				] as const) {
-					expect(
-						failureOf(
-							yield* Effect.exit(
-								service.setHomeView(userId, privateInstallation.id, {
-									savedView: { kind: "kernel", slug: savedViewSlug },
-								}),
-							),
-						),
-					).toMatchObject({
-						_tag: "PluginRequestError",
-						reason: { code, reference: { kind: "kernel", slug: savedViewSlug } },
-					});
-				}
-				expect(yield* fake.homeViewUpdates).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
 const configuredPlugin = storedPrivatePlugin(configuredManifest);
 const configuredInstallation = installationRow({
 	pluginId: configuredPlugin.id,
@@ -2385,35 +2183,6 @@ layer(
 					),
 				).toEqual<unknown>({ id: privateInstallation.id, pluginId: privatePlugin.id });
 				expect(yield* fake.deactivated).toEqual([privatePlugin.id]);
-			}),
-		testTimeout,
-	);
-});
-
-layer(
-	makeLayer({
-		hasSavedViewReferences: true,
-		privatePlugins: [privatePlugin],
-		installations: [privateInstallation],
-	}),
-)("plugin installation harness", (test) => {
-	test.effect(
-		"keeps a private plugin with custom views installed",
-		() =>
-			Effect.gen(function* () {
-				const fake = yield* FakeInstallationDependencies;
-				const service = yield* PluginInstallationService;
-				const failure = failureOf(
-					yield* Effect.exit(
-						service.uninstallPlugin(userId, privateInstallation.id, privatePlugin.activationId),
-					),
-				);
-				assert(failure instanceof PluginConflictError);
-				expect(failure.reason.code).toBe("saved-view-referenced");
-				expect(yield* fake.savedViewFences).toEqual([
-					{ userId, installationId: privateInstallation.id },
-				]);
-				expect(yield* fake.deactivated).toEqual([]);
 			}),
 		testTimeout,
 	);

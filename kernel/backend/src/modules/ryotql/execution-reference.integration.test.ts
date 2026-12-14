@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import { EntityId, PluginPackageId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { EntityId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { column, isNotNull, isNull, or, table } from "@ryot-io/ryotql";
 import {
 	collectionArguments,
@@ -98,7 +98,7 @@ const settings = {
 	summary: { image: null, subtitle: null },
 	subject: { entityAlias: "item", schemas: [{ slug: "root", owner: { kind: "kernel" } }] },
 } as const;
-const savedReference = { kind: "custom", savedViewId: SavedViewId.make("saved") } as const;
+const savedReference = { slug: "saved", kind: "kernel" } as const;
 const collection = encodeEntitySourceReference({
 	kind: "collection",
 	collectionId: EntityId.make("shelf"),
@@ -176,16 +176,16 @@ const seed = Effect.gen(function* () {
 					})),
 				]);
 			yield* db
-				.insert(tables.savedView)
+				.insert(tables.definitionSavedView)
 				.values({
 					settings,
-					id: "saved",
 					icon: "box",
+					position: 0,
+					sortOrder: 0,
 					slug: "saved",
-					name: "Saved",
 					dataSources: selection,
 					arguments: { prefix: "A" },
-					userId: UserId.make("owner"),
+					name: { key: "test.saved", namespace: "kernel" },
 					renderer: { kind: "kernel", name: "entity-browser" },
 				});
 			yield* db
@@ -586,20 +586,20 @@ layer(database)((test) => {
 			const session = yield* DatabaseSession;
 			yield* session.run((db) =>
 				db
-					.insert(tables.savedView)
+					.insert(tables.definitionSavedView)
 					.values({
-						id: "cycle",
 						icon: "box",
+						position: 1,
+						sortOrder: 1,
 						slug: "cycle",
-						name: "Cycle",
-						userId: "owner",
 						dataSources: entities,
+						name: { key: "test.cycle", namespace: "kernel" },
 						renderer: { kind: "kernel", name: "entity-browser" },
 						settings: { ...settings, subject: { ...settings.subject, entityAlias: "selection" } },
 						arguments: {
 							source: encodeEntitySourceReference({
 								kind: "saved-view",
-								reference: { kind: "custom", savedViewId: SavedViewId.make("cycle") },
+								reference: { slug: "cycle", kind: "kernel" },
 							}),
 						},
 					}),
@@ -615,7 +615,7 @@ layer(database)((test) => {
 							source: {
 								query: "items",
 								kind: "savedView",
-								reference: { kind: "custom", savedViewId: SavedViewId.make("cycle") },
+								reference: { slug: "cycle", kind: "kernel" },
 							},
 						},
 						"internal",

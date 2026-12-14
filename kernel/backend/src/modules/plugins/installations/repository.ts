@@ -1,12 +1,10 @@
 import { DbError } from "@ryot-io/contract/errors";
-import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
-import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
@@ -91,7 +89,6 @@ const installationState = {
 	healthReason: schema.pluginInstallation.healthReason,
 	isInitialized: schema.pluginInstallation.isInitialized,
 	uninstalledAt: schema.pluginInstallation.uninstalledAt,
-	homeSavedView: schema.pluginInstallation.homeSavedView,
 	incompatibilityReason: schema.pluginInstallation.incompatibilityReason,
 	activeConfigRevisionId: schema.pluginInstallation.activeConfigRevisionId,
 	pluginScope: sql<
@@ -104,7 +101,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 	{
 		make: Effect.gen(function* () {
 			const database = yield* DatabaseSession;
-			const catalogs = yield* DefinitionCatalog;
 			const configs = yield* PluginConfigRevisions;
 			const hydrate = Effect.fn(function* <T extends StoredInstallationRow>(row: T) {
 				const { activeConfigRevisionId } = row;
@@ -352,52 +348,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				},
 			);
 
-			const findHomeSavedView = Effect.fn("PluginInstallationRepository.findHomeSavedView")(
-				function* (userId: UserId, reference: SavedViewReference) {
-					if (reference.kind === "custom") {
-						const [custom] = yield* database.run((db) =>
-							db
-								.select({
-									renderer: schema.savedView.renderer,
-									isHidden: schema.savedView.isHidden,
-								})
-								.from(schema.savedView)
-								.where(
-									and(
-										eq(schema.savedView.userId, userId),
-										eq(schema.savedView.id, reference.savedViewId),
-									),
-								)
-								.limit(1),
-						);
-						return custom ? { view: custom } : null;
-					}
-					const pluginId = reference.kind === "plugin" ? reference.pluginId : null;
-					const builtin = (yield* catalogs.forUser(userId)).savedViews.find(
-						(view) => view.slug === reference.slug && view.pluginId === pluginId,
-					);
-					if (!builtin) {
-						return null;
-					}
-					const [override] = yield* database.run((db) =>
-						db
-							.select({ isHidden: schema.savedViewOverride.isHidden })
-							.from(schema.savedViewOverride)
-							.where(
-								and(
-									eq(schema.savedViewOverride.userId, userId),
-									eq(schema.savedViewOverride.slug, reference.slug),
-									pluginId === null
-										? isNull(schema.savedViewOverride.pluginId)
-										: eq(schema.savedViewOverride.pluginId, pluginId),
-								),
-							)
-							.limit(1),
-					);
-					return { view: { renderer: builtin.renderer, isHidden: override?.isHidden ?? false } };
-				},
-			);
-
 			const create = Effect.fn("PluginInstallationRepository.create")(function* (input: {
 				userId: UserId;
 				pluginId: string;
@@ -526,40 +476,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				return updated.map(({ id }) => id);
 			});
 
-			const setHomeSavedView = Effect.fn("PluginInstallationRepository.setHomeSavedView")(
-				function* (userId: UserId, id: string, homeSavedView: null | SavedViewReference) {
-					const [row] = yield* database.run((db) =>
-						db
-							.update(schema.pluginInstallation)
-							.set({ homeSavedView })
-							.where(
-								and(
-									eq(schema.pluginInstallation.id, id),
-									eq(schema.pluginInstallation.userId, userId),
-								),
-							)
-							.returning({ id: schema.pluginInstallation.id }),
-					);
-					return row !== undefined;
-				},
-			);
-
-			const clearHomeSavedViewReferences = Effect.fn(
-				"PluginInstallationRepository.clearHomeSavedViewReferences",
-			)(function* (userId: UserId, reference: SavedViewReference) {
-				yield* database.run((db) =>
-					db
-						.update(schema.pluginInstallation)
-						.set({ homeSavedView: null })
-						.where(
-							and(
-								eq(schema.pluginInstallation.userId, userId),
-								eq(schema.pluginInstallation.homeSavedView, reference),
-							),
-						),
-				);
-			});
-
 			const upsertState = Effect.fn("PluginInstallationRepository.upsertState")(function* (input: {
 				userId: UserId;
 				pluginId: string;
@@ -621,7 +537,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 							target: [schema.pluginInstallation.userId, schema.pluginInstallation.pluginId],
 							set: {
 								healthReason: null,
-								homeSavedView: null,
 								uninstalledAt: null,
 								health: input.health,
 								isHidden: input.isHidden,
@@ -1090,9 +1005,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				lockActivation,
 				findUserSettings,
 				saveUserSettings,
-				setHomeSavedView,
 				activateRestored,
-				findHomeSavedView,
 				listHydratedForUser,
 				findByUserAndPlugin,
 				listPendingLifecycle,
@@ -1103,7 +1016,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				updateHealthForActivation,
 				findUserSettingsForRevision,
 				completeSystemInitialization,
-				clearHomeSavedViewReferences,
 				refreshClientConfigsForPlugin,
 				completeNoEntryInitializations,
 				quarantineIncompatibleRevision,
@@ -1115,6 +1027,6 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
-		Layer.provide(Layer.merge(PluginConfigRevisions.layer, DefinitionCatalog.layer)),
+		Layer.provide(PluginConfigRevisions.layer),
 	);
 }

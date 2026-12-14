@@ -124,14 +124,11 @@ layer(testLayer)((test) => {
 				const fresh = yield* insertAsset(ownerUserId, future);
 				yield* session.run((db) =>
 					db
-						.insert(tables.savedView)
+						.insert(tables.notificationSubscription)
 						.values({
-							icon: "view",
-							name: "Reference",
 							userId: ownerUserId,
-							slug: crypto.randomUUID(),
-							settings: { cover: referenced },
-							renderer: { kind: "kernel", name: "entity-browser" },
+							metadata: { cover: referenced },
+							signalSchemaSlug: crypto.randomUUID(),
 						}),
 				);
 

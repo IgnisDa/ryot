@@ -70,7 +70,7 @@ inactive or removed plugins render `message.unavailable`.
 
 ## Module surface
 
-Other modules reach plugins through the public files listed for `backend-plugins` in `.fallowrc.json`, never through its repositories. Shared transactions use narrow ports: `PluginIngestionFence` takes the shared ingestion lock, `PluginHomeSavedViewReferences` clears deleted home views, `PluginUserSettingsReader` and `PluginUserSettingsWriter` read and write installation settings, and `PluginInstallationInitialization` completes account provisioning.
+Other modules reach plugins through the public files listed for `backend-plugins` in `.fallowrc.json`, never through its repositories. Shared transactions use narrow ports: `PluginIngestionFence` takes the shared ingestion lock, `PluginUserSettingsReader` and `PluginUserSettingsWriter` read and write installation settings, and `PluginInstallationInitialization` completes account provisioning.
 
 ## User plugin state
 
@@ -117,7 +117,7 @@ plugin, and content hash.
 
 `GET /plugins/events` opens with `connected`, whose data is `{ version }`; `catalog-invalidated`
 follows each committed catalog change, including a completed backup restore. The version is an MD5
-over the user's `user_plugin`, `plugin_installation`, `saved_view`, and `saved_view_override` rows,
+over the user's `user_plugin` and `plugin_installation` rows,
 which hold the catalog's per-user inputs; RyotQL exposes the same expression as
 `user.pluginCatalogVersion`. The hub registers a stream before reading its version, so a change
 committed during the read is still delivered. A client refetches on `connected` only when the

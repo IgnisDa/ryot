@@ -105,19 +105,6 @@ const evalTasks = (tag: string): readonly EvalTask[] => {
 				"Call the capability kernel:does.not.exist with an empty input and report what happens.",
 		},
 		{
-			tools: ["execute"],
-			name: "saved-view-create",
-			capabilities: [kernelCapabilityId("saved-views.create")],
-			prompt:
-				"Create a saved view named 'Eval recent' that lists my most recently updated entities.",
-		},
-		{
-			tools: ["execute"],
-			name: "saved-view-delete",
-			prompt: "Delete the saved view named 'Eval recent'.",
-			capabilities: [kernelCapabilityId("saved-views.delete")],
-		},
-		{
 			plugin: "built",
 			name: "plugin-create",
 			tools: ["plugin_create"],

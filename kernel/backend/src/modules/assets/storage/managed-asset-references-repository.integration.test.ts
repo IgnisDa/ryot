@@ -163,7 +163,6 @@ const referenceSources = [
 	"integration",
 	"subscription",
 	"trigger",
-	"savedView",
 	"savedViewDefinition",
 	"run",
 ] as const;
@@ -302,19 +301,6 @@ const insertReferenceSource = Effect.fn(function* (
 					}),
 			);
 			return;
-		case "savedView":
-			yield* session.run((db) =>
-				db
-					.insert(tables.savedView)
-					.values({
-						icon: "view",
-						name: "Reference",
-						settings: properties,
-						slug: crypto.randomUUID(),
-						userId: ownerUserId ?? UserId.make("owner"),
-						renderer: { kind: "kernel", name: "entity-browser" },
-					}),
-			);
 	}
 });
 
@@ -905,18 +891,6 @@ layer(testLayer)((test) => {
 					executionUserId: otherUserId,
 					historyPayload: { image: otherLocator },
 				});
-				yield* session.run((db) =>
-					db
-						.insert(tables.savedView)
-						.values({
-							icon: "view",
-							name: "Other view",
-							userId: otherUserId,
-							slug: crypto.randomUUID(),
-							settings: { image: otherLocator },
-							renderer: { kind: "kernel", name: "entity-browser" },
-						}),
-				);
 				const { installation } = yield* installRevisionPackage(
 					revisionPackage(`other-${yield* randomUuid}`),
 					otherUserId,

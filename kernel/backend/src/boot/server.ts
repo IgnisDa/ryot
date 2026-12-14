@@ -50,7 +50,6 @@ import { PluginDownloadsRoutesLive, PluginsRoutesLive } from "#modules/plugins/r
 import { RelationshipsRoutesLive } from "#modules/relationships/routes";
 import { RemindersRoutesLive } from "#modules/reminders/routes";
 import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes";
-import { SavedViewsRoutesLive } from "#modules/saved-views/routes";
 import { SystemRoutesLive } from "#modules/system/routes";
 import { TestSupportRoutesLive } from "#modules/test-support/routes";
 import { AppConfig } from "#platform/config/service";
@@ -133,7 +132,6 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),
 	Layer.provide(UploadTransfersRoutesLive),
-	Layer.provide(SavedViewsRoutesLive),
 	Layer.provide(CalendarSourcesRoutesLive),
 	Layer.provide(Layer.merge(PluginsRoutesLive, PluginDownloadsRoutesLive)),
 	Layer.provide(Layer.mergeAll(CollectionsRoutesLive, PagesRoutesLive, PageBundlesRoutesLive)),

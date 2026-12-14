@@ -16,7 +16,6 @@ export const BackupAccountDataCategory = Schema.Literals([
 	"entities",
 	"preferences",
 	"relationships",
-	"saved-views",
 	"plugin-state",
 	"integrations",
 	"managed-assets",

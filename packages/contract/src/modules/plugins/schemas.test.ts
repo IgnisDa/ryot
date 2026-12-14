@@ -91,20 +91,6 @@ describe("UpdatePluginInstallationBody", () => {
 });
 
 it.effect(
-	"decodes saved-view uninstall conflicts",
-	() =>
-		Effect.gen(function* () {
-			expect(
-				yield* Schema.decodeEffect(PluginConflictError)({
-					_tag: "PluginConflictError",
-					reason: { pluginId, code: "saved-view-referenced" },
-				}),
-			).toMatchObject({ reason: { pluginId, code: "saved-view-referenced" } });
-		}),
-	testTimeout,
-);
-
-it.effect(
 	"decodes stale plugin source revision conflicts",
 	() =>
 		Effect.gen(function* () {

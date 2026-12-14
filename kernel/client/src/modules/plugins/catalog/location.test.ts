@@ -5,7 +5,6 @@ import {
 	PluginId,
 	PluginPackageId,
 	PluginRevisionId,
-	SavedViewId,
 } from "@ryot-io/contract/schema/brands";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 
@@ -26,7 +25,6 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
-		homeSavedView: null,
 		hasRootRoute: false,
 		clientEntities: null,
 		contentHash: "source",
@@ -75,15 +73,6 @@ describe("plugin logical locations", () => {
 		expect(toGlobalHref({ kind: "entity", entityId: EntityId.make("entity/1") }, catalog)).toBe(
 			"/e/entity%2F1",
 		);
-		expect(
-			toGlobalHref(
-				{
-					kind: "saved-view",
-					reference: { kind: "custom", savedViewId: SavedViewId.make("view/1") },
-				},
-				catalog,
-			),
-		).toBe("/v/c/view%2F1");
 		expect(
 			toGlobalHref({ kind: "saved-view", reference: { slug: "same", kind: "kernel" } }, catalog),
 		).toBe("/v/k/same");

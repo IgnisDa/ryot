@@ -39,7 +39,6 @@ import {
 	resolvePluginRoute,
 	resolvePluginRoutePlugin,
 } from "./prepare";
-import { PagesRepository } from "./repository";
 
 const savedViewUnavailable = () =>
 	new ClientPagePreparationError({ reason: { code: "saved-view-unavailable" } });
@@ -49,7 +48,6 @@ export class PagesService extends Context.Service<PagesService>()(
 	{
 		make: Effect.gen(function* () {
 			const entities = yield* EntitiesRepository;
-			const repository = yield* PagesRepository;
 			const savedViews = yield* SavedViewsRepository;
 			const compositions = yield* ClientPageCompositionService;
 			const artifactStore = yield* ClientArtifactStore;
@@ -207,10 +205,8 @@ export class PagesService extends Context.Service<PagesService>()(
 					packageId: target.packageId,
 					resolvePackage: resolveUserPackage(userId),
 				});
-				const selected = yield* repository.findHomeSavedView(userId, plugin.id);
 				const reference =
-					selected ??
-					(client.homeView === null ? null : builtinSavedViewReference(plugin.id, client.homeView));
+					client.homeView === null ? null : builtinSavedViewReference(plugin.id, client.homeView);
 				return reference === null ? null : { reference, kind: "saved-view" as const };
 			});
 			const resolveSelection = Effect.fn(function* (

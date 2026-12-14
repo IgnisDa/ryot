@@ -1,19 +1,11 @@
-import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
-import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import type {
 	PluginIdentityReference,
 	QueryOwnerReference,
 	SavedViewReference,
 } from "@ryot-io/contract/modules/plugins/references";
-import type {
-	PluginRyotQLDocument,
-	RyotQLDocument,
-} from "@ryot-io/contract/modules/ryotql/authored";
-import type {
-	AuthoredEntityBrowserSavedViewSettings,
-	EntityBrowserSavedViewSettings,
-} from "@ryot-io/contract/modules/saved-views/schemas";
+import type { PluginRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
+import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	EntitySchemaSlug,
 	type PluginId,
@@ -26,7 +18,6 @@ import {
 	castJson,
 	column,
 	contains,
-	defineRecipe,
 	document,
 	field,
 	inArray,
@@ -34,8 +25,6 @@ import {
 	literal,
 	rows,
 	schemaOwnerPredicate,
-	selectedField,
-	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
 import {
@@ -44,16 +33,13 @@ import {
 	savedViewReferenceArguments,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { filter, parameters } from "@ryot-io/ryotql/authoring";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { requirePresent } from "~/support/assertions";
 
 import type { Client } from "./auth";
 import { manifestText } from "./manifest-text";
-import { findPluginInstallationByPackage } from "./plugins";
 import { executeRyotQLRecipe } from "./ryotql";
-
-type ReorderSavedViewsBody = ContractPayload<"savedViews", "reorder">;
 
 class SavedViewFixtureError extends Schema.TaggedError<
 	SavedViewFixtureError,
@@ -71,13 +57,18 @@ export const rowsFields = [
 	field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 ];
 
-const savedViewDataSources = <const Label extends string | ManifestText>(
-	label: Label,
+export const buildPluginSavedViewDataSources = (
 	entitySchemaSlugs: readonly [string, ...string[]],
-	owner: QueryOwnerReference,
-) => {
+	owner: QueryOwnerReference = { kind: "self" },
+): PluginRyotQLDocument => {
 	const browserParameters = parameters({
-		fields: { search: { label, type: "string", description: "Entity name contains" } },
+		fields: {
+			search: {
+				type: "string",
+				label: manifestText("Search"),
+				description: "Entity name contains",
+			},
+		},
 	});
 	return {
 		...document({
@@ -113,26 +104,23 @@ const savedViewDataSources = <const Label extends string | ManifestText>(
 	};
 };
 
-export const buildSavedViewDataSources = (
-	entitySchemaSlugs: readonly [string, ...string[]],
-	owner: QueryOwnerReference,
-): RyotQLDocument => savedViewDataSources("Search", entitySchemaSlugs, owner);
-
 const mediaPluginPackage = { scope: "system", packageId: mediaPlugin.metadata.packageId } as const;
 
 const mediaPluginOwner: PluginIdentityReference = { kind: "package", ...mediaPluginPackage };
 
-export const rowsDataSources = buildSavedViewDataSources(["book"], mediaPluginOwner);
-
-export const pluginRowsDataSources: PluginRyotQLDocument = savedViewDataSources(
-	manifestText("Search"),
+export const pluginRowsDataSources: PluginRyotQLDocument = buildPluginSavedViewDataSources(
 	["book"],
 	mediaPluginOwner,
 );
 
 export const rowsDataSourceDependencies = { media: mediaPluginPackage };
 
-const entityBrowserSettingsBase = {
+export const buildAuthoredEntityBrowserSettings = (
+	schemaSlug = "book",
+	owner: AuthoredEntityBrowserSavedViewSettings["subject"]["schemas"][number]["owner"] = {
+		kind: "self",
+	},
+): AuthoredEntityBrowserSavedViewSettings => ({
 	pageSize: 2,
 	addAction: null,
 	defaultLayout: "grid",
@@ -140,180 +128,26 @@ const entityBrowserSettingsBase = {
 	layouts: ["grid", "list", "table"],
 	summary: { image: null, subtitle: null },
 	controls: { filter: true, search: "search" },
-	tableColumns: [
-		{ label: "Name", field: "name", displayKind: "text" },
-		{ label: "Year", field: "year", displayKind: "number" },
-	],
-} satisfies Omit<EntityBrowserSavedViewSettings, "subject">;
-
-export const entityBrowserSettings = (pluginId: PluginId, schemaSlug = "book") =>
-	({
-		...entityBrowserSettingsBase,
-		subject: {
-			entityAlias: "entity",
-			schemas: [
-				{ slug: EntitySchemaSlug.make(schemaSlug), owner: { pluginId, kind: "plugin" as const } },
-			],
-		},
-	}) satisfies EntityBrowserSavedViewSettings;
-
-export const authoredEntityBrowserSettings = {
-	...entityBrowserSettingsBase,
-	subject: {
-		entityAlias: "entity",
-		schemas: [{ owner: { kind: "self" }, slug: EntitySchemaSlug.make("book") }],
-	},
+	subject: { entityAlias: "entity", schemas: [{ owner, slug: EntitySchemaSlug.make(schemaSlug) }] },
 	tableColumns: [
 		{ field: "name", displayKind: "text", label: manifestText("Name") },
 		{ field: "year", displayKind: "number", label: manifestText("Year") },
 	],
-} satisfies AuthoredEntityBrowserSavedViewSettings;
+});
 
-type CreatePayload = ContractPayload<"savedViews", "create">;
-type UpdatePayload = Omit<ContractPayload<"savedViews", "update">, "reference">;
-type CommonOverrides = { icon?: string; name?: string; workspaceInstallationId?: string };
-type ResultsTableCreatePayload = Extract<CreatePayload, { renderer: { name: "results-table" } }>;
-type ConfigOverrides = { dataSources?: RyotQLDocument; settings?: EntityBrowserSavedViewSettings };
-
-type EntityBrowserUpdatePayload = UpdatePayload &
-	Pick<EntityBrowserCreatePayload, "renderer" | "settings" | "dataSources">;
-type EntityBrowserCreatePayload = Extract<
-	CreatePayload,
-	{ renderer: { name: "entity-browser" | "collection-browser" } }
->;
-type UpdateOverrides = ConfigOverrides &
-	Omit<CommonOverrides, "workspaceInstallationId"> &
-	Partial<{ isHidden: boolean; workspaceInstallationId: null | string }>;
-
-const entityBrowserRenderer = { kind: "kernel", name: "entity-browser" } as const;
-
-const withWorkspace = (workspaceInstallationId: string | undefined) =>
-	workspaceInstallationId === undefined ? {} : { workspaceInstallationId };
-
-export function buildSavedViewBody(
-	pluginId: PluginId,
-	overrides: CommonOverrides & ConfigOverrides = {},
-): EntityBrowserCreatePayload {
-	return {
-		icon: overrides.icon ?? "star",
-		renderer: entityBrowserRenderer,
-		dataSources: overrides.dataSources ?? rowsDataSources,
-		name: overrides.name ?? `Saved View ${crypto.randomUUID()}`,
-		settings: overrides.settings ?? entityBrowserSettings(pluginId),
-		...withWorkspace(overrides.workspaceInstallationId),
-	};
-}
-
-export function buildUpdatedSavedViewBody(
-	pluginId: PluginId,
-	overrides: UpdateOverrides = {},
-): EntityBrowserUpdatePayload {
-	return {
-		icon: overrides.icon ?? "heart",
-		renderer: entityBrowserRenderer,
-		isHidden: overrides.isHidden ?? false,
-		dataSources: overrides.dataSources ?? rowsDataSources,
-		name: overrides.name ?? `Updated View ${crypto.randomUUID()}`,
-		settings: overrides.settings ?? entityBrowserSettings(pluginId),
-		...(overrides.workspaceInstallationId === undefined
-			? {}
-			: { workspaceInstallationId: overrides.workspaceInstallationId }),
-	};
-}
-
-const mediaPluginId = (client: Client) =>
-	findPluginInstallationByPackage(client, {
-		scope: "system",
-		packageId: mediaPlugin.metadata.packageId,
-	}).pipe(Effect.map(({ pluginId }) => pluginId));
-
-const customViewResult = (result: {
-	readonly id: ContractSuccess<"savedViews", "create">["id"];
-}) => ({ ...result, reference: { savedViewId: result.id, kind: "custom" as const } });
-
-export const createSavedView = (
-	client: Client,
-	overrides: CommonOverrides & ConfigOverrides = {},
-) =>
-	Effect.gen(function* () {
-		const pluginId = yield* mediaPluginId(client);
-		return customViewResult(
-			yield* client.call((c) =>
-				c.savedViews.create({ payload: buildSavedViewBody(pluginId, overrides) }),
-			),
-		);
-	});
-
-export const createTableSavedView = (
-	client: Client,
-	input: { readonly icon?: string } & Omit<ResultsTableCreatePayload, "icon" | "renderer">,
-) =>
-	client
-		.call((c) =>
-			c.savedViews.create({
-				payload: {
-					...input,
-					icon: input.icon ?? "star",
-					renderer: { kind: "kernel", name: "results-table" },
-				},
-			}),
-		)
-		.pipe(Effect.map(customViewResult));
-
-const workspaceView = table("savedView", "workspaceView");
-export const workspaceSavedViewRecordsRecipe = (() => {
-	return defineRecipe({
-		map: ({ views }) => Result.succeed(views.items),
-		queries: {
-			views: selectedRows(workspaceView, {
-				limit: 100,
-				orderBy: [ascending(column(workspaceView, "id"))],
-				selection: {
-					id: selectedField(column(workspaceView, "id"), Schema.String),
-					installationId: selectedField(
-						column(workspaceView, "pluginInstallationId"),
-						Schema.NullOr(Schema.String),
-					),
-				},
-			}),
-		},
-	});
-})();
+export const authoredEntityBrowserSettings: AuthoredEntityBrowserSavedViewSettings =
+	buildAuthoredEntityBrowserSettings("book", { kind: "self" });
 
 export const listSavedViews = (
 	client: Client,
-	options: { pluginId?: PluginId; installationId?: string; includeHidden?: boolean } = {},
+	options: { pluginId?: PluginId; includeHidden?: boolean } = {},
 ) =>
-	Effect.gen(function* () {
-		const result = yield* executeRyotQLRecipe(
-			client,
-			savedViewRecordsRecipe,
-			{ pluginId: options.pluginId, includeHidden: options.includeHidden },
-			{ pages: { savedViews: { limit: 100 } } },
-		);
-		if (!options.installationId) {
-			return result.items;
-		}
-		const associations = yield* executeRyotQLRecipe(client, workspaceSavedViewRecordsRecipe, {});
-		return result.items.filter((view) =>
-			associations.some(
-				(association) =>
-					association.id === view.id && association.installationId === options.installationId,
-			),
-		);
-	});
-
-export const findSavedViewById = (
-	client: Client,
-	id: ContractSuccess<"savedViews", "create">["id"],
-) =>
-	Effect.gen(function* () {
-		const views = yield* listSavedViews(client, { includeHidden: true });
-		return requirePresent(
-			views.find((view) => view.id === id),
-			`Saved view '${id}' not found`,
-		);
-	});
+	executeRyotQLRecipe(
+		client,
+		savedViewRecordsRecipe,
+		{ pluginId: options.pluginId, includeHidden: options.includeHidden },
+		{ pages: { savedViews: { limit: 100 } } },
+	).pipe(Effect.map((result) => result.items));
 
 export const savedViewRecordPath = (view: {
 	readonly reference: SavedViewReference;
@@ -327,9 +161,7 @@ export const savedViewRecordPath = (view: {
 			})
 		: savedViewPath(view.reference);
 
-type BuiltinSavedViewReference = Exclude<SavedViewReference, { kind: "custom" }>;
-
-export const findBuiltinSavedView = (client: Client, reference: BuiltinSavedViewReference) =>
+export const findBuiltinSavedView = (client: Client, reference: SavedViewReference) =>
 	Effect.gen(function* () {
 		const view = yield* getSavedView(client, reference);
 		return requirePresent(view.isBuiltin ? view : undefined, "Built-in saved view not found");
@@ -347,34 +179,3 @@ export const getSavedView = (client: Client, reference: SavedViewReference) =>
 		}
 		return decoded;
 	});
-
-export const updateSavedView = (
-	client: Client,
-	reference: SavedViewReference,
-	overrides: UpdateOverrides = {},
-) =>
-	Effect.gen(function* () {
-		const pluginId = yield* mediaPluginId(client);
-		return yield* client.call((c) =>
-			c.savedViews.update({
-				payload: { ...buildUpdatedSavedViewBody(pluginId, overrides), reference },
-			}),
-		);
-	});
-
-export const cloneSavedView = (client: Client, reference: SavedViewReference) =>
-	client
-		.call((c) => c.savedViews.clone({ payload: { reference } }))
-		.pipe(
-			Effect.map((created) =>
-				Object.assign({}, created, {
-					reference: { kind: "custom" as const, savedViewId: created.id },
-				}),
-			),
-		);
-
-export const deleteSavedView = (client: Client, reference: SavedViewReference) =>
-	client.call((c) => c.savedViews.delete({ payload: { reference } }));
-
-export const reorderSavedViews = (client: Client, body: ReorderSavedViewsBody) =>
-	client.call((c) => c.savedViews.reorder({ payload: body }));

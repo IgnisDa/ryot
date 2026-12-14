@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import type { QueryOwnerReference } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
-import { PluginId, PluginRevisionId, SavedViewId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { testPluginPackageId } from "@ryot-io/contract/testing";
 import { and, entitySchemaPredicate, table } from "@ryot-io/ryotql";
@@ -152,16 +152,16 @@ layer(
 				};
 				yield* (yield* DatabaseSession).run((db) =>
 					db
-						.insert(tables.savedView)
+						.insert(tables.definitionSavedView)
 						.values({
 							icon: "box",
-							userId: owner,
-							id: "control-view",
+							position: 0,
+							sortOrder: 0,
 							sort: request.sort,
 							slug: "control-view",
-							name: "Control view",
 							dataSources: request.source.document,
 							renderer: { kind: "kernel", name: "results-table" },
+							name: { namespace: "kernel", key: "test.control-view" },
 							settings: {
 								pageSize: 10,
 								entityLink: null,
@@ -175,7 +175,7 @@ layer(
 					source: {
 						query: "items",
 						kind: "savedView" as const,
-						reference: { kind: "custom" as const, savedViewId: SavedViewId.make("control-view") },
+						reference: { slug: "control-view", kind: "kernel" as const },
 					},
 				};
 				const savedFirst = (yield* service.executeForUser(

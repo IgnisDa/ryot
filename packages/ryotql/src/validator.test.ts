@@ -292,7 +292,6 @@ it("exposes only approved application-table fields", () => {
 			"healthReason",
 			"userSettings",
 			"isInitialized",
-			"homeSavedView",
 			"configuredSecrets",
 			"incompatibilityReason",
 			"activeConfigRevisionId",

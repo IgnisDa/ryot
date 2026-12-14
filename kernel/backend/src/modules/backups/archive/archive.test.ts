@@ -6,7 +6,6 @@ import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import { clientArtifactMetadata, clientDeclarationHash } from "@ryot-io/plugin-client-contract";
-import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -49,16 +48,6 @@ const timestamp = "2026-08-23T12:00:00.000Z";
 const packageId = fixtureManifest().metadata.packageId;
 const systemKey = pluginPackageKey({ packageId, scope: "system" });
 const encoder = new TextEncoder();
-const savedViewEntity = table("entity", "fixture");
-const savedViewQuery = document({
-	savedView: rows(savedViewEntity, {
-		orderBy: [ascending(column(savedViewEntity, "name"))],
-		fields: [
-			field("id", column(savedViewEntity, "id")),
-			field("name", column(savedViewEntity, "name")),
-		],
-	}),
-});
 const records: ArchiveRecords = {
 	entities: [],
 	reminders: [],
@@ -96,26 +85,6 @@ const records: ArchiveRecords = {
 			lifecycleIntent: "ready",
 			configuredSecretPaths: [],
 			incompatibilityReason: null,
-			homeSavedView: { kind: "custom", savedViewId: "view-1" },
-		},
-	],
-	savedViews: [
-		{
-			id: "view-1",
-			icon: "list",
-			sortOrder: 0,
-			arguments: {},
-			kind: "custom",
-			name: "Fixture",
-			slug: "fixture",
-			pluginKey: null,
-			isHidden: false,
-			isBuiltin: false,
-			createdAt: timestamp,
-			updatedAt: timestamp,
-			dataSources: savedViewQuery,
-			settings: { heading: "Fixture" },
-			renderer: { kind: "plugin", pluginKey: systemKey, exportName: "FixturePage" },
 		},
 	],
 };
@@ -459,8 +428,7 @@ layer(BunFileSystem.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const installation = records.installations[0];
-				const view = records.savedViews[0];
-				assert(installation && view?.kind === "custom");
+				assert(installation);
 				const manifest = fixtureManifest();
 				const privateKey = pluginPackageKey({ packageId, scope: "user" });
 				const archiveRecords: ArchiveRecords = {
@@ -469,18 +437,6 @@ layer(BunFileSystem.layer)((test) => {
 					integrations: [null, systemKey, systemKey, privateKey, privateKey].map((key, index) =>
 						Object.assign(integration(key), { id: `integration-${index}` }),
 					),
-					savedViews: [
-						view,
-						...[systemKey, privateKey].flatMap((pluginKey, index) =>
-							[1, 2].map((number) =>
-								Object.assign({}, view, {
-									pluginKey,
-									id: `view-${index}-${number}`,
-									slug: `view-${index}-${number}`,
-								}),
-							),
-						),
-					],
 					privatePlugins: [
 						{
 							manifest,
@@ -516,12 +472,11 @@ layer(BunFileSystem.layer)((test) => {
 					privateKey,
 				]);
 				const collected = yield* collectFixtureRecords(validated);
-				expect(collected.savedViews).toEqual<unknown>(archiveRecords.savedViews);
 				expect(collected.integrations).toEqual<unknown>(archiveRecords.integrations);
 				for (const state of validated.records.installations) {
 					expect(state).not.toHaveProperty("id");
 				}
-				for (const record of [...collected.savedViews, ...collected.integrations]) {
+				for (const record of collected.integrations) {
 					expect(record).not.toHaveProperty("installationId");
 				}
 			}).pipe(Effect.scoped),
@@ -565,11 +520,9 @@ layer(BunFileSystem.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const installation = records.installations[0];
-				const view = records.savedViews[0];
-				assert(installation && view);
+				assert(installation);
 				for (const { path, value } of [
 					{ path: "installations.ndjson", value: { ...installation, id: "source-installation" } },
-					{ path: "saved-views.ndjson", value: { ...view, installationId: "source-installation" } },
 					{
 						path: "integrations.ndjson",
 						value: { ...integration(systemKey), installationId: "source-installation" },
@@ -892,10 +845,7 @@ layer(BunFileSystem.layer)((test) => {
 				const { asset } = assetInput();
 				const error = yield* Stream.runCollect(
 					createArchiveStream(
-						input({
-							assets: [asset],
-							records: { ...records, savedViews: [], calendarSourceOverrides: [] },
-						}),
+						input({ assets: [asset], records: { ...records, calendarSourceOverrides: [] } }),
 						{ maxEntryBytes: 1 },
 					),
 				).pipe(Effect.flip);

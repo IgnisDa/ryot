@@ -68,7 +68,6 @@ import { Route as AuthenticatedSettingsPluginPreferencesIndexRouteImport } from 
 import { Route as AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport } from './routes/_authenticated/settings/plugin-preferences/$installationId'
 import { Route as AuthenticatedTrackersTrackerIdIndexRouteImport } from './routes/_authenticated/trackers/$trackerId/index'
 import { Route as AuthenticatedTrackersTrackerIdEditRouteImport } from './routes/_authenticated/trackers/$trackerId/edit'
-import { Route as AuthenticatedVCSavedViewIdRouteImport } from './routes/_authenticated/v/c/$savedViewId'
 import { Route as AuthenticatedVKSlugRouteImport } from './routes/_authenticated/v/k/$slug'
 import { Route as AuthenticatedPPublisherNameIndexRouteImport } from './routes/_authenticated/p/$publisher/$name/index'
 import { Route as AuthenticatedPPublisherNameSplatRouteImport } from './routes/_authenticated/p/$publisher/$name/$'
@@ -402,12 +401,6 @@ const AuthenticatedTrackersTrackerIdEditRoute =
     path: '/trackers/$trackerId/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedVCSavedViewIdRoute =
-  AuthenticatedVCSavedViewIdRouteImport.update({
-    id: '/v/c/$savedViewId',
-    path: '/v/c/$savedViewId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedVKSlugRoute = AuthenticatedVKSlugRouteImport.update({
   id: '/v/k/$slug',
   path: '/v/k/$slug',
@@ -487,7 +480,6 @@ export interface FileRoutesByFullPath {
   '/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
   '/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
-  '/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
@@ -548,7 +540,6 @@ export interface FileRoutesByTo {
   '/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
   '/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
-  '/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations': typeof AuthenticatedSettingsIntegrationsIndexRoute
@@ -615,7 +606,6 @@ export interface FileRoutesById {
   '/_authenticated/settings/integrations/$integrationId': typeof AuthenticatedSettingsIntegrationsIntegrationIdRoute
   '/_authenticated/settings/plugin-preferences/$installationId': typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
   '/_authenticated/trackers/$trackerId/edit': typeof AuthenticatedTrackersTrackerIdEditRoute
-  '/_authenticated/v/c/$savedViewId': typeof AuthenticatedVCSavedViewIdRoute
   '/_authenticated/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/_authenticated/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/_authenticated/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
@@ -682,7 +672,6 @@ export interface FileRouteTypes {
     | '/settings/integrations/$integrationId'
     | '/settings/plugin-preferences/$installationId'
     | '/trackers/$trackerId/edit'
-    | '/v/c/$savedViewId'
     | '/v/k/$slug'
     | '/settings/import-data/'
     | '/settings/integrations/'
@@ -743,7 +732,6 @@ export interface FileRouteTypes {
     | '/settings/integrations/$integrationId'
     | '/settings/plugin-preferences/$installationId'
     | '/trackers/$trackerId/edit'
-    | '/v/c/$savedViewId'
     | '/v/k/$slug'
     | '/settings/import-data'
     | '/settings/integrations'
@@ -809,7 +797,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/integrations/$integrationId'
     | '/_authenticated/settings/plugin-preferences/$installationId'
     | '/_authenticated/trackers/$trackerId/edit'
-    | '/_authenticated/v/c/$savedViewId'
     | '/_authenticated/v/k/$slug'
     | '/_authenticated/settings/import-data/'
     | '/_authenticated/settings/integrations/'
@@ -1253,13 +1240,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrackersTrackerIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/v/c/$savedViewId': {
-      id: '/_authenticated/v/c/$savedViewId'
-      path: '/v/c/$savedViewId'
-      fullPath: '/v/c/$savedViewId'
-      preLoaderRoute: typeof AuthenticatedVCSavedViewIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/v/k/$slug': {
       id: '/_authenticated/v/k/$slug'
       path: '/v/k/$slug'
@@ -1408,7 +1388,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTrackersIndexRoute: typeof AuthenticatedTrackersIndexRoute
   AuthenticatedPPublisherNameRouteRoute: typeof AuthenticatedPPublisherNameRouteRouteWithChildren
   AuthenticatedTrackersTrackerIdEditRoute: typeof AuthenticatedTrackersTrackerIdEditRoute
-  AuthenticatedVCSavedViewIdRoute: typeof AuthenticatedVCSavedViewIdRoute
   AuthenticatedVKSlugRoute: typeof AuthenticatedVKSlugRoute
   AuthenticatedTrackersTrackerIdIndexRoute: typeof AuthenticatedTrackersTrackerIdIndexRoute
   AuthenticatedVPPublisherNameSlugRoute: typeof AuthenticatedVPPublisherNameSlugRoute
@@ -1435,7 +1414,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedPPublisherNameRouteRouteWithChildren,
   AuthenticatedTrackersTrackerIdEditRoute:
     AuthenticatedTrackersTrackerIdEditRoute,
-  AuthenticatedVCSavedViewIdRoute: AuthenticatedVCSavedViewIdRoute,
   AuthenticatedVKSlugRoute: AuthenticatedVKSlugRoute,
   AuthenticatedTrackersTrackerIdIndexRoute:
     AuthenticatedTrackersTrackerIdIndexRoute,

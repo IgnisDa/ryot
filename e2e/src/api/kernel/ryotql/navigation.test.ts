@@ -5,50 +5,36 @@ import { Effect } from "effect";
 import {
 	createAuthenticatedClient,
 	createCollection,
-	createSavedView,
+	createPluginEntitySchema,
 	executeRyotQLRecipe,
-	findSavedViewById,
-	reorderSavedViews,
-	updateSavedView,
+	installTestDefinitions,
+	testPluginSavedViews,
 } from "~/fixtures/kernel";
-import { findMediaEntitySchema } from "~/fixtures/plugins/media";
-import { assertPresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 describe("RyotQL navigation", () => {
-	it.live("returns focused navigation data with user-scoped state and rows", () =>
+	it.live("returns focused navigation data with user-scoped built-in views and collections", () =>
 		Effect.gen(function* () {
 			const first = yield* createAuthenticatedClient();
 			const second = yield* createAuthenticatedClient();
-			const firstViewName = `First Navigation View ${yield* randomUuid}`;
-			const orderedViewName = `Ordered Navigation View ${yield* randomUuid}`;
-			const secondViewName = `Second Navigation View ${yield* randomUuid}`;
-			const { builtinPlugin: selectedMediaWorkspace } = yield* findMediaEntitySchema(
-				first.client,
-				"book",
-			);
-			assertPresent(selectedMediaWorkspace, "System media workspace installation missing");
-
-			const firstCreated = yield* createSavedView(first.client, {
-				name: firstViewName,
-				workspaceInstallationId: selectedMediaWorkspace.installationId,
+			const firstSlug = `first-nav-${yield* randomUuid}`;
+			const secondSlug = `second-nav-${yield* randomUuid}`;
+			const firstSchema = yield* createPluginEntitySchema(first.client, {
+				schemaName: `First Nav Schema ${yield* randomUuid}`,
 			});
-			const orderedCreated = yield* createSavedView(first.client, {
-				name: orderedViewName,
-				workspaceInstallationId: selectedMediaWorkspace.installationId,
+			const secondSchema = yield* createPluginEntitySchema(second.client, {
+				schemaName: `Second Nav Schema ${yield* randomUuid}`,
 			});
-			const firstView = yield* findSavedViewById(first.client, firstCreated.id);
-			const orderedView = yield* findSavedViewById(first.client, orderedCreated.id);
-			yield* updateSavedView(first.client, firstView.reference, {
-				isHidden: true,
-				name: firstViewName,
-				workspaceInstallationId: selectedMediaWorkspace.installationId,
+			yield* installTestDefinitions({
+				client: first.client,
+				pluginSlug: firstSchema.pluginSlug,
+				...testPluginSavedViews({ slug: firstSlug, name: "First Private View" }),
 			});
-			yield* reorderSavedViews(first.client, {
-				installationId: selectedMediaWorkspace.installationId,
-				references: [orderedView.reference, firstView.reference],
+			yield* installTestDefinitions({
+				client: second.client,
+				pluginSlug: secondSchema.pluginSlug,
+				...testPluginSavedViews({ slug: secondSlug, name: "Second Private View" }),
 			});
-			yield* createSavedView(second.client, { name: secondViewName });
 			const firstCollection = yield* createCollection(first.client, {
 				name: `First Navigation Collection ${yield* randomUuid}`,
 			});
@@ -57,19 +43,11 @@ describe("RyotQL navigation", () => {
 			});
 
 			const data = yield* executeRyotQLRecipe(first.client, navigationRecipe, {});
-			const viewNames = data.savedViews.items.map((item) => item.name);
-			expect(viewNames).toContain(firstViewName);
-			expect(viewNames).toContain(orderedViewName);
-			expect(viewNames).not.toContain(secondViewName);
-			const firstViewRow = data.savedViews.items.find((item) => item.name === firstViewName);
-			if (!firstViewRow) {
-				throw new Error("Expected first user's saved view");
-			}
-			expect(firstViewRow.isHidden).toBe(true);
-			const workspaceRows = data.savedViews.items.filter(
-				(item) => item.slug === orderedView.slug || item.slug === firstView.slug,
-			);
-			expect(workspaceRows.map((item) => item.slug)).toEqual([orderedView.slug, firstView.slug]);
+			const viewSlugs = data.savedViews.items.map((item) => item.slug);
+			expect(viewSlugs).toContain("collections");
+			expect(viewSlugs).toContain("all-books");
+			expect(viewSlugs).toContain(firstSlug);
+			expect(viewSlugs).not.toContain(secondSlug);
 
 			const collectionIds = data.collections.items.map((item) => item.id);
 			expect(collectionIds).toContain(firstCollection.id);

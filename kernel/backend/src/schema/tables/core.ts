@@ -5,7 +5,6 @@ import type {
 	AuthoredPropertySchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
-import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginActivationReview,
 	PluginDiagnostic,
@@ -353,7 +352,6 @@ export const pluginInstallation = snakeCase.table(
 		isHidden: boolean().notNull().default(false),
 		createdAt: timestamptz().defaultNow().notNull(),
 		isInitialized: boolean().notNull().default(false),
-		homeSavedView: jsonb().$type<SavedViewReference>(),
 		ingestionRetiring: boolean().notNull().default(false),
 		configuredSecretPaths: text().array().notNull().default([]),
 		incompatibilityReason: text().$type<PluginInstallationIncompatibilityReason>(),

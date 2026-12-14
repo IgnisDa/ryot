@@ -58,7 +58,6 @@ const archiveFixtureSections = (
 		ARCHIVE_CODECS["relationships.ndjson"],
 	),
 	{ path: "events.ndjson", ...events },
-	encodeSection("saved-views.ndjson", records.savedViews, ARCHIVE_CODECS["saved-views.ndjson"]),
 	encodeSection(
 		"calendar-source-overrides.ndjson",
 		records.calendarSourceOverrides,
@@ -96,7 +95,6 @@ export const collectFixtureRecords = Effect.fn(function* (archive: ArchiveFixtur
 	const entities = yield* collectSection(archive.sections["entities.ndjson"]);
 	const entityDependencies = yield* collectSection(archive.sections["entity-dependencies.ndjson"]);
 	const relationships = yield* collectSection(archive.sections["relationships.ndjson"]);
-	const savedViews = yield* collectSection(archive.sections["saved-views.ndjson"]);
 	const calendarSourceOverrides = yield* collectSection(
 		archive.sections["calendar-source-overrides.ndjson"],
 	);
@@ -111,7 +109,6 @@ export const collectFixtureRecords = Effect.fn(function* (archive: ArchiveFixtur
 		entities,
 		reminders,
 		foldValues,
-		savedViews,
 		integrations,
 		relationships,
 		entityDependencies,
@@ -166,12 +163,6 @@ export const collectExportFixtureRecords = Effect.fn(function* (
 		"relationships.ndjson",
 		ARCHIVE_CODECS["relationships.ndjson"],
 	);
-	const savedViews = yield* collectExportSection(
-		snapshot,
-		fs,
-		"saved-views.ndjson",
-		ARCHIVE_CODECS["saved-views.ndjson"],
-	);
 	const calendarSourceOverrides = yield* collectExportSection(
 		snapshot,
 		fs,
@@ -207,7 +198,6 @@ export const collectExportFixtureRecords = Effect.fn(function* (
 		entities,
 		reminders,
 		foldValues,
-		savedViews,
 		integrations,
 		relationships,
 		entityDependencies,

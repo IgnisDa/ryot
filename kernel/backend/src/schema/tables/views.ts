@@ -1,29 +1,12 @@
-import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
-import type { DisplayText } from "@ryot-io/i18n/message";
-import { generateId } from "better-auth";
 import { type SQL, sql } from "drizzle-orm";
-import {
-	boolean,
-	foreignKey,
-	index,
-	integer,
-	jsonb,
-	snakeCase,
-	text,
-	unique,
-	uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { boolean, jsonb, snakeCase, text, unique } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
-import { pluginInstallation } from "./core";
-import { timestamptz, updatedAtColumn } from "./timestamps";
+import { timestamptz } from "./timestamps";
 
 const framed = (component: SQL) => sql`char_length(${component})::text || ':' || ${component}`;
 
@@ -40,66 +23,6 @@ export const clientPageComposition = snakeCase.table("client_page_composition", 
 	identity: jsonb().$type<ClientPageCompositionIdentity>().notNull(),
 	manifest: jsonb().$type<ClientPageCompositionManifest>().notNull(),
 });
-
-export const savedView = snakeCase.table(
-	"saved_view",
-	{
-		sort: text(),
-		slug: text().notNull(),
-		icon: text().notNull(),
-		pluginInstallationId: text(),
-		updatedAt: updatedAtColumn(),
-		filter: jsonb().$type<Filter>(),
-		revision: integer().notNull().default(1),
-		sortOrder: integer().notNull().default(0),
-		name: jsonb().$type<DisplayText>().notNull(),
-		dataSources: jsonb().$type<RyotQLDocument>(),
-		isHidden: boolean().notNull().default(false),
-		createdAt: timestamptz().defaultNow().notNull(),
-		renderer: jsonb().$type<SavedViewRenderer>().notNull(),
-		settings: jsonb().$type<Readonly<Record<string, JsonValue>>>().notNull(),
-		id: text()
-			.primaryKey()
-			.$defaultFn(() => /* @__PURE__ */ generateId()),
-		userId: text()
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		arguments: jsonb().$type<Readonly<Record<string, JsonValue>>>().notNull().default({}),
-	},
-	(table) => [
-		index("saved_view_user_id_idx").on(table.userId),
-		index("saved_view_slug_idx").on(table.slug),
-		index("saved_view_plugin_installation_id_idx").on(table.pluginInstallationId),
-		unique("saved_view_user_slug_unique").on(table.userId, table.slug),
-		foreignKey({
-			name: "saved_view_plugin_installation_owner_fk",
-			columns: [table.pluginInstallationId, table.userId],
-			foreignColumns: [pluginInstallation.id, pluginInstallation.userId],
-		}).onDelete("restrict"),
-	],
-);
-
-export const savedViewOverride = snakeCase.table(
-	"saved_view_override",
-	{
-		pluginId: text(),
-		slug: text().notNull(),
-		sortOrder: integer().notNull(),
-		revision: integer().notNull().default(1),
-		isHidden: boolean().notNull().default(false),
-		userId: text()
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-	},
-	(table) => [
-		uniqueIndex("saved_view_override_kernel_unique")
-			.on(table.userId, table.slug)
-			.where(sql`${table.pluginId} is null`),
-		uniqueIndex("saved_view_override_plugin_unique")
-			.on(table.userId, table.pluginId, table.slug)
-			.where(sql`${table.pluginId} is not null`),
-	],
-);
 
 export const calendarSourceOverride = snakeCase.table(
 	"calendar_source_override",

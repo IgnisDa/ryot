@@ -52,12 +52,3 @@ export const updatePluginState = (
 	installationId: ContractPathParams<"plugins", "updatePluginState">["installationId"],
 	payload: ContractPayload<"plugins", "updatePluginState">,
 ) => client.call((c) => c.plugins.updatePluginState({ payload, params: { installationId } }));
-
-export const setPluginHomeView = (
-	client: Client,
-	installationId: ContractPathParams<"plugins", "setHomeView">["installationId"],
-	savedView: ContractPayload<"plugins", "setHomeView">["savedView"],
-) =>
-	client.call((contract) =>
-		contract.plugins.setHomeView({ payload: { savedView }, params: { installationId } }),
-	);

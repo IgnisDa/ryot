@@ -89,7 +89,6 @@ const privateInstallation = (
 	isInitialized: true,
 	uninstalledAt: null,
 	pluginScope: "user",
-	homeSavedView: null,
 	pluginId: PRIVATE_ID,
 	health: "incompatible",
 	createdAt: new Date(0),

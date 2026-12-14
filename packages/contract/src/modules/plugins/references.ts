@@ -114,7 +114,6 @@ export const DeclarationReference = strictStruct({ slug: Schema.String, owner: D
 export type DeclarationReference = typeof DeclarationReference.Type;
 
 export const SavedViewReference = Schema.Union([
-	strictStruct({ savedViewId: SavedViewId, kind: Schema.Literal("custom") }),
 	strictStruct({ slug: Schema.String, kind: Schema.Literal("kernel") }),
 	strictStruct({ pluginId: PluginId, slug: Schema.String, kind: Schema.Literal("plugin") }),
 ]);
@@ -169,13 +168,11 @@ export const builtinSavedViewReference = (
 		: { slug, kind: "plugin", pluginId: PluginId.make(pluginId) };
 
 export const savedViewReferenceKey = (reference: SavedViewReference) =>
-	reference.kind === "custom"
-		? identityTupleKey(reference.kind, reference.savedViewId)
-		: identityTupleKey(
-				reference.kind,
-				reference.kind === "plugin" ? reference.pluginId : null,
-				reference.slug,
-			);
+	identityTupleKey(
+		reference.kind,
+		reference.kind === "plugin" ? reference.pluginId : null,
+		reference.slug,
+	);
 
 export const identityTupleKey = (...components: readonly JsonValue[]) => JSON.stringify(components);
 

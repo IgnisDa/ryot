@@ -1,8 +1,5 @@
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
-import {
-	type PluginIdentityReference,
-	SavedViewReference,
-} from "@ryot-io/contract/modules/plugins/references";
+import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationHealth } from "@ryot-io/contract/modules/plugins/schemas";
 import {
 	EntityId,
@@ -77,10 +74,6 @@ const namespaceInstallationsRecipe = (() => {
 					activeRevisionId: selectedField(column(plugin, "activeRevisionId"), Schema.String),
 					health: selectedField(column(installationTable, "health"), PluginInstallationHealth),
 					isInitialized: selectedField(column(installationTable, "isInitialized"), Schema.Boolean),
-					homeSavedView: selectedField(
-						column(installationTable, "homeSavedView"),
-						Schema.NullOr(SavedViewReference),
-					),
 					incompatibilityReason: selectedField(
 						column(installationTable, "incompatibilityReason"),
 						Schema.NullOr(Schema.Literal("package-identity-conflict")),

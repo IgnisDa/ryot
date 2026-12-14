@@ -28,7 +28,6 @@ it("keeps quarantined ownership, workspace association, and initialization separ
 		configSchema: { fields: {}, unknownKeys: "strict" },
 		healthReason: "A system package claims this identity",
 		description: { namespace: "plugin-1", key: "test.shared-display-metadata" },
-		homeSavedView: { kind: "plugin", slug: "all-items", pluginId: "private-owner" },
 	};
 	const systemInstallation = {
 		...privateInstallation,
@@ -36,7 +35,6 @@ it("keeps quarantined ownership, workspace association, and initialization separ
 		isHidden: false,
 		scope: "system",
 		healthReason: null,
-		homeSavedView: null,
 		isInitialized: true,
 		pluginId: "system-owner",
 		incompatibilityReason: null,

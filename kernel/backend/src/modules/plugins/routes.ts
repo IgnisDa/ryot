@@ -229,15 +229,6 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 					.pipe(dieOnDbError);
 			}),
 		)
-		.handle("setHomeView", ({ params, payload }) =>
-			Effect.gen(function* () {
-				const user = yield* CurrentUser;
-				const service = yield* PluginInstallationService;
-				return yield* service
-					.setHomeView(user.id, params.installationId, payload)
-					.pipe(dieOnDbError);
-			}),
-		)
 		.handle("saveUserSettings", ({ params, payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;

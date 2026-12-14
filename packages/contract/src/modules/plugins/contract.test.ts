@@ -57,20 +57,11 @@ describe("PluginsGroup", () => {
 		}
 	});
 
-	it("defines the authenticated home-view selection endpoint", () => {
-		const endpoint = PluginsGroup.endpoints.setHomeView;
-
-		expect(endpoint.method).toBe("PUT");
-		expect(endpoint.path).toBe("/plugins/installations/:installationId/home-view");
-		expect(endpoint.middlewares.size).toBeGreaterThan(0);
-	});
-
 	it("protects plugin management mutations", () => {
 		for (const endpoint of [
 			PluginsGroup.endpoints.install,
 			PluginsGroup.endpoints.update,
 			PluginsGroup.endpoints.uninstall,
-			PluginsGroup.endpoints.setHomeView,
 			PluginsGroup.endpoints.approveActivation,
 			PluginsGroup.endpoints.declineActivation,
 			PluginsGroup.endpoints.discardWorkspace,

@@ -17,8 +17,6 @@ export const pluginPath = (packageId: PluginPackageId, path = "/") => {
 
 export function savedViewPath(reference: SavedViewPathReference): string {
 	switch (reference.kind) {
-		case "custom":
-			return `/v/c/${encodeURIComponent(reference.savedViewId)}`;
 		case "kernel":
 			return `/v/k/${encodeURIComponent(reference.slug)}`;
 		case "plugin":

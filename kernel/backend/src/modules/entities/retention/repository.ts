@@ -243,7 +243,6 @@ export class EntityRetentionRepository extends Context.Service<EntityRetentionRe
 						sql`t.payload`,
 						sql`t.payload is not null and exists (select 1 from ${tables.scriptRun} run where run.trigger_id = t.id and run.status in ('queued', 'running'))`,
 					),
-					mentioned(sql`${tables.savedView} v`, sql`v.settings`, sql`true`),
 				];
 				const rows = yield* session.run((db) =>
 					db.execute<{ id: string }>(

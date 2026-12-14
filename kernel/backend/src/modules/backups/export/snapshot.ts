@@ -1,12 +1,9 @@
 import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
-	builtinSavedViewId,
 	definitionKey,
 	definitionOwner,
 	pluginPackageKey,
-	type SavedViewReference,
-	savedViewReferenceKey,
 } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type BackupRunId,
@@ -53,17 +50,12 @@ import { concretePluginConfigSecretPaths } from "#modules/plugins/configuration/
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
-import { SavedViewsRepository } from "#modules/saved-views/repository";
 
 import { ARCHIVE_LIMITS } from "../archive/archive";
 import { archiveEntryTooLarge, archiveError, BackupArchiveError } from "../archive/error";
 import {
-	archiveDisplayText,
 	collectReferencedPluginKeys,
 	escapePointer,
-	exportQueryPluginReferences,
-	exportRendererSettings,
-	exportSavedArguments,
 	redactSchemaSecrets,
 	rewriteAssetLocatorForArchive,
 } from "../archive/references";
@@ -79,7 +71,6 @@ import type {
 	ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
-	ArchiveSavedView,
 	ArchiveUserEntity,
 } from "../archive/schemas";
 import {
@@ -101,7 +92,6 @@ import { BackupStaging } from "../staging";
 import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from "./repository";
 
 type ExportCursors = {
-	views: string | undefined;
 	entities: string | undefined;
 	reminders: string | undefined;
 	dependencies: string | undefined;
@@ -110,11 +100,9 @@ type ExportCursors = {
 	subscriptions: string | undefined;
 	calendar: undefined | { slug: string; pluginId: string };
 	foldValues: undefined | { entityId: string; pluginId: string };
-	viewOverrides: undefined | { slug: string; pluginId: null | string };
 };
 
 const emptyCursors = (): ExportCursors => ({
-	views: undefined,
 	entities: undefined,
 	calendar: undefined,
 	reminders: undefined,
@@ -123,7 +111,6 @@ const emptyCursors = (): ExportCursors => ({
 	integrations: undefined,
 	relationships: undefined,
 	subscriptions: undefined,
-	viewOverrides: undefined,
 });
 const pluginRecordLimit = ARCHIVE_LIMITS.maxPluginRecords;
 const exportPageSize = 8;
@@ -228,18 +215,6 @@ export const requirePluginKey = Effect.fn("BackupExportSnapshot.requirePluginKey
 	);
 });
 
-const archiveSavedViewReference = Effect.fn("BackupExportSnapshot.archiveSavedViewReference")(
-	function* (pluginKeyById: ReadonlyMap<string, string>, reference: SavedViewReference) {
-		return reference.kind === "plugin"
-			? {
-					kind: reference.kind,
-					slug: reference.slug,
-					pluginKey: yield* requirePluginKey(pluginKeyById, reference.pluginId),
-				}
-			: reference;
-	},
-);
-
 export const definitionForPlugin = <
 	Definition extends { readonly pluginId?: null | string | undefined },
 >(
@@ -293,11 +268,6 @@ const definitionLookups = (
 	definitions: DefinitionSnapshot,
 	historical: ReadonlyMap<string, DefinitionSnapshot>,
 ) => ({
-	savedView: definitionLookup(
-		"saved-view",
-		definitions.savedViews,
-		(id) => historical.get(id)?.savedViews,
-	),
 	entitySchema: definitionLookup(
 		"entity",
 		definitions.entitySchemas,
@@ -413,7 +383,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 			const entities = yield* EntitiesRepository;
 			const uploads = yield* ManagedAssetsService;
 			const definitionRepository = yield* DefinitionRepository;
-			const savedViews = yield* SavedViewsRepository;
 			const automations = yield* AutomationsRepository;
 			const integrations = yield* IntegrationsRepository;
 			const relationships = yield* RelationshipsRepository;
@@ -539,17 +508,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					limit: exportPageSize,
 					afterId: cursors.integrations,
 				});
-				const storedViews = yield* savedViews.listForBackup(userId, {
-					limit: exportPageSize,
-					afterId: cursors.views,
-				});
 				const storedReminders = yield* exportRepository.listReminders(userId, {
 					limit: exportPageSize,
 					afterId: cursors.reminders,
-				});
-				const storedOverrides = yield* exportRepository.listSavedViewOverrides(userId, {
-					limit: exportPageSize,
-					after: cursors.viewOverrides,
 				});
 				const storedCalendarOverrides = yield* exportRepository.listCalendarSourceOverrides(
 					userId,
@@ -659,17 +620,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							} satisfies ArchiveRelationship;
 						}),
 				);
-				const homeSavedViews = new Set(
-					allStoredInstallations.flatMap(({ homeSavedView }) =>
-						homeSavedView === null ? [] : [savedViewReferenceKey(homeSavedView)],
-					),
-				);
-				const portablePackages = new Map(
-					installedPlugins.map((plugin) => [
-						plugin.id,
-						{ scope: plugin.scope, packageId: plugin.packageId },
-					]),
-				);
 				const installationById = new Map(allStoredInstallations.map((state) => [state.id, state]));
 				const requireInstallation = (installationId: null | string, message: string) => {
 					if (installationId === null) {
@@ -680,103 +630,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						? Effect.succeed(installation)
 						: archiveError("invalid_entry", message);
 				};
-				const viewRecords: ArchiveSavedView[] = (yield* Effect.forEach(storedViews, (view) =>
-					Effect.gen(function* () {
-						const installation = yield* requireInstallation(
-							view.pluginInstallationId,
-							"Backup saved view references unavailable plugin installation",
-						);
-						const viewPluginId = installation?.pluginId ?? null;
-						const definitionPluginId =
-							view.isBuiltin && view.reference.kind === "plugin" ? view.reference.pluginId : null;
-						const viewDefinition = context.savedView(view.slug, definitionPluginId);
-						const referencePluginId = view.isBuiltin ? definitionPluginId : viewPluginId;
-						const qualified = {
-							pluginKey: referencePluginId
-								? yield* requirePluginKey(pluginKeyById, referencePluginId)
-								: null,
-						};
-						if (!view.isBuiltin) {
-							const {
-								sort: _sort,
-								filter: _filter,
-								reference: _reference,
-								pluginInstallationId: _installationId,
-								...portableView
-							} = view;
-							const renderer =
-								view.renderer.kind === "plugin"
-									? {
-											kind: "plugin" as const,
-											exportName: view.renderer.exportName,
-											pluginKey: yield* requirePluginKey(pluginKeyById, view.renderer.pluginId),
-										}
-									: view.renderer;
-							return [
-								{
-									...portableView,
-									name: archiveDisplayText(pluginKeyById, view.name),
-									arguments: yield* exportSavedArguments(
-										view.dataSources,
-										view.arguments ?? {},
-										pluginKeyById,
-									),
-									...(view.filter === undefined ? {} : { filter: view.filter }),
-									...(view.sort === undefined ? {} : { sort: view.sort }),
-									...qualified,
-									renderer,
-									kind: "custom" as const,
-									isBuiltin: false as const,
-									dataSources: yield* exportQueryPluginReferences(
-										view.dataSources,
-										portablePackages,
-									),
-									settings: yield* exportRendererSettings(
-										view.renderer,
-										view.settings,
-										pluginKeyById,
-									),
-								},
-							];
-						}
-						return viewDefinition &&
-							view.sortOrder === viewDefinition.sortOrder &&
-							!view.isHidden &&
-							!homeSavedViews.has(savedViewReferenceKey(view.reference))
-							? []
-							: [
-									{
-										id: view.id,
-										slug: view.slug,
-										isHidden: view.isHidden,
-										sortOrder: view.sortOrder,
-										...qualified,
-										isBuiltin: true as const,
-										kind: "builtin-override" as const,
-									},
-								];
-					}),
-				)).flat();
-				for (const override of storedOverrides) {
-					if (!context.savedView(override.slug, override.pluginId)) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup references an unavailable retained saved view",
-						);
-					}
-					viewRecords.push({
-						isBuiltin: true,
-						slug: override.slug,
-						kind: "builtin-override",
-						isHidden: override.isHidden,
-						sortOrder: override.sortOrder,
-						id: builtinSavedViewId(userId, definitionOwner(override.pluginId), override.slug),
-						pluginKey:
-							override.pluginId === null
-								? null
-								: yield* requirePluginKey(pluginKeyById, override.pluginId),
-					});
-				}
 				const calendarSourceOverrideRecords: ArchiveCalendarSourceOverride[] = [];
 				for (const override of storedCalendarOverrides) {
 					const pluginKey = pluginKeyById.get(override.pluginId);
@@ -909,10 +762,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								packageKey: yield* requirePluginKey(pluginKeyById, state.pluginId),
 								lifecycleIntent: installationLifecycleIntent(state.health, state.isHidden),
 								config: plugin?.scope === "system" ? {} : yield* storedJsonObject(state.config),
-								homeSavedView:
-									state.homeSavedView === null
-										? null
-										: yield* archiveSavedViewReference(pluginKeyById, state.homeSavedView),
 							};
 						}),
 				);
@@ -983,24 +832,10 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						propertyRecords.push({ propertiesSchema, properties: relationship.properties });
 					}
 				}
-				for (const view of viewRecords) {
-					if (view.kind === "custom" && view.renderer.kind === "plugin") {
-						const page = context.pluginByKey.get(view.renderer.pluginKey)?.client?.exports?.[
-							view.renderer.exportName
-						];
-						if (page?.kind === "page") {
-							propertyRecords.push({
-								properties: view.settings,
-								propertiesSchema: page.settingsSchema,
-							});
-						}
-					}
-				}
 				let privatePluginBytes = 0;
 				return {
 					propertyRecords,
 					entityDependencies,
-					savedViews: viewRecords,
 					reminders: reminderRecords,
 					foldValues: foldValueRecords,
 					integrations: integrationRecords,
@@ -1021,19 +856,15 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							dependencyRows.length +
 							storedRelationships.length +
 							storedIntegrations.length +
-							storedViews.length +
 							storedReminders.length +
 							storedFoldValues.length +
 							storedSubscriptions.length +
-							storedOverrides.length +
 							storedCalendarOverrides.length >
 						0,
 					nextCursors: {
-						views: storedViews.at(-1)?.id ?? cursors.views,
 						entities: userEntities.at(-1)?.id ?? cursors.entities,
 						reminders: storedReminders.at(-1)?.id ?? cursors.reminders,
 						calendar: storedCalendarOverrides.at(-1) ?? cursors.calendar,
-						viewOverrides: storedOverrides.at(-1) ?? cursors.viewOverrides,
 						dependencies: dependencyRows.at(-1)?.id ?? cursors.dependencies,
 						integrations: storedIntegrations.at(-1)?.id ?? cursors.integrations,
 						relationships: storedRelationships.at(-1)?.id ?? cursors.relationships,
@@ -1559,34 +1390,11 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								: subscription.metadata,
 					});
 				}
-				const exportedViews: ArchiveSavedView[] = [];
-				for (const view of data.savedViews) {
-					if (view.kind === "custom" && view.renderer.kind === "plugin") {
-						const page = pluginByKey.get(view.renderer.pluginKey)?.client?.exports?.[
-							view.renderer.exportName
-						];
-						exportedViews.push(
-							page?.kind === "page"
-								? {
-										...view,
-										settings: yield* transformProperties(
-											view.settings,
-											page.settingsSchema,
-											`/saved-views/${view.id}/settings`,
-										),
-									}
-								: view,
-						);
-					} else {
-						exportedViews.push(view);
-					}
-				}
 				const records = {
 					entityDependencies,
 					profile: data.profile,
 					reminders: data.reminders,
 					notificationSubscriptions,
-					savedViews: exportedViews,
 					entities: exportedEntities,
 					foldValues: data.foldValues,
 					integrations: restoredIntegrations,
@@ -1680,11 +1488,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						if (plugin.userSettingsSchema) {
 							declare("user-settings", "", plugin.id, plugin.userSettingsSchema);
 						}
-						for (const [name, page] of Object.entries(plugin.client?.exports ?? {})) {
-							if (page.kind === "page") {
-								declare("view-settings", name, plugin.id, page.settingsSchema);
-							}
-						}
 					}
 					yield* exportRepository.discoverDependencies(runId, userId, declarations);
 					const installationMetadata = yield* installations.listHydratedForUser(
@@ -1769,7 +1572,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						trackers: spool("trackers.ndjson", ARCHIVE_CODECS["trackers.ndjson"]),
 						reminders: spool("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
-						savedViews: spool("saved-views.ndjson", ARCHIVE_CODECS["saved-views.ndjson"]),
 						integrations: spool("integrations.ndjson", ARCHIVE_CODECS["integrations.ndjson"]),
 						relationships: spool("relationships.ndjson", ARCHIVE_CODECS["relationships.ndjson"]),
 						pluginWorkspaces: spool(
@@ -1894,7 +1696,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						yield* spools.entities.append(page.records.entities);
 						yield* spools.entityDependencies.append(page.records.entityDependencies);
 						yield* spools.relationships.append(page.records.relationships);
-						yield* spools.savedViews.append(page.records.savedViews);
 						yield* spools.integrations.append(page.records.integrations);
 						yield* spools.reminders.append(page.records.reminders);
 						yield* spools.foldValues.append(page.records.foldValues);

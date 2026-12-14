@@ -4,7 +4,6 @@ import {
 	ENTITY_PRESENTATION_FIELD,
 	type EntityPresentationPayload,
 } from "@ryot-io/contract/modules/entities/presentation";
-import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { documentTables, type RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
@@ -55,7 +54,7 @@ import {
 	type ExpandedRyotQLDocument,
 	validateRyotQLDocument,
 } from "@ryot-io/ryotql/validator";
-import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
+import { stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
@@ -538,14 +537,12 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 				{
 					path = [],
 					executionNow,
-					forbiddenSource,
 					authored: validatedSelection,
 					budget = { sources: 0, revisions: {}, identities: [] },
 				}: {
 					readonly path?: readonly string[];
 					readonly executionNow?: Date | undefined;
 					readonly authored?: ValidatedRyotQLDocument;
-					readonly forbiddenSource?: undefined | SavedViewReference;
 					readonly budget?: {
 						sources: number;
 						identities: string[];
@@ -644,13 +641,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 								invalidQuery(`Source '${reference}' is unavailable`),
 							),
 						);
-					if (
-						source.kind === "savedView" &&
-						forbiddenSource !== undefined &&
-						jsonValueEquals(source.reference, forbiddenSource)
-					) {
-						return yield* invalidQuery("A saved view cannot use itself as a source");
-					}
 					let selection: ExpandedRyotQLDocument;
 					let subjectAlias: string;
 					let selectionScope = { ...scope, weekStart };
@@ -682,7 +672,7 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 							scope,
 							{ source: savedView },
 							yield* resolveDocument(scope, savedView),
-							{ budget, forbiddenSource, executionNow: now, path: [...path, resolved.identity] },
+							{ budget, executionNow: now, path: [...path, resolved.identity] },
 						);
 						selection = prepared.document;
 						if (prepared.scope.type !== "user") {
@@ -986,24 +976,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						"sandbox",
 						executionNow,
 					),
-				validateSelectionForUser: (
-					userId: string,
-					request: ExecutionRequest,
-					forbiddenSource?: SavedViewReference,
-				) => {
-					const scope = {
-						userId,
-						type: "user",
-						language: null,
-						audience: "plugin",
-						accessClass: "standard",
-					} as const;
-					return runRead(RYOTQL_STATEMENT_TIMEOUT_MS, (transaction) =>
-						Effect.flatMap(resolveDocument(scope, request.source), (resolved) =>
-							prepareRequest(transaction, scope, request, resolved, { forbiddenSource }),
-						),
-					).pipe(Effect.asVoid);
-				},
 			};
 		}),
 	},

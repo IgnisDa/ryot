@@ -1,9 +1,9 @@
 ---
 title: Views
-description: Browse, search, filter and sort lists of items, and create views of your own.
+description: Browse, search, filter and sort lists of items.
 ---
 
-import { Badge, Steps } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 A **view** is a list of items you can open from the sidebar, such as **Movies**, **Books**
 or **Workouts**. Every view has its own search, filters, sorting and layout.
@@ -16,7 +16,6 @@ or **Workouts**. Every view has its own search, filters, sorting and layout.
   - **All collections** lists your [collections](/concepts/collections).
   - **Calendar** shows dates from all your plugins. See [Calendar](/concepts/calendar).
   - **Analytics** shows charts of your activity. See [Analytics](/concepts/analytics).
-- **Your own views** can appear alongside the other pages. See [Create your own views](#create-your-own-views).
 
 ## Browse a view
 
@@ -56,19 +55,13 @@ look up the same text online. See [Add items](/concepts/adding-items).
 
 Select **Clear** to cancel the selection.
 
-## Create your own views
-
-You cannot change the built-in views, but you can make your own <Badge text="Pro" />: describe the
-list you want and ask [Ryo](/concepts/ryo) to create or change a view for you. Ryo asks before
-saving it. Use **Add tracker** to put a view on Home.
-
-To reorder or hide views, including built-in ones, see
+To reorder or hide views in navigation, see
 [Customize the sidebar](/concepts/sidebar#customize-the-sidebar).
 
 ## Troubleshooting
 
 **"Saved view not found"**
-The view was deleted, or it belongs to a plugin that is no longer installed on your account.
+The view belongs to a plugin that is no longer installed on your account.
 
 **"No items in this view match the current filters."**
 Select **Clear filters**, or remove the rule that hides the items you expect.

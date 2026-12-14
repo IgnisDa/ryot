@@ -644,6 +644,8 @@ const mergeBySlug = <Definition extends { readonly slug: string }>(
 export const installTestDefinitions = (input: {
 	client: Client;
 	pluginSlug: string;
+	savedViews?: TestPluginManifest["savedViews"];
+	dependencies?: TestPluginManifest["dependencies"];
 	entitySchemas?: TestPluginManifest["entitySchemas"];
 	relationshipSchemas?: TestPluginManifest["relationshipSchemas"];
 }) =>
@@ -656,9 +658,12 @@ export const installTestDefinitions = (input: {
 		const current = definitionManifests.get(registrationKey);
 		let installationId = current?.installationId;
 		let pluginId = current?.pluginId;
+		const mergedDependencies = { ...current?.manifest.dependencies, ...input.dependencies };
 		const manifest = testPluginManifest({
 			pluginSlug: input.pluginSlug,
 			packageId: current?.manifest.metadata.packageId,
+			...(Object.keys(mergedDependencies).length > 0 ? { dependencies: mergedDependencies } : {}),
+			savedViews: mergeBySlug(current?.manifest.savedViews ?? [], input.savedViews ?? []),
 			entitySchemas: mergeBySlug(current?.manifest.entitySchemas ?? [], input.entitySchemas ?? []),
 			relationshipSchemas: mergeBySlug(
 				current?.manifest.relationshipSchemas ?? [],
