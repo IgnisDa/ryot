@@ -32,7 +32,7 @@ it.live(
 				selection: [workouts.key, books.key],
 			};
 			const saved = yield* apps.replaceSelection({ payload });
-			expect((yield* apps.arrangement()).guidedNavigation).toBeUndefined();
+			expect((yield* apps.arrangement()).guidedNavigation).toBe(true);
 			expect(yield* apps.replaceSelection({ payload })).toEqual(saved);
 			expect((yield* apps.arrangement()).active).toEqual(payload.selection);
 			for (const key of payload.selection) {

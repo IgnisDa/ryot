@@ -58,13 +58,21 @@ export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "cat
 	);
 
 export const shellNavigation = (
-	arrangement: Pick<Arrangement, "active" | "catalog" | "guidedNavigation">,
+	arrangement: Pick<Arrangement, "active" | "catalog" | "pinnedActions" | "guidedNavigation">,
 ): ShellNavigation => {
 	const shown = shownDestinations(arrangement);
 	if (arrangement.guidedNavigation !== true) {
 		return { more: [], primary: [], pages: shown };
 	}
-	const overviews = arrangement.catalog.filter(({ kind }) => kind === "overview");
+	const active = new Set(shown.map(({ installationId }) => installationId));
+	const overviews = arrangement.catalog.filter(
+		({ kind, installationId }) => kind === "overview" && active.has(installationId),
+	);
+	overviews.sort(
+		(a, b) =>
+			shown.findIndex((row) => row.installationId === a.installationId) -
+			shown.findIndex((row) => row.installationId === b.installationId),
+	);
 	const covered = new Set(overviews.map(({ installationId }) => installationId));
 	const pages: NavigationItem[] = [];
 	const more: NavigationItem[] = [];
@@ -72,7 +80,12 @@ export const shellNavigation = (
 		if (destination.kind === "overview") {
 			continue;
 		}
-		if (destination.installationId !== null && covered.has(destination.installationId)) {
+		if (
+			(!arrangement.pinnedActions?.includes(destination.key) &&
+				destination.installationId !== null &&
+				covered.has(destination.installationId)) ||
+			(!destination.tracker && destination.kind === "view" && destination.key.startsWith("k:"))
+		) {
 			more.push(destination);
 		} else {
 			pages.push(destination);
@@ -81,7 +94,15 @@ export const shellNavigation = (
 	return {
 		more,
 		pages: [...pages, trackersItem],
-		primary: [...overviews, ...arrangement.catalog.filter(isCalendarDestination)],
+		primary: [
+			...overviews.map((page) => {
+				const first = shown.find(
+					(row) => row.installationId === page.installationId && row.tracker?.suggested,
+				);
+				return { key: page.key, name: page.name, href: page.href, icon: first?.icon ?? page.icon };
+			}),
+			...arrangement.catalog.filter(isCalendarDestination),
+		],
 	};
 };
 

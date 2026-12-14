@@ -70,8 +70,22 @@ describe("shell destinations", () => {
 	it("guides with overviews and Calendar, folding pages an overview links to", () => {
 		const navigation = shellNavigation({ active, catalog, guidedNavigation: true });
 		expect(keys(navigation.primary)).toEqual([media.key, calendar.key]);
-		expect(keys(navigation.pages)).toEqual([books.key, loose.key, mood.key, TRACKERS_HREF]);
-		expect(keys(navigation.more)).toEqual([movies.key, shows.key]);
-		expect(keys(phoneDestinations(navigation))).toEqual([media.key, calendar.key, books.key]);
+		expect(keys(navigation.pages)).toEqual([loose.key, mood.key, TRACKERS_HREF]);
+		expect(keys(navigation.more)).toEqual([movies.key, shows.key, books.key]);
+		expect(keys(phoneDestinations(navigation))).toEqual([media.key, calendar.key, loose.key]);
+	});
+
+	it("keeps pinned pages directly accessible and hides unselected overviews", () => {
+		const navigation = shellNavigation({
+			active,
+			catalog,
+			guidedNavigation: true,
+			pinnedActions: [movies.key],
+		});
+		expect(keys(navigation.pages)).toContain(movies.key);
+		expect(keys(navigation.more)).not.toContain(movies.key);
+		expect(
+			keys(shellNavigation({ catalog, active: [loose.key], guidedNavigation: true }).primary),
+		).not.toContain(media.key);
 	});
 });

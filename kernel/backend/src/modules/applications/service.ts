@@ -358,9 +358,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					active,
 					catalog,
 					revision,
-					...(actor === "owner" &&
-					applicationId === user.id &&
-					(selection === null || (current?.importedSelection === true && selection.length > 0))
+					...(actor === "owner" && applicationId === user.id && selection?.length !== 0
 						? { guidedNavigation: true }
 						: {}),
 					selection,

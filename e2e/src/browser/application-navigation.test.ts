@@ -39,6 +39,7 @@ it.live("opens one ordered set of Media and Fitness pages from Home", () =>
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
 		yield* page.waitForURL((url) => url.pathname === "/home");
 		const sidebar = page.getByTestId("desktop-sidebar");
+		yield* sidebar.getByText("More pages", { exact: true }).click();
 		const links = sidebar.locator('a[href^="/v/p/"]');
 		yield* links.first().waitFor();
 		expect(yield* links.allInnerTexts()).toEqual(["Books", "Workouts", "Measurements"]);
