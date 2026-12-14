@@ -46,7 +46,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.getByRole("combobox", { name: "Content language: Spanish" }).waitFor();
 
 		yield* openPluginPreferences(page, target.frontendUrl);
-		const mediaLink = page.getByRole("link", { name: "Media" });
+		const mediaLink = page.getByRole("main").getByRole("link", { name: "Media" });
 		yield* mediaLink.click();
 		yield* page.waitForURL((url) => /\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
 		const nsfw = page.getByRole("switch", { name: "Show NSFW content" });
@@ -81,7 +81,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		expect((yield* findMediaPluginUserSettings(owner.client)).settings).toEqual({});
 
 		yield* openPluginPreferences(page, target.frontendUrl);
-		yield* page.getByRole("link", { name: "Preference test plugin" }).click();
+		yield* page.getByRole("main").getByRole("link", { name: "Preference test plugin" }).click();
 		yield* page.waitForURL((url) => /\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
 		const enabled = page.getByRole("switch", { name: "Enable reminders" });
 		const limit = page.getByRole("textbox", { name: "Reminder limit" });

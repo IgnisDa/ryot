@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createTestUser } from "~/fixtures/kernel";
-import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
+import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getAdminAccessToken, getFrontendUrl } from "~/support/harness-target";
 
@@ -15,7 +15,7 @@ const viewports = [
 const openSettingsFromWorkspace = (page: Playwright.Page, frontendUrl: string, isMobile: boolean) =>
 	Effect.gen(function* () {
 		if (isMobile) {
-			yield* pluginFrame(page).getByRole("button", { name: "Open navigation" }).click();
+			yield* page.getByRole("button", { name: "Open navigation" }).click();
 			yield* page
 				.getByRole("dialog", { name: "Navigation" })
 				.getByRole("link", { name: "Open settings" })

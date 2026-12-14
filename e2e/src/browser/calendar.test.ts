@@ -95,10 +95,8 @@ it.live("keeps History reachable even with no chosen pages", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password);
-		yield* page
-			.getByTestId("desktop-sidebar")
-			.getByRole("link", { exact: true, name: "History" })
-			.click();
-		yield* page.waitForURL((url) => url.pathname === "/v/k/calendar");
+		const sidebar = page.getByTestId("desktop-sidebar");
+		yield* sidebar.getByRole("link", { exact: true, name: "History" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/history");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
