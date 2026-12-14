@@ -42,8 +42,6 @@ import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-supp
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
-import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
-import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -1052,11 +1050,9 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
 					Layer.mock(FoldMarks, {}),
 					Layer.mock(RemindersRepository, {}),
-					Layer.mock(AssistantRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
-					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
 				),
 			),
@@ -1473,9 +1469,7 @@ describe("account backup restore in PostgreSQL", () => {
 		BackupStaging.layer,
 		FoldMarks.layer,
 		RemindersRepository.layer,
-		AssistantRepository.layer,
 		CalendarSourcesRepository.layer,
-		AssistantProviderRepository.layer,
 	).pipe(Layer.provide(makeAppConfigLayer()));
 	layer(
 		BackupRestoreWriter.layer.pipe(
@@ -2631,11 +2625,9 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 					Layer.mock(RelationshipsRepository, { insertMany: () => Effect.succeed([]) }),
 					Layer.mock(FoldMarks, {}),
 					Layer.mock(RemindersRepository, {}),
-					Layer.mock(AssistantRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
-					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
 				),
 			),

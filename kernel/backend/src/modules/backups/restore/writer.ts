@@ -13,10 +13,6 @@ import {
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import {
-	AssistantConversationId,
-	AssistantMessageId,
-	AssistantToolCallId,
-	AssistantTurnId,
 	type BackupRunId,
 	EntityId,
 	EntitySchemaSlug,
@@ -34,7 +30,6 @@ import type {
 	PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
-import type { AgentToolResult } from "@ryot-io/contract/schema/tool-result";
 import {
 	buildDefinitionSnapshot,
 	type DefinitionSnapshot,
@@ -44,7 +39,7 @@ import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Context, DateTime, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Context, DateTime, Effect, Layer, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -58,8 +53,6 @@ import {
 	validFields,
 	validLocalDate,
 } from "#modules/applications/tracker-values";
-import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
-import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import {
@@ -120,7 +113,6 @@ import {
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
 	archivePluginDefinitionContract,
-	ArchivePluginDraft,
 	type ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
@@ -136,8 +128,6 @@ import {
 	STREAMED_SECTION_PATHS,
 	type StreamedSectionPath,
 } from "../archive/sections";
-import { ArchiveAssistantRecord, assistantArchiveId, assistantReferences } from "../assistant";
-import { readArchivedWorkspace } from "../plugin-drafts";
 import { BACKUP_STAGE_BATCH_SIZE, BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "../staging";
 
 export class RequiredBackupPluginUnavailable extends Schema.TaggedError<
@@ -425,13 +415,11 @@ const archiveSectionNamespaces = {
 	"events.ndjson": "event",
 	"entities.ndjson": "entity",
 	"reminders.ndjson": "reminder",
-	"assistant.ndjson": "assistant",
 	"fold-values.ndjson": "fold-value",
 	"integrations.ndjson": "integration",
 	"trackers.ndjson": "personal-tracker",
 	"relationships.ndjson": "relationship",
 	"entity-dependencies.ndjson": "entity",
-	"plugin-workspaces.ndjson": "plugin-workspace",
 	"calendar-source-overrides.ndjson": "calendar",
 	"notification-subscriptions.ndjson": "subscription",
 } satisfies Record<StreamedSectionPath, string>;
@@ -454,9 +442,6 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 	if (path === "trackers.ndjson") {
 		const order = ["definition", "item", "entry", "note"].indexOf(String(value["kind"]));
 		return order + ":" + String(value["id"]);
-	}
-	if (path === "plugin-workspaces.ndjson") {
-		return typeof value["packageKey"] === "string" ? value["packageKey"] : "";
 	}
 	return typeof value["id"] === "string" ? value["id"] : "";
 };
@@ -971,14 +956,12 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const folds = yield* FoldMarks;
 			const eventRepository = yield* EventsRepository;
 			const reminders = yield* RemindersRepository;
-			const assistant = yield* AssistantRepository;
 			const automations = yield* AutomationsRepository;
 			const integrations = yield* IntegrationsRepository;
 			const translations = yield* TranslationsRepository;
 			const relationships = yield* RelationshipsRepository;
 			const calendarSources = yield* CalendarSourcesRepository;
 			const installations = yield* PluginInstallationRepository;
-			const assistantProviders = yield* AssistantProviderRepository;
 			const staging = yield* BackupStaging;
 			const plugins = yield* PluginRepository;
 			const entities = yield* EntitiesRepository;
@@ -1118,10 +1101,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						let auxiliaryBatch: Array<{ readonly id: string; readonly value: unknown }> = [];
 						let dependencyIdentityBatch: Array<{ readonly id: string; readonly value: unknown }> =
 							[];
-						let auxiliaryNamespace = "entity-translation";
-						if (path === "assistant.ndjson") {
-							auxiliaryNamespace = "assistant-identity";
-						}
+						const auxiliaryNamespace = "entity-translation";
 
 						const flush = Effect.gen(function* () {
 							if (batch.length > 0) {
@@ -1145,38 +1125,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						});
 						yield* Stream.runForEach(reader.read(), (value) =>
 							Effect.gen(function* () {
-								let id = sectionRecordId(path, value);
-								if (path === "assistant.ndjson") {
-									const record = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(value);
-									id = assistantArchiveId(record.kind, record.id);
-									if (record.kind === "message") {
-										auxiliaryBatch.push({
-											value: { id },
-											id: identityTupleKey(
-												"message",
-												record.conversationId,
-												String(record.sequence),
-											),
-										});
-									}
-									if (record.kind === "call") {
-										auxiliaryBatch.push({
-											value: { id },
-											id: identityTupleKey(
-												"call",
-												record.turnId,
-												String(record.round),
-												String(record.position),
-											),
-										});
-									}
-									if (record.kind === "turn") {
-										auxiliaryBatch.push({
-											value: { id },
-											id: identityTupleKey("request", record.conversationId, record.requestId),
-										});
-									}
-								}
+								const id = sectionRecordId(path, value);
 								if (id.length === 0) {
 									return yield* archiveError(
 										"invalid_entry",
@@ -1311,120 +1260,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								yield* flushReferences();
 							}),
 						);
-					yield* forEachReferencePage("assistant.ndjson", (rows) =>
-						Effect.gen(function* () {
-							for (const row of rows) {
-								const value = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(row.value);
-								for (const ref of assistantReferences(value)) {
-									add("assistant", row.id, ref.namespace, ref.id);
-								}
-								if (value.kind === "call" && value.call.id !== value.id) {
-									return yield* archiveError(
-										"invalid_entry",
-										"Backup assistant call identity is inconsistent",
-									);
-								}
-								if (value.kind === "call" && value.call.kind === "capability") {
-									const [parentRow] = yield* staging.getRecords(runId, "assistant", [
-										assistantArchiveId("call", value.call.parentId),
-									]);
-									const parent = parentRow
-										? yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(parentRow.value)
-										: null;
-									if (
-										parent?.kind !== "call" ||
-										parent.call.kind !== "tool" ||
-										parent.turnId !== value.turnId
-									) {
-										return yield* archiveError(
-											"invalid_entry",
-											"Backup assistant capability call parent is inconsistent",
-										);
-									}
-								}
-								if (value.kind === "output") {
-									const [callRow] = yield* staging.getRecords(runId, "assistant", [
-										assistantArchiveId("call", value.id),
-									]);
-									const call = callRow
-										? yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(callRow.value)
-										: null;
-									if (call?.kind !== "call" || call.turnId !== value.turnId) {
-										return yield* archiveError(
-											"invalid_entry",
-											"Backup assistant stored output is inconsistent",
-										);
-									}
-								}
-								if (value.kind === "message" || value.kind === "call" || value.kind === "output") {
-									const [turnRow] = yield* staging.getRecords(runId, "assistant", [
-										assistantArchiveId("turn", value.turnId),
-									]);
-									if (turnRow) {
-										const turn = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(
-											turnRow.value,
-										);
-										if (turn.kind !== "turn" || turn.conversationId !== value.conversationId) {
-											return yield* archiveError(
-												"invalid_entry",
-												"Backup assistant turn ownership is inconsistent",
-											);
-										}
-									}
-								}
-								if (value.kind === "message") {
-									const [conversationRow] = yield* staging.getRecords(runId, "assistant", [
-										assistantArchiveId("conversation", value.conversationId),
-									]);
-									if (conversationRow) {
-										const conversation = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(
-											conversationRow.value,
-										);
-										if (
-											conversation.kind !== "conversation" ||
-											conversation.nextSequence <= value.sequence
-										) {
-											return yield* archiveError(
-												"invalid_entry",
-												"Backup assistant message sequence is inconsistent",
-											);
-										}
-									}
-									for (const part of value.parts) {
-										let id: null | string = null;
-										if (part.kind === "tool-call") {
-											id = part.call.id;
-										}
-										if (part.kind === "tool-result" || part.kind === "approval") {
-											id = part.toolCallId;
-										}
-										if (id !== null) {
-											const [callRow] = yield* staging.getRecords(runId, "assistant", [
-												assistantArchiveId("call", id),
-											]);
-											if (callRow) {
-												const call = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(
-													callRow.value,
-												);
-												if (
-													call.kind !== "call" ||
-													call.conversationId !== value.conversationId ||
-													call.turnId !== value.turnId ||
-													(part.kind === "tool-call" && !jsonValueEquals(part.call, call.call))
-												) {
-													return yield* archiveError(
-														"invalid_entry",
-														"Backup assistant message call is inconsistent",
-													);
-												}
-											}
-										}
-									}
-								}
-							}
-							return yield* Effect.void;
-						}),
-					);
 					const entitySchemaFor = (slug: string, key: null | string) => {
 						const ownerId = key === null ? null : pluginIdByKey.get(key);
 						return ownerId === undefined
@@ -1654,7 +1489,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				pluginIdByKey: ReadonlyMap<string, string>,
 				definitions: DefinitionSnapshot,
 				required: ReadonlyArray<ArchiveRequiredPlugin>,
-				blobs: ReadonlyMap<string, ValidatedArchiveBinary> = new Map(),
 			) {
 				yield* preflight(
 					emptyArchiveRecords(metadata),
@@ -1715,8 +1549,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									}
 									break;
 								}
-								case "assistant.ndjson":
-									return yield* Effect.void;
 								case "reminders.ndjson": {
 									const values = yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveReminder)(row.value),
@@ -1768,16 +1600,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 										required,
 										endpointMap,
 									);
-									break;
-								}
-								case "plugin-workspaces.ndjson": {
-									for (const row of rows) {
-										yield* readArchivedWorkspace(
-											yield* Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value),
-											metadata,
-											blobs,
-										);
-									}
 									break;
 								}
 								case "entity-dependencies.ndjson": {
@@ -2052,196 +1874,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					reminderIds: reminderIdsMap,
 				} satisfies RestoreRecordBatchContext;
 			});
-
-			const restoreAssistantRecord = Effect.fn("BackupRestoreWriter.restoreAssistantRecord")(
-				function* (
-					userId: UserId,
-					record: ArchiveAssistantRecord,
-					ids: ReadonlyMap<string, string>,
-				) {
-					const idFor = (kind: ArchiveAssistantRecord["kind"], id: string) => {
-						const mapped = ids.get(assistantArchiveId(kind, id));
-						return mapped === undefined
-							? archiveError("invalid_entry", "Backup assistant mapping is incomplete")
-							: Effect.succeed(mapped);
-					};
-					const restoredResult = Effect.fn(function* (result: AgentToolResult) {
-						return result.truncated === "retained"
-							? { ...result, outputId: yield* idFor("call", result.outputId) }
-							: result;
-					});
-					const { kind, ...value } = record;
-					const createdAt = parseDate(value.createdAt);
-					if (record.kind === "provider") {
-						return yield* assistantProviders.insertMany([
-							{
-								userId,
-								createdAt,
-								api: record.api,
-								model: record.model,
-								encryptedApiKey: null,
-								baseUrl: record.baseUrl,
-								imageInput: record.imageInput,
-								contextWindow: record.contextWindow,
-								updatedAt: parseDate(record.updatedAt),
-								maxOutputTokens: record.maxOutputTokens,
-							},
-						]);
-					}
-					const id = yield* idFor(kind, record.id);
-					if (record.kind === "conversation") {
-						return yield* assistant.insertConversations([
-							{
-								id,
-								userId,
-								createdAt,
-								title: record.title,
-								revision: record.revision,
-								nextSequence: record.nextSequence,
-								updatedAt: parseDate(record.updatedAt),
-							},
-						]);
-					}
-					const conversationId = AssistantConversationId.make(
-						yield* idFor("conversation", record.conversationId),
-					);
-					if (record.kind === "turn") {
-						const active =
-							record.status === "queued" ||
-							record.status === "running" ||
-							record.status === "awaiting-approval" ||
-							record.status === "awaiting-input";
-						return yield* assistant.insertTurns([
-							{
-								...record,
-								id,
-								userId,
-								createdAt,
-								conversationId,
-								status: active ? "interrupted" : record.status,
-								completedAt: record.completedAt === null ? null : parseDate(record.completedAt),
-							},
-						]);
-					}
-					const turnId = AssistantTurnId.make(yield* idFor("turn", record.turnId));
-					if (record.kind === "output") {
-						return yield* assistant.insertToolOutputs([
-							{
-								userId,
-								turnId,
-								createdAt,
-								conversationId,
-								text: record.text,
-								id: yield* idFor("call", record.id),
-							},
-						]);
-					}
-					if (record.kind === "call") {
-						const call =
-							record.call.kind === "capability"
-								? {
-										...record.call,
-										id: AssistantToolCallId.make(id),
-										parentId: AssistantToolCallId.make(yield* idFor("call", record.call.parentId)),
-									}
-								: { ...record.call, id: AssistantToolCallId.make(id) };
-						const interrupted = { truncated: false as const, value: { interrupted: true } };
-						yield* assistant.insertToolCalls([
-							{
-								...record,
-								id,
-								call,
-								userId,
-								turnId,
-								createdAt,
-								conversationId,
-								decidedAt: record.decidedAt === null ? null : parseDate(record.decidedAt),
-								completedAt: record.completedAt === null ? null : parseDate(record.completedAt),
-								result: record.result === null ? interrupted : yield* restoredResult(record.result),
-							},
-						]);
-						if (record.result === null && record.call.kind !== "capability") {
-							const sequence = yield* assistant.reserveSequence(conversationId);
-							if (sequence === null) {
-								return yield* archiveError(
-									"invalid_entry",
-									"Restored assistant conversation is missing",
-								);
-							}
-							yield* assistant.insertMessages([
-								{
-									userId,
-									turnId,
-									sequence,
-									createdAt,
-									role: "tool",
-									conversationId,
-									id: yield* newUuid,
-									round: record.round,
-									parts: [
-										{
-											kind: "tool-result",
-											result: interrupted,
-											toolCallId: AssistantToolCallId.make(id),
-										},
-									],
-								},
-							]);
-						}
-						return yield* Effect.void;
-					}
-					const kept = record.parts.filter(
-						(part) =>
-							part.kind !== "plugin-preview" &&
-							part.kind !== "preview-capture" &&
-							part.kind !== "tool-call-slot",
-					);
-					const parts = yield* Effect.forEach(kept, (part) =>
-						Effect.gen(function* () {
-							if (part.kind === "tool-call") {
-								return {
-									...part,
-									call: {
-										...part.call,
-										id: AssistantToolCallId.make(yield* idFor("call", part.call.id)),
-									},
-								};
-							}
-							if (part.kind === "tool-result") {
-								return {
-									...part,
-									result: yield* restoredResult(part.result),
-									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
-								};
-							}
-							if (part.kind === "approval") {
-								return {
-									...part,
-									toolCallId: AssistantToolCallId.make(yield* idFor("call", part.toolCallId)),
-								};
-							}
-							// Restored history drops captures, so reasoning can't be replayed as it was made.
-							if (part.kind === "reasoning") {
-								return { ...part, replay: null };
-							}
-							return part;
-						}),
-					);
-					return yield* assistant.insertMessages([
-						{
-							parts,
-							userId,
-							turnId,
-							createdAt,
-							conversationId,
-							role: record.role,
-							round: record.round,
-							sequence: record.sequence,
-							id: AssistantMessageId.make(id),
-						},
-					]);
-				},
-			);
 
 			const restoreEventBatch = Effect.fn("BackupRestoreWriter.restoreEventBatch")(function* (
 				batch: ReadonlyArray<RestoredEvent>,
@@ -2793,12 +2425,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									}
 									case "trackers.ndjson":
 									case "integrations.ndjson":
-									case "plugin-workspaces.ndjson":
-										break;
-									case "assistant.ndjson":
-										for (const row of rows) {
-											mappings.push({ id: row.id, destinationId: yield* newUuid });
-										}
 										break;
 									case "reminders.ndjson": {
 										const values = yield* Effect.forEach(rows, (row) =>
@@ -3289,9 +2915,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					restoredMetadata.privateKeys,
 				);
 				for (const path of STREAMED_SECTION_PATHS) {
-					if (path === "plugin-workspaces.ndjson") {
-						continue;
-					}
 					yield* forEachStagePage(runId, path, (rows) =>
 						Effect.gen(function* () {
 							if (path === "trackers.ndjson") {
@@ -3461,20 +3084,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								}
 								return yield* Effect.void;
 							}
-							if (path === "assistant.ndjson") {
-								for (const row of rows) {
-									const value = yield* Schema.decodeUnknownEffect(ArchiveAssistantRecord)(
-										row.value,
-									);
-									const refs = assistantReferences(value);
-									const assistantIds = yield* staging.resolveMappings(runId, "assistant", [
-										row.id,
-										...refs.filter((ref) => ref.namespace === "assistant").map((ref) => ref.id),
-									]);
-									yield* restoreAssistantRecord(userId, value, assistantIds);
-								}
-								return yield* Effect.void;
-							}
 							let records: ArchiveRecords;
 							let events: ReadonlyArray<ArchiveEvent> = [];
 							switch (path) {
@@ -3600,37 +3209,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				);
 			});
 
-			/** The archive's plugin workspaces, each with its draft's files. */
-			const archivedWorkspaces = (
-				runId: BackupRunId,
-				metadata: ArchiveMetadata,
-				blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
-			) =>
-				Stream.paginate<
-					string | undefined,
-					Effect.Success<ReturnType<typeof staging.listRecords>>[number],
-					Effect.Error<ReturnType<typeof staging.listRecords>>
-				>(undefined, (afterId) =>
-					Effect.map(staging.listRecords(runId, "plugin-workspaces.ndjson", afterId), (rows) => {
-						const last = rows.at(-1);
-						return [rows, last === undefined ? Option.none() : Option.some(last.id)] as const;
-					}),
-				).pipe(
-					Stream.mapEffect((row) =>
-						Effect.flatMap(Schema.decodeUnknownEffect(ArchivePluginDraft)(row.value), (workspace) =>
-							readArchivedWorkspace(workspace, metadata, blobs),
-						),
-					),
-				);
-
-			return {
-				preflight,
-				stageArchive,
-				restoreArchive,
-				preflightArchive,
-				archivedWorkspaces,
-				assertRequiredPlugins,
-			};
+			return { preflight, stageArchive, restoreArchive, preflightArchive, assertRequiredPlugins };
 		}),
 	},
 ) {

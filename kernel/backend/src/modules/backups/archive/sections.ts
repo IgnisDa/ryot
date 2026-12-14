@@ -9,13 +9,11 @@ export const STREAMED_SECTION_PATHS = [
 	"relationships.ndjson",
 	"events.ndjson",
 	"trackers.ndjson",
-	"plugin-workspaces.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
 	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
-	"assistant.ndjson",
 ] as const;
 
 export type StreamedSectionPath = (typeof STREAMED_SECTION_PATHS)[number];

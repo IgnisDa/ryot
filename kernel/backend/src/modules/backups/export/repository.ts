@@ -4,7 +4,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
-import * as assistantTables from "#schema/tables/assistant";
 import * as schema from "#schema/tables/combined";
 
 import { ARCHIVE_LIMITS } from "../archive/archive";
@@ -82,8 +81,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								hasManagedAssets: sql<boolean>`exists (select 1 from ${schema.managedAsset} where ${schema.managedAsset.ownerUserId} = ${userId})`,
 								hasNotificationChannels: sql<boolean>`exists (select 1 from ${schema.notificationChannel} where ${schema.notificationChannel.userId} = ${userId})`,
 								hasCalendarSourceOverrides: sql<boolean>`exists (select 1 from ${schema.calendarSourceOverride} where ${schema.calendarSourceOverride.userId} = ${userId})`,
-								hasPluginDrafts: sql<boolean>`exists (select 1 from ${schema.pluginDraft} join ${schema.plugin} on ${schema.plugin.id} = ${schema.pluginDraft.pluginId} where ${schema.pluginDraft.ownerUserId} = ${userId} and ${schema.plugin.status} <> 'active')`,
-								hasAssistant: sql<boolean>`exists (select 1 from ${assistantTables.assistantConversation} where ${assistantTables.assistantConversation.userId} = ${userId}) or exists (select 1 from ${assistantTables.assistantProvider} where ${assistantTables.assistantProvider.userId} = ${userId})`,
 								hasNonBootstrapEntities: sql<boolean>`
 								exists (
 									select 1 from ${schema.entity}
@@ -496,178 +493,13 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				);
 				return rows.map(({ id }) => id);
 			});
-			/** The user's next workspace after `afterPluginId`, with its plugin's package ID. */
-			const listPluginDrafts = Effect.fn("BackupExportRepository.listPluginDrafts")(function* (
-				userId: UserId,
-				afterPluginId?: string,
-			) {
-				return yield* session.run((db) =>
-					db
-						.select({
-							origin: schema.pluginDraft.origin,
-							packageId: schema.plugin.packageId,
-							pluginId: schema.pluginDraft.pluginId,
-							draftSourceHash: schema.pluginDraft.draftSourceHash,
-						})
-						.from(schema.pluginDraft)
-						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginDraft.pluginId))
-						.where(
-							and(
-								eq(schema.pluginDraft.ownerUserId, userId),
-								afterPluginId === undefined
-									? undefined
-									: gt(schema.pluginDraft.pluginId, afterPluginId),
-							),
-						)
-						.orderBy(asc(schema.pluginDraft.pluginId))
-						.limit(1),
-				);
-			});
-			const listPluginDraftFiles = Effect.fn("BackupExportRepository.listPluginDraftFiles")(
-				function* (pluginId: string) {
-					return yield* session.run((db) =>
-						db
-							.select({
-								path: schema.pluginDraftFile.path,
-								contents: schema.pluginDraftFile.contents,
-							})
-							.from(schema.pluginDraftFile)
-							.where(eq(schema.pluginDraftFile.pluginId, pluginId))
-							.orderBy(asc(schema.pluginDraftFile.path)),
-					);
-				},
-			);
-
-			const listAssistantConversations = Effect.fn(
-				"BackupExportRepository.listAssistantConversations",
-			)(function* (userId: UserId, afterId?: string) {
-				return yield* session.run((db) =>
-					db
-						.select()
-						.from(assistantTables.assistantConversation)
-						.where(
-							and(
-								eq(assistantTables.assistantConversation.userId, userId),
-								afterId === undefined
-									? undefined
-									: gt(assistantTables.assistantConversation.id, afterId),
-							),
-						)
-						.orderBy(asc(assistantTables.assistantConversation.id))
-						.limit(1),
-				);
-			});
-			const listAssistantTurns = Effect.fn("BackupExportRepository.listAssistantTurns")(function* (
-				userId: UserId,
-				afterId?: string,
-			) {
-				return yield* session.run((db) =>
-					db
-						.select()
-						.from(assistantTables.assistantTurn)
-						.where(
-							and(
-								eq(assistantTables.assistantTurn.userId, userId),
-								afterId === undefined ? undefined : gt(assistantTables.assistantTurn.id, afterId),
-							),
-						)
-						.orderBy(asc(assistantTables.assistantTurn.id))
-						.limit(1),
-				);
-			});
-			const listAssistantToolCalls = Effect.fn("BackupExportRepository.listAssistantToolCalls")(
-				function* (userId: UserId, afterId?: string) {
-					return yield* session.run((db) =>
-						db
-							.select()
-							.from(assistantTables.assistantToolCall)
-							.where(
-								and(
-									eq(assistantTables.assistantToolCall.userId, userId),
-									afterId === undefined
-										? undefined
-										: gt(assistantTables.assistantToolCall.id, afterId),
-								),
-							)
-							.orderBy(asc(assistantTables.assistantToolCall.id))
-							.limit(1),
-					);
-				},
-			);
-			const listAssistantMessages = Effect.fn("BackupExportRepository.listAssistantMessages")(
-				function* (userId: UserId, afterId?: string) {
-					return yield* session.run((db) =>
-						db
-							.select()
-							.from(assistantTables.assistantMessage)
-							.where(
-								and(
-									eq(assistantTables.assistantMessage.userId, userId),
-									afterId === undefined
-										? undefined
-										: gt(assistantTables.assistantMessage.id, afterId),
-								),
-							)
-							.orderBy(asc(assistantTables.assistantMessage.id))
-							.limit(1),
-					);
-				},
-			);
-			const listAssistantOutputs = Effect.fn("BackupExportRepository.listAssistantOutputs")(
-				function* (userId: UserId, afterId?: string) {
-					return yield* session.run((db) =>
-						db
-							.select()
-							.from(assistantTables.assistantToolOutput)
-							.where(
-								and(
-									eq(assistantTables.assistantToolOutput.userId, userId),
-									afterId === undefined
-										? undefined
-										: gt(assistantTables.assistantToolOutput.id, afterId),
-								),
-							)
-							.orderBy(asc(assistantTables.assistantToolOutput.id))
-							.limit(1),
-					);
-				},
-			);
-			const readAssistantProvider = Effect.fn("BackupExportRepository.readAssistantProvider")(
-				function* (userId: UserId) {
-					const [row] = yield* session.run((db) =>
-						db
-							.select({
-								api: assistantTables.assistantProvider.api,
-								model: assistantTables.assistantProvider.model,
-								baseUrl: assistantTables.assistantProvider.baseUrl,
-								createdAt: assistantTables.assistantProvider.createdAt,
-								updatedAt: assistantTables.assistantProvider.updatedAt,
-								imageInput: assistantTables.assistantProvider.imageInput,
-								contextWindow: assistantTables.assistantProvider.contextWindow,
-								maxOutputTokens: assistantTables.assistantProvider.maxOutputTokens,
-								hasApiKey: sql<boolean>`${assistantTables.assistantProvider.encryptedApiKey} is not null`,
-							})
-							.from(assistantTables.assistantProvider)
-							.where(eq(assistantTables.assistantProvider.userId, userId)),
-					);
-					return row;
-				},
-			);
 			return {
 				listReminders,
 				listFoldValues,
 				addDependencyIds,
-				listPluginDrafts,
-				listAssistantTurns,
 				assertMetadataBounds,
 				inspectRestoreTarget,
 				discoverDependencies,
-				listAssistantOutputs,
-				listPluginDraftFiles,
-				listAssistantMessages,
-				readAssistantProvider,
-				listAssistantToolCalls,
-				listAssistantConversations,
 				listCalendarSourceOverrides,
 				discoverSnapshotDependencies,
 				listReferencedInstallationIds,

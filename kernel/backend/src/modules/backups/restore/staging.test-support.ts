@@ -35,8 +35,6 @@ const fixtureArchiveReaders = (
 ): ArchiveSections => ({
 	"events.ndjson": eventReader,
 	"trackers.ndjson": fixtureReader([]),
-	"assistant.ndjson": fixtureReader([]),
-	"plugin-workspaces.ndjson": fixtureReader([]),
 	"entities.ndjson": fixtureReader(records.entities),
 	"reminders.ndjson": fixtureReader(records.reminders),
 	"fold-values.ndjson": fixtureReader(records.foldValues),

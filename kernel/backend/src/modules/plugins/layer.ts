@@ -194,9 +194,7 @@ export const PluginDraftServiceLive = PluginDraftService.layer.pipe(
 );
 
 export const PluginBackupRestoreLive = PluginBackupRestore.layer.pipe(
-	Layer.provide(
-		Layer.mergeAll(PluginRepository.layer, DefinitionRepository.layer, PluginIngestionLockLive),
-	),
+	Layer.provide(Layer.mergeAll(PluginRepository.layer, DefinitionRepository.layer)),
 );
 
 export const SystemPluginIngestionLive = SystemPluginBootstrap.layer.pipe(

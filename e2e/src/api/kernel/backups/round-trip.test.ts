@@ -8,7 +8,6 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { mediaPlugin } from "@ryot-io/media-plugin";
-import { pluginDraftFileRecipe, pluginDraftsRecipe } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
@@ -67,15 +66,6 @@ import { installBackupReferencePlugin, readBackupSection } from "~/fixtures/kern
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import {
-	callMcpToolSessionless,
-	callPluginActivate,
-	mcpToolText,
-	mcpToolValue,
-} from "~/fixtures/kernel/mcp";
-import { listInstalledPlugins } from "~/fixtures/kernel/plugins";
-import { pollUntil } from "~/fixtures/kernel/polling";
-import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
-import {
 	assertCompleted,
 	assertPresent,
 	assertTaggedError,
@@ -98,129 +88,7 @@ const requireSettingsForField = (
 		`Missing plugin user settings field '${fieldName}'`,
 	);
 
-const Draft = Schema.Struct({ pluginId: Schema.String, draftRevision: Schema.Int });
-const ActivationApproval = Schema.Struct({
-	result: Schema.Struct({
-		requestState: Schema.String,
-		inputRequests: Schema.Record(Schema.String, Schema.Unknown),
-	}),
-});
-
-const activateReadingLogPlugin = (client: Client) =>
-	Effect.gen(function* () {
-		const { key } = yield* client.call((api) =>
-			api.account.createApiKey({
-				payload: { name: "MCP", expiresInDays: null, writeAccess: "confirm" },
-			}),
-		);
-		const headers = { "x-api-key": key };
-		const call = (name: string, args: unknown) =>
-			callMcpToolSessionless(headers, { name, arguments: args }).pipe(
-				Effect.flatMap(mcpToolText),
-				Effect.tap(({ text, isError }) => Effect.sync(() => expect(isError, text).toBe(false))),
-				Effect.flatMap(({ text }) => mcpToolValue(text)),
-			);
-		const build = (name: string, args: unknown) =>
-			call(name, args).pipe(
-				Effect.tap((value) =>
-					Effect.sync(() => expect(value).toMatchObject({ build: { status: "built" } })),
-				),
-				Effect.flatMap(Schema.decodeUnknownEffect(Draft)),
-			);
-		const draft = yield* build("plugin_create", {
-			slug: "reading-log",
-			template: "tracker",
-			name: "Reading log",
-		});
-		const { tool, response } = yield* callPluginActivate(headers, {
-			pluginId: draft.pluginId,
-			draftRevision: draft.draftRevision,
-		});
-		const approval = yield* Schema.decodeUnknownEffect(ActivationApproval)(response);
-		const activated = yield* mcpToolText(
-			yield* callMcpToolSessionless(headers, tool, {
-				requestState: approval.result.requestState,
-				inputResponses: Object.fromEntries(
-					Object.keys(approval.result.inputRequests).map((request) => [
-						request,
-						{ content: {}, action: "accept" },
-					]),
-				),
-			}),
-		);
-		expect(activated.isError, activated.text).toBe(false);
-		const installation = yield* pollUntil(
-			"the activated plugin",
-			listInstalledPlugins(client).pipe(
-				Effect.map(
-					(installations) =>
-						installations.find(
-							(entry) => entry.pluginId === draft.pluginId && entry.health === "ready",
-						) ?? null,
-				),
-			),
-		);
-		return { ...installation, tools: { build }, draftRevision: draft.draftRevision };
-	});
-
 describe("backup export and restore round trip", () => {
-	it.live("restores plugin drafts, including one never switched on, and builds them", () =>
-		Effect.gen(function* () {
-			const source = yield* createAuthenticatedClient();
-			const target = yield* createAuthenticatedClient();
-			const readingLog = yield* activateReadingLogPlugin(source.client);
-			yield* readingLog.tools.build("plugin_edit", {
-				pluginId: readingLog.pluginId,
-				expectedDraftRevision: readingLog.draftRevision,
-				edits: [
-					{
-						path: "shared/messages/en.json",
-						oldText: "Keep a log of your items.",
-						newText: "Keep a log of your reading.",
-					},
-				],
-			});
-			const wishlist = yield* readingLog.tools.build("plugin_create", {
-				name: "Wishlist",
-				slug: "wishlist",
-				template: "blank",
-			});
-
-			const backup = yield* exportAndDownloadBackup(source.client);
-			const records = yield* readBackupSection(backup.bytes, "plugin-workspaces.ndjson");
-			expect(records.map((record) => Array.isArray(record["files"]))).toEqual([true, true]);
-			const restored = yield* restoreBackup(target.client, backup.bytes);
-			assertCompleted(restored.run, "plugin workspace restore");
-
-			const workspaces = yield* pollUntil(
-				"the restored drafts' builds",
-				executeRyotQLRecipe(target.client, pluginDraftsRecipe, {}).pipe(
-					Effect.map(({ items }) =>
-						items.length === 2 && items.every(({ build }) => build.status === "built")
-							? items
-							: null,
-					),
-				),
-			);
-			expect(workspaces.map(({ draftRevision }) => draftRevision)).toEqual([1, 1]);
-			const restoredLog = requirePresent(
-				workspaces.find(({ isActivated }) => isActivated),
-				"Restored reading log workspace missing",
-			);
-			const restoredWishlist = requirePresent(
-				workspaces.find(({ isActivated }) => !isActivated),
-				"Restored wishlist draft missing",
-			);
-			expect(restoredLog.pluginId).not.toBe(readingLog.pluginId);
-			expect(restoredWishlist.pluginId).not.toBe(wishlist.pluginId);
-			const messages = yield* executeRyotQLRecipe(target.client, pluginDraftFileRecipe, {
-				pluginId: restoredLog.pluginId,
-				path: "shared/messages/en.json",
-			});
-			expect(messages?.text).toContain("Keep a log of your reading.");
-		}),
-	);
-
 	it.live(
 		"restores a missing compact provider reference without provider access or historical recapture",
 		() =>

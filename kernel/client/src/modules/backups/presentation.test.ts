@@ -1,10 +1,8 @@
 import { expect, it } from "bun:test";
 
-import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
 import { testKernelText } from "@ryot-io/kernel-messages/testing";
 
 import { backupRunFailureNotice } from "./presentation";
-import { backupRestoreFailure } from "./restore-failure";
 
 const renderedNotice = (...args: Parameters<typeof backupRunFailureNotice>) => {
 	const { label, detail } = backupRunFailureNotice(...args);
@@ -27,23 +25,6 @@ it("retains the damaged-archive notice for failed integrity checks", () => {
 		detail:
 			"This archive was damaged or incomplete, so nothing was changed. Download the backup again and retry.",
 	});
-});
-
-it("explains that plugin drafts prevent restore", () => {
-	expect(renderedNotice({ category: "plugin-drafts", code: "account-not-clean" })).toEqual<unknown>(
-		{
-			label: "Account has plugin drafts",
-			detail:
-				"This account already had plugin drafts, so nothing was changed. Restore this backup into a new, empty account.",
-		},
-	);
-	const restore = backupRestoreFailure(
-		new BackupConflict({ reason: { category: "plugin-drafts", code: "account-not-clean" } }),
-	);
-	expect(restore.step).toBe("confirm");
-	expect<string>(testKernelText(restore.detail)).toBe(
-		"This account already has plugin drafts. Restore this backup into a new, empty account.",
-	);
 });
 
 it("names the release a backup from a newer Ryot needs", () => {

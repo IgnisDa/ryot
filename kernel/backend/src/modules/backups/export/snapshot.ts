@@ -20,7 +20,6 @@ import type {
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
 import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -67,7 +66,6 @@ import type {
 	ArchiveInstallation,
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
-	ArchivePluginDraft,
 	ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
@@ -86,7 +84,6 @@ import type {
 	StreamedSectionPath,
 } from "../archive/sections";
 import { encodeArchiveJsonLine, encodeNdjson, IncrementalSha256 } from "../archive/streaming";
-import { ArchiveAssistantRecord } from "../assistant";
 import { isDefaultSystemInstallation } from "../installation-state";
 import { BackupStaging } from "../staging";
 import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from "./repository";
@@ -1567,17 +1564,12 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						};
 					};
 					const spools = {
-						assistant: spool("assistant.ndjson", ArchiveAssistantRecord),
 						entities: spool("entities.ndjson", ARCHIVE_CODECS["entities.ndjson"]),
 						trackers: spool("trackers.ndjson", ARCHIVE_CODECS["trackers.ndjson"]),
 						reminders: spool("reminders.ndjson", ARCHIVE_CODECS["reminders.ndjson"]),
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
 						integrations: spool("integrations.ndjson", ARCHIVE_CODECS["integrations.ndjson"]),
 						relationships: spool("relationships.ndjson", ARCHIVE_CODECS["relationships.ndjson"]),
-						pluginWorkspaces: spool(
-							"plugin-workspaces.ndjson",
-							ARCHIVE_CODECS["plugin-workspaces.ndjson"],
-						),
 						entityDependencies: spool(
 							"entity-dependencies.ndjson",
 							ARCHIVE_CODECS["entity-dependencies.ndjson"],
@@ -1804,139 +1796,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 								]);
 							}
 							cursor = last.id;
-						}
-					}
-					const activeSourceHashes = new Map(
-						metadata.privatePlugins.map((plugin) => [plugin.key, pluginSourceHash(plugin.source)]),
-					);
-					let afterWorkspace: string | undefined;
-					let hasMoreWorkspaces = true;
-					while (hasMoreWorkspaces) {
-						const rows = yield* exportRepository.listPluginDrafts(userId, afterWorkspace);
-						hasMoreWorkspaces = rows.length > 0;
-						for (const row of rows) {
-							const packageKey = pluginPackageKey({ scope: "user", packageId: row.packageId });
-							const files: ArchivePluginDraft["files"] =
-								activeSourceHashes.get(packageKey) === row.draftSourceHash
-									? "active-source"
-									: yield* Effect.forEach(
-											yield* exportRepository.listPluginDraftFiles(row.pluginId),
-											({ path, contents }) =>
-												Effect.map(retainBlob(new Uint8Array(contents)), (blob) => ({
-													...blob,
-													path,
-												})),
-										);
-							yield* spools.pluginWorkspaces.append([{ files, packageKey, origin: row.origin }]);
-							afterWorkspace = row.pluginId;
-						}
-					}
-					let afterAssistantConversation: string | undefined;
-					let assistantHasMore = true;
-					while (assistantHasMore) {
-						const rows = yield* exportRepository.listAssistantConversations(
-							userId,
-							afterAssistantConversation,
-						);
-						assistantHasMore = rows.length > 0;
-						for (const row of rows) {
-							const { userId: _userId, ...data } = row;
-							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
-								kind: "conversation",
-								...data,
-								createdAt: row.createdAt.toISOString(),
-								updatedAt: row.updatedAt.toISOString(),
-							});
-							yield* spools.assistant.append([record]);
-							afterAssistantConversation = row.id;
-						}
-					}
-					let afterAssistantTurn: string | undefined;
-					assistantHasMore = true;
-					while (assistantHasMore) {
-						const rows = yield* exportRepository.listAssistantTurns(userId, afterAssistantTurn);
-						assistantHasMore = rows.length > 0;
-						for (const row of rows) {
-							const { userId: _userId, ...data } = row;
-							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
-								kind: "turn",
-								...data,
-								createdAt: row.createdAt.toISOString(),
-								completedAt: row.completedAt?.toISOString() ?? null,
-							});
-							yield* spools.assistant.append([record]);
-							afterAssistantTurn = row.id;
-						}
-					}
-					let afterAssistantToolCall: string | undefined;
-					assistantHasMore = true;
-					while (assistantHasMore) {
-						const rows = yield* exportRepository.listAssistantToolCalls(
-							userId,
-							afterAssistantToolCall,
-						);
-						assistantHasMore = rows.length > 0;
-						for (const row of rows) {
-							const { userId: _userId, ...data } = row;
-							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
-								kind: "call",
-								...data,
-								createdAt: row.createdAt.toISOString(),
-								decidedAt: row.decidedAt?.toISOString() ?? null,
-								completedAt: row.completedAt?.toISOString() ?? null,
-							});
-							yield* spools.assistant.append([record]);
-							afterAssistantToolCall = row.id;
-						}
-					}
-					let afterAssistantMessage: string | undefined;
-					assistantHasMore = true;
-					while (assistantHasMore) {
-						const rows = yield* exportRepository.listAssistantMessages(
-							userId,
-							afterAssistantMessage,
-						);
-						assistantHasMore = rows.length > 0;
-						for (const row of rows) {
-							const { userId: _userId, ...data } = row;
-							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
-								kind: "message",
-								...data,
-								createdAt: row.createdAt.toISOString(),
-							});
-							yield* spools.assistant.append([record]);
-							afterAssistantMessage = row.id;
-						}
-					}
-					let afterAssistantOutput: string | undefined;
-					assistantHasMore = true;
-					while (assistantHasMore) {
-						const rows = yield* exportRepository.listAssistantOutputs(userId, afterAssistantOutput);
-						assistantHasMore = rows.length > 0;
-						for (const row of rows) {
-							const { userId: _userId, ...data } = row;
-							const record = yield* Schema.decodeEffect(ArchiveAssistantRecord)({
-								kind: "output",
-								...data,
-								createdAt: row.createdAt.toISOString(),
-							});
-							yield* spools.assistant.append([record]);
-							afterAssistantOutput = row.id;
-						}
-					}
-					const assistantProvider = yield* exportRepository.readAssistantProvider(userId);
-					if (assistantProvider) {
-						yield* spools.assistant.append([
-							{
-								...assistantProvider,
-								id: "provider",
-								kind: "provider",
-								createdAt: assistantProvider.createdAt.toISOString(),
-								updatedAt: assistantProvider.updatedAt.toISOString(),
-							},
-						]);
-						if (assistantProvider.hasApiKey) {
-							redactions.add("/assistant/provider/apiKey");
 						}
 					}
 					const sections = Object.values(spools).map((section) => section.summary());

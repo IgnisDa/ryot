@@ -31,9 +31,7 @@ const MAX_RESTORE_TARGET_INSTALLATIONS = 4_096;
 
 export type AccountCleanlinessState = {
 	readonly hasEvents: boolean;
-	readonly hasAssistant: boolean;
 	readonly hasReminders: boolean;
-	readonly hasPluginDrafts: boolean;
 	readonly hasIntegrations: boolean;
 	readonly hasRelationships: boolean;
 	readonly hasManagedAssets: boolean;
@@ -76,12 +74,6 @@ export const classifyAccountCleanliness = (
 		)
 	) {
 		return "preferences";
-	}
-	if (state.hasAssistant) {
-		return "assistant";
-	}
-	if (state.hasPluginDrafts) {
-		return "plugin-drafts";
 	}
 	if (state.hasEvents) {
 		return "events";

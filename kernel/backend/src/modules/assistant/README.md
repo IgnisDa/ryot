@@ -264,16 +264,5 @@ queued admissions and opening the HTTP listener.
 
 ## Backups
 
-Account backups retain conversations, ordered messages, turn history, pinned calls, approval
-decisions, results and stored tool outputs through the
-[backup pipeline](../backups/README.md#assistant-history). Restored retained results and their
-outputs move to the restored call IDs. Queued messages and usage are not exported.
-Restore remaps owner and typed record identities and interrupts formerly active turns.
-Unfinished calls receive inert interrupted results, so approved or undecided history cannot execute;
-capability writes keep their parent call and receive no tool-result message.
-Opaque text and tool payloads remain unchanged. Plugin draft previews, preview captures and unrecorded tool-call slots are dropped, and reasoning loses its replay data. No workflow, wake or provider execution is restored.
-
-User provider URL, model and limit overrides are portable, but API keys are always redacted. Re-enter a
-restored provider's key in Settings → Ryo. Ciphertext is never copied across users, and instance
-provider settings and credentials are never exported. Existing history or a provider override makes
-an account ineligible as a clean restore destination.
+Assistant conversation history and user provider overrides are ephemeral and are not exported or
+restored in account backups.

@@ -94,10 +94,6 @@ export const backupRunFailureNotice = (failure: null | BackupRunFailure): Backup
 	failure === null
 		? stoppedEarly
 		: Match.value(failure).pipe(
-				Match.when({ category: "plugin-drafts", code: "account-not-clean" }, () => ({
-					label: kernelMessage("client.backups.failure.account-has-plugin-drafts.label"),
-					detail: kernelMessage("client.backups.failure.account-has-plugin-drafts.detail"),
-				})),
 				Match.when({ code: "account-not-clean" }, () => ({
 					label: kernelMessage("client.backups.failure.account-not-empty.label"),
 					detail: kernelMessage("client.backups.failure.account-not-empty.detail"),

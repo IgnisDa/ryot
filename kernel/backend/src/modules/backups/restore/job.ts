@@ -220,7 +220,6 @@ export const RestoreBackupOperationsLive = Layer.effect(
 							preflightPluginIds,
 							preflightDefinitions,
 							validated.manifest.requiredPlugins,
-							blobs,
 						);
 						const provider = yield* objectStorage.permanentStorageProvider;
 						for (const asset of validated.assets) {
@@ -270,7 +269,6 @@ export const RestoreBackupOperationsLive = Layer.effect(
 								pluginIdByKey,
 								definitions,
 								validated.manifest.requiredPlugins,
-								blobs,
 							);
 							for (const staged of stagedBySha.values()) {
 								yield* managedAssets.registerManagedAssetInLockedTransaction(staged.metadata);
@@ -283,12 +281,6 @@ export const RestoreBackupOperationsLive = Layer.effect(
 								definitions,
 								assetLocators,
 								blobs,
-							);
-							yield* pluginRestore.restoreWorkspaces(
-								payload.userId,
-								preparedPlugins,
-								pluginIdByKey,
-								writer.archivedWorkspaces(payload.runId, validated.records, blobs),
 							);
 							yield* folds.queueRebuilds(
 								[...new Set(pluginIdByKey.values())].map((pluginId) => ({

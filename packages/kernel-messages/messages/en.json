@@ -675,8 +675,6 @@
 	"client.backups.expiry.hours": "{count, plural, one {Expires in # hour} other {Expires in # hours}}",
 	"client.backups.expiry.minutes": "{count, plural, one {Expires in # minute} other {Expires in # minutes}}",
 	"client.backups.expiry.under-a-minute": "Expires in under a minute",
-	"client.backups.failure.account-has-plugin-drafts.detail": "This account already had plugin drafts, so nothing was changed. Restore this backup into a new, empty account.",
-	"client.backups.failure.account-has-plugin-drafts.label": "Account has plugin drafts",
 	"client.backups.failure.account-not-empty.detail": "This account already had data in it, so nothing was changed. A backup can only be restored into a new, empty account.",
 	"client.backups.failure.account-not-empty.label": "Account not empty",
 	"client.backups.failure.archive-damaged.detail": "This archive was damaged or incomplete, so nothing was changed. Download the backup again and retry.",
@@ -714,7 +712,6 @@
 		"description": "{fraction} is the completed share of the run from 0 to 1."
 	},
 	"client.backups.recent": "Recent",
-	"client.backups.restore-failure.account-has-plugin-drafts": "This account already has plugin drafts. Restore this backup into a new, empty account.",
 	"client.backups.restore-failure.account-not-empty": "This account already has data in it. A backup can only be restored into a new, empty account.",
 	"client.backups.restore-failure.fallback": "This restore couldn't be started. Try again.",
 	"client.backups.wizard.close": "Close the restore wizard",

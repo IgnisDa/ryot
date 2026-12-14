@@ -2,8 +2,6 @@ import { Layer } from "effect";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ObjectStorageServiceLive, UploadServicesLive } from "#modules/assets/layer";
-import { AssistantProviderRepository } from "#modules/assistant/provider-repository";
-import { AssistantRepository } from "#modules/assistant/repository";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { CalendarSourcesRepository } from "#modules/calendar-sources/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
@@ -69,14 +67,12 @@ export const BackupRestoreWriterLive = BackupRestoreWriter.layer.pipe(
 			PluginRepository.layer,
 			EntitiesRepositoryLive,
 			RemindersRepository.layer,
-			AssistantRepository.layer,
 			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
 			TranslationsRepository.layer,
 			RelationshipsRepository.layer,
 			ClientArtifactsRepository.layer,
 			CalendarSourcesRepository.layer,
-			AssistantProviderRepository.layer,
 			PluginInstallationRepository.layer,
 		),
 	),

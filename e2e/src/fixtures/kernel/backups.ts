@@ -91,7 +91,7 @@ export const restoreBackup = (client: Client, bytes: Uint8Array) =>
 
 export const readBackupSection = (
 	bytes: Uint8Array,
-	path: "events.ndjson" | "plugin-workspaces.ndjson" | "entity-dependencies.ndjson",
+	path: "events.ndjson" | "entity-dependencies.ndjson",
 ) =>
 	Effect.forEach(
 		new TextDecoder()

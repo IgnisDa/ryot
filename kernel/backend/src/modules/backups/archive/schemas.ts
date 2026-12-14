@@ -50,8 +50,6 @@ import {
 	decodeDataRelationshipRecord,
 } from "#modules/data-records/decoder";
 
-import { ArchiveAssistantRecord } from "../assistant";
-
 const nonNegativeInteger = Schema.Finite.pipe(
 	Schema.check(Schema.isInt()),
 	Schema.check(Schema.isGreaterThanOrEqualTo(0)),
@@ -70,13 +68,11 @@ export const ARCHIVE_SECTION_PATHS = [
 	"relationships.ndjson",
 	"events.ndjson",
 	"trackers.ndjson",
-	"plugin-workspaces.ndjson",
 	"calendar-source-overrides.ndjson",
 	"integrations.ndjson",
 	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
 	"fold-values.ndjson",
-	"assistant.ndjson",
 ] as const;
 
 export type ArchiveSectionPath = (typeof ARCHIVE_SECTION_PATHS)[number];
@@ -107,16 +103,6 @@ const ArchiveBlobManifest = strictStruct({
 	),
 });
 export type ArchiveBlobManifest = typeof ArchiveBlobManifest.Type;
-
-export const ArchivePluginDraft = strictStruct({
-	packageKey: Schema.String,
-	origin: Schema.Literals(["user", "assistant"]),
-	files: Schema.Union([
-		Schema.Literal("active-source"),
-		Schema.Array(strictStruct({ sha256, path: Schema.String, size: nonNegativeInteger })),
-	]),
-});
-export type ArchivePluginDraft = typeof ArchivePluginDraft.Type;
 
 const ArchivePluginDefinitionContract = strictStruct({
 	client: PluginManifest.fields.client,
@@ -658,10 +644,8 @@ export const ARCHIVE_CODECS = {
 	"fold-values.ndjson": ArchiveFoldValue,
 	"trackers.ndjson": ArchiveTrackerRecord,
 	"integrations.ndjson": ArchiveIntegration,
-	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
 	"relationships.ndjson": ArchiveRelationship,
-	"plugin-workspaces.ndjson": ArchivePluginDraft,
 	"private-plugins.ndjson": ArchivePrivatePluginRecord,
 	"entity-dependencies.ndjson": ArchiveEntityDependency,
 	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,

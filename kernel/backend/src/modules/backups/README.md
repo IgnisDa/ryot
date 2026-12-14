@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, and `fold-values.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -76,7 +76,7 @@ account preferences still make the target unclean.
 ## Streaming
 
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
-plugin workspaces, calendar overrides, integrations, subscriptions, reminders and assistant history. Export uses stable
+calendar overrides, integrations, subscriptions, and reminders. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
 advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
 so a highly compressible entry never inflates into one large buffer. Profile, private packages,
@@ -199,26 +199,13 @@ Installation records include per-user plugin preferences as JSON. Plugin manifes
 
 Calendar source overrides carry the exact owner package key, source slug, and hidden state. Export skips an override whose source no longer resolves to a current or retained definition, so stale state never blocks a backup. Restore maps the package key like built-in view overrides and rejects an override whose restored definition is unavailable. An existing override makes the destination account unclean.
 
-Binary files, from tracker photos and plugin workspace files, use
+Binary files, from tracker photos, use
 content-addressed `blobs/` entries, streamed and spooled through the same bounded binary machinery as
 assets. Archive validation verifies binary sizes and digests.
 
-Plugin workspaces are a required streamed `plugin-workspaces.ndjson` section with one record per
-private plugin draft, including drafts of plugins that were never activated. A record carries the
-plugin package key, the draft origin and either `"active-source"`, when the draft equals the
-exported active source, or file descriptors whose bytes use content-addressed `blobs/` entries.
-Preflight checks package identity, file count and total size limits, duplicate paths, blob sizes and
-digests, and the source tree rules. After the archive records are written, the restore job creates
-each workspace through the plugin backup port at draft revision 1. Every restored active private plugin
-without a record gets a workspace from its active source. A draft whose source matches its plugin's
-active revision is marked built from that revision. Every other draft queues a
-`plugin-workspace-build` job that builds it after the restore commits and skips a draft that has
-moved on. A plugin draft whose plugin is not active makes a destination account unclean. Workspace
-preview captures are not exported.
+Restored active private plugins receive a built draft workspace initialized from their active source. Uncommitted plugin drafts and assistant conversation history are ephemeral and are not exported or restored.
 
-Client page compositions are derived from restored compiled artifacts and current runtime state. The archive contains custom views and only non-default built-in state overrides (or a selected built-in home), not copies of built-in content. Built-ins use exact owner plus local slug; custom views have their own namespace. Homes use tagged custom, kernel, or plugin references. The archive format version remains 1.
-
-Manifest configuration, integration settings and the user assistant provider key may be redacted. Managed assets use content-addressed locators.
+Manifest configuration and integration settings may be redacted. Managed assets use content-addressed locators.
 
 Account restore retains user-owned canonical data, relationships, event facts, and required snapshot
 dependencies. Enrichment requests, generated translations, resolved user plugins, and job and workflow state are not exported.
@@ -229,8 +216,8 @@ interest rechecks them lazily. The archive version remains 1.
 A restore target is clean only when every existing entity looks bootstrap-created: no provider, no external ID, and at most one such entity per entity schema, which is what a user-bootstrap ensure produces. Archived bootstrap entities match destination rows by schema and plugin ownership, never by name or initial properties. Every archived entity schema must exist in the current kernel or declared-plugin definition snapshot.
 
 Restore-target inspection uses existence and grouped queries for growing collections; it does not
-load their properties. Reminder removal fences also make a target unclean. Saved-view and
-subscription comparisons read at most their definition count plus one. Installation inspection
+load their properties. Reminder removal fences also make a target unclean. Subscription
+comparisons read at most their definition count plus one. Installation inspection
 reads at most 4,097 rows and rejects a target with more than 4,096 installations.
 
 Reminder records are a required streamed section in the current archive. Export includes reminder-only global
@@ -243,43 +230,6 @@ retained removal fences. Channels and delivery ledgers are not portable and are 
 ## Failure Contract
 
 Expected archive, limit, and restore failures persist their module-owned kebab-case code and structured parameters on the run. They are not flattened to prose across job boundaries. Localized copy is client-owned and never persisted; unexpected causes and raw diagnostics remain in backend logs.
-
-Custom saved views carry authored parameterized documents, normalized saved arguments, filters and
-sort choices. A message name, and each message column label of kernel `results-table` and entity
-browser settings, is archived with each plugin namespace replaced by its portable plugin key, and
-restore maps the keys back to local plugin IDs; a message from a plugin the backup does not
-carry is archived as `message.unavailable`. Export discovers typed argument dependencies with set-based reads. Restore stages
-argument reference edges, remaps entity/event/relationship IDs and tagged collection/custom/plugin
-source references from schema metadata, then regenerates browser-derived queries and validates all
-stored branches and controls. Ordinary strings and opaque JSON remain unchanged. Source references
-and growing ID mappings are processed one bounded staging page at a time.
-
-## Assistant history
-
-`assistant.ndjson` is a required streamed section containing tagged conversation, turn, tool-call,
-message, stored tool output and user-provider records. Export traverses each owner-bound table by primary-key cursor,
-one row at a time, independently of runtime history pagination. The shared record/entry limits and
-spool backpressure apply. Restore stages composite kind/ID identities and reference edges on disk,
-allocates destination identities before rewriting, and writes in conversation/turn/call/message order.
-Text, tool names, pinned capabilities, opaque arguments and opaque results retain their historical
-values. Only typed conversation, turn, message, call (including a capability call's parent and a
-retained result's `outputId`) references change identity. A capability
-call's parent must be a model tool call in the same turn. A stored output shares its call's ID and
-turn and is restored under the restored call ID. Queued mid-turn messages and provider usage are
-not exported.
-
-Queued, running, awaiting-approval and awaiting-input turns become interrupted history. Every unfinished call gains
-an inert `{ interrupted: true }` result, including approved and undecided calls; existing decisions
-and completed results remain intact. No assistant workflows, wakes or execution authority are
-created. Plugin draft previews, preview captures and unrecorded tool-call slots are dropped from
-messages, and reasoning keeps its text without replay data.
-
-Only user provider API, URL, model, context window, output limit and image input configuration is exported. Key presence is recorded and
-`/assistant/provider/apiKey` appears in manifest redactions when applicable; plaintext, ciphertext,
-encryption attribution and instance provider configuration never enter the archive. Backups offer
-no secret-inclusive option. Restored user overrides have no key: re-enter it in Settings → Ryo
-before using an authenticated provider. The override remains selected rather than silently using
-instance credentials. Assistant history or any provider override makes the destination unclean.
 
 ## Memory regression coverage
 

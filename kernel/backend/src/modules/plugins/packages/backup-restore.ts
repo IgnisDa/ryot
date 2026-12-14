@@ -1,7 +1,7 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginPackageId, UserId } from "@ryot-io/contract/schema/brands";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	buildDefinitionSnapshot,
 	type DefinitionSnapshot,
@@ -11,22 +11,18 @@ import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import {
 	PLUGIN_SOURCE_MANIFEST_ENTRY,
 	pluginSourceHash,
-	type PluginSourceTree,
 	pluginSourceTreeIssues,
 } from "@ryot-io/plugin-archive/source";
-import { Context, Effect, Layer, Stream } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { archiveError } from "#modules/backups/archive/error";
 import type { ArchivePrivatePlugin } from "#modules/backups/archive/schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { JobQueue } from "#platform/jobs/queue";
-import type { PluginDraftOrigin } from "#schema/tables/core";
 
 import { PluginPendingActivationRepository } from "../activations/repository";
 import { queueStaleBuildRebuild } from "../builds/rebuild-queue";
-import { PluginDraftBuildJob } from "../drafts/build-queue";
 import { PluginDraftRepository } from "../drafts/repository";
-import { PluginIngestionLock } from "./ingestion-lock";
 import { checkedPluginSource, checkPluginSource, normalizePluginPackage } from "./pipeline";
 import { PluginRepository } from "./repository";
 import type { NormalizedPlugin } from "./types";
@@ -38,9 +34,6 @@ import {
 } from "./validation";
 
 type PreparedBackupPrivatePlugin = ArchivePrivatePlugin & { readonly normalized: NormalizedPlugin };
-
-const invalidWorkspace = (message: string) =>
-	archiveError("invalid_entry", message, "plugin-workspaces.ndjson");
 
 const asInvalidBackup = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	effect.pipe(Effect.mapError((error) => archiveError("invalid_entry", unknownToMessage(error))));
@@ -54,7 +47,6 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 			const definitions = yield* DefinitionRepository;
 			const jobs = yield* JobQueue;
 			const workspaces = yield* PluginDraftRepository;
-			const ingestionLock = yield* PluginIngestionLock;
 
 			const prepare = Effect.fn("PluginBackupRestore.prepare")(function* (
 				packages: ReadonlyArray<ArchivePrivatePlugin>,
@@ -157,6 +149,12 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 						ownerId: userId,
 					});
 					yield* pendingActivations.deleteForPlugin(pluginId);
+					yield* workspaces.createRestored({
+						pluginId,
+						origin: "user",
+						tree: item.source,
+						ownerUserId: userId,
+					});
 					pluginIdByKey.set(item.key, pluginId);
 				}
 				yield* queueStaleBuildRebuild(
@@ -164,82 +162,6 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 					prepared.map(({ manifest }) => manifest.ryotRelease),
 				);
 				return pluginIdByKey;
-			});
-
-			/**
-			 * Restores a workspace: the draft of a plugin the backup restored, or of one it reserves as
-			 * `pending`. A draft that is not its plugin's active source builds after the restore commits.
-			 */
-			const restoreWorkspace = Effect.fn("PluginBackupRestore.restoreWorkspace")(function* (
-				userId: UserId,
-				workspace: {
-					readonly tree: PluginSourceTree;
-					readonly origin: PluginDraftOrigin;
-					readonly packageId: PluginPackageId;
-				},
-				pluginIdByKey: ReadonlyMap<string, string>,
-				reservedPackageIds: ReadonlySet<string>,
-			) {
-				const restoredId = pluginIdByKey.get(
-					pluginPackageKey({ scope: "user", packageId: workspace.packageId }),
-				);
-				if (restoredId === undefined && reservedPackageIds.has(workspace.packageId)) {
-					return yield* invalidWorkspace("Backup plugin workspace identity is reserved");
-				}
-				const pluginId =
-					restoredId ??
-					(yield* plugins.reservePrivatePlugin({
-						ownerId: userId,
-						packageId: workspace.packageId,
-					}));
-				if (pluginId === null) {
-					return yield* invalidWorkspace("Backup plugin workspace identity is taken");
-				}
-				const restored = yield* workspaces.createRestored({
-					pluginId,
-					ownerUserId: userId,
-					tree: workspace.tree,
-					origin: workspace.origin,
-				});
-				if (!restored.built) {
-					yield* jobs
-						.enqueue(PluginDraftBuildJob, {
-							userId,
-							pluginId,
-							draftRevision: restored.draftRevision,
-						})
-						.pipe(Effect.catchTag("SchemaError", Effect.die));
-				}
-				return pluginId;
-			});
-
-			/**
-			 * Restores the archive's workspaces, then gives each restored plugin the archive has none for a
-			 * workspace from its source.
-			 */
-			const restoreWorkspaces = Effect.fn("PluginBackupRestore.restoreWorkspaces")(function* <E, R>(
-				userId: UserId,
-				prepared: ReadonlyArray<PreparedBackupPrivatePlugin>,
-				pluginIdByKey: ReadonlyMap<string, string>,
-				archived: Stream.Stream<Parameters<typeof restoreWorkspace>[1], E, R>,
-			) {
-				const restored = new Set<string>();
-				const reserved = yield* ingestionLock.reservedSystemPackageIds();
-				yield* Stream.runForEach(archived, (workspace) =>
-					Effect.map(restoreWorkspace(userId, workspace, pluginIdByKey, reserved), (pluginId) => {
-						restored.add(pluginId);
-					}),
-				);
-				for (const item of prepared) {
-					if (!restored.has(pluginIdByKey.get(item.key) ?? "")) {
-						yield* restoreWorkspace(
-							userId,
-							{ origin: "user", tree: item.source, packageId: item.packageId },
-							pluginIdByKey,
-							reserved,
-						);
-					}
-				}
 			});
 
 			const buildDefinitions = Effect.fn("PluginBackupRestore.buildDefinitions")(function* (
@@ -269,7 +191,6 @@ export class PluginBackupRestore extends Context.Service<PluginBackupRestore>()(
 				persist,
 				prepare,
 				buildDefinitions,
-				restoreWorkspaces,
 				lockIngestionForUser: plugins.lockIngestionForUser,
 			};
 		}),

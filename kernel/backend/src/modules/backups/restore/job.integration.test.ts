@@ -130,7 +130,6 @@ const makeLayer = (
 								stageArchive: () => Effect.void,
 								restoreArchive: () => Effect.void,
 								preflightArchive: () => Effect.void,
-								archivedWorkspaces: () => Stream.empty,
 								...input.writer,
 							}),
 							mockCleanliness(input.cleanliness ?? {}),
@@ -139,7 +138,6 @@ const makeLayer = (
 							mockObjectStorage(input.objectStorage ?? {}),
 							mockPluginRestore({
 								prepare: () => Effect.succeed([]),
-								restoreWorkspaces: () => Effect.void,
 								lockIngestionForUser: () => Effect.void,
 								persist: () => Effect.succeed(new Map()),
 								buildDefinitions: () =>
