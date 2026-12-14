@@ -142,11 +142,7 @@ import { PluginRepository } from "#modules/plugins/packages/repository";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
 import { RelationshipsServiceLive } from "#modules/relationships/layer";
 import { ReminderEntityLifecycleLive } from "#modules/reminders/entity-lifecycle";
-import {
-	ReminderNotificationSourcePolicyLive,
-	RemindersServiceLive,
-	ReminderWorkerLive,
-} from "#modules/reminders/layer";
+import { RemindersServiceLive, ReminderWorkerLive } from "#modules/reminders/layer";
 import { RyotQLService } from "#modules/ryotql/service";
 import { FrequentCronSchedulerLive } from "#modules/scheduler/frequent-cron";
 import { PluginCronSchedulerProvidedLive, PluginCronServiceLive } from "#modules/scheduler/layer";
@@ -458,9 +454,7 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	IntegrationsRepository.layer,
 ).pipe(
 	Layer.provideMerge(DeclaredLifecycleWorkProvidedLive),
-	Layer.provideMerge(
-		Layer.merge(ReminderNotificationSourcePolicyLive, ReminderEntityLifecycleLive),
-	),
+	Layer.provideMerge(ReminderEntityLifecycleLive),
 	Layer.provideMerge(AdmittedWorkflowCatalogueLive),
 	Layer.provideMerge(WorkflowEngineLive),
 	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
@@ -494,7 +488,7 @@ const RuntimeWorkflowOperationsLive = Layer.mergeAll(
 const RuntimeDependenciesLive = Layer.provideMerge(
 	Layer.provideMerge(
 		Layer.provideMerge(RuntimeWorkflowOperationsLive, ServicesWithTestSupportLive),
-		Layer.merge(ReminderNotificationSourcePolicyLive, ReminderEntityLifecycleLive),
+		ReminderEntityLifecycleLive,
 	),
 	ApplicationInfrastructureLive,
 );

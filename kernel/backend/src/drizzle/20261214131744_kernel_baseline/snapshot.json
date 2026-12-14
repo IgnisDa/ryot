@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "11a4ccf7-5410-4945-9173-3f88ea99858d",
+	"id": "f9283c61-0ab7-40cf-ac33-fd70e8ade753",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -4065,14 +4065,14 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "reminder", "reminder_formatter_idx"],
+			"statementTarget": ["index", "public", "reminder", "reminder_notification_idx"],
 			"writes": [
-				"s|idx|public.reminder_formatter_idx",
-				"n|idx|public.reminder_formatter_idx",
-				"e|idx|public.reminder_formatter_idx",
-				"n|rel|public.reminder_formatter_idx"
+				"s|idx|public.reminder_notification_idx",
+				"n|idx|public.reminder_notification_idx",
+				"e|idx|public.reminder_notification_idx",
+				"n|rel|public.reminder_notification_idx"
 			],
-			"reads": ["n|tbl|public.reminder", "n|sch|public", "n|col|public.reminder.formatter_run_id"]
+			"reads": ["n|tbl|public.reminder", "n|sch|public", "n|col|public.reminder.notification_id"]
 		},
 		{
 			"statementType": "create_index",
@@ -21115,19 +21115,6 @@
 		{
 			"schema": "public",
 			"table": "reminder",
-			"name": "trigger_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "reminder",
 			"name": "entity_title",
 			"type": "text",
 			"typeSchema": null,
@@ -21167,7 +21154,7 @@
 		{
 			"schema": "public",
 			"table": "reminder",
-			"name": "formatter_run_id",
+			"name": "notification_id",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": false,
@@ -27357,11 +27344,11 @@
 		{
 			"schema": "public",
 			"table": "reminder",
-			"name": "reminder_formatter_idx",
+			"name": "reminder_notification_idx",
 			"nameExplicit": true,
 			"columns": [
 				{
-					"value": "formatter_run_id",
+					"value": "notification_id",
 					"isExpression": false,
 					"asc": true,
 					"nullsFirst": false,
@@ -32202,7 +32189,7 @@
 			"schema": "public",
 			"table": "reminder",
 			"name": "reminder_processing_check",
-			"value": "\"state\" <> 'processing' or (\"processing_at\" is not null and \"formatter_run_id\" is not null and \"trigger_id\" is not null and \"reconcile_at\" is not null)",
+			"value": "\"state\" <> 'processing' or (\"processing_at\" is not null and \"notification_id\" is not null and \"reconcile_at\" is not null)",
 			"entityType": "checks"
 		},
 		{

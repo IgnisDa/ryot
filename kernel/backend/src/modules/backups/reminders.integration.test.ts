@@ -1,12 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import {
-	AutomationTriggerId,
-	BackupRunId,
-	EntityId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { BackupRunId, EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
@@ -75,7 +70,6 @@ layer(services)((test) => {
 				const globalParentEntityId = EntityId.make(`${user.id}-global-parent`);
 				const now = DateTime.toDate(DateTime.makeUnsafe(body.submittedAt));
 				const due = DateTime.toDate(DateTime.makeUnsafe(body.dueAt));
-				const triggerId = AutomationTriggerId.make("source-trigger");
 				yield* session.transaction(
 					Effect.gen(function* () {
 						yield* session.run((db) =>
@@ -126,7 +120,7 @@ layer(services)((test) => {
 											? { dueAt: null, timezone: null, date: "2025-01-19", mayHaveSent: false }
 											: null,
 									...(state === "processing"
-										? { triggerId, processingAt: due, formatterRunId: "source-run" }
+										? { processingAt: due, notificationId: "source-notification" }
 										: {}),
 								},
 							]);
@@ -218,8 +212,7 @@ layer(services)((test) => {
 				for (const row of restored) {
 					expect(row.entityId).toBe(target.id);
 					expect(row.id.startsWith("source-")).toBe(false);
-					expect(row.formatterRunId).toBeNull();
-					expect(row.triggerId).toBeNull();
+					expect(row.notificationId).toBeNull();
 					expect(row.reconcileAt).toBeNull();
 				}
 				for (const row of restored.filter(({ message }) => message !== "Exact message\nsettled")) {

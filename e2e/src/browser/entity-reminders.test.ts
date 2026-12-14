@@ -237,7 +237,6 @@ it.live("restores an imported reminder as needs-scheduling until it is reschedul
 			{},
 		);
 		expect(readinessAfterRestore.enabledChannels).toBe(0);
-		expect(readinessAfterRestore.subscriptionEnabled).toBe(readinessBefore.subscriptionEnabled);
 
 		const page = yield* (yield* Playwright.Browser).newPage({
 			viewport: { width: 1280, height: 900 },
@@ -268,7 +267,6 @@ it.live("restores an imported reminder as needs-scheduling until it is reschedul
 			{},
 		);
 		expect(readinessAfterSchedule.enabledChannels).toBe(0);
-		expect(readinessAfterSchedule.subscriptionEnabled).toBe(readinessBefore.subscriptionEnabled);
 		const upcoming = page.getByRole("radio", { exact: true, name: "Upcoming" });
 		yield* upcoming.click();
 		yield* upcoming.waitForFunction((radio) => radio.getAttribute("aria-checked") === "true");

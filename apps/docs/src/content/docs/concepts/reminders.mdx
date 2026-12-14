@@ -16,10 +16,9 @@ you:
 
 - It shows how many notification channels reminders are sent to. If there are none, choose
   **Manage** and [add a channel](/concepts/notifications#add-a-channel) or resume a paused one.
-- **Reminder notifications** must be on. If it is off, choose **Turn on reminder notifications**.
 
-If either is missing when a reminder is due, the reminder is marked **Not sent**. Turning things on
-afterwards does not resend it.
+If there are no enabled channels when a reminder is due, the reminder is marked **Not sent**. Adding
+or resuming a channel afterwards does not resend it.
 
 ## Create a reminder
 
@@ -73,15 +72,15 @@ After a reminder is processed, it shows one of these outcomes:
 | **Sent to some channels** | Some channels accepted it and others did not. Open **Delivery details** to see which.        |
 | **Failed**                | The services rejected the message.                                                           |
 | **May have been sent**    | The message may have reached a service, but Ryot could not confirm it. It is not resent.     |
-| **Not sent**              | Notifications were off, there was no channel to send to, or reminder notifications were off. |
+| **Not sent**              | Notifications were off or there was no channel to send to.                                   |
 
 Detailed channel results are kept for 30 days. The overall outcome stays in **History**.
 
 ## Troubleshooting
 
 **My reminder says Not sent.**
-Check the top of the reminders screen: you need at least one channel that is not paused, and reminder
-notifications turned on. Then choose **Schedule again** to send it at a new time.
+Check the top of the reminders screen: you need at least one channel that is not paused. Then choose
+**Schedule again** to send it at a new time.
 
 **The reminders screen says notifications or reminders are turned off on this server.**
 The server administrator has turned off notifications (`SERVER_DISABLE_NOTIFICATIONS`) or scheduled

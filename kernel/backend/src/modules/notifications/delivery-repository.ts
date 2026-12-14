@@ -145,7 +145,6 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 				attemptId: string;
 				disabled: boolean;
 				notificationId: string;
-				sourceAuthorized: boolean;
 				preparationFailure?: string;
 			}) {
 				yield* requireTransaction;
@@ -165,15 +164,12 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 						)
 						.for("share"),
 				);
-				const skipped = !input.sourceAuthorized || input.disabled || !channel || channel.isDisabled;
+				const skipped = input.disabled || !channel || channel.isDisabled;
 				let update: Partial<typeof notificationDelivery.$inferInsert>;
 				if (skipped) {
 					let reason: NotificationDeliveryReason = "channel-disabled";
 					let diagnostic = "Channel disabled";
-					if (!input.sourceAuthorized) {
-						reason = "source-cancelled";
-						diagnostic = "Notification source cancelled or settled";
-					} else if (input.disabled) {
+					if (input.disabled) {
 						reason = "server-disabled";
 						diagnostic = "Server delivery disabled";
 					} else if (!channel) {
@@ -294,14 +290,6 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 					return rows.length;
 				},
 			);
-			const listForRun = (runId: string) =>
-				session.run((db) =>
-					db
-						.select()
-						.from(notification)
-						.where(eq(notification.sourceRunId, runId))
-						.orderBy(asc(notification.id)),
-				);
 			const skipQueued = Effect.fn("NotificationDeliveryRepository.skipQueued")(function* (
 				notificationId: string,
 				now: Date,
@@ -338,7 +326,6 @@ export class NotificationDeliveryRepository extends Context.Service<Notification
 				settle,
 				skipQueued,
 				deliveries,
-				listForRun,
 				eraseContent,
 				lookupSource,
 				finishAttempt,

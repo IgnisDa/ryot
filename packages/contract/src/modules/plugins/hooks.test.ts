@@ -336,7 +336,7 @@ describe("lifecycle hook declarations", () => {
 										operation: "emit",
 										resource: "signal",
 										owner: { kind: "kernel" },
-										signalSchemaSlug: "reminder.due",
+										signalSchemaSlug: "integration.disabled",
 									},
 								],
 							},

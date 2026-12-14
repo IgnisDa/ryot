@@ -170,7 +170,7 @@ export function ReminderManager(props: {
 	const editorEntityId = selected?.entityId ?? props.entityId;
 	return (
 		<div className="grid gap-5">
-			<ReminderReadiness disabled={props.disabled} />
+			<ReminderReadiness />
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<SegmentedControl
 					value={tab}

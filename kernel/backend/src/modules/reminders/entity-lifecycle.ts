@@ -1,7 +1,6 @@
-import { AutomationTriggerId, EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect, Layer } from "effect";
 
-import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 
@@ -12,7 +11,6 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 	Effect.gen(function* () {
 		const repository = yield* RemindersRepository;
 		const notifications = yield* NotificationRunLedger;
-		const triggerPayloads = yield* AutomationTriggerPayloads;
 		const clear = Effect.fn("ReminderEntityLifecycle.clear")(function* (input: {
 			userId: UserId;
 			ids: ReadonlyArray<string>;
@@ -38,11 +36,8 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 						? {}
 						: { settledAt: now, state: "cancelled", reason: "cancelled" }),
 				});
-				if (row.triggerId !== null) {
-					yield* triggerPayloads.erase(AutomationTriggerId.make(row.triggerId), now);
-				}
-				if (row.formatterRunId !== null) {
-					yield* notifications.revoke(row.formatterRunId, now, true);
+				if (row.notificationId !== null) {
+					yield* notifications.revoke(row.notificationId, now, true);
 				}
 			}
 		});
@@ -91,12 +86,4 @@ export const ReminderEntityLifecycleLive = Layer.effect(
 			}),
 		});
 	}),
-).pipe(
-	Layer.provide(
-		Layer.mergeAll(
-			RemindersRepository.layer,
-			NotificationRunLedger.layer,
-			AutomationTriggerPayloads.layer,
-		),
-	),
-);
+).pipe(Layer.provide(Layer.mergeAll(RemindersRepository.layer, NotificationRunLedger.layer)));

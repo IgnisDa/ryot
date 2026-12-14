@@ -10,7 +10,6 @@ import { NotificationDeliveryJob } from "./delivery-job";
 import { NotificationDeliveryRepository } from "./delivery-repository";
 import { NOTIFICATION_CHANNEL_LIMIT, type NotificationAdmission } from "./ledger";
 import { NotificationsRepository } from "./repository";
-import { NotificationSourcePolicy } from "./source-policy";
 
 export class NotificationAdmissions extends Context.Service<NotificationAdmissions>()(
 	"@ryot-io/kernel-backend/modules/notifications/admission/NotificationAdmissions",
@@ -21,7 +20,6 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 			const repository = yield* NotificationDeliveryRepository;
 			const channels = yield* NotificationsRepository;
 			const jobs = yield* JobQueue;
-			const sources = yield* NotificationSourcePolicy;
 			/** Admits within the caller's transaction; the queued delivery job runs after it commits. */
 			const admitWithin = Effect.fn("NotificationAdmissions.admitWithin")(function* (
 				input: NotificationAdmission,
@@ -40,16 +38,6 @@ export class NotificationAdmissions extends Context.Service<NotificationAdmissio
 				const now = yield* DateTime.nowAsDate;
 				const id = yield* Effect.gen(function* () {
 					yield* admission.admitAccount(input.accountUserId, transaction);
-					if (
-						!(yield* sources.authorize({
-							runId: input.sourceRunId,
-							accountUserId: input.accountUserId,
-						}))
-					) {
-						return yield* new DbError({
-							message: "Notification source has been cancelled or settled",
-						});
-					}
 					const source = yield* repository.lookupSource(input);
 					if (source.existing) {
 						return source.id;

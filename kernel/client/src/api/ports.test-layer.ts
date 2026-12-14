@@ -3,7 +3,6 @@ import { Effect, Layer, Stream } from "effect";
 import { AccountApi } from "#/api/account";
 import { ApplicationsApi } from "#/api/applications";
 import { AssistantApi } from "#/api/assistant";
-import { AutomationsApi } from "#/api/automations";
 import { BackupsApi } from "#/api/backups";
 import { CalendarSourcesApi } from "#/api/calendar-sources";
 import { CollectionsApi } from "#/api/collections";
@@ -251,14 +250,6 @@ export const makeAssistantApi = (overrides: Partial<AssistantApi["Service"]> = {
 		...overrides,
 	});
 
-export const makeAutomationsApi = (overrides: Partial<AutomationsApi["Service"]> = {}) =>
-	Layer.succeed(AutomationsApi, {
-		installRule: unused,
-		activateRule: unused,
-		deactivateRule: unused,
-		...overrides,
-	});
-
 export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"]> = {}) =>
 	Layer.succeed(ReleaseNotesApi, {
 		list: unused,
@@ -298,7 +289,6 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	makeRemindersApi(),
 	makeApplicationsApi(),
 	makeUpgradeReportApi(),
-	makeAutomationsApi(),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),
 	Layer.succeed(ExternalLinks, {
 		open: () => Effect.die("Unused external link"),

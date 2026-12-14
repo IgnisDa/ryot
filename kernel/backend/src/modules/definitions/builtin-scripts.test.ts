@@ -8,7 +8,5 @@ it("ships the signal notification script and the data JSON import source scripts
 		"workflow.data-json",
 		"import.data-json-chunks",
 	]);
-	expect(kernelScripts[0].inputProjection).toEqual({
-		signal: { properties: ["providerName", "message", "entityId", "dueAt", "timezone"] },
-	});
+	expect(kernelScripts[0].inputProjection).toEqual({ signal: { properties: ["providerName"] } });
 });

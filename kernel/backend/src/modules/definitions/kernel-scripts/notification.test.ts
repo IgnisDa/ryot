@@ -28,20 +28,13 @@ const providerName = {
 	key: "definition.integration-provider.data-json.name",
 };
 
-const inputFor = (executionUserId: null | string, reminder = false) =>
+const inputFor = (executionUserId: null | string) =>
 	signalAutomationInput({
 		executionUserId,
 		actorUserId: "actor",
 		hookSlug: "automation.notification",
-		signalSchemaSlug: reminder ? "reminder.due" : "integration.disabled",
-		properties: reminder
-			? {
-					entityId: "target-id",
-					timezone: "Asia/Kolkata",
-					message: "Read the notes_*",
-					dueAt: "2026-09-15T08:30:00.000Z",
-				}
-			: { providerName, integrationId: "integration-1" },
+		signalSchemaSlug: "integration.disabled",
+		properties: { providerName, integrationId: "integration-1" },
 	});
 
 it.effect(
@@ -68,26 +61,6 @@ it.effect(
 					"Signal notification requires an execution user",
 				);
 			}
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"retains the entity reference, authored text, and zoned due time for delivery",
-	() =>
-		Effect.gen(function* () {
-			const messages = yield* notifications(yield* inputFor("recipient", true));
-			expect(messages).toEqual([
-				{
-					key: "notification.reminder-due",
-					params: {
-						timeZone: "Asia/Kolkata",
-						message: "Read the notes_*",
-						entityTitle: { entityId: "target-id" },
-						dueAt: { timeZone: "Asia/Kolkata", date: "2026-09-15T08:30:00.000Z" },
-					},
-				},
-			]);
 		}),
 	testTimeout,
 );

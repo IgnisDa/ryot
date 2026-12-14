@@ -9,13 +9,12 @@ import {
 	ReminderInvalid,
 	ReminderNotFound,
 } from "@ryot-io/contract/modules/reminders/schemas";
-import { AutomationTriggerId, EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { Context, DateTime, Duration, Effect, Layer, Option } from "effect";
 
-import { AutomationTriggerPayloads } from "#modules/automations/trigger-payloads";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
@@ -44,7 +43,6 @@ export class RemindersService extends Context.Service<RemindersService>()(
 			const entities = yield* EntitiesRepository;
 			const graph = yield* EntityUserDataGraphRepository;
 			const notifications = yield* NotificationRunLedger;
-			const triggerPayloads = yield* AutomationTriggerPayloads;
 			const validateSchedule = Effect.fnUntraced(function* (input: {
 				dueAt: string;
 				message: string;
@@ -320,13 +318,10 @@ export class RemindersService extends Context.Service<RemindersService>()(
 									}
 								: { settledAt: now, state: "cancelled", reason: "cancelled" }),
 						});
-						if (remove && current.triggerId !== null) {
-							yield* triggerPayloads.erase(AutomationTriggerId.make(current.triggerId), now);
-						}
 						const sendStarted =
-							current.formatterRunId === null
+							current.notificationId === null
 								? false
-								: yield* notifications.revoke(current.formatterRunId, now, remove);
+								: yield* notifications.revoke(current.notificationId, now, remove);
 						return { id, sendStarted, revision: current.revision + 1 };
 					}),
 				);

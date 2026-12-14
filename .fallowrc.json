@@ -106,7 +106,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/automations/{layer,service}.ts",
 					"kernel/backend/src/modules/automations/*/{layer,service}.ts",
-					"kernel/backend/src/modules/automations/{kernel-signals,notification-subscriptions-service,signal-service,trigger-payloads}.ts",
+					"kernel/backend/src/modules/automations/{kernel-signals,notification-subscriptions-service,signal-service}.ts",
 					"kernel/backend/src/modules/automations/lifecycle/{api-command,batch,command,planning,policies}.ts",
 					"kernel/backend/src/modules/automations/**/*test-support.ts"
 				]
@@ -260,7 +260,7 @@
 				"publicFiles": [
 					"kernel/backend/src/modules/notifications/{layer,service}.ts",
 					"kernel/backend/src/modules/notifications/*/{layer,service}.ts",
-					"kernel/backend/src/modules/notifications/{run-ledger,source-policy}.ts",
+					"kernel/backend/src/modules/notifications/run-ledger.ts",
 					"kernel/backend/src/modules/notifications/{admission,deliver-enabled-channels,delivery}.ts",
 					"kernel/backend/src/modules/notifications/**/*test-support.ts"
 				]

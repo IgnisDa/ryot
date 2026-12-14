@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { ReminderConflict } from "@ryot-io/contract/modules/reminders/schemas";
-import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -28,7 +28,7 @@ const remindersQueries = (
 	documents: ReturnType<typeof mountReminderTestScreen>["queryDocuments"],
 ) => documents.filter((document) => "reminders" in bindTestRequest(document).queries);
 
-const waitForReadiness = () => screen.findByRole("switch", { name: "Reminder notifications" });
+const waitForReadiness = () => screen.findByRole("link", { name: "Manage" });
 
 it.live(
 	"filters the reminder views and replaces a needs-scheduling source without a time",
@@ -39,7 +39,7 @@ it.live(
 				revision: 7,
 				dueAt: null,
 				state: "needs-scheduling",
-				reason: "formatter-expired",
+				reason: "preparation-failed",
 				id: ReminderId.make("source-reminder"),
 				message: "Text retained from the original reminder",
 				originalSchedule: { dueAt: null, timezone: null, date: "2026-11-02", mayHaveSent: false },
@@ -296,43 +296,19 @@ it.live(
 );
 
 it.live(
-	"reports reminder readiness and enables its existing subscription only on request",
+	"reports reminder readiness warnings when delivery or channels are unavailable",
 	() =>
 		Effect.gen(function* () {
-			const subscriptionId = NotificationSubscriptionId.make("reminder-subscription-1");
-			const activations: Array<ContractRequest<"automations", "activateRule">> = [];
-			const installations: Array<ContractRequest<"automations", "installRule">> = [];
 			const view = mountReminderTestScreen(<ReminderManager />, {
 				deliveryConfiguration: {
 					deliveryEnabled: false,
 					scanIntervalMinutes: 5,
 					dispatchersEnabled: false,
 				},
-				automationsApi: {
-					activateRule: (_scope, request) =>
-						Effect.sync(() => {
-							activations.push(request);
-							return { id: subscriptionId };
-						}),
-					installRule: (_scope, request) =>
-						Effect.sync(() => {
-							installations.push(request);
-							return { id: subscriptionId };
-						}),
-				},
 				query: (document) => {
-					if (
-						"channels" in bindTestRequest(document).queries &&
-						"subscriptions" in bindTestRequest(document).queries
-					) {
+					if ("channels" in bindTestRequest(document).queries) {
 						return Effect.succeed({
-							data: {
-								channels: { type: "aggregate", items: [{ count: 0 }] },
-								subscriptions: {
-									...rowPage([{ isActive: false, id: subscriptionId }]),
-									pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-								},
-							},
+							data: { channels: { type: "aggregate", items: [{ count: 0 }] } },
 						});
 					}
 					return Effect.succeed(defaultReminderQueryResponse(document));
@@ -351,30 +327,6 @@ it.live(
 				expect(
 					screen.getByText("No channels to send to. Add a channel or resume a paused one."),
 				).toBeDefined();
-				expect(screen.getByText("Turn this on to get reminders.")).toBeDefined();
-				expect(activations).toEqual([]);
-				expect(installations).toEqual([]);
-				const before = view.queryDocuments.filter(
-					(document) =>
-						"channels" in bindTestRequest(document).queries &&
-						"subscriptions" in bindTestRequest(document).queries,
-				).length;
-				fireEvent.click(screen.getByRole("switch", { name: "Reminder notifications" }));
-				yield* Effect.promise(() => waitFor(() => expect(activations).toHaveLength(1)));
-				expect(activations[0]).toEqual({ params: { ruleId: subscriptionId } });
-				expect(installations).toEqual([]);
-				yield* Effect.promise(() => view.advance(250));
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(
-							view.queryDocuments.filter(
-								(document) =>
-									"channels" in bindTestRequest(document).queries &&
-									"subscriptions" in bindTestRequest(document).queries,
-							).length,
-						).toBeGreaterThan(before),
-					),
-				);
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}

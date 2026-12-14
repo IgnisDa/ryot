@@ -7,7 +7,6 @@ import { AdminApi } from "#/api/admin";
 import { ApplicationsApi } from "#/api/applications";
 import { AssistantApi } from "#/api/assistant";
 import { AuthenticatedApi } from "#/api/authenticated";
-import { AutomationsApi } from "#/api/automations";
 import { BackupsApi } from "#/api/backups";
 import { CalendarSourcesApi } from "#/api/calendar-sources";
 import { CollectionsApi } from "#/api/collections";
@@ -45,7 +44,6 @@ export const TransportLive = Layer.mergeAll(
 
 export const ApiLive = Layer.mergeAll(
 	AssistantApi.layer,
-	AutomationsApi.layer,
 	PublicApi.layer,
 	LiveUpdatesApi.layer,
 	RyotQLApi.layer,

@@ -233,49 +233,6 @@ export const kernelDefinitionSource = (): DefinitionSource => ({
 	signalSchemas: [
 		{
 			pluginId: null,
-			slug: "reminder.due",
-			catalogState: "active",
-			audiencePolicy: { kind: "actor" },
-			notificationHookSlug: kernelNotificationHookSlug,
-			name: kernelText("definition.signal-schema.reminder-due"),
-			propertiesSchema: {
-				unknownKeys: "strict",
-				fields: {
-					entityId: {
-						type: "string",
-						validation: { required: true },
-						description: "Target entity identity",
-						label: kernelMessage("definition.property.entity"),
-					},
-					timezone: {
-						type: "string",
-						validation: { required: true },
-						description: "Selected IANA timezone",
-						label: kernelMessage("definition.property.timezone"),
-					},
-					dueAt: {
-						type: "string",
-						validation: { required: true },
-						description: "Fixed UTC due instant",
-						label: kernelMessage("definition.property.scheduled-time"),
-					},
-					message: {
-						type: "string",
-						validation: { required: true },
-						description: "Authored reminder text",
-						label: kernelMessage("definition.property.reminder-message"),
-					},
-					reminderId: {
-						type: "string",
-						validation: { required: true },
-						description: "Independent reminder occurrence",
-						label: kernelMessage("definition.property.reminder-id"),
-					},
-				},
-			},
-		},
-		{
-			pluginId: null,
 			catalogState: "active",
 			slug: "integration.disabled",
 			audiencePolicy: { kind: "actor" },

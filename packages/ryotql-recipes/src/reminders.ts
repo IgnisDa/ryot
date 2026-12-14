@@ -4,7 +4,7 @@ import {
 	ReminderScheduleEvidence,
 	ReminderState,
 } from "@ryot-io/contract/modules/reminders/schemas";
-import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	and,
@@ -20,7 +20,6 @@ import {
 	type Recipe,
 	selectedAggregate,
 	selectedField,
-	selectedOptionalRow,
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
@@ -120,29 +119,12 @@ export type RemindersResult = Recipe.Success<typeof remindersRecipe>;
 
 export const reminderReadinessRecipe = (() => {
 	const channel = table("notificationChannel", "channel");
-	const subscription = table("notificationSubscription", "subscription");
 	return defineRecipe({
-		map: ({ channels, subscriptions }) =>
-			Result.succeed({
-				enabledChannels: channels.count,
-				subscriptionId: subscriptions?.id ?? null,
-				subscriptionEnabled: subscriptions?.isActive === true,
-			}),
+		map: ({ channels }) => Result.succeed({ enabledChannels: channels.count }),
 		queries: {
 			channels: selectedAggregate(channel, {
 				measures: { count: countAll },
 				where: eq(column(channel, "isDisabled"), literal(false)),
-			}),
-			subscriptions: selectedOptionalRow(subscription, {
-				orderBy: [ascending(column(subscription, "id"))],
-				where: and(
-					isNull(column(subscription, "signalSchemaPluginId")),
-					eq(column(subscription, "signalSchemaSlug"), literal("reminder.due")),
-				),
-				selection: {
-					id: selectedField(column(subscription, "id"), NotificationSubscriptionId),
-					isActive: selectedField(column(subscription, "isActive"), Schema.Boolean),
-				},
 			}),
 		},
 	});

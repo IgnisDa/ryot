@@ -49,7 +49,6 @@ import { NotificationDeliveryRepository } from "./delivery-repository";
 import type { NotificationAdmission } from "./ledger";
 import { NOTIFICATION_CHANNEL_LIMIT } from "./ledger";
 import { NotificationsRepository } from "./repository";
-import { NotificationSourcePolicy } from "./source-policy";
 
 const owner = UserId.make("owner");
 const accountUserId = owner;
@@ -110,7 +109,6 @@ const dependencies = Layer.mergeAll(
 	RyotQLService.layer.pipe(Layer.provide(unavailableComputedQueriesLayer)),
 	kernelMessageRegistryLayer,
 	JobQueue.layer,
-	Layer.succeed(NotificationSourcePolicy, { authorize: () => Effect.succeed(true) }),
 ).pipe(Layer.provideMerge(revisionDatabaseLayer));
 const services = NotificationAdmissions.layer.pipe(
 	Layer.provideMerge(dependencies),
@@ -693,7 +691,6 @@ layer(services)((test) => {
 						disabled: false,
 						channelId: channel.id,
 						attemptId: "original",
-						sourceAuthorized: true,
 						notificationId: admitted.id,
 					}),
 				);
@@ -749,7 +746,6 @@ layer(services)((test) => {
 						disabled: false,
 						channelId: channel.id,
 						attemptId: "retained",
-						sourceAuthorized: true,
 						notificationId: admitted.id,
 					}),
 				);

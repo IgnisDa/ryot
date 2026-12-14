@@ -13,21 +13,6 @@ const notification = signalNotification({
 		notify: ({ providerName }) =>
 			catalogMessage("notification.integration-disabled", { provider: providerName }),
 	},
-	"reminder.due": {
-		properties: Schema.Struct({
-			dueAt: Schema.String,
-			message: Schema.String,
-			entityId: Schema.String,
-			timezone: Schema.String,
-		}),
-		notify: ({ dueAt, message, entityId, timezone }) =>
-			catalogMessage("notification.reminder-due", {
-				message,
-				timeZone: timezone,
-				entityTitle: { entityId },
-				dueAt: { timeZone: timezone, date: new Date(dueAt) },
-			}),
-	},
 });
 
 export default defineAutomation({
@@ -36,8 +21,6 @@ export default defineAutomation({
 	slug: "automation.notification",
 	trigger: {
 		targets: notification.targets,
-		inputProjection: {
-			signal: { properties: ["providerName", "message", "entityId", "dueAt", "timezone"] },
-		},
+		inputProjection: { signal: { properties: ["providerName"] } },
 	},
 });

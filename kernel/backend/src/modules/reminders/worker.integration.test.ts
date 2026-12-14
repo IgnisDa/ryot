@@ -2,26 +2,18 @@ import { expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
 import { ReminderInvalid } from "@ryot-io/contract/modules/reminders/schemas";
-import {
-	AutomationExecutionId,
-	EntityId,
-	ReminderId,
-	SignalSchemaSlug,
-} from "@ryot-io/contract/schema/brands";
-import { emptySandboxExecutionMetadata } from "@ryot-io/contract/testing";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { AutomationExecutionId, EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, DateTime, Deferred, Effect, Fiber, Layer, Ref } from "effect";
 import { TestClock } from "effect/testing";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
-import { KernelSignalBlocked, KernelSignals } from "#modules/automations/kernel-signals";
 import { LifecyclePlannerServiceLive } from "#modules/automations/layer";
 import {
 	automationTriggersLayer,
@@ -37,7 +29,6 @@ import {
 } from "#modules/changes/change-sets.test-support";
 import { ChangeSets } from "#modules/changes/service";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
-import notificationDefinition from "#modules/definitions/kernel-scripts/notification.sandbox";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntityUserDataAttachments } from "#modules/entities/user-data/attachments";
 import { EntityUserDataGraphRepository } from "#modules/entities/user-data/graph-repository";
@@ -56,12 +47,10 @@ import {
 	notificationStoreLayer,
 } from "#modules/notifications/store.test-support";
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
-import { persistKernelScript } from "#modules/plugins/store.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
 import { unavailableComputedQueriesLayer } from "#modules/ryotql/computed.test-support";
 import { RyotQLService } from "#modules/ryotql/service";
-import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { kernelMessageRegistryLayer } from "#platform/messages.test-support";
@@ -70,51 +59,25 @@ import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer, makeWorkflowEngine } from "#testing/effect";
 
 import { ReminderEntityLifecycleLive } from "./entity-lifecycle";
-import { ReminderNotificationSourcePolicyLive } from "./layer";
 import { reminderTestInput } from "./reminders.test-support";
 import { RemindersRepository } from "./repository";
 import { RemindersService } from "./service";
 import { ReminderWorker } from "./worker";
 
-const notificationManifest = notificationDefinition.manifest;
-
-class WorkerEvidence extends Context.Service<
-	WorkerEvidence,
-	{ sends: Effect.Effect<number>; queuedRuns: Effect.Effect<ReadonlyArray<string>> }
->()("@ryot-io/kernel-backend/modules/reminders/worker.integration.test/WorkerEvidence") {}
+class WorkerEvidence extends Context.Service<WorkerEvidence, { sends: Effect.Effect<number> }>()(
+	"@ryot-io/kernel-backend/modules/reminders/worker.integration.test/WorkerEvidence",
+) {}
 
 const execution = Layer.effectContext(
 	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
 		const sends = yield* Ref.make(0);
-		const queuedRuns = session
-			.run((db) =>
-				db.select({ id: tables.job.id }).from(tables.job).where(eq(tables.job.kind, "script-run")),
-			)
-			.pipe(
-				Effect.map((rows) => rows.map(({ id }) => id)),
-				Effect.orDie,
-			);
-		return Context.make(WorkerEvidence, { queuedRuns, sends: Ref.get(sends) }).pipe(
+		return Context.make(WorkerEvidence, { sends: Ref.get(sends) }).pipe(
 			Context.add(NotificationDeliveryService, {
 				prepare: () => Effect.succeed({ execute: Ref.update(sends, (count) => count + 1) }),
 			}),
 		);
 	}),
 );
-
-const reminderNotification = kernelMessage("notification.reminder-due", {
-	timeZone: "UTC",
-	entityTitle: "Target",
-	message: "A reminder",
-	dueAt: { timeZone: "UTC", date: new Date("2026-01-01T00:00:00.000Z") },
-});
-const lateNotification = kernelMessage("notification.reminder-due", {
-	message: "Late",
-	timeZone: "UTC",
-	entityTitle: "Target",
-	dueAt: { timeZone: "UTC", date: new Date("2026-01-01T00:00:00.000Z") },
-});
 
 const repositories = Layer.mergeAll(
 	RemindersRepository.layer,
@@ -125,7 +88,6 @@ const repositories = Layer.mergeAll(
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	ScriptRunRepository.layer,
 	automationTriggersLayer,
 	NotificationRunLedger.layer,
 	EventsRepository.layer,
@@ -159,41 +121,11 @@ const services = ReminderWorker.layer.pipe(
 					WorkflowExecutionNotifications.layer,
 				),
 			),
-			Layer.provideMerge(ReminderNotificationSourcePolicyLive),
 			Layer.provideMerge(dependencies),
 			Layer.provideMerge(Layer.succeed(WorkflowEngine, makeWorkflowEngine())),
 		),
 	),
 );
-
-const enabledInput = Effect.fnUntraced(function* () {
-	const input = yield* reminderTestInput();
-	const session = yield* DatabaseSession;
-	yield* session.transaction(
-		Effect.gen(function* () {
-			yield* persistKernelScript({
-				source: "source",
-				compiledFormat: 1,
-				compiledCode: "code",
-				name: notificationManifest.name,
-				slug: notificationManifest.slug,
-				contentHash: "reminder-kernel-script",
-				metadata: { ...emptySandboxExecutionMetadata, ...notificationManifest },
-			});
-			yield* session.run((db) =>
-				db
-					.insert(tables.notificationSubscription)
-					.values({
-						isActive: true,
-						userId: input.user.id,
-						signalSchemaPluginId: null,
-						signalSchemaSlug: "reminder.due",
-					}),
-			);
-		}),
-	);
-	return input;
-});
 
 const lifecycleCommand = (input: Effect.Success<ReturnType<typeof reminderTestInput>>) =>
 	rootLifecycleCommand({
@@ -207,8 +139,8 @@ const lifecycleCommand = (input: Effect.Success<ReturnType<typeof reminderTestIn
 	});
 
 const processingInput = Effect.fnUntraced(function* () {
-	const input = yield* enabledInput();
-	yield* createNotificationChannel({
+	const input = yield* reminderTestInput();
+	const channel = yield* createNotificationChannel({
 		isDisabled: false,
 		userId: input.user.id,
 		channelSpecifics: { kind: "ntfy", topic: "topic" },
@@ -217,19 +149,8 @@ const processingInput = Effect.fnUntraced(function* () {
 	yield* TestClock.adjust("2 hours");
 	yield* (yield* ReminderWorker).run();
 	const row = yield* (yield* RemindersRepository).findForUser(input.user.id, created.id);
-	assert(row?.formatterRunId);
-	return {
-		...input,
-		row,
-		admission: {
-			userId: input.user.id,
-			sourceSubmittedAt: null,
-			accountUserId: input.user.id,
-			sourceRunId: row.formatterRunId,
-			sourceKey: `${row.formatterRunId}-call`,
-			request: { kind: "message" as const, message: reminderNotification },
-		},
-	};
+	assert(row?.notificationId);
+	return { ...input, row, channel, notificationId: row.notificationId };
 });
 
 layer(services)((test) => {
@@ -238,7 +159,6 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* processingInput();
-				const notification = yield* (yield* NotificationAdmissions).admit(input.admission);
 				yield* (yield* DatabaseSession).run((db) =>
 					db
 						.update(tables.user)
@@ -249,14 +169,8 @@ layer(services)((test) => {
 				assertExitFails(
 					yield* deliverEnabledChannels({
 						accountUserId: input.user.id,
-						notificationId: notification.id,
+						notificationId: input.notificationId,
 					}).pipe(Effect.exit),
-					new DbError({ message: "Mutation command account is being retired" }),
-				);
-				assertExitFails(
-					yield* (yield* NotificationAdmissions)
-						.admit({ ...input.admission, sourceKey: "delayed-retired-call" })
-						.pipe(Effect.exit),
 					new DbError({ message: "Mutation command account is being retired" }),
 				);
 				assertExitFails(
@@ -270,39 +184,16 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"clears delayed formatter work and retains its cancellation fence after erasing history",
-		() =>
-			Effect.gen(function* () {
-				const input = yield* processingInput();
-				yield* clearUserData(input.user.id, input.body.entityId, lifecycleCommand(input));
-				const stored = yield* (yield* RemindersRepository).findForUser(input.user.id, input.row.id);
-				expect(stored).toMatchObject({
-					message: null,
-					entityId: null,
-					entityTitle: null,
-					state: "cancelled",
-					formatterRunId: input.row.formatterRunId,
-				});
-				expect(stored?.removedAt).not.toBeNull();
-				assertExitFails(
-					yield* (yield* NotificationAdmissions).admit(input.admission).pipe(Effect.exit),
-					new DbError({ message: "Notification source has been cancelled or settled" }),
-				);
-			}),
-		testTimeout,
-	);
-	test.effect(
 		"clearing during preparation revokes the queued send before it can claim transport",
 		() =>
 			Effect.gen(function* () {
 				const input = yield* processingInput();
-				const notification = yield* (yield* NotificationAdmissions).admit(input.admission);
 				const preparing = yield* Deferred.make<void>();
 				const resume = yield* Deferred.make<void>();
 				const sends = yield* Ref.make(0);
 				const send = yield* deliverEnabledChannels({
 					accountUserId: input.user.id,
-					notificationId: notification.id,
+					notificationId: input.notificationId,
 				}).pipe(
 					Effect.provideService(NotificationDeliveryService, {
 						prepare: () =>
@@ -319,7 +210,7 @@ layer(services)((test) => {
 				yield* Deferred.succeed(resume, undefined);
 				yield* Fiber.join(send);
 				expect(yield* Ref.get(sends)).toBe(0);
-				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+				expect(yield* notificationDeliveries(input.notificationId)).toMatchObject([
 					{ status: "skipped", reason: "source-cancelled" },
 				]);
 			}),
@@ -330,11 +221,10 @@ layer(services)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const input = yield* processingInput();
-				const notification = yield* (yield* NotificationAdmissions).admit(input.admission);
 				const sending = yield* Deferred.make<void>();
 				const accepted = yield* Deferred.make<void>();
 				const sends = yield* Ref.make(0);
-				const payload = { accountUserId: input.user.id, notificationId: notification.id };
+				const payload = { accountUserId: input.user.id, notificationId: input.notificationId };
 				const transport = {
 					prepare: () =>
 						Effect.succeed({
@@ -357,7 +247,7 @@ layer(services)((test) => {
 					Effect.provideService(NotificationDeliveryService, transport),
 				);
 				expect(yield* Ref.get(sends)).toBe(1);
-				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+				expect(yield* notificationDeliveries(input.notificationId)).toMatchObject([
 					{ status: "accepted" },
 				]);
 			}),
@@ -391,7 +281,7 @@ layer(services)((test) => {
 					idempotencyKey: "destination-reminder",
 					submittedAt: (yield* DateTime.nowAsDate).toISOString(),
 				});
-				const notification = yield* (yield* NotificationAdmissions).admit(input.admission);
+				const requestBefore = (yield* findNotificationDelivery(input.notificationId))?.request;
 				yield* mergeUserData(
 					input.user.id,
 					{ mergeInto: destination, mergeFrom: input.body.entityId },
@@ -407,21 +297,24 @@ layer(services)((test) => {
 				).toMatchObject({
 					state: "processing",
 					entityId: destination,
-					triggerId: input.row.triggerId,
-					formatterRunId: input.row.formatterRunId,
+					notificationId: input.notificationId,
 				});
-				expect((yield* findNotificationDelivery(notification.id))?.request).toEqual(
-					input.admission.request,
+				expect((yield* findNotificationDelivery(input.notificationId))?.request).toEqual(
+					requestBefore,
 				);
-				expect(yield* (yield* NotificationAdmissions).admit(input.admission)).toEqual(notification);
 			}),
 		testTimeout,
 	);
 	test.effect(
-		"crosses due pages and commits a reminder's signal with its ledger, so a failure after planning keeps it scheduled",
+		"crosses due pages and keeps a reminder scheduled when notification admission fails",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
+				const { user, body } = yield* reminderTestInput();
+				yield* createNotificationChannel({
+					userId: user.id,
+					isDisabled: false,
+					channelSpecifics: { kind: "ntfy", topic: "topic" },
+				});
 				const service = yield* RemindersService;
 				const created = yield* Effect.forEach(
 					Array.from({ length: 51 }, (_, index) => index),
@@ -429,42 +322,26 @@ layer(services)((test) => {
 				);
 				const first = created[0];
 				assert(first);
-				const signals = yield* SignalEmissionService;
-				const changeSets = yield* userDataChangeSets().pipe(
-					Effect.provideService(SignalEmissionService, {
-						...signals,
-						planSignal: (input, transaction) =>
-							input.command.itemIdentity.startsWith(first.id)
-								? signals
-										.planSignal(input, transaction)
-										.pipe(Effect.andThen(Effect.fail(new DbError({ message: "Planning failed" }))))
-								: signals.planSignal(input, transaction),
-					}),
-				);
+				const admissions = yield* NotificationAdmissions;
 				const worker = yield* ReminderWorker.make.pipe(
-					Effect.provideService(ChangeSets, changeSets),
+					Effect.provideService(NotificationAdmissions, {
+						...admissions,
+						admitWithin: (input, transaction) =>
+							input.sourceKey === `reminder:${first.id}`
+								? admissions
+										.admitWithin(input, transaction)
+										.pipe(Effect.andThen(Effect.fail(new DbError({ message: "Admission failed" }))))
+								: admissions.admitWithin(input, transaction),
+					}),
 				);
 				yield* TestClock.adjust("2 hours");
 				yield* worker.run();
 				const repository = yield* RemindersRepository;
 				expect(yield* repository.findForUser(user.id, first.id)).toMatchObject({
 					revision: 1,
-					triggerId: null,
 					state: "scheduled",
-					formatterRunId: null,
+					notificationId: null,
 				});
-				const session = yield* DatabaseSession;
-				const triggers = (reminderId: string) =>
-					session.run((db) =>
-						db
-							.select({ id: tables.automationTrigger.id })
-							.from(tables.automationTrigger)
-							.where(
-								sql`${tables.automationTrigger.payload}->'properties'->>'reminderId' = ${reminderId}`,
-							),
-					);
-				expect(yield* triggers(first.id)).toEqual([]);
-				expect(yield* triggers(created[1]?.id ?? "")).toHaveLength(1);
 				for (const item of created.slice(1)) {
 					expect((yield* repository.findForUser(user.id, item.id))?.state).toBe("processing");
 				}
@@ -475,103 +352,14 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"defers a due reminder whose signal is blocked without committing the signal",
-		() =>
-			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
-				const created = yield* (yield* RemindersService).create(user, body);
-				const signals = yield* SignalEmissionService;
-				const changeSets = yield* userDataChangeSets().pipe(
-					Effect.provideService(SignalEmissionService, {
-						...signals,
-						planSignal: (input, transaction) =>
-							Effect.map(signals.planSignal(input, transaction), (plan) => ({
-								...plan,
-								trigger: {
-									...plan.trigger,
-									blockedReason: { omittedHooks: [], code: "automation-limit-reached" as const },
-								},
-							})),
-					}),
-				);
-				const recorded = yield* Ref.make(0);
-				const kernelSignals = yield* KernelSignals.make.pipe(
-					Effect.provideService(ChangeSets, changeSets),
-				);
-				assertExitFails(
-					yield* kernelSignals
-						.commit({
-							userId: user.id,
-							command: lifecycleCommand({ user, body }),
-							reference: { owner: { kind: "kernel" }, slug: SignalSchemaSlug.make("reminder.due") },
-							ledger: {
-								check: () => Effect.succeed(true),
-								record: () => Ref.update(recorded, (count) => count + 1),
-							},
-							properties: {
-								dueAt: body.dueAt,
-								message: body.message,
-								reminderId: created.id,
-								timezone: body.timezone,
-								entityId: body.entityId,
-							},
-						})
-						.pipe(Effect.exit),
-					new KernelSignalBlocked({
-						reason: { omittedHooks: [], code: "automation-limit-reached" },
-					}),
-				);
-				expect(yield* Ref.get(recorded)).toBe(0);
-				const worker = yield* ReminderWorker.make.pipe(
-					Effect.provideService(ChangeSets, changeSets),
-				);
-				yield* TestClock.adjust("2 hours");
-				const retryAt = DateTime.toDateUtc(DateTime.addDuration(yield* DateTime.now, "1 minute"));
-				yield* worker.run();
-				expect(yield* (yield* RemindersRepository).findForUser(user.id, created.id)).toMatchObject({
-					triggerId: null,
-					state: "scheduled",
-					reconcileAt: retryAt,
-					formatterRunId: null,
-				});
-				const triggers = yield* (yield* DatabaseSession).run((db) =>
-					db
-						.select({ id: tables.automationTrigger.id })
-						.from(tables.automationTrigger)
-						.where(
-							sql`${tables.automationTrigger.payload}->'properties'->>'reminderId' = ${created.id}`,
-						),
-				);
-				expect(triggers).toEqual([]);
-			}),
-		testTimeout,
-	);
-	test.effect(
 		"reports no enabled channels without claiming successful delivery",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
+				const { user, body } = yield* reminderTestInput();
 				const created = yield* (yield* RemindersService).create(user, body);
 				yield* TestClock.adjust("2 hours");
-				const now = yield* DateTime.nowAsDate;
-				expect(now.getTime()).toBeGreaterThan(Date.parse(body.dueAt));
-				const scheduled = yield* (yield* RemindersRepository).findForUser(user.id, created.id);
-				expect(scheduled?.dueAt?.getTime()).toBeLessThan(now.getTime());
-				expect((yield* (yield* RemindersRepository).listDue(now, null)).length).toBeGreaterThan(0);
 				yield* (yield* ReminderWorker).run();
 				const repository = yield* RemindersRepository;
-				const processing = yield* repository.findForUser(user.id, created.id);
-				assert(processing?.formatterRunId);
-				yield* (yield* NotificationAdmissions).admit({
-					userId: user.id,
-					accountUserId: user.id,
-					sourceSubmittedAt: null,
-					sourceKey: "no-channels",
-					sourceRunId: processing.formatterRunId,
-					request: { kind: "message", message: reminderNotification },
-				});
-				yield* TestClock.adjust("2 minutes");
-				yield* (yield* ReminderWorker).run();
 				expect(yield* repository.findForUser(user.id, created.id)).toMatchObject({
 					state: "settled",
 					outcome: "not-sent",
@@ -581,96 +369,24 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"settles missing admission, failed formatters and expired evidence without allowing delayed sends",
+		"admits one immutable notification under concurrent overdue scans and rejects edits once processing",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
-				const service = yield* RemindersService;
-				const created = yield* Effect.forEach(["succeeded", "failed", "expired"], (key) =>
-					service.create(user, { ...body, idempotencyKey: key }),
-				);
-				yield* TestClock.adjust("2 hours");
-				yield* (yield* ReminderWorker).run();
-				const repository = yield* RemindersRepository;
-				const processing = yield* Effect.forEach(created, (item) =>
-					repository.findForUser(user.id, item.id),
-				);
-				const [success, failure, expired] = processing;
-				assert(success?.formatterRunId && failure?.formatterRunId && expired?.formatterRunId);
-				const successRunId = success.formatterRunId;
-				const failureRunId = failure.formatterRunId;
-				const expiredRunId = expired.formatterRunId;
-				const session = yield* DatabaseSession;
-				const now = yield* DateTime.nowAsDate;
-				yield* session.run((db) =>
-					db
-						.update(tables.scriptRun)
-						.set({ finishedAt: now, status: "succeeded" })
-						.where(eq(tables.scriptRun.id, successRunId)),
-				);
-				yield* session.run((db) =>
-					db
-						.update(tables.scriptRun)
-						.set({ finishedAt: now, status: "failed" })
-						.where(eq(tables.scriptRun.id, failureRunId)),
-				);
-				yield* session.run((db) =>
-					db
-						.update(tables.scriptRun)
-						.set({ artifactsExpireAt: now })
-						.where(eq(tables.scriptRun.id, expiredRunId)),
-				);
-				yield* TestClock.adjust("2 minutes");
-				yield* (yield* ReminderWorker).run();
-				for (const [row, reason] of [
-					[success, "admission-missing"],
-					[failure, "formatter-failed"],
-					[expired, "formatter-expired"],
-				] as const) {
-					expect(yield* repository.findForUser(user.id, row.id)).toMatchObject({
-						reason,
-						state: "settled",
-						outcome: "failed",
-					});
-					assertExitFails(
-						yield* (yield* NotificationAdmissions)
-							.admit({
-								userId: user.id,
-								sourceKey: "delayed",
-								accountUserId: user.id,
-								sourceSubmittedAt: null,
-								sourceRunId: row.formatterRunId,
-								request: { kind: "message", message: lateNotification },
-							})
-							.pipe(Effect.exit),
-						new DbError({ message: "Notification source has been cancelled or settled" }),
-					);
-				}
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"admits one immutable formatter under concurrent overdue scans and queues its run with the admission",
-		() =>
-			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
+				const { user, body } = yield* reminderTestInput();
+				yield* createNotificationChannel({
+					userId: user.id,
+					isDisabled: false,
+					channelSpecifics: { kind: "ntfy", topic: "topic" },
+				});
 				const created = yield* (yield* RemindersService).create(user, body);
 				yield* TestClock.adjust("2 hours");
 				const worker = yield* ReminderWorker;
 				yield* Effect.all([worker.run(), worker.run()], { concurrency: 2 });
 				const stored = yield* (yield* RemindersRepository).findForUser(user.id, created.id);
-				assert(stored?.formatterRunId && stored.triggerId);
+				assert(stored?.notificationId);
 				expect(stored).toMatchObject({ revision: 2, state: "processing", message: "A reminder" });
-				expect(yield* (yield* WorkerEvidence).queuedRuns).toContain(stored.formatterRunId);
-				const triggerId = stored.triggerId;
-				expect(
-					yield* (yield* DatabaseSession).run((db) =>
-						db
-							.select({ id: tables.scriptRun.id })
-							.from(tables.scriptRun)
-							.where(eq(tables.scriptRun.triggerId, triggerId)),
-					),
-				).toEqual([{ id: stored.formatterRunId }]);
+				const admitted = yield* findNotificationDelivery(stored.notificationId);
+				expect(admitted?.sourceKey).toBe(`reminder:${created.id}`);
 				assertExitFails(
 					yield* (yield* RemindersService)
 						.edit(user, created.id, {
@@ -691,7 +407,7 @@ layer(services)((test) => {
 		"due/%s race preserves the committed change",
 		(action) =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
+				const { user, body } = yield* reminderTestInput();
 				const service = yield* RemindersService;
 				const created = yield* service.create(user, body);
 				yield* TestClock.adjust("2 hours");
@@ -727,7 +443,7 @@ layer(services)((test) => {
 				yield* Fiber.join(fiber);
 				const stored = yield* repository.findForUser(user.id, created.id);
 				assert(stored);
-				expect(stored).toMatchObject({ revision: 2, triggerId: null, formatterRunId: null });
+				expect(stored).toMatchObject({ revision: 2, notificationId: null });
 				if (action === "edit") {
 					expect(stored).toMatchObject({
 						state: "scheduled",
@@ -742,114 +458,46 @@ layer(services)((test) => {
 		testTimeout,
 	);
 	test.effect(
-		"settles a missing subscription as Not sent and never replays it when enabled later",
+		"settles from the delivery ledger after enabled channels finish",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* reminderTestInput();
-				const created = yield* (yield* RemindersService).create(user, body);
-				yield* TestClock.adjust("2 hours");
-				yield* (yield* ReminderWorker).run();
+				const input = yield* processingInput();
 				const repository = yield* RemindersRepository;
-				expect(yield* repository.findForUser(user.id, created.id)).toMatchObject({
-					state: "settled",
-					outcome: "not-sent",
-					reason: "subscription-disabled",
-				});
-				yield* (yield* DatabaseSession).run((db) =>
-					db
-						.insert(tables.notificationSubscription)
-						.values({
-							isActive: true,
-							userId: user.id,
-							signalSchemaPluginId: null,
-							signalSchemaSlug: "reminder.due",
-						}),
+				expect((yield* repository.findForUser(input.user.id, input.row.id))?.state).toBe(
+					"processing",
 				);
-				yield* (yield* ReminderWorker).run();
-				expect((yield* repository.findForUser(user.id, created.id))?.formatterRunId).toBeNull();
-			}),
-		testTimeout,
-	);
-	test.effect(
-		"settles from the delivery ledger, not formatter completion, and blocks a later formatter call",
-		() =>
-			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
-				yield* createNotificationChannel({
-					userId: user.id,
-					isDisabled: false,
-					channelSpecifics: { kind: "ntfy", topic: "topic" },
+				yield* deliverEnabledChannels({
+					accountUserId: input.user.id,
+					notificationId: input.notificationId,
 				});
-				const created = yield* (yield* RemindersService).create(user, body);
-				yield* TestClock.adjust("2 hours");
-				yield* (yield* ReminderWorker).run();
-				const repository = yield* RemindersRepository;
-				const processing = yield* repository.findForUser(user.id, created.id);
-				assert(processing?.formatterRunId);
-				const input = {
-					userId: user.id,
-					accountUserId: user.id,
-					sourceSubmittedAt: null,
-					sourceRunId: processing.formatterRunId,
-					sourceKey: `${processing.formatterRunId}-call`,
-					request: { kind: "message" as const, message: reminderNotification },
-				};
-				const notification = yield* (yield* NotificationAdmissions).admit(input);
-				expect((yield* repository.findForUser(user.id, created.id))?.state).toBe("processing");
-				yield* deliverEnabledChannels({ accountUserId: user.id, notificationId: notification.id });
 				yield* TestClock.adjust("2 minutes");
 				yield* (yield* ReminderWorker).run();
-				expect(yield* repository.findForUser(user.id, created.id)).toMatchObject({
+				expect(yield* repository.findForUser(input.user.id, input.row.id)).toMatchObject({
 					state: "settled",
 					outcome: "accepted",
 				});
-				assertExitFails(
-					yield* (yield* NotificationAdmissions)
-						.admit({ ...input, sourceKey: "late-new-call" })
-						.pipe(Effect.exit),
-					new DbError({ message: "Notification source has been cancelled or settled" }),
-				);
 			}),
 		testTimeout,
 	);
 	test.effect(
-		"cancellation revokes queued delivery and delayed formatter authority",
+		"cancellation revokes queued delivery without sending",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
-				yield* createNotificationChannel({
-					userId: user.id,
-					isDisabled: false,
-					channelSpecifics: { kind: "ntfy", topic: "topic" },
-				});
-				const service = yield* RemindersService;
-				const created = yield* service.create(user, body);
-				yield* TestClock.adjust("2 hours");
-				yield* (yield* ReminderWorker).run();
-				const processing = yield* (yield* RemindersRepository).findForUser(user.id, created.id);
-				assert(processing?.formatterRunId);
-				const input = {
-					userId: user.id,
-					accountUserId: user.id,
-					sourceSubmittedAt: null,
-					sourceKey: "before-cancel",
-					sourceRunId: processing.formatterRunId,
-					request: { kind: "message" as const, message: reminderNotification },
-				};
-				const notification = yield* (yield* NotificationAdmissions).admit(input);
+				const input = yield* processingInput();
 				const before = yield* (yield* WorkerEvidence).sends;
 				expect(
-					(yield* service.cancel(user, created.id, { revision: processing.revision })).sendStarted,
+					(yield* (yield* RemindersService).cancel(input.user, ReminderId.make(input.row.id), {
+						revision: input.row.revision,
+					})).sendStarted,
 				).toBe(false);
-				yield* deliverEnabledChannels({ accountUserId: user.id, notificationId: notification.id });
+				yield* deliverEnabledChannels({
+					accountUserId: input.user.id,
+					notificationId: input.notificationId,
+				});
 				expect(yield* (yield* WorkerEvidence).sends).toBe(before);
-				expect(yield* notificationDeliveries(notification.id)).toMatchObject([
+				expect(yield* notificationDeliveries(input.notificationId)).toMatchObject([
 					{ status: "skipped", reason: "source-cancelled" },
 				]);
-				assertExitFails(
-					yield* (yield* NotificationAdmissions).admit(input).pipe(Effect.exit),
-					new DbError({ message: "Notification source has been cancelled or settled" }),
-				);
 			}),
 		testTimeout,
 	);
@@ -857,45 +505,27 @@ layer(services)((test) => {
 		"marks an abandoned send Unknown without acquiring another transport claim",
 		() =>
 			Effect.gen(function* () {
-				const { user, body } = yield* enabledInput();
-				const channel = yield* createNotificationChannel({
-					userId: user.id,
-					isDisabled: false,
-					channelSpecifics: { kind: "ntfy", topic: "topic" },
-				});
-				const created = yield* (yield* RemindersService).create(user, body);
-				yield* TestClock.adjust("2 hours");
-				yield* (yield* ReminderWorker).run();
-				const repository = yield* RemindersRepository;
-				const processing = yield* repository.findForUser(user.id, created.id);
-				assert(processing?.formatterRunId);
-				const notification = yield* (yield* NotificationAdmissions).admit({
-					userId: user.id,
-					accountUserId: user.id,
-					sourceSubmittedAt: null,
-					sourceKey: "interrupted",
-					sourceRunId: processing.formatterRunId,
-					request: { kind: "message", message: reminderNotification },
-				});
+				const input = yield* processingInput();
 				const now = yield* DateTime.nowAsDate;
 				yield* (yield* DatabaseSession).transaction(
 					claimNotificationDelivery({
 						now,
 						disabled: false,
-						channelId: channel.id,
-						sourceAuthorized: true,
+						channelId: input.channel.id,
 						attemptId: "abandoned-attempt",
-						notificationId: notification.id,
+						notificationId: input.notificationId,
 					}),
 				);
 				yield* TestClock.adjust("2 minutes");
 				const before = yield* (yield* WorkerEvidence).sends;
 				yield* (yield* ReminderWorker).run();
-				expect(yield* repository.findForUser(user.id, created.id)).toMatchObject({
-					state: "settled",
-					outcome: "unknown",
+				expect(
+					yield* (yield* RemindersRepository).findForUser(input.user.id, input.row.id),
+				).toMatchObject({ state: "settled", outcome: "unknown" });
+				yield* deliverEnabledChannels({
+					accountUserId: input.user.id,
+					notificationId: input.notificationId,
 				});
-				yield* deliverEnabledChannels({ accountUserId: user.id, notificationId: notification.id });
 				expect(yield* (yield* WorkerEvidence).sends).toBe(before);
 			}),
 		testTimeout,

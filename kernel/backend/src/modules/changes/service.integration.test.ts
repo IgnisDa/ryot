@@ -86,7 +86,7 @@ import { workflowEngineTestLayer } from "#testing/effect";
 
 import { ChangeSetRejected } from "./authority";
 import {
-	changeSetsLayerWithNotificationSources,
+	changeSetsLayerWithNotificationFailure,
 	commitScriptChanges,
 	eventMove,
 	type ScriptCommand,
@@ -107,7 +107,7 @@ class AtomicWriteObservation extends Context.Service<
 	{ readonly staged: Effect.Effect<null | StagedWrites> }
 >()("@ryot-io/kernel-backend/modules/changes/service.integration.test/AtomicWriteObservation") {}
 
-const testLayer = (failAfterEvents: boolean, notificationSourcesOpen = true) => {
+const testLayer = (failAfterEvents: boolean, failNotificationAdmission = false) => {
 	const live = EventSchemaReader.layer.pipe(Layer.provideMerge(relationshipDatabaseLayer()));
 	const mutations = Layer.unwrap(
 		Effect.gen(function* () {
@@ -157,7 +157,7 @@ const testLayer = (failAfterEvents: boolean, notificationSourcesOpen = true) => 
 		}),
 	).pipe(Layer.provideMerge(live));
 	return Layer.provideMerge(
-		changeSetsLayerWithNotificationSources(notificationSourcesOpen).pipe(
+		changeSetsLayerWithNotificationFailure(failNotificationAdmission).pipe(
 			Layer.provideMerge(
 				PluginUserSettingsWriter.layer.pipe(Layer.provide(PluginCatalogInvalidatorLive)),
 			),
@@ -2814,7 +2814,7 @@ layer(testLayer(false))((test) => {
 	);
 });
 
-layer(testLayer(false, false))((test) => {
+layer(testLayer(false, true))((test) => {
 	test.effect(
 		"writes no event or signal when a later notification admission fails",
 		() =>
@@ -2842,7 +2842,7 @@ layer(testLayer(false, false))((test) => {
 							nextCommand(input, automationRun(input)),
 						),
 					),
-					new DbError({ message: "Notification source has been cancelled or settled" }),
+					new DbError({ message: "Notification admission failed" }),
 				);
 				expect(
 					yield* input.session.run((db) =>

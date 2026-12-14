@@ -1394,11 +1394,10 @@ CREATE TABLE "relationship" (
 CREATE TABLE "reminder" (
 	"message" text,
 	"timezone" text,
-	"trigger_id" text,
 	"entity_title" text,
 	"due_at" timestamp(3) with time zone,
 	"replacement_id" text,
-	"formatter_run_id" text,
+	"notification_id" text,
 	"id" text PRIMARY KEY,
 	"removed_at" timestamp(3) with time zone,
 	"settled_at" timestamp(3) with time zone,
@@ -1418,7 +1417,7 @@ CREATE TABLE "reminder" (
 	CONSTRAINT "reminder_state_check" CHECK ("state" in ('needs-scheduling', 'scheduled', 'processing', 'settled', 'cancelled')),
 	CONSTRAINT "reminder_schedule_check" CHECK ("state" not in ('scheduled', 'processing') or ("due_at" is not null and "timezone" is not null and "entity_id" is not null and "reconcile_at" is not null)),
 	CONSTRAINT "reminder_inactive_schedule_check" CHECK ("state" <> 'needs-scheduling' or ("due_at" is null and "timezone" is null and "original_schedule" is not null)),
-	CONSTRAINT "reminder_processing_check" CHECK ("state" <> 'processing' or ("processing_at" is not null and "formatter_run_id" is not null and "trigger_id" is not null and "reconcile_at" is not null)),
+	CONSTRAINT "reminder_processing_check" CHECK ("state" <> 'processing' or ("processing_at" is not null and "notification_id" is not null and "reconcile_at" is not null)),
 	CONSTRAINT "reminder_outcome_check" CHECK (("state" = 'settled' and "outcome" in ('accepted', 'partial', 'failed', 'unknown', 'not-sent') and "outcome" is not null and "settled_at" is not null) or ("state" <> 'settled' and "outcome" is null)),
 	CONSTRAINT "reminder_content_check" CHECK (("removed_at" is null and "message" is not null and length(btrim("message")) between 1 and 4000 and "entity_title" is not null) or ("removed_at" is not null and "state" in ('settled', 'cancelled') and "message" is null and "entity_title" is null and "original_schedule" is null))
 );
@@ -1840,7 +1839,7 @@ CREATE INDEX "reminder_reconcile_idx" ON "reminder" ("state","reconcile_at","id"
 CREATE INDEX "reminder_owner_idx" ON "reminder" ("user_id","state","created_at","id");--> statement-breakpoint
 CREATE INDEX "reminder_entity_idx" ON "reminder" ("entity_id","user_id");--> statement-breakpoint
 CREATE INDEX "reminder_parent_idx" ON "reminder" ("parent_entity_id","user_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "reminder_formatter_idx" ON "reminder" ("formatter_run_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "reminder_notification_idx" ON "reminder" ("notification_id");--> statement-breakpoint
 CREATE INDEX "sandbox_provider_plugin_id_idx" ON "sandbox_provider" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "sandbox_provider_root_entity_schema_slug_idx" ON "sandbox_provider" ("root_entity_schema_slug");--> statement-breakpoint
 CREATE INDEX "sandbox_script_provider_id_idx" ON "sandbox_script" ("provider_id");--> statement-breakpoint

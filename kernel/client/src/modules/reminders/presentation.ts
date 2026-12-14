@@ -6,13 +6,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 import { formatDateTime } from "#/modules/ui/date-time";
 
-const preparationFailed = kernelMessage("client.reminders.reason.preparation-failed");
-
 export const reminderReasonMessages = {
-	"formatter-failed": preparationFailed,
-	"admission-missing": preparationFailed,
-	"formatter-expired": preparationFailed,
-	"preparation-failed": preparationFailed,
 	cancelled: kernelMessage("client.reminders.state.cancelled"),
 	"delivery-unknown": kernelMessage("client.reminders.delivery.unknown"),
 	"channel-deleted": kernelMessage("client.reminders.reason.channel-deleted"),
@@ -20,8 +14,8 @@ export const reminderReasonMessages = {
 	"channel-disabled": kernelMessage("client.reminders.reason.channel-disabled"),
 	"source-cancelled": kernelMessage("client.reminders.reason.source-cancelled"),
 	"provider-rejected": kernelMessage("client.reminders.reason.provider-rejected"),
+	"preparation-failed": kernelMessage("client.reminders.reason.preparation-failed"),
 	"no-enabled-channels": kernelMessage("client.reminders.reason.no-enabled-channels"),
-	"subscription-disabled": kernelMessage("client.reminders.reason.subscription-disabled"),
 } as const satisfies Record<ReminderReason, Message>;
 
 export const formatReminderTime = (

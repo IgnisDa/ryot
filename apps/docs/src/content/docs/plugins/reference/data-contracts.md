@@ -314,9 +314,9 @@ because the compiler reads it statically.
 
 ```ts title="backend/automations/notification.sandbox.ts"
 const notification = signalNotification({
-  "reminder.due": {
+  "goal.reached": {
     properties: Schema.Struct({ message: Schema.String }),
-    notify: ({ message }) => catalogMessage("notification.reminder-due", { message }),
+    notify: ({ message }) => catalogMessage("notification.goal-reached", { message }),
   },
 });
 

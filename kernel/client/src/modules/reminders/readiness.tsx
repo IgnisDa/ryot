@@ -1,18 +1,17 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Notice, Row, RowGroup, Skeleton, SwitchRow } from "@ryot-io/plugin-ui-sdk";
+import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, Notice, Row, RowGroup, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link } from "@tanstack/react-router";
 
-import { reminderReadinessQuery, reminderSubscriptionMutation } from "./service";
+import { reminderReadinessQuery } from "./service";
 
 const warningIcon = <AppIcon name="circle-alert" />;
 
-export function ReminderReadiness(props: { readonly disabled?: boolean | undefined }) {
+export function ReminderReadiness() {
 	const t = useT();
 	const query = useRyotQuery(reminderReadinessQuery, undefined);
-	const subscription = useRyotMutation(reminderSubscriptionMutation);
 	const result = query.data;
 	return (
 		<section
@@ -65,19 +64,6 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 								</Link>
 							}
 						/>
-						<SwitchRow
-							checked={result.channels.subscriptionEnabled}
-							disabled={props.disabled === true || subscription.isPending}
-							title={t(kernelMessage("client.reminders.readiness.subscription"))}
-							onChange={(enable) =>
-								subscription.mutate({ enable, id: result.channels.subscriptionId })
-							}
-							description={t(
-								result.channels.subscriptionEnabled
-									? kernelMessage("client.reminders.readiness.subscription-on")
-									: kernelMessage("client.reminders.readiness.subscription-off"),
-							)}
-						/>
 					</RowGroup>
 					<p className="text-label text-text-subtle">
 						{t(
@@ -87,11 +73,6 @@ export function ReminderReadiness(props: { readonly disabled?: boolean | undefin
 						)}
 					</p>
 				</>
-			) : null}
-			{subscription.error ? (
-				<Notice tone="danger">
-					{t(kernelMessage("client.reminders.readiness.subscription-failed"))}
-				</Notice>
 			) : null}
 		</section>
 	);

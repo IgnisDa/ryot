@@ -38,7 +38,6 @@ import { notificationStoreLayer } from "#modules/notifications/store.test-suppor
 import { revisionDatabaseLayer } from "#modules/plugins/packages/revision.test-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RelationshipsService } from "#modules/relationships/service";
-import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import * as tables from "#schema/tables/combined";
@@ -55,7 +54,6 @@ const repositories = Layer.mergeAll(
 	EntitiesRepository.layer,
 	EntityUserDataGraphRepository.layer,
 	RelationshipsRepository.layer,
-	ScriptRunRepository.layer,
 	automationTriggersLayer,
 	NotificationRunLedger.layer,
 	EventsRepository.layer,

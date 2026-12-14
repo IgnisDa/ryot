@@ -1,13 +1,12 @@
 import type { ReminderDeliveryConfiguration } from "@ryot-io/contract/modules/reminders/schemas";
-import { EntityId, NotificationSubscriptionId, ReminderId } from "@ryot-io/contract/schema/brands";
+import { EntityId, ReminderId } from "@ryot-io/contract/schema/brands";
 import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import type { ReactNode } from "react";
 
-import type { AutomationsApi } from "#/api/automations";
-import { makeAutomationsApi, makeRemindersApi } from "#/api/ports.test-layer";
+import { makeRemindersApi } from "#/api/ports.test-layer";
 import type { RemindersApi } from "#/api/reminders";
 import { type HostedTestQueryRequest, mountHostedTestScreen } from "#/host-screen.test-support";
 
@@ -48,21 +47,8 @@ export const defaultReminderQueryResponse = (document: HostedTestQueryRequest): 
 	if ("reminders" in bindTestRequest(document).queries) {
 		return { data: { reminders: page([]) } };
 	}
-	if (
-		"channels" in bindTestRequest(document).queries &&
-		"subscriptions" in bindTestRequest(document).queries
-	) {
-		return {
-			data: {
-				channels: { type: "aggregate", items: [{ count: 1 }] },
-				subscriptions: {
-					...page([
-						{ isActive: true, id: NotificationSubscriptionId.make("reminder-subscription-1") },
-					]),
-					pageInfo: { limit: 2, hasMore: false, nextCursor: null },
-				},
-			},
-		};
+	if ("channels" in bindTestRequest(document).queries) {
+		return { data: { channels: { type: "aggregate", items: [{ count: 1 }] } } };
 	}
 	if ("deliveries" in bindTestRequest(document).queries) {
 		return { data: { deliveries: page([]) } };
@@ -81,7 +67,6 @@ export const mountReminderTestScreen = (
 	options: {
 		readonly query?: ReminderTestQuery;
 		readonly remindersApi?: Partial<RemindersApi["Service"]>;
-		readonly automationsApi?: Partial<AutomationsApi["Service"]>;
 		readonly deliveryConfiguration?: ReminderDeliveryConfiguration;
 	} = {},
 ) => {
@@ -95,14 +80,11 @@ export const mountReminderTestScreen = (
 			queryDocuments.push(document);
 			return options.query?.(document) ?? Effect.succeed(defaultReminderQueryResponse(document));
 		},
-		layer: Layer.mergeAll(
-			makeRemindersApi({
-				deliveryConfiguration: () =>
-					Effect.succeed(options.deliveryConfiguration ?? defaultReminderDeliveryConfiguration),
-				...options.remindersApi,
-			}),
-			makeAutomationsApi(options.automationsApi),
-		),
+		layer: makeRemindersApi({
+			deliveryConfiguration: () =>
+				Effect.succeed(options.deliveryConfiguration ?? defaultReminderDeliveryConfiguration),
+			...options.remindersApi,
+		}),
 	});
 	return { ...screen, queryDocuments };
 };

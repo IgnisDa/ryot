@@ -23,7 +23,7 @@ type KernelSignalLedger = {
 };
 
 /** A ledger's signal was blocked: nothing committed, so the ledger tries it again later. */
-export class KernelSignalBlocked extends Schema.TaggedError<
+class KernelSignalBlocked extends Schema.TaggedError<
 	KernelSignalBlocked,
 	{ readonly brand: unique symbol }
 >()("KernelSignalBlocked", { reason: AutomationBlockedReason }) {}

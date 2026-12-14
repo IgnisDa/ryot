@@ -1202,7 +1202,7 @@ const notification: TableBinding<"notification"> = {
 		reminderId: {
 			resolve: ({ sqlAlias }) =>
 				sql.raw(
-					`(select r.id from reminder r where r.formatter_run_id = ${sqlAlias}.source_run_id and r.user_id = ${sqlAlias}.user_id and r.removed_at is null)`,
+					`(select r.id from reminder r where r.notification_id = ${sqlAlias}.id and r.user_id = ${sqlAlias}.user_id and r.removed_at is null)`,
 				),
 		},
 	},

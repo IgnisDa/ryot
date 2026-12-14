@@ -2,7 +2,6 @@ import { reminderReadinessRecipe } from "@ryot-io/ryotql-recipes/reminders";
 import { DateTime, Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
-import { setNotificationRuleActive } from "~/fixtures/kernel/automations";
 import { createCollection } from "~/fixtures/kernel/collections";
 import {
 	createNotificationChannel,
@@ -105,7 +104,7 @@ describe("entity reminder commands and delivery", () => {
 					channelSpecifics: { key: "local", kind: "apprise", baseUrl: provider.url },
 				});
 				const readiness = yield* executeRyotQLRecipe(client, reminderReadinessRecipe, {});
-				expect(readiness.subscriptionEnabled).toBe(true);
+				expect(readiness.enabledChannels).toBe(1);
 				const entity = yield* createCollection(client);
 				const created = yield* createReminder(client, {
 					...(yield* reminderSubmission),
@@ -130,40 +129,5 @@ describe("entity reminder commands and delivery", () => {
 				expect(provider.requests).toHaveLength(1);
 				expect(requirePresent(settled.dueAt, "Scheduled instant")).toBeTruthy();
 			}),
-	);
-
-	it.live("does not replay Not sent work after the user enables a subscription", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient();
-			const provider = yield* startFakeAppriseServerScoped;
-			yield* createNotificationChannel(client, {
-				channelSpecifics: { key: "local", kind: "apprise", baseUrl: provider.url },
-			});
-			const readiness = yield* executeRyotQLRecipe(client, reminderReadinessRecipe, {});
-			const subscriptionId = requirePresent(readiness.subscriptionId, "Reminder subscription");
-			yield* setNotificationRuleActive(client, subscriptionId, false);
-			const entity = yield* createCollection(client);
-			const created = yield* createReminder(client, {
-				...(yield* reminderSubmission),
-				replaces: null,
-				timezone: "UTC",
-				entityId: entity.id,
-				parentEntityId: null,
-				message: "Do not replay",
-				dueAt: DateTime.formatIso(DateTime.addDuration(yield* DateTime.now, 2_000)),
-			});
-			const settled = yield* pollUntil(
-				"disabled reminder subscription outcome",
-				Effect.gen(function* () {
-					yield* runReminderScan(client);
-					const row = (yield* listReminders(client)).items.find(({ id }) => id === created.id);
-					return row?.state === "settled" ? row : null;
-				}),
-			);
-			expect(settled).toMatchObject({ outcome: "not-sent", reason: "subscription-disabled" });
-			yield* setNotificationRuleActive(client, subscriptionId, true);
-			yield* runReminderScan(client);
-			expect(provider.requests).toEqual([]);
-		}),
 	);
 });

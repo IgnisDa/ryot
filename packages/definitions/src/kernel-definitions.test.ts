@@ -48,8 +48,5 @@ it("keeps source zero limited to generic kernel definitions", () => {
 		{ key: entityBrowserFields.population },
 		{ key: entityBrowserFields.translation },
 	]);
-	expect(source.signalSchemas.map(({ slug }) => slug)).toEqual([
-		"reminder.due",
-		"integration.disabled",
-	]);
+	expect(source.signalSchemas.map(({ slug }) => slug)).toEqual(["integration.disabled"]);
 });

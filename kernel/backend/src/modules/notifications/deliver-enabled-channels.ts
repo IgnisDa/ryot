@@ -23,7 +23,6 @@ import { NotificationDeliveryService, type NotificationText } from "./delivery";
 import { NotificationDeliveryRepository } from "./delivery-repository";
 import { NOTIFICATION_ATTEMPT_TIMEOUT_MS, type NotificationDeliveryPayload } from "./ledger";
 import { NotificationsRepository } from "./repository";
-import { NotificationSourcePolicy } from "./source-policy";
 
 export const deliverEnabledChannels = Effect.fn("deliverEnabledChannels")(function* (
 	payload: NotificationDeliveryPayload,
@@ -34,7 +33,6 @@ export const deliverEnabledChannels = Effect.fn("deliverEnabledChannels")(functi
 	const delivery = yield* NotificationDeliveryService;
 	const channels = yield* NotificationsRepository;
 	const config = yield* AppConfig;
-	const sources = yield* NotificationSourcePolicy;
 	yield* session.transaction(admission.admitAccount(payload.accountUserId));
 	const notification = yield* repository.find(payload.notificationId);
 	if (!notification || notification.userId !== payload.accountUserId) {
@@ -98,14 +96,9 @@ export const deliverEnabledChannels = Effect.fn("deliverEnabledChannels")(functi
 				const claimed = yield* session.transaction(
 					Effect.gen(function* () {
 						yield* admission.admitAccount(payload.accountUserId);
-						const sourceAuthorized = yield* sources.authorize({
-							runId: notification.sourceRunId,
-							accountUserId: payload.accountUserId,
-						});
 						return yield* repository.claim({
 							now,
 							attemptId,
-							sourceAuthorized,
 							notificationId: notification.id,
 							channelId: selectedChannel.channelId,
 							disabled: config.server.disableNotifications,

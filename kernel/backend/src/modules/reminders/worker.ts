@@ -1,25 +1,16 @@
-import { DbError } from "@ryot-io/contract/errors";
 import type { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
 import type { ReminderReason } from "@ryot-io/contract/modules/reminders/schemas";
-import {
-	AutomationExecutionId,
-	EntityId,
-	SignalSchemaSlug,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { EntityId, UserId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Context, DateTime, Effect, Layer } from "effect";
 
-import { KernelSignals } from "#modules/automations/kernel-signals";
-import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
-import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { AccountAdmission } from "#modules/mutations/account-admission";
+import { NotificationAdmissions } from "#modules/notifications/admission";
 import { NotificationRunLedger } from "#modules/notifications/run-ledger";
 import { PluginIngestionFence } from "#modules/plugins/packages/ingestion-fence";
-import { ScriptRunRepository } from "#modules/scripts/history/repository";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
-import type { WriteTransaction } from "#platform/db/write-transaction";
 
 import { REMINDER_PAGE_LIMIT, RemindersRepository } from "./repository";
 
@@ -37,18 +28,13 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 			const admission = yield* AccountAdmission.make;
 			const entities = yield* EntitiesRepository;
 			const fence = yield* PluginIngestionFence;
-			const definitions = yield* DefinitionRepository;
-			const kernelSignals = yield* KernelSignals.make;
+			const admissions = yield* NotificationAdmissions;
 			const notifications = yield* NotificationRunLedger;
-			const runs = yield* ScriptRunRepository;
 			const config = yield* AppConfig;
-			const lockCandidate = Effect.fnUntraced(function* (
-				captured: ReminderRecord,
-				writes?: WriteTransaction,
-			) {
+			const lockCandidate = Effect.fnUntraced(function* (captured: ReminderRecord) {
 				const userId = UserId.make(captured.userId);
-				yield* admission.admitAccount(userId, writes);
-				yield* fence.lockShared([userId], writes);
+				yield* admission.admitAccount(userId);
+				yield* fence.lockShared([userId]);
 				yield* entities.lockUserDataReferences(
 					[captured.entityId, captured.parentEntityId]
 						.filter((id) => id !== null)
@@ -77,70 +63,45 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 				captured: ReminderRecord,
 				now: Date,
 			) {
-				if (
-					captured.state !== "scheduled" ||
-					captured.dueAt === null ||
-					captured.dueAt > now ||
-					captured.entityId === null ||
-					captured.message === null ||
-					captured.entityTitle === null ||
-					captured.timezone === null
-				) {
-					return;
-				}
-				const userId = UserId.make(captured.userId);
-				const reference = {
-					owner: { kind: "kernel" as const },
-					slug: SignalSchemaSlug.make("reminder.due"),
-				};
-				yield* kernelSignals.commit({
-					userId,
-					reference,
-					subjectEntityId: EntityId.make(captured.entityId),
-					properties: {
-						reminderId: captured.id,
-						message: captured.message,
-						timezone: captured.timezone,
-						entityId: captured.entityId,
-						dueAt: captured.dueAt.toISOString(),
-					},
-					command: rootLifecycleCommand({
-						lane: "background",
-						source: "scheduler",
-						accountUserId: userId,
-						itemIdentity: captured.id,
-						occurredAt: now.toISOString(),
-						initiator: { id: userId, kind: "user" },
-						executionId: AutomationExecutionId.make(`reminder-due:${captured.id}`),
+				return yield* session.transaction(
+					Effect.gen(function* () {
+						const row = yield* lockCandidate(captured);
+						if (
+							row?.state !== "scheduled" ||
+							row.dueAt === null ||
+							row.dueAt > now ||
+							row.entityId === null ||
+							row.message === null ||
+							row.entityTitle === null ||
+							row.timezone === null
+						) {
+							return;
+						}
+						const userId = UserId.make(row.userId);
+						const message = kernelMessage("notification.reminder-due", {
+							message: row.message,
+							timeZone: row.timezone,
+							entityTitle: { entityId: row.entityId },
+							dueAt: { date: row.dueAt, timeZone: row.timezone },
+						});
+						const admitted = yield* admissions.admitWithin({
+							userId,
+							sourceRunId: null,
+							accountUserId: userId,
+							sourceSubmittedAt: null,
+							sourceKey: `reminder:${row.id}`,
+							request: { message, kind: "message" },
+						});
+						yield* repository.update(row.id, {
+							updatedAt: now,
+							reconcileAt: now,
+							processingAt: now,
+							state: "processing",
+							revision: row.revision + 1,
+							notificationId: admitted.id,
+						});
 					}),
-					ledger: {
-						check: (writes) => Effect.map(lockCandidate(captured, writes), (row) => row !== null),
-						record: Effect.fnUntraced(function* (plan) {
-							const definition = yield* definitions.findGlobalSignalSchema(reference);
-							if (!definition) {
-								return yield* new DbError({ message: "Reminder signal definition is unavailable" });
-							}
-							yield* repository.update(captured.id, { triggerId: plan.trigger.id });
-							const formatter = plan.runs.find(
-								(run) =>
-									run.pluginId === null &&
-									run.hookSlug === definition.notificationHookSlug &&
-									run.executionUserId === userId,
-							);
-							if (!formatter) {
-								return yield* settle(captured, now, "not-sent", "subscription-disabled");
-							}
-							return yield* repository.update(captured.id, {
-								updatedAt: now,
-								reconcileAt: now,
-								processingAt: now,
-								state: "processing",
-								formatterRunId: formatter.id,
-								revision: captured.revision + 1,
-							});
-						}),
-					},
-				});
+				);
 			});
 			const reconcile = Effect.fn("ReminderWorker.reconcile")(function* (
 				captured: ReminderRecord,
@@ -149,7 +110,7 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 				return yield* session.transaction(
 					Effect.gen(function* () {
 						const row = yield* lockCandidate(captured);
-						if (row?.state !== "processing" || row.formatterRunId === null) {
+						if (row?.state !== "processing" || row.notificationId === null) {
 							return null;
 						}
 						yield* repository.update(row.id, {
@@ -157,26 +118,9 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 								DateTime.addDuration(DateTime.makeUnsafe(now), RECONCILE_DELAY_MS),
 							),
 						});
-						const notified = yield* notifications.settle(row.formatterRunId, now);
+						const notified = yield* notifications.settle(row.notificationId, now);
 						if (notified.kind === "settled") {
 							yield* settle(row, now, notified.outcome, notified.reason);
-						}
-						if (notified.kind !== "none") {
-							return null;
-						}
-						const formatter = yield* runs.findById(row.formatterRunId);
-						if (
-							!formatter ||
-							DateTime.isLessThanOrEqualTo(
-								DateTime.makeUnsafe(formatter.artifactsExpireAt),
-								DateTime.fromDateUnsafe(now),
-							)
-						) {
-							yield* settle(row, now, "failed", "formatter-expired");
-						} else if (formatter.status === "succeeded") {
-							yield* settle(row, now, "failed", "admission-missing");
-						} else if (formatter.status === "failed" || formatter.status === "skipped") {
-							yield* settle(row, now, "failed", "formatter-failed");
 						}
 						return null;
 					}),
@@ -221,12 +165,6 @@ export class ReminderWorker extends Context.Service<ReminderWorker>()(
 									yield* admitDue(row, now);
 								}
 							}).pipe(
-								Effect.catchTag("KernelSignalBlocked", ({ reason }) =>
-									Effect.logInfo("Reminder deferred: its signal was blocked").pipe(
-										Effect.annotateLogs({ reminderId: row.id, reason: reason.code }),
-										Effect.andThen(defer(row, now)),
-									),
-								),
 								Effect.catchCause((cause) =>
 									Effect.logWarning("Reminder processing deferred", cause).pipe(
 										Effect.annotateLogs({ reminderId: row.id }),

@@ -3,8 +3,6 @@ import type {
 	ReminderCommandResult,
 	ReminderDeliveryConfiguration,
 } from "@ryot-io/contract/modules/reminders/schemas";
-import type { NotificationSubscriptionId } from "@ryot-io/contract/schema/brands";
-import { SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
 import {
 	createRyotHostMutation,
 	createRyotHostQuery,
@@ -24,7 +22,6 @@ import {
 import { Effect, Schema } from "effect";
 
 import type { AuthenticatedApiError } from "#/api/authenticated";
-import { AutomationsApi } from "#/api/automations";
 import { RemindersApi } from "#/api/reminders";
 import { KernelHostServices } from "#/host-services";
 
@@ -85,34 +82,6 @@ export const reminderDeliveriesQuery = createRyotQuery<
 			{ pages: { deliveries: { limit: input.limit, after: input.after } } },
 		),
 	{ cancelOnUnmount: true },
-);
-
-export const reminderSubscriptionMutation = createRyotHostMutation<
-	{ readonly enable: boolean; readonly id: null | NotificationSubscriptionId },
-	void,
-	KernelHostServices,
-	AuthenticatedApiError
->(
-	({ input, client, hostServices }) => {
-		const api = hostServices.runtime.runSync(AutomationsApi);
-		let command: Effect.Effect<unknown, AuthenticatedApiError>;
-		if (input.id === null) {
-			command = api.installRule(hostServices.scope, {
-				payload: {
-					signalSchema: { owner: { kind: "kernel" }, slug: SignalSchemaSlug.make("reminder.due") },
-				},
-			});
-		} else if (input.enable) {
-			command = api.activateRule(hostServices.scope, { params: { ruleId: input.id } });
-		} else {
-			command = api.deactivateRule(hostServices.scope, { params: { ruleId: input.id } });
-		}
-		return command.pipe(
-			Effect.tap(() => client.mutationCompleted.refresh),
-			Effect.asVoid,
-		);
-	},
-	{ hostServices: KernelHostServices },
 );
 
 export type ReminderCommand = {

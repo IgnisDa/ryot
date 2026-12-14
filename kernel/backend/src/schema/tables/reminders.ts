@@ -16,11 +16,10 @@ export const reminder = snakeCase.table(
 	{
 		message: text(),
 		timezone: text(),
-		triggerId: text(),
 		entityTitle: text(),
 		dueAt: timestamptz(),
 		replacementId: text(),
-		formatterRunId: text(),
+		notificationId: text(),
 		id: text().primaryKey(),
 		removedAt: timestamptz(),
 		settledAt: timestamptz(),
@@ -45,7 +44,7 @@ export const reminder = snakeCase.table(
 		index("reminder_owner_idx").on(table.userId, table.state, table.createdAt, table.id),
 		index("reminder_entity_idx").on(table.entityId, table.userId),
 		index("reminder_parent_idx").on(table.parentEntityId, table.userId),
-		uniqueIndex("reminder_formatter_idx").on(table.formatterRunId),
+		uniqueIndex("reminder_notification_idx").on(table.notificationId),
 		check("reminder_revision_check", sql`${table.revision} > 0`),
 		check(
 			"reminder_state_check",
@@ -61,7 +60,7 @@ export const reminder = snakeCase.table(
 		),
 		check(
 			"reminder_processing_check",
-			sql`${table.state} <> 'processing' or (${table.processingAt} is not null and ${table.formatterRunId} is not null and ${table.triggerId} is not null and ${table.reconcileAt} is not null)`,
+			sql`${table.state} <> 'processing' or (${table.processingAt} is not null and ${table.notificationId} is not null and ${table.reconcileAt} is not null)`,
 		),
 		check(
 			"reminder_outcome_check",

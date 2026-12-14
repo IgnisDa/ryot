@@ -11,7 +11,6 @@ import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { NotificationAdmissionsLive } from "#modules/notifications/layer";
-import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
 import { relationshipChangeSetsLayer } from "#modules/relationships/lifecycle.test-support";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
@@ -151,14 +150,7 @@ const pluginServiceLayer = <E, R, RetirementsError, RetirementsRequirement>(
 				PluginInstallationLifecycleDispatcher.layer,
 				Layer.succeed(PluginIngestionRetirement, { retire: () => Effect.void }),
 				Layer.succeed(SystemPlugins, { sources: [], packageIds: new Set<PluginPackageId>() }),
-				NotificationAdmissionsLive.pipe(
-					Layer.provide(
-						Layer.merge(
-							JobQueue.layer,
-							Layer.succeed(NotificationSourcePolicy, { authorize: () => Effect.succeed(true) }),
-						),
-					),
-				),
+				NotificationAdmissionsLive.pipe(Layer.provide(JobQueue.layer)),
 			),
 		),
 	);

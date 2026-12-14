@@ -1,4 +1,4 @@
-import type { DbError } from "@ryot-io/contract/errors";
+import { DbError } from "@ryot-io/contract/errors";
 import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
 import type { EventUpdate } from "@ryot-io/contract/modules/events/mutations";
@@ -24,7 +24,6 @@ import { EventMutations } from "#modules/events/mutations";
 import type { CommitReceipt } from "#modules/mutations/idempotency";
 import { NotificationAdmissions } from "#modules/notifications/admission";
 import { NotificationsService } from "#modules/notifications/service";
-import { NotificationSourcePolicy } from "#modules/notifications/source-policy";
 import { notificationStoreLayer } from "#modules/notifications/store.test-support";
 import { PluginUserSettingsWriter } from "#modules/plugins/preferences/user-settings-writer";
 import { RelationshipsService } from "#modules/relationships/service";
@@ -151,23 +150,23 @@ export const recordingChangeSets = (
 		),
 	});
 
-/** `ChangeSets` over the caller's database layer; the source policy admits or refuses every notification. */
-export const changeSetsLayerWithNotificationSources = (authorized: boolean) =>
+/** `ChangeSets` over the caller's database layer, with optional failing notification admission. */
+export const changeSetsLayerWithNotificationFailure = (failAdmission: boolean) =>
 	ChangeSets.layer.pipe(
 		Layer.provideMerge(
 			Layer.mergeAll(
 				EntityUserDataService.layer.pipe(Layer.provideMerge(EntityUserDataGraphRepository.layer)),
 				SignalEmissionService.layer.pipe(Layer.provideMerge(automationTriggersLayer)),
 				NotificationsService.layer.pipe(
-					Layer.provideMerge(NotificationAdmissions.layer),
 					Layer.provideMerge(
-						Layer.mergeAll(
-							notificationStoreLayer,
-							Layer.succeed(NotificationSourcePolicy, {
-								authorize: () => Effect.succeed(authorized),
-							}),
-						),
+						failAdmission
+							? Layer.mock(NotificationAdmissions)({
+									admitWithin: () =>
+										Effect.fail(new DbError({ message: "Notification admission failed" })),
+								})
+							: NotificationAdmissions.layer,
 					),
+					Layer.provideMerge(notificationStoreLayer),
 				),
 				FoldMarks.layer,
 				SandboxRepository.layer,
@@ -176,7 +175,7 @@ export const changeSetsLayerWithNotificationSources = (authorized: boolean) =>
 		Layer.provideMerge(JobQueue.layer),
 	);
 
-export const changeSetsTestLayer = changeSetsLayerWithNotificationSources(true);
+export const changeSetsTestLayer = changeSetsLayerWithNotificationFailure(false);
 
 const partialChangeSets = (
 	present: {

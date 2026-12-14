@@ -14,10 +14,6 @@ export const ReminderState = Schema.Literals([
 export type ReminderState = typeof ReminderState.Type;
 
 export const ReminderReason = Schema.Literals([
-	"subscription-disabled",
-	"formatter-failed",
-	"formatter-expired",
-	"admission-missing",
 	"cancelled",
 	"no-enabled-channels",
 	"server-disabled",

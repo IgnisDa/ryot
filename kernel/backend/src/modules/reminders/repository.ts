@@ -62,25 +62,6 @@ export class RemindersRepository extends Context.Service<RemindersRepository>()(
 				yield* requireTransaction;
 				yield* session.run((db) => db.update(reminder).set(values).where(eq(reminder.id, id)));
 			});
-			const authorizeRun = Effect.fn("RemindersRepository.authorizeRun")(function* (input: {
-				runId: null | string;
-				accountUserId: UserId;
-			}) {
-				yield* requireTransaction;
-				const runId = input.runId;
-				if (runId === null) {
-					return true;
-				}
-				const [row] = yield* session.run((db) =>
-					db.select().from(reminder).where(eq(reminder.formatterRunId, runId)).for("update"),
-				);
-				return (
-					row === undefined ||
-					(row.state === "processing" &&
-						row.removedAt === null &&
-						row.userId === input.accountUserId)
-				);
-			});
 			const listForEntities = Effect.fn("RemindersRepository.listForEntities")(function* (input: {
 				userId?: UserId;
 				entityIds: ReadonlyArray<EntityId>;
@@ -159,7 +140,6 @@ export class RemindersRepository extends Context.Service<RemindersRepository>()(
 				insertMany,
 				findForUser,
 				lockForUser,
-				authorizeRun,
 				listProcessing,
 				listForEntities,
 			};

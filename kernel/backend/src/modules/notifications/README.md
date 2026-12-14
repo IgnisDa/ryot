@@ -32,7 +32,7 @@ writer for notifications and channel attempts. Admission inserts the notificatio
 channels, queues one `notification-delivery` [job](../../platform/jobs/README.md) in the same
 transaction.
 
-Transactions admit the account first, then any source-policy fence, then the notification
+Transactions admit the account first, then the notification
 source advisory lock or notification row, then the channel row and delivery row. No transaction spans rendering or external I/O.
 Account retirement takes the conflicting exclusive account lock; deleting the account cascades both
 ledger tables. A delivery job rechecks the account before each claim, so it cannot send for a retired account.
