@@ -450,6 +450,31 @@ describe("MCP Streamable HTTP", () => {
 					'const {proposal}=await ryot.call("kernel:application.preview",{selection:null,undo:true});return await ryot.call("kernel:application.undo",{proposal});',
 				);
 				expect((yield* read()).active).toEqual(initial.active);
+
+				const apps = yield* client.call((api) => Effect.succeed(api.applications));
+				const create = yield* apps.previewTracker({
+					payload: { design: diary, retired: false, expectedRevision: 0 },
+				});
+				yield* apps.applyTracker({ payload: create });
+				const before = yield* read();
+				const privateKey = "t:" + diary.id;
+				expect(before.active).toContain(privateKey);
+				const page = requirePresent(
+					before.catalog.find((row) => row.kind === "overview" && !before.active.includes(row.key)),
+					"overview",
+				);
+				const add = yield* run(`const { active } = await ryot.call("kernel:application.read",{});
+                const { proposal } = await ryot.call("kernel:application.preview", { selection: [...active, ${stableStringify(page.key)}], undo:false });
+                await ryot.call("kernel:application.apply",{proposal});
+                return {active,proposal};`);
+				expect(add.text).not.toContain(privateKey);
+				expect(add.text).not.toContain(diary.name);
+				expect((yield* read()).active).toEqual([...before.active, page.key]);
+				const undo = yield* run(
+					'const {proposal}=await ryot.call("kernel:application.preview",{selection:null,undo:true});await ryot.call("kernel:application.undo",{proposal});return proposal;',
+				);
+				expect(undo.text).not.toContain(privateKey);
+				expect((yield* read()).active).toEqual(before.active);
 			}),
 	);
 	it.live(

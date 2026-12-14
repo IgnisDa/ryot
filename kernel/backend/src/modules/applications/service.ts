@@ -77,7 +77,7 @@ import { CurrentApplication } from "#platform/application";
 import { DatabaseSession } from "#platform/db/session";
 import { MessageRegistry } from "#platform/messages";
 
-import { destinations } from "./destinations";
+import { destinations, visibleDestination } from "./destinations";
 import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
@@ -351,12 +351,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const { data, installed, definitions } = yield* catalogFor(user);
 				const visible = actor === "owner" ? definitions : yield* repository.list(user.id, actor);
 				const selection =
-					current?.selection?.filter(
-						(key) =>
-							actor === "owner" ||
-							!key.startsWith("t:") ||
-							visible.some((row) => "t:" + row.id === key),
-					) ?? null;
+					(actor === "owner"
+						? current?.selection
+						: current?.selection?.filter(visibleDestination(visible))) ?? null;
 				const { active, catalog } = destinations(data, installed, selection, visible);
 				return {
 					active,
@@ -1636,22 +1633,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const { home, current, revision, applicationId } = yield* state(user);
 				const { data, installed, definitions: all } = yield* catalogFor(user);
 				const definitions = yield* repository.list(user.id, actor);
-				if (
-					all.some(
-						(row) =>
-							!row.retired &&
-							!definitions.some((visible) => visible.id === row.id) &&
-							(current?.selection == null || input.selection === null),
-					)
-				) {
-					return yield* unavailable();
-				}
-				const { active, catalog, defaults } = destinations(
-					data,
-					installed,
-					current?.selection ?? null,
-					definitions,
-				);
+				const visible = visibleDestination(definitions);
+				const isPrivate = (key: string) => !visible(key);
+				const {
+					active: full,
+					catalog: fullCatalog,
+					defaults: fullDefaults,
+				} = destinations(data, installed, current?.selection ?? null, all);
+				const catalog = fullCatalog.filter((row) => visible(row.key));
+				const defaults = fullDefaults.filter(visible);
+				const active = full.filter(visible);
 				if (
 					input.undo &&
 					(current?.addedFields ||
@@ -1665,7 +1656,28 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				) {
 					return yield* new ApplicationConflict({ reason: { code: "nothing-to-undo" } });
 				}
-				const selection = input.undo ? (current?.previousSelection ?? null) : input.selection;
+				const requested = input.undo ? (current?.previousSelection ?? null) : input.selection;
+				const selection = input.undo ? (requested?.filter(visible) ?? null) : requested;
+				let stored = requested;
+				if (input.undo || requested === null) {
+					if (
+						stableStringify((requested ?? fullDefaults).filter(isPrivate)) !==
+						stableStringify(full.filter(isPrivate))
+					) {
+						return yield* unavailable();
+					}
+				} else {
+					const merged = [...requested];
+					for (const [index, key] of full.entries()) {
+						if (isPrivate(key)) {
+							merged.splice(index, 0, key);
+						}
+					}
+					if (merged.length > 256) {
+						return yield* unavailable();
+					}
+					stored = merged;
+				}
 				const next = selection ?? defaults;
 				const entries = new Map(catalog.map((row) => [row.key, row]));
 				const targets = [...new Set([...active, ...next])].map((key) => entries.get(key));
@@ -1679,6 +1691,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					stableStringify({
 						actor,
 						active,
+						stored,
 						targets,
 						revision,
 						selection,
@@ -1692,16 +1705,19 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					yield* repository.rememberDraft(user.id, actor, "navigation", fingerprint);
 				}
 				return {
-					selection,
-					submittedAt,
-					fingerprint,
-					undo: input.undo,
-					after: next.map(label),
-					before: active.map(label),
-					expectedRevision: revision,
-					added: next.filter((key) => !active.includes(key)).map(label),
-					removed: active.filter((key) => !next.includes(key)).map(label),
-				} satisfies SelectionProposal;
+					stored,
+					proposal: {
+						selection,
+						submittedAt,
+						fingerprint,
+						undo: input.undo,
+						after: next.map(label),
+						before: active.map(label),
+						expectedRevision: revision,
+						added: next.filter((key) => !active.includes(key)).map(label),
+						removed: active.filter((key) => !next.includes(key)).map(label),
+					} satisfies SelectionProposal,
+				};
 			});
 			const customizationOptions = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
@@ -2027,8 +2043,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 										return yield* conflict();
 									}
 									const checked = yield* preview(user, proposal, body.submittedAt, actor, true);
-									if (stableStringify(checked) !== stableStringify(proposal)) {
+									if (stableStringify(checked.proposal) !== stableStringify(proposal)) {
 										return yield* conflict();
+									}
+									if ("selection" in body) {
+										body = { ...body, selection: checked.stored };
 									}
 								}
 								const undo = !(

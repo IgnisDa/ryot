@@ -9,6 +9,11 @@ import type { NavigationData } from "@ryot-io/ryotql-recipes/navigation";
 
 import type { AvailablePlugin } from "#modules/plugins/catalog/runtime-resolver";
 
+export const visibleDestination = (definitions: readonly TrackerDefinition[]) => {
+	const keys = new Set(definitions.map((row) => "t:" + row.id));
+	return (key: string) => !key.startsWith("t:") || keys.has(key);
+};
+
 export function destinations(
 	data: NavigationData,
 	plugins: readonly AvailablePlugin[],

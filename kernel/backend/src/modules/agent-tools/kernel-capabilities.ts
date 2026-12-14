@@ -442,15 +442,15 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					slug: "application.preview",
 					title: "Preview navigation",
 					output: toAgentJsonSchema(strictStruct({ proposal: SelectionProposal })),
-					description:
-						"Preview an ordered list of destination keys. Use null for defaults or [] for no destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
 					handle: ({ user, actor }, input) =>
 						Effect.gen(function* () {
-							const proposal = yield* applications
+							const { proposal } = yield* applications
 								.preview(user, input, (yield* DateTime.nowAsDate).toISOString(), actor)
 								.pipe(Effect.mapError(arrangementError));
 							return { proposal };
 						}),
+					description:
+						"Preview an ordered list of visible destination keys. To add a plugin page, append its catalog key to active without duplicates. Private trackers stay in place. Use null for defaults or [] to clear visible destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
 				}),
 				define({
 					hints: readHints,
