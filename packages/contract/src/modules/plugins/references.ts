@@ -56,6 +56,21 @@ export const DeclaredDefinitionOwner = Schema.Union([
 ]);
 export type DeclaredDefinitionOwner = typeof DeclaredDefinitionOwner.Type;
 
+export const DeclaredEntitySchemaReference = strictStruct({
+	slug: EntitySchemaSlug,
+	owner: DeclaredDefinitionOwner,
+});
+export type DeclaredEntitySchemaReference = typeof DeclaredEntitySchemaReference.Type;
+
+export const ResolvedDefinitionOwner = Schema.Union([DefinitionOwner, PackageDefinitionOwner]);
+export type ResolvedDefinitionOwner = typeof ResolvedDefinitionOwner.Type;
+
+export const ResolvedEntitySchemaReference = strictStruct({
+	slug: EntitySchemaSlug,
+	owner: ResolvedDefinitionOwner,
+});
+export type ResolvedEntitySchemaReference = typeof ResolvedEntitySchemaReference.Type;
+
 export const QueryOwnerReference = Schema.Union([PluginIdentityReference, KernelDefinitionOwner]);
 export type QueryOwnerReference = typeof QueryOwnerReference.Type;
 
@@ -127,6 +142,11 @@ export const resolveSelfOwner =
 	(owner: AuthoredDefinitionOwner): DefinitionOwner =>
 		owner.kind === "self" ? definitionOwner(pluginId) : owner;
 
+export const resolveDeclaredOwner =
+	(pluginId: string) =>
+	(owner: DeclaredDefinitionOwner): ResolvedDefinitionOwner =>
+		owner.kind === "self" ? definitionOwner(pluginId) : owner;
+
 export const resolveSelfReference =
 	(pluginId: string) =>
 	(reference: PluginIdentityReference): PluginIdentityReference =>
@@ -146,14 +166,17 @@ export const declaredOwnerPluginId = <Id>(
 export const definitionOwnerPluginId = (owner: DefinitionOwner): null | PluginId =>
 	owner.kind === "plugin" ? owner.pluginId : null;
 
-export const ownerIdentityReference = (owner: DefinitionOwner): QueryOwnerReference =>
-	owner.kind === "kernel" ? owner : { kind: "local", pluginId: owner.pluginId };
+export const ownerIdentityReference = (owner: ResolvedDefinitionOwner): QueryOwnerReference =>
+	owner.kind === "plugin" ? { kind: "local", pluginId: owner.pluginId } : owner;
 
 export const definitionKey = (
 	kind: string,
-	owner: DefinitionOwner,
+	owner: ResolvedDefinitionOwner,
 	...localSlugs: readonly string[]
-) => identityTupleKey(kind, owner.kind, definitionOwnerPluginId(owner), ...localSlugs);
+) =>
+	owner.kind === "package"
+		? identityTupleKey(kind, owner.kind, owner.scope, owner.packageId, ...localSlugs)
+		: identityTupleKey(kind, owner.kind, definitionOwnerPluginId(owner), ...localSlugs);
 
 export const sameDeclaration = (left: DeclarationReference, right: DeclarationReference) =>
 	definitionKey("declaration", left.owner, left.slug) ===

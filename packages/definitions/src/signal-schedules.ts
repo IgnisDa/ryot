@@ -1,6 +1,6 @@
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
-	resolveSelfOwner,
+	resolveDeclaredOwner,
 	resolveSelfReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import {
@@ -53,7 +53,7 @@ export const materializeSignalSchedule = (
 			entityAlias: definition.subject.entityAlias,
 			schemas: Arr.map(definition.subject.schemas, ({ slug, owner }) => ({
 				slug,
-				owner: resolveSelfOwner(pluginId)(owner),
+				owner: resolveDeclaredOwner(pluginId)(owner),
 			})),
 		},
 	};

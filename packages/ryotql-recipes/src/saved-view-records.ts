@@ -155,4 +155,36 @@ export const savedViewRecordRecipe = defineRecipe({
 	},
 });
 
+const pluginSavedViewParameters = parameters({
+	fields: {
+		slug: {
+			type: "string",
+			validation: { required: true },
+			description: "Plugin saved view slug",
+			label: kernelMessage("recipe.parameter.slug"),
+		},
+		packageId: {
+			type: "string",
+			validation: { required: true },
+			description: "Plugin package ID",
+			label: kernelMessage("recipe.parameter.plugin"),
+		},
+	},
+});
+
+export const pluginSavedViewReferenceRecipe = defineRecipe({
+	parameters: pluginSavedViewParameters.schema,
+	map: ({ savedView: record }) => Result.succeed(record?.reference ?? null),
+	queries: {
+		savedView: selectedOptionalRow(savedView, {
+			orderBy: [ascending(column(savedView, "id"))],
+			selection: { reference: selectedField(column(savedView, "reference"), SavedViewReference) },
+			where: and(
+				eq(column(savedView, "packageId"), pluginSavedViewParameters.value("packageId")),
+				eq(column(savedView, "slug"), pluginSavedViewParameters.value("slug")),
+			),
+		}),
+	},
+});
+
 export type SavedViewRecord = NonNullable<Recipe.Success<typeof savedViewRecordRecipe>>;

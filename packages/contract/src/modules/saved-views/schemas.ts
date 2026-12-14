@@ -13,7 +13,9 @@ import { Filter } from "../filters/schemas";
 import { ManifestText } from "../plugins/manifest-text";
 import {
 	AuthoredEntitySchemaReference,
+	DeclaredEntitySchemaReference,
 	EntitySchemaReference,
+	ResolvedEntitySchemaReference,
 	SavedViewReference,
 } from "../plugins/references";
 import {
@@ -152,13 +154,13 @@ const SavedViewPageSize = Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)))
 
 export const SavedViewSubject = strictStruct({
 	entityAlias: Schema.NonEmptyString,
-	schemas: Schema.NonEmptyArray(EntitySchemaReference),
+	schemas: Schema.NonEmptyArray(ResolvedEntitySchemaReference),
 });
 export type SavedViewSubject = typeof SavedViewSubject.Type;
 
 export const AuthoredSavedViewSubject = strictStruct({
 	entityAlias: Schema.NonEmptyString,
-	schemas: Schema.NonEmptyArray(AuthoredEntitySchemaReference),
+	schemas: Schema.NonEmptyArray(DeclaredEntitySchemaReference),
 });
 export type AuthoredSavedViewSubject = typeof AuthoredSavedViewSubject.Type;
 

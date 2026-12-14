@@ -1490,10 +1490,21 @@ const authoredPackageReferences = (
 	for (const document of documents) {
 		pluginIdentityReferences(document).forEach(collect);
 	}
+	const isSavedViewSubject = Schema.is(AuthoredSavedViewSubject);
 	const owners = [
 		...(manifest.hooks ?? []).flatMap(({ targets }) => targets.map(({ owner }) => owner)),
 		...(manifest.folds ?? []).flatMap(({ events, subject, entityProperties }) =>
 			[subject, ...events, ...entityProperties].map(({ owner }) => owner),
+		),
+		...manifest.savedViews.flatMap((view) =>
+			view.renderer.kind === "kernel" &&
+			"subject" in view.settings &&
+			isSavedViewSubject(view.settings.subject)
+				? view.settings.subject.schemas.map(({ owner }) => owner)
+				: [],
+		),
+		...[...(manifest.calendarSources ?? []), ...(manifest.signalSchedules ?? [])].flatMap(
+			({ subject }) => subject.schemas.map(({ owner }) => owner),
 		),
 	];
 	for (const owner of owners) {

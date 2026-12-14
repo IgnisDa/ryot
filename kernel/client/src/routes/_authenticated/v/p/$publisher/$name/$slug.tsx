@@ -1,10 +1,8 @@
 import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
-import { PluginId, pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
+import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
+import { pluginSavedViewReferenceRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect } from "effect";
-
-import { effectiveCatalogPlugin } from "#/modules/plugins/catalog/location";
-import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 
 import { loadSavedView, SavedViewPage, savedViewRouteOptions } from "../../../-saved-view-page";
 
@@ -15,16 +13,16 @@ export const Route = createFileRoute("/_authenticated/v/p/$publisher/$name/$slug
 		context.runtime.runPromise(
 			Effect.gen(function* () {
 				const packageId = pluginPackageIdFromSegments(params);
-				const catalog = yield* Effect.flatMap(PluginCatalogService, (service) =>
-					service.load(context.ryot, context.scope),
-				);
-				const plugin = effectiveCatalogPlugin(catalog.entries, packageId);
-				if (!plugin) {
+				const reference = yield* context.ryot.data.query(pluginSavedViewReferenceRecipe, {
+					packageId,
+					slug: params.slug,
+				});
+				if (!reference) {
 					throw notFound();
 				}
 				return yield* loadSavedView(
 					context.scope,
-					{ kind: "plugin", slug: params.slug, pluginId: PluginId.make(plugin.pluginId) },
+					reference,
 					savedViewPath({ packageId, kind: "plugin", slug: params.slug }),
 				);
 			}),

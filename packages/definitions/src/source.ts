@@ -12,6 +12,8 @@ import {
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type AuthoredEntitySchemaReference,
+	type DeclaredEntitySchemaReference,
+	resolveDeclaredOwner,
 	resolveSelfOwner,
 	resolveSelfReference,
 } from "@ryot-io/contract/modules/plugins/references";
@@ -85,11 +87,15 @@ export const materializeSavedView = (
 			slug,
 			owner: resolveSelfOwner(pluginId)(owner),
 		});
+		const resolveSubjectSchema = ({ slug, owner }: DeclaredEntitySchemaReference) => ({
+			slug,
+			owner: resolveDeclaredOwner(pluginId)(owner),
+		});
 		const { subject, addAction, tableColumns } = decoded.success;
 		settings = {
 			...decoded.success,
 			tableColumns: tableColumns === null ? null : stampColumns(tableColumns),
-			subject: { ...subject, schemas: Arr.map(subject.schemas, resolveSchema) },
+			subject: { ...subject, schemas: Arr.map(subject.schemas, resolveSubjectSchema) },
 			addAction:
 				addAction?.type === "provider-search"
 					? {
@@ -154,7 +160,7 @@ export const materializeCalendarSource = (
 		entityAlias: definition.subject.entityAlias,
 		schemas: Arr.map(definition.subject.schemas, ({ slug, owner }) => ({
 			slug,
-			owner: resolveSelfOwner(pluginId)(owner),
+			owner: resolveDeclaredOwner(pluginId)(owner),
 		})),
 	},
 });

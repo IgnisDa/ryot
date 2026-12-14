@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Result } from "effect";
 
 import {
+	pluginSavedViewReferenceRecipe,
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
 	savedViewReferenceArguments,
@@ -125,6 +126,35 @@ describe("saved-view record recipes", () => {
 		expect(Result.isFailure(recipe.decode({ data: { savedView: rows([item, item], 2) } }))).toBe(
 			true,
 		);
+	});
+
+	it("resolves a plugin saved-view reference by package ID and slug", () => {
+		const recipe = bindRecipe(pluginSavedViewReferenceRecipe, {
+			slug: "all-books",
+			packageId: "ryot/media",
+		});
+		const query = requireRowsQuery(recipe.document.queries.savedView);
+
+		expect(query.output.pagination).toEqual({ limit: 2 });
+		expect(query.where).toMatchObject({
+			predicates: [
+				{ left: { field: "packageId" }, right: { value: "ryot/media" } },
+				{ left: { field: "slug" }, right: { value: "all-books" } },
+			],
+		});
+		expect(
+			Result.getOrThrow(
+				recipe.decode({
+					data: {
+						savedView: rows(
+							[{ reference: { kind: "plugin", slug: "all-books", pluginId: "media-id" } }],
+							2,
+						),
+					},
+				}),
+			),
+		).toEqual<unknown>({ kind: "plugin", slug: "all-books", pluginId: "media-id" });
+		expect(Result.getOrThrow(recipe.decode({ data: { savedView: rows([], 2) } }))).toBeNull();
 	});
 
 	it("rejects malformed JSON and dates", () => {

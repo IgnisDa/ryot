@@ -1,4 +1,5 @@
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { fitnessPlugin } from "@ryot-io/fitness-plugin";
 import { mediaPlugin } from "@ryot-io/media-plugin";
 import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";
@@ -80,20 +81,30 @@ it.live("retains the document and bridge across same-composition saved views", (
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const { exercise, exerciseId } = yield* createExerciseEntityFixture(client);
+		const fitnessDependency = {
+			scope: "system",
+			packageId: fitnessPlugin.metadata.packageId,
+		} as const;
+		const exerciseSubject = [
+			{ slug: EntitySchemaSlug.make("exercise"), owner: { kind: "package", ...fitnessDependency } },
+		] as const;
 		const installed = yield* installTestDefinitions({
 			client,
+			dependencies: { fitness: fitnessDependency },
 			pluginSlug: `composition-${yield* randomUuid}`,
 			savedViews: [
 				buildPluginEntityBrowserSavedView({
 					sortOrder: 0,
 					slug: "first-view",
 					entityIds: [exerciseId],
+					schemas: exerciseSubject,
 					name: "Composition first view",
 				}),
 				buildPluginEntityBrowserSavedView({
 					sortOrder: 1,
 					slug: "second-view",
 					entityIds: [exerciseId],
+					schemas: exerciseSubject,
 					name: "Composition second view",
 				}),
 			],
@@ -243,10 +254,9 @@ it.live("renders a page from an installed client plugin and transitions to a shi
 		expect(runtimeCache.status).toBe(200);
 		expect(runtimeCache.cache).toBe("public, max-age=31536000, immutable");
 
-		yield* page
-			.getByTestId("desktop-sidebar")
-			.getByRole("link", { exact: true, name: "Music" })
-			.click();
+		const sidebar = page.getByTestId("desktop-sidebar");
+		yield* sidebar.getByText("More pages", { exact: true }).click();
+		yield* sidebar.getByRole("link", { exact: true, name: "Music" }).click();
 		yield* page.waitForURL(
 			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-music", packageId: mediaPlugin.metadata.packageId })}`,
 		);
@@ -294,7 +304,7 @@ it.live("keeps configured entity-browser controls within their declared source",
 		const base = buildPluginEntityBrowserSavedView({
 			slug: "configured-browser",
 			entityIds: [alpha.id, zulu.id],
-			name: "Configured entity browser",
+			name: "Configured item browser",
 			schemas: [{ slug: schema.slug, owner: { kind: "self" } }],
 		});
 		const source = requirePresent(base.dataSources.queries.entities, "Browser source missing");
@@ -367,7 +377,7 @@ it.live("keeps configured entity-browser controls within their declared source",
 			})}?keep=1&layout=table`,
 		);
 		const runtime = activeClientFrame(page).contentFrame();
-		yield* runtime.getByRole("heading", { level: 1, name: "Configured entity browser" }).waitFor();
+		yield* runtime.getByRole("heading", { level: 1, name: "Configured item browser" }).waitFor();
 		yield* runtime.getByText(alpha.name, { exact: true }).waitFor({ state: "visible" });
 		expect(yield* runtime.getByRole("button", { name: "Add", exact: true }).count).toBe(0);
 		expect(yield* runtime.getByRole("columnheader").allInnerTexts()).toEqual(["Schema", "Name"]);
@@ -377,13 +387,11 @@ it.live("keeps configured entity-browser controls within their declared source",
 		]);
 		expect(yield* runtime.getByText(excluded.name, { exact: true }).count).toBe(0);
 
-		yield* runtime
-			.getByRole("searchbox", { name: "Search Configured entity browser" })
-			.fill("Alpha");
+		yield* runtime.getByRole("searchbox", { name: "Search Configured item browser" }).fill("Alpha");
 		yield* waitForSearchParam(page, "Alpha");
 		expect(new URL(page.url()).searchParams.get("keep")).toBe("1");
 		yield* runtime.getByText("02 Zulu member", { exact: true }).waitFor({ state: "hidden" });
-		yield* runtime.getByRole("searchbox", { name: "Search Configured entity browser" }).fill("");
+		yield* runtime.getByRole("searchbox", { name: "Search Configured item browser" }).fill("");
 		yield* waitForSearchParam(page, null);
 
 		yield* runtime.getByRole("button", { name: /Filters/ }).click();
@@ -442,15 +450,23 @@ it.live("warms private Pokemon presentation files without evaluating them until 
 				types: ["Grass", "Poison"],
 			},
 		});
+		const fixtureDependency = { scope: "user", packageId: installation.packageId } as const;
 		const installed = yield* installTestDefinitions({
 			client,
 			pluginSlug: fallbackPluginSlug,
+			dependencies: { fixture: fixtureDependency },
 			savedViews: [
 				buildPluginEntityBrowserSavedView({
 					slug: "lazy-presentation",
 					name: "Private lazy presentation",
 					entityIds: [...fallback.map(({ id }) => id), pokemon.id],
-					schemas: [{ owner: { kind: "self" }, slug: fallbackSchema.slug }],
+					schemas: [
+						{ owner: { kind: "self" }, slug: fallbackSchema.slug },
+						{
+							slug: EntitySchemaSlug.make("pokemon"),
+							owner: { kind: "package", ...fixtureDependency },
+						},
+					],
 				}),
 			],
 		});
@@ -785,15 +801,37 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 				sourceUrl: "https://example.invalid/pokemon/bulbasaur",
 			},
 		});
+		const mediaDependency = { scope: "system", packageId: mediaPlugin.metadata.packageId } as const;
+		const fitnessDependency = {
+			scope: "system",
+			packageId: fitnessPlugin.metadata.packageId,
+		} as const;
+		const fixtureDependency = { scope: "user", packageId: installation.packageId } as const;
 		const installed = yield* installTestDefinitions({
 			client,
 			pluginSlug: mixedPluginSlug,
+			dependencies: {
+				media: mediaDependency,
+				fitness: fitnessDependency,
+				fixture: fixtureDependency,
+			},
 			savedViews: [
 				buildPluginEntityBrowserSavedView({
 					slug: "mixed-browser",
-					name: "Mixed entity browser",
-					schemas: [{ owner: { kind: "self" }, slug: fallbackSchema.slug }],
+					name: "Mixed item browser",
 					entityIds: [...fallbackEntities.map(({ id }) => id), showId, workoutId, pokemon.id],
+					schemas: [
+						{ owner: { kind: "self" }, slug: fallbackSchema.slug },
+						{ slug: EntitySchemaSlug.make("show"), owner: { kind: "package", ...mediaDependency } },
+						{
+							slug: EntitySchemaSlug.make("workout"),
+							owner: { kind: "package", ...fitnessDependency },
+						},
+						{
+							slug: EntitySchemaSlug.make("pokemon"),
+							owner: { kind: "package", ...fixtureDependency },
+						},
+					],
 				}),
 			],
 		});
@@ -832,7 +870,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 		const iframe = Option.getOrThrow(yield* frame.elementHandle());
 		const runtime = frame.contentFrame();
 		yield* runtime
-			.getByRole("heading", { level: 1, name: "Mixed entity browser" })
+			.getByRole("heading", { level: 1, name: "Mixed item browser" })
 			.waitFor({ state: "visible" });
 		const fitnessModule = yield* clientImportUrl(
 			frame,

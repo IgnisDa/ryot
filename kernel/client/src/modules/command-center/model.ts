@@ -154,6 +154,9 @@ const libraryViewScope = (
 		if (owner.kind === "kernel") {
 			return schemaScope(KERNEL_OWNER, slug);
 		}
+		if (owner.kind === "package") {
+			return schemaScope(owner.packageId, slug);
+		}
 		const plugin = sources.plugins.find(({ pluginId }) => pluginId === owner.pluginId);
 		return schemaScope(plugin?.packageId ?? `plugin:${owner.pluginId}`, slug);
 	});
