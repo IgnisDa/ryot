@@ -42,7 +42,9 @@ import {
 	formatHistoryTime,
 	formatHistoryWhen,
 	historyDays,
+	historyDetails,
 	historyMarker,
+	historyTitle,
 	historyValue,
 } from "./presentation";
 import { type HistorySource, historySources, useHistoryPages } from "./service";
@@ -171,9 +173,9 @@ function HistoryTimeline(props: {
 								<button
 									type="button"
 									onClick={() => props.onOpen(row)}
-									className="text-left decoration-border-strong underline-offset-4 after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-focus"
+									className="line-clamp-3 text-left break-words decoration-border-strong underline-offset-4 after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-focus"
 								>
-									{formatDisplayText(t, row.title)}
+									{historyTitle(t, row)}
 								</button>
 							}
 						/>
@@ -262,8 +264,8 @@ function HistoryEvidence(props: { readonly entryKey: string }) {
 				<article className="grid gap-5">
 					{query.isError ? <HistoryLoadFailed retry={query.retry} /> : null}
 					<header className="grid gap-1">
-						<h2 className="text-heading font-semibold text-text">
-							{formatDisplayText(t, focused.title)}
+						<h2 className="whitespace-pre-wrap break-words text-heading font-semibold text-text">
+							{historyTitle(t, focused)}
 						</h2>
 						<HistorySummary row={focused} />
 					</header>
@@ -292,12 +294,13 @@ function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () 
 	const formatters = useFormatters();
 	const { row } = props;
 	const href = row.href;
+	const details = historyDetails(row);
 	return (
 		<div className="grid gap-6">
-			{row.details.length === 0 ? null : (
+			{details.length === 0 ? null : (
 				<RowGroup>
 					<dl className="divide-y divide-border">
-						{row.details.map((detail) => (
+						{details.map((detail) => (
 							<div
 								key={JSON.stringify(detail)}
 								className="flex min-h-11 items-baseline justify-between gap-4 px-4 py-2.5"
@@ -306,7 +309,7 @@ function HistoryDetail(props: { readonly row: HistoryRow; readonly onErased: () 
 									{formatDisplayText(t, detail.label)}
 								</dt>
 								<dd className="min-w-0 text-right text-body break-words text-text">
-									{historyValue(formatters, detail)}
+									{historyValue(t, formatters, detail)}
 									{detail.unit ? <> {detail.unit}</> : null}
 								</dd>
 							</div>

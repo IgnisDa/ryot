@@ -86,6 +86,7 @@ import { validQuestion } from "./questions";
 import { ApplicationsRepository } from "./repository";
 import { ruleCommands } from "./rules";
 import { templateCommands } from "./templates";
+import { JOURNAL_ID } from "./tracker-repository";
 import {
 	photoIds,
 	restoreDesign,
@@ -466,7 +467,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				Schema.Struct({ ...JournalItem.fields, schemaSlug: Schema.String }),
 				{ onExcessProperty: "ignore" },
 			);
-			const JOURNAL_ID = "personal-journal";
+
 			const listTrackers = (user: CurrentUserValue, actor?: string) =>
 				repository.list(user.id, actor);
 			const searchTrackers = Effect.fn("ApplicationsService.searchTrackers")(function* (

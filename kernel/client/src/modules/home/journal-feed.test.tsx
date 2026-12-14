@@ -166,6 +166,31 @@ it.live("shows recent moments with details and photos, and only new memories", (
 	}),
 );
 
+it.live("leads with the note and distinguishes yes or no answers from typed words", () =>
+	Effect.gen(function* () {
+		const view = mountFeed({
+			ongoing: [],
+			memories: [],
+			recent: [
+				row("note", {
+					title: "2026-12-14",
+					details: [{ label: "Note", format: "note", value: "First light" }],
+				}),
+				row("walk", {
+					details: [
+						{ value: "false", label: "Returned", format: "boolean" },
+						{ value: "true", label: "Comment" },
+					],
+				}),
+			],
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		yield* Effect.promise(() => screen.findByRole("link", { name: "First light" }));
+		expect(screen.queryByText("2026-12-14")).toBeNull();
+		expect(screen.getByText("Returned").nextElementSibling?.textContent).toBe("No");
+		expect(screen.getByText("Comment").nextElementSibling?.textContent).toBe("true");
+	}),
+);
 it.live("shows weekly categories and recorded units, with no guessed unit for other readings", () =>
 	Effect.gen(function* () {
 		const view = mountFeed({

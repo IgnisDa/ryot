@@ -42,6 +42,13 @@ it.live("isolates private visits, looks back before each occurrence and restores
 		const visit = { occurredAt, itemId: "a", revision: 0, kind: "entry" } as const;
 		yield* write({ ...visit, id: "soup", answers: { order: "Soup", return: false } });
 		yield* write({ ...visit, id: "rice", answers: { return: true, order: "Rice" } });
+		expect(
+			(yield* apps.journal()).recent
+				.flatMap((row) => row.details)
+				.filter((detail) => detail.format === "boolean")
+				.map((detail) => detail.value)
+				.sort(),
+		).toEqual(["false", "true"]);
 		const search = { search: "SOUP" };
 		const { matches } = yield* apps.searchTrackers({ query: search });
 		expect(matches).toEqual([
@@ -402,7 +409,11 @@ it.live("keeps a retried Today note once in the owner's journal and history", ()
 		expect(yield* apps.addJournalNote({ payload })).toEqual(saved);
 		const journal = yield* apps.journal();
 		expect(journal.recent).toHaveLength(1);
-		expect(journal.recent[0]?.details).toContainEqual({ label: "Note", value: "First light" });
+		expect(journal.recent[0]?.details).toContainEqual({
+			label: "Note",
+			format: "note",
+			value: "First light",
+		});
 		expect(journal.days?.at(-1)?.count).toBe(1);
 		expect(journal.totals).toEqual([{ count: 1, label: "Journal" }]);
 		expect((yield* apps.history({ query: {} })).entries).toHaveLength(1);

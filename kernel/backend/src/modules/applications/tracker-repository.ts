@@ -18,8 +18,13 @@ import {
 	personalType,
 } from "#schema/tables/trackers";
 
+export const JOURNAL_ID = "personal-journal";
+
 export const displayAnswers = sql`
-	select f->>'name' as label, case
+    select f->>'name' as label, case
+        when t.id=${JOURNAL_ID} and f->>'id'='note' then 'note'
+        when jsonb_typeof(e.answers->(f->>'id'))='boolean' then 'boolean'
+    end as format, case
 		when f->>'kind' in ('choice','multiple') then coalesce((
 			select string_agg(opt->>'name', ', ')
 			from jsonb_array_elements(f->'options') opt

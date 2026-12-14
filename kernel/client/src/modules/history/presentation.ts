@@ -1,7 +1,11 @@
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { HistoryRow } from "@ryot-io/contract/modules/applications/history";
 import { type TimeZone, UTC } from "@ryot-io/contract/schema/time-zone";
+import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { useT } from "@ryot-io/i18n/react";
+import { Text } from "@ryot-io/i18n/text";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { TimelineMarker } from "@ryot-io/plugin-ui-sdk";
 
 import type { HistorySource } from "./service";
@@ -67,7 +71,30 @@ export const formatHistoryWhen = (formatters: Formatters, row: HistoryRow) => {
 	return formatters.dateTime(options).format(Date.parse(row.occurredAt));
 };
 
-export function historyValue(formatters: Formatters, detail: HistoryRow["details"][number]) {
+export const historyTitle = (t: ReturnType<typeof useT>, row: HistoryRow) =>
+	Text(
+		row.details.find((detail) => detail.format === "note")?.value ??
+			formatDisplayText(t, row.title),
+	);
+
+export const historyDetails = (row: HistoryRow) =>
+	row.details.filter((detail) => detail.format !== "note");
+
+export function historyValue(
+	t: ReturnType<typeof useT>,
+	formatters: Formatters,
+	detail: HistoryRow["details"][number],
+) {
+	if (detail.format === "boolean") {
+		return t(
+			detail.value === "true"
+				? kernelMessage("common.value.yes")
+				: kernelMessage("common.value.no"),
+		);
+	}
+	if (detail.format === "note") {
+		return detail.value;
+	}
 	const number = Number(detail.value);
 	if (!detail.format || !Number.isFinite(number)) {
 		return detail.value;

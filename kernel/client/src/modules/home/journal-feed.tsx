@@ -30,6 +30,8 @@ import {
 	formatHistoryTime,
 	formatHistoryWhen,
 	historyDays,
+	historyDetails,
+	historyTitle,
 	historyValue,
 } from "#/modules/history/presentation";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
@@ -715,7 +717,7 @@ function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
 function Memory(props: { readonly row: HistoryRow }) {
 	const t = useT();
 	const { row } = props;
-	const title = formatDisplayText(t, row.title);
+	const title = historyTitle(t, row);
 	const formatters = useFormatters();
 	const photo = row.photoIds?.[0];
 	let visual = null;
@@ -742,11 +744,14 @@ function Memory(props: { readonly row: HistoryRow }) {
 				<span className="truncate text-label text-text-muted">
 					{formatDisplayText(t, row.label)}
 				</span>
-				{row.details.slice(0, 2).map((detail) => (
-					<span key={JSON.stringify(detail)} className="line-clamp-2 text-label">
-						{formatDisplayText(t, detail.label)} {historyValue(formatters, detail)} {detail.unit}
-					</span>
-				))}
+				{historyDetails(row)
+					.slice(0, 2)
+					.map((detail) => (
+						<span key={JSON.stringify(detail)} className="line-clamp-2 text-label">
+							{formatDisplayText(t, detail.label)} {historyValue(t, formatters, detail)}{" "}
+							{detail.unit}
+						</span>
+					))}
 			</div>
 		</Card>
 	);
@@ -808,8 +813,8 @@ function Moment(props: { readonly row: HistoryRow }) {
 	const formatters = useFormatters();
 	const t = useT();
 	const { row } = props;
-	const title = formatDisplayText(t, row.title);
-	const details = row.details.slice(0, MAX_DETAILS);
+	const title = historyTitle(t, row);
+	const details = historyDetails(row).slice(0, MAX_DETAILS);
 	const photos = row.photoIds ?? [];
 	return (
 		<div className="grid min-w-0 content-start gap-2 border-b border-border py-3">
@@ -836,7 +841,7 @@ function Moment(props: { readonly row: HistoryRow }) {
 						<div key={JSON.stringify(detail)} className="flex min-w-0 items-baseline gap-1.5">
 							<dt className="shrink-0 text-text-muted">{formatDisplayText(t, detail.label)}</dt>
 							<dd className="min-w-0 whitespace-pre-wrap break-words font-medium text-text">
-								{historyValue(formatters, detail)}
+								{historyValue(t, formatters, detail)}
 								{detail.unit ? <> {detail.unit}</> : null}
 							</dd>
 						</div>

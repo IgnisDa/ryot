@@ -48,7 +48,9 @@ export const HistoryRow = strictStruct({
 			label: DisplayText,
 			value: Schema.String,
 			unit: Schema.optionalKey(Schema.String),
-			format: Schema.optionalKey(Schema.Literals(["percent", "seconds", "number"])),
+			format: Schema.optionalKey(
+				Schema.Literals(["percent", "seconds", "number", "boolean", "note"]),
+			),
 		}),
 	),
 });

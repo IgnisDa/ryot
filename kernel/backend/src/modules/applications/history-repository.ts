@@ -59,7 +59,7 @@ e.revision as "eventRevision",x.content_generation as "itemRevision",
 (select jsonb_agg(detail) from (
 select jsonb_strip_nulls(jsonb_build_object('label',d.properties_schema->'fields'->k->'label','value',e.properties->>k,
 'unit',case when jsonb_typeof(e.properties->k)='number' then x.properties->>(d.history->>'unitProperty') end,
-'format',case when jsonb_typeof(e.properties->k)='number' then case when k=d.history->>'percentage' then 'percent' else 'number' end end)) as detail
+'format',case when jsonb_typeof(e.properties->k)='boolean' then 'boolean' when jsonb_typeof(e.properties->k)='number' then case when k=d.history->>'percentage' then 'percent' else 'number' end end)) as detail
 from jsonb_array_elements_text(d.history->'details') t(k)
 where e.properties->>k is not null and d.properties_schema->'fields'->k->'label' is not null
 union all
@@ -79,7 +79,7 @@ select 't:'||e.id,x.name,to_jsonb(t.definition->>'entryName'),'personal',false,
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 '/trackers/'||t.id||'?entry='||e.id,null,null,null,null,0,0,
-(select jsonb_agg(jsonb_build_object('label',label,'value',value)) from (${displayAnswers}) answers), e.local_date,
+(select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('label',label,'value',value,'format',format))) from (${displayAnswers}) answers), e.local_date,
 (select jsonb_agg(id) from jsonb_each(e.answers) a cross join lateral jsonb_array_elements_text(a.value->'ids') ids(id) where a.value->>'kind'='photos')
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
@@ -89,7 +89,7 @@ select 'n:'||n.target,n.title,null,'detached',false,
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(n.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 null,null,null,null,null,n.revision,0,
-(select jsonb_agg(jsonb_build_object('label',f->>'name','value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (n.answers->(f->>'id')) ? (opt->>'id')),'') else n.answers->>(f->>'id') end))
+(select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('label',f->>'name','format',case when jsonb_typeof(n.answers->(f->>'id'))='boolean' then 'boolean' end,'value',case when f->>'kind' in ('choice','multiple') then coalesce((select string_agg(opt->>'name',', ') from jsonb_array_elements(f->'options') opt where (n.answers->(f->>'id')) ? (opt->>'id')),'') else n.answers->>(f->>'id') end)))
 from jsonb_array_elements(n.fields) f where n.answers ? (f->>'id')),null,null
 from history_notes n where n.user_id=${userId} and n.target<>'' and n.answers<>'{}'::jsonb
 and not exists(select 1 from event e where e.user_id=n.user_id and (n.target='event:'||e.id or n.target='item:'||e.entity_id))`;
