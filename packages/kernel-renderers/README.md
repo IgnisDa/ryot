@@ -1,7 +1,7 @@
 # Kernel Renderers
 
 The saved-view and collection renderers the kernel ships: `entity-browser`, `collection-browser`,
-`results-table`, `calendar`, `analytics`, `collection-detail`, and `publication`. They are ordinary
+`results-table`, `calendar`, `analytics`, and `collection-detail`. They are ordinary
 client-plugin sources — typechecked, formatted, linted, and unit-tested here — not string literals
 embedded in backend code.
 

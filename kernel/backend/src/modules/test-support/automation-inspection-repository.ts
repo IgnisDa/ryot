@@ -1,19 +1,11 @@
 import type { ContractPayload } from "@ryot-io/contract/client";
-import {
-	AutomationTrigger,
-	AutomationTriggerRecipient,
-	ScriptRun,
-} from "@ryot-io/contract/modules/automations/lifecycle";
+import { AutomationTrigger } from "@ryot-io/contract/modules/automations/lifecycle";
 import { decodeStoredSchema } from "@ryot-io/contract/schema/core";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
-import {
-	automationTrigger as trigger,
-	automationTriggerRecipient as recipient,
-} from "#schema/tables/automations";
-import { scriptRun as run } from "#schema/tables/script-runs";
+import { automationTrigger as trigger } from "#schema/tables/automations";
 
 const triggerFilters = (input: ContractPayload<"testSupport", "listAutomationTriggers">) => [
 	...(input.triggerId === undefined ? [] : [eq(trigger.id, input.triggerId)]),
@@ -94,76 +86,7 @@ export class AutomationInspectionRepository extends Context.Service<AutomationIn
 					),
 				);
 			});
-			const listRuns = Effect.fn(function* (
-				input: ContractPayload<"testSupport", "listAutomationRuns">,
-			) {
-				const rows = yield* session.run((db) =>
-					db
-						.select({ run })
-						.from(run)
-						.innerJoin(trigger, eq(trigger.id, run.triggerId))
-						.where(
-							and(
-								...triggerFilters(input),
-								...(input.status === undefined ? [] : [eq(run.status, input.status)]),
-								...(input.hookSlug === undefined ? [] : [eq(run.hookSlug, input.hookSlug)]),
-								...(input.executionUserId === undefined
-									? []
-									: [
-											input.executionUserId === null
-												? isNull(run.executionUserId)
-												: eq(run.executionUserId, input.executionUserId),
-										]),
-							),
-						)
-						.orderBy(desc(run.queuedAt), desc(run.id))
-						.limit(100)
-						.offset(input.offset ?? 0),
-				);
-				return yield* Effect.forEach(
-					rows,
-					({
-						run: {
-							historyPayload: _historyPayload,
-							historyPayloadTruncated: _historyPayloadTruncated,
-							...row
-						},
-					}) =>
-						decodeStoredSchema(
-							{
-								...row,
-								queuedAt: row.queuedAt.toISOString(),
-								startedAt: row.startedAt?.toISOString() ?? null,
-								finishedAt: row.finishedAt?.toISOString() ?? null,
-								artifactsExpireAt: row.artifactsExpireAt.toISOString(),
-							},
-							ScriptRun,
-							`Invalid script run ${row.id}`,
-						),
-				);
-			});
-			const listRecipients = Effect.fn(function* (
-				input: ContractPayload<"testSupport", "listAutomationRecipients">,
-			) {
-				const rows = yield* session.run((db) =>
-					db
-						.select()
-						.from(recipient)
-						.where(
-							and(
-								eq(recipient.triggerId, input.triggerId),
-								...(input.userId === undefined ? [] : [eq(recipient.userId, input.userId)]),
-							),
-						)
-						.orderBy(asc(recipient.userId))
-						.limit(100)
-						.offset(input.offset ?? 0),
-				);
-				return yield* Effect.forEach(rows, (row) =>
-					decodeStoredSchema(row, AutomationTriggerRecipient, "Invalid automation recipient"),
-				);
-			});
-			return { listRuns, listTriggers, listRecipients };
+			return { listTriggers };
 		}),
 	},
 ) {

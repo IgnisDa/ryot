@@ -27,7 +27,6 @@ import { type ChangesWriter, kernelWriter } from "#modules/changes/changes";
 import { type CommitResult, emptyCommitResult } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
-import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
@@ -60,7 +59,6 @@ const mockPluginIngestion = Layer.mock(PluginIngestionService);
 const mockPluginInstallations = Layer.mock(PluginInstallationService);
 const mockPluginCrons = Layer.mock(PluginCronService);
 const mockSandbox = Layer.mock(ScriptExecutionService);
-const mockTranslations = Layer.mock(TranslationsRepository);
 const mockChangeSets = Layer.mock(ChangeSets);
 const mockRelationships = Layer.mock(RelationshipsRepository);
 const mockRelationshipSchemas = Layer.mock(RelationshipSchemaReader);
@@ -70,7 +68,6 @@ const makeServiceLayer = (
 		sandbox?: MockOverrides<typeof mockSandbox>;
 		changeSets?: MockOverrides<typeof mockChangeSets>;
 		pluginCrons?: MockOverrides<typeof mockPluginCrons>;
-		translations?: MockOverrides<typeof mockTranslations>;
 		relationships?: MockOverrides<typeof mockRelationships>;
 		pluginIngestion?: MockOverrides<typeof mockPluginIngestion>;
 		entitiesRepository?: MockOverrides<typeof mockEntitiesRepository>;
@@ -98,7 +95,6 @@ const makeServiceLayer = (
 				}),
 				mockPluginIngestion({ ...overrides.pluginIngestion }),
 				mockPluginInstallations({ ...overrides.pluginInstallations }),
-				mockTranslations({ ...overrides.translations }),
 				mockChangeSets({ ...overrides.changeSets }),
 				mockRelationships({ ...overrides.relationships }),
 				mockRelationshipSchemas({ ...overrides.relationshipSchemas }),
@@ -279,54 +275,6 @@ layer(systemPluginIngestion.layer)((test) => {
 				expect(result.activePluginRevisionId).toBe<unknown>("revision-v2");
 			});
 		},
-		testTimeout,
-	);
-});
-
-const translationUpserts = recordingServiceLayer<unknown>((record) => ({
-	translations: {
-		upsertOverlay: (input) =>
-			record({ input }).pipe(Effect.as({ entityId: input.entityId, language: input.language })),
-		findEntityById: (id) =>
-			Effect.succeed({
-				id,
-				userId: null,
-				properties: {},
-				name: "Entity",
-				occursAt: null,
-				providerId: null,
-				externalId: null,
-				entitySchemaSlug,
-				populatedAt: null,
-				entitySchemaPluginId,
-				contentGeneration: 7,
-				createdAt: new Date(0),
-				updatedAt: new Date(0),
-				checkAfter: new Date(0),
-				relatedPopulatedAt: null,
-				collectionOrderRevision: 0,
-				relatedPopulationStartedAt: null,
-				relatedPopulationGeneration: null,
-			}),
-	},
-}));
-
-layer(translationUpserts.layer)((test) => {
-	test.effect(
-		"returns the translation identity from an upsert",
-		() =>
-			Effect.gen(function* () {
-				const result = yield* (yield* TestSupportService).upsertEntityTranslation({
-					entityId,
-					language: "es",
-					name: "Nombre",
-					properties: null,
-				});
-				expect(result).toEqual({ entityId, language: "es" });
-				expect((yield* translationUpserts.recorded).at(-1)).toMatchObject({
-					input: { entityId, language: "es", name: "Nombre", sourceContentGeneration: 7 },
-				});
-			}),
 		testTimeout,
 	);
 });

@@ -197,7 +197,7 @@ and subscriptions keep their exact ownership.
 
 Installation records include per-user plugin preferences as JSON. Plugin manifest settings schemas forbid secret fields, so these preferences are included as non-secret data and validated against the active manifest during restore. The archive format version remains 1.
 
-Calendar source overrides carry the exact owner package key, source slug, and hidden state. Export skips an override whose source no longer resolves to a current or retained definition, so stale state never blocks a backup. Restore maps the package key like built-in view overrides and rejects an override whose restored definition is unavailable. An existing override makes the destination account unclean.
+Calendar source overrides carry the exact owner package key, source slug, and hidden state. Export skips an override whose source no longer resolves to a current or retained definition, so stale state never blocks a backup. Restore maps the package key and rejects an override whose restored definition is unavailable. An existing override makes the destination account unclean.
 
 Binary files, from tracker photos, use
 content-addressed `blobs/` entries, streamed and spooled through the same bounded binary machinery as

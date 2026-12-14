@@ -174,8 +174,7 @@ is reflected on the next page refresh. Writes go through backend operations; the
 `client.userPreferences` (an Effect) and `useUserPreferences()` read only the account's reporting
 `timeZone`, resolved `weekStart` (0 is Sunday), and `ratingScale`. This narrow authenticated
 capability is available to renderers and plugins without a plugin ID and refreshes after preference
-mutations. It exposes no user profile data; publication visitors receive the defaults (UTC, Sunday,
-out of 100). Pass `ratingScale` to the UI SDK's `RatingInput`, `RatingValue`, and `ReviewComposer`;
+mutations. It exposes no user profile data. Pass `ratingScale` to the UI SDK's `RatingInput`, `RatingValue`, and `ReviewComposer`;
 ratings are always stored 0–100. `PreferencesGate` wraps `useUserPreferences()` in `QueryStatus`
 with retry and renders its children with the loaded preferences. Use it for any UI that needs the
 rating scale, time zone, or week start instead of reading `data?.…` with a fallback, so a load

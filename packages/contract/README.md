@@ -177,13 +177,11 @@ is the executable grammar and response format. They share scalar grammar machine
 `@ryot-io/ryotql/binding`. Keep authored types out of planners/executors.
 
 `modules/ryotql/request` defines inline, saved-view, plugin-package and plugin-draft execution sources,
-request arguments/filter/sort/pages, visitor requests and describe request/response schemas. All
+request arguments/filter/sort/pages, and describe request/response schemas. All
 Authenticated RyotQL execution HTTP payloads use `ExecutionRequest`; the backend loads sources
 under the caller's authority before binding. Plugin and kernel code send `PluginExecutionRequest`
 and `PluginDescribeRequest`, whose inline document is a `PluginRyotQLDocument`; the trusted side
-that knows the authoring namespace converts them with `stampExecutionSource`. Publication visitors use `VisitorRequest` and
-`VisitorDescribeRequest`, naming only one of the publication's declared queries, without execution sources
-or inline documents. Describe routes return normalized strict parameters and resolved control
+that knows the authoring namespace converts them with `stampExecutionSource`. Describe routes return normalized strict parameters and resolved control
 choices. Query responses carry optional generic `execution` metadata (`now` in epoch milliseconds
 and the account `timeZone`) captured from the same context used to bind expressions. Reporting
 consumers require this metadata, including for empty results.
@@ -214,31 +212,6 @@ membership and business rules remain authoritative Effect validation.
 The pages module defines client-page preparation and documents. `pages/read-only-frame` defines the
 `ryot-read-only-frame` request header, which a draft preview frame sends with every request, and the
 `ReadOnlyFrame` error (403) that every write endpoint and operation invocation returns for it.
-
-## Publications
-
-`modules/publications/schemas` defines `PublicationDefinition` as `{ page, arguments, mode }`.
-`PublicationPageReference` selects `{ kind: "kernel", name: "publication" }` or
-`{ kind: "plugin-route", scope, packageId, path }`; `PublicationMode` is `live` or `snapshot`. Create and republish bodies
-include this definition alongside title, description, icon and owner-name settings. Link and session
-contracts remain separate from the definition.
-
-Owner arguments are partial bindings. `modules/ryotql/parameters.bindPartialArguments` validates
-explicit values with the same PropertySchema definitions, normalization and conditional rules as
-`bindArguments`, while allowing absent required parameters and returning only explicitly supplied
-keys. Defaults participate in validation but do not become owner bindings. At execution the backend
-must overlay owner bindings on visitor arguments, then use full `bindArguments` to apply defaults and
-validate required values. Share intents use `modules/ryotql/entity-source.EntitySourceReference`;
-the host converts that intent to the kernel publication page and an encoded source argument.
-
-`PublicationStatusResponse` is ready (with optional `itemCount`) or needs-attention with a
-`PublicationReadinessIssue`: page-unavailable, dependency-unavailable (package reference),
-source-unavailable, bindings-invalid (PropertySchema issues), or snapshot-needs-refresh. Owner
-bad requests use the same readiness reasons. Visitor unavailability exposes reason codes without
-owner diagnostics. Visitor presentation includes `mode`, also available as `context.settings.mode`. Visitor presentation counts are optional; contexts carry no query documents and
-select either the kernel publication renderer or the published plugin's renderer.
-
-These contracts define no snapshot storage, snapshot navigation policy, or live-page revision policy.
 
 Sandbox subjects include a user-scoped `agent` with its access class. The generic host capability
 vocabulary includes `invokeCapability`; backend owners resolve capability IDs, validate authority

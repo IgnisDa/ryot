@@ -24,12 +24,17 @@ layer(BunServices.layer, { excludeTestServices: true })((test) => {
 					directory: nodeModules,
 					prefix: "plugin-backend-compiler-worker-",
 				});
+				const entrypoint = path.join(outputDirectory, "entrypoint.ts");
+				yield* fs.writeFileString(
+					entrypoint,
+					'import { runBackendCompilerWorker } from "@ryot-io/plugin-build/backend/worker";\nrunBackendCompilerWorker();\n',
+				);
 				const build = yield* Effect.promise(() =>
 					Bun.build({
 						target: "bun",
 						outdir: outputDirectory,
-						external: ["vite", "rolldown"],
-						entrypoints: [Bun.resolveSync("@ryot-io/plugin-build/backend/worker", import.meta.url)],
+						entrypoints: [entrypoint],
+						external: ["@ryot-io/plugin-build/backend/worker"],
 					}),
 				);
 				expect(build.success).toBe(true);

@@ -34,7 +34,6 @@ import { kernelWriter } from "#modules/changes/changes";
 import { savedEntity } from "#modules/changes/receipts";
 import { ChangeSets } from "#modules/changes/service";
 import { RelationshipSchemaReader } from "#modules/definitions/relationship-schemas";
-import { TranslationsRepository } from "#modules/entities/localization/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { PluginIngestionService } from "#modules/plugins/packages/ingestion-service";
@@ -112,7 +111,6 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 			const entityRepository = yield* EntitiesRepository;
 			const pluginCrons = yield* PluginCronService;
 			const sandbox = yield* ScriptExecutionService;
-			const translations = yield* TranslationsRepository;
 			const changeSets = yield* ChangeSets;
 			const relationships = yield* RelationshipsRepository;
 			const pluginIngestion = yield* PluginIngestionService;
@@ -367,36 +365,6 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				return { id };
 			});
 
-			const upsertEntityTranslation = Effect.fn("TestSupportService.upsertEntityTranslation")(
-				function* (input: {
-					language: string;
-					entityId: EntityId;
-					name: null | string;
-					properties: null | Record<string, unknown>;
-				}) {
-					const entity = yield* translations.findEntityById(input.entityId);
-					if (!entity) {
-						return yield* new TestSupportOperationFailure({
-							reason: { code: "operation-failed", diagnostic: "Translation entity is unavailable" },
-						});
-					}
-					return yield* translations
-						.upsertOverlay({
-							...input,
-							populatedAt: yield* DateTime.nowAsDate,
-							sourceContentGeneration: entity.contentGeneration,
-						})
-						.pipe(
-							Effect.mapError(
-								(error) =>
-									new TestSupportOperationFailure({
-										reason: { code: "operation-failed", diagnostic: error.message },
-									}),
-							),
-						);
-				},
-			);
-
 			const triggerPluginCron = (input: TestSupportTriggerPluginCronBody) =>
 				pluginCrons.trigger(input.pluginId, input.cronSlug, `plugin-cron-manual-${generateId()}`);
 
@@ -412,13 +380,10 @@ export class TestSupportService extends Context.Service<TestSupportService>()(
 				installSystemPlugin,
 				setEntityPopulatedAt,
 				deleteGlobalEntities,
-				upsertEntityTranslation,
 				upsertGlobalRelationship,
 				reconcilePluginInstallations,
 				getSandboxResult: sandbox.getResult,
-				listAutomationRuns: automationInspection.listRuns,
 				listAutomationTriggers: automationInspection.listTriggers,
-				listAutomationRecipients: automationInspection.listRecipients,
 				uninstallSystemPlugin: (pluginId: PluginId, activationId: string) =>
 					pluginIngestion.uninstallPlugin(pluginId, activationId),
 				enqueueSandbox: (input: TestSupportEnqueueSandboxBody) => {

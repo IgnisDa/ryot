@@ -1,21 +1,13 @@
 import { expect } from "bun:test";
 
 import { AutomationTriggerPayload } from "@ryot-io/contract/modules/automations/lifecycle";
-import {
-	AutomationHookSlug,
-	AutomationRunId,
-	AutomationTriggerId,
-	EntityId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { AutomationTriggerId, EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
-import { user } from "#schema/tables/auth";
-import { automationTrigger, automationTriggerRecipient } from "#schema/tables/automations";
-import { scriptRun } from "#schema/tables/script-runs";
+import { automationTrigger } from "#schema/tables/automations";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { AutomationInspectionRepository } from "./automation-inspection-repository";
@@ -23,7 +15,6 @@ import { AutomationInspectionRepository } from "./automation-inspection-reposito
 const now = new Date("2026-10-01T00:00:00.000Z");
 const owner = UserId.make("owner");
 const triggerId = AutomationTriggerId.make("signal");
-const runId = AutomationRunId.make("run");
 const entityId = EntityId.make("entity");
 
 const seed = Effect.gen(function* () {
@@ -66,10 +57,6 @@ const seed = Effect.gen(function* () {
 	});
 	yield* (yield* DatabaseSession).run((db) =>
 		Effect.gen(function* () {
-			yield* db.insert(user).values([
-				{ id: owner, name: "Owner", email: "owner@example.test" },
-				{ id: "other", name: "Other", email: "other@example.test" },
-			]);
 			const inputs = [
 				{ id: triggerId, payload: signal, rootExecutionId: "primary" },
 				{ id: "deleted", payload: change, rootExecutionId: "primary" },
@@ -99,29 +86,6 @@ const seed = Effect.gen(function* () {
 						rootExecutionId: input.rootExecutionId,
 					})),
 				);
-			yield* db.insert(scriptRun).values(
-				[
-					{ id: runId, executionUserId: owner, status: "failed" as const },
-					{ id: "system-run", executionUserId: null, status: "succeeded" as const },
-				].map((input) => ({
-					triggerId,
-					id: input.id,
-					queuedAt: now,
-					hookName: "Hook",
-					status: input.status,
-					hookSlug: "fixture.hook",
-					scriptContentHash: "hash",
-					kind: "after-hook" as const,
-					scriptSlug: "fixture.script",
-					executionUserId: input.executionUserId,
-					logs: [{ message: "run", level: "info" as const }],
-					artifactsExpireAt: new Date("2026-10-15T00:00:00.000Z"),
-				})),
-			);
-			yield* db.insert(automationTriggerRecipient).values([
-				{ triggerId, userId: owner },
-				{ triggerId, userId: "other" },
-			]);
 		}),
 	);
 	return signal;
@@ -174,40 +138,6 @@ layer(inspectionLayer)((test) => {
 				expect(first).toHaveLength(100);
 				expect(second.map(({ id }) => id)).toEqual<unknown>(["page-001", "page-000"]);
 				expect(new Set([...first, ...second].map(({ id }) => id)).size).toBe(102);
-			}),
-		testTimeout,
-	);
-});
-
-layer(inspectionLayer)((test) => {
-	test.effect(
-		"returns filtered runs and recipients for execution tests",
-		() =>
-			Effect.gen(function* () {
-				yield* seed;
-				const repository = yield* AutomationInspectionRepository;
-				expect(
-					(yield* repository.listRuns({
-						triggerId,
-						status: "failed",
-						executionUserId: owner,
-						hookSlug: AutomationHookSlug.make("fixture.hook"),
-					})).map(({ id }) => id),
-				).toEqual<unknown>(["run"]);
-				expect(
-					(yield* repository.listRuns({ triggerId, executionUserId: null })).map(({ id }) => id),
-				).toEqual<unknown>(["system-run"]);
-				expect(yield* repository.listRuns({ triggerId, status: "skipped" })).toEqual([]);
-				expect(yield* repository.listRuns({ triggerId, status: "failed" })).toMatchObject([
-					{ id: runId, kind: "after-hook", logs: [{ level: "info", message: "run" }] },
-				]);
-				expect(yield* repository.listRecipients({ triggerId })).toEqual<unknown>([
-					{ triggerId, userId: "other" },
-					{ triggerId, userId: owner },
-				]);
-				expect(yield* repository.listRecipients({ triggerId, userId: owner })).toEqual([
-					{ triggerId, userId: owner },
-				]);
 			}),
 		testTimeout,
 	);

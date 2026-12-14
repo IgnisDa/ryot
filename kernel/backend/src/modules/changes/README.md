@@ -178,12 +178,12 @@ durable state decides whether to write:
 - `written` runs after every other write when the commit wrote anything, so a writer records its own
   ledger in the same transaction.
 
-| Writer                   | `check`                                                                          | `written`                                                           |
-| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Provider population      | The request attempt owns its population; a related write's generation is current | The root base check                                                 |
-| Signal schedule delivery | Account admission, then the occurrence is undelivered under its lock             | The `signal_schedule_delivery` row                                  |
-| Reminder due             | The reminder is still due under its lock                                         | Its trigger, formatter run and dispatch, or its disabled settlement |
-| Plugin activation        | The reviewed activation is current and its recounted data impact is approved     | Activating the plugin's revision                                    |
+| Writer                   | `check`                                                                          | `written`                                        |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Provider population      | The request attempt owns its population; a related write's generation is current | The root base check                              |
+| Signal schedule delivery | Account admission, then the occurrence is undelivered under its lock             | The `signal_schedule_delivery` row               |
+| Reminder due             | The reminder is still due under its lock                                         | Its admitted notification or disabled settlement |
+| Plugin activation        | The reviewed activation is current and its recounted data impact is approved     | Activating the plugin's revision                 |
 
 ### Independent event creates
 

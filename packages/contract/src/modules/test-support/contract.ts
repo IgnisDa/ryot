@@ -3,15 +3,13 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api";
 
 import { EntityId, ImportRunId, PluginId, SandboxProviderId, UserId } from "../../schema/brands";
-import { AutomationTrigger, AutomationTriggerRecipient, ScriptRun } from "../automations/lifecycle";
+import { AutomationTrigger } from "../automations/lifecycle";
 import { ListedEntity } from "../entities/schemas";
 import { EntitySchemaReference, RelationshipSchemaReference } from "../plugins/references";
 import { PluginConflictError, PluginNotFoundError, PluginRequestError } from "../plugins/schemas";
 import { RelationshipScope } from "../relationships/schemas";
 import { SandboxRunResult } from "../scripts/schemas";
 import {
-	TestSupportAutomationRecipientFilter,
-	TestSupportAutomationRunFilter,
 	TestSupportAutomationTriggerFilter,
 	TestSupportBadRequest,
 	TestSupportConflict,
@@ -161,18 +159,6 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 		),
 	)
 	.add(
-		HttpApiEndpoint.put("upsertEntityTranslation", "/test-support/entity-translations", {
-			error: testSupportErrors,
-			success: Schema.Struct({ entityId: EntityId, language: Schema.String }),
-			payload: Schema.Struct({
-				entityId: EntityId,
-				language: Schema.String,
-				name: Schema.NullOr(Schema.String),
-				properties: Schema.NullOr(properties),
-			}),
-		}).annotate(OpenApi.Description, "Creates or updates an entity translation"),
-	)
-	.add(
 		HttpApiEndpoint.post("linkAuthAccount", "/test-support/auth-accounts", {
 			error: testSupportErrors,
 			success: Schema.Struct({ id: Schema.String }).pipe(HttpApiSchema.status(201)),
@@ -196,20 +182,6 @@ export const TestSupportGroup = HttpApiGroup.make("testSupport")
 			success: Schema.Array(AutomationTrigger),
 			payload: TestSupportAutomationTriggerFilter,
 		}).annotate(OpenApi.Description, "Inspects retained automation triggers for execution tests"),
-	)
-	.add(
-		HttpApiEndpoint.post("listAutomationRuns", "/test-support/automations/runs", {
-			error: testSupportErrors,
-			success: Schema.Array(ScriptRun),
-			payload: TestSupportAutomationRunFilter,
-		}).annotate(OpenApi.Description, "Inspects after-hook script runs for execution tests"),
-	)
-	.add(
-		HttpApiEndpoint.post("listAutomationRecipients", "/test-support/automations/recipients", {
-			error: testSupportErrors,
-			payload: TestSupportAutomationRecipientFilter,
-			success: Schema.Array(AutomationTriggerRecipient),
-		}).annotate(OpenApi.Description, "Inspects automation trigger recipients for execution tests"),
 	)
 	.add(
 		HttpApiEndpoint.post("installSystemPlugin", "/test-support/system-plugins", {

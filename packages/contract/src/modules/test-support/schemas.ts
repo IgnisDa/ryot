@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 
 import {
-	AutomationHookSlug,
 	AutomationTriggerId,
 	EntityId,
 	EntitySchemaSlug,
@@ -17,11 +16,7 @@ import {
 } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
-import {
-	AutomationRunStatus,
-	AutomationTriggerPayload,
-	ExecutionLane,
-} from "../automations/lifecycle";
+import { AutomationTriggerPayload, ExecutionLane } from "../automations/lifecycle";
 import { PluginManifest } from "../plugins/manifest";
 import { PluginProviderOperation } from "../plugins/provider-inputs";
 import { PluginMessageCatalogs } from "../plugins/schemas";
@@ -115,19 +110,6 @@ export const TestSupportAutomationTriggerFilter = strictStruct({
 			strictStruct({ id: EntityId, resource: Schema.Literal("provider-entity-import") }),
 		]),
 	),
-});
-
-export const TestSupportAutomationRunFilter = strictStruct({
-	...TestSupportAutomationTriggerFilter.fields,
-	status: Schema.optional(AutomationRunStatus),
-	hookSlug: Schema.optional(AutomationHookSlug),
-	executionUserId: Schema.optional(Schema.NullOr(UserId)),
-});
-
-export const TestSupportAutomationRecipientFilter = strictStruct({
-	triggerId: AutomationTriggerId,
-	userId: Schema.optional(UserId),
-	offset: automationInspectionOffset,
 });
 
 export const TestSupportTriggerPluginCronBody = strictStruct({

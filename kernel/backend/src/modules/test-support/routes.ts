@@ -119,12 +119,6 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(RyotHttpApi, "testSupp
 				);
 			}).pipe(mapTestSupportFailure),
 		)
-		.handle("upsertEntityTranslation", ({ payload }) =>
-			Effect.gen(function* () {
-				const svc = yield* TestSupportService;
-				return yield* svc.upsertEntityTranslation(payload);
-			}).pipe(mapTestSupportFailure),
-		)
 		.handle("linkAuthAccount", ({ payload }) =>
 			Effect.gen(function* () {
 				const svc = yield* TestSupportService;
@@ -141,16 +135,6 @@ export const TestSupportRoutesLive = HttpApiBuilder.group(RyotHttpApi, "testSupp
 			Effect.flatMap(TestSupportService, (service) => service.listAutomationTriggers(payload)).pipe(
 				mapTestSupportFailure,
 			),
-		)
-		.handle("listAutomationRuns", ({ payload }) =>
-			Effect.flatMap(TestSupportService, (service) => service.listAutomationRuns(payload)).pipe(
-				mapTestSupportFailure,
-			),
-		)
-		.handle("listAutomationRecipients", ({ payload }) =>
-			Effect.flatMap(TestSupportService, (service) =>
-				service.listAutomationRecipients(payload),
-			).pipe(mapTestSupportFailure),
 		)
 		.handle("installSystemPlugin", ({ payload }) =>
 			Effect.gen(function* () {

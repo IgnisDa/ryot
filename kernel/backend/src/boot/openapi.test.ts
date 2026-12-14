@@ -123,20 +123,18 @@ describe("OpenAPI documentation", () => {
 			"/test-support/automations/trigger-recipients/list",
 			"/test-support/automations/runs/list",
 			"/test-support/automations/run-attempts/list",
+			"/test-support/automations/runs",
+			"/test-support/automations/recipients",
+			"/test-support/entity-translations",
 		]) {
 			expect(paths[path], path).toBeUndefined();
 		}
 		expect(paths["/test-support/system-plugins"]?.get).toBeUndefined();
 		expect(paths["/test-support/system-plugins"]?.post?.security).toEqual([{ adminToken: [] }]);
-		for (const path of [
-			"/test-support/automations/triggers",
-			"/test-support/automations/runs",
-			"/test-support/automations/recipients",
-		]) {
-			expect(paths[path]?.post?.security).toEqual([{ adminToken: [] }]);
-		}
+		expect(paths["/test-support/automations/triggers"]?.post?.security).toEqual([
+			{ adminToken: [] },
+		]);
 		expect(paths["/test-support/sandbox/result/{jobId}"]?.get).toBeDefined();
-		expect(paths["/test-support/entity-translations"]?.put).toBeDefined();
 		expect(paths["/test-support/relationships/global"]?.put).toBeDefined();
 		expect(paths["/plugins/installations/{installationId}/state"]?.patch).toBeDefined();
 		expect(paths["/backups/runs/{id}/download"]?.get).toBeDefined();
