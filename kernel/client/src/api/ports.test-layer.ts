@@ -17,7 +17,6 @@ import { NotificationsApi } from "#/api/notifications";
 import { OAuthConnectionsApi } from "#/api/oauth-connections";
 import { PluginInstallationsApi } from "#/api/plugin-installations";
 import { PluginsApi } from "#/api/plugins";
-import { PublicationsApi, PublicationVisitsApi } from "#/api/publications";
 import { ReleaseNotesApi } from "#/api/release-notes";
 import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
@@ -261,30 +260,6 @@ export const makeAutomationsApi = (overrides: Partial<AutomationsApi["Service"]>
 		...overrides,
 	});
 
-export const makePublicationsApi = (overrides: Partial<PublicationsApi["Service"]> = {}) =>
-	Layer.succeed(PublicationsApi, {
-		create: unused,
-		delete: unused,
-		revoke: unused,
-		status: unused,
-		preview: unused,
-		republish: unused,
-		createLink: unused,
-		revokeLink: unused,
-		...overrides,
-	});
-
-const makePublicationVisitsApi = (overrides: Partial<PublicationVisitsApi["Service"]> = {}) =>
-	Layer.succeed(PublicationVisitsApi, {
-		page: unused,
-		assets: unused,
-		ryotql: unused,
-		describe: unused,
-		document: unused,
-		exchange: unused,
-		...overrides,
-	});
-
 export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"]> = {}) =>
 	Layer.succeed(ReleaseNotesApi, {
 		list: unused,
@@ -348,7 +323,5 @@ export const KernelApiTestLayer = Layer.mergeAll(
 	makeEntityProvidersApi(),
 	makeEntityWatchService(),
 	makePluginInstallationsApi(),
-	makePublicationsApi(),
-	makePublicationVisitsApi(),
 	makeReleaseNotesApi(),
 );

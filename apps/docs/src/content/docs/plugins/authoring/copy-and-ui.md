@@ -101,7 +101,6 @@ such as a plugin's revision in a collapsed **Technical details** section.
 | Time zone                             | Timezone                                     |                                                               |
 | Sign in (verb), sign-in (noun)        | Log in, login                                |                                                               |
 | Ryot Pro; **Pro** as a short label    | PRO, (Pro)                                   |                                                               |
-| Shared pages                          | Publications                                 | The settings section for shared links                         |
 | Your server administrator             | Deployment administrator, your administrator |                                                               |
 | The demo                              | Demo session, shared demo account            |                                                               |
 | MB                                    | MiB                                          |                                                               |

@@ -24,7 +24,6 @@ import {
 } from "#modules/plugins/source.test-support";
 import { ServerRelease } from "#platform/build-info";
 
-import { publicationFields } from "../publications.test-support";
 import {
 	type CreateArchiveInput,
 	createArchiveStream,
@@ -117,53 +116,6 @@ const records: ArchiveRecords = {
 			dataSources: savedViewQuery,
 			settings: { heading: "Fixture" },
 			renderer: { kind: "plugin", pluginKey: systemKey, exportName: "FixturePage" },
-		},
-	],
-	publications: [
-		{
-			icon: "star",
-			showOwnerName: true,
-			createdAt: timestamp,
-			title: "Shared collection",
-			id: "publication-collection",
-			description: "Things I like",
-			...publicationFields({ kind: "collection", collectionId: "entity-1" }),
-		},
-		{
-			icon: "list",
-			description: null,
-			title: "Custom view",
-			createdAt: timestamp,
-			showOwnerName: false,
-			id: "publication-custom",
-			...publicationFields({
-				kind: "saved-view",
-				reference: { kind: "custom", savedViewId: "view-1" },
-			}),
-		},
-		{
-			icon: "list",
-			description: null,
-			title: "Kernel view",
-			createdAt: timestamp,
-			showOwnerName: false,
-			id: "publication-kernel",
-			...publicationFields({
-				kind: "saved-view",
-				reference: { kind: "kernel", slug: "everything" },
-			}),
-		},
-		{
-			icon: "list",
-			description: null,
-			title: "Plugin view",
-			createdAt: timestamp,
-			showOwnerName: false,
-			id: "publication-plugin",
-			...publicationFields({
-				kind: "saved-view",
-				reference: { kind: "plugin", pluginId: systemKey, slug: "fixture-view" },
-			}),
 		},
 	],
 };
@@ -942,12 +894,7 @@ layer(BunFileSystem.layer)((test) => {
 					createArchiveStream(
 						input({
 							assets: [asset],
-							records: {
-								...records,
-								savedViews: [],
-								publications: [],
-								calendarSourceOverrides: [],
-							},
+							records: { ...records, savedViews: [], calendarSourceOverrides: [] },
 						}),
 						{ maxEntryBytes: 1 },
 					),
@@ -1186,36 +1133,6 @@ layer(BunFileSystem.layer)((test) => {
 				});
 				const error = yield* validationError(archive);
 				expect(error).toMatchObject({ reason: "invalid_entry", path: "private-plugins.ndjson" });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"rejects malformed publication page references",
-		() =>
-			Effect.gen(function* () {
-				const archive = yield* mutateArchive(input(), (files) => {
-					const publication = {
-						...records.publications[0],
-						definition: {
-							mode: "live",
-							arguments: {},
-							page: { kind: "page", pluginId: "source-plugin-id" },
-						},
-					};
-					return replaceSection(
-						files,
-						"publications.ndjson",
-						encoder.encode(`${JSON.stringify(publication)}\n`),
-						1,
-					);
-				});
-				const error = yield* validationError(archive);
-				expect(error).toMatchObject({
-					reason: "invalid_entry",
-					_tag: "BackupArchiveError",
-					path: "publications.ndjson",
-				});
 			}),
 		testTimeout,
 	);

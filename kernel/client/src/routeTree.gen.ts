@@ -37,7 +37,6 @@ import { Route as OauthInitializingRouteImport } from './routes/oauth.initializi
 import { Route as OauthLoginRouteImport } from './routes/oauth.login'
 import { Route as OauthPasskeysRouteImport } from './routes/oauth.passkeys'
 import { Route as OauthTwoFactorRouteImport } from './routes/oauth.two-factor'
-import { Route as SharePublicationIdRouteImport } from './routes/share.$publicationId'
 import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant/index'
 import { Route as AuthenticatedAssistantConversationIdRouteImport } from './routes/_authenticated/assistant/$conversationId'
 import { Route as AuthenticatedAssistantNewRouteImport } from './routes/_authenticated/assistant/new'
@@ -54,7 +53,6 @@ import { Route as AuthenticatedSettingsNotificationChannelsRouteImport } from '.
 import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_authenticated/settings/oauth-return'
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
-import { Route as AuthenticatedSettingsPublicationsRouteImport } from './routes/_authenticated/settings/publications'
 import { Route as AuthenticatedSettingsRemindersRouteImport } from './routes/_authenticated/settings/reminders'
 import { Route as AuthenticatedSettingsUpgradeReportRouteImport } from './routes/_authenticated/settings/upgrade-report'
 import { Route as AuthenticatedSettingsWhatsNewRouteImport } from './routes/_authenticated/settings/whats-new'
@@ -220,11 +218,6 @@ const OauthTwoFactorRoute = OauthTwoFactorRouteImport.update({
   path: '/oauth/two-factor',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SharePublicationIdRoute = SharePublicationIdRouteImport.update({
-  id: '/share/$publicationId',
-  path: '/share/$publicationId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedAssistantIndexRoute =
   AuthenticatedAssistantIndexRouteImport.update({
     id: '/',
@@ -318,12 +311,6 @@ const AuthenticatedSettingsPreferencesRoute =
   AuthenticatedSettingsPreferencesRouteImport.update({
     id: '/preferences',
     path: '/preferences',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
-const AuthenticatedSettingsPublicationsRoute =
-  AuthenticatedSettingsPublicationsRouteImport.update({
-    id: '/publications',
-    path: '/publications',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsRemindersRoute =
@@ -472,7 +459,6 @@ export interface FileRoutesByFullPath {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
-  '/share/$publicationId': typeof SharePublicationIdRoute
   '/instance-admin/': typeof InstanceAdminIndexRoute
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
   '/assistant/new': typeof AuthenticatedAssistantNewRoute
@@ -488,7 +474,6 @@ export interface FileRoutesByFullPath {
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
-  '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
@@ -535,7 +520,6 @@ export interface FileRoutesByTo {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
-  '/share/$publicationId': typeof SharePublicationIdRoute
   '/': typeof AuthenticatedIndexRoute
   '/instance-admin': typeof InstanceAdminIndexRoute
   '/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
@@ -552,7 +536,6 @@ export interface FileRoutesByTo {
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
-  '/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
@@ -603,7 +586,6 @@ export interface FileRoutesById {
   '/oauth/login': typeof OauthLoginRoute
   '/oauth/passkeys': typeof OauthPasskeysRoute
   '/oauth/two-factor': typeof OauthTwoFactorRoute
-  '/share/$publicationId': typeof SharePublicationIdRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/instance-admin/': typeof InstanceAdminIndexRoute
   '/_authenticated/assistant/$conversationId': typeof AuthenticatedAssistantConversationIdRoute
@@ -620,7 +602,6 @@ export interface FileRoutesById {
   '/_authenticated/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
-  '/_authenticated/settings/publications': typeof AuthenticatedSettingsPublicationsRoute
   '/_authenticated/settings/reminders': typeof AuthenticatedSettingsRemindersRoute
   '/_authenticated/settings/upgrade-report': typeof AuthenticatedSettingsUpgradeReportRoute
   '/_authenticated/settings/whats-new': typeof AuthenticatedSettingsWhatsNewRoute
@@ -673,7 +654,6 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
-    | '/share/$publicationId'
     | '/instance-admin/'
     | '/assistant/$conversationId'
     | '/assistant/new'
@@ -689,7 +669,6 @@ export interface FileRouteTypes {
     | '/settings/oauth-return'
     | '/settings/plugins'
     | '/settings/preferences'
-    | '/settings/publications'
     | '/settings/reminders'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
@@ -736,7 +715,6 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
-    | '/share/$publicationId'
     | '/'
     | '/instance-admin'
     | '/assistant/$conversationId'
@@ -753,7 +731,6 @@ export interface FileRouteTypes {
     | '/settings/oauth-return'
     | '/settings/plugins'
     | '/settings/preferences'
-    | '/settings/publications'
     | '/settings/reminders'
     | '/settings/upgrade-report'
     | '/settings/whats-new'
@@ -803,7 +780,6 @@ export interface FileRouteTypes {
     | '/oauth/login'
     | '/oauth/passkeys'
     | '/oauth/two-factor'
-    | '/share/$publicationId'
     | '/_authenticated/'
     | '/instance-admin/'
     | '/_authenticated/assistant/$conversationId'
@@ -820,7 +796,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/oauth-return'
     | '/_authenticated/settings/plugins'
     | '/_authenticated/settings/preferences'
-    | '/_authenticated/settings/publications'
     | '/_authenticated/settings/reminders'
     | '/_authenticated/settings/upgrade-report'
     | '/_authenticated/settings/whats-new'
@@ -860,7 +835,6 @@ export interface RootRouteChildren {
   OauthLoginRoute: typeof OauthLoginRoute
   OauthPasskeysRoute: typeof OauthPasskeysRoute
   OauthTwoFactorRoute: typeof OauthTwoFactorRoute
-  SharePublicationIdRoute: typeof SharePublicationIdRoute
   AuthLogoutCallbackRoute: typeof AuthLogoutCallbackRoute
 }
 
@@ -1062,13 +1036,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthTwoFactorRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/share/$publicationId': {
-      id: '/share/$publicationId'
-      path: '/share/$publicationId'
-      fullPath: '/share/$publicationId'
-      preLoaderRoute: typeof SharePublicationIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/assistant/': {
       id: '/_authenticated/assistant/'
       path: '/'
@@ -1179,13 +1146,6 @@ declare module '@tanstack/react-router' {
       path: '/preferences'
       fullPath: '/settings/preferences'
       preLoaderRoute: typeof AuthenticatedSettingsPreferencesRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
-    '/_authenticated/settings/publications': {
-      id: '/_authenticated/settings/publications'
-      path: '/publications'
-      fullPath: '/settings/publications'
-      preLoaderRoute: typeof AuthenticatedSettingsPublicationsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/reminders': {
@@ -1361,7 +1321,6 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsOauthReturnRoute: typeof AuthenticatedSettingsOauthReturnRoute
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
-  AuthenticatedSettingsPublicationsRoute: typeof AuthenticatedSettingsPublicationsRoute
   AuthenticatedSettingsRemindersRoute: typeof AuthenticatedSettingsRemindersRoute
   AuthenticatedSettingsUpgradeReportRoute: typeof AuthenticatedSettingsUpgradeReportRoute
   AuthenticatedSettingsWhatsNewRoute: typeof AuthenticatedSettingsWhatsNewRoute
@@ -1390,8 +1349,6 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsPluginsRoute: AuthenticatedSettingsPluginsRoute,
     AuthenticatedSettingsPreferencesRoute:
       AuthenticatedSettingsPreferencesRoute,
-    AuthenticatedSettingsPublicationsRoute:
-      AuthenticatedSettingsPublicationsRoute,
     AuthenticatedSettingsRemindersRoute: AuthenticatedSettingsRemindersRoute,
     AuthenticatedSettingsUpgradeReportRoute:
       AuthenticatedSettingsUpgradeReportRoute,
@@ -1520,7 +1477,6 @@ const rootRouteChildren: RootRouteChildren = {
   OauthLoginRoute: OauthLoginRoute,
   OauthPasskeysRoute: OauthPasskeysRoute,
   OauthTwoFactorRoute: OauthTwoFactorRoute,
-  SharePublicationIdRoute: SharePublicationIdRoute,
   AuthLogoutCallbackRoute: AuthLogoutCallbackRoute,
 }
 export const routeTree = rootRouteImport

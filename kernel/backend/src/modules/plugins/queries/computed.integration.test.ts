@@ -3,16 +3,10 @@ import { expect } from "bun:test";
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
-import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import type { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import type { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { AccessClass } from "@ryot-io/contract/oauth";
-import {
-	PluginPackageId,
-	PluginRevisionId,
-	SavedViewId,
-	UserId,
-} from "@ryot-io/contract/schema/brands";
+import { PluginPackageId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,
 	fixtureManifest,
@@ -26,12 +20,10 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Fiber, Layer, Ref } from "effect";
-import { TestClock } from "effect/testing";
+import { Context, Effect, Layer, Ref } from "effect";
 
 import { ObjectStorageService } from "#modules/assets/storage/object-storage";
 import { UploadIntentsService } from "#modules/assets/uploads/intents";
-import { resolveDeclaredQuery } from "#modules/definitions/catalog";
 import { RyotQLService } from "#modules/ryotql/service";
 import type { ScriptCall } from "#modules/scripts/executions/calls";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
@@ -84,57 +76,6 @@ const entityRows = {
 	from: { table: "entity", alias: "entity" },
 	output: { fields: [], orderBy: [], type: "rows", pagination: { limit: 1 } },
 } as const;
-
-const browsedItems = {
-	from: { alias: "item", table: "entity" },
-	output: {
-		type: "rows",
-		pagination: { limit: 1 },
-		fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "item" } }],
-		orderBy: [{ direction: "asc", expr: { field: "id", type: "column", tableAlias: "item" } }],
-	},
-} as const;
-
-const browserSettings = {
-	pageSize: 10,
-	addAction: null,
-	layouts: ["grid"],
-	tableColumns: null,
-	sourceName: "items",
-	defaultLayout: "grid",
-	summary: { image: null, subtitle: null },
-	subject: { entityAlias: "item", schemas: [{ slug: "root", owner: { kind: "kernel" } }] },
-} as const;
-
-const sourcedItems = <Label>(label: Label) =>
-	({
-		parameters: {
-			fields: {
-				source: {
-					label,
-					type: "string",
-					validation: { required: true },
-					description: "Stored selection",
-					reference: { kind: "entity-source" },
-				},
-			},
-		},
-		queries: {
-			items: {
-				from: { alias: "selection", parameter: "source", type: "sourceEntity" },
-				output: {
-					type: "rows",
-					pagination: { limit: 1 },
-					fields: [
-						{ key: "id", expr: { type: "column", field: "entityId", tableAlias: "selection" } },
-					],
-					orderBy: [
-						{ direction: "asc", expr: { field: "rank", type: "column", tableAlias: "selection" } },
-					],
-				},
-			},
-		},
-	}) as const;
 
 const recentQuery: NonNullable<PluginManifest["queries"]>[string] = {
 	kind: "script",
@@ -194,7 +135,6 @@ const runsLayer = Layer.effect(
 	}),
 );
 
-const unanswered = Symbol("unanswered");
 const demoProtected = Symbol("demoProtected");
 
 const scriptsLayer = Layer.unwrap(
@@ -202,26 +142,21 @@ const scriptsLayer = Layer.unwrap(
 		scriptCallsLayer((call) =>
 			Ref.update(runs.calls, (all) => [...all, call]).pipe(
 				Effect.andThen(Ref.get(runs.output)),
-				Effect.flatMap((output) => {
-					if (output === unanswered) {
-						return Effect.never;
-					}
-					return Effect.succeed(
-						output === demoProtected
-							? {
-									logs: [],
-									value: null,
-									status: "completed" as const,
-									error: {
-										phase: "execute" as const,
-										kind: "script-failure" as const,
-										message: "demo-operation-protected",
-										data: { code: "demo-operation-protected" as const },
-									},
-								}
-							: scriptCallResult(output),
-					);
-				}),
+				Effect.map((output) =>
+					output === demoProtected
+						? {
+								logs: [],
+								value: null,
+								status: "completed" as const,
+								error: {
+									phase: "execute" as const,
+									kind: "script-failure" as const,
+									message: "demo-operation-protected",
+									data: { code: "demo-operation-protected" as const },
+								},
+							}
+						: scriptCallResult(output),
+				),
 			),
 		),
 	),
@@ -294,32 +229,6 @@ const read = (request: ExecutionRequest, output: unknown, accessClass: AccessCla
 			request,
 			"screen",
 			accessClass,
-		);
-	});
-
-const visit = (
-	plugin: Effect.Success<ReturnType<typeof builtPlugin>>,
-	request: Omit<ExecutionRequest, "source">,
-	output: unknown,
-	plugins: ReadonlyArray<string> = [plugin.pluginId],
-) =>
-	Effect.gen(function* () {
-		yield* Ref.set((yield* QueryRuns).output, output);
-		const declaration = resolveDeclaredQuery(plugin.pluginId, recentQuery);
-		assert(declaration?.kind === "script");
-		return yield* (yield* RyotQLService).executeForVisitor(
-			{ plugins, userId: owner, language: null },
-			request,
-			{
-				declaration,
-				kind: "script",
-				identity: "visitor",
-				pin: {
-					draft: false,
-					pluginId: plugin.pluginId,
-					revisionId: PluginRevisionId.make(plugin.activeRevisionId),
-				},
-			},
 		);
 	});
 
@@ -519,124 +428,6 @@ layer(testLayer)("computed declared queries", (test) => {
 	);
 
 	test.effect(
-		"computes a shared screen's query in the background as a visitor limited to its plugins",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* builtPlugin("computed-visitor");
-				const response = yield* visit(plugin, { arguments: { prefix: "v" } }, values("a"));
-				expect(response.data["items"]).toMatchObject({ items: [{ value: "a" }] });
-				const { lane, input, principal } = yield* lastCall;
-				expect(lane).toBe("background");
-				expect(input).toEqual({ prefix: "v" });
-				expect(principal.subject).toEqual({
-					userId: owner,
-					language: null,
-					plugins: [plugin.pluginId],
-					type: "publication-visitor",
-				});
-				const executeRyotql = yield* lastRunRyotql;
-				const entities = { success: true, data: { data: { entities: { items: [] } } } };
-				expect(
-					yield* executeRyotql([
-						{ source: { kind: "inline", document: { queries: { entities: entityRows } } } },
-					]),
-				).toMatchObject(entities);
-				expect(
-					yield* executeRyotql([{ source: { ...plugin.source, query: "entities" } }]),
-				).toMatchObject(entities);
-				yield* Effect.flatMap(DatabaseSession, (session) =>
-					session.run((db) =>
-						db
-							.insert(tables.savedView)
-							.values({
-								icon: "box",
-								settings: {},
-								userId: owner,
-								id: "owner-view",
-								slug: "owner-view",
-								name: "Owner view",
-								dataSources: { queries: { items: entityRows } },
-								renderer: { kind: "plugin", exportName: "home", pluginId: plugin.pluginId },
-							}),
-					),
-				);
-				expect(
-					yield* executeRyotql([
-						{
-							source: {
-								query: "items",
-								kind: "savedView",
-								reference: { kind: "custom", savedViewId: "owner-view" },
-							},
-						},
-					]),
-				).toMatchObject({
-					success: false,
-					data: { kind: "savedView", code: "source-unavailable" },
-				});
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"refuses a shared screen's script its owner's saved view as a source while a publication reads it",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* builtPlugin("computed-visitor-source");
-				yield* Effect.flatMap(DatabaseSession, (session) =>
-					session.run((db) =>
-						db
-							.insert(tables.savedView)
-							.values({
-								icon: "box",
-								userId: owner,
-								id: "owner-source",
-								slug: "owner-source",
-								name: "Owner source",
-								settings: browserSettings,
-								dataSources: { queries: { items: browsedItems } },
-								renderer: { kind: "kernel", name: "entity-browser" },
-							}),
-					),
-				);
-				const source = encodeEntitySourceReference({
-					kind: "saved-view",
-					reference: { kind: "custom", savedViewId: SavedViewId.make("owner-source") },
-				});
-				const published = yield* (yield* RyotQLService).executeDeclared(
-					{ userId: owner, language: null, plugins: [plugin.pluginId] },
-					sourcedItems("Source"),
-					{ arguments: { source } },
-					"publication",
-				);
-				expect(published.data["items"]).toMatchObject({ items: [] });
-				yield* visit(plugin, {}, values());
-				expect(
-					yield* (yield* lastRunRyotql)([
-						{
-							arguments: { source },
-							source: { kind: "inline", document: sourcedItems({ key: "test.source" }) },
-						},
-					]),
-				).toMatchObject({ success: false, data: { code: "invalid-query" } });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"refuses a shared screen's script the declared queries of plugins it does not publish",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* builtPlugin("computed-visitor-plugins");
-				yield* visit(plugin, {}, values(), []);
-				expect(
-					yield* (yield* lastRunRyotql)([{ source: { ...plugin.source, query: "entities" } }]),
-				).toMatchObject({ success: false, data: { kind: "plugin", code: "source-unavailable" } });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
 		"fails as demo protected when a demo reader's script stops on demo protection",
 		() =>
 			Effect.gen(function* () {
@@ -644,26 +435,6 @@ layer(testLayer)("computed declared queries", (test) => {
 				const error = yield* Effect.flip(read({ source: plugin.source }, demoProtected, "demo"));
 				expect(error).toBeInstanceOf(DemoOperationProtected);
 				expect(error).toMatchObject({ reason: { code: "demo-operation-protected" } });
-			}),
-		testTimeout,
-	);
-
-	test.effect(
-		"times out a shared screen's query that outlasts the publication limit",
-		() =>
-			Effect.gen(function* () {
-				const plugin = yield* builtPlugin("computed-visitor-timeout");
-				const { calls } = yield* QueryRuns;
-				const earlier = (yield* Ref.get(calls)).length;
-				const fiber = yield* Effect.forkChild(visit(plugin, {}, unanswered));
-				while ((yield* Ref.get(calls)).length === earlier) {
-					yield* Effect.yieldNow;
-				}
-				yield* TestClock.adjust("10 seconds");
-				assertExitFails(
-					yield* Fiber.await(fiber),
-					new RyotQLBadRequest({ reason: { limitMs: 10_000, code: "query-timeout" } }),
-				);
 			}),
 		testTimeout,
 	);

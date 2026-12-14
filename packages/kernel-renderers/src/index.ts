@@ -15,10 +15,6 @@ const ANALYTICS_PATHS = [
 	"client/analytics-controls.tsx",
 ] as const satisfies readonly KernelRendererPath[];
 
-const PUBLICATION_PATHS = [
-	"client/publication-item.tsx",
-] as const satisfies readonly KernelRendererPath[];
-
 const COLLECTION_PATHS = [
 	"client/collection-order.tsx",
 ] as const satisfies readonly KernelRendererPath[];
@@ -91,13 +87,6 @@ export const kernelCollectionDetailRenderer = renderer(
 	"Collection detail",
 	"client/collection-detail.tsx",
 	COLLECTION_PATHS,
-	true,
-);
-
-export const kernelPublicationRenderer = renderer(
-	"Publication",
-	"client/publication.tsx",
-	PUBLICATION_PATHS,
 	true,
 );
 

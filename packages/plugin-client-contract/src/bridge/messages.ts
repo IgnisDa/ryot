@@ -84,9 +84,6 @@ import {
 	PluginBridgePickEntityScreenCancel,
 	PluginBridgePickEntityScreenResult,
 	PluginBridgeScreenState,
-	PluginBridgeSharePublicationScreen,
-	PluginBridgeSharePublicationScreenCancel,
-	PluginBridgeSharePublicationScreenResult,
 	PluginBridgeTheme,
 	PluginBridgeViewport,
 } from "./lifecycle";
@@ -136,8 +133,6 @@ export const PluginBridgeClientMessage = Schema.Union([
 	PluginBridgeManageCollectionReviewsScreenCancel,
 	PluginBridgeChangeCollectionMembersScreen,
 	PluginBridgeChangeCollectionMembersScreenCancel,
-	PluginBridgeSharePublicationScreen,
-	PluginBridgeSharePublicationScreenCancel,
 ]);
 
 export type PluginBridgeClientMessage = Schema.Schema.Type<typeof PluginBridgeClientMessage>;
@@ -176,7 +171,6 @@ export const PluginBridgeHostMessage = Schema.Union([
 	PluginBridgeManageRemindersScreenResult,
 	PluginBridgeManageCollectionReviewsScreenResult,
 	PluginBridgeChangeCollectionMembersScreenResult,
-	PluginBridgeSharePublicationScreenResult,
 	PluginBridgePageShortcutPress,
 ]);
 

@@ -83,12 +83,6 @@ export const settingsGroups = [
 				label: kernelMessage("client.settings.section.backups"),
 			},
 			{
-				icon: "link",
-				slug: "publications",
-				path: "/settings/publications",
-				label: kernelMessage("client.settings.section.publications"),
-			},
-			{
 				icon: "history",
 				slug: "upgrade-report",
 				path: "/settings/upgrade-report",

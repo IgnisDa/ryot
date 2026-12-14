@@ -841,14 +841,8 @@ describe("declared queries", () => {
 				expect(
 					(yield* client.data.queryDeclared(contract, plugin, {}, { pages })).totals.items,
 				).toEqual([{ count: 3 }]);
-				yield* client.data.queryDeclared(contract, { kind: "kernel", query: "totals" }, {});
-				expect(requests).toEqual([
-					{ pages, arguments: {}, source: plugin },
-					{ arguments: {}, source: { kind: "kernel", query: "totals" } },
-				]);
-				const error = yield* client.data
-					.queryDeclared(recipe, { kind: "kernel", query: "totals" }, {})
-					.pipe(Effect.flip);
+				expect(requests).toEqual([{ pages, arguments: {}, source: plugin }]);
+				const error = yield* client.data.queryDeclared(recipe, plugin, {}).pipe(Effect.flip);
 				expect(error.reason).toBe("malformed-result");
 			}),
 		testTimeout,

@@ -124,7 +124,6 @@ export default defineConfig({
 					label: "Features",
 					items: [
 						"concepts/collections",
-						"concepts/sharing",
 						"concepts/reminders",
 						"concepts/notifications",
 						"concepts/ryo",

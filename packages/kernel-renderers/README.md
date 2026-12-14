@@ -38,28 +38,7 @@ collections recipe, never expose Add, and pass `{ collectionId }` as the entity 
 Saved views, the collections list, and collection detail offer **Select**. Selected results, or every
 result matching the current search and filters, go to the kernel collection members screen through
 `screens.changeCollectionMembers`: saved views and the collections list offer **Add to collection**,
-and collection detail also offers **Remove**. Publications offer no selection.
-
-The publication kernel page executes only its authorized named `items`, `count`, `item`, and
-`linked` queries through `client.data.queryDeclared` with `{ kind: "kernel", query }` sources and the
-contracts from `kernelPublicationRowsContract`, `kernelPublicationCountContract` and
-`kernelPublicationItemContract`. Live browsing waits for `client.data.describe` of `items`
-before mounting the shared controller, preserving URL search, filters, and sort through metadata
-loading and retries. The backend supplies browser settings and safe item-detail descriptors from
-`kernelPublicationPage`; visitors never discover schemas, submit query documents, or read fallback
-entities. Cards use projected presentation fields, and item details and related cards come only from
-the source-bound `item` and `linked` results.
-
-Live publications retain search, filters, sort, load more, and item navigation. Snapshot publications
-request only the captured `items` result without arguments or paging, ignore query-control and item
-URL parameters, and show static cards through the SDK's disabled-navigation primitive. They hide
-query controls, details, and pagination, and explicitly explain that only the first captured page
-is shown. Both modes retain the publication description, optional owner name, and optional item
-count supplied by the backend. Publications offer no selection.
-
-Collection detail and entity-browser saved views offer **Share**, which opens the kernel share sheet
-through `screens.sharePublication`. Collection-browser views do not, because only entity-browser
-views can be published.
+and collection detail also offers **Remove**.
 
 Browser and results-table pagination use the client SDK's shared infinite-query state. Background
 refresh retains all loaded results and refreshes their loaded depth atomically; only an explicit

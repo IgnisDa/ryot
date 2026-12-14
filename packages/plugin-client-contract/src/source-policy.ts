@@ -132,7 +132,6 @@ export const PLUGIN_CLIENT_DEPENDENCY_REGISTRY = [
 	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/calendar" },
 	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/collections" },
 	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/filters" },
-	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/publication-browse" },
 	{ policy: "kernel", specifier: "@ryot-io/ryotql-recipes/saved-views" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/icon" },

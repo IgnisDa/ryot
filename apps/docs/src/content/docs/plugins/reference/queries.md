@@ -65,8 +65,7 @@ schema of each named query's rows. Don't author that entry yourself.
 
 ### Read declared queries from screens
 
-A [shared screen](/concepts/sharing#share-a-plugins-screen) shows only data from its plugin's
-declared queries: visitors can't run queries a screen builds inline. Read a screen's data with
+Read a screen's data from a plugin's declared queries with
 `client.data.queryDeclared`. It takes the query's contract, its parameters and decoder, from
 `shared/`, and names the declared query. A recipe and a `defineQueryContract` result are both such
 contracts:
@@ -80,11 +79,6 @@ client.data.queryDeclared(
 ```
 
 `scope` is the scope the plugin is installed in: `"user"` for a private plugin.
-
-A shared screen can read a query a script computes. A snapshot runs the script once, when the
-screen is published; a live screen runs it for each read, within 10 seconds. The script reads the
-owner's data, settings and preferences, limited to the shared plugin and its dependencies, and
-cannot reach integrations.
 
 ## Paging
 

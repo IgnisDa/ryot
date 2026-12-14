@@ -1632,45 +1632,6 @@ const migrationReport: TableBinding<"migrationReport"> = {
 	},
 };
 
-const publication: TableBinding<"publication"> = {
-	relation: "publication",
-	policies: { user: { type: "owned", column: "user_id", includeGlobal: false } },
-	fields: {
-		id: column("id"),
-		icon: column("icon"),
-		title: column("title"),
-		revision: column("revision"),
-		revokedAt: column("revoked_at"),
-		createdAt: column("created_at"),
-		updatedAt: column("updated_at"),
-		definition: column("definition"),
-		description: column("description"),
-		showOwnerName: column("show_owner_name"),
-	},
-};
-
-const publicationLink: TableBinding<"publicationLink"> = {
-	relation: "publication_link",
-	policies: {
-		user: {
-			parentColumn: "id",
-			type: "parentOwned",
-			column: "publication_id",
-			parentTable: "publication",
-			parentOwnerColumn: "user_id",
-		},
-	},
-	fields: {
-		id: column("id"),
-		label: column("label"),
-		expiresAt: column("expires_at"),
-		revokedAt: column("revoked_at"),
-		createdAt: column("created_at"),
-		publicationId: column("publication_id"),
-		lastExchangedAt: column("last_exchanged_at"),
-	},
-};
-
 const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	user,
 	event,
@@ -1684,7 +1645,6 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	savedView,
 	eventScope,
 	foldBacklog,
-	publication,
 	eventSchema,
 	integration,
 	importIssue,
@@ -1702,7 +1662,6 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	oauthConnection,
 	migrationReport,
 	sandboxProvider,
-	publicationLink,
 	pluginWorkspace,
 	assistantMessage,
 	entityTranslation,

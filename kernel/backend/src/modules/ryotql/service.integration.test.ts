@@ -3014,22 +3014,6 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					const secondScreen = yield* screen(firstScreen.pageInfo.nextCursor);
 					expect(secondScreen.items.map((item) => item["id"])).toEqual(["presentation-two"]);
 					expect(secondScreen.pageInfo).toMatchObject({ hasMore: false, nextCursor: null });
-					const publicResult = yield* service.executeDeclared(
-						{ language: null, userId: "owner", plugins: ["presentation-plugin"] },
-						document("entity"),
-						{},
-						"publication",
-						{ "presentation-plugin": "presentation-captured" },
-					);
-					expect(rowsOf(publicResult).items).toHaveLength(2);
-					expect(rowsOf(publicResult).items[0]?.["__entityPresentation"]).toMatchObject({
-						scope: "entity",
-						data: { title: "Captured" },
-						context: { settings: null },
-					});
-					expect(rowsOf(publicResult).items[0]?.["__entityPresentation"]).not.toHaveProperty(
-						"data.owner",
-					);
 				}),
 			testTimeout,
 		);

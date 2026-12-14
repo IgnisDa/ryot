@@ -21,7 +21,7 @@ import { type Changes, type ChangesWriter, kernelWriter } from "#modules/changes
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
 import type { DomainLifecycleCommand } from "#modules/entities/write-context";
-import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
+import { rejectingAdminMiddleware } from "#testing/route-middleware";
 
 import { EntityUserDataRoutesLive } from "./routes";
 
@@ -139,7 +139,7 @@ const routesLayer = Layer.unwrap(
 		return Layer.mergeAll(
 			EntityUserDataRoutesLive,
 			HttpServer.layerServices,
-			rejectingAdminAndPublicationMiddleware,
+			rejectingAdminMiddleware,
 			HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 				Effect.flatMap(Ref.get(caller), ({ userId, accessClass }) =>
 					next(HttpClientRequest.bearerToken(request, `${userId}|${accessClass}`)),

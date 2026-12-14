@@ -252,9 +252,6 @@ export function PageDocumentHost(props: {
 			onEditCollection={(request) =>
 				props.document.onEditCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
 			}
-			onSharePublication={(request) =>
-				props.document.onSharePublication?.(request) ?? Effect.succeed({ kind: "closed" as const })
-			}
 			onAddToCollection={(request) =>
 				props.document.onAddToCollection?.(request) ??
 				Effect.succeed({ kind: "cancelled" as const })

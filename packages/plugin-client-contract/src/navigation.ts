@@ -3,14 +3,12 @@ import {
 	PluginDraftClientPageTarget,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import { PublicationPluginRoute } from "@ryot-io/contract/modules/publications/schemas";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	EntityId,
 	EntitySchemaSlug,
 	PluginId,
 	PluginPackageId,
-	PublicationId,
 } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
@@ -70,11 +68,6 @@ export const ClientPageTarget = Schema.Union([
 		kind: Schema.Literal("entity"),
 		entitySchemaSlug: EntitySchemaSlug,
 		entitySchemaPluginId: Schema.NullOr(Schema.String),
-	}),
-	strictStruct({
-		publicationId: PublicationId,
-		kind: Schema.Literal("publication"),
-		route: Schema.NullOr(PublicationPluginRoute),
 	}),
 ]);
 

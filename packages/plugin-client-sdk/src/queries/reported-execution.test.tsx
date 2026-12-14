@@ -4,8 +4,8 @@ import {
 	calendarBuckets,
 	type ReportingSelection,
 } from "@ryot-io/contract/modules/analytics/reporting";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import { column, defineRecipe, selectedField, selectedRows, table } from "@ryot-io/ryotql";
 import {
 	reportingArguments,
@@ -69,7 +69,7 @@ it.live(
 				comparison: "none",
 				range: { days: 7, kind: "rolling" },
 			} as const;
-			const requests: PluginBridgeExecutionRequest[] = [];
+			const requests: PluginExecutionRequest[] = [];
 			for (const now of ["2026-03-07T01:00:00Z", "2026-03-08T23:00:00Z"]) {
 				const clock = createTestRyotClock();
 				clocks.push(clock);

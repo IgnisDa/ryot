@@ -1,6 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	type RyotClientAdapter,
 	RyotClientError,
@@ -59,7 +59,7 @@ const homeAdapter = (input: {
 	readonly gate: number | "error" | "pending";
 }) => {
 	const requested: string[][] = [];
-	const requests: PluginBridgeExecutionRequest[] = [];
+	const requests: PluginExecutionRequest[] = [];
 	const navigations: RyotNavigationTarget[] = [];
 	const entityPicks: unknown[] = [];
 	let userPreferenceReads = 0;

@@ -112,16 +112,3 @@ layer(storeLayer)((test) => {
 		testTimeout,
 	);
 });
-
-layer(storeLayer)("snapshot code retention", (test) => {
-	test.effect("persists image bytes and verifies already durable dependency artifacts", () =>
-		Effect.gen(function* () {
-			const store = yield* ClientArtifactStore;
-			yield* store.retain([publicHash, privateHash]);
-			expect(yield* (yield* FakeClientArtifactsRepository).databaseReads).toEqual([
-				`persist:${publicHash}`,
-				`load:${privateHash}`,
-			]);
-		}),
-	);
-});

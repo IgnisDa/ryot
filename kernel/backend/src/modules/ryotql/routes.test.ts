@@ -23,7 +23,7 @@ import { dieOnSessionState } from "#platform/db/session";
 import { entitlementsLayer } from "#platform/entitlements.test-support";
 import { HmacSigner } from "#platform/storage/hmac-signer";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
-import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
+import { rejectingAdminMiddleware } from "#testing/route-middleware";
 
 import { unavailableComputedQueriesLayer } from "./computed.test-support";
 import { RyotQLEngine } from "./engine";
@@ -167,7 +167,7 @@ const routesLayer = (entitlements: Entitlements) =>
 			return Layer.mergeAll(
 				RyotQLRoutesLive,
 				HttpServer.layerServices,
-				rejectingAdminAndPublicationMiddleware,
+				rejectingAdminMiddleware,
 				HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 					Effect.flatMap(Ref.get(sent), ({ kind, accessClass }) =>
 						next(

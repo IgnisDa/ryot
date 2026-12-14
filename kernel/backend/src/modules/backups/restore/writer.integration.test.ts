@@ -42,13 +42,13 @@ import {
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { assert } from "@ryot-io/testing/assert";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
-import { anyOf, arrayContaining } from "@ryot-io/testing/matchers";
+import { anyOf } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import { and, count, eq, sql } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, FileSystem, Layer, Ref, Schema, Stream } from "effect";
 
 import { managedAssetProperty } from "#lib/domain/managed-asset-writes.test-support";
@@ -64,7 +64,6 @@ import { TranslationsRepository } from "#modules/entities/localization/repositor
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository, RESTORE_EVENT_BATCH_SIZE } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestore } from "#modules/plugins/packages/backup-restore";
 import { PluginIngestionLock } from "#modules/plugins/packages/ingestion-lock";
@@ -83,7 +82,6 @@ import {
 	recordedAsBuilt,
 	withCatalogs,
 } from "#modules/plugins/source.test-support";
-import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -105,7 +103,6 @@ import {
 	type ArchiveRecords,
 } from "../archive/schemas";
 import { BackupExportSnapshot } from "../export/snapshot";
-import { publicationDefinition, publicationFields } from "../publications.test-support";
 import { BackupStaging } from "../staging";
 import { memoryStagingLayer, restoreFixtureRecords } from "./staging.test-support";
 import {
@@ -509,7 +506,6 @@ const provenanceQuery = document({
 const provenanceRecords = (
 	input: {
 		readonly builtinView?: boolean;
-		readonly publication?: unknown;
 		readonly viewKey?: null | string;
 		readonly entityKey?: null | string;
 		readonly calendarSourceKey?: string;
@@ -549,20 +545,6 @@ const provenanceRecords = (
 			disableIntegrations: false,
 		},
 	},
-	publications:
-		input.publication === undefined
-			? []
-			: [
-					{
-						icon: "share",
-						description: null,
-						title: "Published",
-						showOwnerName: false,
-						id: "publication-id",
-						...publicationFields(input.publication),
-						createdAt: "2026-08-23T12:00:00.000Z",
-					},
-				],
 	relationships: [
 		{
 			scope: "user",
@@ -822,23 +804,6 @@ it.effect(
 					name: "calendar source with an unmapped key",
 					records: provenanceRecords({ calendarSourceKey: "unmapped-key" }),
 				},
-				{
-					event: provenanceEvent(),
-					name: "publication of a foreign-owned plugin view",
-					records: provenanceRecords({
-						publication: {
-							kind: "saved-view",
-							reference: { kind: "plugin", slug: "owner-view", pluginId: "foreign-key" },
-						},
-					}),
-				},
-				{
-					event: provenanceEvent(),
-					name: "publication of an unavailable kernel view",
-					records: provenanceRecords({
-						publication: { kind: "saved-view", reference: { kind: "kernel", slug: "owner-view" } },
-					}),
-				},
 			] as const;
 			for (const testCase of cases) {
 				const error = yield* preflightProvenance(
@@ -859,31 +824,6 @@ it.effect(
 				provenanceDefinitions,
 				[],
 			);
-			for (const publication of [
-				{
-					kind: "saved-view",
-					reference: { kind: "plugin", slug: "owner-view", pluginId: "owner-key" },
-				},
-				{ kind: "collection", collectionId: "archived-collection" },
-			] as const) {
-				yield* preflightProvenance(
-					provenanceRecords({ publication }),
-					{ count: 1, sha256: "", read: () => Stream.make(provenanceEvent()) },
-					pluginIds,
-					provenanceDefinitions,
-					[],
-					new Map([
-						[
-							"archived-collection",
-							{
-								id: "archived-collection",
-								entitySchemaPluginKey: null,
-								entitySchemaSlug: "collection",
-							},
-						],
-					]),
-				);
-			}
 		}),
 	testTimeout,
 );
@@ -1067,7 +1007,6 @@ const restoreArchivedEvents = (
 			foldValues: [],
 			savedViews: [],
 			integrations: [],
-			publications: [],
 			installations: [],
 			relationships: [],
 			privatePlugins: [],
@@ -1197,8 +1136,6 @@ const restoreWriterLayer = (options: { readonly duplicateEvents?: boolean } = {}
 					Layer.mock(SavedViewsRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
-					Layer.mock(PublicationsRepository, {}),
-					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
 					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
@@ -1630,8 +1567,6 @@ describe("account backup restore in PostgreSQL", () => {
 		FoldMarks.layer,
 		RemindersRepository.layer,
 		AssistantRepository.layer,
-		PublicationsRepository.layer,
-		ClientArtifactsRepository.layer,
 		CalendarSourcesRepository.layer,
 		AssistantProviderRepository.layer,
 	).pipe(Layer.provide(makeAppConfigLayer()));
@@ -1743,7 +1678,6 @@ describe("account backup restore in PostgreSQL", () => {
 						foldValues: [],
 						savedViews: [],
 						integrations: [],
-						publications: [],
 						privatePlugins: [],
 						entityDependencies: [],
 						calendarSourceOverrides: [],
@@ -2047,7 +1981,6 @@ describe("account backup restore in PostgreSQL", () => {
 						const entities = yield* EntitiesRepository;
 						const savedViews = yield* SavedViewsRepository;
 						const integrations = yield* IntegrationsRepository;
-						const publications = yield* PublicationsRepository;
 						const relationships = yield* RelationshipsRepository;
 						const calendarSources = yield* CalendarSourcesRepository;
 						const installations = yield* PluginInstallationRepository;
@@ -2298,24 +2231,6 @@ describe("account backup restore in PostgreSQL", () => {
 											{ userId: sourceUser, pluginId: sourceId, slug: "bottle-dates" },
 											true,
 										);
-										yield* publications.insertMany([
-											{
-												icon: "share",
-												description: null,
-												userId: sourceUser,
-												showOwnerName: false,
-												createdAt: fixedDate,
-												title: "Plugin publication",
-												definition: publicationDefinition({
-													kind: "saved-view",
-													reference: {
-														kind: "plugin",
-														slug: "all-bottles",
-														pluginId: PluginId.make(sourceId),
-													},
-												}),
-											},
-										]);
 									}
 									let firstViewId: string | undefined;
 									for (const suffix of ["", "-extra", "-unassociated"]) {
@@ -2383,22 +2298,6 @@ describe("account backup restore in PostgreSQL", () => {
 										]);
 										assert(view);
 										firstViewId ??= view.id;
-										if (suffix === "" && label === "B") {
-											yield* publications.insertMany([
-												{
-													icon: "share",
-													userId: sourceUser,
-													showOwnerName: true,
-													createdAt: fixedDate,
-													title: "Custom publication",
-													description: "Bottles worth sharing",
-													definition: publicationDefinition({
-														kind: "saved-view",
-														reference: { kind: "custom", savedViewId: SavedViewId.make(view.id) },
-													}),
-												},
-											]);
-										}
 										if (suffix === "") {
 											yield* installations.setHomeSavedView(sourceUser, installation.id, {
 												kind: "custom",
@@ -2529,39 +2428,6 @@ describe("account backup restore in PostgreSQL", () => {
 						expect(exportedRecords.calendarSourceOverrides).toEqual([
 							{ isHidden: true, pluginKey: firstKey, slug: "bottle-dates" },
 						]);
-						const [sourceCustomView] = yield* session.run((db) =>
-							db
-								.select({ id: tables.savedView.id })
-								.from(tables.savedView)
-								.where(
-									and(
-										eq(tables.savedView.userId, sourceUser),
-										eq(tables.savedView.slug, "bottles-b"),
-									),
-								),
-						);
-						assert(sourceCustomView);
-						expect(
-							exportedRecords.publications.map(({ title, definition }) => ({ title, definition })),
-						).toEqual<unknown>(
-							arrayContaining([
-								{
-									title: "Plugin publication",
-									definition: publicationDefinition({
-										kind: "saved-view",
-										reference: { kind: "plugin", pluginId: firstKey, slug: "all-bottles" },
-									}),
-								},
-								{
-									title: "Custom publication",
-									definition: publicationDefinition({
-										kind: "saved-view",
-										reference: { kind: "custom", savedViewId: sourceCustomView.id },
-									}),
-								},
-							]),
-						);
-						expect(exportedRecords.publications).toHaveLength(2);
 						const exportedEventSection = exported.sections.find(
 							({ path }) => path === "events.ndjson",
 						);
@@ -2713,52 +2579,6 @@ describe("account backup restore in PostgreSQL", () => {
 							{ isHidden: true, slug: "bottle-dates", pluginId: ids.get(firstKey) },
 						]);
 						expect(restoredCalendarOverrides[0]?.pluginId).not.toBe(firstSource.sourceId);
-						const [restoredCustomView] = yield* session.run((db) =>
-							db
-								.select({ id: tables.savedView.id })
-								.from(tables.savedView)
-								.where(
-									and(
-										eq(tables.savedView.userId, destinationUser),
-										eq(tables.savedView.slug, "bottles-b"),
-									),
-								),
-						);
-						assert(restoredCustomView);
-						const restoredPublications = yield* session.run((db) =>
-							db
-								.select({
-									title: tables.publication.title,
-									revision: tables.publication.revision,
-									revokedAt: tables.publication.revokedAt,
-									definition: tables.publication.definition,
-								})
-								.from(tables.publication)
-								.where(eq(tables.publication.userId, destinationUser)),
-						);
-						expect(restoredPublications).toEqual<unknown>(
-							arrayContaining([
-								{
-									revision: 1,
-									revokedAt: null,
-									title: "Plugin publication",
-									definition: publicationDefinition({
-										kind: "saved-view",
-										reference: { kind: "plugin", slug: "all-bottles", pluginId: ids.get(firstKey) },
-									}),
-								},
-								{
-									revision: 1,
-									revokedAt: null,
-									title: "Custom publication",
-									definition: publicationDefinition({
-										kind: "saved-view",
-										reference: { kind: "custom", savedViewId: restoredCustomView.id },
-									}),
-								},
-							]),
-						);
-						expect(restoredPublications).toHaveLength(2);
 						const restoredEntities = yield* (yield* EntitiesRepository).listUserEntitiesForBackup(
 							destinationUser,
 						);
@@ -2914,13 +2734,6 @@ describe("account backup restore in PostgreSQL", () => {
 						}
 						expect(reexportedRecords.calendarSourceOverrides).toEqual(
 							exportedRecords.calendarSourceOverrides,
-						);
-						expect(
-							reexportedRecords.publications.find(({ title }) => title === "Plugin publication")
-								?.definition,
-						).toEqual(
-							exportedRecords.publications.find(({ title }) => title === "Plugin publication")
-								?.definition,
 						);
 						expect(reexportedRecords.integrations).toHaveLength(6);
 						for (const integration of reexportedRecords.integrations) {
@@ -3109,8 +2922,6 @@ const assetRestoreLayer = (assetOwnerUserId: string) =>
 					Layer.mock(AssistantRepository, {}),
 					Layer.mock(AutomationsRepository, {}),
 					Layer.mock(IntegrationsRepository, {}),
-					Layer.mock(PublicationsRepository, {}),
-					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(CalendarSourcesRepository, {}),
 					Layer.mock(AssistantProviderRepository, {}),
 					Layer.mock(PluginInstallationRepository, {}),
@@ -3125,7 +2936,6 @@ const assetRecords = (overrides: Partial<ArchiveRecords>): ArchiveRecords => ({
 	foldValues: [],
 	savedViews: [],
 	integrations: [],
-	publications: [],
 	installations: [],
 	relationships: [],
 	privatePlugins: [],

@@ -12,7 +12,7 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
-import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
+import { rejectingAdminMiddleware } from "#testing/route-middleware";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
 import { AssistantRoutesLive } from "./routes";
@@ -80,7 +80,7 @@ const servicesLayer = Layer.mergeAll(
 const routesLayer = Layer.mergeAll(
 	AssistantRoutesLive,
 	HttpServer.layerServices,
-	rejectingAdminAndPublicationMiddleware,
+	rejectingAdminMiddleware,
 	HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 		next(HttpClientRequest.bearerToken(request, "user")),
 	),

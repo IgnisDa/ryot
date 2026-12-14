@@ -24,7 +24,7 @@ a stamped `Message` for declared views or a user-authored string. Document repla
 [kernel host](../../kernel/client/README.md#ownership-and-isolation).
 
 Within a major version the bridge changes only additively, and a runtime must keep working with a
-newer host, because a snapshot publication keeps the SDK runtime it was captured with. The runtime
+newer host. The runtime
 therefore decodes everything the host sends it (init, host messages and the results they carry, the
 embedded composition metadata and descriptor) with `onExcessProperty: "ignore"`, which `strictStruct`
 honours, and ignores host messages whose `type` it does not know; fields it knows are still
@@ -32,8 +32,7 @@ validated, and a malformed one still fails the session. Adding a field to a host
 anywhere inside the page context or descriptor, or a new host message type is therefore always safe
 within a major. Adding a variant to an existing union, or tightening a field, is not. The host and
 the server stay strict: they decode runtime messages and requests with the plain schemas. The four
-client versions in init and ready change only across a major; the server refuses to serve a snapshot
-captured with other versions (see the publications README) instead of letting the handshake fail.
+client versions in init and ready change only across a major.
 
 Internal modules split the package: `src/source-policy.ts` (file extensions, content types, source
 predicates), `src/navigation.ts` (page targets and context, locations, navigation targets, shortcuts),
@@ -55,8 +54,7 @@ The client artifact format, client API, compiler, and bridge protocol remain ver
 identify server-compiled artifacts, compositions and the bridge; plugin artifacts carry none. There
 are no compatibility adapters for earlier development builds.
 
-`ClientPageTarget` covers saved-view slugs, explicit plugin routes, entities, and publications. A
-publication target carries the published plugin route, or `null` for other publications. Its page context
+`ClientPageTarget` covers saved-view slugs, explicit plugin routes, plugin drafts, and entities. Its page context
 carries renderer identity, settings, optional named data sources, and route parameters. Authenticated
 HTTP preparation returns no capability; the authenticated document request issues private artifact
 grants inside the `srcdoc` document. No grant crosses the bridge in page context.
@@ -150,18 +148,12 @@ RyotQL documents, and asset locators. The dependency remains one-way: `@ryot-io/
 import this package.
 
 RyotQL messages select `action: "execute" | "describe"`. Execute carries a
-`PluginBridgeExecutionRequest`; describe carries a `PluginBridgeDescribeRequest` with its source and
+`PluginExecutionRequest`; describe carries a `PluginDescribeRequest` with its source and
 optional arguments. Inline documents carry the requesting code's parameter text unstamped; the host stamps it
 with the document's plugin namespace, or the kernel namespace for kernel renderer documents. Runtime paging,
 filter, and sort values remain outside the authored document. The shared cancellation message
 interrupts either action. Page-context data sources are authored definitions; binding belongs to
-the server execution boundary. A `kernel` source names one of the kernel publication page's queries
-and carries no document. The host admits it only in a kernel publication frame, where it becomes
-the visitor query or description of that name under the visitor session, and refuses it elsewhere.
-In a plugin-route publication the host maps a `plugin` source naming the published package the same
-way and refuses every other source. `PluginRyotQLRequest`, the host-side handler type, carries
-those visitor reads as `publication-execute` and `publication-describe`; frames cannot send them.
-All of them use the same request correlation, result validation and cancellation as other RyotQL reads.
+the server execution boundary.
 
 `read-only-frame` is a public client error and a failure reason for operations, background
 admission and settlement, uploads, collections, entity saves and enrichment. The server returns it

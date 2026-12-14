@@ -5,7 +5,7 @@ import * as Schema from "effect/Schema";
 
 export const MAX_PAGE_ROWS = 1000;
 
-export type PageAudience = "agent" | "screen" | "sandbox" | "internal" | "publication";
+export type PageAudience = "agent" | "screen" | "sandbox" | "internal";
 
 const MIB = 1024 * 1024;
 
@@ -14,7 +14,6 @@ export const PAGE_BUDGET_BYTES = {
 	sandbox: MIB,
 	agent: 60 * 1024,
 	internal: undefined,
-	publication: 2 * MIB,
 } as const satisfies Readonly<Record<PageAudience, number | undefined>>;
 
 /**

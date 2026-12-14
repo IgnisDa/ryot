@@ -47,11 +47,6 @@ import { OAuthConnectionsRoutesLive } from "#modules/oauth-connections/routes";
 import { PageBundlesRoutesLive } from "#modules/pages/bundles/routes";
 import { PagesRoutesLive } from "#modules/pages/preparation/routes";
 import { PluginDownloadsRoutesLive, PluginsRoutesLive } from "#modules/plugins/routes";
-import {
-	PublicationMiddlewareLive,
-	PublicationsRoutesLive,
-	PublicationVisitsRoutesLive,
-} from "#modules/publications/routes";
 import { RelationshipsRoutesLive } from "#modules/relationships/routes";
 import { RemindersRoutesLive } from "#modules/reminders/routes";
 import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes";
@@ -156,15 +151,8 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(
 		Layer.mergeAll(IntegrationsRoutesLive, NotificationsRoutesLive, OAuthConnectionsRoutesLive),
 	),
-	Layer.provide(
-		Layer.mergeAll(
-			RyotQLRoutesLive,
-			LiveUpdatesRoutesLive,
-			PublicationsRoutesLive,
-			PublicationVisitsRoutesLive,
-		),
-	),
-	Layer.provide(Layer.mergeAll(AuthMiddlewareLive, AdminMiddlewareLive, PublicationMiddlewareLive)),
+	Layer.provide(Layer.mergeAll(RyotQLRoutesLive, LiveUpdatesRoutesLive)),
+	Layer.provide(Layer.mergeAll(AuthMiddlewareLive, AdminMiddlewareLive)),
 );
 
 const ScalarLive = HttpApiScalar.layer(RyotHttpApi, { path: "/docs" });

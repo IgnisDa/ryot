@@ -214,7 +214,6 @@ function mount(
 		onPageSearch: (request: unknown) => searches.push(request),
 		onNavigate: (request: unknown) => navigations.push(request),
 		onReloadCurrent: options.onReloadCurrent ?? (() => undefined),
-		onSharePublication: () => Effect.succeed({ kind: "closed" as const }),
 		onCheckFreshness: options.onCheckFreshness ?? (() => Effect.succeed(true)),
 		watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
 		onManageCollectionReviews: () => Effect.succeed({ kind: "cancelled" as const }),

@@ -42,7 +42,6 @@ const fixtureArchiveReaders = (
 	"fold-values.ndjson": fixtureReader(records.foldValues),
 	"saved-views.ndjson": fixtureReader(records.savedViews),
 	"integrations.ndjson": fixtureReader(records.integrations),
-	"publications.ndjson": fixtureReader(records.publications),
 	"relationships.ndjson": fixtureReader(records.relationships),
 	"entity-dependencies.ndjson": fixtureReader(records.entityDependencies),
 	"calendar-source-overrides.ndjson": fixtureReader(records.calendarSourceOverrides),

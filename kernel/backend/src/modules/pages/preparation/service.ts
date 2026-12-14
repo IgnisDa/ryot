@@ -1,22 +1,14 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
-import type { DbError } from "@ryot-io/contract/errors";
 import {
-	type ClientPageCompositionIdentity,
 	ClientPageDocumentStale,
 	ClientPagePreparationError,
 	type ClientPageTarget,
 	type ClientRendererDefinition,
 	type PreparedClientPage,
 } from "@ryot-io/contract/modules/pages/schemas";
-import { pluginDependencyClosure } from "@ryot-io/contract/modules/plugins/dependencies";
-import {
-	builtinSavedViewReference,
-	pluginPackageKey,
-} from "@ryot-io/contract/modules/plugins/references";
-import type { PublicationPageReference } from "@ryot-io/contract/modules/publications/schemas";
+import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-io/contract/schema/brands";
-import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
@@ -31,17 +23,10 @@ import {
 } from "#modules/plugins/catalog/runtime-resolver";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 
-import {
-	type CapturedClientPageComposition,
-	capturedPluginClosure,
-	clientPageArtifactHashes,
-	clientPagePluginRevisions,
-} from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
-import { generateClientDocument, generateClientDocumentWithAccess } from "./document";
+import { generateClientDocument } from "./document";
 import {
 	clientPageCodeContributors,
-	clientPageGraphFromIdentity,
 	type GraphPlugin,
 	resolveClientPageGraph,
 	type ResolvedClientPageGraph,
@@ -50,7 +35,6 @@ import { getKernelClientRenderer, getKernelEntityRenderer } from "./kernel-rende
 import {
 	clientPageOperationTargets,
 	operationTargetsCurrent,
-	registeredPluginRoute,
 	resolvePluginPageTarget,
 	resolvePluginRoute,
 	resolvePluginRoutePlugin,
@@ -59,63 +43,6 @@ import { PagesRepository } from "./repository";
 
 const savedViewUnavailable = () =>
 	new ClientPagePreparationError({ reason: { code: "saved-view-unavailable" } });
-
-type FrozenPublication = { readonly composition: CapturedClientPageComposition };
-
-type PluginRoutePublication = Extract<PublicationPageReference, { readonly kind: "plugin-route" }>;
-
-const publishedPluginUnavailable = (reference: PluginRoutePublication) =>
-	new ClientPagePreparationError({
-		reason: { packageId: reference.packageId, code: "plugin-package-unavailable" },
-	});
-
-/** System plugins plus the owner's private plugins the published plugin depends on, directly or not. */
-const publishedPluginGraph = (
-	published: AvailablePlugin,
-	owned: ReadonlyArray<AvailablePlugin>,
-) => {
-	const byKey = new Map(owned.map((plugin) => [pluginPackageKey(plugin), plugin]));
-	const closure = pluginDependencyClosure(published, (key) => {
-		const plugin = byKey.get(key);
-		return plugin ? (plugin.manifest.dependencies ?? {}) : null;
-	});
-	return owned.filter(
-		(plugin) => plugin.scope === "system" || closure.has(pluginPackageKey(plugin)),
-	);
-};
-
-/** The published plugin's contributor in a composition and the export its published path selects. */
-const publishedRoute = (
-	identity: ClientPageCompositionIdentity,
-	reference: PublicationPageReference,
-) => {
-	if (reference.kind !== "plugin-route") {
-		return Effect.succeed(null);
-	}
-	const contributor = identity.contributors.find(
-		(candidate) =>
-			candidate.kind === "plugin" &&
-			candidate.scope === reference.scope &&
-			candidate.packageId === reference.packageId,
-	);
-	const routes: Record<string, string> = {};
-	if (identity.application === "plugin-route") {
-		if (identity.routes.home) {
-			routes["/"] = identity.routes.home.binding;
-		}
-		for (const { path, module } of identity.routes.routes) {
-			routes[path] = module.binding;
-		}
-	}
-	const route = registeredPluginRoute(routes, reference.path);
-	return contributor?.kind === "plugin" && route
-		? Effect.succeed({
-				...route,
-				pluginId: contributor.pluginId,
-				revisionId: contributor.revisionId,
-			})
-		: Effect.fail(publishedPluginUnavailable(reference));
-};
 
 export class PagesService extends Context.Service<PagesService>()(
 	"@ryot-io/kernel-backend/modules/pages/preparation/service/PagesService",
@@ -589,160 +516,7 @@ export class PagesService extends Context.Service<PagesService>()(
 					Effect.provideService(ClientArtifactGrantService, artifactGrants),
 				);
 			});
-			const publicationComposition = Effect.fn("Pages.publicationComposition")(function* (
-				ownerUserId: UserId,
-				reference: PublicationPageReference,
-				frozen?: FrozenPublication,
-			) {
-				const owned = yield* listAvailable(ownerUserId);
-				const system = owned.filter((plugin) => plugin.scope === "system");
-				if (frozen) {
-					const identity = frozen.composition.identity;
-					let available = system;
-					if (reference.kind === "plugin-route") {
-						const closure = capturedPluginClosure(identity, reference);
-						if (!closure.has(pluginPackageKey(reference))) {
-							return yield* publishedPluginUnavailable(reference);
-						}
-						available = owned.filter(
-							(plugin) => plugin.scope === "system" || closure.has(pluginPackageKey(plugin)),
-						);
-					}
-					for (const contributor of identity.contributors) {
-						if (
-							contributor.kind === "plugin" &&
-							!available.some(
-								(plugin) =>
-									plugin.id === contributor.pluginId &&
-									plugin.scope === contributor.scope &&
-									plugin.packageId === contributor.packageId &&
-									plugin.health === "ready",
-							)
-						) {
-							if (
-								reference.kind === "plugin-route" &&
-								reference.scope === contributor.scope &&
-								reference.packageId === contributor.packageId
-							) {
-								return yield* publishedPluginUnavailable(reference);
-							}
-							return yield* new ClientPagePreparationError({
-								reason: {
-									code: "dependency-unavailable",
-									reference: { scope: contributor.scope, packageId: contributor.packageId },
-								},
-							});
-						}
-					}
-					const composition = yield* compositions.getOrMaterialize(
-						clientPageGraphFromIdentity(identity),
-						frozen.composition.runtimeEntries,
-					);
-					return {
-						composition,
-						plugins: available.map(({ id }) => id),
-						capturedComposition: frozen.composition,
-						route: yield* publishedRoute(identity, reference),
-						contributors: clientPageCodeContributors(identity, available, false),
-					};
-				}
-				if (reference.kind === "plugin-route") {
-					const plugin = owned.find(
-						(candidate) =>
-							candidate.scope === reference.scope && candidate.packageId === reference.packageId,
-					);
-					const route = registeredPluginRoute(
-						plugin?.manifest.client?.routes ?? {},
-						reference.path,
-					);
-					if (plugin?.health !== "ready" || !route) {
-						return yield* publishedPluginUnavailable(reference);
-					}
-					const available = publishedPluginGraph(plugin, owned);
-					const graph = yield* resolveClientPageGraph({
-						plugin,
-						plugins: available,
-						runtimeArtifactHash,
-						application: "plugin-route",
-						exportName: route.exportName,
-					});
-					const composition = yield* compositions.getOrMaterialize(graph);
-					return {
-						composition,
-						plugins: available.map(({ id }) => id),
-						route: yield* publishedRoute(graph.identity, reference),
-						contributors: clientPageCodeContributors(graph.identity, available),
-						capturedComposition: {
-							identity: graph.identity,
-							runtimeEntries: image.runtime.entries,
-						},
-					};
-				}
-				const graph = yield* resolveKernelRendererGraph(system, kernelPublicationRenderer);
-				const composition = yield* compositions.getOrMaterialize(graph);
-				return {
-					route: null,
-					composition,
-					plugins: system.map(({ id }) => id),
-					contributors: clientPageCodeContributors(graph.identity, system),
-					capturedComposition: { identity: graph.identity, runtimeEntries: image.runtime.entries },
-				};
-			});
-			const preparePublication = Effect.fn("Pages.preparePublication")(function* (
-				ownerUserId: UserId,
-				reference: PublicationPageReference,
-				frozen?: FrozenPublication,
-			) {
-				const { route, plugins, composition, contributors, capturedComposition } =
-					yield* publicationComposition(ownerUserId, reference, frozen);
-				return {
-					route,
-					plugins,
-					contributors,
-					capturedComposition,
-					composition: compositionFor(composition),
-				};
-			});
-			const publicationDocument = Effect.fn("Pages.publicationDocument")(function* (
-				ownerUserId: UserId,
-				compositionHash: string,
-				reference: PublicationPageReference,
-				access: (hash: string) => Effect.Effect<string, DbError>,
-				frozen?: FrozenPublication,
-			) {
-				const { composition } = yield* publicationComposition(ownerUserId, reference, frozen);
-				if (composition.compositionHash !== compositionHash) {
-					return null;
-				}
-				return yield* generateClientDocumentWithAccess(
-					composition.compositionHash,
-					composition.manifest,
-					access,
-				).pipe(Effect.provideService(ClientArtifactStore, artifactStore));
-			});
-			const publicationCatalogs = Effect.fn("Pages.publicationCatalogs")(function* (
-				composition: CapturedClientPageComposition,
-			) {
-				const entries = yield* Effect.forEach(
-					Object.entries(clientPagePluginRevisions(composition.identity)),
-					([pluginId, revisionId]) =>
-						Effect.map(
-							pluginRuntime.revisionCatalogs(revisionId),
-							(catalogs) => [pluginId, catalogs] as const,
-						),
-				);
-				return Object.fromEntries(entries);
-			});
-			return {
-				prepare,
-				document,
-				isIdentityCurrent,
-				preparePublication,
-				publicationDocument,
-				publicationCatalogs,
-				retainPublicationComposition: (composition: CapturedClientPageComposition) =>
-					artifactStore.retain(clientPageArtifactHashes(composition.identity)),
-			};
+			return { prepare, document, isIdentityCurrent };
 		}),
 	},
 ) {

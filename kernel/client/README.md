@@ -13,34 +13,6 @@ opaque-origin iframe.
 Plugin and entity pages share `modules/pages/documents/page.tsx` for host entity-picker and collection
 screens. Saved views retain their URL-owned provider-add screen.
 
-`modules/publications` owns publication management in settings, the share sheet that answers
-`screens.sharePublication` from collection and saved-view pages, and the unauthenticated
-`/share/$publicationId` visitor route. Settings creates publications from the main screen of any plugin in
-the client catalog whose revision registers a `/` route, labelled with the plugin's name. Plugin
-screens are shared without owner arguments; republishing one keeps the arguments it already has.
-Collection and entity-browser sharing binds
-the kernel publication page's encoded `source` argument. Both use one publication definition with
-page, arguments and mode. Live follows the plugin's active revision and current data; snapshot freezes
-page code and the first page of every declared query until the owner refreshes via republish. The
-management surface exposes mode, refresh, status, links, visitor preview, revoke and delete.
-
-The visitor route takes the link secret or owner preview session from the URL fragment, clears the
-fragment, keeps credentials in tab-scoped session storage, and runs the publication page in the same
-sandboxed iframe host. In a kernel publication its bridge maps `kernel`-source executes and describes to the
-visitor session's named queries and descriptions; documents, other sources, writes, operations,
-uploads and kernel screens are refused, and other frames refuse `kernel` sources. A plugin-route publication's page context target carries the published route, which
-the host opens with the route parameters the server matched. The frame's `plugin`-source executes
-and describes for the published package become the visitor query and description of that manifest
-query, so `client.data.queryDeclared` works unchanged; inline and dependency sources are refused.
-Navigation to the published route replaces the visit's search, and navigation anywhere else is
-ignored. Presentation reads use only projected query fields, with no fallback loaders. Snapshot
-pages cannot use server-dependent interactions such as search, filters, sorting, pagination or detail
-navigation. Live entity navigation becomes the `item` search parameter on the same route, so the
-browser back button returns to the list. Owner previews open in the app with a banner to exit; they
-never use the link secret. Visitor user preferences use the defaults (UTC, ratings out of 100). The
-visitor page carries the catalogs of the composition's plugins at their composed revisions, which
-replace any installed ones in the frame, so plugin text renders in the visitor's locale.
-
 `modules/plugins` owns installation management and the executable catalog. The catalog joins the
 [client catalog](../backend/src/modules/plugins/README.md#client-catalog) rows with each revision's
 client data, which `PluginCatalogService` fetches once per server, plugin, and content hash, sharing

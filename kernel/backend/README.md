@@ -155,11 +155,6 @@ Use `assertExitFails` from `@ryot-io/testing/effect-assertions` for typed failur
 `Exit.fail` equality omits error messages. Admin-only e2e operations are described in
 [`modules/test-support/README.md`](src/modules/test-support/README.md).
 
-[Publications](src/modules/publications/README.md) expose declared queries through anonymous,
-read-only sessions, with owner bindings, live active-revision resolution and frozen snapshot capture.
-Visitor code shares page graph preparation and scoped artifact grants; result references govern
-managed-asset access and snapshot retention.
-
 The [assistant repository](src/modules/assistant/README.md) stores owner-scoped conversations,
 ordered messages, revision-fenced turns and immutable tool-call inputs/pins. Provider overrides
 store encrypted keys independently and have no RyotQL catalog binding.

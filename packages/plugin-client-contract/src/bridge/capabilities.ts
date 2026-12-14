@@ -32,9 +32,6 @@ import {
 	DescribeResponse,
 	PluginDescribeRequest,
 	PluginExecutionRequest,
-	PluginExecutionSource,
-	type VisitorDescribeRequest,
-	type VisitorRequest,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Entitlements } from "@ryot-io/contract/schema/entitlement";
@@ -773,38 +770,17 @@ export const PluginRyotQLFailureReason = Schema.Literals([
 
 export type PluginRyotQLFailureReason = Schema.Schema.Type<typeof PluginRyotQLFailureReason>;
 
-export const PluginBridgeExecutionSource = Schema.Union([
-	...PluginExecutionSource.members,
-	strictStruct({ query: Schema.NonEmptyString, kind: Schema.Literal("kernel") }),
-]);
-
-export type PluginBridgeExecutionSource = Schema.Schema.Type<typeof PluginBridgeExecutionSource>;
-
-export const PluginBridgeExecutionRequest = strictStruct({
-	...PluginExecutionRequest.fields,
-	source: PluginBridgeExecutionSource,
-});
-
-export type PluginBridgeExecutionRequest = Schema.Schema.Type<typeof PluginBridgeExecutionRequest>;
-
-export const PluginBridgeDescribeRequest = strictStruct({
-	...PluginDescribeRequest.fields,
-	source: PluginBridgeExecutionSource,
-});
-
-export type PluginBridgeDescribeRequest = Schema.Schema.Type<typeof PluginBridgeDescribeRequest>;
-
 const ryotqlRequestFields = { requestId: Schema.String, type: Schema.Literal("ryotql-request") };
 export const PluginBridgeRyotQLRequest = Schema.Union([
 	strictStruct({
 		...ryotqlRequestFields,
+		request: PluginExecutionRequest,
 		action: Schema.Literal("execute"),
-		request: PluginBridgeExecutionRequest,
 	}),
 	strictStruct({
 		...ryotqlRequestFields,
+		request: PluginDescribeRequest,
 		action: Schema.Literal("describe"),
-		request: PluginBridgeDescribeRequest,
 	}),
 ]);
 
@@ -812,9 +788,7 @@ export type PluginBridgeRyotQLRequest = Schema.Schema.Type<typeof PluginBridgeRy
 
 export type PluginRyotQLRequest =
 	| { readonly action: "execute"; readonly request: PluginExecutionRequest }
-	| { readonly request: VisitorRequest; readonly action: "publication-execute" }
-	| { readonly action: "describe"; readonly request: typeof PluginDescribeRequest.Type }
-	| { readonly action: "publication-describe"; readonly request: VisitorDescribeRequest };
+	| { readonly action: "describe"; readonly request: PluginDescribeRequest };
 
 export const PluginBridgeRyotQLCancel = strictStruct({
 	requestId: Schema.String,

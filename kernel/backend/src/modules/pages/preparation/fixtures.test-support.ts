@@ -1,6 +1,5 @@
 import type { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import {
 	CLIENT_API_VERSION,
 	CLIENT_ARTIFACT_FORMAT,
@@ -8,9 +7,6 @@ import {
 	CLIENT_COMPILER_VERSION,
 	pluginExportSpecifier,
 } from "@ryot-io/plugin-client-contract";
-import { Effect } from "effect";
-
-import { type GraphPlugin, resolveClientPageGraph } from "./graph";
 
 export const pageReference = {
 	scope: "user" as const,
@@ -123,35 +119,3 @@ export const descriptions = () =>
 			},
 		],
 	]);
-
-export const publicationComposition = Effect.fn(function* (
-	runtimeArtifactHash: string = "a".repeat(64),
-	rendererArtifactHash: string = "b".repeat(64),
-) {
-	const graph = yield* resolveClientPageGraph({
-		plugins: [],
-		kernel: true,
-		clientImports: [],
-		runtimeArtifactHash,
-		rendererArtifactHash,
-		rendererName: kernelPublicationRenderer.name,
-		sourceHash: kernelPublicationRenderer.sourceHash,
-		definition: kernelPublicationRenderer.definition,
-	});
-	return { identity: graph.identity, runtimeEntries: { bootstrap: "bootstrap.js" } };
-});
-
-export const pluginRoutePublicationComposition = Effect.fn(function* (
-	plugin: GraphPlugin,
-	exportName: string,
-	runtimeArtifactHash: string,
-) {
-	const graph = yield* resolveClientPageGraph({
-		plugin,
-		exportName,
-		plugins: [],
-		runtimeArtifactHash,
-		application: "plugin-route",
-	});
-	return { identity: graph.identity, runtimeEntries: { bootstrap: "bootstrap.js" } };
-});

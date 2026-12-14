@@ -300,12 +300,6 @@ const server = group(
 			envKey: "SERVER_DISABLE_NOTIFICATIONS",
 			description: "Disable delivery of all notifications",
 		}),
-		disablePublications: booleanField({
-			defaultValue: false,
-			label: "Disable publications",
-			envKey: "SERVER_DISABLE_PUBLICATIONS",
-			description: "Disable creating and visiting read-only publications of user content",
-		}),
 		adminAccessToken: stringField({
 			secret: true,
 			label: "Admin access token",

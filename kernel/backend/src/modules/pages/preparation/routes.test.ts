@@ -17,7 +17,7 @@ import { HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api";
 
 import { makeAuthMiddleware } from "#modules/accounts/auth/service";
-import { rejectingAdminAndPublicationMiddleware } from "#testing/route-middleware";
+import { rejectingAdminMiddleware } from "#testing/route-middleware";
 
 import { PagesRoutesLive } from "./routes";
 import { PagesService } from "./service";
@@ -110,10 +110,6 @@ const routesLayer = Layer.unwrap(
 			PagesService.of({
 				prepare: () => Effect.die("unused"),
 				isIdentityCurrent: () => Effect.die("unused"),
-				preparePublication: () => Effect.die("unused"),
-				publicationDocument: () => Effect.die("unused"),
-				publicationCatalogs: () => Effect.die("unused"),
-				retainPublicationComposition: () => Effect.die("unused"),
 				document: (current, requested) =>
 					Ref.update(requests, (all) => [
 						...all,
@@ -132,7 +128,7 @@ const routesLayer = Layer.unwrap(
 		return Layer.mergeAll(
 			PagesRoutesLive,
 			HttpServer.layerServices,
-			rejectingAdminAndPublicationMiddleware,
+			rejectingAdminMiddleware,
 			HttpApiMiddleware.layerClient(AuthMiddleware, ({ next, request }) =>
 				Effect.flatMap(Ref.get(token), (sent) =>
 					next(HttpClientRequest.bearerToken(request, sent)),

@@ -4,7 +4,6 @@ import type { Predicate, RyotQLDocument } from "@ryot-io/contract/modules/ryotql
 import { assert } from "@ryot-io/testing/assert";
 import { Result } from "effect";
 
-import { kernelPublicationPage } from "./publication-browse";
 import { storedValidationBranches } from "./stored-validation";
 
 const source = {
@@ -38,30 +37,6 @@ const nameField = {
 } as const;
 
 describe("stored authored validation", () => {
-	it("validates publication browser controls across the full document", () => {
-		const browser = kernelPublicationPage({
-			schemas: [{ slug: "root", browse: null, pluginId: null }],
-		});
-		const result = storedValidationBranches(
-			browser.document,
-			[
-				{
-					slug: "root",
-					browse: null,
-					pluginId: null,
-					packageId: null,
-					pluginScope: null,
-					isEffective: true,
-				},
-			],
-			{ type: "user", audience: "plugin", accessClass: "standard" },
-		);
-		assert(Result.isSuccess(result));
-		for (const branch of result.success) {
-			expect(Object.keys(branch.queries)).toEqual(["count", "items", "linked", "item"]);
-		}
-	});
-
 	it("rejects an invalid expression in a non-default choice", () => {
 		const document: RyotQLDocument = {
 			parameters: { fields: { mode } },

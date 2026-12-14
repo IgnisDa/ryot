@@ -1,12 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import {
-	EntityId,
-	EventId,
-	PluginId,
-	PluginPackageId,
-	PublicationId,
-} from "@ryot-io/contract/schema/brands";
+import { EntityId, EventId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	CLIENT_API_VERSION,
@@ -163,19 +157,19 @@ afterEach(() => {
 
 describe("plugin Effect request engine", () => {
 	it.live(
-		"sends kernel declared queries and descriptions and cancels them",
+		"sends plugin declared queries and descriptions and cancels them",
 		() =>
 			Effect.gen(function* () {
 				const { runtime, channel, messages } = yield* openRuntime({
 					...runtimePage,
-					renderer: { kind: "kernel", name: "publication" },
-					target: {
-						route: null,
-						kind: "publication",
-						publicationId: PublicationId.make("publication"),
-					},
+					renderer: { kind: "kernel", name: "entity-browser" },
 				});
-				const source = { kind: "kernel", query: "items" } as const;
+				const source = {
+					kind: "plugin",
+					query: "items",
+					scope: "system",
+					packageId: PluginPackageId.make("test/fixture"),
+				} as const;
 				const contract = { decode: Result.succeed, parameters: { fields: {} } };
 				const pages = { items: { limit: 5 } };
 				const call = yield* Effect.forkChild(

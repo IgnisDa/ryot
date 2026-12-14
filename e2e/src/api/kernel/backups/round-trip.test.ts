@@ -1,11 +1,9 @@
 import { dataJsonSourceReference } from "@ryot-io/contract/modules/imports/data-json";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
-	PublicationId,
 	RelationshipSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";
@@ -15,7 +13,6 @@ import {
 	type PluginUserSettingsPage,
 	pluginUserSettingsRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-user-settings";
-import { kernelPublicationVisitorParameters } from "@ryot-io/ryotql-recipes/publication-browse";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Schema } from "effect";
@@ -26,7 +23,6 @@ import {
 	cloneSavedView,
 	collectRyotQLRecipeItems,
 	createAuthenticatedClient,
-	createCollection,
 	createEntity,
 	createIntegration,
 	createPluginSavedView,
@@ -77,8 +73,14 @@ import {
 import { installBackupReferencePlugin, readBackupSection } from "~/fixtures/kernel/backups";
 import { compilePluginPackage } from "~/fixtures/kernel/compiled-package";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
+import {
+	callMcpToolSessionless,
+	callPluginActivate,
+	mcpToolText,
+	mcpToolValue,
+} from "~/fixtures/kernel/mcp";
+import { listInstalledPlugins } from "~/fixtures/kernel/plugins";
 import { pollUntil } from "~/fixtures/kernel/polling";
-import { activateReadingLogPlugin, visitorAddressHeaders } from "~/fixtures/kernel/publications";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import {
 	assertCompleted,
@@ -103,103 +105,72 @@ const requireSettingsForField = (
 		`Missing plugin user settings field '${fieldName}'`,
 	);
 
-describe("backup export and restore round trip", () => {
-	for (const mode of ["live", "snapshot"] as const) {
-		it.live(`restores ${mode} publications without sharing their links`, () =>
-			Effect.gen(function* () {
-				const source = yield* createAuthenticatedClient();
-				const target = yield* createAuthenticatedClient();
-				const collection = yield* createCollection(source.client, { name: "Published collection" });
-				const argumentsValue = {
-					source: encodeEntitySourceReference({ kind: "collection", collectionId: collection.id }),
-				};
-				const original = yield* source.client.call((c) =>
-					c.publications.create({
-						payload: {
-							mode,
-							icon: "book",
-							showOwnerName: false,
-							arguments: argumentsValue,
-							title: "Portable publication",
-							description: "Retained presentation",
-							page: { kind: "kernel", name: "publication" },
-							visitorParameters: kernelPublicationVisitorParameters(mode),
-						},
-					}),
-				);
-				const link = yield* source.client.call((c) =>
-					c.publications.createLink({
-						payload: {
-							expiresAt: null,
-							label: "Excluded link",
-							publicationId: original.publicationId,
-						},
-					}),
-				);
-				const backup = yield* exportAndDownloadBackup(source.client);
-				const before = yield* readBackupSection(backup.bytes, "publications.ndjson");
-				expect(before).toHaveLength(1);
-				const restored = yield* restoreBackup(target.client, backup.bytes);
-				assertCompleted(restored.run, "publication restore");
-				const exported = yield* exportAndDownloadBackup(target.client);
-				const after = yield* readBackupSection(exported.bytes, "publications.ndjson");
-				expect(after).toHaveLength(1);
-				const row = requirePresent(after[0], "Restored publication missing");
-				expect(row["id"]).not.toBe(original.publicationId);
-				const publicationId = yield* Schema.decodeUnknownEffect(PublicationId)(row["id"]);
-				const rejectedLink = yield* Effect.flip(
-					target.client.call(
-						(c) =>
-							c.publicationVisits.exchange({ payload: { publicationId, secret: link.secret } }),
-						visitorAddressHeaders(),
-					),
-				);
-				assertTaggedError(rejectedLink, "PublicationUnavailable");
-				const preview = yield* target.client.call((c) =>
-					c.publications.preview({ payload: { publicationId } }),
-				);
-				expect(preview.sessionToken.length).toBeGreaterThan(0);
-				expect(row["definition"]).toMatchObject({
-					mode,
-					page: { kind: "kernel", name: "publication" },
-				});
-				const restoredCollectionId = yield* findEntityIdByName(target.client, {
-					name: collection.name,
-					entitySchema: { owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("collection") },
-				});
-				expect(restoredCollectionId).not.toBe(collection.id);
-				expect(row["definition"]).toMatchObject({
-					arguments: {
-						source: encodeEntitySourceReference({
-							kind: "collection",
-							collectionId: restoredCollectionId,
-						}),
-					},
-				});
-				if (mode === "snapshot") {
-					const snapshot = yield* Schema.decodeUnknownEffect(
-						Schema.Record(Schema.String, Schema.Json),
-					)(row["snapshot"]);
-					const originalSnapshot = yield* Schema.decodeUnknownEffect(
-						Schema.Record(Schema.String, Schema.Json),
-					)(before[0]?.["snapshot"]);
-					expect(snapshot["result"]).toEqual(originalSnapshot["result"]);
-					expect(snapshot["arguments"]).toEqual({
-						source: encodeEntitySourceReference({
-							kind: "collection",
-							collectionId: restoredCollectionId,
-						}),
-					});
-				} else {
-					expect(row["snapshot"]).toBeNull();
-				}
-				const serialized = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(after);
-				expect(serialized).not.toContain(link.secret);
-				expect(serialized).not.toContain(link.linkId);
+const Draft = Schema.Struct({ pluginId: Schema.String, draftRevision: Schema.Int });
+const ActivationApproval = Schema.Struct({
+	result: Schema.Struct({
+		requestState: Schema.String,
+		inputRequests: Schema.Record(Schema.String, Schema.Unknown),
+	}),
+});
+
+const activateReadingLogPlugin = (client: Client) =>
+	Effect.gen(function* () {
+		const { key } = yield* client.call((api) =>
+			api.account.createApiKey({
+				payload: { name: "MCP", expiresInDays: null, writeAccess: "confirm" },
 			}),
 		);
-	}
+		const headers = { "x-api-key": key };
+		const call = (name: string, args: unknown) =>
+			callMcpToolSessionless(headers, { name, arguments: args }).pipe(
+				Effect.flatMap(mcpToolText),
+				Effect.tap(({ text, isError }) => Effect.sync(() => expect(isError, text).toBe(false))),
+				Effect.flatMap(({ text }) => mcpToolValue(text)),
+			);
+		const build = (name: string, args: unknown) =>
+			call(name, args).pipe(
+				Effect.tap((value) =>
+					Effect.sync(() => expect(value).toMatchObject({ build: { status: "built" } })),
+				),
+				Effect.flatMap(Schema.decodeUnknownEffect(Draft)),
+			);
+		const draft = yield* build("plugin_create", {
+			slug: "reading-log",
+			template: "tracker",
+			name: "Reading log",
+		});
+		const { tool, response } = yield* callPluginActivate(headers, {
+			pluginId: draft.pluginId,
+			draftRevision: draft.draftRevision,
+		});
+		const approval = yield* Schema.decodeUnknownEffect(ActivationApproval)(response);
+		const activated = yield* mcpToolText(
+			yield* callMcpToolSessionless(headers, tool, {
+				requestState: approval.result.requestState,
+				inputResponses: Object.fromEntries(
+					Object.keys(approval.result.inputRequests).map((request) => [
+						request,
+						{ content: {}, action: "accept" },
+					]),
+				),
+			}),
+		);
+		expect(activated.isError, activated.text).toBe(false);
+		const installation = yield* pollUntil(
+			"the activated plugin",
+			listInstalledPlugins(client).pipe(
+				Effect.map(
+					(installations) =>
+						installations.find(
+							(entry) => entry.pluginId === draft.pluginId && entry.health === "ready",
+						) ?? null,
+				),
+			),
+		);
+		return { ...installation, tools: { build }, draftRevision: draft.draftRevision };
+	});
 
+describe("backup export and restore round trip", () => {
 	it.live("restores plugin drafts, including one never switched on, and builds them", () =>
 		Effect.gen(function* () {
 			const source = yield* createAuthenticatedClient();

@@ -12,7 +12,6 @@ import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
-	useHostScreen,
 	useRyot,
 	useRyotQuery,
 	useRyotSchedule,
@@ -49,7 +48,6 @@ const controlsQuery = createRyotQuery<
 
 type EntityBrowserPageProps = {
 	readonly add?: AddAction | undefined;
-	readonly shareable?: boolean | undefined;
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
 
@@ -64,7 +62,7 @@ const EntityBrowserView = ({
 	errorMessage,
 	renderSummary,
 	renderResults,
-}: Omit<EntityBrowserPageProps, "shareable"> & {
+}: EntityBrowserPageProps & {
 	readonly selectable: boolean;
 	readonly input: BrowserViewInput;
 	readonly errorTitle: ControllerProps["errorTitle"];
@@ -213,11 +211,8 @@ const EntityBrowserView = ({
 const BrowseDefinitions = ({
 	add,
 	input,
-	shareable,
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
-	const ryot = useRyot();
-	const openScreen = useHostScreen();
 	const t = useT();
 	const controls = useRyotQuery(controlsQuery, input.target);
 	const errorTitle = t(kernelMessage("renderer.entity-browser.unavailable"));
@@ -250,32 +245,11 @@ const BrowseDefinitions = ({
 				sortChoices: controls.data.sort,
 				filterFields: queryFilterFields(controls.data.filter),
 			}}
-			menuActions={
-				shareable === false
-					? undefined
-					: [
-							{
-								key: "share",
-								icon: "share",
-								label: t(kernelMessage("common.action.share")),
-								onSelect: () =>
-									openScreen(
-										ryot.screens.sharePublication({
-											source: { kind: "saved-view", reference: input.target.reference },
-										}),
-									),
-							},
-						]
-			}
 		/>
 	);
 };
 
-export default function EntityBrowserPage({
-	add,
-	shareable,
-	renderResults,
-}: EntityBrowserPageProps = {}) {
+export default function EntityBrowserPage({ add, renderResults }: EntityBrowserPageProps = {}) {
 	const t = useT();
 	const page = Schema.decodeUnknownResult(EntityBrowserPageInput)(usePageContext());
 	return Result.isFailure(page) ? (
@@ -283,11 +257,6 @@ export default function EntityBrowserPage({
 			<StatusMessage tone="error">{t(kernelMessage("renderer.view.invalid"))}</StatusMessage>
 		</PluginScreenFrame>
 	) : (
-		<BrowseDefinitions
-			add={add}
-			input={page.success}
-			shareable={shareable}
-			renderResults={renderResults}
-		/>
+		<BrowseDefinitions add={add} input={page.success} renderResults={renderResults} />
 	);
 }

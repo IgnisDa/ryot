@@ -1,6 +1,6 @@
 import { afterEach, expect } from "bun:test";
 
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
@@ -96,11 +96,9 @@ const mountLog = (options: {
 	readonly logger: MediaActivityLogger;
 	readonly settings?: (read: number) => Record<string, unknown>;
 	readonly accept?: (attempt: number) => Effect.Effect<string, RyotClientError>;
-	readonly refresh?: (
-		request: PluginBridgeExecutionRequest,
-	) => Effect.Effect<unknown, RyotClientError>;
+	readonly refresh?: (request: PluginExecutionRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly query?: (
-		request: PluginBridgeExecutionRequest,
+		request: PluginExecutionRequest,
 	) => undefined | Effect.Effect<unknown, RyotClientError>;
 }) => {
 	const background = createTestBackgroundSubmissions(

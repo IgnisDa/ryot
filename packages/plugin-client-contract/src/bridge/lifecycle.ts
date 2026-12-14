@@ -1,6 +1,5 @@
 import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
-import { EntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { NamespaceCatalog } from "@ryot-io/i18n/catalog";
@@ -484,42 +483,6 @@ export const PluginBridgeChangeCollectionMembersScreenResult = hostScreenResult(
 
 export type PluginBridgeChangeCollectionMembersScreenResult = Schema.Schema.Type<
 	typeof PluginBridgeChangeCollectionMembersScreenResult
->;
-
-export const SharePublicationRequest = strictStruct({ source: EntitySourceReference });
-
-export type SharePublicationRequest = Schema.Schema.Type<typeof SharePublicationRequest>;
-
-export const PluginBridgeSharePublicationScreen = strictStruct({
-	...SharePublicationRequest.fields,
-	requestId: Schema.String,
-	type: Schema.Literal("share-publication-screen"),
-});
-
-export type PluginBridgeSharePublicationScreen = Schema.Schema.Type<
-	typeof PluginBridgeSharePublicationScreen
->;
-
-export const SharePublicationOutcome = strictStruct({ kind: Schema.Literal("closed") });
-
-export type SharePublicationOutcome = Schema.Schema.Type<typeof SharePublicationOutcome>;
-
-export const PluginBridgeSharePublicationScreenCancel = strictStruct({
-	requestId: Schema.String,
-	type: Schema.Literal("share-publication-screen-cancel"),
-});
-
-export type PluginBridgeSharePublicationScreenCancel = Schema.Schema.Type<
-	typeof PluginBridgeSharePublicationScreenCancel
->;
-
-export const PluginBridgeSharePublicationScreenResult = hostScreenResult(
-	"share-publication-screen-result",
-	SharePublicationOutcome,
-);
-
-export type PluginBridgeSharePublicationScreenResult = Schema.Schema.Type<
-	typeof PluginBridgeSharePublicationScreenResult
 >;
 
 export const PluginBridgePageRefresh = strictStruct({ type: Schema.Literal("page-refresh") });

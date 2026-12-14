@@ -666,27 +666,6 @@ describe("collection detail", () => {
 	);
 
 	it.live(
-		"shares the collection through the kernel share sheet",
-		() =>
-			Effect.gen(function* () {
-				const page = openCollection();
-				yield* answerCollection(page, { name: "Road Trips" });
-				yield* chooseMenuItem("More actions", "Share");
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(page.clientMessages()).toContainEqual<unknown>(
-							objectContaining({
-								type: "share-publication-screen",
-								source: { kind: "collection", collectionId: "col-1" },
-							}),
-						),
-					),
-				);
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"removes selected members through the kernel collection members screen",
 		() =>
 			Effect.gen(function* () {

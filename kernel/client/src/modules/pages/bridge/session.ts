@@ -92,8 +92,6 @@ import {
 	type PluginUploadRequest,
 	type PluginUserSettingsOutcome,
 	type PluginUserSettingsRequest,
-	type SharePublicationOutcome,
-	type SharePublicationRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { EntityWatchSubscription } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -149,7 +147,7 @@ export const isDisplayTextAllowed = (
 	[...messageNamespaces(text)].every((namespace) => namespaces.has(namespace));
 
 /**
- * Catalogs a page serves with its document, such as a draft preview's or a publication's composed
+ * Catalogs a page serves with its document, such as a draft preview's composed
  * revisions', replace those plugins' installed ones.
  */
 export const servedCatalogRegistry = (
@@ -215,7 +213,6 @@ type HostScreenType =
 	| "pick-entity-screen"
 	| "edit-collection-screen"
 	| "manage-reminders-screen"
-	| "share-publication-screen"
 	| "add-to-collection-screen"
 	| "manage-collection-reviews-screen"
 	| "change-collection-members-screen";
@@ -245,7 +242,6 @@ const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenT
 	"pick-entity-screen",
 	"edit-collection-screen",
 	"manage-reminders-screen",
-	"share-publication-screen",
 	"add-to-collection-screen",
 	"manage-collection-reviews-screen",
 	"change-collection-members-screen",
@@ -291,9 +287,6 @@ export type PluginBridgeHostHandlers = {
 	readonly onManageReminders: (
 		request: ManageRemindersRequest,
 	) => Effect.Effect<ManageRemindersOutcome>;
-	readonly onSharePublication: (
-		request: SharePublicationRequest,
-	) => Effect.Effect<SharePublicationOutcome>;
 	readonly onUserSettings: (
 		request: PluginUserSettingsRequest,
 	) => Effect.Effect<PluginUserSettingsOutcome>;
@@ -880,38 +873,8 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		runRequest(message.requestId, "ryotql", (): Effect.Effect<PluginRyotQLOutcome> => {
 			const { source } = message.request;
 			const target = currentPage?.target;
-			const failed = Effect.succeed({ outcome: "failure", reason: "query-failed" } as const);
-			if (target?.kind === "publication") {
-				const route = target.route;
-				let query: null | string = null;
-				if (route === null && source.kind === "kernel") {
-					query = source.query;
-				} else if (
-					route !== null &&
-					source.kind === "plugin" &&
-					source.scope === route.scope &&
-					source.packageId === route.packageId
-				) {
-					query = source.query;
-				}
-				if (query === null) {
-					return failed;
-				}
-				if (message.action === "describe") {
-					const { source: _source, ...values } = message.request;
-					return options.onRyotQL({
-						request: { ...values, query },
-						action: "publication-describe",
-					});
-				}
-				const { source: _source, ...values } = message.request;
-				return options.onRyotQL({ action: "publication-execute", request: { ...values, query } });
-			}
-			if (
-				source.kind === "kernel" ||
-				(target?.kind === "plugin-draft" && source.kind !== "inline" && source.kind !== "plugin")
-			) {
-				return failed;
+			if (target?.kind === "plugin-draft" && source.kind !== "inline" && source.kind !== "plugin") {
+				return Effect.succeed({ outcome: "failure", reason: "query-failed" } as const);
 			}
 			return message.action === "describe"
 				? options.onRyotQL({ action: "describe", request: { ...message.request, source } })
@@ -942,10 +905,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	) {
 		if (currentPage?.target.kind === "plugin-draft") {
 			runRequest(requestId, type, () =>
-				Effect.succeed({
-					outcome: "success",
-					value: { kind: type === "share-publication-screen" ? "closed" : "cancelled" },
-				}),
+				Effect.succeed({ outcome: "success", value: { kind: "cancelled" } }),
 			);
 			return;
 		}
@@ -1037,9 +997,6 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						Match.when({ type: "manage-collection-reviews-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("manage-collection-reviews-screen", requestId),
 						),
-						Match.when({ type: "share-publication-screen-cancel" }, ({ requestId }) =>
-							handleHostScreenCancel("share-publication-screen", requestId),
-						),
 						Match.when({ type: "asset-request" }, (request) => handleAssets(request)),
 						Match.when({ type: "navigate-back" }, () => {
 							if (!requestOverlayDismiss()) {
@@ -1098,13 +1055,6 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							({ requestId, type: _type, ...request }) =>
 								openHostScreen(requestId, "manage-collection-reviews-screen", () =>
 									options.onManageCollectionReviews(request),
-								),
-						),
-						Match.when(
-							{ type: "share-publication-screen" },
-							({ requestId, type: _type, ...request }) =>
-								openHostScreen(requestId, "share-publication-screen", () =>
-									options.onSharePublication(request),
 								),
 						),
 						Match.when({ type: "lifecycle-close" }, ({ reason }) => handleLifecycleClose(reason)),

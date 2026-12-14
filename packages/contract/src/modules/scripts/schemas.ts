@@ -161,12 +161,6 @@ export const SandboxExecutionSubject = Schema.Union([
 	strictStruct({ userId: UserId, type: Schema.Literal("projection") }),
 	// A build declaring a plugin's manifest, on behalf of the plugin's owner.
 	strictStruct({ userId: UserId, type: Schema.Literal("plugin-build") }),
-	strictStruct({
-		userId: UserId,
-		plugins: Schema.Array(PluginId),
-		language: Schema.NullOr(Schema.String),
-		type: Schema.Literal("publication-visitor"),
-	}),
 	// Only trusted kernel dispatch sets integration and import run IDs, so scripts cannot widen
 	// credential or snapshot scope by supplying an ID.
 	strictStruct({
@@ -217,8 +211,7 @@ export const sandboxSubjectUserId = (subject: SandboxExecutionSubject) => {
 		subject.type === "user" ||
 		subject.type === "projection" ||
 		subject.type === "agent" ||
-		subject.type === "plugin-build" ||
-		subject.type === "publication-visitor"
+		subject.type === "plugin-build"
 	) {
 		return subject.userId;
 	}

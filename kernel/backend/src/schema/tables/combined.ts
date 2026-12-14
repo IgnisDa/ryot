@@ -17,7 +17,6 @@ export * from "./script-runs";
 export * from "./definitions";
 export * from "./applications";
 export * from "./translations";
-export * from "./publications";
 export * from "./data-changes";
 export * from "./notifications";
 export * from "./derived-values";

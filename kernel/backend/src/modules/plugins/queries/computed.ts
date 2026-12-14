@@ -1,5 +1,5 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import { PluginConfigRevisionId, PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginConfigRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
@@ -33,14 +33,6 @@ export const ComputedQueriesLive = Layer.effect(
 				return null;
 			}
 			const { subject } = run;
-			if (subject.type === "publication-visitor") {
-				return yield* scripts.pinnedPrincipal(script.id, {
-					userId,
-					type: subject.type,
-					language: subject.language,
-					plugins: subject.plugins.map((plugin) => PluginId.make(plugin)),
-				});
-			}
 			if (!pin.draft) {
 				return yield* scripts.pinnedPrincipal(script.id, {
 					userId,
@@ -88,10 +80,10 @@ export const ComputedQueriesLive = Layer.effect(
 				const result = yield* calls.run(
 					{
 						principal: pinned,
+						lane: "interactive",
 						input: run.arguments,
 						startedAt: DateTime.formatIso(run.startedAt),
 						executionId: `plugin-query-${yield* random.uuidV4()}`,
-						lane: run.subject.type === "publication-visitor" ? "background" : "interactive",
 					},
 					Schema.Unknown,
 				);

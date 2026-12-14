@@ -43,9 +43,6 @@ export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 const upgradeNoticeKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}upgrade-notice-dismissed:${apiScopeKey(scope)}`;
 
-export const publicationVisitKey = (publicationId: string) =>
-	`${RYOT_STORAGE_PREFIX}publication-visit:${publicationId}`;
-
 const DEVICE_STORAGE_PREFIX = `${RYOT_STORAGE_PREFIX}device-storage:`;
 export const deviceStorageKey = (scope: ApiScope, pluginId: PluginId, key: string) =>
 	`${DEVICE_STORAGE_PREFIX}${identityTupleKey(scope.serverUrl, scope.userId, pluginId, key)}`;

@@ -36,20 +36,14 @@ A plugin's `query` script computes a declared query: its manifest entry names th
 arguments against those parameters, refuses `filter` and `sort`, and runs the script through the
 `ComputedQueries` port, which boot provides from `plugins/queries/computed.ts`: the script runs on
 the interactive lane under the reader's pinned principal, whose subject carries the caller's access
-class, and a draft's query runs as its owner's dry run pinned to the draft revision. A publication
-visitor's query (`executeForVisitor`) runs on the background lane as a `publication-visitor`
-subject carrying the owner, the owner's language and the composed plugin set, whose `executeRyotql`
-reads run through the engine under that set and may name only inline documents and those plugins'
-declared documents, never binding an entity-source parameter; a ten-second limit covers the whole run. A demo reader's run that fails on a
+class, and a draft's query runs as its owner's dry run pinned to the draft revision. A demo reader's run that fails on a
 read demo readers may not make fails with `DemoOperationProtected`, as that read does. The script must
 return exactly the declared query names, each an array of rows its row schema decodes without
 excess properties (checked per revision); any other output fails with `computed-output-invalid`.
 A script that fails answers `execution-failed`, with the script's `logs` only for a draft's query,
 which only its owner runs.
 
-`computed-page.ts` pages the rows with the same budget split and `page-cut.ts` cut as documents, or,
-for a publication snapshot (`captureDeclared`), with the share of the snapshot's budget the document
-leaves each pageable result. Its
+`computed-page.ts` pages the rows with the same budget split and `page-cut.ts` cut as documents. Its
 HMAC-signed cursors carry the offset, a hash of the rows they page, the run's `now`, and the request
 identity. A continued page reruns the script at that `now`, and the script's own RyotQL reads bind
 `now` to its run start, so pages read the data the first page read; rows that hash differently
@@ -135,12 +129,6 @@ default: data another user shares with the reader will only ever arrive through 
 sources, which mark its rows with a new `ownership` value, so existing documents and sources never
 start returning it.
 
-Publication visitors execute only the publication's declared queries (the kernel publication
-page's or the published plugin's manifest queries) as their owner in the plugin audience, so the owner's rows read `ownership: "own"`. The user scope's `plugins` restricts
-them to kernel rows and rows the publication's composed plugins own; it also limits the plugins
-their identity references bind. The publications module owns bindings,
-snapshot capture and visitor limits; there is no publication execution scope or subject relation.
-
 System-plugin ownership checks use the exact local plugin ID and pinned declarations, including the containing entity schema for events. Definition queries use the caller's pinned own revision. Trusted user-subject definition contexts also replace only the caller's own definitions with that pin; foreign definitions use their current effective revision.
 
 | Table                                                                                                      | User visibility                            | Plugin | Admin | Restricted fields                                                                     |
@@ -161,7 +149,6 @@ System-plugin ownership checks use the exact local plugin ID and pinned declarat
 | `apiKey`                                                                                                   | Owned                                      |   no   |  no   | Display metadata only, never key hashes; denied to demo credentials                   |
 | `backupRun`, `pluginPendingActivation`, `pluginWorkspace`                                                  | Owned                                      |   no   |  no   | —                                                                                     |
 | `pluginWorkspaceFile`                                                                                      | Through the owned workspace                |   no   |  no   | `text` only for text files; never raw contents                                        |
-| `publication`, `publicationLink`                                                                           | Owned, directly or through publication     |   no   |  no   | Link secrets are stored only as hashes and are never fields                           |
 | `notification`, `notificationDelivery`                                                                     | Owned, directly or through notification    |   no   |  no   | No source identity, account token, credentials or raw diagnostics                     |
 | `importSource`, `integrationProvider`                                                                      | Of the user's executable plugins           |   no   |  no   | —                                                                                     |
 | `entityTranslation`, `sandboxScript`, `userLifecycleOperation`, `migrationReport`, `migrationReportDetail` | —                                          |   no   |  yes  | —                                                                                     |
@@ -206,7 +193,7 @@ with `invalid-cursor`.
 
 Every caller names a `PageAudience`, whose JSON byte budget comes from `PAGE_BUDGET_BYTES` in
 `@ryot-io/ryotql/paging`: HTTP reads use `screen`, sandbox `executeRyotql` and agent capabilities
-use `sandbox`, publications use `publication`, and kernel reads that consume every row use
+use `sandbox`, and kernel reads that consume every row use
 `internal`, which has no budget. `RyotQLEngine` runs a document's unpageable queries first and
 measures each whole entry, then splits what the response envelope and those entries leave evenly
 across its pageable queries. Each pageable query runs with its share as a coarse SQL cut, which keeps

@@ -162,7 +162,7 @@ export const renderClientDocument = (
 	};
 };
 
-export const generateClientDocumentWithAccess = Effect.fnUntraced(function* <E, R>(
+const generateClientDocumentWithAccess = Effect.fnUntraced(function* <E, R>(
 	compositionHash: string,
 	manifest: ClientPageCompositionManifest,
 	privateAccess: (hash: string) => Effect.Effect<string, E, R>,

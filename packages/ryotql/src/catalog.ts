@@ -216,19 +216,6 @@ export const catalogTables = {
 			populatedAt: { kind: "date", nullable: true },
 		},
 	},
-	publicationLink: {
-		primaryKey: ["id"],
-		visibility: { user: { pluginReadable: false } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			label: { kind: "text", nullable: false },
-			expiresAt: { kind: "date", nullable: true },
-			revokedAt: { kind: "date", nullable: true },
-			createdAt: { kind: "date", nullable: false },
-			publicationId: { kind: "text", nullable: false },
-			lastExchangedAt: { kind: "date", nullable: true },
-		},
-	},
 	assistantMessage: {
 		primaryKey: ["id"],
 		visibility: { user: { pluginReadable: false } },
@@ -390,22 +377,6 @@ export const catalogTables = {
 			revision: { kind: "number", nullable: false },
 			completedAt: { kind: "date", nullable: true },
 			conversationId: { kind: "text", nullable: false },
-		},
-	},
-	publication: {
-		primaryKey: ["id"],
-		visibility: { user: { pluginReadable: false } },
-		fields: {
-			id: { kind: "text", nullable: false },
-			icon: { kind: "text", nullable: false },
-			title: { kind: "text", nullable: false },
-			revokedAt: { kind: "date", nullable: true },
-			createdAt: { kind: "date", nullable: false },
-			updatedAt: { kind: "date", nullable: false },
-			definition: { kind: "json", nullable: false },
-			description: { kind: "text", nullable: true },
-			revision: { kind: "number", nullable: false },
-			showOwnerName: { kind: "boolean", nullable: false },
 		},
 	},
 	backupRun: {

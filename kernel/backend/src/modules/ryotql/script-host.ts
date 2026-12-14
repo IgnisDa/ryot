@@ -80,17 +80,6 @@ export const makeRyotQLScriptHost = Effect.gen(function* () {
 							}),
 						);
 					}
-					if (subject.type === "publication-visitor") {
-						return sandboxHostEffect(
-							Effect.flatMap(decodeExecutionRequest(input.principal, query), (document) =>
-								engine.readForVisitor(
-									{ userId: subject.userId, plugins: subject.plugins, language: subject.language },
-									document,
-									DateTime.toDateUtc(DateTime.makeUnsafe(input.startedAt)),
-								),
-							),
-						);
-					}
 					return sandboxHostEffect(
 						Effect.gen(function* () {
 							const document = yield* decodeExecutionRequest(input.principal, query);

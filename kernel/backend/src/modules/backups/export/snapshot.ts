@@ -8,19 +8,14 @@ import {
 	type SavedViewReference,
 	savedViewReferenceKey,
 } from "@ryot-io/contract/modules/plugins/references";
-import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	type BackupRunId,
 	EntityId,
 	EventId,
-	PluginId,
 	PluginPackageId,
-	type PublicationId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import { isJsonObject } from "@ryot-io/contract/schema/json";
 import type {
 	AppPropertyDefinition,
 	PropertySchema,
@@ -29,7 +24,7 @@ import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
 import { buildDefinitionSnapshot, type DefinitionSnapshot } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
 import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
-import { type ClientArtifact, PluginClientArtifact } from "@ryot-io/plugin-client-contract";
+import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, FileSystem, Layer, Schema, Stream } from "effect";
@@ -42,7 +37,6 @@ import {
 import { AuthRepository } from "#modules/accounts/auth/repository";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { photoIds } from "#modules/applications/tracker-values";
-import { managedAssetLocators } from "#modules/assets/storage/locators";
 import { ManagedAssetsService } from "#modules/assets/storage/managed-assets";
 import { AutomationsRepository } from "#modules/automations/repository";
 import {
@@ -55,12 +49,9 @@ import { EntitiesRepository, type PortableEntityRecord } from "#modules/entities
 import { type BackupExcludedEventSchema, EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { resolveIntegrationSettingsSchema } from "#modules/integrations/settings-schema";
-import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { clientPageArtifactHashes } from "#modules/pages/preparation/composition";
 import { concretePluginConfigSecretPaths } from "#modules/plugins/configuration/redaction";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
-import { publishedPluginDocument } from "#modules/publications/query-document";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
 
@@ -85,7 +76,6 @@ import type {
 	ArchiveIntegration,
 	ArchiveNotificationSubscription,
 	ArchivePluginDraft,
-	ArchivePublication,
 	ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
@@ -107,13 +97,6 @@ import type {
 import { encodeArchiveJsonLine, encodeNdjson, IncrementalSha256 } from "../archive/streaming";
 import { ArchiveAssistantRecord } from "../assistant";
 import { isDefaultSystemInstallation } from "../installation-state";
-import {
-	describeClientArtifact,
-	kernelPublicationDocument,
-	publicationArguments,
-	rewritePublicationAssets,
-} from "../publications";
-import { savedArgumentSources } from "../saved-arguments";
 import { BackupStaging } from "../staging";
 import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from "./repository";
 
@@ -125,7 +108,6 @@ type ExportCursors = {
 	integrations: string | undefined;
 	relationships: string | undefined;
 	subscriptions: string | undefined;
-	publications: undefined | PublicationId;
 	calendar: undefined | { slug: string; pluginId: string };
 	foldValues: undefined | { entityId: string; pluginId: string };
 	viewOverrides: undefined | { slug: string; pluginId: null | string };
@@ -139,7 +121,6 @@ const emptyCursors = (): ExportCursors => ({
 	foldValues: undefined,
 	dependencies: undefined,
 	integrations: undefined,
-	publications: undefined,
 	relationships: undefined,
 	subscriptions: undefined,
 	viewOverrides: undefined,
@@ -426,7 +407,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 		make: Effect.gen(function* () {
 			const auth = yield* AuthRepository;
 			const applications = yield* ApplicationsRepository;
-			const pageArtifacts = yield* ClientArtifactsRepository;
 			const events = yield* EventsRepository;
 			const fs = yield* FileSystem.FileSystem;
 			const plugins = yield* PluginRepository;
@@ -496,26 +476,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 			});
 
 			type BackupExportContext = Effect.Success<ReturnType<typeof readExportContext>>;
-
-			/** The document a live publication reads, or null when what it publishes is gone. */
-			const livePublicationDocument = (
-				definition: PublicationDefinition,
-				context: BackupExportContext,
-			): null | RyotQLDocument => {
-				const published = definition.page;
-				if (published.kind === "kernel") {
-					const [definitions] = context.definitionSnapshots;
-					return definitions ? kernelPublicationDocument(definitions) : null;
-				}
-				const plugin = context.pluginByKey.get(pluginPackageKey(published));
-				return plugin
-					? publishedPluginDocument(
-							PluginId.make(plugin.id),
-							plugin.manifest.queries ?? null,
-							definition,
-						).document
-					: null;
-			};
 
 			const readExportData = Effect.fn("BackupExportSnapshot.readExportData")(function* (
 				userId: UserId,
@@ -595,10 +555,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					userId,
 					{ limit: exportPageSize, after: cursors.calendar },
 				);
-				const storedPublications = yield* exportRepository.listPublications(userId, {
-					limit: exportPageSize,
-					afterId: cursors.publications,
-				});
 				const storedFoldValues = yield* exportRepository.listFoldValues(userId, {
 					limit: exportPageSize,
 					after: cursors.foldValues,
@@ -833,80 +789,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						isHidden: override.isHidden,
 					});
 				}
-				const publicationRecords: ArchivePublication[] = [];
-				for (const row of storedPublications) {
-					const archived = {
-						id: row.id,
-						icon: row.icon,
-						title: row.title,
-						description: row.description,
-						showOwnerName: row.showOwnerName,
-						createdAt: row.createdAt.toISOString(),
-					};
-					const document =
-						row.snapshot?.document ?? livePublicationDocument(row.definition, context);
-					if (!document) {
-						continue;
-					}
-					if (!row.snapshot) {
-						const values = yield* savedArgumentSources(document, row.definition.arguments, true);
-						const existing = yield* exportRepository.findPublicationSources(
-							userId,
-							values.sources.map(({ source }) => source),
-						);
-						if (
-							values.sources.some(({ source }) => {
-								if (source.kind === "collection") {
-									return !existing.collections.has(source.collectionId);
-								}
-								if (source.reference.kind === "custom") {
-									return !existing.customViews.has(source.reference.savedViewId);
-								}
-								return !context.savedView(
-									source.reference.slug,
-									source.reference.kind === "plugin" ? source.reference.pluginId : null,
-								);
-							})
-						) {
-							continue;
-						}
-					}
-					const archivedDocument = yield* exportQueryPluginReferences(document, portablePackages);
-					if (!archivedDocument) {
-						return yield* archiveError("invalid_entry", "Publication document is missing");
-					}
-					let snapshot: ArchivePublication["snapshot"] = null;
-					if (row.snapshot) {
-						const captured = row.snapshot;
-						snapshot = {
-							result: captured.result,
-							settings: captured.settings,
-							arguments: yield* exportSavedArguments(document, captured.arguments, pluginKeyById),
-							composition: {
-								...captured.composition,
-								artifacts: yield* Effect.forEach(
-									clientPageArtifactHashes(captured.composition.identity),
-									(hash) =>
-										Effect.map(pageArtifacts.loadClientArtifact(hash), describeClientArtifact),
-								),
-							},
-						};
-					}
-					publicationRecords.push({
-						...archived,
-						snapshot,
-						document: archivedDocument,
-						definition: {
-							...row.definition,
-							arguments: yield* exportSavedArguments(
-								document,
-								row.definition.arguments,
-								pluginKeyById,
-								true,
-							),
-						},
-					});
-				}
 				const subscriptionRecords: ArchiveNotificationSubscription[] = yield* Effect.forEach(
 					storedSubscriptions.filter(({ isActive, metadata }) => !isActive || metadata !== null),
 					({ metadata, isActive, signalSchemaSlug, signalSchemaPluginId }) =>
@@ -1122,7 +1004,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					reminders: reminderRecords,
 					foldValues: foldValueRecords,
 					integrations: integrationRecords,
-					publications: publicationRecords,
 					installations: installationRecords,
 					relationships: relationshipRecords,
 					notificationSubscriptions: subscriptionRecords,
@@ -1142,7 +1023,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							storedIntegrations.length +
 							storedViews.length +
 							storedReminders.length +
-							storedPublications.length +
 							storedFoldValues.length +
 							storedSubscriptions.length +
 							storedOverrides.length +
@@ -1155,7 +1035,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						calendar: storedCalendarOverrides.at(-1) ?? cursors.calendar,
 						viewOverrides: storedOverrides.at(-1) ?? cursors.viewOverrides,
 						dependencies: dependencyRows.at(-1)?.id ?? cursors.dependencies,
-						publications: storedPublications.at(-1)?.id ?? cursors.publications,
 						integrations: storedIntegrations.at(-1)?.id ?? cursors.integrations,
 						relationships: storedRelationships.at(-1)?.id ?? cursors.relationships,
 						subscriptions: storedSubscriptions.at(-1)?.id ?? cursors.subscriptions,
@@ -1394,24 +1273,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						additionalPropertyRecords.push({ propertiesSchema, properties: subscription.metadata });
 					}
 				}
-				for (const publication of data.publications) {
-					if (publication.document.parameters) {
-						for (const values of yield* publicationArguments(publication)) {
-							additionalPropertyRecords.push({
-								properties: values.bound,
-								propertiesSchema: publication.document.parameters,
-							});
-						}
-					}
-				}
 				const collectedLocators = new Map<string, ManagedAssetLocator>();
 				collectManagedAssetLocatorsInto(data.propertyRecords, collectedLocators);
 				collectManagedAssetLocatorsInto(additionalPropertyRecords, collectedLocators);
-				for (const publication of data.publications) {
-					for (const locator of managedAssetLocators(publication.snapshot)) {
-						collectedLocators.set(managedAssetLocatorKey(locator), locator);
-					}
-				}
 				const requestedLocators = sortedManagedAssetLocators(collectedLocators);
 				const managedAssets = yield* uploads.verifyManagedAssetOwnership(userId, requestedLocators);
 				const archiveLocators = new Map<string, AssetLocator>(
@@ -1730,46 +1594,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					relationships: exportedRelationships,
 					installations: exportedInstallations,
 					calendarSourceOverrides: data.calendarSourceOverrides,
-					publications: yield* Effect.forEach(data.publications, (publication) =>
-						Effect.gen(function* () {
-							const definition = {
-								...publication.definition,
-								arguments: yield* Schema.decodeUnknownEffect(
-									Schema.Record(Schema.String, JsonValue),
-								)(
-									yield* rewritePublicationAssets(
-										publication.definition.arguments,
-										archiveLocators,
-									),
-								),
-							};
-							const snapshot = publication.snapshot
-								? {
-										...publication.snapshot,
-										result: yield* Schema.decodeUnknownEffect(RyotQLResponse)(
-											yield* rewritePublicationAssets(publication.snapshot.result, archiveLocators),
-										),
-										settings: yield* Schema.decodeUnknownEffect(
-											Schema.Record(Schema.String, JsonValue),
-										)(
-											yield* rewritePublicationAssets(
-												publication.snapshot.settings,
-												archiveLocators,
-											),
-										),
-										arguments: yield* Schema.decodeUnknownEffect(
-											Schema.Record(Schema.String, JsonValue),
-										)(
-											yield* rewritePublicationAssets(
-												publication.snapshot.arguments,
-												archiveLocators,
-											),
-										),
-									}
-								: null;
-							return { ...publication, snapshot, definition };
-						}),
-					),
 				} satisfies ArchiveRecords;
 				const referencedPluginKeys = collectReferencedPluginKeys(records);
 				const requiredPlugins = context.installedPlugins
@@ -1897,39 +1721,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 							collectEmbeddedEntityIds(propertyRecords),
 						);
 					}
-					let publicationAfter: undefined | PublicationId;
-					let hasPublications = true;
-					while (hasPublications) {
-						const rows = yield* exportRepository.listPublications(userId, {
-							limit: 1,
-							afterId: publicationAfter,
-						});
-						hasPublications = rows.length > 0;
-						for (const row of rows) {
-							const document =
-								row.snapshot?.document ??
-								(row.definition.page.kind === "plugin-route"
-									? livePublicationDocument(row.definition, context)
-									: null);
-							if (document?.parameters) {
-								yield* exportRepository.addDependencyIds(
-									runId,
-									collectEmbeddedEntityIds([
-										{ properties: row.definition.arguments, propertiesSchema: document.parameters },
-										...(row.snapshot
-											? [
-													{
-														properties: row.snapshot.arguments,
-														propertiesSchema: document.parameters,
-													},
-												]
-											: []),
-									]),
-								);
-							}
-							publicationAfter = row.id;
-						}
-					}
 					while ((yield* exportRepository.discoverSnapshotDependencies(runId, declarations)) > 0) {}
 					let totalBytes = 0;
 					const spool = <A, I>(path: StreamedSectionPath, codec: Schema.Codec<A, I>) => {
@@ -1980,7 +1771,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						foldValues: spool("fold-values.ndjson", ARCHIVE_CODECS["fold-values.ndjson"]),
 						savedViews: spool("saved-views.ndjson", ARCHIVE_CODECS["saved-views.ndjson"]),
 						integrations: spool("integrations.ndjson", ARCHIVE_CODECS["integrations.ndjson"]),
-						publications: spool("publications.ndjson", ARCHIVE_CODECS["publications.ndjson"]),
 						relationships: spool("relationships.ndjson", ARCHIVE_CODECS["relationships.ndjson"]),
 						pluginWorkspaces: spool(
 							"plugin-workspaces.ndjson",
@@ -2043,22 +1833,9 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						}
 						return { sha256, size: contents.byteLength };
 					});
-					const retainArtifact = Effect.fnUntraced(function* (artifact: ClientArtifact) {
-						for (const file of artifact.files) {
-							yield* retainBlob(file.contents);
-						}
-						return yield* Effect.void;
-					});
 					const retainSummary = Effect.fnUntraced(function* (
 						page: Effect.Success<ReturnType<typeof prepareExportPage>>,
 					) {
-						for (const publication of page.records.publications) {
-							if (publication.snapshot) {
-								for (const artifact of publication.snapshot.composition.artifacts) {
-									yield* retainArtifact(yield* pageArtifacts.loadClientArtifact(artifact.hash));
-								}
-							}
-						}
 						for (const asset of page.managedAssets) {
 							const previous = assetsBySha.get(asset.sha256);
 							if (
@@ -2120,7 +1897,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 						yield* spools.savedViews.append(page.records.savedViews);
 						yield* spools.integrations.append(page.records.integrations);
 						yield* spools.reminders.append(page.records.reminders);
-						yield* spools.publications.append(page.records.publications);
 						yield* spools.foldValues.append(page.records.foldValues);
 						yield* spools.calendarSourceOverrides.append(page.records.calendarSourceOverrides);
 						yield* spools.notificationSubscriptions.append(page.records.notificationSubscriptions);
@@ -2391,7 +2167,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				ApplicationsRepository.layer,
 				BackupExportRepository.layer,
 				BackupStaging.layer,
-				ClientArtifactsRepository.layer,
 			),
 		),
 	);

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect } from "bun:test";
 
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
@@ -45,7 +45,7 @@ const named = (name: string) => activityLogQuery({ target: contextTarget({ name 
 
 const mountProbe = (
 	answers: readonly ((
-		request: PluginBridgeExecutionRequest,
+		request: PluginExecutionRequest,
 	) => Effect.Effect<unknown, RyotClientError>)[],
 ) => {
 	const background = createTestBackgroundSubmissions();
@@ -117,12 +117,12 @@ describe("useQuickLog", () => {
 	for (const [label, refresh, shown] of [
 		[
 			"a successful refresh shows the refreshed context",
-			(request: PluginBridgeExecutionRequest) => named("Fresh")(request),
+			(request: PluginExecutionRequest) => named("Fresh")(request),
 			"Fresh",
 		],
 		[
 			"a failed refresh keeps the previous context",
-			(_request: PluginBridgeExecutionRequest) =>
+			(_request: PluginExecutionRequest) =>
 				Effect.fail(new RyotClientError({ reason: "operation-failed" })),
 			"Heat",
 		],

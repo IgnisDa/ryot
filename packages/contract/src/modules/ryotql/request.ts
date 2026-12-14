@@ -88,13 +88,6 @@ export const PluginExecutionRequest = strictStruct({
 	...RequestValues,
 });
 export type PluginExecutionRequest = typeof PluginExecutionRequest.Type;
-export const VisitorRequest = strictStruct({ query: Schema.NonEmptyString, ...RequestValues });
-export type VisitorRequest = typeof VisitorRequest.Type;
-export const VisitorDescribeRequest = strictStruct({
-	query: Schema.NonEmptyString,
-	arguments: RequestValues.arguments,
-});
-export type VisitorDescribeRequest = typeof VisitorDescribeRequest.Type;
 export const DescribeRequest = strictStruct({
 	source: ExecutionSource,
 	arguments: RequestValues.arguments,
@@ -103,6 +96,7 @@ export const PluginDescribeRequest = strictStruct({
 	source: PluginExecutionSource,
 	arguments: RequestValues.arguments,
 });
+export type PluginDescribeRequest = typeof PluginDescribeRequest.Type;
 
 export const DescribeResponse = strictStruct({
 	parameters: ParameterSchema,

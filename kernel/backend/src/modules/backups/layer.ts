@@ -18,7 +18,6 @@ import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-reso
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginBackupRestoreLive } from "#modules/plugins/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
-import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -77,7 +76,6 @@ export const BackupRestoreWriterLive = BackupRestoreWriter.layer.pipe(
 			SavedViewsRepository.layer,
 			AutomationsRepository.layer,
 			IntegrationsRepository.layer,
-			PublicationsRepository.layer,
 			TranslationsRepository.layer,
 			RelationshipsRepository.layer,
 			ClientArtifactsRepository.layer,

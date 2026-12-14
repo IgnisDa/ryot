@@ -39,7 +39,6 @@ export type AccountCleanlinessState = {
 	readonly hasAssistant: boolean;
 	readonly hasReminders: boolean;
 	readonly hasPluginDrafts: boolean;
-	readonly hasPublications: boolean;
 	readonly hasIntegrations: boolean;
 	readonly hasRelationships: boolean;
 	readonly hasManagedAssets: boolean;
@@ -197,9 +196,6 @@ export const classifyAccountCleanliness = (
 	}
 	if (state.hasCalendarSourceOverrides) {
 		return "calendar-source-overrides";
-	}
-	if (state.hasPublications) {
-		return "publications";
 	}
 	if (state.hasIntegrations) {
 		return "integrations";

@@ -1,5 +1,4 @@
-import type { EntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import type { BackupRunId, PublicationId, UserId } from "@ryot-io/contract/schema/brands";
+import type { BackupRunId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	asc,
@@ -94,7 +93,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 								hasEvents: sql<boolean>`exists (select 1 from ${schema.event} where ${schema.event.userId} = ${userId})`,
 								hasReminders: sql<boolean>`exists (select 1 from ${schema.reminder} where ${schema.reminder.userId} = ${userId})`,
 								hasIntegrations: sql<boolean>`exists (select 1 from ${schema.integration} where ${schema.integration.userId} = ${userId})`,
-								hasPublications: sql<boolean>`exists (select 1 from ${schema.publication} where ${schema.publication.userId} = ${userId})`,
 								hasRelationships: sql<boolean>`exists (select 1 from ${schema.relationship} where ${schema.relationship.userId} = ${userId})`,
 								hasManagedAssets: sql<boolean>`exists (select 1 from ${schema.managedAsset} where ${schema.managedAsset.ownerUserId} = ${userId})`,
 								hasNotificationChannels: sql<boolean>`exists (select 1 from ${schema.notificationChannel} where ${schema.notificationChannel.userId} = ${userId})`,
@@ -557,34 +555,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 					return page === undefined ? query : query.limit(page.limit);
 				});
 			});
-			const listPublications = Effect.fn("BackupExportRepository.listPublications")(function* (
-				userId: UserId,
-				page: { readonly limit: number; readonly afterId: undefined | PublicationId },
-			) {
-				return yield* session.run((db) =>
-					db
-						.select({
-							id: schema.publication.id,
-							icon: schema.publication.icon,
-							title: schema.publication.title,
-							snapshot: schema.publication.snapshot,
-							createdAt: schema.publication.createdAt,
-							definition: schema.publication.definition,
-							description: schema.publication.description,
-							showOwnerName: schema.publication.showOwnerName,
-						})
-						.from(schema.publication)
-						.where(
-							and(
-								eq(schema.publication.userId, userId),
-								isNull(schema.publication.revokedAt),
-								page.afterId === undefined ? undefined : gt(schema.publication.id, page.afterId),
-							),
-						)
-						.orderBy(asc(schema.publication.id))
-						.limit(page.limit),
-				);
-			});
 			const listReferencedInstallationIds = Effect.fn(
 				"BackupExportRepository.listReferencedInstallationIds",
 			)(function* (userId: UserId, limit: number = ARCHIVE_LIMITS.maxPluginRecords + 1) {
@@ -666,50 +636,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 							.where(eq(schema.pluginDraftFile.pluginId, pluginId))
 							.orderBy(asc(schema.pluginDraftFile.path)),
 					);
-				},
-			);
-			const findPublicationSources = Effect.fn("BackupExportRepository.findPublicationSources")(
-				function* (userId: UserId, sources: readonly EntitySourceReference[]) {
-					const collectionIds = sources.flatMap((source) =>
-						source.kind === "collection" ? [source.collectionId] : [],
-					);
-					const customViewIds = sources.flatMap((source) =>
-						source.kind === "saved-view" && source.reference.kind === "custom"
-							? [source.reference.savedViewId]
-							: [],
-					);
-					const collections = collectionIds.length
-						? yield* session.run((db) =>
-								db
-									.select({ id: schema.entity.id })
-									.from(schema.entity)
-									.where(
-										and(
-											eq(schema.entity.userId, userId),
-											inArray(schema.entity.id, collectionIds),
-											eq(schema.entity.entitySchemaSlug, "collection"),
-											isNull(schema.entity.entitySchemaPluginId),
-										),
-									),
-							)
-						: [];
-					const views = customViewIds.length
-						? yield* session.run((db) =>
-								db
-									.select({ id: schema.savedView.id })
-									.from(schema.savedView)
-									.where(
-										and(
-											eq(schema.savedView.userId, userId),
-											inArray(schema.savedView.id, customViewIds),
-										),
-									),
-							)
-						: [];
-					return {
-						customViews: new Set(views.map(({ id }) => id)),
-						collections: new Set(collections.map(({ id }) => id)),
-					};
 				},
 			);
 
@@ -831,7 +757,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 			return {
 				listReminders,
 				listFoldValues,
-				listPublications,
 				addDependencyIds,
 				listPluginDrafts,
 				listAssistantTurns,
@@ -843,7 +768,6 @@ export class BackupExportRepository extends Context.Service<BackupExportReposito
 				listAssistantMessages,
 				readAssistantProvider,
 				listAssistantToolCalls,
-				findPublicationSources,
 				listSavedViewOverrides,
 				listAssistantConversations,
 				listCalendarSourceOverrides,

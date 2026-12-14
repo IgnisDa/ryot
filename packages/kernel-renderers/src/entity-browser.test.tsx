@@ -185,32 +185,6 @@ describe("entity browser", () => {
 	);
 
 	it.live(
-		"shares the saved view through the kernel share sheet",
-		() =>
-			Effect.gen(function* () {
-				const answered = new Set<string>();
-				const page = openBrowser({ savedViewId: "shared-view" });
-				yield* Effect.promise(() =>
-					answerBrowser(page, answered, [browserRow("item-1", "Example")]),
-				);
-				yield* chooseMenuItem("More actions", "Share");
-				const share = yield* Effect.promise(() =>
-					waitFor(() => {
-						const found = page
-							.clientMessages()
-							.find((message) => message.type === "share-publication-screen");
-						expect(found).toBeDefined();
-						return found;
-					}),
-				);
-				expect(share).toMatchObject({
-					source: { kind: "saved-view", reference: { kind: "kernel", slug: "shared-view" } },
-				});
-			}),
-		testTimeout,
-	);
-
-	it.live(
 		"adds every loaded result to a collection through the kernel collection members screen",
 		() =>
 			Effect.gen(function* () {

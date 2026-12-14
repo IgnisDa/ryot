@@ -9,7 +9,7 @@ Creating a run queues its `backup-export` or `backup-restore` [job](../../platfo
 A backup is a non-Zip64 ZIP with entries in this order:
 
 1. `manifest.json` at entry 0.
-2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `publications.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
+2. `profile.json`, then `private-plugins.ndjson`, `installations.ndjson`, `entities.ndjson`, `entity-dependencies.ndjson`, `relationships.ndjson`, `events.ndjson`, `trackers.ndjson`, `plugin-workspaces.ndjson`, `saved-views.ndjson`, `calendar-source-overrides.ndjson`, `integrations.ndjson`, `notification-subscriptions.ndjson`, `reminders.ndjson`, `fold-values.ndjson`, and `assistant.ndjson`.
 3. Uncompressed content-addressed assets at `assets/<sha256>` and generic binary blobs at `blobs/<sha256>`.
 
 The manifest contains `format: "ryot-backup"`, version 1, the archive ID, `appVersion`, creation time, redaction paths, required plugins, ordered section `{ path, count, sha256 }` records, and asset and binary blob `{ path, size, sha256, contentType }` records. `appVersion` is the release the exporting server runs (`ServerRelease`, the value the system configuration reports). Other versions are rejected as unsupported. Export and restore use the same current archive schema and validate paths, digests, references, and ordering.
@@ -76,7 +76,7 @@ account preferences still make the target unclean.
 ## Streaming
 
 Every usage-sized NDJSON section is disk-backed: entities, dependencies, relationships, events,
-plugin workspaces, saved views, calendar overrides, integrations, subscriptions, reminders, publications and assistant history. Export uses stable
+plugin workspaces, saved views, calendar overrides, integrations, subscriptions, reminders and assistant history. Export uses stable
 keyset pages and incrementally counts and hashes each spool. ZIP entry streams open on demand and
 advance under storage backpressure. Extraction inflates at most 16 KiB of compressed input at a time,
 so a highly compressible entry never inflates into one large buffer. Profile, private packages,
@@ -203,10 +203,9 @@ Installation records include per-user plugin preferences as JSON. Plugin manifes
 
 Calendar source overrides carry the exact owner package key, source slug, and hidden state. Export skips an override whose source no longer resolves to a current or retained definition, so stale state never blocks a backup. Restore maps the package key like built-in view overrides and rejects an override whose restored definition is unavailable. An existing override makes the destination account unclean.
 
-Client artifact bytes, from captured publication compositions and plugin workspace files, use
+Binary files, from tracker photos and plugin workspace files, use
 content-addressed `blobs/` entries, streamed and spooled through the same bounded binary machinery as
-assets; an 8 MiB client artifact never becomes a base64 NDJSON record or requires increasing the
-4 MiB record limit. Archive validation verifies binary sizes and digests.
+assets. Archive validation verifies binary sizes and digests.
 
 Plugin workspaces are a required streamed `plugin-workspaces.ndjson` section with one record per
 private plugin draft, including drafts of plugins that were never activated. A record carries the
@@ -244,32 +243,6 @@ Unfinished records become `needs-scheduling`, with no active instant, formatter,
 delivery claim. Original date/time values remain, including whether a Processing source may have
 sent. Settled/cancelled outcomes remain history. Existing reminders make an account unclean, including
 retained removal fences. Channels and delivery ledgers are not portable and are never restored.
-
-Publication records carry active publication details, the kernel or plugin-route page reference,
-owner-bound arguments, and live or snapshot mode. The archived query declaration supplies argument
-reference metadata; restore validates partial owner bindings against it.
-A live plugin-route publication's document is derived from the plugin manifest's query
-declarations. Restore requires the archived queries to match the restored plugin's declarations,
-validates the owner bindings against its parameters, and rewrites arguments with the derived
-document. Snapshot plugin-route compositions may bind private plugin contributors.
-Encoded collection, custom-view and plugin-view arguments reuse saved-argument reference handling.
-Only schema-declared IDs are remapped. Ordinary strings and captured query result IDs remain frozen.
-Live plugin-route publications follow the restored plugin's active revision. Export omits live
-publications whose bound collection or custom/built-in view no longer exists, including encoded
-entity-source arguments. Frozen snapshots remain independent of source existence.
-
-Snapshots retain fully bound capture arguments, settings and first-page query results. Captured managed locators are collected independently of
-source rows and rewritten through content-addressed assets, so deleting a source does not discard
-its captured assets. Missing historical argument targets remain inert captured values; references
-with archived targets are remapped. Snapshot documents are never executed during restore.
-
-Captured composition identities, runtime entries, and all plugin, kernel and runtime artifact
-metadata and blob bytes are retained independently of current plugin artifacts; both survive when
-they differ. Restore validates and persists these artifacts without compilation and remaps
-composition plugin bindings by package key, so a snapshot of a private plugin route binds the
-restored plugin; it never resolves current exports. Publication links and visitor sessions are omitted;
-restored publications start active at revision 1 with no links. Existing publications, including
-revoked ones, make an account unclean.
 
 ## Failure Contract
 

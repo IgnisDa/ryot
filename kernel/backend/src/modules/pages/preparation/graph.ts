@@ -37,7 +37,7 @@ export type ResolvedClientPageGraph = {
 	readonly identity: ClientPageCompositionIdentity;
 };
 
-export const clientPageGraphFromIdentity = (
+const clientPageGraphFromIdentity = (
 	identity: ClientPageCompositionIdentity,
 ): ResolvedClientPageGraph => ({ identity, compositionKey: sha256Hex(stableStringify(identity)) });
 

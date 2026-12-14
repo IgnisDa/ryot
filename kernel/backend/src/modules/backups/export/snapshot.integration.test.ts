@@ -4,19 +4,15 @@ import { tmpdir } from "node:os";
 import { BunFileSystem } from "@effect/platform-bun";
 import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
-import { decodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
 import type {
 	AuthoredResultsTableSavedViewSettings,
 	ListedSavedView,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import {
 	BackupRunId,
-	EntityId,
 	EntitySchemaSlug,
 	NotificationSubscriptionId,
-	PluginId,
 	PluginPackageId,
-	PublicationId,
 	SavedViewId,
 	SignalSchemaSlug,
 	UserId,
@@ -34,7 +30,7 @@ import { objectContaining } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import { Context, Effect, FileSystem, Layer, Ref, Result } from "effect";
+import { Context, Effect, FileSystem, Layer, Ref } from "effect";
 
 import { collectManagedAssetLocators } from "#lib/domain/managed-asset-locators";
 import { AuthRepository } from "#modules/accounts/auth/repository";
@@ -46,7 +42,6 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EventsRepository } from "#modules/events/repository";
 import { IntegrationsRepository } from "#modules/integrations/repository";
-import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { pluginContentHash } from "#modules/plugins/packages/pipeline";
 import {
@@ -66,7 +61,6 @@ import { collectExportFixtureRecords, currentArchiveShape } from "../archive/arc
 import { archiveError } from "../archive/error";
 import { ARCHIVE_CODECS } from "../archive/schemas";
 import { decodeNdjson, IncrementalSha256 } from "../archive/streaming";
-import { publicationDefinition } from "../publications.test-support";
 import { BackupExportRepository, type BackupPropertyReferenceDeclaration } from "./repository";
 import {
 	BackupExportSnapshot,
@@ -556,24 +550,6 @@ const storedSystemPlugin = (id: string, packageId: PluginPackageId, contentHash:
 	},
 });
 
-const pluginViewPublication = (id: string, pluginId: string) => ({
-	icon: "share",
-	snapshot: null,
-	description: null,
-	showOwnerName: false,
-	title: "Plugin view",
-	id: PublicationId.make(id),
-	createdAt: privateTimestamp,
-	definition: publicationDefinition({
-		kind: "saved-view" as const,
-		reference: {
-			slug: "retained-view",
-			kind: "plugin" as const,
-			pluginId: PluginId.make(pluginId),
-		},
-	}),
-});
-
 const privateRecordsExportLayer = (
 	savedViews: ListedSavedView[] = [],
 	unreadable: ReadonlyArray<UnreadablePrivatePlugin> = [],
@@ -591,7 +567,6 @@ const privateRecordsExportLayer = (
 			),
 			Layer.provideMerge(
 				Layer.mergeAll(
-					Layer.mock(ClientArtifactsRepository, {}),
 					Layer.mock(BackupExportRepository, {
 						assertMetadataBounds: () => Effect.void,
 						listReminders: () => Effect.succeed([]),
@@ -607,11 +582,6 @@ const privateRecordsExportLayer = (
 						discoverSnapshotDependencies: () => Effect.succeed(0),
 						addDependencyIds: (_runId, ids) => Ref.set(reads.embeddedDependencyIds, ids),
 						listReferencedInstallationIds: () => Effect.succeed(["installation-private"]),
-						findPublicationSources: () =>
-							Effect.succeed({
-								customViews: new Set<string>(),
-								collections: new Set(["private-entity"]),
-							}),
 						listSavedViewOverrides: (_userId, page) =>
 							Effect.succeed(
 								page?.after === undefined
@@ -648,41 +618,6 @@ const privateRecordsExportLayer = (
 												isHidden: true,
 												slug: "retained-dates",
 												pluginId: "removed-plugin-id",
-											},
-										]
-									: [],
-							),
-						listPublications: (_userId, page) =>
-							Effect.succeed(
-								page.afterId === undefined
-									? [
-											{
-												icon: "share",
-												snapshot: null,
-												description: null,
-												title: "Collection",
-												showOwnerName: false,
-												createdAt: privateTimestamp,
-												id: PublicationId.make("publication-collection"),
-												definition: publicationDefinition({
-													kind: "collection" as const,
-													collectionId: EntityId.make("private-entity"),
-												}),
-											},
-											pluginViewPublication("publication-retained", "private-plugin-id"),
-											pluginViewPublication("publication-removed-plugin", "removed-plugin-id"),
-											{
-												icon: "share",
-												snapshot: null,
-												description: null,
-												showOwnerName: false,
-												createdAt: privateTimestamp,
-												title: "Removed kernel view",
-												id: PublicationId.make("publication-removed-kernel"),
-												definition: publicationDefinition({
-													kind: "saved-view" as const,
-													reference: { slug: "removed-view", kind: "kernel" as const },
-												}),
 											},
 										]
 									: [],
@@ -899,24 +834,6 @@ layer(privateRecordsExportLayer())((test) => {
 				]);
 				expect(records.calendarSourceOverrides).toEqual([
 					{ isHidden: true, pluginKey: privateKey, slug: "retained-dates" },
-				]);
-				expect(
-					records.publications.map(({ id, definition }) => ({
-						id,
-						source: Result.getOrThrow(decodeEntitySourceReference(definition.arguments["source"])),
-					})),
-				).toEqual<unknown>([
-					{
-						id: "publication-collection",
-						source: { kind: "collection", collectionId: "private-entity" },
-					},
-					{
-						id: "publication-retained",
-						source: {
-							kind: "saved-view",
-							reference: { kind: "plugin", pluginId: privateKey, slug: "retained-view" },
-						},
-					},
 				]);
 				expect(records.entities).toEqual<unknown>([
 					objectContaining({
@@ -1145,14 +1062,12 @@ const eventPagesExportLayer = withExportReads((reads) =>
 		),
 		Layer.provideMerge(
 			Layer.mergeAll(
-				Layer.mock(ClientArtifactsRepository, {}),
 				Layer.mock(BackupExportRepository, {
 					addDependencyIds: () => Effect.void,
 					assertMetadataBounds: () => Effect.void,
 					listReminders: () => Effect.succeed([]),
 					discoverDependencies: () => Effect.void,
 					listFoldValues: () => Effect.succeed([]),
-					listPublications: () => Effect.succeed([]),
 					listPluginDrafts: () => Effect.succeed([]),
 					listAssistantTurns: () => Effect.succeed([]),
 					readAssistantProvider: () => Effect.undefined,
@@ -1164,11 +1079,6 @@ const eventPagesExportLayer = withExportReads((reads) =>
 					listCalendarSourceOverrides: () => Effect.succeed([]),
 					discoverSnapshotDependencies: () => Effect.succeed(0),
 					listReferencedInstallationIds: () => Effect.succeed([]),
-					findPublicationSources: () =>
-						Effect.succeed({
-							customViews: new Set<string>(),
-							collections: new Set(["private-entity"]),
-						}),
 				}),
 				Layer.mock(BackupStaging, { listRecords: () => Effect.succeed([]) }),
 				BunFileSystem.layer,

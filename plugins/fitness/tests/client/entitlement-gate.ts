@@ -1,6 +1,8 @@
-import { executionEntitlements } from "@ryot-io/contract/modules/ryotql/request";
+import {
+	executionEntitlements,
+	type PluginExecutionRequest,
+} from "@ryot-io/contract/modules/ryotql/request";
 import { type Entitlements, isEntitled } from "@ryot-io/contract/schema/entitlement";
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 
 import { fitnessDeclaredQueries } from "../../manifest/queries";
 
@@ -15,7 +17,7 @@ const declaredQueries: Readonly<
 > = fitnessDeclaredQueries;
 
 export const requiresMissingEntitlement = (
-	request: PluginBridgeExecutionRequest,
+	request: PluginExecutionRequest,
 	entitlements: Entitlements,
 ) => {
 	const { source } = request;

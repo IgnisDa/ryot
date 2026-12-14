@@ -4,11 +4,6 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
-import { pluginDependencyClosure } from "@ryot-io/contract/modules/plugins/dependencies";
-import {
-	pluginPackageKey,
-	type PluginPackageReference,
-} from "@ryot-io/contract/modules/plugins/references";
 import {
 	type PluginClientArtifactFile,
 	pluginExportSpecifier,
@@ -16,11 +11,6 @@ import {
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 import { kernelRendererModule } from "./kernel-renderers";
-
-export type CapturedClientPageComposition = {
-	readonly identity: ClientPageCompositionIdentity;
-	readonly runtimeEntries: Readonly<Record<string, string>>;
-};
 
 export const clientPageArtifactHashes = (identity: ClientPageCompositionIdentity) => [
 	...new Set([
@@ -147,26 +137,4 @@ export const composeClientPage = (input: {
 		descriptor,
 		bootstrap: file(identity.runtimeArtifactHash, bootstrap),
 	};
-};
-
-export const clientPagePluginRevisions = (identity: ClientPageCompositionIdentity) =>
-	Object.fromEntries(
-		identity.contributors.flatMap((contributor) =>
-			contributor.kind === "plugin" ? [[contributor.pluginId, contributor.revisionId]] : [],
-		),
-	);
-
-/** The published package's closure among a captured composition's contributors. */
-export const capturedPluginClosure = (
-	identity: ClientPageCompositionIdentity,
-	published: PluginPackageReference,
-) => {
-	const contributors = new Map<string, Readonly<Record<string, PluginPackageReference>>>(
-		identity.contributors.flatMap((contributor) =>
-			contributor.kind === "plugin"
-				? [[pluginPackageKey(contributor), contributor.pluginDependencies] as const]
-				: [],
-		),
-	);
-	return pluginDependencyClosure(published, (key) => contributors.get(key) ?? null);
 };

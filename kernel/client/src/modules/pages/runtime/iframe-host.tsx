@@ -385,7 +385,6 @@ export function PageIframeHost(
 			onAddToCollection: (request) => latest.current.onAddToCollection(request),
 			onIosLiveActivity: (request) => latest.current.onIosLiveActivity(request),
 			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
-			onSharePublication: (request) => latest.current.onSharePublication(request),
 			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
 			onCalendarSourceVisibility: (request) => latest.current.onCalendarSourceVisibility(request),
 			onManageReminders: (request) => manageScreen(() => latest.current.onManageReminders(request)),

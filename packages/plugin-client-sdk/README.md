@@ -274,11 +274,6 @@ entityIds }` confirms and removes those memberships. Both show progress and fail
 for an entity, optionally scoped to a parent entity. It returns `{ kind: "changed" }` or
 `{ kind: "cancelled" }`; only `changed` refreshes the page first.
 
-`screens.sharePublication({ source })` opens the kernel share sheet for a collection
-(`{ kind: "collection", collectionId }`) or an entity-browser saved view
-(`{ kind: "saved-view", reference }`). The owner can publish it, copy or revoke links, and open the
-publication settings there. It returns `{ kind: "closed" }` and refreshes nothing.
-
 `calendarSources.setVisibility({ pluginId, slug, isHidden })` hides or shows one calendar source for
 the current user and refreshes the page on success. Only the kernel calendar renderer is allowed to
 call it; other documents receive `invalid-request`.
@@ -627,12 +622,8 @@ selections stable; the server supplies the execution clock.
 `client.data.queryDeclared(contract, source, arguments, options?)` executes a declared query and
 decodes it with a `DeclaredQueryContract`, the parameters and decoder screens import from
 `shared/`: a recipe for a document query, or the `defineQueryContract` result a computed query's
-`defineQuery` script shares. `source` is a `plugin` source naming the manifest query, or a
-`{ kind: "kernel", query }` source naming one of the kernel publication page's queries.
-`client.data.describe` accepts the same sources. In a publication frame the host maps the published
-package's `plugin` sources, or the kernel page's `kernel` sources, to the visitor's named queries and
-refuses every other source; outside a kernel publication frame a `kernel` source is refused.
-Shared screens therefore read data through `queryDeclared` alone.
+`defineQuery` script shares. `source` is a `plugin` source naming the manifest query.
+`client.data.describe` accepts the same sources.
 
 Use `EntityResults` with the typed presentation envelopes returned by a declared rows query with
 `presentation: { entityId: "id", scope: "entity" }` (or `"owner"` for owner enrichment). The backend
@@ -647,10 +638,8 @@ enrichment all fail with the displayable `read-only-frame` reason, and `formatEr
 host marks every request from the frame and the server refuses each write endpoint. Kernel screens
 such as the entity picker and collection editors do not open in draft previews.
 
-Publication frames always use projection-only entity presentations, including kernel publication
-pages. `EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`
-renders nested SDK links as static content, including table rows and imported presentations. Snapshot
-renderers use this to avoid detail navigation, and do not issue queries for paging or controls.
+`EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`
+renders nested SDK links as static content, including table rows and imported presentations.
 
 ## Analytics image export
 

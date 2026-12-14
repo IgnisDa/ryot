@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
-import type { PublicationDefinition } from "@ryot-io/contract/modules/publications/schemas";
 import {
 	AssistantToolCallId,
 	PluginId,
@@ -13,11 +12,6 @@ import {
 import { fixtureManifest, manifestCatalogs } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import type { PluginSourceTree } from "@ryot-io/plugin-archive/source";
-import {
-	CLIENT_RUNTIME_ARTIFACT_NAME,
-	clientArtifactFile,
-	clientRuntimeArtifactMetadata,
-} from "@ryot-io/plugin-client-contract";
 import { column, document, field, rows, table } from "@ryot-io/ryotql";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -33,8 +27,6 @@ import { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { AutomationsRepository } from "#modules/automations/repository";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
-import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
-import { pluginRoutePublicationComposition } from "#modules/pages/preparation/fixtures.test-support";
 import { PluginSourceBuilder } from "#modules/plugins/builds/builder";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { runPluginDraftBuild } from "#modules/plugins/drafts/build-job";
@@ -283,7 +275,7 @@ const queuedBuilds = (userId: UserId) =>
 
 layer(testLayer)((test) => {
 	test.effect(
-		"round-trips drafts, plugin route publications, assistant history and provider without draft previews or captures, building restored drafts after commit",
+		"round-trips drafts, assistant history and provider without draft previews or captures, building restored drafts after commit",
 		() =>
 			Effect.gen(function* () {
 				const session = yield* DatabaseSession;
@@ -305,52 +297,6 @@ layer(testLayer)((test) => {
 				const pending = yield* createDraft(owner, "pending");
 				const unchanged = yield* createDraft(owner, "unchanged");
 				yield* buildAndActivate(unchanged.pluginId, 1);
-				const definition: PublicationDefinition = {
-					mode: "live",
-					visitorParameters: ["label"],
-					arguments: { label: "Shared" },
-					page: { path: "/", scope: "user", kind: "plugin-route", packageId: unchanged.packageId },
-				};
-				const snapshotDefinition: PublicationDefinition = {
-					...definition,
-					arguments: {},
-					mode: "snapshot",
-					visitorParameters: [],
-				};
-				const runtimeFile = clientArtifactFile({
-					path: "bootstrap.js",
-					bytes: text("export {};"),
-					contentType: "text/javascript; charset=utf-8",
-				});
-				const runtime = {
-					...clientRuntimeArtifactMetadata(CLIENT_RUNTIME_ARTIFACT_NAME, [runtimeFile]),
-					files: [runtimeFile],
-				};
-				yield* (yield* ClientArtifactsRepository).persistClientArtifact(runtime);
-				const published = (yield* (yield* PluginRuntimeResolver).listPluginsAvailableToUser(
-					owner,
-					true,
-				)).find(({ packageId }) => packageId === unchanged.packageId);
-				assert(published?.clientArtifactHash);
-				const snapshot = {
-					settings: {},
-					arguments: {},
-					document: namesQueries,
-					composition: yield* pluginRoutePublicationComposition(
-						{ ...published, health: "ready" },
-						"home",
-						runtime.hash,
-					),
-					result: {
-						data: {
-							items: {
-								type: "rows" as const,
-								items: [{ name: "Captured" }],
-								pageInfo: { limit: 20, hasMore: false, nextCursor: null },
-							},
-						},
-					},
-				};
 				const { activeRevisionId } = yield* workspaceOf(owner, unchanged.packageId);
 				assert(activeRevisionId);
 				const conversationId = "preview-conversation";
@@ -401,27 +347,6 @@ layer(testLayer)((test) => {
 					]),
 				);
 				yield* session.run((db) =>
-					db.insert(tables.publication).values([
-						{
-							definition,
-							userId: owner,
-							icon: "share",
-							title: "Tracker",
-							description: null,
-							showOwnerName: false,
-						},
-						{
-							snapshot,
-							userId: owner,
-							icon: "share",
-							description: null,
-							showOwnerName: false,
-							title: "Tracker snapshot",
-							definition: snapshotDefinition,
-						},
-					]),
-				);
-				yield* session.run((db) =>
 					Effect.all([
 						db
 							.insert(tables.assistantProvider)
@@ -461,18 +386,6 @@ layer(testLayer)((test) => {
 				expect(filesOf(unchanged.packageId)).toBe("active-source");
 				expect(filesOf(pending.packageId)).toHaveLength(1);
 				expect(filesOf(edited.packageId)).toHaveLength(2);
-				const publications = Array.from(
-					yield* Stream.runCollect(archive.sections["publications.ndjson"].read()),
-				);
-				const publication = publications.find(({ title }) => title === "Tracker");
-				expect(publication?.definition).toEqual(definition);
-				expect(Object.keys(publication?.document.queries ?? {})).toEqual(['["names","items"]']);
-				expect(
-					publications
-						.find(({ title }) => title === "Tracker snapshot")
-						?.snapshot?.composition.artifacts.map(({ hash }) => hash)
-						.sort(),
-				).toEqual([published.clientArtifactHash, runtime.hash].sort());
 
 				yield* restoreInto(recipient);
 				const restoredEdited = yield* workspaceOf(recipient, edited.packageId);
@@ -497,31 +410,6 @@ layer(testLayer)((test) => {
 					builtDraftRevision: 1,
 					builtRevisionId: restoredUnchanged.activeRevisionId,
 				});
-				const restoredPublications = yield* session.run((db) =>
-					db
-						.select({
-							title: tables.publication.title,
-							snapshot: tables.publication.snapshot,
-							definition: tables.publication.definition,
-						})
-						.from(tables.publication)
-						.where(eq(tables.publication.userId, recipient)),
-				);
-				expect(restoredPublications.find(({ title }) => title === "Tracker")?.definition).toEqual(
-					definition,
-				);
-				const restoredSnapshot = restoredPublications.find(
-					({ title }) => title === "Tracker snapshot",
-				);
-				expect(restoredSnapshot?.definition).toEqual(snapshotDefinition);
-				expect(restoredSnapshot?.snapshot?.result).toEqual(snapshot.result);
-				expect(
-					restoredSnapshot?.snapshot?.composition.identity.contributors.flatMap((contributor) =>
-						contributor.kind === "plugin"
-							? [[contributor.pluginId, contributor.clientArtifactHash]]
-							: [],
-					),
-				).toEqual([[restoredUnchanged.pluginId, published.clientArtifactHash]]);
 
 				expect(
 					yield* session.run((db) =>
@@ -587,71 +475,6 @@ layer(testLayer)((test) => {
 					).toMatchObject({ scope: "user", id: restored.pluginId });
 				}
 			}).pipe(Effect.scoped),
-		testTimeout,
-	);
-
-	test.effect(
-		"refuses a plugin route snapshot that composes an unrelated private plugin",
-		() =>
-			Effect.gen(function* () {
-				const session = yield* DatabaseSession;
-				const [stored] = yield* session.run((db) =>
-					db
-						.select({ id: tables.publication.id, snapshot: tables.publication.snapshot })
-						.from(tables.publication)
-						.where(
-							and(
-								eq(tables.publication.userId, owner),
-								eq(tables.publication.title, "Tracker snapshot"),
-							),
-						),
-				);
-				const frozen = stored?.snapshot;
-				assert(stored && frozen);
-				const { composition } = frozen;
-				const [published] = composition.identity.contributors;
-				assert(published?.kind === "plugin");
-				const unrelated = (yield* (yield* PluginRuntimeResolver).listPluginsAvailableToUser(
-					owner,
-					true,
-				)).find(({ scope, packageId }) => scope === "user" && packageId !== published.packageId);
-				assert(unrelated?.clientArtifactHash);
-				const contributors = [
-					...composition.identity.contributors,
-					{
-						...published,
-						packageId: unrelated.packageId,
-						contentHash: unrelated.contentHash,
-						pluginId: PluginId.make(unrelated.id),
-						revisionId: unrelated.pluginRevisionId,
-						clientArtifactHash: unrelated.clientArtifactHash,
-					},
-				];
-				yield* session.run((db) =>
-					db
-						.update(tables.publication)
-						.set({
-							snapshot: {
-								...frozen,
-								composition: {
-									...composition,
-									identity: { ...composition.identity, contributors },
-								},
-							},
-						})
-						.where(eq(tables.publication.id, stored.id)),
-				);
-				yield* session.run((db) =>
-					db
-						.update(tables.backupRun)
-						.set({ status: "completed" })
-						.where(eq(tables.backupRun.userId, owner)),
-				);
-				yield* exportOwner();
-				expect(yield* Effect.flip(restoreInto(UserId.make("tampered")))).toMatchObject({
-					failure: { issue: "invalid-entry", code: "archive-invalid" },
-				});
-			}),
 		testTimeout,
 	);
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { type EntityWatch, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
@@ -495,7 +495,7 @@ describe("UpcomingRail", () => {
 type QueryResponder = (queries: readonly string[]) => Effect.Effect<unknown, RyotClientError>;
 
 const respondingAdapter = (respond: QueryResponder, interests: EntityWatch[] = []) => ({
-	query: (request: PluginBridgeExecutionRequest) => respond(requestQueryNames(request)),
+	query: (request: PluginExecutionRequest) => respond(requestQueryNames(request)),
 	watchEntities: (interest: EntityWatch) => {
 		interests.push(interest);
 		return {

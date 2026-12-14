@@ -13,8 +13,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
-import { bindPublicationArguments } from "@ryot-io/contract/modules/publications/bindings";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityBrowserSavedViewSettings,
 	type SavedViewRenderer,
@@ -36,7 +34,7 @@ import {
 	SignalSchemaSlug,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
+import { isJsonObject } from "@ryot-io/contract/schema/json";
 import type {
 	AppPropertyDefinition,
 	PropertySchema,
@@ -54,12 +52,10 @@ import {
 	definitionSourceFromSnapshot,
 } from "@ryot-io/definitions/snapshot";
 import { mergeManifestDefinitions } from "@ryot-io/definitions/source";
-import type { ClientArtifact } from "@ryot-io/plugin-client-contract";
-import { PAGE_BUDGET_BYTES } from "@ryot-io/ryotql/paging";
 import { sha256Base64Url, sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { encodeUnknownJson, jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { Context, DateTime, Effect, Layer, Option, Result, Schema, Stream } from "effect";
+import { Context, DateTime, Effect, Layer, Option, Schema, Stream } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { ManagedAssetReferenceLocker } from "#lib/domain/managed-asset-writes";
@@ -101,7 +97,6 @@ import {
 	resolveIntegrationSettingsSchema,
 } from "#modules/integrations/settings-schema";
 import { AccountAdmission } from "#modules/mutations/account-admission";
-import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
 import { validateRestoredProperties } from "#modules/plugins/configuration/revisions";
 import { PluginInstallationRepository } from "#modules/plugins/installations/repository";
 import { PluginRepository } from "#modules/plugins/packages/repository";
@@ -112,8 +107,6 @@ import {
 	pluginUserSettingsTooLargeMessage,
 } from "#modules/plugins/preferences/user-settings-size";
 import { reservedPluginPublisherSet } from "#modules/plugins/publishers/service";
-import { publishedPluginDocument } from "#modules/publications/query-document";
-import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -143,7 +136,6 @@ import {
 	ArchiveNotificationSubscription,
 	archivePluginDefinitionContract,
 	ArchivePluginDraft,
-	ArchivePublication,
 	type ArchiveRecords,
 	ArchiveRelationship,
 	ArchiveReminder,
@@ -163,14 +155,6 @@ import {
 } from "../archive/sections";
 import { ArchiveAssistantRecord, assistantArchiveId, assistantReferences } from "../assistant";
 import { readArchivedWorkspace } from "../plugin-drafts";
-import {
-	checkPublishedComposition,
-	importPublicationComposition,
-	kernelPublicationDocument,
-	publicationArguments,
-	readPublicationComposition,
-	rewritePublicationAssets,
-} from "../publications";
 import { importSavedArguments, savedArgumentSources } from "../saved-arguments";
 import { BACKUP_STAGE_BATCH_SIZE, BACKUP_STAGE_PAGE_BYTES, BackupStaging } from "../staging";
 
@@ -437,7 +421,6 @@ const emptyArchiveRecords = (
 			| "reminders"
 			| "savedViews"
 			| "integrations"
-			| "publications"
 			| "relationships"
 			| "entityDependencies"
 			| "calendarSourceOverrides"
@@ -451,7 +434,6 @@ const emptyArchiveRecords = (
 	foldValues: [],
 	savedViews: [],
 	integrations: [],
-	publications: [],
 	relationships: [],
 	entityDependencies: [],
 	calendarSourceOverrides: [],
@@ -467,7 +449,6 @@ const archiveSectionNamespaces = {
 	"fold-values.ndjson": "fold-value",
 	"saved-views.ndjson": "saved-view",
 	"integrations.ndjson": "integration",
-	"publications.ndjson": "publication",
 	"trackers.ndjson": "personal-tracker",
 	"relationships.ndjson": "relationship",
 	"entity-dependencies.ndjson": "entity",
@@ -942,63 +923,6 @@ export const preflightProvenance = Effect.fn(function* (
 			"calendar source",
 		);
 	}
-	for (const publication of records.publications) {
-		if (
-			(publication.definition.mode === "snapshot") !== (publication.snapshot !== null) ||
-			(publication.snapshot !== null &&
-				(publication.definition.page.kind === "plugin-route") !==
-					(publication.snapshot.composition.identity.application === "plugin-route"))
-		) {
-			return yield* archiveError(
-				"invalid_entry",
-				"Backup publication snapshot mode is inconsistent",
-			);
-		}
-		yield* importQueryPluginReferences(publication.document, pluginIdByKey);
-		yield* Effect.fromResult(
-			bindPublicationArguments(publication.document.parameters, publication.definition),
-		).pipe(
-			Effect.mapError(() =>
-				archiveError("invalid_entry", "Backup publication arguments are invalid"),
-			),
-		);
-		if (publication.definition.page.kind === "kernel" && !publication.snapshot) {
-			const canonical = kernelPublicationDocument(definitions);
-			if (!canonical || !jsonValueEquals(canonical.parameters, publication.document.parameters)) {
-				return yield* archiveError(
-					"invalid_entry",
-					"Backup kernel publication parameters are invalid",
-				);
-			}
-		}
-		for (const values of yield* publicationArguments(publication)) {
-			if (publication.snapshot) {
-				continue;
-			}
-			for (const { source } of values.sources) {
-				if (source.kind === "collection") {
-					const entity =
-						records.entities.find(({ id }) => id === source.collectionId) ??
-						endpointEntities.get(source.collectionId);
-					if (entity?.entitySchemaSlug !== "collection" || entity.entitySchemaPluginKey !== null) {
-						return yield* archiveError(
-							"invalid_entry",
-							"Backup publication references an unavailable collection",
-						);
-					}
-				}
-				if (source.kind === "saved-view" && source.reference.kind !== "custom") {
-					const reference = source.reference;
-					yield* assertArchivedSavedView(
-						reference.kind === "kernel"
-							? reference
-							: { kind: "plugin", slug: reference.slug, pluginKey: reference.pluginId },
-						"publication argument source",
-					);
-				}
-			}
-		}
-	}
 	for (const view of records.savedViews) {
 		if (view.kind === "builtin-override") {
 			yield* assertOwner(
@@ -1194,9 +1118,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 			const assistant = yield* AssistantRepository;
 			const savedViews = yield* SavedViewsRepository;
 			const automations = yield* AutomationsRepository;
-			const artifacts = yield* ClientArtifactsRepository;
 			const integrations = yield* IntegrationsRepository;
-			const publications = yield* PublicationsRepository;
 			const translations = yield* TranslationsRepository;
 			const relationships = yield* RelationshipsRepository;
 			const calendarSources = yield* CalendarSourcesRepository;
@@ -1846,53 +1768,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							{ discard: true },
 						),
 					);
-					yield* forEachReferencePage("publications.ndjson", (rows) =>
-						Effect.forEach(
-							rows,
-							(row) =>
-								Effect.gen(function* () {
-									const value = yield* Schema.decodeUnknownEffect(ArchivePublication)(row.value);
-									for (const values of yield* publicationArguments(value)) {
-										if (value.document.parameters && !value.snapshot) {
-											addProperties(
-												"publication",
-												value.id,
-												values.bound,
-												value.document.parameters,
-											);
-										}
-										for (const { source } of values.sources) {
-											if (source.kind === "collection") {
-												add(
-													"publication",
-													value.id,
-													"entity",
-													source.collectionId,
-													!value.snapshot,
-												);
-											} else if (source.reference.kind === "custom") {
-												add(
-													"publication",
-													value.id,
-													"saved-view-custom",
-													source.reference.savedViewId,
-													!value.snapshot,
-												);
-											} else if (source.reference.kind === "plugin") {
-												add(
-													"publication",
-													value.id,
-													"installation",
-													source.reference.pluginId,
-													!value.snapshot,
-												);
-											}
-										}
-									}
-								}),
-							{ discard: true },
-						),
-					);
 					yield* forEachReferencePage("saved-views.ndjson", (rows) =>
 						Effect.forEach(
 							rows,
@@ -2008,13 +1883,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				required: ReadonlyArray<ArchiveRequiredPlugin>,
 				blobs: ReadonlyMap<string, ValidatedArchiveBinary> = new Map(),
 			) {
-				const pluginManifests = new Map<string, PluginManifest>([
-					...(yield* plugins.listActiveSystemPlugins()).map(
-						(plugin) => [pluginPackageKey(plugin), plugin.manifest] as const,
-					),
-					...metadata.privatePlugins.map((plugin) => [plugin.key, plugin.manifest] as const),
-				]);
-
 				yield* preflight(
 					emptyArchiveRecords(metadata),
 					emptyEvents,
@@ -2106,80 +1974,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveFoldValue)(row.value),
 									);
-									break;
-								}
-								case "publications.ndjson": {
-									for (const row of rows) {
-										const value = yield* Schema.decodeUnknownEffect(ArchivePublication)(row.value);
-										const argumentValues = yield* publicationArguments(value);
-										const endpoints = yield* staging.getEntityIdentities(
-											runId,
-											argumentValues.flatMap(({ sources }) =>
-												sources.flatMap(({ source }) =>
-													source.kind === "collection" ? [source.collectionId] : [],
-												),
-											),
-										);
-										yield* preflight(
-											emptyArchiveRecords(metadata, { publications: [value] }),
-											emptyEvents,
-											pluginIdByKey,
-											definitions,
-											required,
-											new Map(
-												endpoints
-													.filter(({ section }) => section === "entities.ndjson")
-													.map((endpoint) => [endpoint.id, endpoint]),
-											),
-										);
-										const published = value.definition.page;
-										if (published.kind === "plugin-route" && !value.snapshot) {
-											const key = pluginPackageKey(published);
-											const pluginId = pluginIdByKey.get(key);
-											const manifest = pluginManifests.get(key);
-											const canonical =
-												pluginId && manifest
-													? publishedPluginDocument(
-															PluginId.make(pluginId),
-															manifest.queries ?? null,
-															value.definition,
-														).document
-													: null;
-											const archived = yield* importQueryPluginReferences(
-												value.document,
-												pluginIdByKey,
-											);
-											if (
-												!canonical ||
-												!jsonValueEquals(canonical.queries, archived?.queries) ||
-												Result.isFailure(
-													bindPublicationArguments(canonical.parameters, value.definition),
-												)
-											) {
-												return yield* archiveError(
-													"invalid_entry",
-													"Backup publication document does not match its plugin",
-												);
-											}
-										}
-										if (value.snapshot) {
-											yield* savedArgumentSources(value.document, value.snapshot.arguments);
-											if (
-												Buffer.byteLength(
-													yield* Schema.encodeEffect(Schema.fromJsonString(RyotQLResponse))(
-														value.snapshot.result,
-													),
-												) > PAGE_BUDGET_BYTES.publication
-											) {
-												return yield* archiveError(
-													"invalid_entry",
-													"Backup publication snapshot is too large",
-												);
-											}
-											yield* readPublicationComposition(value.snapshot, blobs);
-											yield* checkPublishedComposition(value, pluginManifests);
-										}
-									}
 									break;
 								}
 								case "integrations.ndjson": {
@@ -2395,20 +2189,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					entityIds.add(event.entityId);
 					if (event.sessionEntityId !== null) {
 						entityIds.add(event.sessionEntityId);
-					}
-				}
-				for (const publication of records.publications) {
-					for (const values of yield* publicationArguments(publication)) {
-						if (publication.document.parameters) {
-							addPropertyRefs(values.bound, publication.document.parameters);
-						}
-						for (const { source } of values.sources) {
-							if (source.kind === "collection") {
-								entityIds.add(source.collectionId);
-							} else if (source.reference.kind === "custom") {
-								savedViewIds.add(source.reference.savedViewId);
-							}
-						}
 					}
 				}
 				const entityIdentityRows = yield* staging.getEntityIdentities(runId, [...entityIds]);
@@ -2768,7 +2548,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 				pluginIdByKey: ReadonlyMap<string, string>,
 				definitions: DefinitionSnapshot,
 				context: RestoreRecordBatchContext,
-				blobs: ReadonlyMap<string, ValidatedArchiveBinary>,
 			) {
 				const privatePlugins = yield* plugins.listPrivateForUser(userId);
 				const systemPlugins = yield* plugins.listActiveSystemPlugins();
@@ -3235,95 +3014,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						override.isHidden,
 					);
 				}
-				for (const publication of records.publications) {
-					const routePluginId =
-						publication.definition.page.kind === "plugin-route" && !publication.snapshot
-							? pluginIdByKey.get(pluginPackageKey(publication.definition.page))
-							: undefined;
-					const document = routePluginId
-						? publishedPluginDocument(
-								PluginId.make(routePluginId),
-								installedPlugins.get(routePluginId)?.queries ?? null,
-								publication.definition,
-							).document
-						: yield* importQueryPluginReferences(publication.document, pluginIdByKey);
-					if (!document) {
-						return yield* archiveError("invalid_entry", "Backup publication document is missing");
-					}
-					const frozen = publication.snapshot !== null;
-					const rewriteArguments = Effect.fnUntraced(function* (
-						values: Readonly<Record<string, JsonValue>>,
-					) {
-						const sources = yield* importSavedArguments(
-							document,
-							values,
-							pluginIdByKey,
-							context.entityIdMap,
-							context.customViewIds,
-							{ frozen, partial: true },
-						);
-						const entityIds = new Map(context.entityIdMap);
-						const relationshipIds = new Map(context.relationshipIdMap);
-						if (frozen && document.parameters) {
-							for (const reference of collectPropertyReferences(sources, document.parameters)) {
-								if (reference.kind === "entity-id" && !entityIds.has(reference.id)) {
-									entityIds.set(reference.id, EntityId.make(reference.id));
-								}
-								if (reference.kind === "relationship-id" && !relationshipIds.has(reference.id)) {
-									relationshipIds.set(reference.id, reference.id);
-								}
-							}
-						}
-						const references = document.parameters
-							? yield* rewritePropertyReferences(
-									sources,
-									document.parameters,
-									entityIds,
-									relationshipIds,
-									(id) => context.eventIdMap.get(id) ?? (frozen ? id : undefined),
-								).pipe(Effect.mapError((error) => archiveError(error.code, error.message)))
-							: sources;
-						return yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
-							yield* rewritePublicationAssets(references, assetLocators),
-						);
-					});
-					const definition = {
-						...publication.definition,
-						arguments: yield* rewriteArguments(publication.definition.arguments),
-					};
-					let snapshot = null;
-					let capturedArtifacts: readonly ClientArtifact[] = [];
-					if (publication.snapshot) {
-						const captured = publication.snapshot;
-						capturedArtifacts = yield* readPublicationComposition(captured, blobs);
-						snapshot = {
-							document,
-							arguments: yield* rewriteArguments(captured.arguments),
-							composition: importPublicationComposition(captured.composition, pluginIdByKey),
-							result: yield* Schema.decodeUnknownEffect(RyotQLResponse)(
-								yield* rewritePublicationAssets(captured.result, assetLocators),
-							),
-							settings: yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
-								yield* rewritePublicationAssets(captured.settings, assetLocators),
-							),
-						};
-					}
-					for (const captured of capturedArtifacts) {
-						yield* artifacts.persistClientArtifact(captured);
-					}
-					yield* publications.insertMany([
-						{
-							userId,
-							snapshot,
-							definition,
-							icon: publication.icon,
-							title: publication.title,
-							description: publication.description,
-							showOwnerName: publication.showOwnerName,
-							createdAt: parseDate(publication.createdAt),
-						},
-					]);
-				}
 				for (const integration of records.integrations) {
 					const pluginId =
 						integration.packageKey === null ? undefined : pluginIdByKey.get(integration.packageKey);
@@ -3509,7 +3199,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									}
 									case "trackers.ndjson":
 									case "integrations.ndjson":
-									case "publications.ndjson":
 									case "plugin-workspaces.ndjson":
 										break;
 									case "assistant.ndjson":
@@ -4281,13 +3970,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									records = emptyArchiveRecords(metadata, { integrations: values });
 									break;
 								}
-								case "publications.ndjson": {
-									const values = yield* Effect.forEach(rows, (row) =>
-										Schema.decodeUnknownEffect(ArchivePublication)(row.value),
-									);
-									records = emptyArchiveRecords(metadata, { publications: values });
-									break;
-								}
 								case "relationships.ndjson": {
 									const values = yield* Effect.forEach(rows, (row) =>
 										Schema.decodeUnknownEffect(ArchiveRelationship)(row.value),
@@ -4334,7 +4016,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 								pluginIdByKey,
 								definitions,
 								context,
-								blobs,
 							);
 						}),
 					);

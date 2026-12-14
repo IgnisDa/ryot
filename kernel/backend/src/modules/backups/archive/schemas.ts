@@ -27,22 +27,16 @@ import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-prov
 import { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
-import { ClientPageCompositionIdentity } from "@ryot-io/contract/modules/pages/schemas";
 import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
-import {
-	CreatePublicationBody,
-	PublicationDefinition,
-} from "@ryot-io/contract/modules/publications/schemas";
 import {
 	ReminderReason,
 	ReminderScheduleEvidence,
 	ReminderState,
 } from "@ryot-io/contract/modules/reminders/schemas";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityBrowserPluginRouteAddAction,
 	EntityBrowserSavedViewSettings,
@@ -57,12 +51,7 @@ import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
 import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { MessageKey, MessageValueParam } from "@ryot-io/i18n/message";
-import {
-	clientArtifactFileFields,
-	ClientRuntimeArtifactMetadata,
-	PluginClientArtifactFromBase64,
-	PluginClientArtifactMetadata,
-} from "@ryot-io/plugin-client-contract";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
 
@@ -98,7 +87,6 @@ export const ARCHIVE_SECTION_PATHS = [
 	"integrations.ndjson",
 	"notification-subscriptions.ndjson",
 	"reminders.ndjson",
-	"publications.ndjson",
 	"fold-values.ndjson",
 	"assistant.ndjson",
 ] as const;
@@ -131,24 +119,6 @@ const ArchiveBlobManifest = strictStruct({
 	),
 });
 export type ArchiveBlobManifest = typeof ArchiveBlobManifest.Type;
-
-const ArchiveClientArtifactFiles = Schema.Array(
-	strictStruct({ sha256, size: nonNegativeInteger, ...clientArtifactFileFields }),
-);
-
-const ArchiveClientArtifact = Schema.Union([
-	strictStruct({ ...ClientRuntimeArtifactMetadata.fields, files: ArchiveClientArtifactFiles }),
-	strictStruct({ ...PluginClientArtifactMetadata.fields, files: ArchiveClientArtifactFiles }),
-]);
-export type ArchiveClientArtifact = typeof ArchiveClientArtifact.Type;
-
-const ArchivePublicationComposition = strictStruct({
-	identity: ClientPageCompositionIdentity,
-	artifacts: Schema.Array(ArchiveClientArtifact),
-	runtimeEntries: Schema.Record(Schema.String, Schema.String),
-});
-
-type ArchivePublicationComposition = typeof ArchivePublicationComposition.Type;
 
 export const ArchivePluginDraft = strictStruct({
 	packageKey: Schema.String,
@@ -774,26 +744,6 @@ export const ArchiveReminder = strictStruct({
 );
 export type ArchiveReminder = typeof ArchiveReminder.Type;
 
-export const ArchivePublication = strictStruct({
-	document: RyotQLDocument,
-	id: Schema.NonEmptyString,
-	createdAt: DataRecordTimestamp,
-	definition: PublicationDefinition,
-	icon: CreatePublicationBody.fields.icon,
-	title: CreatePublicationBody.fields.title,
-	description: CreatePublicationBody.fields.description,
-	showOwnerName: CreatePublicationBody.fields.showOwnerName,
-	snapshot: Schema.NullOr(
-		strictStruct({
-			result: RyotQLResponse,
-			composition: ArchivePublicationComposition,
-			settings: Schema.Record(Schema.String, JsonValue),
-			arguments: Schema.Record(Schema.String, JsonValue),
-		}),
-	),
-});
-export type ArchivePublication = typeof ArchivePublication.Type;
-
 export const ArchiveTrackerRecord = Schema.Union([
 	strictStruct({
 		id: Schema.String,
@@ -831,7 +781,6 @@ export const ARCHIVE_CODECS = {
 	"fold-values.ndjson": ArchiveFoldValue,
 	"saved-views.ndjson": ArchiveSavedView,
 	"trackers.ndjson": ArchiveTrackerRecord,
-	"publications.ndjson": ArchivePublication,
 	"integrations.ndjson": ArchiveIntegration,
 	"assistant.ndjson": ArchiveAssistantRecord,
 	"installations.ndjson": ArchiveInstallation,
@@ -849,7 +798,6 @@ export type ArchiveRecords = {
 	readonly entities: ReadonlyArray<ArchiveUserEntity>;
 	readonly foldValues: ReadonlyArray<ArchiveFoldValue>;
 	readonly savedViews: ReadonlyArray<ArchiveSavedView>;
-	readonly publications: ReadonlyArray<ArchivePublication>;
 	readonly integrations: ReadonlyArray<ArchiveIntegration>;
 	readonly installations: ReadonlyArray<ArchiveInstallation>;
 	readonly relationships: ReadonlyArray<ArchiveRelationship>;

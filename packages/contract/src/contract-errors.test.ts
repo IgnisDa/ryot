@@ -27,8 +27,6 @@ const diagnosticFields = [
 	"RyotQLBadRequest.reason.message",
 ];
 
-const pendingValidationIssueFields = ["PublicationBadRequest.reason.issues[].message"];
-
 const isText = (ast: SchemaAST.AST): boolean => {
 	if (ast._tag === "String") {
 		return true;
@@ -102,8 +100,6 @@ const contractErrorTextFields = () => {
 
 describe("RyotHttpApi errors", () => {
 	it("carry user-facing text only as messages", () => {
-		expect(contractErrorTextFields()).toEqual(
-			[...diagnosticFields, ...pendingValidationIssueFields].sort(),
-		);
+		expect(contractErrorTextFields()).toEqual([...diagnosticFields].sort());
 	});
 });

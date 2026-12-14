@@ -15,7 +15,6 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
-import { kernelPublicationRenderer } from "@ryot-io/kernel-renderers";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { partialFake } from "@ryot-io/testing/fakes";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -36,7 +35,6 @@ import { DatabaseSession } from "#platform/db/session";
 
 import { composeClientPage } from "./composition";
 import { ClientPageCompositionService } from "./composition-service";
-import { publicationComposition } from "./fixtures.test-support";
 import { resolveClientPageGraph, type ResolvedClientPageGraph } from "./graph";
 import { PagesRepository } from "./repository";
 import { PagesService } from "./service";
@@ -211,7 +209,6 @@ const recordingDependenciesLayer = Layer.effectContext(
 			Context.add(
 				ClientArtifactStore,
 				ClientArtifactStore.of({
-					retain: () => Effect.die("unused"),
 					findFile: () => Effect.succeed(null),
 					isPublic: (hash) => !privateHashes.has(hash),
 					exists: (hash) => Effect.succeed(artifacts.has(hash)),
@@ -582,90 +579,5 @@ layer(pagesLayer)("plugin draft previews", (test) => {
 				);
 			}),
 		testTimeout,
-	);
-});
-
-layer(pagesLayer)("frozen publication code", (test) => {
-	test.effect(
-		"freezes the published plugin's artifacts until refresh while checking eligibility",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PagesService;
-				const available = yield* AvailablePlugins;
-				const reference = {
-					path: "/",
-					scope: "user" as const,
-					packageId: plugin.packageId,
-					kind: "plugin-route" as const,
-				};
-				yield* available.set([plugin]);
-				const captured = yield* service.preparePublication(plugin.ownerUserId, reference);
-				const frozen = { composition: captured.capturedComposition };
-				const changed = {
-					...plugin,
-					contentHash: "updated-content",
-					pluginRevisionId: "updated-revision",
-					clientArtifactHash: updatedPluginHash,
-				};
-				yield* available.set([changed]);
-				const unchanged = yield* service.preparePublication(plugin.ownerUserId, reference, frozen);
-				expect(unchanged.capturedComposition).toEqual(captured.capturedComposition);
-				expect(unchanged.route).toMatchObject({ exportName: "main", revisionId: "revision" });
-				const refreshed = yield* service.preparePublication(plugin.ownerUserId, reference);
-				expect(refreshed.route).toMatchObject({ revisionId: "updated-revision" });
-				const document = yield* service.publicationDocument(
-					plugin.ownerUserId,
-					captured.composition.hash,
-					reference,
-					() => Effect.succeed(pageToken),
-					frozen,
-				);
-				const imports = Object.values(document?.importMap.imports ?? {});
-				expect(imports.some((url) => url.includes(pluginHash))).toBe(true);
-				expect(imports.some((url) => url.includes(updatedPluginHash))).toBe(false);
-				for (const plugins of [[], [{ ...changed, health: "needs-configuration" as const }]]) {
-					yield* available.set(plugins);
-					expect(
-						yield* service
-							.preparePublication(plugin.ownerUserId, reference, frozen)
-							.pipe(Effect.flip),
-					).toMatchObject({ reason: { code: "plugin-package-unavailable" } });
-				}
-			}),
-	);
-
-	test.effect(
-		"uses captured kernel and runtime artifacts without resolving current kernel sources",
-		() =>
-			Effect.gen(function* () {
-				const service = yield* PagesService;
-				yield* (yield* AvailablePlugins).set([]);
-				const composition = yield* publicationComposition(runtimeHash, rendererHash);
-				const frozen = { composition };
-				const prepared = yield* service.preparePublication(
-					UserId.make("user-1"),
-					{ kind: "kernel", name: "publication" },
-					frozen,
-				);
-				expect(prepared.capturedComposition).toEqual(composition);
-				const document = yield* service.publicationDocument(
-					UserId.make("user-1"),
-					prepared.composition.hash,
-					{ kind: "kernel", name: "publication" },
-					() => Effect.succeed(pageToken),
-					frozen,
-				);
-				expect(document?.bootstrap).toContain(runtimeHash);
-				expect(
-					Object.values(document?.importMap.imports ?? {}).some((url) =>
-						url.includes(rendererHash),
-					),
-				).toBe(true);
-				expect(prepared.contributors).toContainEqual({
-					kind: "kernel-renderer",
-					name: kernelPublicationRenderer.name,
-					sourceHash: kernelPublicationRenderer.sourceHash,
-				});
-			}),
 	);
 });

@@ -94,7 +94,6 @@ const compositionLayer = ClientPageCompositionService.layer.pipe(
 						ClientArtifactStore,
 						ClientArtifactStore.of({
 							isPublic: () => true,
-							retain: () => Effect.die("unused"),
 							findFile: () => Effect.succeed(null),
 							exists: (hash) => Effect.succeed(files.has(hash)),
 							describe: (hash) => {

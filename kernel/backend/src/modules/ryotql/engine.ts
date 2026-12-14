@@ -86,7 +86,6 @@ const RYOTQL_STATEMENT_TIMEOUT_MS = 30_000;
 const collectionSubjects = Result.getOrThrow(
 	validateAuthoredDocument(collectionSubjectsDocument.document),
 );
-const PUBLICATION_STATEMENT_TIMEOUT_MS = 10_000;
 
 type Executed =
 	| { readonly kind: "document"; readonly response: RyotQLResponse }
@@ -105,15 +104,6 @@ const sourceScope = (
 	definitionContext === undefined || scope.type !== "user"
 		? scope
 		: { ...scope, definitionContext };
-
-export type DeclaredOwner = {
-	readonly userId: string;
-	readonly language: null | string;
-	readonly plugins: ReadonlyArray<string>;
-};
-
-const declaredOwnerScope = (owner: DeclaredOwner) =>
-	({ ...owner, type: "user", audience: "plugin", accessClass: "standard" }) as const;
 
 class DiscardedSavepoint extends Schema.TaggedError<
 	DiscardedSavepoint,
@@ -963,132 +953,9 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 			) =>
 				runRead(RYOTQL_STATEMENT_TIMEOUT_MS, () => describeSource(scope, source, argumentsValue));
 
-			const runDeclared = Effect.fn("RyotQLEngine.runDeclared")(function* (
-				owner: DeclaredOwner,
-				document: RyotQLDocument,
-				request: { readonly query?: string } & Omit<ExecutionRequest, "source">,
-				audience: PageAudience,
-				presentationRevisions: undefined | Readonly<Record<string, string>>,
-				siblingPages: number,
-			) {
-				const scope = { presentationRevisions, ...declaredOwnerScope(owner) };
-				if (request.query !== undefined && !Object.hasOwn(document.queries, request.query)) {
-					return yield* invalidQuery(`Query '${request.query}' is not declared`);
-				}
-				const source = {
-					document,
-					kind: "inline",
-					...(request.query === undefined ? {} : { query: request.query }),
-				} as const;
-				return yield* runRead(PUBLICATION_STATEMENT_TIMEOUT_MS, (transaction) =>
-					Effect.gen(function* () {
-						const now = DateTime.toDateUtc(yield* DateTime.now);
-						const prepared = yield* prepareRequest(
-							transaction,
-							scope,
-							{ ...request, source },
-							yield* resolveDocument(scope, source),
-							{ executionNow: now },
-						);
-						const { data, share } = yield* runDocument(
-							transaction,
-							prepared.scope,
-							prepared.document,
-							{
-								audience,
-								siblingPages,
-								execution: prepared.execution,
-								loadCatalog: scopePlugins(transaction, scope),
-							},
-						);
-						return { share, response: { data, execution: prepared.execution } };
-					}),
-				).pipe(Effect.catchTag("DemoOperationProtected", demoScopeFailure));
-			});
-
-			const executeDeclared = (
-				owner: DeclaredOwner,
-				document: RyotQLDocument,
-				request: { readonly query?: string } & Omit<ExecutionRequest, "source">,
-				audience: PageAudience,
-				presentationRevisions?: Readonly<Record<string, string>>,
-			) =>
-				Effect.map(
-					runDeclared(owner, document, request, audience, presentationRevisions, 0),
-					({ response }) => response,
-				);
-
-			const declaredOwnerPreferences = (owner: DeclaredOwner) =>
-				runRead(PUBLICATION_STATEMENT_TIMEOUT_MS, (transaction) =>
-					ownerPreferences(transaction, declaredOwnerScope(owner)),
-				);
-
-			const captureDeclared = Effect.fn("RyotQLEngine.captureDeclared")(function* (
-				owner: DeclaredOwner,
-				document: RyotQLDocument,
-				argumentsValue: ExecutionRequest["arguments"],
-				presentationRevisions: Readonly<Record<string, string>>,
-				siblingPages: number,
-			) {
-				if (Object.keys(document.queries).length > 0) {
-					const captured = yield* runDeclared(
-						owner,
-						document,
-						{ arguments: argumentsValue },
-						"publication",
-						presentationRevisions,
-						siblingPages,
-					);
-					return { response: captured.response, shareBytes: captured.share ?? 0 };
-				}
-				const execution = {
-					...(yield* declaredOwnerPreferences(owner)),
-					now: DateTime.toEpochMillis(yield* DateTime.now),
-				};
-				return {
-					response: { data: {}, execution },
-					shareBytes: splitBudget(
-						PAGE_BUDGET_BYTES.publication,
-						responseOverheadBytes(execution),
-						0,
-						siblingPages,
-					),
-				};
-			});
-			const describeDeclared = Effect.fn("RyotQLEngine.describeDeclared")(function* (
-				owner: DeclaredOwner,
-				document: RyotQLDocument,
-				query: string,
-				argumentsValue?: ExecutionRequest["arguments"],
-			) {
-				const scope = declaredOwnerScope(owner);
-				return yield* runRead(PUBLICATION_STATEMENT_TIMEOUT_MS, () =>
-					Effect.gen(function* () {
-						for (const [name, property] of Object.entries(document.parameters?.fields ?? {})) {
-							if (property.type !== "string" || property.reference?.kind !== "entity-source") {
-								continue;
-							}
-							const reference = argumentsValue?.[name] ?? property.defaultValue;
-							if (typeof reference === "string") {
-								yield* sources.entitySource(scope, reference);
-							}
-						}
-						return yield* describeSource(
-							scope,
-							{ query, document, kind: "inline" },
-							argumentsValue,
-						);
-					}),
-				);
-			});
-
 			return {
 				execute,
-				executeDeclared,
-				captureDeclared,
-				describeDeclared,
 				describeWithScope,
-				ownerPreferences: declaredOwnerPreferences,
 				describeForAdmin: (
 					source: ExecutionSource,
 					argumentsValue?: ExecutionRequest["arguments"],
@@ -1119,16 +986,6 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 						"sandbox",
 						executionNow,
 					),
-				readForVisitor: (owner: DeclaredOwner, request: ExecutionRequest, executionNow: Date) =>
-					request.source.kind === "inline" || request.source.kind === "plugin"
-						? executeDocument(
-								{ ...declaredOwnerScope(owner), entitySources: false },
-								request,
-								"sandbox",
-								executionNow,
-								PUBLICATION_STATEMENT_TIMEOUT_MS,
-							).pipe(Effect.catchTag("DemoOperationProtected", demoScopeFailure))
-						: Effect.fail(sourceUnavailable(request.source.kind)),
 				validateSelectionForUser: (
 					userId: string,
 					request: ExecutionRequest,

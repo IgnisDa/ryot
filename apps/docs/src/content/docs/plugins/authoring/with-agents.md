@@ -91,8 +91,7 @@ plugin. The person can change it in **Settings → Plugins** until they have plu
 | `provider` | An item type filled by a metadata provider that searches `https://api.example.com`, with **Add item**.   |
 
 Every template builds as it is, so start from the closest one and change it. Template screens read
-their data through the manifest's declared queries with `client.data.queryDeclared`, because a
-[shared screen](/concepts/sharing#share-a-plugins-screen) shows only data from those queries. Keep
+their data through the manifest's declared queries with `client.data.queryDeclared`. Keep
 to that when you add or change a screen; see
 [Read declared queries from screens](/plugins/reference/queries#read-declared-queries-from-screens).
 

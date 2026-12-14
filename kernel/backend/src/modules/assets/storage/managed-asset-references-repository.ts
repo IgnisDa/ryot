@@ -132,11 +132,6 @@ export class ManagedAssetReferencesRepository extends Context.Service<ManagedAss
 						scanLocators(keys, from, column, where);
 					const scans = [
 						scan(
-							sql`${tables.publication}`,
-							sql`${tables.publication.snapshot}->'result'`,
-							owned(tables.publication.userId),
-						),
-						scan(
 							sql`${tables.entity}`,
 							tables.entity.properties,
 							ownedOrUnowned(tables.entity.userId),

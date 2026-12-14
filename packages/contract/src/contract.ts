@@ -21,7 +21,6 @@ import { NotificationsGroup } from "./modules/notifications/contract";
 import { OAuthConnectionsGroup } from "./modules/oauth-connections/contract";
 import { PageBundlesGroup, PagesGroup } from "./modules/pages/contract";
 import { PluginDownloadsGroup, PluginsGroup } from "./modules/plugins/contract";
-import { PublicationsGroup, PublicationVisitsGroup } from "./modules/publications/contract";
 import { RelationshipsGroup } from "./modules/relationships/contract";
 import { ReleaseNotesGroup } from "./modules/release-notes/contract";
 import { RemindersGroup } from "./modules/reminders/contract";
@@ -53,7 +52,6 @@ export type RyotHttpApiGroups =
 	| typeof AdminRyotQLGroup
 	| typeof LiveUpdatesGroup
 	| typeof ApplicationsGroup
-	| typeof PublicationsGroup
 	| typeof IntegrationsGroup
 	| typeof ReleaseNotesGroup
 	| typeof UpgradeReportGroup
@@ -68,7 +66,6 @@ export type RyotHttpApiGroups =
 	| typeof ImportDownloadsGroup
 	| typeof PluginDownloadsGroup
 	| typeof OAuthConnectionsGroup
-	| typeof PublicationVisitsGroup
 	| typeof ServerLogDownloadsGroup;
 
 export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.make("ryot")
@@ -107,8 +104,6 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(NotificationsGroup)
 	.add(PluginsGroup)
 	.add(PluginDownloadsGroup)
-	.add(PublicationsGroup)
-	.add(PublicationVisitsGroup)
 	.add(ReleaseNotesGroup)
 	.annotate(OpenApi.Title, "Ryot API")
 	.annotate(OpenApi.Description, "API documentation for the Ryot backend");

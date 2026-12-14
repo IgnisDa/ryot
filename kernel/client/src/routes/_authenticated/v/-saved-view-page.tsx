@@ -32,7 +32,6 @@ import { ClientPagePending } from "#/modules/pages/loading";
 import { navigatePageSearch } from "#/modules/pages/runtime/page-search";
 import { EntityPickerModal } from "#/modules/provider-add/modal";
 import { useEntityPickerSession } from "#/modules/provider-add/picker-session";
-import { useShareScreen } from "#/modules/publications/share-screen";
 import { useReminderScreen } from "#/modules/reminders/screens";
 
 const entityBrowserRendererNames = new Set(["Entity browser", "Collection browser"]);
@@ -176,18 +175,16 @@ export function SavedViewPage({
 	const collections = useCollectionScreens();
 	const reminders = useReminderScreen();
 	const reviews = useCollectionReviewScreen();
-	const share = useShareScreen();
 	useClientPageDocument({
 		onPickEntity: openAdd,
 		prepared: loaded.prepared,
 		onPageSearch: rememberControls,
-		onSharePublication: share.onSharePublication,
 		onEditCollection: collections.onEditCollection,
 		onManageReminders: reminders.onManageReminders,
 		onAddToCollection: collections.onAddToCollection,
 		onManageCollectionReviews: reviews.onManageCollectionReviews,
 		onChangeCollectionMembers: collections.onChangeCollectionMembers,
-		inert: addOpen || collections.open || reviews.open || reminders.open || share.open,
+		inert: addOpen || collections.open || reviews.open || reminders.open,
 		title:
 			loaded.prepared.context.view === null
 				? t(kernelMessage("client.route.saved-view.default-title"))
@@ -209,7 +206,6 @@ export function SavedViewPage({
 			{collections.screen}
 			{reviews.screen}
 			{reminders.screen}
-			{share.screen}
 		</>
 	);
 }

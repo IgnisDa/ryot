@@ -40,7 +40,6 @@ it("derives the exact trusted and neutral client import policies from the regist
 		"@ryot-io/ryotql-recipes/calendar",
 		"@ryot-io/ryotql-recipes/collections",
 		"@ryot-io/ryotql-recipes/filters",
-		"@ryot-io/ryotql-recipes/publication-browse",
 		"@ryot-io/ryotql-recipes/saved-views",
 		"@ryot-io/kernel-messages/message",
 	];

@@ -9,14 +9,11 @@ export type ComputedQueryRun = {
 	readonly startedAt: DateTime.Utc;
 	readonly pin: ScriptSource["pin"];
 	readonly arguments: Readonly<Record<string, unknown>>;
-	readonly subject:
-		| { readonly type: "user"; readonly userId: string; readonly accessClass: AccessClass }
-		| {
-				readonly userId: string;
-				readonly language: null | string;
-				readonly type: "publication-visitor";
-				readonly plugins: ReadonlyArray<string>;
-		  };
+	readonly subject: {
+		readonly type: "user";
+		readonly userId: string;
+		readonly accessClass: AccessClass;
+	};
 };
 
 export class ComputedQueryUnavailable extends Schema.TaggedError<

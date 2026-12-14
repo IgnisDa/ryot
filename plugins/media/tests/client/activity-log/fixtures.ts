@@ -1,4 +1,4 @@
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 
@@ -96,7 +96,7 @@ const pagedRows = (pages: Pages, after: string | undefined) => {
 
 export const activityLogQuery =
 	(fake: ActivityLogFake, requests: string[] = []) =>
-	(request: PluginBridgeExecutionRequest) => {
+	(request: PluginExecutionRequest) => {
 		const document = bindTestRequest(request);
 		const reads = (alias: string) => readsTableAlias(document, alias);
 		const literal = (value: unknown) => holdsLiteral(document, value);

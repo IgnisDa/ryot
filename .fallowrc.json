@@ -305,16 +305,6 @@
 				]
 			},
 			{
-				"name": "backend-publications",
-				"patterns": ["kernel/backend/src/modules/publications/**"],
-				"publicFiles": [
-					"kernel/backend/src/modules/publications/{layer,service}.ts",
-					"kernel/backend/src/modules/publications/*/{layer,service}.ts",
-					"kernel/backend/src/modules/publications/model.ts",
-					"kernel/backend/src/modules/publications/**/*test-support.ts"
-				]
-			},
-			{
 				"name": "backend-relationships",
 				"patterns": ["kernel/backend/src/modules/relationships/**"],
 				"publicFiles": [

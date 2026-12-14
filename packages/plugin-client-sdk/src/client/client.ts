@@ -23,7 +23,8 @@ import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/m
 import { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	DescribeResponse,
-	type PluginExecutionRequest,
+	PluginExecutionRequest,
+	type PluginExecutionSource,
 } from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, type PluginId, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { isJsonValue, JsonValue } from "@ryot-io/contract/schema/json";
@@ -47,8 +48,6 @@ import {
 	PickEntityRequest,
 	PluginAccount,
 	PluginBackgroundOperationRequest,
-	PluginBridgeExecutionRequest,
-	type PluginBridgeExecutionSource,
 	PluginCalendarSourceVisibilityRequest,
 	PluginCollectionRequest,
 	PluginDeviceRequest,
@@ -60,8 +59,6 @@ import {
 	PluginThemeSnapshot,
 	type PluginUploadRequest,
 	PluginUploadResult,
-	SharePublicationOutcome,
-	SharePublicationRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { DeclaredQueryContract, Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
@@ -82,7 +79,6 @@ import type {
 	RyotManageRemindersRequest,
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
-	RyotSharePublicationRequest,
 } from "./adapter";
 import { asTransportError, RyotClientError } from "./errors";
 import type { RyotNavigationTarget } from "./navigation-target";
@@ -414,8 +410,6 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			adapter.changeCollectionMembers,
 			request,
 		).pipe(Effect.tap(refreshAfterHostScreen));
-	const sharePublication = (request: RyotSharePublicationRequest) =>
-		openScreen(SharePublicationRequest, SharePublicationOutcome, adapter.sharePublication, request);
 	const requestUpload = (request: PluginUploadRequest) =>
 		adapterEffect(() => adapter.upload(request)).pipe(
 			Effect.flatMap((value) => decodeCapability(PluginUploadResult, value)),
@@ -459,11 +453,11 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		const Parameters extends AuthoredPropertySchema,
 	>(
 		contract: DeclaredQueryContract<Success, Parameters>,
-		source: PluginBridgeExecutionSource,
+		source: PluginExecutionSource,
 		arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 		options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
 	) {
-		const request = Schema.decodeUnknownResult(PluginBridgeExecutionRequest)({
+		const request = Schema.decodeUnknownResult(PluginExecutionRequest)({
 			...options,
 			source,
 			arguments: Object.fromEntries(
@@ -556,7 +550,6 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			editCollection,
 			addToCollection,
 			manageReminders,
-			sharePublication,
 			manageCollectionReviews,
 			changeCollectionMembers,
 		},
@@ -764,13 +757,13 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			) => queryRecipe(recipe, arguments_, options).pipe(Effect.map(({ data }) => data)),
 			queryDeclared: <Success, const Parameters extends AuthoredPropertySchema>(
 				contract: DeclaredQueryContract<Success, Parameters>,
-				source: Extract<PluginBridgeExecutionSource, { readonly kind: "plugin" | "kernel" }>,
+				source: Extract<PluginExecutionSource, { readonly kind: "plugin" }>,
 				arguments_: NoInfer<Recipe.Arguments<Recipe<Success, Parameters>>>,
 				options: Omit<PluginExecutionRequest, "source" | "arguments"> = {},
 			) =>
 				queryContract(contract, source, arguments_, options).pipe(Effect.map(({ data }) => data)),
 			describe: (
-				source: PluginBridgeExecutionSource,
+				source: PluginExecutionSource,
 				argumentsValue?: PluginExecutionRequest["arguments"],
 			) => {
 				const describe = adapter.describe;

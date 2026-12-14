@@ -158,14 +158,6 @@ export const ReminderId = Schema.String.pipe(Schema.brand("ReminderId"));
 
 export type ReminderId = typeof ReminderId.Type;
 
-export const PublicationId = Schema.String.pipe(Schema.brand("PublicationId"));
-
-export type PublicationId = typeof PublicationId.Type;
-
-export const PublicationLinkId = Schema.String.pipe(Schema.brand("PublicationLinkId"));
-
-export type PublicationLinkId = typeof PublicationLinkId.Type;
-
 export const AssistantConversationId = Schema.NonEmptyString.pipe(
 	Schema.brand("AssistantConversationId"),
 );

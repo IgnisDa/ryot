@@ -6,6 +6,10 @@ import {
 	EntitySchemaReference,
 	SavedViewReference,
 } from "@ryot-io/contract/modules/plugins/references";
+import type {
+	PluginDescribeRequest,
+	PluginExecutionRequest,
+} from "@ryot-io/contract/modules/ryotql/request";
 import { EntityId, type PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -31,14 +35,12 @@ import {
 	type PluginBridgeChangeCollectionMembersScreen,
 	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
-	type PluginBridgeDescribeRequest,
 	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeEditCollectionScreen,
 	type PluginBridgeEditCollectionScreenCancel,
 	type PluginBridgeEnrichmentRequest,
 	type PluginBridgeEntitySaveRequest,
-	type PluginBridgeExecutionRequest,
 	type PluginBridgeHeader,
 	PluginBridgeHostMessage,
 	type PluginBridgeInit,
@@ -61,8 +63,6 @@ import {
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
 	type PluginBridgeScreenState,
-	type PluginBridgeSharePublicationScreen,
-	type PluginBridgeSharePublicationScreenCancel,
 	type PluginBridgeUploadRequest,
 	type PluginBridgeUserSettingsRequest,
 	type PluginCalendarSourceVisibilityRequest,
@@ -73,7 +73,6 @@ import {
 	type PluginUploadRequest,
 	type RyotClientErrorReason,
 	type RyotClientPlainErrorReason,
-	type SharePublicationRequest,
 } from "@ryot-io/plugin-client-contract";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Effect, Match, Result, Schema } from "effect";
@@ -124,7 +123,6 @@ type RequestType =
 	| "background-operation"
 	| "edit-collection-screen"
 	| "manage-reminders-screen"
-	| "share-publication-screen"
 	| "add-to-collection-screen"
 	| "calendar-source-visibility"
 	| "manage-collection-reviews-screen"
@@ -351,7 +349,7 @@ export const createPluginRuntime = (
 			});
 		});
 
-	const query = (request: PluginBridgeExecutionRequest) =>
+	const query = (request: PluginExecutionRequest) =>
 		sendRequest(
 			"ryotql",
 			(requestId) =>
@@ -364,7 +362,7 @@ export const createPluginRuntime = (
 			(requestId) => ({ requestId, type: "ryotql-cancel" }) satisfies PluginBridgeRyotQLCancel,
 		);
 
-	const describe = (request: PluginBridgeDescribeRequest) =>
+	const describe = (request: PluginDescribeRequest) =>
 		sendRequest(
 			"ryotql",
 			(requestId) =>
@@ -693,22 +691,6 @@ export const createPluginRuntime = (
 				}) satisfies PluginBridgeChangeCollectionMembersScreenCancel,
 		);
 
-	const sharePublication = (request: SharePublicationRequest) =>
-		sendRequest(
-			"share-publication-screen",
-			(requestId) =>
-				({
-					...request,
-					requestId,
-					type: "share-publication-screen",
-				}) satisfies PluginBridgeSharePublicationScreen,
-			(requestId) =>
-				({
-					requestId,
-					type: "share-publication-screen-cancel",
-				}) satisfies PluginBridgeSharePublicationScreenCancel,
-		);
-
 	const client = createRyotClient({
 		query,
 		upload,
@@ -722,7 +704,6 @@ export const createPluginRuntime = (
 		addToCollection,
 		manageReminders,
 		invokeOperation,
-		sharePublication,
 		submitBackground,
 		readUserSettings,
 		mutateCollection,
@@ -1112,9 +1093,6 @@ export const createPluginRuntime = (
 					return;
 				case "manage-reminders-screen-result":
 					settle("manage-reminders-screen", message.requestId, message);
-					return;
-				case "share-publication-screen-result":
-					settle("share-publication-screen", message.requestId, message);
 					return;
 				case "add-to-collection-screen-result":
 					settle("add-to-collection-screen", message.requestId, message);

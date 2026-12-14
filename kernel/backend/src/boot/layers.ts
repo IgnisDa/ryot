@@ -103,7 +103,10 @@ import {
 	NotificationsServiceLive,
 } from "#modules/notifications/layer";
 import { OAuthConnectionsServiceLive } from "#modules/oauth-connections/layer";
-import { ClientArtifactStoreLive } from "#modules/pages/bundles/layer";
+import {
+	ClientArtifactGrantServiceLive,
+	ClientArtifactStoreLive,
+} from "#modules/pages/bundles/layer";
 import { PagesServiceLive } from "#modules/pages/preparation/layer";
 import {
 	PluginRevisionRebuildDispatcherLive,
@@ -137,10 +140,6 @@ import {
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
-import {
-	PublicationArtifactGrantsLive,
-	PublicationsServiceLive,
-} from "#modules/publications/layer";
 import { RelationshipsServiceLive } from "#modules/relationships/layer";
 import { ReminderEntityLifecycleLive } from "#modules/reminders/entity-lifecycle";
 import {
@@ -315,8 +314,7 @@ const ServicesLive = Layer.mergeAll(
 	ReleaseNotesServiceLive,
 	UserBootstrapSchedulingLive,
 	PagesServiceLive,
-	PublicationsServiceLive,
-	PublicationArtifactGrantsLive,
+	ClientArtifactGrantServiceLive,
 	ClientArtifactStoreLive,
 	AutomationRetentionLive,
 	WorkflowGarbageCollector.layer,

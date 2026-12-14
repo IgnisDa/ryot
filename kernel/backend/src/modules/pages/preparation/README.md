@@ -73,19 +73,3 @@ the client host marks their requests with the `ryot-read-only-frame` header, so 
 their operations and writes with `read-only-frame`. Their queries use `plugin-draft` RyotQL sources.
 The prepared page carries the build's catalogs as `draftCatalogs`, by locale, so the frame renders
 the draft's own messages in place of its plugin's installed ones.
-
-Publication preparation reuses page graph resolution. Kernel publications use a system-only plugin
-catalog. A plugin-route publication resolves the owner's plugin by package and its registered path,
-and composes it as a `plugin-route` application from system plugins plus the owner's private plugins
-in its dependency closure. Preparation returns that plugin set for visitor queries. It accepts a
-captured composition identity and runtime entries for snapshots; live publications resolve the
-active plugin revision. `publicationCatalogs` returns the catalogs of a captured composition's plugin
-contributors at their composed revisions, by plugin. Runtime and private artifacts can
-use scoped visitor capability grants. Publication documents use the shared artifact-access callback rather than
-a separate public-only composition pipeline.
-
-Snapshot composition materialization uses the captured graph and runtime entries through the same
-composition service. It checks current installation eligibility without resolving current
-exports or selecting current artifact hashes, and accepts captured private plugins only within the
-dependency closure the captured published plugin declares. Capture retains image artifacts in durable storage;
-visitor grants and their session revocation checks remain unchanged.

@@ -147,8 +147,6 @@ const CollectionBrowser = ({
 				});
 			}
 		});
-	const share = () =>
-		openScreen(ryot.screens.sharePublication({ source: { collectionId, kind: "collection" } }));
 	const memberDetails = (entityId: string) =>
 		openScreen(ryot.screens.addToCollection({ entityId, collectionId }));
 	const membershipPropertiesSchema = header?.membershipPropertiesSchema ?? null;
@@ -263,12 +261,6 @@ const CollectionBrowser = ({
 						"pro",
 						reorder.granted,
 					),
-				},
-				{
-					key: "share",
-					icon: "share",
-					onSelect: share,
-					label: t(kernelMessage("common.action.share")),
 				},
 				{
 					key: "edit",

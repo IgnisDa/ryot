@@ -16,7 +16,6 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { useCallback } from "react";
 
-import { useOptionalPageContext } from "../bootstrap/page-context";
 import type { RyotClient } from "../client/client";
 import type { RyotClientError } from "../client/errors";
 import { createRyotQuery } from "../queries/definitions";
@@ -55,14 +54,11 @@ const loadEntitySchemaNames = (client: RyotClient) =>
 		),
 	);
 
-/** Publication visitors may run only the page's own queries, so they get the fallback name. */
 const entitySchemaNamesQuery = createRyotQuery<
-	boolean,
+	void,
 	ReadonlyMap<string, Message>,
 	RyotClientError | PaginationError
->(({ client, input: readable }) =>
-	readable ? loadEntitySchemaNames(client) : Effect.succeed(new Map()),
-);
+>(({ client }) => loadEntitySchemaNames(client));
 
 /**
  * Renders an entity schema's served name from its owner and slug, or a neutral fallback while the
@@ -70,8 +66,7 @@ const entitySchemaNamesQuery = createRyotQuery<
  */
 export const useEntitySchemaName = () => {
 	const t = useT();
-	const readable = useOptionalPageContext()?.target.kind !== "publication";
-	const names = useRyotQuery(entitySchemaNamesQuery, readable).data;
+	const names = useRyotQuery(entitySchemaNamesQuery, undefined).data;
 	return useCallback(
 		(reference: { readonly entitySchemaSlug: string; readonly ownerPluginId: null | string }) =>
 			t(

@@ -481,40 +481,6 @@ export const collectReferencedPluginKeys = (records: ArchiveRecords) => {
 	for (const subscription of records.notificationSubscriptions) {
 		add(subscription.signalSchemaPluginKey);
 	}
-	for (const publication of records.publications) {
-		if (publication.definition.page.kind === "plugin-route") {
-			add(pluginPackageKey(publication.definition.page));
-		}
-		for (const contributor of publication.snapshot?.composition.identity.contributors ?? []) {
-			if (contributor.kind === "plugin" && contributor.scope === "user") {
-				add(pluginPackageKey(contributor));
-			}
-		}
-		for (const reference of pluginIdentityReferences(publication.document)) {
-			if (reference.kind === "package") {
-				add(pluginPackageKey(reference));
-			}
-		}
-		for (const values of [
-			publication.definition.arguments,
-			...(publication.snapshot ? [publication.snapshot.arguments] : []),
-		]) {
-			for (const [key, property] of Object.entries(publication.document.parameters?.fields ?? {})) {
-				const value = values[key];
-				if (
-					property.type !== "string" ||
-					property.reference?.kind !== "entity-source" ||
-					typeof value !== "string"
-				) {
-					continue;
-				}
-				const source = Result.getOrThrow(decodeEntitySourceReference(value));
-				if (source.kind === "saved-view" && source.reference.kind === "plugin") {
-					add(source.reference.pluginId);
-				}
-			}
-		}
-	}
 	return referenced;
 };
 

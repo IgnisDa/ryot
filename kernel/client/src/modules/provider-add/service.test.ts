@@ -6,6 +6,7 @@ import {
 	EntityEditorRefused,
 	type EntityEditorSaveRequest,
 } from "@ryot-io/contract/modules/entities/editor";
+import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -13,7 +14,6 @@ import {
 	SandboxProviderId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import { createRyotClient, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createTestRyotAdapter } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -120,7 +120,7 @@ const providerAddLayer = (offline = false) =>
 		}),
 	);
 
-const dataClient = (queries: PluginBridgeExecutionRequest[]) =>
+const dataClient = (queries: PluginExecutionRequest[]) =>
 	createRyotClient(
 		createTestRyotAdapter({
 			query: (query) => {
@@ -158,7 +158,7 @@ describe("ProviderAddService", () => {
 						externalId: `ext-${index % 205}`,
 						entityId: EntityId.make(`entity-${index}`),
 					}));
-					const requests: PluginBridgeExecutionRequest[] = [];
+					const requests: PluginExecutionRequest[] = [];
 					const client = createRyotClient(
 						createTestRyotAdapter({
 							query: (request) => {
@@ -215,7 +215,7 @@ describe("ProviderAddService", () => {
 		test.effect(
 			"loads provider summaries and entity links through the RyotQL client",
 			() => {
-				const queries: PluginBridgeExecutionRequest[] = [];
+				const queries: PluginExecutionRequest[] = [];
 				const client = dataClient(queries);
 
 				return Effect.gen(function* () {

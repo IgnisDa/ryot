@@ -2,9 +2,8 @@ import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { operationJsonSchemaSchema } from "@ryot-io/contract/modules/plugins/query-rows";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
-import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
-import type { QueryExecution, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
+import { RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
+import type { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import { argumentIssuesMessage, bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";
 import {
 	executionEntitlements,
@@ -31,26 +30,11 @@ import { HmacSigner } from "#platform/storage/hmac-signer";
 import type { RyotQLAuthorityScope } from "./catalog";
 import { ComputedQueries, type ComputedQueryRun } from "./computed";
 import { computedPage, type ComputedPageBudget, openComputedPages } from "./computed-page";
-import { type DeclaredOwner, RyotQLEngine } from "./engine";
+import { RyotQLEngine } from "./engine";
 import { invalidQuery, sourceUnavailable } from "./errors";
 import { RyotQLSources, type ScriptSource } from "./sources";
 
-const VISITOR_RUN_TIMEOUT_MS = 10_000;
-
 type UserScope = Extract<RyotQLAuthorityScope, { readonly type: "user" }>;
-
-const visitorRun = <A, E, R>(run: Effect.Effect<A, E, R>) =>
-	run.pipe(
-		Effect.timeoutOrElse({
-			duration: Duration.millis(VISITOR_RUN_TIMEOUT_MS),
-			orElse: () =>
-				Effect.fail(
-					new RyotQLBadRequest({
-						reason: { code: "query-timeout", limitMs: VISITOR_RUN_TIMEOUT_MS },
-					}),
-				),
-		}),
-	);
 
 type RowSchema = {
 	readonly matches: (row: unknown) => boolean;
@@ -286,87 +270,10 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					),
 				);
 
-			const visitorScript = (
-				owner: DeclaredOwner,
-				request: Omit<ExecutionRequest, "source">,
-				source: ScriptSource,
-				page: Pick<Parameters<typeof executeScript>[0], "budget" | "startedAt" | "preferences">,
-			) =>
-				executeScript(
-					{
-						...page,
-						sourceKind: "plugin",
-						ownerIdentity: stableStringify(owner),
-						subject: {
-							userId: owner.userId,
-							plugins: owner.plugins,
-							language: owner.language,
-							type: "publication-visitor",
-						},
-					},
-					request,
-					source,
-				).pipe(Effect.catchTag("DemoOperationProtected", Effect.die));
-
-			const executeForVisitor = (
-				owner: DeclaredOwner,
-				request: Omit<ExecutionRequest, "source">,
-				source: ScriptSource,
-			) =>
-				visitorRun(
-					engine
-						.ownerPreferences(owner)
-						.pipe(
-							Effect.flatMap((preferences) =>
-								visitorScript(owner, request, source, {
-									preferences,
-									budget: { audience: "publication" },
-								}),
-							),
-						),
-				);
-
-			const captureDeclared = Effect.fn("RyotQLService.captureDeclared")(function* (
-				owner: DeclaredOwner,
-				document: RyotQLDocument,
-				scripts: Readonly<Record<string, ScriptSource>>,
-				argumentsValue: ExecutionRequest["arguments"],
-				presentationRevisions: Readonly<Record<string, string>>,
-				key: (script: string, query: string) => string,
-			) {
-				const captured = yield* engine.captureDeclared(
-					owner,
-					document,
-					argumentsValue,
-					presentationRevisions,
-					Object.values(scripts).reduce(
-						(count, script) => count + Object.keys(script.declaration.result).length,
-						0,
-					),
-				);
-				const { now, ...preferences } = captured.response.execution;
-				const data = { ...captured.response.data };
-				for (const [name, script] of Object.entries(scripts)) {
-					const computedResponse = yield* visitorRun(
-						visitorScript(owner, { arguments: argumentsValue }, script, {
-							preferences,
-							startedAt: DateTime.makeUnsafe(now),
-							budget: { shareBytes: captured.shareBytes, key: (query) => key(name, query) },
-						}),
-					);
-					Object.assign(data, computedResponse.data);
-				}
-				return { data, execution: captured.response.execution } satisfies RyotQLResponse;
-			});
-
 			return {
 				executeForUser,
-				captureDeclared,
-				executeForVisitor,
 				computedRowSchemas,
-				executeDeclared: engine.executeDeclared,
 				executeForAdmin: engine.executeForAdmin,
-				describeDeclared: engine.describeDeclared,
 				describeForAdmin: engine.describeForAdmin,
 				execute: (
 					user: CurrentUserValue,

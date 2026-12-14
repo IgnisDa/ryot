@@ -30,7 +30,6 @@ import {
 	revisionPackage,
 } from "#modules/plugins/packages/revision.test-support";
 import { fixturePluginSource } from "#modules/plugins/source.test-support";
-import { PublicationsRepository } from "#modules/publications/repository";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { RemindersRepository } from "#modules/reminders/repository";
 import { SavedViewsRepository } from "#modules/saved-views/repository";
@@ -153,7 +152,6 @@ const dependencies = Layer.mergeAll(
 	SavedViewsRepository.layer,
 	AutomationsRepository.layer,
 	IntegrationsRepository.layer,
-	PublicationsRepository.layer,
 	TranslationsRepository.layer,
 	RelationshipsRepository.layer,
 	CalendarSourcesRepository.layer,

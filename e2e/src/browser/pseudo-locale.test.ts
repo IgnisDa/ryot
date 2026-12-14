@@ -16,7 +16,6 @@ const kernelScreens = [
 	"/settings/plugins",
 	"/settings/notification-channels",
 	"/settings/reminders",
-	"/settings/publications",
 	"/settings/import-data",
 	"/settings/backups",
 ];

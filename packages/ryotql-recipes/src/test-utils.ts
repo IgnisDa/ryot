@@ -20,7 +20,6 @@ import {
 	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
-import type { PluginBridgeExecutionRequest } from "@ryot-io/plugin-client-contract";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
 	bindDocument,
@@ -112,7 +111,7 @@ export const bindRecipe = <Success, Parameters extends PropertySchema<TestText>>
 	return { ...recipe, document: bound.document };
 };
 
-type TestRequest = ExecutionRequest | PluginBridgeExecutionRequest;
+type TestRequest = ExecutionRequest | PluginExecutionRequest;
 
 export const requireInlineDocument = (request: Pick<TestRequest, "source">) => {
 	if (request.source.kind !== "inline") {
