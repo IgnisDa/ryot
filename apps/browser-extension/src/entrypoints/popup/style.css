@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+@theme {
+	--color-ryot: #fd7e14;
+	--color-ryot-ink: #2a1606;
+}
+
+:focus-visible {
+	outline: 2px solid #ae4c06;
+	outline-offset: 3px;
+}

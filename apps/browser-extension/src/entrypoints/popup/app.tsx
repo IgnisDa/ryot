@@ -30,18 +30,6 @@ const getStatusMessage = (status: ExtensionStatus, title: null | string): string
 		)
 		.exhaustive();
 
-const getStatusBackgroundClass = (status: ExtensionStatus): string =>
-	match(status)
-		.with(ExtensionStatus.LookupFailed, () => "bg-red-50")
-		.with(ExtensionStatus.TrackingActive, () => "bg-green-50")
-		.otherwise(() => "bg-gray-100");
-
-const getStatusTextClass = (status: ExtensionStatus): string =>
-	match(status)
-		.with(ExtensionStatus.LookupFailed, () => "text-red-800")
-		.with(ExtensionStatus.TrackingActive, () => "text-green-800")
-		.otherwise(() => "text-gray-800");
-
 const compatible: ClientCompatibility = { code: "compatible" };
 
 const loadCompatibility = (onResult: (compatibility: ClientCompatibility) => void) =>
@@ -209,29 +197,29 @@ const App = () => {
 					<button
 						type="button"
 						onClick={() => setCurrentPage("main")}
-						className="text-blue-600 text-sm hover:text-blue-700 transition-colors"
+						className="text-sm font-medium underline underline-offset-4"
 					>
-						← Back
+						Back
 					</button>
 					<h1 className="text-xl font-semibold text-gray-800">Settings</h1>
 					<div className="w-10" />
 				</div>
 				<div className="space-y-4">
-					<div className="p-4 bg-gray-50 rounded-md">
+					<div className="border-t border-gray-200 pt-4">
 						<div className="flex items-center gap-3">
 							<input
 								type="checkbox"
 								id="debug-mode"
 								checked={debugMode}
+								className="w-4 h-4 accent-orange-700"
 								onChange={(e) => handleDebugModeChange(e.target.checked)}
-								className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded"
 							/>
 							<label htmlFor="debug-mode" className="text-sm text-gray-700">
 								Log details to the browser console
 							</label>
 						</div>
 					</div>
-					<div className="p-4 bg-gray-50 rounded-md">
+					<div className="border-t border-gray-200 pt-4">
 						<h3 className="font-medium text-gray-800 mb-2">Reset extension</h3>
 						<p className="text-sm text-gray-600 mb-3">
 							Removes all of the extension's data from this browser, including your integration URL
@@ -240,7 +228,7 @@ const App = () => {
 						<button
 							type="button"
 							onClick={() => handleClear()}
-							className="w-full py-2.5 px-4 bg-red-500 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-red-600"
+							className="w-full py-2.5 px-4 bg-red-700 text-white border-none rounded-md text-sm font-medium cursor-pointer hover:bg-red-800"
 						>
 							Clear all data
 						</button>
@@ -260,6 +248,7 @@ const App = () => {
 				<button
 					type="button"
 					title="Settings"
+					aria-label="Settings"
 					onClick={() => setCurrentPage("settings")}
 					className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-md transition-colors"
 				>
@@ -283,16 +272,15 @@ const App = () => {
 								setUrl(newUrl);
 								validateUrl(newUrl);
 							}}
-							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border focus:outline-none ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-300 focus:border-blue-600"}`}
+							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-500"}`}
 						/>
 						{formState.error ? (
-							<p role="alert" id="url-error" className="text-red-500 text-xs mt-1">
+							<p role="alert" id="url-error" className="text-red-700 text-xs mt-1">
 								{formState.error}
 							</p>
 						) : (
-							<p id="url-help" className="text-xs text-gray-500">
-								Copy it from the browser extension integration under Settings → Integrations in
-								Ryot.
+							<p id="url-help" className="text-xs text-gray-700">
+								In Ryot, open Settings → Integrations and copy the browser extension URL.
 							</p>
 						)}
 					</>
@@ -302,9 +290,9 @@ const App = () => {
 						<button
 							type="submit"
 							disabled={formState.status === "submitting" || !url.trim() || !!formState.error}
-							className="flex-2 py-2.5 px-4 bg-blue-600 text-white border-none rounded-md text-sm font-medium cursor-pointer transition-colors hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+							className="flex-2 py-2.5 px-4 bg-ryot text-ryot-ink border-none rounded-md text-sm font-semibold cursor-pointer hover:brightness-95 disabled:bg-gray-200 disabled:cursor-not-allowed"
 						>
-							{formState.status === "submitting" ? "Saving…" : "Save"}
+							{formState.status === "submitting" ? "Saving…" : "Save URL"}
 						</button>
 					)}
 					{formState.status === "submitted" &&
@@ -316,17 +304,16 @@ const App = () => {
 						)}
 					{formState.status === "submitted" && compatibility?.code === "compatible" && (
 						<div className="w-full">
-							{extensionStatus ? (
-								<div
-									className={`p-3 rounded-md text-sm font-medium ${getStatusBackgroundClass(extensionStatus)} ${getStatusTextClass(extensionStatus)}`}
-								>
-									{getStatusMessage(extensionStatus, currentVideoTitle)}
-								</div>
-							) : (
-								<div className="p-3 bg-gray-100 rounded-md text-sm text-gray-600">
-									{getStatusMessage(ExtensionStatus.Idle, null)}
-								</div>
-							)}
+							<p
+								role="status"
+								className={
+									extensionStatus === ExtensionStatus.LookupFailed
+										? "text-sm text-red-800"
+										: "text-sm text-gray-800"
+								}
+							>
+								{getStatusMessage(extensionStatus ?? ExtensionStatus.Idle, currentVideoTitle)}
+							</p>
 						</div>
 					)}
 				</div>
