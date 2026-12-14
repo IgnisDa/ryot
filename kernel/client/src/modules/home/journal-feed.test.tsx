@@ -232,7 +232,9 @@ it.live("separates recommendations, trending and past activity", () =>
 			screen.findByRole("heading", { name: "Based on your recent completions" }),
 		);
 		expect(screen.queryByText("Trending")).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "Discover" }));
+		expect(screen.getByRole("radio", { name: "Today", checked: true })).toBeDefined();
+		fireEvent.click(screen.getByRole("radio", { name: "Discover" }));
+		expect(screen.getByRole("radio", { checked: true, name: "Discover" })).toBeDefined();
 		expect(screen.getByRole("heading", { name: "Trending" })).toBeTruthy();
 		expect(screen.getByRole("heading", { name: "Rediscover" })).toBeTruthy();
 	}),

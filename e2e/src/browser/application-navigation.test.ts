@@ -211,6 +211,21 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
+const luminance = (rgb: string) => {
+	const channels = rgb.match(/\d+/g)?.map(Number) ?? [];
+	if (channels.length !== 3) {
+		throw new Error("Expected an opaque RGB color");
+	}
+	return channels.reduce((sum, c, i) => {
+		const s = c / 255;
+		return (
+			sum +
+			([0.2126, 0.7152, 0.0722][i] ?? 0) * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4)
+		);
+	}, 0);
+};
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
 it.live("saves a first note on a phone without configuring a tracker", () =>
 	Effect.gen(function* () {
 		const { email, password } = yield* createAuthenticatedClient();
@@ -224,7 +239,29 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		);
 		yield* page.getByRole("button", { name: "Save note" }).click();
 		yield* page.getByText("First light", { exact: true }).waitFor();
-		yield* page.getByRole("button", { exact: true, name: "Journal" }).click();
+		for (const colorScheme of ["dark", "light"] as const) {
+			yield* page.use((native) => native.emulateMedia({ colorScheme, reducedMotion: "reduce" }));
+			const name = colorScheme === "dark" ? "Journal" : "Today";
+			const segment = page.getByRole("radio", { name, exact: true });
+			yield* segment.click();
+			const colors = yield* segment.evaluate((element) => {
+				const style = getComputedStyle(element);
+				const parent = element.closest('[role="radiogroup"]');
+				if (!parent || element.getAttribute("aria-checked") !== "true") {
+					throw new Error("Missing selected segment");
+				}
+				return {
+					text: style.color,
+					fill: style.backgroundColor,
+					track: getComputedStyle(parent).backgroundColor,
+				};
+			});
+			const fill = luminance(colors.fill);
+			expect(fill > 0.5).toBe(colorScheme === "dark");
+			expect(contrast(fill, luminance(colors.text))).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(fill, luminance(colors.track))).toBeGreaterThanOrEqual(3);
+		}
+		yield* page.getByRole("radio", { exact: true, name: "Journal" }).click();
 		yield* page.getByText("First light", { exact: true }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

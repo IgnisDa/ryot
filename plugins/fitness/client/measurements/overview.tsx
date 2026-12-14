@@ -84,8 +84,10 @@ export function MetricTiles(props: {
 						onClick={() => onSelect(id)}
 						aria-pressed={id === selectedId}
 						className={clsx(
-							"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-0.5 rounded-lg border bg-surface px-4 py-3.5 text-left",
-							id === selectedId ? "border-accent" : "border-border-card",
+							"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-0.5 rounded-lg border px-4 py-3.5 text-left",
+							id === selectedId
+								? "border-accent-border bg-accent-soft ring-1 ring-accent-border"
+								: "border-border-card bg-surface",
 						)}
 					>
 						<span className="col-span-2 flex justify-between gap-2 text-label text-text-muted">

@@ -19,6 +19,7 @@ import {
 	groupColors,
 	groupColorVariable,
 	ProgressBar,
+	SegmentedControl,
 	Shelf,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -158,21 +159,14 @@ export function JournalFeed(props: {
 		<ManagedAssetProvider assets={assets}>
 			<div className="@container grid min-w-0 grid-cols-1 gap-6">
 				<div className="flex flex-wrap items-center gap-2">
-					<div className="flex gap-1 rounded-pill bg-surface-2 p-1">
-						{(["today", "journal", "discover"] as const).map((key) =>
-							key === "discover" && !hasDiscovery && !exploring ? null : (
-								<Button
-									key={key}
-									size="sm"
-									aria-pressed={key === tab}
-									onClick={() => setTab(key)}
-									variant={key === tab ? "secondary" : "ghost"}
-								>
-									{sections[key]}
-								</Button>
-							),
-						)}
-					</div>
+					<SegmentedControl
+						value={tab}
+						onChange={setTab}
+						label={t(kernelMessage("client.shell.home"))}
+						options={(["today", "journal", "discover"] as const)
+							.filter((key) => key !== "discover" || hasDiscovery || exploring)
+							.map((value) => ({ value, label: sections[value], content: sections[value] }))}
+					/>
 					{compose && props.log && !props.phoneLog ? (
 						<Button size="sm" className="ms-auto order-2" onClick={() => setLogging(true)}>
 							<AppIcon size="sm" name="plus" />

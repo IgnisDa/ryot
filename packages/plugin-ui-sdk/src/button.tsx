@@ -14,7 +14,7 @@ const variantClasses = {
 	danger: "bg-danger-solid font-semibold text-danger-ink hover:opacity-90",
 	outline: "border border-border-emphasis font-medium text-text hover:bg-hover",
 	switch:
-		"font-medium text-text-muted aria-pressed:bg-raised aria-pressed:text-text aria-pressed:shadow-sm",
+		"font-semibold text-text-muted aria-pressed:bg-text aria-pressed:text-bg forced-colors:aria-pressed:outline-2",
 	linkPlain:
 		"font-ui font-medium text-label text-text pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50",
 	link: "font-ui font-medium text-label text-accent-text pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50",

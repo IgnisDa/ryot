@@ -155,8 +155,8 @@ function SavedQuestions(props: {
 								<span className="flex items-center gap-1">
 									<Button
 										size="sm"
+										variant="switch"
 										aria-pressed={active}
-										variant={active ? "secondary" : "ghost"}
 										onClick={() => props.onRun(saved.question)}
 										aria-label={t(
 											kernelMessage("client.questions.run-label", { name: saved.name }),
