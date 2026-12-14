@@ -39,7 +39,6 @@
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
-		"@ryot-io/plugin-client-contract": "workspace:*",
 		"@ryot-io/ryotql": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "4.2.1"

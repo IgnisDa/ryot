@@ -27,7 +27,7 @@ const isUploadFailure = Schema.is(Schema.Union([UploadBadRequest, UploadInternal
 
 const isAuthenticationFailure = Schema.is(Schema.Union([AuthRateLimited, AuthUnauthorized]));
 
-export const classifyManagedAssetCause = (
+const classifyManagedAssetCause = (
 	cause: unknown,
 	isAccessFailure: (cause: unknown) => boolean,
 ): PluginAssetBridgeErrorReason =>

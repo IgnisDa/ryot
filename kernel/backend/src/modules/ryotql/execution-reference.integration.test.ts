@@ -3,7 +3,8 @@ import { expect } from "bun:test";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import { EntityId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { EntityId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
 import { column, isNotNull, isNull, or, table } from "@ryot-io/ryotql";
 import {
 	collectionArguments,
@@ -18,6 +19,7 @@ import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 
+import { insertPluginRevision } from "#modules/plugins/test-support";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { makeAppConfigLayer } from "#testing/effect";
@@ -98,7 +100,11 @@ const settings = {
 	summary: { image: null, subtitle: null },
 	subject: { entityAlias: "item", schemas: [{ slug: "root", owner: { kind: "kernel" } }] },
 } as const;
-const savedReference = { slug: "saved", kind: "kernel" } as const;
+const savedReference = {
+	slug: "saved",
+	kind: "plugin",
+	pluginId: PluginId.make("owned-views"),
+} as const;
 const collection = encodeEntitySourceReference({
 	kind: "collection",
 	collectionId: EntityId.make("shelf"),
@@ -126,7 +132,32 @@ const seed = Effect.gen(function* () {
 					status: "inactive",
 					packageId: PluginPackageId.make("test/foreign"),
 				},
+				{
+					ownerId: "owner",
+					id: "owned-views",
+					status: "disabled",
+					packageId: PluginPackageId.make("test/owned-views"),
+				},
 			]);
+			yield* insertPluginRevision(db, {
+				pluginId: "owned-views",
+				id: "owned-views-revision",
+				contentHash: "owned-views-hash",
+				manifest: {
+					...fixtureManifest(),
+					metadata: {
+						...fixtureManifest().metadata,
+						packageId: PluginPackageId.make("test/owned-views"),
+					},
+				},
+			});
+			yield* db
+				.update(tables.plugin)
+				.set({ status: "active", activeRevisionId: "owned-views-revision" })
+				.where(eq(tables.plugin.id, "owned-views"));
+			yield* db
+				.insert(tables.pluginInstallation)
+				.values({ userId: "owner", pluginId: "owned-views", id: "owned-views-installation" });
 			yield* db.insert(tables.entity).values([
 				{
 					id: "o",
@@ -185,8 +216,9 @@ const seed = Effect.gen(function* () {
 					slug: "saved",
 					dataSources: selection,
 					arguments: { prefix: "A" },
-					name: { key: "test.saved", namespace: "kernel" },
+					pluginRevisionId: "owned-views-revision",
 					renderer: { kind: "kernel", name: "entity-browser" },
+					name: { key: "test.saved", namespace: "owned-views" },
 				});
 			yield* db
 				.insert(tables.definitionEntitySchema)

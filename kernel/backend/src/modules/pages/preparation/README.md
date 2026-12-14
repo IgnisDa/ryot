@@ -24,13 +24,12 @@ includes the ordered registrations and their closures; catalog changes therefore
 freshness/reload path. The client document omits server-only ordering and closures. Section modules
 and styles load on demand, with private artifacts warmed while their grants are valid. The renderer mounts only its selected section.
 
-Plugin routes use `/p/<publisher>/<name>`. Saved views use `/v/c/<id>`, `/v/k/<slug>`, or
+Plugin routes use `/p/<publisher>/<name>`. Built-in saved views use `/v/k/<slug>` or
 `/v/p/<publisher>/<name>/<slug>` according to their tagged reference. Quarantine removes executable
 contributors; freshness checks never replace them with another package.
 
-Saved-view preparation reads `user_saved_view_effective`: custom views are user-owned rows,
-while built-in content comes from current definitions and optional per-user visibility and
-order overrides. The effective definition and override revision participate in freshness
+Saved-view preparation reads `user_saved_view_effective`, projecting built-in definitions from the
+kernel and the user's installed plugins. The effective definition revision participates in freshness
 checks without copying built-in content into every account.
 
 A composition combines compiled client artifacts (shared runtime, kernel renderers, and plugin

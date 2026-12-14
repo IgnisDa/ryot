@@ -28,8 +28,7 @@ export const PageStoreProvider = ({
 	readonly store: NonNullable<ContextType<typeof PageContext>>;
 }) => <PageContext.Provider value={store}>{children}</PageContext.Provider>;
 
-/** The mounted page's context, or `undefined` outside a mounted page. */
-export const useOptionalPageContext = () => {
+const useOptionalPageContext = () => {
 	const store = useContext(PageContext) ?? noPageStore;
 	return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 };

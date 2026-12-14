@@ -25,7 +25,7 @@ const isCurrentScope = (scope: ApiScope, currentScope: () => ApiScope | undefine
 	return current !== undefined && apiScopeKey(current) === apiScopeKey(scope);
 };
 
-export const pluginUserPreferences = (preferences: UserPreferences): PluginUserPreferences => ({
+const pluginUserPreferences = (preferences: UserPreferences): PluginUserPreferences => ({
 	ratingScale: preferences.ratingScale,
 	timeZone: preferences.reportingTimeZone,
 	weekStart: resolveWeekStart(preferences),

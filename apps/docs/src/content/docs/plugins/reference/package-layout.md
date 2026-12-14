@@ -29,10 +29,10 @@ record. Names and slugs are display metadata, not selectors.
 
 Build URLs with the shared navigation helpers:
 
-| Target        | Path                                                                     |
-| ------------- | ------------------------------------------------------------------------ |
-| Plugin routes | `/p/<publisher>/<name>`                                                  |
-| Saved views   | `/v/c/<savedViewId>`, `/v/k/<slug>`, or `/v/p/<publisher>/<name>/<slug>` |
+| Target        | Path                                              |
+| ------------- | ------------------------------------------------- |
+| Plugin routes | `/p/<publisher>/<name>`                           |
+| Saved views   | `/v/k/<slug>` or `/v/p/<publisher>/<name>/<slug>` |
 
 ### Identity references
 

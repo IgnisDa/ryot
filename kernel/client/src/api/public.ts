@@ -14,7 +14,7 @@ export class PublicApiError extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("PublicApiError", { cause: Schema.Unknown }) {}
 
-export const runServerContract = <A, E>(
+const runServerContract = <A, E>(
 	http: HttpClient.HttpClient,
 	origin: ServerOrigin,
 	headers: Record<string, string>,

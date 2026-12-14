@@ -2280,9 +2280,9 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 			"cuts a page within the screen budget and resumes after its last row",
 			() =>
 				Effect.gen(function* () {
-					const query = { rows: paddedViews(300 * 1024) };
+					const query = { rows: paddedViews(400 * 1024) };
 					const first = pageOf(yield* executeOnScreen({}, query), "rows");
-					expect(first.ids).toEqual(ownedViews.slice(0, 3));
+					expect(first.ids).toEqual(ownedViews.slice(0, 2));
 					expect(first.pageInfo.hasMore).toBe(true);
 					expect(first.pageInfo.nextCursor).toBeTypeOf("string");
 					const second = pageOf(
@@ -2292,7 +2292,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						),
 						"rows",
 					);
-					expect(second.ids).toEqual(ownedViews.slice(3));
+					expect(second.ids).toEqual(ownedViews.slice(2));
 					expect(second.pageInfo).toMatchObject({ hasMore: false, nextCursor: null });
 				}),
 			testTimeout,

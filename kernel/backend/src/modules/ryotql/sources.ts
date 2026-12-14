@@ -56,7 +56,7 @@ type DeclaredSource = NonNullable<
 	Effect.Success<ReturnType<DefinitionCatalog["Service"]["declaredQuery"]>>
 >;
 
-export const declaredSource = (
+const declaredSource = (
 	source: ExecutionSource,
 	declared: DeclaredSource,
 	context: undefined | DefinitionReadContext,

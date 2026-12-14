@@ -12,10 +12,7 @@ const isQueryFailure = Schema.is(Schema.Union([RyotQLBadRequest, RyotQLInternalE
 
 const isAuthenticationFailure = Schema.is(Schema.Union([AuthRateLimited, AuthUnauthorized]));
 
-export const classifyRyotQLCause = (
-	cause: unknown,
-	isAccessFailure: (cause: unknown) => boolean,
-) => {
+const classifyRyotQLCause = (cause: unknown, isAccessFailure: (cause: unknown) => boolean) => {
 	if (cause instanceof EntitlementRequired) {
 		return "entitlement-required";
 	}

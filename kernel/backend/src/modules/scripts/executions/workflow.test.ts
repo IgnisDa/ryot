@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 
-import { BunServices } from "@effect/platform-bun";
 import { SandboxRunError, unknownToMessage } from "@ryot-io/contract/errors";
 import { KERNEL_ENTITY_IMPORT_WORKFLOW } from "@ryot-io/contract/modules/plugins/execution";
 import {
@@ -30,8 +29,7 @@ import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
-import { Context, Deferred, Effect, type Exit, Layer, Ref, Schema, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Context, Deferred, Effect, type Exit, Layer, Ref, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -441,7 +439,6 @@ class ActiveWorkflowScript extends Context.Service<
 const hotSwapLayer = recordingLayer(
 	Effect.gen(function* () {
 		const calls = yield* WorkflowTestCalls;
-		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 		const active = yield* Ref.make(historicalScriptId);
 		const pinOf = (scriptId: SandboxScriptId) =>
 			scriptId === historicalScriptId
@@ -503,23 +500,21 @@ const hotSwapLayer = recordingLayer(
 						assert(input.replayJournal !== undefined);
 						const journal = yield* readPinnedJournal(input.replayJournal);
 						assert(journal !== null);
-						const output = yield* Effect.gen(function* () {
-							const process = yield* spawner.spawn(
-								ChildProcess.make("/bin/sh", ["-c", input.compiledCode], {
-									env: {
-										REQUEST: yield* encodeJson(hotSwapRequest),
-										JOURNAL: yield* encodeJson(journal.map(({ value }) => value)),
-									},
-								}),
-							);
-							return yield* process.stdout.pipe(
-								Stream.decodeText(),
-								Stream.runFold(
-									() => "",
-									(content, chunk) => content + chunk,
-								),
-							);
-						}).pipe(Effect.scoped);
+						const requestEnv = yield* encodeJson(hotSwapRequest);
+						const journalEnv = yield* encodeJson(journal.map(({ value }) => value));
+						const output = yield* Effect.sync(() => {
+							const result = Bun.spawnSync(["/bin/sh", "-c", input.compiledCode], {
+								stderr: "pipe",
+								stdout: "pipe",
+								env: { JOURNAL: journalEnv, REQUEST: requestEnv },
+							});
+							if (result.exitCode !== 0) {
+								throw new Error(
+									`Shell replay exited with ${result.exitCode}: ${result.stderr.toString()}`,
+								);
+							}
+							return result.stdout.toString();
+						});
 						yield* Ref.set(active, replacementScriptId);
 						return {
 							logs: [],
@@ -551,7 +546,7 @@ const hotSwapLayer = recordingLayer(
 			Layer.succeed(ActiveWorkflowScript, { current: Ref.get(active) }),
 		);
 	}),
-).pipe(Layer.provide(BunServices.layer));
+);
 
 layer(withWorkflowPinning(hotSwapLayer))("hot-swapped workflow script", (test) => {
 	test.effect(
