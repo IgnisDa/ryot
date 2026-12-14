@@ -1276,7 +1276,6 @@ CREATE TABLE "plugin_installation" (
 	"is_hidden" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"is_initialized" boolean DEFAULT false NOT NULL,
-	"home_saved_view" jsonb,
 	"ingestion_retiring" boolean DEFAULT false NOT NULL,
 	"configured_secret_paths" text[] DEFAULT '{}'::text[] NOT NULL,
 	"incompatibility_reason" text,
@@ -1370,32 +1369,6 @@ CREATE TABLE "provider_rate_limit" (
 	"next_allowed_at" timestamp(3) with time zone NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "publication" (
-	"description" text,
-	"icon" text NOT NULL,
-	"title" text NOT NULL,
-	"revoked_at" timestamp(3) with time zone,
-	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"show_owner_name" boolean NOT NULL,
-	"revision" integer DEFAULT 1 NOT NULL,
-	"snapshot" jsonb,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"definition" jsonb NOT NULL,
-	"user_id" text NOT NULL,
-	"id" text PRIMARY KEY
-);
---> statement-breakpoint
-CREATE TABLE "publication_link" (
-	"label" text NOT NULL,
-	"expires_at" timestamp(3) with time zone,
-	"revoked_at" timestamp(3) with time zone,
-	"last_exchanged_at" timestamp(3) with time zone,
-	"token_hash" text NOT NULL UNIQUE,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"publication_id" text NOT NULL,
-	"id" text PRIMARY KEY
-);
---> statement-breakpoint
 CREATE TABLE "question_library" (
 	"user_id" text PRIMARY KEY,
 	"revision" integer NOT NULL,
@@ -1483,36 +1456,6 @@ CREATE TABLE "sandbox_workflow_reference" (
 	"execution_id" text PRIMARY KEY,
 	"plugin_installation_id" text,
 	"script_id" text NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "saved_view" (
-	"sort" text,
-	"slug" text NOT NULL,
-	"icon" text NOT NULL,
-	"plugin_installation_id" text,
-	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"filter" jsonb,
-	"revision" integer DEFAULT 1 NOT NULL,
-	"sort_order" integer DEFAULT 0 NOT NULL,
-	"name" jsonb NOT NULL,
-	"data_sources" jsonb,
-	"is_hidden" boolean DEFAULT false NOT NULL,
-	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"renderer" jsonb NOT NULL,
-	"settings" jsonb NOT NULL,
-	"id" text PRIMARY KEY,
-	"user_id" text NOT NULL,
-	"arguments" jsonb DEFAULT '{}' NOT NULL,
-	CONSTRAINT "saved_view_user_slug_unique" UNIQUE("user_id","slug")
-);
---> statement-breakpoint
-CREATE TABLE "saved_view_override" (
-	"plugin_id" text,
-	"slug" text NOT NULL,
-	"sort_order" integer NOT NULL,
-	"revision" integer DEFAULT 1 NOT NULL,
-	"is_hidden" boolean DEFAULT false NOT NULL,
-	"user_id" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "script_run" (
@@ -1883,8 +1826,6 @@ CREATE INDEX "plugin_draft_built_revision_id_idx" ON "plugin_draft" ("built_revi
 CREATE INDEX "plugin_installation_user_id_idx" ON "plugin_installation" ("user_id");--> statement-breakpoint
 CREATE INDEX "plugin_installation_plugin_id_idx" ON "plugin_installation" ("plugin_id");--> statement-breakpoint
 CREATE INDEX "plugin_pending_activation_owner_user_id_idx" ON "plugin_pending_activation" ("owner_user_id");--> statement-breakpoint
-CREATE INDEX "publication_user_id_idx" ON "publication" ("user_id");--> statement-breakpoint
-CREATE INDEX "publication_link_publication_id_idx" ON "publication_link" ("publication_id");--> statement-breakpoint
 CREATE INDEX "relationship_schema_slug_idx" ON "relationship" ("relationship_schema_slug");--> statement-breakpoint
 CREATE INDEX "relationship_schema_plugin_slug_id_idx" ON "relationship" ("relationship_schema_plugin_id","relationship_schema_slug","id");--> statement-breakpoint
 CREATE INDEX "relationship_user_schema_idx" ON "relationship" ("user_id","relationship_schema_plugin_id","relationship_schema_slug");--> statement-breakpoint
@@ -1907,11 +1848,6 @@ CREATE INDEX "sandbox_script_plugin_revision_id_idx" ON "sandbox_script" ("plugi
 CREATE UNIQUE INDEX "sandbox_script_kernel_slug_content_hash_unique" ON "sandbox_script" ("slug","content_hash") WHERE "plugin_revision_id" is null;--> statement-breakpoint
 CREATE INDEX "sandbox_workflow_reference_script_id_idx" ON "sandbox_workflow_reference" ("script_id");--> statement-breakpoint
 CREATE INDEX "sandbox_workflow_reference_plugin_installation_id_idx" ON "sandbox_workflow_reference" ("plugin_installation_id");--> statement-breakpoint
-CREATE INDEX "saved_view_user_id_idx" ON "saved_view" ("user_id");--> statement-breakpoint
-CREATE INDEX "saved_view_slug_idx" ON "saved_view" ("slug");--> statement-breakpoint
-CREATE INDEX "saved_view_plugin_installation_id_idx" ON "saved_view" ("plugin_installation_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "saved_view_override_kernel_unique" ON "saved_view_override" ("user_id","slug") WHERE "plugin_id" is null;--> statement-breakpoint
-CREATE UNIQUE INDEX "saved_view_override_plugin_unique" ON "saved_view_override" ("user_id","plugin_id","slug") WHERE "plugin_id" is not null;--> statement-breakpoint
 CREATE INDEX "script_run_history_idx" ON "script_run" ("execution_user_id","queued_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "script_run_trigger_idx" ON "script_run" ("trigger_id");--> statement-breakpoint
 CREATE INDEX "script_run_plugin_idx" ON "script_run" ("plugin_id");--> statement-breakpoint
@@ -2077,8 +2013,6 @@ ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_owner_package_fk" 
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_client_artifact_package_fk" FOREIGN KEY ("client_artifact_hash","package_id") REFERENCES "client_artifact"("hash","package_id");--> statement-breakpoint
 ALTER TABLE "plugin_revision_catalog" ADD CONSTRAINT "plugin_revision_catalog_oVaviW9p9zpb_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_source_file" ADD CONSTRAINT "plugin_source_file_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
-ALTER TABLE "publication" ADD CONSTRAINT "publication_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "publication_link" ADD CONSTRAINT "publication_link_publication_id_publication_id_fkey" FOREIGN KEY ("publication_id") REFERENCES "publication"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "question_library" ADD CONSTRAINT "question_library_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_relationship_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("relationship_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE RESTRICT;--> statement-breakpoint
@@ -2092,9 +2026,6 @@ ALTER TABLE "sandbox_script" ADD CONSTRAINT "sandbox_script_provider_id_sandbox_
 ALTER TABLE "sandbox_script" ADD CONSTRAINT "sandbox_script_plugin_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "sandbox_workflow_reference" ADD CONSTRAINT "sandbox_workflow_reference_NZbiTLiwtL2v_fkey" FOREIGN KEY ("plugin_installation_id") REFERENCES "plugin_installation"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "sandbox_workflow_reference" ADD CONSTRAINT "sandbox_workflow_reference_script_id_sandbox_script_id_fkey" FOREIGN KEY ("script_id") REFERENCES "sandbox_script"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "saved_view" ADD CONSTRAINT "saved_view_plugin_installation_owner_fk" FOREIGN KEY ("plugin_installation_id","user_id") REFERENCES "plugin_installation"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
-ALTER TABLE "saved_view_override" ADD CONSTRAINT "saved_view_override_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "script_run" ADD CONSTRAINT "script_run_sandbox_script_id_sandbox_script_id_fkey" FOREIGN KEY ("sandbox_script_id") REFERENCES "sandbox_script"("id");--> statement-breakpoint
 ALTER TABLE "script_run" ADD CONSTRAINT "script_run_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "script_run" ADD CONSTRAINT "script_run_execution_user_id_user_id_fkey" FOREIGN KEY ("execution_user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint

@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "ad33615f-9ea1-4b21-aa1a-207eca1d9f57",
+	"id": "11a4ccf7-5410-4945-9173-3f88ea99858d",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -1295,33 +1295,6 @@
 		},
 		{
 			"statementType": "create_table",
-			"statementTarget": ["table", "public", "publication"],
-			"writes": [
-				"s|tbl|public.publication",
-				"n|tbl|public.publication",
-				"e|tbl|public.publication",
-				"n|rel|public.publication",
-				"n|type|public.publication",
-				"n|rel|public.publication_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "publication_link"],
-			"writes": [
-				"s|tbl|public.publication_link",
-				"n|tbl|public.publication_link",
-				"e|tbl|public.publication_link",
-				"n|rel|public.publication_link",
-				"n|type|public.publication_link",
-				"n|rel|public.publication_link_pkey",
-				"n|rel|public.publication_link_token_hash_key"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
 			"statementTarget": ["table", "public", "question_library"],
 			"writes": [
 				"s|tbl|public.question_library",
@@ -1398,32 +1371,6 @@
 				"n|rel|public.sandbox_workflow_reference",
 				"n|type|public.sandbox_workflow_reference",
 				"n|rel|public.sandbox_workflow_reference_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "saved_view"],
-			"writes": [
-				"s|tbl|public.saved_view",
-				"n|tbl|public.saved_view",
-				"e|tbl|public.saved_view",
-				"n|rel|public.saved_view",
-				"n|type|public.saved_view",
-				"n|rel|public.saved_view_pkey",
-				"n|rel|public.saved_view_user_slug_unique"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "saved_view_override"],
-			"writes": [
-				"s|tbl|public.saved_view_override",
-				"n|tbl|public.saved_view_override",
-				"e|tbl|public.saved_view_override",
-				"n|rel|public.saved_view_override",
-				"n|type|public.saved_view_override"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -3887,37 +3834,6 @@
 		},
 		{
 			"statementType": "create_index",
-			"statementTarget": ["index", "public", "publication", "publication_user_id_idx"],
-			"writes": [
-				"s|idx|public.publication_user_id_idx",
-				"n|idx|public.publication_user_id_idx",
-				"e|idx|public.publication_user_id_idx",
-				"n|rel|public.publication_user_id_idx"
-			],
-			"reads": ["n|tbl|public.publication", "n|sch|public", "n|col|public.publication.user_id"]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": [
-				"index",
-				"public",
-				"publication_link",
-				"publication_link_publication_id_idx"
-			],
-			"writes": [
-				"s|idx|public.publication_link_publication_id_idx",
-				"n|idx|public.publication_link_publication_id_idx",
-				"e|idx|public.publication_link_publication_id_idx",
-				"n|rel|public.publication_link_publication_id_idx"
-			],
-			"reads": [
-				"n|tbl|public.publication_link",
-				"n|sch|public",
-				"n|col|public.publication_link.publication_id"
-			]
-		},
-		{
-			"statementType": "create_index",
 			"statementTarget": ["index", "public", "relationship", "relationship_schema_slug_idx"],
 			"writes": [
 				"s|idx|public.relationship_schema_slug_idx",
@@ -4287,86 +4203,6 @@
 				"n|tbl|public.sandbox_workflow_reference",
 				"n|sch|public",
 				"n|col|public.sandbox_workflow_reference.plugin_installation_id"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "saved_view", "saved_view_user_id_idx"],
-			"writes": [
-				"s|idx|public.saved_view_user_id_idx",
-				"n|idx|public.saved_view_user_id_idx",
-				"e|idx|public.saved_view_user_id_idx",
-				"n|rel|public.saved_view_user_id_idx"
-			],
-			"reads": ["n|tbl|public.saved_view", "n|sch|public", "n|col|public.saved_view.user_id"]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "saved_view", "saved_view_slug_idx"],
-			"writes": [
-				"s|idx|public.saved_view_slug_idx",
-				"n|idx|public.saved_view_slug_idx",
-				"e|idx|public.saved_view_slug_idx",
-				"n|rel|public.saved_view_slug_idx"
-			],
-			"reads": ["n|tbl|public.saved_view", "n|sch|public", "n|col|public.saved_view.slug"]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "saved_view", "saved_view_plugin_installation_id_idx"],
-			"writes": [
-				"s|idx|public.saved_view_plugin_installation_id_idx",
-				"n|idx|public.saved_view_plugin_installation_id_idx",
-				"e|idx|public.saved_view_plugin_installation_id_idx",
-				"n|rel|public.saved_view_plugin_installation_id_idx"
-			],
-			"reads": [
-				"n|tbl|public.saved_view",
-				"n|sch|public",
-				"n|col|public.saved_view.plugin_installation_id"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": [
-				"index",
-				"public",
-				"saved_view_override",
-				"saved_view_override_kernel_unique"
-			],
-			"writes": [
-				"s|idx|public.saved_view_override_kernel_unique",
-				"n|idx|public.saved_view_override_kernel_unique",
-				"e|idx|public.saved_view_override_kernel_unique",
-				"n|rel|public.saved_view_override_kernel_unique"
-			],
-			"reads": [
-				"n|tbl|public.saved_view_override",
-				"n|sch|public",
-				"n|col|public.saved_view_override.user_id",
-				"n|col|public.saved_view_override.slug"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": [
-				"index",
-				"public",
-				"saved_view_override",
-				"saved_view_override_plugin_unique"
-			],
-			"writes": [
-				"s|idx|public.saved_view_override_plugin_unique",
-				"n|idx|public.saved_view_override_plugin_unique",
-				"e|idx|public.saved_view_override_plugin_unique",
-				"n|rel|public.saved_view_override_plugin_unique"
-			],
-			"reads": [
-				"n|tbl|public.saved_view_override",
-				"n|sch|public",
-				"n|col|public.saved_view_override.user_id",
-				"n|col|public.saved_view_override.plugin_id",
-				"n|col|public.saved_view_override.slug"
 			]
 		},
 		{
@@ -7481,44 +7317,6 @@
 		},
 		{
 			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "publication"],
-			"writes": [
-				"s|fk|public.publication.publication_user_id_user_id_fkey",
-				"n|fk|public.publication.publication_user_id_user_id_fkey",
-				"e|fk|public.publication.publication_user_id_user_id_fkey",
-				"n|con|public.publication.publication_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.publication",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.publication.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "publication_link"],
-			"writes": [
-				"s|fk|public.publication_link.publication_link_publication_id_publication_id_fkey",
-				"n|fk|public.publication_link.publication_link_publication_id_publication_id_fkey",
-				"e|fk|public.publication_link.publication_link_publication_id_publication_id_fkey",
-				"n|con|public.publication_link.publication_link_publication_id_publication_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.publication_link",
-				"n|sch|public",
-				"n|tbl|public.publication",
-				"n|sch|public",
-				"n|col|public.publication_link.publication_id",
-				"n|col|public.publication.id",
-				"e|uniqueness|public.publication.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "question_library"],
 			"writes": [
 				"s|fk|public.question_library.question_library_user_id_user_id_fkey",
@@ -7762,65 +7560,6 @@
 				"n|col|public.sandbox_workflow_reference.script_id",
 				"n|col|public.sandbox_script.id",
 				"e|uniqueness|public.sandbox_script.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "saved_view"],
-			"writes": [
-				"s|fk|public.saved_view.saved_view_user_id_user_id_fkey",
-				"n|fk|public.saved_view.saved_view_user_id_user_id_fkey",
-				"e|fk|public.saved_view.saved_view_user_id_user_id_fkey",
-				"n|con|public.saved_view.saved_view_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.saved_view",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.saved_view.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "saved_view"],
-			"writes": [
-				"s|fk|public.saved_view.saved_view_plugin_installation_owner_fk",
-				"n|fk|public.saved_view.saved_view_plugin_installation_owner_fk",
-				"e|fk|public.saved_view.saved_view_plugin_installation_owner_fk",
-				"n|con|public.saved_view.saved_view_plugin_installation_owner_fk"
-			],
-			"reads": [
-				"n|tbl|public.saved_view",
-				"n|sch|public",
-				"n|tbl|public.plugin_installation",
-				"n|sch|public",
-				"n|col|public.saved_view.plugin_installation_id",
-				"n|col|public.saved_view.user_id",
-				"n|col|public.plugin_installation.id",
-				"n|col|public.plugin_installation.user_id",
-				"e|uniqueness|public.plugin_installation.id.user_id"
-			]
-		},
-		{
-			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "saved_view_override"],
-			"writes": [
-				"s|fk|public.saved_view_override.saved_view_override_user_id_user_id_fkey",
-				"n|fk|public.saved_view_override.saved_view_override_user_id_user_id_fkey",
-				"e|fk|public.saved_view_override.saved_view_override_user_id_user_id_fkey",
-				"n|con|public.saved_view_override.saved_view_override_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.saved_view_override",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.saved_view_override.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
 			]
 		},
 		{
@@ -8659,13 +8398,6 @@
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
-		{ "schema": "public", "name": "publication", "isRlsEnabled": false, "entityType": "tables" },
-		{
-			"schema": "public",
-			"name": "publication_link",
-			"isRlsEnabled": false,
-			"entityType": "tables"
-		},
 		{
 			"schema": "public",
 			"name": "question_library",
@@ -8684,13 +8416,6 @@
 		{
 			"schema": "public",
 			"name": "sandbox_workflow_reference",
-			"isRlsEnabled": false,
-			"entityType": "tables"
-		},
-		{ "schema": "public", "name": "saved_view", "isRlsEnabled": false, "entityType": "tables" },
-		{
-			"schema": "public",
-			"name": "saved_view_override",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -20350,19 +20075,6 @@
 		{
 			"schema": "public",
 			"table": "plugin_installation",
-			"name": "home_saved_view",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "plugin_installation",
 			"name": "ingestion_retiring",
 			"type": "boolean",
 			"typeSchema": null,
@@ -21194,266 +20906,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "publication",
-			"name": "description",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "icon",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "title",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "revoked_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "updated_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "show_owner_name",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "1",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "snapshot",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "created_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "definition",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication",
-			"name": "id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "label",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "expires_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "revoked_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "last_exchanged_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "token_hash",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "created_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "publication_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
 			"table": "question_library",
 			"name": "user_id",
 			"type": "text",
@@ -22197,305 +21649,6 @@
 			"schema": "public",
 			"table": "sandbox_workflow_reference",
 			"name": "script_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "sort",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "slug",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "icon",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "plugin_installation_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "updated_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "filter",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "1",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "sort_order",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "0",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "name",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "data_sources",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "is_hidden",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "created_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "now()",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "renderer",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "settings",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "arguments",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "'{}'",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "plugin_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "slug",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "sort_order",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "1",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "is_hidden",
-			"type": "boolean",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": "false",
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "user_id",
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
@@ -27785,46 +26938,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "publication",
-			"name": "publication_user_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "publication_link_publication_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "publication_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
 			"table": "relationship",
 			"name": "relationship_schema_slug_idx",
 			"nameExplicit": true,
@@ -28404,127 +27517,6 @@
 			],
 			"isUnique": false,
 			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_user_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_slug_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "slug",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_plugin_installation_id_idx",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "plugin_installation_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "saved_view_override_kernel_unique",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "slug",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": true,
-			"where": "\"plugin_id\" is null",
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "saved_view_override_plugin_unique",
-			"nameExplicit": true,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "plugin_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "slug",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": true,
-			"where": "\"plugin_id\" is not null",
 			"with": "",
 			"method": "btree",
 			"entityType": "indexes"
@@ -30936,32 +29928,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "publication",
-			"name": "publication_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "publication_link_publication_id_publication_id_fkey",
-			"nameExplicit": false,
-			"columns": ["publication_id"],
-			"schemaTo": "public",
-			"tableTo": "publication",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
 			"table": "question_library",
 			"name": "question_library_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -31124,45 +30090,6 @@
 			"columns": ["script_id"],
 			"schemaTo": "public",
 			"tableTo": "sandbox_script",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_plugin_installation_owner_fk",
-			"nameExplicit": true,
-			"columns": ["plugin_installation_id", "user_id"],
-			"schemaTo": "public",
-			"tableTo": "plugin_installation",
-			"columnsTo": ["id", "user_id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "RESTRICT",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view_override",
-			"name": "saved_view_override_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
 			"columnsTo": ["id"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "CASCADE",
@@ -32240,22 +31167,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "publication",
-			"name": "publication_pkey",
-			"columns": ["id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "publication_link_pkey",
-			"columns": ["id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
 			"table": "question_library",
 			"name": "question_library_pkey",
 			"columns": ["user_id"],
@@ -32299,14 +31210,6 @@
 			"table": "sandbox_workflow_reference",
 			"name": "sandbox_workflow_reference_pkey",
 			"columns": ["execution_id"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_pkey",
-			"columns": ["id"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -32716,15 +31619,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "saved_view",
-			"name": "saved_view_user_slug_unique",
-			"nameExplicit": true,
-			"columns": ["user_id", "slug"],
-			"nullsNotDistinct": false,
-			"entityType": "uniques"
-		},
-		{
-			"schema": "public",
 			"table": "upgrade_outcome",
 			"name": "upgrade_outcome_source",
 			"nameExplicit": true,
@@ -32819,15 +31713,6 @@
 			"name": "plugin_pending_activation_plugin_id_key",
 			"nameExplicit": false,
 			"columns": ["plugin_id"],
-			"nullsNotDistinct": false,
-			"entityType": "uniques"
-		},
-		{
-			"schema": "public",
-			"table": "publication_link",
-			"name": "publication_link_token_hash_key",
-			"nameExplicit": false,
-			"columns": ["token_hash"],
 			"nullsNotDistinct": false,
 			"entityType": "uniques"
 		},
