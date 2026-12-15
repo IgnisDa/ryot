@@ -215,6 +215,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 				const failed = yield* Deferred.make<never, SidecarClientError>();
 				const handles = new Map<string, ExecutionLane>();
 				let closed = false;
+				let ready = false;
 				let socket: undefined | Bun.Socket;
 				const fail = (message: string) => {
 					Deferred.doneUnsafe(
@@ -228,6 +229,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 					isActive: (handle) => handles.has(handle),
 					maximumBufferedBytes: settings.threads * SANDBOX_LIMITS.sidecar.bufferedBytesPerThread,
 					onFrame: (frame) => {
+						ready ||= frame.type === "ready";
 						if (!Queue.offerUnsafe(frames, frame)) {
 							fail("Sidecar receive queue overflow");
 						}
@@ -315,7 +317,7 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 								});
 							}
 						}
-						yield* processExit(child).pipe(
+						const code = yield* processExit(child).pipe(
 							Effect.timeoutOrElse({
 								duration: SANDBOX_LIMITS.sidecar.disposalMs,
 								orElse: () =>
@@ -327,6 +329,14 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 									),
 							}),
 						);
+						if (!ready) {
+							yield* Effect.logWarning(
+								code === 71
+									? "Sandbox confinement failed. Check Landlock and seccomp requirements at https://docs.ryot.io/self-hosting/deployment#plugin-runtime-requirements"
+									: "Sandbox process exited before startup",
+								{ code, signal: child.signalCode },
+							);
+						}
 						yield* retireRss(child.pid);
 						return undefined;
 					},
