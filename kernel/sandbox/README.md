@@ -73,7 +73,7 @@ priority of its own, and the sidecar only orders CPU.
 
 Every execution carries a lane, `interactive` or `background`, chosen by its initiating backend path and never by script kind, context, archive data or host-call arguments. Provider search, plugin operations, HTTP writes and imports, and population or translation for an entity a live session is viewing are interactive; imports, integrations, cron, user bootstrap, plugin installation and fold jobs are background. A plugin build declares on the lane its caller passes to `PluginSourceBuilder`. Child and kernel-child workflows, durable host calls and lifecycle writes inherit their parent's lane; before-stage and required after-stage automation runs use the lane of the command that created their trigger, and async after-stage runs are background. The lane is part of every lifecycle command's causation (persisted on automation triggers) and of the sandbox workflow, queue and translation payloads, so replay, recovery and restart keep it. A missing lane fails decoding. The admission lease and the Rust run frame use the lane the run was reserved with; Rust runs background workers at lower thread priority. The backend frame writer sends control frames first, then alternates host-result frames between lanes, interactive first. Because the sidecar preallocates each chunked message at its first part, the writer starts a chunked message only while those still in flight fit the sidecar's 64 MiB per-connection cap. Non-interactive messages leave 12 MiB of that free for one maximum interactive host result.
 
-On Linux, the launcher path is fixed at `/usr/local/libexec/ryot-sandbox-launcher`. The launcher, executable, and snapshots are fixed and root-owned; runtime UIDs are 1001/1002, with isolates running as UID 1002. Isolates are non-dumpable, have core dumps disabled and no environment, and inherit only the socket. Landlock and seccomp enforce deny-all policies. The launcher verifies pidfd identity and attestation before terminating a child; there is no fallback when a required control fails. On non-Linux systems, the sidecar runs from `dist/` and execution is explicitly unconfined.
+On Linux, the launcher path is fixed at `/usr/local/libexec/ryot-sandbox-launcher`. The launcher, executable, and snapshots are fixed and root-owned; runtime UIDs are 1001/1002, with isolates running as UID 1002. Isolates are non-dumpable, have core dumps disabled and no environment, and inherit only the socket. Seccomp is mandatory. Landlock is required by default. The launcher verifies pidfd identity and attestation before terminating a child; failure of a required control stops startup. On non-Linux systems, the sidecar runs from `dist/` and execution is explicitly unconfined.
 
 ## Capability Selection
 
@@ -144,14 +144,16 @@ handles partial writes and resumes on drain. Disposal shuts down the write half,
 exit, and closes the socket. The command is:
 
 ```
-ryot-sandboxd --generation <n> --snapshots <dir> --tier core|data|full [--trust user|system]
+ryot-sandboxd --generation <n> --snapshots <dir> --tier core|data|full [--trust user|system] [--allow-missing-landlock true|false]
   [--threads <per lane>] [--queue <per lane>] [--max-active <n>] [--memory-budget <bytes>]
   [--max-executions <n>] [--max-rss <bytes>] [--grace-ms <ms>]
 ```
 
 Startup verifies the tier snapshot against the digest manifest compiled into the binary, then on
-Linux denies all filesystem and network access with Landlock and installs the seccomp filter before
-V8 or any other thread starts; failure to confine exits with 71. Exit codes: 0 after the backend
+Linux applies Landlock and seccomp before V8 or any other thread starts. Only
+`SANDBOX_ALLOW_MISSING_LANDLOCK=true` together with `ENOSYS` from the Landlock ABI probe permits
+seccomp alone. The daemon reports this mode in `ready.seccompOnly` and the supervisor logs a warning.
+Exit codes: 0 after the backend
 closes the socket or a drain completes, 64 usage, 65 protocol desync, 66 snapshot integrity, 70 an
 execution ignored termination (its handle is reported in a `fatal` frame first), 71 confinement.
 
@@ -196,9 +198,8 @@ CLONE_SYSVSEM | CLONE_SETTLS | CLONE_PARENT_SETTID | CLONE_CHILD_CLEARTID` acros
   These are internal runtime pairs; socket creation, connection, binding, and listening are denied.
 - `epoll_create1` requires `EPOLL_CLOEXEC`; `eventfd2` requires initial value 0 and
   `EFD_CLOEXEC | EFD_NONBLOCK`; `fcntl` permits only `F_DUPFD_CLOEXEC`.
-- `openat` permits only read-only flags, optionally `O_CLOEXEC`. Landlock still denies these opens
-  with `EACCES`, including the mandatory post-lockdown `/` self-check. Write/create and `O_PATH`
-  opens are rejected by seccomp. No new filesystem descriptor is obtained.
+- Seccomp denies all file opens, including `openat`. Startup verifies that opening `/` returns
+  `EACCES` immediately after applying Landlock and `EPERM` after applying seccomp in either mode.
 - `prctl` permits only `PR_SET_NAME` for worker names; changing dumpability, privilege settings, or
   VMA annotations is denied. `setpriority` permits only `PRIO_PROCESS` with nice value 10 for the
   background lane. `tgkill` permits only this sidecar's process ID for crash termination.

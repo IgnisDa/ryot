@@ -13,7 +13,7 @@ Most people run Ryot with [Docker Compose](/getting-started/installation).
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Operating system | Linux on amd64 or arm64. The image is `ignisda/ryot` on Docker Hub, also published as `ghcr.io/ignisda/ryot`.          |
 | Database         | PostgreSQL 15 or later.                                                                                                |
-| Security         | Landlock and seccomp support in the host kernel. See [plugin runtime requirements](#plugin-runtime-requirements).      |
+| Security         | Linux seccomp and, by default, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).              |
 | Storage          | A persistent volume at `/home/ryot/storage`, or S3-compatible storage. See [File storage](/self-hosting/file-storage). |
 | Processes        | Exactly one Ryot server per database. A second server fails to start while the first is running.                       |
 
@@ -98,9 +98,20 @@ then run `docker compose up -d` to recreate the database container with the new 
 
 ### Plugin runtime requirements
 
-Ryot's plugins run inside a sandbox that depends on the Linux kernel's Landlock and seccomp
-features. If either protection cannot be applied, plugins fail to run. The sandbox also relies on
-how the image is built, so:
+Ryot requires seccomp and uses Landlock as a second layer of protection. By default, the server
+stops if either protection fails.
+
+If your Linux kernel was built without Landlock, you can set
+`SANDBOX_ALLOW_MISSING_LANDLOCK=true` on the Ryot server and recreate the container. Use this only
+if you accept reduced isolation. The sandbox still blocks file opens and external connections with
+seccomp. Ryot logs a warning when it runs without Landlock.
+
+The setting applies only when the kernel reports that the Landlock system call is missing
+(`ENOSYS`). Container policies can also produce this response, so check the host configuration
+first. Ryot still uses Landlock when available and stops if it is disabled at boot, permission is
+denied, or a confinement check fails.
+
+Keep the following image settings in place.
 
 - Keep the image's users. The server runs as UID/GID 1001 and plugin processes as UID/GID 1002.
 - Allow the image's setuid launcher. Do not enable `no-new-privileges` and do not mount the

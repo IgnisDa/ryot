@@ -143,7 +143,7 @@ remove `USERS_DISABLE_LOCAL_AUTH`.
 
 **The container keeps restarting.**
 Run `docker compose logs ryot` and read the last lines, which usually name the setting or
-problem. If they mention Landlock or seccomp, your host does not support the security features Ryot
-uses to run plugins safely; see [Deployment](/self-hosting/deployment#plugin-runtime-requirements).
+problem. If they mention Landlock or seccomp, check the
+[plugin runtime requirements](/self-hosting/deployment#plugin-runtime-requirements) for your host.
 
 Next, continue with [First steps](/getting-started/first-steps).
