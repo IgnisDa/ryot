@@ -73,13 +73,14 @@ export function PageIframeHost(
 		readonly active: boolean;
 		readonly inert?: boolean;
 		readonly theme: ThemeStore;
-		readonly embedded?: boolean;
 		readonly recovery?: ReactNode;
 		readonly serverUrl: ServerOrigin;
 		readonly chromeLeading: ReactNode;
 		readonly onReloadCurrent: () => void;
 		readonly freshnessCheckRevision: number;
 		readonly onReleaseResources: () => void;
+		/** Inside a kernel screen: a preview that stays put, or inline content sized to its height. */
+		readonly embedded?: "inline" | "preview";
 		readonly backInterceptors: BackInterceptors;
 		readonly chromeTriggerRef: RefObject<null | HTMLElement>;
 		readonly onHeader: (header: PageHeaderPublication) => void;
@@ -115,6 +116,7 @@ export function PageIframeHost(
 	const refreshedMutationRevision = useRef(0);
 	const [overlayCount, setOverlayCount] = useState(0);
 	const [pageShortcuts, setPageShortcuts] = useState<readonly PageShortcutKey[]>([]);
+	const [contentHeight, setContentHeight] = useState(0);
 	const [updateAvailable, setUpdateAvailable] = useState(false);
 	const updatePending = useRef(false);
 	const [persistenceFailed, setPersistenceFailed] = useState(false);
@@ -397,6 +399,11 @@ export function PageIframeHost(
 				closeBridge();
 				setFrameStatus("handshake-failure");
 			},
+			onContentHeight: (height) => {
+				if (bridge.current === connection.session) {
+					setContentHeight(height);
+				}
+			},
 			onPageShortcuts: (shortcuts) => {
 				if (bridge.current === connection.session) {
 					setPageShortcuts(shortcuts);
@@ -536,6 +543,17 @@ export function PageIframeHost(
 	}, []);
 
 	const chrome = { compact, leading: props.chromeLeading, safeAreaTop: props.viewport.safeAreaTop };
+	const inline = props.embedded === "inline";
+	if (frameStatus === "handshake-failure" && inline) {
+		return (
+			<StatusMessage
+				tone="error"
+				action={{ onClick: retryDocument, label: t(kernelMessage("common.action.try-again")) }}
+			>
+				{t(kernelMessage("client.pages.host.inline-failed"))}
+			</StatusMessage>
+		);
+	}
 	if (frameStatus === "handshake-failure" && props.embedded) {
 		return (
 			<div role="alert">
@@ -551,7 +569,7 @@ export function PageIframeHost(
 	}
 
 	return (
-		<div className="relative h-full w-full">
+		<div className={clsx("relative w-full", !inline && "h-full")}>
 			{persistenceFailed && (
 				<div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between gap-2 bg-surface px-4 py-2 text-body">
 					<StatusMessage tone="error">
@@ -565,7 +583,7 @@ export function PageIframeHost(
 			{frameStatus === "ready" &&
 				props.active &&
 				props.inert !== true &&
-				props.embedded !== true &&
+				props.embedded === undefined &&
 				!updateAvailable &&
 				pageShortcuts.map((shortcut) => (
 					<PageShortcut
@@ -580,31 +598,51 @@ export function PageIframeHost(
 					sandbox="allow-scripts"
 					inert={props.inert === true || updateAvailable}
 					title={t(kernelMessage("client.pages.host.frame-title", { title: props.title }))}
-					className={clsx("h-full w-full border-0", frameStatus !== "ready" && "invisible")}
+					style={inline ? { height: frameStatus === "ready" ? contentHeight : 0 } : undefined}
 					ref={(node) => {
 						frame.current = node;
 						if (props.active) {
 							chromeTriggerRef.current = node;
 						}
 					}}
+					className={clsx(
+						"w-full border-0",
+						inline ? "block" : "h-full",
+						frameStatus !== "ready" && "invisible",
+					)}
 				/>
 			)}
 			{frameStatus === "ready" ? null : (
-				<div className="absolute inset-0">
-					{props.embedded ? (
-						<StatusMessage tone="pending">
-							{t(kernelMessage("client.pages.preview.loading"))}
-						</StatusMessage>
-					) : (
+				<div className={inline ? undefined : "absolute inset-0"}>
+					{props.embedded === undefined ? (
 						<ClientPageLoading
 							{...chrome}
 							title={t(kernelMessage("client.pages.host.opening", { title: props.title }))}
 						/>
+					) : (
+						<StatusMessage tone="pending">
+							{t(
+								kernelMessage(
+									inline ? "client.pages.host.inline-loading" : "client.pages.preview.loading",
+								),
+							)}
+						</StatusMessage>
 					)}
 				</div>
 			)}
-			{updateAvailable && props.embedded ? (
+			{updateAvailable && props.embedded === "preview" ? (
 				<p role="status">{t(kernelMessage("client.pages.host.preview-changed"))}</p>
+			) : null}
+			{updateAvailable && inline ? (
+				<StatusMessage
+					tone="pending"
+					action={{
+						onClick: props.onReloadCurrent,
+						label: t(kernelMessage("client.pages.host.update-reload")),
+					}}
+				>
+					{t(kernelMessage("client.pages.host.update-detail"))}
+				</StatusMessage>
 			) : null}
 			{updateAvailable && !props.embedded ? (
 				<div className="absolute inset-0">

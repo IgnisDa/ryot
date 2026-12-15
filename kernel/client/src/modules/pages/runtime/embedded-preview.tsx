@@ -149,11 +149,11 @@ function EmbeddedPreview(props: {
 				>
 					<PageDocumentHost
 						active
-						embedded
 						scope={scope}
 						theme={theme}
 						owner={owner}
 						runtime={runtime}
+						embedded="preview"
 						edgeLeading={null}
 						onReloadCurrent={retry}
 						freshnessCheckRevision={0}

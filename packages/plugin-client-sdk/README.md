@@ -445,11 +445,29 @@ screens. `useViewFilter(fields)` reads and replaces the `filters` page-search pa
 `filtersLabel` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
 fields with `client.pluginIdentity(...)` owners.
 
-## Analytics sections
+## Sections
 
-Plugins register named analytics sections in their client declaration. Registration keys are stable
-slugs local to that plugin; display names and icons do not identify an owner. Each registration names
-an `analytics-section` export from the same client declaration:
+A section is a module a plugin contributes to a kernel page through a slot: `analyticsSections` with
+`analytics-section` exports for Analytics, and `homeSections` with `home-section` exports for Home.
+Registration keys are stable slugs local to that plugin; display names and icons do not identify an
+owner. Each registration names an export of the slot's kind from the same client declaration. A
+composition carries the sections of one slot, under that slot, and `useAnalyticsSections()` and
+`useHomeSections()` read them. Both render through one boundary that owns module, stylesheet, and
+render failures, with Retry for load and render failures and page reload for unavailable
+dependencies; the compiler rejects section exports that require other host props. Sections reach
+only page compositions; plugin routes never receive them. This is shared-realm composition:
+contributor bindings scope host capabilities, not isolation between mutually trusting modules. Page
+freshness continues to require explicit reload after catalog changes.
+
+### Home sections
+
+The entry default-exports a component accepting `HomeSectionProps`, whose `reference` is the exact
+local plugin identity. The kernel Home renderer lists every section in one column under its name and
+icon and mounts them all at once, so each section owns its queries, empty state, and retries. A Home
+document reports its content height to the host, which sizes the frame to it; sections must not
+depend on filling the viewport.
+
+### Analytics sections
 
 ```ts
 analyticsSections: {
@@ -470,16 +488,11 @@ is the authenticated account reporting timezone; `reference` is the exact local 
 that reference in recipes rather than inferring ownership from display metadata or the selected
 workspace. `useDrillRequest(props)` holds a section's open drill-down request and clears it when the
 reference, time zone or selection changes.
-The compiler rejects sections that require other host props.
 
-Sections reach only page compositions; plugin routes never receive them. The global renderer owns the
-page title and section navigation. Only the selected section mounts;
+The global renderer owns the page title and section navigation. Only the selected section mounts;
 inactive sections do not start queries. Section queries should use `cancelOnUnmount: true`, stable
 selection/timezone cache keys, and execution-time schedule clocks. Plugins own their data loading,
-missing-data, refresh-error and retry states. The host independently handles module, stylesheet, and
-render failures, with Retry for load/render failures and page reload for unavailable dependencies.
-This is shared-realm composition: contributor bindings scope host capabilities, not isolation between
-mutually trusting modules. Page freshness continues to require explicit reload after catalog changes.
+missing-data, refresh-error and retry states.
 
 ## Entity Browser
 
@@ -586,6 +599,10 @@ not inherit an unintended transformed containing block. Pinned chrome uses
 `PluginScreenFrame.floatingAction`. Visibility comes from rendered screen roles; imperative writes
 are limited to transition transforms and scrim opacity. Shared focused-field visibility is installed
 in every plugin document because the host cannot inspect sandboxed focus.
+
+The active screen reports its content height (its children's extent plus bottom padding) over the
+bridge whenever its children or their sizes change. A host that embeds a document inline, such as
+Home's sections, sizes the frame to that height; full-page hosts ignore it.
 
 `PluginScreenFrame` composes one toolbar from caller `actions`, `viewOptions`, `menuActions`, and
 `primaryAction`, in that order, and the compact bar from `barActions`, a view-options button, and the

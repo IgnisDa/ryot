@@ -1,4 +1,5 @@
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { webRequest } from "@ryot-io/testing/web-request";
@@ -21,14 +22,16 @@ import { uploadTemporaryArchive } from "~/fixtures/kernel/temporary-archive";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
-const analyticsSections = ({ descriptor }: ClientCompositionDocument) => {
-	if (descriptor.application !== "page") {
-		throw new Error("Analytics document is not a page composition");
+const slotSections = ({ descriptor }: ClientCompositionDocument, slot: ClientSectionSlot) => {
+	if (descriptor.application !== "page" || descriptor.sections?.slot !== slot) {
+		throw new Error(`Document does not compose ${slot} sections`);
 	}
-	return descriptor.analyticsSections;
+	return descriptor.sections.registrations;
 };
+const analyticsSections = (document: ClientCompositionDocument) =>
+	slotSections(document, "analytics");
 
-describe("generic Analytics contributions", () => {
+describe("plugin section contributions", () => {
 	it.live(
 		"binds identical private declarations to exact local owners and warms capability-protected artifacts",
 		() =>
@@ -123,6 +126,37 @@ describe("generic Analytics contributions", () => {
 					),
 				).toHaveLength(2);
 			}),
+	);
+
+	it.live("composes Home from the home slot and stales it when a contributor is hidden", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const installed = yield* installAnalyticsContribution(client);
+			const prepareHome = client.call((contract) =>
+				contract.pages.prepare({ payload: { target: { kind: "home" } } }),
+			);
+			const page = yield* prepareHome;
+			expect(page.identity.kind).toBe("kernel-home");
+			const document = yield* client.call((contract) =>
+				contract.pages.document({ payload: { identity: page.identity } }),
+			);
+			expect(
+				slotSections(document, "home")
+					.filter((section) => section.ownerPluginId === installed.pluginId)
+					.map(({ slug }) => slug),
+			).toEqual(["glance"]);
+			yield* updatePluginState(client, installed.installationId, { isHidden: true });
+			expect((yield* checkClientPageFreshness(client, page.identity)).current).toBe(false);
+			const hidden = yield* prepareHome;
+			const hiddenDocument = yield* client.call((contract) =>
+				contract.pages.document({ payload: { identity: hidden.identity } }),
+			);
+			expect(
+				slotSections(hiddenDocument, "home").some(
+					(section) => section.ownerPluginId === installed.pluginId,
+				),
+			).toBe(false);
+		}),
 	);
 
 	it.live("rejects registrations with missing or wrong-kind exports before persistence", () =>

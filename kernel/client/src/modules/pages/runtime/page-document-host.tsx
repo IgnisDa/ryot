@@ -67,13 +67,13 @@ export function PageDocumentHost(props: {
 	readonly active: boolean;
 	readonly scope: ApiScope;
 	readonly theme: ThemeStore;
-	readonly embedded?: boolean;
 	readonly chrome: ShellChrome;
 	readonly runtime: ClientRuntime;
 	readonly edgeLeading: ReactNode;
 	readonly onReloadCurrent: () => void;
 	readonly document: ClientPageDocument;
 	readonly freshnessCheckRevision: number;
+	readonly embedded?: "inline" | "preview";
 	readonly backInterceptors: BackInterceptors;
 	readonly navigation: PluginBridgeNavigationState;
 	readonly presentation: ClientPagePresentationController;
@@ -89,7 +89,7 @@ export function PageDocumentHost(props: {
 	useBlocker({
 		enableBeforeUnload: false,
 		shouldBlockFn: () =>
-			props.embedded !== true && flush.current !== undefined
+			props.embedded !== "preview" && flush.current !== undefined
 				? props.runtime.runPromise(flush.current().pipe(Effect.map((flushed) => !flushed)))
 				: false,
 	});
@@ -326,7 +326,7 @@ export function PageDocumentHost(props: {
 			}}
 			onNavigate={(request) => {
 				const navigation = toNavigationRequest(request, catalog, draft);
-				if (!props.embedded && navigation !== undefined) {
+				if (props.embedded !== "preview" && navigation !== undefined) {
 					void navigate({
 						href: navigation.href,
 						replace: navigation.replace,
@@ -398,7 +398,7 @@ export function PageDocumentHost(props: {
 					return Effect.succeed(failure);
 				}
 				const answers: Effect.Effect<CaptureOutcome> =
-					props.embedded !== true &&
+					props.embedded !== "preview" &&
 					!readOnlyFrame &&
 					asksCaptureQuestions(arrangement.data?.catalog, request)
 						? captureQuestions.ask(request)

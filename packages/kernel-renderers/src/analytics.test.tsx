@@ -144,14 +144,16 @@ it.effect(
 						attempts += 1;
 					}
 				},
-				analyticsSections: [
-					{
-						icon: "box",
-						name: { key: "section.activity", namespace: "test-sections" },
-						...section,
-						load: () => Promise.resolve(FixtureSection),
-					},
-				],
+				sections: {
+					analytics: [
+						{
+							icon: "box",
+							name: { key: "section.activity", namespace: "test-sections" },
+							...section,
+							load: () => Promise.resolve(FixtureSection),
+						},
+					],
+				},
 			});
 			page.navigate(routeLocation("/v/k/analytics", `?${search}`));
 			yield* Effect.promise(() =>
@@ -225,31 +227,33 @@ it.effect(
 			const page = mountPluginPage(AnalyticsPage, {
 				page: context,
 				catalogs: [sectionCatalog],
-				analyticsSections: [
-					{
-						icon: "box",
-						slug: "activity",
-						ownerPluginId: PluginId.make("first-local"),
-						name: { key: "section.first", namespace: "test-sections" },
-						load: () => {
-							loaded.push("first");
-							return Promise.resolve(FixtureSection);
+				sections: {
+					analytics: [
+						{
+							icon: "box",
+							slug: "activity",
+							ownerPluginId: PluginId.make("first-local"),
+							name: { key: "section.first", namespace: "test-sections" },
+							load: () => {
+								loaded.push("first");
+								return Promise.resolve(FixtureSection);
+							},
 						},
-					},
-					{
-						icon: "box",
-						slug: "activity",
-						ownerPluginId: PluginId.make("second-local"),
-						name: { key: "section.second", namespace: "test-sections" },
-						load: () => {
-							loaded.push("second");
-							attempts += 1;
-							return attempts === 1
-								? Promise.reject(new Error("Unavailable"))
-								: Promise.resolve(FixtureSection);
+						{
+							icon: "box",
+							slug: "activity",
+							ownerPluginId: PluginId.make("second-local"),
+							name: { key: "section.second", namespace: "test-sections" },
+							load: () => {
+								loaded.push("second");
+								attempts += 1;
+								return attempts === 1
+									? Promise.reject(new Error("Unavailable"))
+									: Promise.resolve(FixtureSection);
+							},
 						},
-					},
-				],
+					],
+				},
 			});
 			const search = reportingSearch({
 				grouping: "year",
@@ -322,15 +326,17 @@ it.effect(
 			const page = mountPluginPage(AnalyticsPage, {
 				page: context,
 				catalogs: [sectionCatalog],
-				analyticsSections: [
-					{
-						icon: "box",
-						slug: "activity",
-						ownerPluginId: PluginId.make("only-local"),
-						load: () => Promise.resolve(FixtureSection),
-						name: { key: "section.only", namespace: "test-sections" },
-					},
-				],
+				sections: {
+					analytics: [
+						{
+							icon: "box",
+							slug: "activity",
+							ownerPluginId: PluginId.make("only-local"),
+							load: () => Promise.resolve(FixtureSection),
+							name: { key: "section.only", namespace: "test-sections" },
+						},
+					],
+				},
 			});
 			page.navigate(routeLocation("/v/k/analytics"));
 			yield* Effect.promise(() => answerPreferences(page));
@@ -464,15 +470,17 @@ it.effect(
 			const page = mountPluginPage(AnalyticsPage, {
 				page: context,
 				catalogs: [sectionCatalog],
-				analyticsSections: [
-					{
-						icon: "box",
-						slug: "activity",
-						load: () => Promise.resolve(RangeSection),
-						ownerPluginId: PluginId.make("range-local"),
-						name: { key: "section.range", namespace: "test-sections" },
-					},
-				],
+				sections: {
+					analytics: [
+						{
+							icon: "box",
+							slug: "activity",
+							load: () => Promise.resolve(RangeSection),
+							ownerPluginId: PluginId.make("range-local"),
+							name: { key: "section.range", namespace: "test-sections" },
+						},
+					],
+				},
 			});
 			page.navigate(routeLocation("/v/k/analytics", thirtyDaySearch));
 			yield* Effect.promise(() => answerPreferences(page));
@@ -669,22 +677,24 @@ it.effect(
 			const page = mountPluginPage(AnalyticsPage, {
 				page: context,
 				catalogs: [sectionCatalog],
-				analyticsSections: [
-					{
-						load: null,
-						icon: "box",
-						slug: "activity",
-						ownerPluginId: PluginId.make("first-local"),
-						name: { key: "section.first", namespace: "test-sections" },
-					},
-					{
-						load: null,
-						icon: "box",
-						slug: "activity",
-						ownerPluginId: PluginId.make("second-local"),
-						name: { key: "section.second", namespace: "test-sections" },
-					},
-				],
+				sections: {
+					analytics: [
+						{
+							load: null,
+							icon: "box",
+							slug: "activity",
+							ownerPluginId: PluginId.make("first-local"),
+							name: { key: "section.first", namespace: "test-sections" },
+						},
+						{
+							load: null,
+							icon: "box",
+							slug: "activity",
+							ownerPluginId: PluginId.make("second-local"),
+							name: { key: "section.second", namespace: "test-sections" },
+						},
+					],
+				},
 			});
 			page.navigate(routeLocation("/v/k/analytics", `?${search}`));
 			yield* Effect.promise(() => answerPreferences(page));

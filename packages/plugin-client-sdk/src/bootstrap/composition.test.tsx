@@ -25,7 +25,7 @@ const mountDescriptor = (descriptor: unknown, type = "application/json") => {
 						descriptor !== null &&
 						"application" in descriptor &&
 						descriptor.application === "page"
-						? { analyticsSections: [], ...descriptor }
+						? { sections: null, ...descriptor }
 						: descriptor,
 				);
 	document.head.append(element);
@@ -105,24 +105,27 @@ describe("composition bootstrap", () => {
 					application: "page",
 					automaticRegistry: [],
 					entry: reference("/page.js", "Home"),
-					analyticsSections: [
-						{
-							icon: "box",
-							slug: "activity",
-							ownerPluginId: "private-owner",
-							module: reference("/section.js", "activity"),
-							stylesheets: ["/dependency.css", "/section.css"],
-							name: { namespace: "private-owner", key: "analytics.activity.name" },
-						},
-						{
-							icon: "box",
-							module: null,
-							stylesheets: [],
-							slug: "unavailable",
-							ownerPluginId: "missing-owner",
-							name: { namespace: "missing-owner", key: "analytics.unavailable.name" },
-						},
-					],
+					sections: {
+						slot: "analytics",
+						registrations: [
+							{
+								icon: "box",
+								slug: "activity",
+								ownerPluginId: "private-owner",
+								module: reference("/section.js", "activity"),
+								stylesheets: ["/dependency.css", "/section.css"],
+								name: { namespace: "private-owner", key: "analytics.activity.name" },
+							},
+							{
+								icon: "box",
+								module: null,
+								stylesheets: [],
+								slug: "unavailable",
+								ownerPluginId: "missing-owner",
+								name: { namespace: "missing-owner", key: "analytics.unavailable.name" },
+							},
+						],
+					},
 				});
 				const failures = ["/section.js"];
 				const { recorded, dependencies } = harness(
@@ -132,7 +135,8 @@ describe("composition bootstrap", () => {
 				yield* Effect.promise(() => bootstrapComposition(dependencies));
 				expect(recorded.loaded).toEqual(["/page.js"]);
 				expect(recorded.stylesheets).toEqual([]);
-				const registrations = recorded.pages[0]?.options?.analyticsSections;
+				expect(recorded.pages[0]?.options?.sections?.home).toBeUndefined();
+				const registrations = recorded.pages[0]?.options?.sections?.analytics;
 				const section = registrations?.[0];
 				assert(section?.load);
 				const load = section.load;
@@ -157,6 +161,44 @@ describe("composition bootstrap", () => {
 					"/dependency.css",
 					"/section.css",
 				]);
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"registers home sections under their slot",
+		() =>
+			Effect.gen(function* () {
+				mountDescriptor({
+					application: "page",
+					automaticRegistry: [],
+					entry: reference("/page.js", "Home"),
+					sections: {
+						slot: "home",
+						registrations: [
+							{
+								icon: "box",
+								slug: "next",
+								stylesheets: [],
+								ownerPluginId: "owner",
+								module: reference("/section.js", "next"),
+								name: { namespace: "owner", key: "home.next.name" },
+							},
+						],
+					},
+				});
+				const { recorded, dependencies } = harness({
+					"/page.js": { Home },
+					"/section.js": { next: About },
+				});
+				yield* Effect.promise(() => bootstrapComposition(dependencies));
+				const sections = recorded.pages[0]?.options?.sections;
+				expect(sections?.analytics).toBeUndefined();
+				const load = sections?.home?.[0]?.load;
+				assert(load);
+				yield* Effect.map(
+					Effect.promise(() => load()),
+					(value) => expect(value).toBe(About),
+				);
 			}),
 		testTimeout,
 	);
@@ -229,7 +271,7 @@ describe("composition bootstrap", () => {
 				const { recorded, dependencies } = harness({ "/page.js": { Home } });
 				yield* Effect.promise(() => bootstrapComposition(dependencies));
 				expect(recorded.pages).toEqual([
-					{ component: Home, options: { analyticsSections: [], entityPresentations: [] } },
+					{ component: Home, options: { sections: {}, entityPresentations: [] } },
 				]);
 				expect(recorded.plugins).toEqual([]);
 			}),
@@ -250,7 +292,7 @@ describe("composition bootstrap", () => {
 				yield* Effect.promise(() => bootstrapComposition(dependencies));
 				expect(recorded.loaded).toEqual(["/page.js"]);
 				expect(recorded.pages).toEqual([
-					{ component: Home, options: { analyticsSections: [], entityPresentations: [] } },
+					{ component: Home, options: { sections: {}, entityPresentations: [] } },
 				]);
 			}),
 		testTimeout,

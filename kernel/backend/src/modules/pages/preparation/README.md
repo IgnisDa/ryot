@@ -1,7 +1,7 @@
 # Client pages and compositions
 
-Client-page preparation resolves a saved view, plugin route, or entity against the current authorized
-catalog. Preparation and freshness use the same read-only home and route selection. Preparation
+Client-page preparation resolves a saved view, plugin route, entity, or Home against the current
+authorized catalog. Preparation and freshness use the same read-only home and route selection. Preparation
 reuses an immutable composition by key and materializes it on a miss; freshness only finds an
 existing composition. A hit does not rematerialize artifacts or rebuild the manifest. Preparation
 does not compile plugin source.
@@ -14,15 +14,21 @@ validates that reference against the declared exports.
 Page context carries each contributor's package ID, local ID, revision, and installation. These
 nonsecret bindings support explicit SDK recipe selection in a shared realm, not module isolation.
 
-A kernel renderer definition with `analyticsSections: true` (the Analytics renderer) requests the
-visible, ready plugins' declarative analytics sections; only page compositions carry them.
-Each stable local section slug is bound to its exact plugin owner and typed export. Its dependency
+A kernel renderer definition names at most one section slot: `analytics` for the Analytics renderer
+and `home` for the Home renderer. It requests the visible, ready plugins' registrations for that slot
+(`client.analyticsSections` or `client.homeSections`, each naming an export of the slot's kind); only
+page compositions carry them, tagged with their slot. Each stable local section slug is bound to its exact plugin owner and typed export. Its dependency
 closure uses the same scoped package graph as ordinary pages, including private dependencies.
 Each closure resolves independently and joins the contributor graph only when it resolves
 completely; unavailable section artifacts or dependencies produce an unavailable section. Other sections remain executable. The composition identity
 includes the ordered registrations and their closures; catalog changes therefore use the ordinary
 freshness/reload path. The client document omits server-only ordering and closures. Section modules
-and styles load on demand, with private artifacts warmed while their grants are valid. The renderer mounts only its selected section.
+and styles load on demand, with private artifacts warmed while their grants are valid.
+
+The `{ kind: "home" }` target composes the kernel Home renderer with the `home` slot. Its prepared
+identity is `kernel-home`, keyed by the renderer's source hash, so it is not a saved view and never
+enters the saved-view or destination catalogs. The client embeds the document inline on Home and
+sizes the frame to the content height the document reports.
 
 Plugin routes use `/p/<publisher>/<name>`. Built-in saved views use `/v/k/<slug>` or
 `/v/p/<publisher>/<name>/<slug>` according to their tagged reference. Quarantine removes executable

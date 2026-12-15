@@ -15,14 +15,6 @@ export type PluginNavigationEntry = {
 	readonly location: PluginLogicalLocation;
 };
 
-export type PluginRouterNavigation = PluginNavigationStore & {
-	readonly back: () => void;
-	readonly openDrawer: () => void;
-	readonly completeTransition: (id: number) => void;
-	readonly publishTitle: (title: null | DisplayText) => void;
-	readonly registerShortcut: (shortcut: string, press: () => void) => () => void;
-};
-
 export type PluginNavigationSnapshot = PluginViewportInsets & {
 	readonly compact: boolean;
 	readonly edgeBack: boolean;
@@ -38,6 +30,15 @@ export type PluginNavigationController = PluginNavigationStore & {
 	readonly setViewport: (insets: PluginViewportInsets) => void;
 	readonly replaceDocument: (resolve: ResolvePluginScreen) => void;
 	readonly setLocation: (location: PluginNavigationLocation) => PluginNavigationSnapshot;
+};
+
+export type PluginRouterNavigation = PluginNavigationStore & {
+	readonly back: () => void;
+	readonly openDrawer: () => void;
+	readonly completeTransition: (id: number) => void;
+	readonly publishContentHeight: (height: number) => void;
+	readonly publishTitle: (title: null | DisplayText) => void;
+	readonly registerShortcut: (shortcut: string, press: () => void) => () => void;
 };
 
 type PluginViewportInsets = Omit<PluginBridgeViewport, "type">;

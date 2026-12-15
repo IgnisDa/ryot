@@ -22,8 +22,8 @@ export const identity = (): Extract<
 	{ readonly application: "page" }
 > => ({
 	name: "Page",
+	sections: null,
 	application: "page",
-	analyticsSections: [],
 	kernelAutomaticFallback: null,
 	format: CLIENT_ARTIFACT_FORMAT,
 	apiVersion: CLIENT_API_VERSION,

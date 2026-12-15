@@ -319,6 +319,7 @@ type PluginBridgeOptions = PluginBridgeHostHandlers & {
 	readonly onFailure: () => void;
 	readonly theme: PluginThemeSnapshot;
 	readonly locale: PluginBridgeLocaleState;
+	readonly onContentHeight?: (height: number) => void;
 	readonly onHeader: (request: PluginBridgeHeader) => void;
 	readonly onScreenState: (state: PageScreenReadiness) => void;
 	readonly onPageShortcuts: (shortcuts: readonly PageShortcutKey[]) => void;
@@ -1004,6 +1005,9 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 							}
 						}),
 						Match.when({ type: "overlay-state" }, (request) => handleOverlayState(request)),
+						Match.when({ type: "content-height" }, ({ height }) =>
+							options.onContentHeight?.(height),
+						),
 						Match.when({ type: "dismiss-overlay-result" }, (result) =>
 							handleOverlayDismissResult(result),
 						),

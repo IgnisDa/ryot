@@ -30,13 +30,15 @@ client: {
 ```
 
 - **`exports`** names each entry. Its `kind` is `page` for a full screen, `component` for a piece
-  other plugins or pages can import, `presentation` for how an item looks in a list or grid, or
-  `analytics-section` for a section of the Analytics screen.
+  other plugins or pages can import, `presentation` for how an item looks in a list or grid,
+  `home-section` for a section of Home, or `analytics-section` for a section of the Analytics screen.
 - **`routes`** maps addresses inside your plugin to pages. `/` is the workspace home. A segment
   that starts with `$`, such as `/plants/$plantId`, is a parameter.
 - **`entities`** chooses what Ryot shows for your entity types: a `detailPage` when someone opens
   one, `listPresentation` and `gridPresentation` for views, and an optional `createRoute`.
 - **`homeView`** can name one of your saved views to use as the workspace home instead of a route.
+- **`homeSections`** and **`analyticsSections`** list the sections you add to Home and the Analytics
+  screen (see the [manifest reference](/plugins/reference/manifest#sections-on-home)).
 - **`notFoundPage`** can name a page to show for unknown addresses.
 
 Your plugin's pages live at `/p/<publisher>/<name>` in the app. You never write those addresses

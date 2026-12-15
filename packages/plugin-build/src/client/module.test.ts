@@ -65,39 +65,34 @@ const emittedInput = {
 	files: { "client/home.tsx": bytes("export default function Home() { return null; }") },
 };
 
-it.layer(emittedLayer("export const activity = () => null;"))(
-	"analytics section contract",
-	(test) => {
-		test.effect(
-			"accepts a generic section with the shared selection and exact reference",
-			() =>
-				Effect.gen(function* () {
-					const compiled = yield* compileClientPluginModule({
-						...emittedInput,
-						publicExports: {
-							activity: { kind: "analytics-section", entry: "client/activity.tsx" },
-						},
-						files: {
-							"client/activity.tsx": bytes(`
+it.layer(emittedLayer("export const activity = () => null;"))("section export contract", (test) => {
+	test.effect(
+		"accepts a generic section with the shared selection and exact reference",
+		() =>
+			Effect.gen(function* () {
+				const compiled = yield* compileClientPluginModule({
+					...emittedInput,
+					publicExports: { activity: { kind: "analytics-section", entry: "client/activity.tsx" } },
+					files: {
+						"client/activity.tsx": bytes(`
 import type { AnalyticsSectionProps } from "@ryot-io/plugin-client-sdk/plugin";
 export default function Activity({ selection, timeZone, reference }: AnalyticsSectionProps) {
   return <p>{reference.pluginId}: {selection.range.kind} ({timeZone})</p>;
 }`),
-						},
-					});
-					expect(compiled.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
-				}),
-			testTimeout,
-		);
-		test.effect(
-			"rejects section exports requiring unsupported host props",
-			() =>
+					},
+				});
+				expect(compiled.artifact.files.some(({ name }) => name === "module.js")).toBe(true);
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"rejects section exports requiring unsupported host props",
+		() =>
+			Effect.forEach(["analytics-section", "home-section"] as const, (kind) =>
 				Effect.gen(function* () {
 					const error = yield* compileClientPluginModule({
 						...emittedInput,
-						publicExports: {
-							activity: { kind: "analytics-section", entry: "client/activity.tsx" },
-						},
+						publicExports: { activity: { kind, entry: "client/activity.tsx" } },
 						files: {
 							"client/activity.tsx": bytes(
 								"export default function Activity({ secret }: { secret: string }) { return <p>{secret}</p>; }",
@@ -106,10 +101,10 @@ export default function Activity({ selection, timeZone, reference }: AnalyticsSe
 					}).pipe(Effect.flip);
 					expect(error.diagnostics.some(({ message }) => message.includes("secret"))).toBe(true);
 				}),
-			testTimeout,
-		);
-	},
-);
+			),
+		testTimeout,
+	);
+});
 
 const inputAtSize = (size: number) => ({
 	...emittedInput,

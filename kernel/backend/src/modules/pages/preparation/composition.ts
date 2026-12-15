@@ -125,11 +125,17 @@ export const composeClientPage = (input: {
 					automaticRegistry,
 					application: "page",
 					entry: module(identity.entry),
-					analyticsSections: identity.analyticsSections.map((registration) => ({
-						...registration,
-						stylesheets: stylesheets(registration.artifactClosure),
-						module: registration.module === null ? null : module(registration.module),
-					})),
+					sections:
+						identity.sections === null
+							? null
+							: {
+									slot: identity.sections.slot,
+									registrations: identity.sections.registrations.map((registration) => ({
+										...registration,
+										stylesheets: stylesheets(registration.artifactClosure),
+										module: registration.module === null ? null : module(registration.module),
+									})),
+								},
 				};
 	return {
 		imports,

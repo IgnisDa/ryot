@@ -19,7 +19,7 @@ type Plan = Pick<ClientCompositionDocument, "preloads" | "stylesheets" | "module
 const lazyArtifactHashes = (descriptor: Descriptor) =>
 	[
 		...descriptor.automaticRegistry,
-		...(descriptor.application === "page" ? descriptor.analyticsSections : []),
+		...(descriptor.application === "page" ? (descriptor.sections?.registrations ?? []) : []),
 	].flatMap(({ artifactClosure }) => artifactClosure);
 
 const otherPreload = (type: string): Plan["preloads"][number]["as"] => {
@@ -126,12 +126,20 @@ const clientDocumentDescriptor = (
 		: {
 				...descriptor,
 				automaticRegistry,
-				analyticsSections: descriptor.analyticsSections.map(
-					({ sortOrder: _order, stylesheets: files, artifactClosure: _closure, ...section }) => ({
-						...section,
-						stylesheets: stylesheets(files),
-					}),
-				),
+				sections:
+					descriptor.sections === null
+						? null
+						: {
+								slot: descriptor.sections.slot,
+								registrations: descriptor.sections.registrations.map(
+									({
+										sortOrder: _order,
+										stylesheets: files,
+										artifactClosure: _closure,
+										...section
+									}) => ({ ...section, stylesheets: stylesheets(files) }),
+								),
+							},
 			};
 };
 

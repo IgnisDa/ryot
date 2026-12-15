@@ -35,6 +35,7 @@ import {
 	type PluginBridgeChangeCollectionMembersScreen,
 	type PluginBridgeChangeCollectionMembersScreenCancel,
 	type PluginBridgeCollectionRequest,
+	type PluginBridgeContentHeight,
 	type PluginBridgeDeviceStorageRequest,
 	type PluginBridgeDismissOverlayResult,
 	type PluginBridgeEditCollectionScreen,
@@ -173,6 +174,18 @@ export const createPluginRuntime = (
 	let terminalReason: undefined | RyotClientErrorReason;
 	let dismissOverlay = noOverlayToDismiss;
 	let overlayCount = 0;
+	let contentHeight: number | undefined;
+	let postedContentHeight: number | undefined;
+	const publishContentHeight = () => {
+		if (
+			state === "active" &&
+			contentHeight !== undefined &&
+			contentHeight !== postedContentHeight &&
+			post({ height: contentHeight, type: "content-height" } satisfies PluginBridgeContentHeight)
+		) {
+			postedContentHeight = contentHeight;
+		}
+	};
 	const flushHandlers = new Set<() => Effect.Effect<void, RyotClientError>>();
 	const listeners = new AbortController();
 	const navigation = {
@@ -182,6 +195,10 @@ export const createPluginRuntime = (
 		completeTransition: navigationStore.completeTransition,
 		back: () => post({ type: "navigate-back" } satisfies PluginBridgeNavigateBack),
 		openDrawer: () => post({ type: "open-drawer" } satisfies PluginBridgeOpenDrawer),
+		publishContentHeight: (height: number) => {
+			contentHeight = height;
+			publishContentHeight();
+		},
 		publishTitle: (title: null | DisplayText) => {
 			const entry = navigationStore.getSnapshot().entry;
 			if (entry === undefined) {
@@ -854,6 +871,9 @@ export const createPluginRuntime = (
 		activate();
 		if (activating && overlayCount > 0) {
 			post({ count: overlayCount, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		}
+		if (activating) {
+			publishContentHeight();
 		}
 	};
 

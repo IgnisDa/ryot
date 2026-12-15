@@ -13,6 +13,7 @@ import {
 	kernelCollectionBrowserRenderer,
 	kernelCollectionDetailRenderer,
 	kernelEntityBrowserRenderer,
+	kernelHomeRenderer,
 	kernelResultsTableRenderer,
 } from "@ryot-io/kernel-renderers";
 import { readPluginArchive } from "@ryot-io/plugin-archive";
@@ -82,6 +83,7 @@ export const assemble = Effect.gen(function* () {
 		kernelEntityBrowserRenderer,
 		kernelResultsTableRenderer,
 		kernelCollectionDetailRenderer,
+		kernelHomeRenderer,
 	];
 	const compiledRenderers = yield* Effect.forEach(kernelRenderers, (renderer) =>
 		compileClientPluginModule({

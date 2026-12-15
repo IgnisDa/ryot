@@ -56,6 +56,7 @@ export const isPageShortcut = (value: string): value is PageShortcutKey =>
 
 export const ClientPageTarget = Schema.Union([
 	PluginDraftClientPageTarget,
+	strictStruct({ kind: Schema.Literal("home") }),
 	strictStruct({ reference: SavedViewReference, kind: Schema.Literal("saved-view") }),
 	strictStruct({
 		path: Schema.String,

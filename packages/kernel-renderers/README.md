@@ -1,7 +1,8 @@
 # Kernel Renderers
 
 The saved-view and collection renderers the kernel ships: `entity-browser`, `collection-browser`,
-`results-table`, `calendar`, `analytics`, and `collection-detail`. They are ordinary
+`results-table`, `calendar`, `analytics`, and `collection-detail`, plus `home`, which renders the
+plugins' Home sections. They are ordinary
 client-plugin sources — typechecked, formatted, linted, and unit-tested here — not string literals
 embedded in backend code.
 
@@ -137,3 +138,10 @@ to the first request. Typed recipe decoders consume fixed server-derived provena
 Collection controls combine browse fields and explicitly projected membership outputs; runtime
 arguments and pages travel independently of the full static document. Collection continuation
 identity, including order revision, is validated by the server.
+
+## Home
+
+The `home` renderer backs the `{ kind: "home" }` page target rather than a saved view. It lists the
+composition's Home sections in one column, each under its name and icon, and mounts them all; each
+section has its own loading, unavailable, and failure states, so one failing plugin never hides the
+others. It has no screen chrome: the kernel Home screen embeds it inline and sizes it to its content.

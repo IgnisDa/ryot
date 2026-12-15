@@ -134,6 +134,7 @@ export function ClientPageDocumentHost() {
 						Match.when({ kind: "plugin-draft" }, ({ path }) =>
 							pluginDraftLocation(path, location.searchStr),
 						),
+						Match.when({ kind: "home" }, () => ({ path: "/", search: "", kind: "route" as const })),
 						Match.exhaustive,
 					)
 				: undefined,

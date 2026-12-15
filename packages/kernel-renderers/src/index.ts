@@ -1,4 +1,5 @@
 import type { ClientRendererDefinition } from "@ryot-io/contract/modules/pages/schemas";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	ANALYTICS_KERNEL_RENDERER_DISPLAY_NAME,
 	CALENDAR_KERNEL_RENDERER_DISPLAY_NAME,
@@ -27,12 +28,12 @@ const COLLECTION_BROWSER_PATHS = [
 const definition = (
 	entry: KernelRendererPath,
 	automaticEntityPresentations: boolean,
-	analyticsSections: boolean,
+	sections: null | ClientSectionSlot,
 ) =>
 	({
 		entry,
+		sections,
 		files: [],
-		analyticsSections,
 		pluginDependencies: {},
 		automaticEntityPresentations,
 		settingsSchema: { fields: {} },
@@ -43,7 +44,7 @@ const renderer = (
 	entry: KernelRendererPath,
 	paths: readonly KernelRendererPath[],
 	automaticEntityPresentations: boolean,
-	analyticsSections = false,
+	sections: null | ClientSectionSlot = null,
 ) => {
 	const included = [...new Set([entry, ...paths])].sort();
 	const hasher = createSha256Hasher();
@@ -55,7 +56,7 @@ const renderer = (
 	return {
 		name,
 		sourceHash: hasher.digest("hex"),
-		definition: definition(entry, automaticEntityPresentations, analyticsSections),
+		definition: definition(entry, automaticEntityPresentations, sections),
 		files: Object.fromEntries(
 			included.map((path) => [path, encoder.encode(kernelRendererSources[path])]),
 		) as Readonly<Record<string, Uint8Array>>,
@@ -102,5 +103,7 @@ export const kernelAnalyticsRenderer = renderer(
 	"client/analytics.tsx",
 	ANALYTICS_PATHS,
 	false,
-	true,
+	"analytics",
 );
+
+export const kernelHomeRenderer = renderer("Home", "client/home.tsx", [], false, "home");

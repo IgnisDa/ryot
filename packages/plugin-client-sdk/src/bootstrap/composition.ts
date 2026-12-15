@@ -9,7 +9,9 @@ import type { ComponentType } from "react";
 import type { AnalyticsSectionProps } from "../analytics/sections";
 import { decodeFromHost } from "../bridge/receive";
 import { isComponentType } from "../component-type";
+import type { HomeSectionProps } from "../home/sections";
 import { isEntityPresentationDefinition } from "../presentations/entity-results";
+import type { ClientSections } from "../sections/sections";
 import { loadStylesheet } from "../stylesheets";
 import { bootstrapClientPage, bootstrapClientPlugin } from "./application";
 
@@ -102,8 +104,11 @@ const createExportLoader =
 			}),
 		);
 
-const isAnalyticsSection = (value: unknown): value is ComponentType<AnalyticsSectionProps> =>
-	isComponentType(value);
+const isSection = <Props>(value: unknown): value is ComponentType<Props> => isComponentType(value);
+
+type DescribedSections = NonNullable<
+	Extract<ClientCompositionDocument["descriptor"], { readonly application: "page" }>["sections"]
+>;
 
 export const bootstrapComposition = (
 	dependencies: CompositionDependencies = defaultDependencies,
@@ -130,6 +135,19 @@ export const bootstrapComposition = (
 			);
 			const component = (reference: ClientCompositionModuleReference) =>
 				exported(modules.get(reference.specifier), reference, isComponentType);
+			const registrations = <Props>({ registrations: described }: DescribedSections) =>
+				described.map(({ module, stylesheets, ...section }) => ({
+					...section,
+					load: module === null ? null : () => loadExport(module, stylesheets, isSection<Props>),
+				}));
+			const sections = (described: null | DescribedSections): ClientSections => {
+				if (described === null) {
+					return {};
+				}
+				return described.slot === "home"
+					? { home: registrations<HomeSectionProps>(described) }
+					: { analytics: registrations<AnalyticsSectionProps>(described) };
+			};
 			const entityPresentations = descriptor.automaticRegistry.map((registration) => ({
 				layout: registration.layout,
 				ownerPluginId: registration.ownerPluginId,
@@ -141,13 +159,7 @@ export const bootstrapComposition = (
 			if (descriptor.application === "page") {
 				dependencies.bootstrapPage(component(descriptor.entry), {
 					entityPresentations,
-					analyticsSections: descriptor.analyticsSections.map(
-						({ module, stylesheets, ...section }) => ({
-							...section,
-							load:
-								module === null ? null : () => loadExport(module, stylesheets, isAnalyticsSection),
-						}),
-					),
+					sections: sections(descriptor.sections),
 				});
 				return;
 			}

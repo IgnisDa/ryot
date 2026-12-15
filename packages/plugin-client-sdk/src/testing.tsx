@@ -57,7 +57,6 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { act, type ComponentType, createElement, Fragment, type ReactNode } from "react";
 
-import type { AnalyticsSectionRegistration } from "./analytics/sections";
 import { createClientBootstrap } from "./bootstrap/application";
 import type { BackgroundOperationAdapterRequest, RyotClientAdapter } from "./client/adapter";
 import { createRyotClient } from "./client/client";
@@ -67,6 +66,7 @@ import { createPluginNavigationStore, type PluginRouterNavigation } from "./navi
 import type { EntityPresentationRegistration } from "./presentations/entity-results";
 import { makeRyotPluginLayer, makeRyotPluginRuntime } from "./runtime/runtime";
 import { RyotScheduleService } from "./schedule";
+import type { ClientSections } from "./sections/sections";
 
 // Fills only the required capabilities, so tests of a missing optional one still see
 // `unsupported-capability`.
@@ -159,6 +159,7 @@ const inertNavigation = (): PluginRouterNavigation => {
 		openDrawer: () => undefined,
 		publishTitle: () => undefined,
 		getSnapshot: store.getSnapshot,
+		publishContentHeight: () => undefined,
 		registerShortcut: () => () => undefined,
 		completeTransition: store.completeTransition,
 	};
@@ -453,6 +454,7 @@ export const mountPluginPage = (
 	component: ComponentType,
 	options: {
 		readonly page?: undefined | ClientPageContext;
+		readonly sections?: undefined | ClientSections;
 		readonly entitlements?: undefined | Entitlements;
 		readonly location?: undefined | PluginLogicalLocation;
 		/** Answers every account request once either part of the account is given. */
@@ -460,7 +462,6 @@ export const mountPluginPage = (
 		readonly queryExecution?: undefined | (() => QueryExecution);
 		readonly catalogs?: undefined | readonly PluginBridgeCatalog[];
 		readonly bootstrap?: undefined | ReturnType<typeof createClientBootstrap>;
-		readonly analyticsSections?: undefined | readonly AnalyticsSectionRegistration[];
 		readonly entityPresentations?: undefined | readonly EntityPresentationRegistration[];
 		readonly onClientMessage?: undefined | ((message: PluginBridgeClientMessage) => void);
 	} = {},
@@ -474,9 +475,7 @@ export const mountPluginPage = (
 				...(options.entityPresentations === undefined
 					? {}
 					: { entityPresentations: options.entityPresentations }),
-				...(options.analyticsSections === undefined
-					? {}
-					: { analyticsSections: options.analyticsSections }),
+				...(options.sections === undefined ? {} : { sections: options.sections }),
 			},
 			offer,
 		),

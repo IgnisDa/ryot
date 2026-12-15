@@ -360,6 +360,36 @@ export const createClientPageRouteResolver =
 
 const SCREEN_BOTTOM_PADDING = 32;
 
+/**
+ * Reports the scroll root's content height, its children and bottom padding, as they change. The
+ * scroll height cannot shrink below the frame, so an auto-height host could never shrink it.
+ */
+const observeContentHeight = (root: HTMLElement, publish: (height: number) => void) => {
+	const measure = () => {
+		const top = root.getBoundingClientRect().top - root.scrollTop;
+		const bottom = Math.max(
+			0,
+			...Array.from(root.children, (child) => child.getBoundingClientRect().bottom - top),
+		);
+		publish(Math.ceil(bottom + Number.parseFloat(getComputedStyle(root).paddingBottom || "0")));
+	};
+	const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+	const observeChildren = () => {
+		resize?.disconnect();
+		for (const child of root.children) {
+			resize?.observe(child);
+		}
+		measure();
+	};
+	const children = new MutationObserver(observeChildren);
+	children.observe(root, { childList: true });
+	observeChildren();
+	return () => {
+		resize?.disconnect();
+		children.disconnect();
+	};
+};
+
 const screenBase: CSSProperties = {
 	inset: 0,
 	overflow: "hidden",
@@ -685,6 +715,13 @@ function Screen(props: {
 			}
 		});
 	}, [active, identity, key, navigation]);
+	useLayoutEffect(() => {
+		const root = scrollRoot.current;
+		if (!active || root === null) {
+			return undefined;
+		}
+		return observeContentHeight(root, navigation.publishContentHeight);
+	}, [active, navigation]);
 	return (
 		<div
 			tabIndex={-1}

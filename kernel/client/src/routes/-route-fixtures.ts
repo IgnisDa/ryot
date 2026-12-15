@@ -132,7 +132,6 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 	catalog: [
 		{
 			search: [],
-			summary: false,
 			icon: "puzzle",
 			kind: "overview",
 			slug: "plugin-1",
@@ -146,7 +145,6 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 			search: [],
 			icon: "list",
 			kind: "view",
-			summary: false,
 			name: "Fixture View",
 			slug: "fixture-view",
 			key: "view:fixture-view",
@@ -156,7 +154,6 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 		},
 		{
 			search: [],
-			summary: false,
 			packageId: null,
 			icon: "layers-3",
 			kind: "collection",
@@ -169,7 +166,6 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 		{
 			search: [],
 			kind: "view",
-			summary: false,
 			packageId: null,
 			icon: "bookmark",
 			slug: "global-view",
@@ -505,9 +501,9 @@ export const clientCompositionDocument = (
 	importMap: { imports: {} },
 	bootstrap: `/api/page-bundles/${"a".repeat(64)}/public/bootstrap.js`,
 	descriptor: {
+		sections: null,
 		application: "page",
 		automaticRegistry: [],
-		analyticsSections: [],
 		entry: { binding: "default", specifier: "@ryot-io/kernel-renderers/fixture" },
 	},
 	metadata: {
@@ -523,10 +519,14 @@ export const PagesApiRouteStubs = Layer.succeed(PagesApi, {
 	checkFreshness: () => Effect.succeed({ current: true }),
 	document: (_scope, request) =>
 		Effect.succeed(clientCompositionDocument(request.payload.identity.compositionHash)),
-	prepare: (_scope, request) =>
-		request.payload.target.kind === "saved-view" || request.payload.target.kind === "plugin-draft"
+	prepare: (_scope, { payload: { target } }) => {
+		if (target.kind === "home") {
+			return Effect.never;
+		}
+		return target.kind === "saved-view" || target.kind === "plugin-draft"
 			? Effect.die("not used")
-			: Effect.succeed(preparePluginPage(request.payload.target)),
+			: Effect.succeed(preparePluginPage(target));
+	},
 });
 
 export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {

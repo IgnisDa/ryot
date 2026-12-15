@@ -19,8 +19,8 @@ const document: ClientCompositionDocument = {
 		{ as: "image", type: "image/svg+xml", href: asset("icon.svg") },
 	],
 	descriptor: {
+		sections: null,
 		application: "page",
-		analyticsSections: [],
 		entry: { binding: "Home", specifier: "@ryot-io/plugins/presentation/home" },
 		automaticRegistry: [
 			{

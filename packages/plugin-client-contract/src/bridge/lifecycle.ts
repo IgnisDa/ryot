@@ -113,6 +113,14 @@ export const PluginBridgeOverlayState = strictStruct({
 
 export type PluginBridgeOverlayState = Schema.Schema.Type<typeof PluginBridgeOverlayState>;
 
+/** The active screen's content height in CSS pixels, which an auto-height host sizes its frame to. */
+export const PluginBridgeContentHeight = strictStruct({
+	type: Schema.Literal("content-height"),
+	height: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+});
+
+export type PluginBridgeContentHeight = Schema.Schema.Type<typeof PluginBridgeContentHeight>;
+
 export const PluginBridgeDismissOverlay = strictStruct({
 	requestId: Schema.String,
 	type: Schema.Literal("dismiss-overlay"),

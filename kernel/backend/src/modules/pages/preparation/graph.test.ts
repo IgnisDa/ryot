@@ -4,7 +4,7 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
-import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";
@@ -66,37 +66,40 @@ const plugin = (
 	};
 };
 
-const analyticsGraph = (plugins: readonly GraphPlugin[]) =>
+const sectionsGraph = (plugins: readonly GraphPlugin[], slot: ClientSectionSlot = "analytics") =>
 	resolveClientPageGraph({
 		plugins,
 		kernel: true,
 		clientImports: [],
-		rendererName: "Analytics",
-		sourceHash: "analytics-source",
+		rendererName: "Sections",
+		sourceHash: "sections-source",
 		runtimeArtifactHash: "runtime",
 		rendererArtifactHash: "renderer",
 		definition: {
 			files: [],
+			sections: slot,
 			pluginDependencies: {},
-			analyticsSections: true,
-			entry: "client/analytics.tsx",
+			entry: "client/sections.tsx",
 			settingsSchema: { fields: {} },
 			automaticEntityPresentations: false,
 		},
 	});
+const analyticsGraph = (plugins: readonly GraphPlugin[]) => sectionsGraph(plugins);
 
-type Page<Value> = Extract<Value, { readonly application: "page" }>;
+type Sections<Value extends { readonly application: string }> = NonNullable<
+	Extract<Value, { readonly sections: unknown; readonly application: "page" }>["sections"]
+>;
 function pageSections(
 	value: ClientPageCompositionIdentity,
-): Page<ClientPageCompositionIdentity>["analyticsSections"];
+): Sections<ClientPageCompositionIdentity>["registrations"];
 function pageSections(
 	value: ClientPageCompositionManifest["descriptor"],
-): Page<ClientPageCompositionManifest["descriptor"]>["analyticsSections"];
+): Sections<ClientPageCompositionManifest["descriptor"]>["registrations"];
 function pageSections(
 	value: ClientPageCompositionIdentity | ClientPageCompositionManifest["descriptor"],
 ) {
-	assert(value.application === "page");
-	return value.analyticsSections;
+	assert(value.application === "page" && value.sections !== null);
+	return value.sections.registrations;
 }
 
 const analyticsPlugin = (name: string) =>
@@ -197,6 +200,51 @@ it.effect(
 					(yield* analyticsGraph([{ ...owner, isHidden: true }, other, dependency])).identity,
 				),
 			).toHaveLength(1);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"composes only the sections of the renderer's slot",
+	() =>
+		Effect.gen(function* () {
+			const original = analyticsPlugin("both-slots");
+			const owner = {
+				...original,
+				manifest: {
+					...original.manifest,
+					client: {
+						...original.manifest.client,
+						homeView: null,
+						homeSections: {
+							next: {
+								sortOrder: 0,
+								icon: "dumbbell",
+								exportName: "next",
+								name: { key: "test.next" },
+							},
+						},
+						exports: {
+							...original.manifest.client?.exports,
+							next: {
+								entry: "client/next.tsx",
+								kind: "home-section" as const,
+								automaticEntityPresentations: false,
+							},
+						},
+					},
+				},
+			};
+			const home = yield* sectionsGraph([owner], "home");
+			assert(home.identity.application === "page");
+			expect(home.identity.sections?.slot).toBe("home");
+			expect(pageSections(home.identity)).toMatchObject([
+				{ slug: "next", module: { binding: "next" } },
+			]);
+			expect(pageSections((yield* analyticsGraph([owner])).identity)).toMatchObject([
+				{ slug: "activity", module: { binding: "activity" } },
+			]);
+			expect(home.compositionKey).not.toBe((yield* analyticsGraph([owner])).compositionKey);
 		}),
 	testTimeout,
 );
@@ -743,8 +791,8 @@ it.effect(
 				]),
 			});
 			expect(manifest.descriptor).toEqual({
+				sections: null,
 				application: "page",
-				analyticsSections: [],
 				automaticRegistry: [],
 				entry: { binding: "second", specifier: pluginExportSpecifier(page, "second") },
 			});
@@ -769,8 +817,8 @@ it.effect(
 				rendererArtifactHash: "renderer-hash",
 				definition: {
 					files: [],
+					sections: null,
 					pluginDependencies: {},
-					analyticsSections: false,
 					entry: "client/page.tsx",
 					settingsSchema: { fields: {} },
 					automaticEntityPresentations: false,
@@ -785,8 +833,8 @@ it.effect(
 				]),
 			});
 			expect(manifest.descriptor).toEqual({
+				sections: null,
 				application: "page",
-				analyticsSections: [],
 				automaticRegistry: [],
 				entry: { binding: "page", specifier: "@ryot-io/kernel-renderers/renderer" },
 			});

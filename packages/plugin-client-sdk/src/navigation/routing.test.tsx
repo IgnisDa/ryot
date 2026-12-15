@@ -177,6 +177,7 @@ const openChannel = (
 	adapter: Partial<RyotClientAdapter> = {},
 ) => {
 	const messages: unknown[] = [];
+	const heights: number[] = [];
 	const store = createPluginNavigationStore(resolve);
 	const navigation: PluginRouterNavigation = {
 		views: store.views,
@@ -186,6 +187,7 @@ const openChannel = (
 		completeTransition: store.completeTransition,
 		back: () => messages.push({ type: "navigate-back" }),
 		openDrawer: () => messages.push({ type: "open-drawer" }),
+		publishContentHeight: (height: number) => heights.push(height),
 		publishTitle: (title: null | DisplayText) => messages.push({ title, type: "header" }),
 	};
 	let compact = false;
@@ -260,6 +262,7 @@ const openChannel = (
 	return {
 		send,
 		store,
+		heights,
 		messages,
 		sendEntity,
 		navigation,
@@ -339,6 +342,7 @@ const mount = (
 	return {
 		container,
 		store: channel.store,
+		heights: channel.heights,
 		messages: channel.messages,
 		setEdge: (edge: {
 			readonly compact: boolean;
@@ -400,6 +404,16 @@ describe("PluginRouter", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(container.textContent).toContain("Fixture page not found.")),
 				);
+			}),
+		testTimeout,
+	);
+	it.live(
+		"reports the active screen's content height with its bottom padding",
+		() =>
+			Effect.gen(function* () {
+				const { heights, sendLocation } = mount();
+				sendLocation("/");
+				yield* Effect.promise(() => waitFor(() => expect(heights.at(-1)).toBe(32)));
 			}),
 		testTimeout,
 	);

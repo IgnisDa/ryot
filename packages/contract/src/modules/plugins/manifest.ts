@@ -275,6 +275,7 @@ const PluginClientExportFields = {
 const PluginClientExport = Schema.Union([
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("component") }),
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("analytics-section") }),
+	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("home-section") }),
 	strictStruct({ ...PluginClientExportFields, kind: Schema.Literal("presentation") }),
 	strictStruct({
 		...PluginClientExportFields,
@@ -360,46 +361,37 @@ export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 	Schema.isMaxLength(PLUGIN_ASSISTANT_STARTERS_MAX),
 );
 
-export const JournalCommands = strictStruct({
-	operationSlug: Schema.NonEmptyString,
-	complete: Schema.optionalKey(Schema.Record(Schema.String, JsonValue)),
-	bookmark: Schema.optionalKey(Schema.Record(Schema.String, JsonValue)),
-	advance: Schema.optionalKey(
-		strictStruct({
-			parent: Schema.NonEmptyString,
-			children: Schema.NonEmptyString,
-			fields: Schema.Record(Schema.String, JsonValue),
-		}),
-	),
-	progress: Schema.optionalKey(
-		strictStruct({
-			percent: Schema.NonEmptyString,
-			fields: Schema.Record(Schema.String, JsonValue),
-			amount: Schema.optionalKey(Schema.NonEmptyString),
-		}),
-	),
-});
+export const ClientSectionSlot = Schema.Literals(["analytics", "home"]);
+export type ClientSectionSlot = typeof ClientSectionSlot.Type;
+
+export const CLIENT_SECTION_SLOTS = {
+	home: { field: "homeSections", exportKind: "home-section" },
+	analytics: { field: "analyticsSections", exportKind: "analytics-section" },
+} as const satisfies Record<
+	ClientSectionSlot,
+	{ readonly field: string; readonly exportKind: PluginClientExport["kind"] }
+>;
+
+const PluginClientSections = Schema.Record(
+	pluginManifestSlug,
+	strictStruct({
+		name: ManifestText,
+		sortOrder: Schema.Finite,
+		icon: Schema.NonEmptyString,
+		exportName: pluginManifestSlug,
+	}),
+);
 
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
-	ongoing: Schema.optional(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
+	homeSections: Schema.optional(PluginClientSections),
+	analyticsSections: Schema.optional(PluginClientSections),
 	assistantStarters: Schema.optional(PluginAssistantStarters),
 	collectionPages: Schema.optional(PluginClientCollectionPages),
 	routes: Schema.optional(Schema.Record(Schema.String, pluginManifestSlug)),
-	analyticsSections: Schema.optional(
-		Schema.Record(
-			pluginManifestSlug,
-			strictStruct({
-				name: ManifestText,
-				sortOrder: Schema.Finite,
-				icon: Schema.NonEmptyString,
-				exportName: pluginManifestSlug,
-			}),
-		),
-	),
 	trackers: Schema.optional(
 		Schema.Record(
 			pluginManifestSlug,
@@ -408,8 +400,6 @@ export const PluginClientEntry = strictStruct({
 				search: Schema.Array(pluginManifestSlug),
 				suggested: Schema.optional(Schema.Boolean),
 				action: Schema.optional(pluginManifestSlug),
-				summary: Schema.optional(pluginManifestSlug),
-				journal: Schema.optionalKey(JournalCommands),
 				providerSearch: Schema.optional(Schema.Boolean),
 				capturePath: Schema.optional(Schema.NonEmptyString),
 				capture: Schema.optional(
@@ -1548,9 +1538,11 @@ const hasValidClientManifestReferences = (
 	>,
 ) => {
 	const clientExports = manifest.client?.exports ?? {};
-	for (const section of Object.values(manifest.client?.analyticsSections ?? {})) {
-		if (clientExports[section.exportName]?.kind !== "analytics-section") {
-			return false;
+	for (const { field, exportKind } of Object.values(CLIENT_SECTION_SLOTS)) {
+		for (const section of Object.values(manifest.client?.[field] ?? {})) {
+			if (clientExports[section.exportName]?.kind !== exportKind) {
+				return false;
+			}
 		}
 	}
 	if (manifest.client !== undefined && Object.keys(clientExports).length === 0) {
@@ -1850,21 +1842,7 @@ const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
 };
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
-	if (manifest.client?.ongoing) {
-		const query = manifest.queries?.[manifest.client.ongoing];
-		if (query?.kind !== "document" || query.document.queries["ongoing"]?.output.type !== "rows") {
-			return false;
-		}
-	}
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
-		if (
-			tracker.journal &&
-			!manifest.operations.some(
-				(op) => op.slug === tracker.journal?.operationSlug && op.auth === "user",
-			)
-		) {
-			return false;
-		}
 		const capture = tracker.capture;
 		if (
 			capture &&
@@ -1880,12 +1858,6 @@ const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.
 				))
 		) {
 			return false;
-		}
-		if (tracker.summary) {
-			const query = manifest.queries?.[tracker.summary];
-			if (query?.kind !== "document" || query.document.queries["latest"]?.output.type !== "rows") {
-				return false;
-			}
 		}
 		if (
 			tracker.action &&
@@ -2304,10 +2276,12 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 		text: label,
 		path: `client.collectionPages.${slug}.label`,
 	})),
-	...Object.entries(manifest.client?.analyticsSections ?? {}).map(([slug, { name }]) => ({
-		text: name,
-		path: `client.analyticsSections.${slug}.name`,
-	})),
+	...Object.values(CLIENT_SECTION_SLOTS).flatMap(({ field }) =>
+		Object.entries(manifest.client?.[field] ?? {}).map(([slug, { name }]) => ({
+			text: name,
+			path: `client.${field}.${slug}.name`,
+		})),
+	),
 	...(manifest.client?.assistantStarters ?? []).map((text, index) => ({
 		text,
 		path: `client.assistantStarters.${index}`,

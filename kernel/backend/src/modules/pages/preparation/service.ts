@@ -9,6 +9,7 @@ import {
 import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-io/contract/schema/brands";
+import { kernelHomeRenderer } from "@ryot-io/kernel-renderers";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Context, Effect, Layer } from "effect";
 
@@ -221,6 +222,10 @@ export class PagesService extends Context.Service<PagesService>()(
 					const draft = yield* resolvePluginDraft(userId, target, available);
 					return { draft, target, kind: "plugin-draft" as const };
 				}
+				if (target.kind === "home") {
+					const graph = yield* resolveKernelRendererGraph(available, kernelHomeRenderer);
+					return { graph, target, operationTargets, kind: "home" as const };
+				}
 				if (target.kind === "saved-view") {
 					const view = yield* savedViews.findByReference(userId, target.reference);
 					if (!view) {
@@ -251,6 +256,8 @@ export class PagesService extends Context.Service<PagesService>()(
 				let graph: ResolvedClientPageGraph;
 				if (selection.kind === "plugin-draft") {
 					graph = selection.draft.graph;
+				} else if (selection.kind === "home") {
+					graph = selection.graph;
 				} else if (selection.kind === "saved-view") {
 					graph = selection.renderer.graph;
 				} else {
@@ -286,6 +293,31 @@ export class PagesService extends Context.Service<PagesService>()(
 							compositionKey: graph.compositionKey,
 							contentHash: draft.plugin.contentHash,
 							compositionHash: composition.compositionHash,
+						},
+					};
+				}
+				if (selection.kind === "home") {
+					const contributors = clientPageCodeContributors(graph.identity, available);
+					return {
+						composition: compositionFor(composition),
+						context: {
+							view: null,
+							settings: {},
+							contributors,
+							dataSources: null,
+							route: { params: {} },
+							target: selection.target,
+							renderer: { kind: "kernel" as const, name: kernelHomeRenderer.name },
+						},
+						identity: {
+							contributors,
+							target: selection.target,
+							kind: "kernel-home" as const,
+							compositionKey: graph.compositionKey,
+							rendererName: kernelHomeRenderer.name,
+							sourceHash: kernelHomeRenderer.sourceHash,
+							compositionHash: composition.compositionHash,
+							operationTargets: selection.operationTargets,
 						},
 					};
 				}
@@ -432,6 +464,16 @@ export class PagesService extends Context.Service<PagesService>()(
 						return null;
 					}
 					return yield* matchingComposition(draft.plugins, draft.graph, identity);
+				}
+				if (selection.kind === "home") {
+					if (
+						identity.kind !== "kernel-home" ||
+						identity.rendererName !== kernelHomeRenderer.name ||
+						identity.sourceHash !== kernelHomeRenderer.sourceHash
+					) {
+						return null;
+					}
+					return yield* matchingComposition(available, selection.graph, identity);
 				}
 				if (selection.kind === "saved-view") {
 					const { prepared, renderer } = selection;

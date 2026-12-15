@@ -135,8 +135,7 @@ The Fitness plugin uses these terms:
 
 Name each destination for the activity or items people expect to find there. Use
 `client.trackers` keyed by saved view slug to declare a short name, searchable entity
-schemas, and an optional numeric action or summary query. Mark only the most useful starting pages as `suggested: true`. People can add the others later. A summary returns one row
-with `name` and `entityId` in `latest`. Keep each summary useful on its own. The person
+schemas, and an optional numeric action. Mark only the most useful starting pages as `suggested: true`. People can add the others later. The person
 can remove any destination while continuing to use a separately added numeric shortcut.
 
 A named tracker appears in **Trackers**. Leave out the name for an alternate view

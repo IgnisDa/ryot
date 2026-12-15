@@ -139,6 +139,7 @@ to each user-owned link, such as a library item's status.
 | `component`         | Components other plugins import                                                                          |
 | `presentation`      | Grid and list entity presentations                                                                       |
 | `analytics-section` | `client.analyticsSections`                                                                               |
+| `home-section`      | `client.homeSections`                                                                                    |
 
 | Field                    | Rule                                                                                                                                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -147,6 +148,7 @@ to each user-owned link, such as a library item's status.
 | `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline. |
 | `homeView`               | A plugin-owned saved view slug, or `null`                                                                                                                                                                           |
 | `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
+| `homeSections`           | Named sections with `name`, `icon`, `sortOrder` and a `home-section` export (see below)                                                                                                                             |
 | `analyticsSections`      | Named sections with `name`, `icon`, `sortOrder` and an `analytics-section` export                                                                                                                                   |
 | `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
 
@@ -404,12 +406,12 @@ through. Private plugins cannot declare them (see
 - The origin of `tokenUrl`, which Ryot calls to exchange and refresh tokens, must be listed in
   [`httpOrigins`](#network-access).
 
-## Continuing an item on Home
+## Sections on Home
 
-To show unfinished items on the default Personal Home, set `client.ongoing` to the slug of a
-declared document query. Its `ongoing` rows should be ordered by most recent activity and
-return `entityId`, `name`, `schemaSlug`, `image` (an asset locator or null) and `progress`
-(a percentage from 0 to 100 or null). An optional `recentProgress` result with the same
-fields can put recent updates first while summaries are being calculated. Home reads up to
-24 candidates from each list and shows
-up to ten distinct items whose schema appears in a selected tracker's `search` list.
+`client.homeSections` adds sections to Home, below the kernel's own content. Each entry's key is a
+stable slug local to the plugin; `name` is the heading Home shows with the `icon`, and `sortOrder`
+places the section among every plugin's sections. `exportName` names a `home-section` export whose
+default export accepts `HomeSectionProps` from `@ryot-io/plugin-client-sdk/plugin`. Home owns the
+heading and the module's loading and failure states; the section owns its data, its empty state, and
+its own retries. Home shows the sections of visible, ready plugins in one column and sizes itself to
+their content.

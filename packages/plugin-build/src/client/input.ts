@@ -8,6 +8,7 @@ export const ClientPluginExportKind = Schema.Literals([
 	"page",
 	"presentation",
 	"analytics-section",
+	"home-section",
 ]);
 export type ClientPluginExportKind = Schema.Schema.Type<typeof ClientPluginExportKind>;
 

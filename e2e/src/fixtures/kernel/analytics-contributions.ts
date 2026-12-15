@@ -29,6 +29,14 @@ export default function Section({ reference, selection, timeZone }: AnalyticsSec
 }
 `;
 
+const homeSectionSource = `
+import type { HomeSectionProps } from "@ryot-io/plugin-client-sdk/plugin";
+
+export default function Glance({ reference }: HomeSectionProps) {
+  return <output data-testid="home-owner">{reference.pluginId}</output>;
+}
+`;
+
 export const analyticsContributionPackage = Effect.fn(function* (
 	input: {
 		readonly revision?: string;
@@ -38,6 +46,7 @@ export const analyticsContributionPackage = Effect.fn(function* (
 ) {
 	const source: PluginPackageInput = {
 		files: encodePluginSourceFiles({
+			"client/entries/glance.tsx": homeSectionSource,
 			"client/entries/failure.tsx": sectionSource("failure", true),
 			"client/entries/activity.tsx": sectionSource(
 				`activity-${input.revision ?? "initial"}`,
@@ -52,6 +61,14 @@ export const analyticsContributionPackage = Effect.fn(function* (
 				: { dependencies: { required: { scope: "user", packageId: input.dependency } } }),
 			clientDefinition: {
 				homeView: null,
+				homeSections: {
+					glance: {
+						icon: "box",
+						sortOrder: 0,
+						exportName: "glance",
+						name: manifestText("Fixture glance"),
+					},
+				},
 				analyticsSections: {
 					failure: {
 						icon: "box",
@@ -67,6 +84,11 @@ export const analyticsContributionPackage = Effect.fn(function* (
 					},
 				},
 				exports: {
+					glance: {
+						kind: "home-section",
+						entry: "client/entries/glance.tsx",
+						automaticEntityPresentations: false,
+					},
 					failure: {
 						kind: "analytics-section",
 						entry: "client/entries/failure.tsx",

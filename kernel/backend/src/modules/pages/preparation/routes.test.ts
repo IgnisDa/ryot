@@ -65,9 +65,9 @@ const document: ClientCompositionDocument = {
 	bootstrap: `/api/page-bundles/${"a".repeat(64)}/public/bootstrap.js`,
 	metadata: { format: 1, apiVersion: 1, hash: "current", bridgeVersion: 1, compilerVersion: 1 },
 	descriptor: {
+		sections: null,
 		application: "page",
 		automaticRegistry: [],
-		analyticsSections: [],
 		entry: { binding: "default", specifier: "@ryot-io/kernel-renderers/fixture" },
 	},
 };

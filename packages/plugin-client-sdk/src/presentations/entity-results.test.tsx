@@ -102,6 +102,7 @@ const render = (
 		openDrawer: () => undefined,
 		publishTitle: () => undefined,
 		getSnapshot: store.getSnapshot,
+		publishContentHeight: () => undefined,
 		registerShortcut: () => () => undefined,
 		completeTransition: store.completeTransition,
 	};

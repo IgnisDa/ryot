@@ -35,7 +35,7 @@ const manifest = () => ({
 
 layer(compilerPlatformLayer)((test) => {
 	test.effect(
-		"ingests generic analytics registrations and rejects exports outside their owner",
+		"ingests section registrations and rejects exports outside their owner or slot",
 		() =>
 			Effect.gen(function* () {
 				const pluginManifest = {
@@ -80,6 +80,17 @@ layer(compilerPlatformLayer)((test) => {
 					},
 				}).pipe(Effect.flip);
 				expect(invalid.issues.length).toBeGreaterThan(0);
+				const wrongSlot = yield* normalizeInMemorySource({
+					...source,
+					manifest: {
+						...source.manifest,
+						client: {
+							...pluginManifest.client,
+							homeSections: pluginManifest.client.analyticsSections,
+						},
+					},
+				}).pipe(Effect.flip);
+				expect(wrongSlot.issues.length).toBeGreaterThan(0);
 			}),
 		testTimeout,
 	);

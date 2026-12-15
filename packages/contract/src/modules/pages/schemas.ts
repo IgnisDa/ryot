@@ -13,7 +13,7 @@ import { JsonValue } from "../../schema/json";
 import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import { PluginDraftIdentity } from "../plugins/drafts";
-import { PluginDependencies } from "../plugins/manifest";
+import { ClientSectionSlot, PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
@@ -24,9 +24,9 @@ export const ClientRendererFile = strictStruct({ path: Schema.String, content: C
 export const ClientRendererDefinition = strictStruct({
 	entry: Schema.String,
 	settingsSchema: PropertySchema,
-	analyticsSections: Schema.Boolean,
 	pluginDependencies: PluginDependencies,
 	files: Schema.Array(ClientRendererFile),
+	sections: Schema.NullOr(ClientSectionSlot),
 	automaticEntityPresentations: Schema.Boolean,
 });
 export type ClientRendererDefinition = typeof ClientRendererDefinition.Type;
@@ -36,6 +36,7 @@ export const SavedViewClientPageTarget = strictStruct({
 	kind: Schema.Literal("saved-view"),
 });
 const EntityClientPageTarget = strictStruct({ entityId: EntityId, kind: Schema.Literal("entity") });
+const HomeClientPageTarget = strictStruct({ kind: Schema.Literal("home") });
 const PluginRouteClientPageTarget = strictStruct({
 	path: Schema.String,
 	search: Schema.String,
@@ -54,6 +55,7 @@ export const PluginDraftClientPageTarget = strictStruct({
 });
 export const ClientPageTarget = Schema.Union([
 	SavedViewClientPageTarget,
+	HomeClientPageTarget,
 	PluginClientPageTarget,
 	PluginDraftClientPageTarget,
 ]);
@@ -61,6 +63,7 @@ export type ClientPageTarget = typeof ClientPageTarget.Type;
 
 const PreparedClientPageTarget = Schema.Union([
 	...SavedViewOrRouteClientPageTarget.members,
+	HomeClientPageTarget,
 	PluginDraftClientPageTarget,
 	strictStruct({
 		entityId: EntityId,
@@ -142,7 +145,7 @@ const ClientPagePublicExportIdentity = strictStruct({
 	entry: Schema.String,
 	automaticEntityPresentations: Schema.Boolean,
 	settingsSchema: Schema.optional(AuthoredPropertySchema),
-	kind: Schema.Literals(["component", "page", "presentation", "analytics-section"]),
+	kind: Schema.Literals(["component", "page", "presentation", "analytics-section", "home-section"]),
 });
 
 const ClientPageAutomaticRegistryIdentity = strictStruct({
@@ -165,24 +168,27 @@ export const ClientCompositionModuleReference = strictStruct({
 });
 export type ClientCompositionModuleReference = typeof ClientCompositionModuleReference.Type;
 
-const AnalyticsSectionMetadata = {
+const SectionMetadata = {
 	name: Message,
 	ownerPluginId: PluginId,
 	slug: Schema.NonEmptyString,
 	icon: Schema.NonEmptyString,
 };
 
-const ClientPageAnalyticsSectionIdentity = strictStruct({
-	...AnalyticsSectionMetadata,
+const ClientPageSectionIdentity = strictStruct({
+	...SectionMetadata,
 	sortOrder: Schema.Finite,
 	artifactClosure: Schema.Array(Schema.String),
 	module: Schema.NullOr(ClientCompositionModuleReference),
 });
 
-const ClientCompositionAnalyticsSection = strictStruct({
-	...ClientPageAnalyticsSectionIdentity.fields,
+const ClientCompositionSection = strictStruct({
+	...ClientPageSectionIdentity.fields,
 	stylesheets: Schema.Array(ClientArtifactFileReference),
 });
+
+const clientCompositionSections = <Section extends Schema.Top>(section: Section) =>
+	Schema.NullOr(strictStruct({ slot: ClientSectionSlot, registrations: Schema.Array(section) }));
 
 const ClientCompositionPresentationRegistration = strictStruct({
 	ownerPluginId: Schema.String,
@@ -248,7 +254,7 @@ export const ClientPageCompositionIdentity = Schema.Union([
 		...ClientPageCompositionIdentityBase,
 		application: Schema.Literal("page"),
 		entry: ClientCompositionModuleReference,
-		analyticsSections: Schema.Array(ClientPageAnalyticsSectionIdentity),
+		sections: clientCompositionSections(ClientPageSectionIdentity),
 	}),
 	strictStruct({
 		...ClientPageCompositionIdentityBase,
@@ -266,7 +272,7 @@ const clientCompositionDescriptor = <Registration extends Schema.Top, Section ex
 		strictStruct({
 			application: Schema.Literal("page"),
 			entry: ClientCompositionModuleReference,
-			analyticsSections: Schema.Array(section),
+			sections: clientCompositionSections(section),
 			automaticRegistry: Schema.Array(registration),
 		}),
 		strictStruct({
@@ -282,7 +288,7 @@ export const ClientPageCompositionManifest = strictStruct({
 	imports: Schema.Record(Schema.String, ClientArtifactFileReference),
 	descriptor: clientCompositionDescriptor(
 		ClientCompositionPresentationRegistration,
-		ClientCompositionAnalyticsSection,
+		ClientCompositionSection,
 	),
 });
 export type ClientPageCompositionManifest = typeof ClientPageCompositionManifest.Type;
@@ -331,6 +337,13 @@ const PreparedClientPageIdentity = Schema.Union([
 		contentHash: Schema.String,
 		target: PluginDraftClientPageTarget,
 		kind: Schema.Literal("plugin-draft"),
+	}),
+	strictStruct({
+		...PreparedClientPageIdentityBase,
+		sourceHash: Schema.String,
+		rendererName: Schema.String,
+		target: HomeClientPageTarget,
+		kind: Schema.Literal("kernel-home"),
 	}),
 	strictStruct({
 		...PreparedClientPageIdentityBase,
@@ -410,7 +423,7 @@ export const ClientCompositionDocument = strictStruct({
 			entitySchemaSlug: ClientCompositionPresentationRegistration.fields.entitySchemaSlug,
 		}),
 		strictStruct({
-			...AnalyticsSectionMetadata,
+			...SectionMetadata,
 			stylesheets: Schema.Array(Schema.String),
 			module: Schema.NullOr(ClientCompositionModuleReference),
 		}),

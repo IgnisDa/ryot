@@ -9,6 +9,9 @@ const publicExportType = (kind: ClientPluginExportKind) => {
 	if (kind === "analytics-section") {
 		return "ComponentType<AnalyticsSectionProps>";
 	}
+	if (kind === "home-section") {
+		return "ComponentType<HomeSectionProps>";
+	}
 	if (kind === "presentation") {
 		return "EntityPresentationDefinition";
 	}
@@ -20,7 +23,7 @@ export const packageValidationSource = (
 ) => {
 	const imports = [
 		`import type { ComponentType } from "react";`,
-		`import type { AnalyticsSectionProps, EntityPresentationDefinition } from "@ryot-io/plugin-client-sdk/plugin";`,
+		`import type { AnalyticsSectionProps, EntityPresentationDefinition, HomeSectionProps } from "@ryot-io/plugin-client-sdk/plugin";`,
 	];
 	for (const [index, [, declaration]] of sortBy(
 		Object.entries(publicExports),

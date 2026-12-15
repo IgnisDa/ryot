@@ -275,6 +275,9 @@ function mount(options: {
 		((_scope, request) => {
 			targets.push(request.payload.target);
 			const target = request.payload.target;
+			if (target.kind === "home") {
+				return Effect.never;
+			}
 			if (target.kind === "plugin-draft") {
 				return Effect.die("Preview is not used by this fixture");
 			}
@@ -1798,6 +1801,9 @@ describe("client page routes", () => {
 					entry: "/p/test/plugin-1/details/one",
 					prepare: (_scope, request) => {
 						const target = request.payload.target;
+						if (target.kind === "home") {
+							return Effect.never;
+						}
 						if (target.kind === "plugin-draft") {
 							return Effect.die("Preview is not used by this fixture");
 						}

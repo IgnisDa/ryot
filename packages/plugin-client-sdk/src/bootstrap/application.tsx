@@ -15,10 +15,6 @@ import { Result, Schema } from "effect";
 import type { ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-import {
-	type AnalyticsSectionRegistration,
-	AnalyticsSectionsProvider,
-} from "../analytics/sections";
 import { decodeFromHost } from "../bridge/receive";
 import { createPluginRuntime } from "../bridge/session";
 import type { RyotClient } from "../client/client";
@@ -38,6 +34,7 @@ import {
 } from "../presentations/entity-results";
 import { RyotProvider } from "../queries/provider";
 import { makeRyotPluginRuntime, type RyotPluginRuntime } from "../runtime/runtime";
+import { type ClientSections, ClientSectionsProvider } from "../sections/sections";
 import { PageStoreProvider } from "./page-context";
 
 type ClientPluginDefinition = PluginRouterDefinition;
@@ -65,7 +62,7 @@ const KernelShortcutForwarder = ({
 const bootstrapClientApplication = (
 	createResolver: (page: undefined | ClientPageContext) => ResolvePluginScreen,
 	registrations: readonly EntityPresentationRegistration[],
-	analyticsSections: readonly AnalyticsSectionRegistration[],
+	sections: ClientSections,
 	createRuntime: (client: RyotClient, navigation: PluginRouterNavigation) => RyotPluginRuntime,
 	offerPort: (port: MessagePort) => void,
 ) => {
@@ -86,14 +83,14 @@ const bootstrapClientApplication = (
 		root.render(
 			<PluginI18nProvider store={runtime.locale}>
 				<RyotProvider key={documentKey} runtime={sdkRuntime}>
-					<AnalyticsSectionsProvider registrations={analyticsSections}>
+					<ClientSectionsProvider sections={sections}>
 						<EntityPresentationRegistryProvider registrations={registrations}>
 							<PageStoreProvider store={pageStore}>
 								<KernelShortcutForwarder runtime={runtime} />
 								<PluginRouter />
 							</PageStoreProvider>
 						</EntityPresentationRegistryProvider>
-					</AnalyticsSectionsProvider>
+					</ClientSectionsProvider>
 				</RyotProvider>
 			</PluginI18nProvider>,
 		);
@@ -222,11 +219,9 @@ const bootstrapClientApplication = (
 	return { dispose };
 };
 
+type ClientPageOptions = ClientPluginOptions & { readonly sections?: ClientSections };
 type ClientPluginOptions = {
 	readonly entityPresentations?: readonly EntityPresentationRegistration[];
-};
-type ClientPageOptions = ClientPluginOptions & {
-	readonly analyticsSections?: readonly AnalyticsSectionRegistration[];
 };
 
 export const createClientBootstrap = (
@@ -240,7 +235,7 @@ export const createClientBootstrap = (
 		bootstrapClientApplication(
 			() => createPluginRouteResolver(definition),
 			options.entityPresentations ?? [],
-			[],
+			{},
 			createRuntime,
 			offerPort,
 		),
@@ -256,7 +251,7 @@ export const createClientBootstrap = (
 					? createPluginRouteResolver({ home: { component } })
 					: createClientPageRouteResolver(component, page),
 			options.entityPresentations ?? [],
-			options.analyticsSections ?? [],
+			options.sections ?? {},
 			createRuntime,
 			offerPort,
 		),

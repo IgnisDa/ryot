@@ -106,7 +106,7 @@ Manifest display text accepts only `ManifestText`, a key without arguments. Pass
 | Import `exportHelp.steps`                                                                                                    |
 | Browse field, choice and sort labels                                                                                         |
 | The table column labels of kernel-rendered saved views                                                                       |
-| `client.collectionPages` labels, `client.analyticsSections` names and `client.assistantStarters`                             |
+| `client.collectionPages` labels, `client.homeSections` and `client.analyticsSections` names, and `client.assistantStarters`  |
 | Property schema labels, hints and choice labels (see [Property schemas](/plugins/reference/data-contracts#property-schemas)) |
 
 - Calendar captions are row text from `catalogRowText` (see

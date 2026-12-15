@@ -6,7 +6,10 @@ import {
 	type ClientRendererDefinition,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
-import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
+import {
+	CLIENT_SECTION_SLOTS,
+	comparePluginRoutePaths,
+} from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	identityTupleKey,
 	pluginPackageKey,
@@ -245,23 +248,24 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 		yield* include(input.plugin);
 	}
 	const eagerIds = new Set(included.keys());
-	const analyticsSections: Extract<
-		ClientPageCompositionIdentity,
-		{ readonly application: "page" }
-	>["analyticsSections"][number][] = [];
-	if (isKernel && input.definition.analyticsSections) {
+	const slot = isKernel ? input.definition.sections : null;
+	const sections: NonNullable<
+		Extract<ClientPageCompositionIdentity, { readonly application: "page" }>["sections"]
+	>["registrations"][number][] = [];
+	if (slot !== null) {
+		const { field } = CLIENT_SECTION_SLOTS[slot];
 		for (const plugin of ordered(
 			input.plugins.filter((candidate) => candidate.health === "ready" && !candidate.isHidden),
 			(candidate) => candidate.id,
 		)) {
-			const sections = ordered(
-				Object.entries(plugin.manifest.client?.analyticsSections ?? {}),
+			const declared = ordered(
+				Object.entries(plugin.manifest.client?.[field] ?? {}),
 				([key]) => key,
 			);
 			const closure =
-				sections.length === 0 ? Option.none() : yield* include(plugin).pipe(Effect.option);
-			for (const [slug, registration] of sections) {
-				analyticsSections.push({
+				declared.length === 0 ? Option.none() : yield* include(plugin).pipe(Effect.option);
+			for (const [slug, registration] of declared) {
+				sections.push({
 					slug,
 					icon: registration.icon,
 					sortOrder: registration.sortOrder,
@@ -302,14 +306,20 @@ export const resolveClientPageGraph = Effect.fn("Pages.resolve-composition-graph
 			: {
 					entry: rootEntry,
 					application: "page" as const,
-					analyticsSections: analyticsSections.sort(
-						(left, right) =>
-							left.sortOrder - right.sortOrder ||
-							compareCodeUnits(
-								identityTupleKey(left.ownerPluginId, left.slug),
-								identityTupleKey(right.ownerPluginId, right.slug),
-							),
-					),
+					sections:
+						slot === null
+							? null
+							: {
+									slot,
+									registrations: sections.sort(
+										(left, right) =>
+											left.sortOrder - right.sortOrder ||
+											compareCodeUnits(
+												identityTupleKey(left.ownerPluginId, left.slug),
+												identityTupleKey(right.ownerPluginId, right.slug),
+											),
+									),
+								},
 				};
 	if (isPlugin) {
 		for (const name of input.application === "plugin-route"

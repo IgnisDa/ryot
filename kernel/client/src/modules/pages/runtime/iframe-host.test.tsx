@@ -76,8 +76,8 @@ const composition: ClientCompositionDocument = {
 	bootstrap: "/bootstrap.js",
 	importMap: { imports: {} },
 	descriptor: {
+		sections: null,
 		application: "page",
-		analyticsSections: [],
 		automaticRegistry: [],
 		entry: { binding: "Fixture", specifier: "fixture" },
 	},
@@ -92,9 +92,9 @@ const composition: ClientCompositionDocument = {
 
 function mount(
 	options: {
-		readonly embedded?: boolean;
 		readonly page?: ClientPageContext;
 		readonly onReloadCurrent?: () => void;
+		readonly embedded?: "inline" | "preview";
 		readonly onQuery?: (request: PluginRyotQLRequest) => void;
 		readonly subscribeResume?: (resumed: () => void) => () => void;
 		readonly onCheckFreshness?: () => Effect.Effect<boolean, Error>;
@@ -732,6 +732,24 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
+		"sizes an inline frame to the content height its document reports",
+		() =>
+			Effect.gen(function* () {
+				mount({ embedded: "inline" });
+				const frame = yield* Effect.promise(() =>
+					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
+				);
+				expect(frame.style.height).toBe("0px");
+				const bridge = yield* connectFrame(frame);
+				bridge.port.postMessage(bridge.ready);
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
+				bridge.port.postMessage({ height: 480, type: "content-height" });
+				yield* Effect.promise(() => waitFor(() => expect(frame.style.height).toBe("480px")));
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"loads the document once into a sandboxed srcdoc frame",
 		() =>
 			Effect.gen(function* () {
@@ -1307,7 +1325,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const host = mount({
-				embedded: true,
+				embedded: "preview",
 				onLoadDocument: () => Effect.fail(new AuthenticatedApiError({ cause: "unavailable" })),
 			});
 			try {

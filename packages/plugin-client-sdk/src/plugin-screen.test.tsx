@@ -83,6 +83,7 @@ const renderScreen = (
 			openDrawer: () => undefined,
 			publishTitle: () => undefined,
 			getSnapshot: store.getSnapshot,
+			publishContentHeight: () => undefined,
 			completeTransition: store.completeTransition,
 			registerShortcut: (key, press) => {
 				shortcuts.set(key, press);
