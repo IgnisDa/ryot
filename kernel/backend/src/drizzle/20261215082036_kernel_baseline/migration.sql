@@ -58,19 +58,15 @@ CREATE TABLE "application_draft" (
 );
 --> statement-breakpoint
 CREATE TABLE "application_revision" (
-	"author" text,
+	"author" text NOT NULL,
 	"revision" integer,
 	"selection" jsonb,
-	"previous_presentation" jsonb,
-	"previous_selection" jsonb,
-	"previous_home" jsonb,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"change" jsonb NOT NULL,
 	"home" jsonb NOT NULL,
 	"pinned_actions" jsonb DEFAULT '[]' NOT NULL,
 	"presentation" jsonb DEFAULT '{"forms":[]}' NOT NULL,
-	"previous_pinned_actions" jsonb DEFAULT '[]' NOT NULL,
 	"application_id" text,
-	"added_fields" jsonb,
-	"undo_tracker" jsonb,
 	CONSTRAINT "application_revision_pkey" PRIMARY KEY("application_id","revision")
 );
 --> statement-breakpoint
