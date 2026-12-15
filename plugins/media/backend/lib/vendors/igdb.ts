@@ -1,10 +1,10 @@
-import { CACHE_SANDBOX_LIMITS, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { decodeHttpJson } from "@ryot-io/plugin-backend-sdk/http";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { cacheBestEffort } from "../host";
+import { cacheBestEffort, tokenCacheTtlSeconds } from "../host";
 import { fetchVendorJson } from "./http";
 
 export type IgdbHost = Pick<
@@ -89,15 +89,13 @@ const getAccessToken = (host: IgdbHost) =>
 								typeof rawTokenTypeValue === "string" ? rawTokenTypeValue : "bearer";
 							const tokenType = rawTokenType.charAt(0).toUpperCase() + rawTokenType.slice(1);
 							const accessToken = `${tokenType} ${accessTokenValue}`;
-							const expiresInValue = numberValue(payload?.["expires_in"]);
-							const expiresIn =
-								expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
-							const expiryWithBuffer = Math.min(
-								CACHE_SANDBOX_LIMITS.ttlSeconds,
-								Math.max(60, expiresIn - 300),
-							);
 							const token = { clientId, accessToken };
-							return cacheBestEffort(host, TOKEN_CACHE_KEY, token, expiryWithBuffer);
+							return cacheBestEffort(
+								host,
+								TOKEN_CACHE_KEY,
+								token,
+								tokenCacheTtlSeconds(numberValue(payload?.["expires_in"])),
+							);
 						}),
 					);
 				}),

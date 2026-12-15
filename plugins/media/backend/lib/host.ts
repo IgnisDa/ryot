@@ -1,4 +1,8 @@
-import { httpFailureResponse, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import {
+	CACHE_SANDBOX_LIMITS,
+	httpFailureResponse,
+	type ScriptHost,
+} from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
@@ -24,6 +28,12 @@ export const cacheBestEffort = <Value extends JsonValue>(
 				.pipe(Effect.ignore),
 		),
 		Effect.as(value),
+	);
+
+export const tokenCacheTtlSeconds = (expiresIn: null | number) =>
+	Math.min(
+		CACHE_SANDBOX_LIMITS.ttlSeconds,
+		Math.max(60, (expiresIn !== null && expiresIn > 0 ? expiresIn : 3600) - 300),
 	);
 
 export const getUserAllowNsfw = (host: Pick<ScriptHost, "getUserSettings">) =>

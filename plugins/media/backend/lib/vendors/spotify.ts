@@ -6,7 +6,7 @@ import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { cacheBestEffort } from "../host";
+import { cacheBestEffort, tokenCacheTtlSeconds } from "../host";
 
 export type SpotifyHost = Pick<
 	ScriptHost,
@@ -212,11 +212,12 @@ const getAccessToken = (host: SpotifyHost) =>
 										}),
 									);
 								}
-								const expiresInValue = numberValue(payload?.["expires_in"]);
-								const expiresIn =
-									expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
-								const expiryWithBuffer = Math.max(60, expiresIn - 300);
-								return cacheBestEffort(host, TOKEN_CACHE_KEY, accessToken, expiryWithBuffer);
+								return cacheBestEffort(
+									host,
+									TOKEN_CACHE_KEY,
+									accessToken,
+									tokenCacheTtlSeconds(numberValue(payload?.["expires_in"])),
+								);
 							}),
 						);
 				}),
