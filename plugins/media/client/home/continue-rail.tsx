@@ -12,11 +12,13 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";
-import { HomeRail, type HomeTile, HomeTileBadge } from "./home-rail";
+import { HomeRail, type HomeRailPlacement, type HomeTile, HomeTileBadge } from "./home-rail";
 import { episodePositionLabel, flatProgressLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
 const RAIL_LIMIT = 20;
+
+export const IN_PROGRESS = { state: "in_progress" } as const;
 export type LibraryStateData = Recipe.Success<ReturnType<typeof libraryByLifecycleStateRecipe>>;
 type LibraryEntry =
 	| { readonly kind: "flat"; readonly item: FlatByLifecycleStateResult["items"][number] }
@@ -83,18 +85,23 @@ const continueTile = (
 export function ContinueRail(props: {
 	readonly today: string;
 	readonly compact: boolean;
+	readonly placement?: HomeRailPlacement;
 	readonly result: RyotQueryResult<LibraryStateData>;
 }) {
 	const formatters = useFormatters();
 	const text = useMediaMessages();
+	const tile = (entry: LibraryEntry) => continueTile(text, formatters, entry, props.today);
 	return (
 		<HomeRail
 			result={props.result}
 			compact={props.compact}
+			placement={props.placement}
 			title={text("home.continue.title")}
-			tiles={(data) =>
-				libraryEntries(data).map((entry) => continueTile(text, formatters, entry, props.today))
-			}
+			tiles={(data) => libraryEntries(data).slice(1).map(tile)}
+			feature={(data) => {
+				const [latest] = libraryEntries(data);
+				return latest === undefined ? undefined : tile(latest);
+			}}
 		/>
 	);
 }

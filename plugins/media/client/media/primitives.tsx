@@ -125,34 +125,6 @@ export function MediaStatusMessage(props: {
 	);
 }
 
-export function MediaOverviewSection(props: {
-	readonly title: Text;
-	readonly action?: ReactNode;
-	readonly children: ReactNode;
-	readonly className?: string | undefined;
-	readonly sync?: undefined | MediaSyncCounts;
-}) {
-	return (
-		<section className={clsx("grid grid-cols-[minmax(0,1fr)] gap-3", props.className)}>
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div className="flex min-w-0 items-baseline gap-3">
-					<h2 className="text-heading font-semibold text-text">{props.title}</h2>
-					{props.sync === undefined ? null : (
-						<span className="text-label text-text-muted">
-							<SyncCountLine
-								populating={props.sync.populating}
-								translating={props.sync.translating}
-							/>
-						</span>
-					)}
-				</div>
-				{props.action}
-			</div>
-			{props.children}
-		</section>
-	);
-}
-
 export function MediaFactRow(props: {
 	readonly compact: boolean;
 	readonly facts: readonly MediaSummaryFact[];
@@ -188,6 +160,41 @@ export function MediaFactRow(props: {
 				</div>
 			))}
 		</div>
+	);
+}
+
+export function MediaOverviewSection(props: {
+	readonly title: Text;
+	readonly action?: ReactNode;
+	readonly children: ReactNode;
+	readonly className?: string | undefined;
+	readonly titleHidden?: boolean | undefined;
+	readonly sync?: undefined | MediaSyncCounts;
+}) {
+	const header =
+		props.titleHidden !== true || props.sync !== undefined || props.action !== undefined;
+	return (
+		<section className={clsx("grid grid-cols-[minmax(0,1fr)] gap-3", props.className)}>
+			{header ? (
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div className="flex min-w-0 items-baseline gap-3">
+						{props.titleHidden === true ? null : (
+							<h2 className="text-heading font-semibold text-text">{props.title}</h2>
+						)}
+						{props.sync === undefined ? null : (
+							<span className="text-label text-text-muted">
+								<SyncCountLine
+									populating={props.sync.populating}
+									translating={props.sync.translating}
+								/>
+							</span>
+						)}
+					</div>
+					{props.action}
+				</div>
+			) : null}
+			{props.children}
+		</section>
 	);
 }
 

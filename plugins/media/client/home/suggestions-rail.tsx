@@ -1,5 +1,6 @@
 import { useEntitlement, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntitlementNotice } from "@ryot-io/plugin-ui-sdk";
 
 import {
 	latestCompletionSuggestionsQuery,
@@ -8,7 +9,7 @@ import {
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";
-import { HomeRail } from "./home-rail";
+import { HomeRail, type HomeRailPlacement } from "./home-rail";
 import { createHomeSectionQuery } from "./section-query";
 
 const suggestionsQuery = createHomeSectionQuery(
@@ -27,11 +28,20 @@ const suggestionsQuery = createHomeSectionQuery(
 	],
 );
 
-export function SuggestionsRail(props: { readonly compact: boolean }) {
-	return useEntitlement("pro").granted ? <EntitledSuggestionsRail compact={props.compact} /> : null;
+export function SuggestionsRail(props: {
+	readonly compact: boolean;
+	readonly placement?: HomeRailPlacement;
+}) {
+	if (useEntitlement("pro").granted) {
+		return <EntitledSuggestionsRail compact={props.compact} placement={props.placement} />;
+	}
+	return props.placement?.kind === "section" ? <EntitlementNotice entitlement="pro" /> : null;
 }
 
-function EntitledSuggestionsRail(props: { readonly compact: boolean }) {
+function EntitledSuggestionsRail(props: {
+	readonly compact: boolean;
+	readonly placement: undefined | HomeRailPlacement;
+}) {
 	const text = useMediaMessages();
 	const result = useRyotQuery(suggestionsQuery);
 	const source = result.data?.suggestions.source;
@@ -39,6 +49,7 @@ function EntitledSuggestionsRail(props: { readonly compact: boolean }) {
 		<HomeRail
 			result={result}
 			compact={props.compact}
+			placement={props.placement}
 			title={
 				source
 					? text("home.suggestions.title-from", { name: source.name })

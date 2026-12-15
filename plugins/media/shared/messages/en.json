@@ -963,6 +963,10 @@
 	"history.empty": "No activity found.",
 	"history.title": "Complete activity history",
 	"history.view": "View complete history",
+	"home-section.suggestions.name": {
+		"message": "Suggested for you",
+		"description": "Title of the Home section suggesting titles to try next."
+	},
 	"home.activity.analytics-link": {
 		"message": "Analytics",
 		"description": "Link to the analytics page."
@@ -997,6 +1001,7 @@
 	},
 	"home.add-title": "Add a title",
 	"home.backlog.title": "From your backlog",
+	"home.continue.empty": "Titles you start appear here.",
 	"home.continue.title": {
 		"message": "Continue",
 		"description": "Title of the list of titles the user is partway through."
@@ -1028,6 +1033,7 @@
 		"message": "Resume · {when}",
 		"description": "Prompt to continue a title. {when} is how long ago the user last had activity, such as 2 days ago."
 	},
+	"home.suggestions.empty": "Finish a title to get suggestions.",
 	"home.suggestions.title": "Because you finished",
 	"home.suggestions.title-from": {
 		"message": "Because you finished {name}",
@@ -1035,7 +1041,9 @@
 	},
 	"home.today": "Today",
 	"home.tomorrow": "Tomorrow",
+	"home.trending.empty": "Nothing is trending right now.",
 	"home.trending.title": "Trending movies & shows",
+	"home.upcoming.empty": "Nothing from your library releases soon.",
 	"home.upcoming.title": {
 		"message": "Upcoming",
 		"description": "Title of the list of titles releasing soon."

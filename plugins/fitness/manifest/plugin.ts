@@ -72,6 +72,14 @@ export const fitnessPlugin = definePlugin({
 				name: catalogMessage("analytics-section.fitness.name"),
 			},
 		},
+		homeSections: {
+			"next-workout": {
+				sortOrder: 15,
+				icon: "dumbbell",
+				exportName: "fitness-home-next-workout",
+				name: catalogMessage("home-section.next-workout.name"),
+			},
+		},
 		assistantStarters: [
 			catalogMessage("assistant-starter.summarize-workouts"),
 			catalogMessage("assistant-starter.strongest-lift-progress"),
@@ -87,7 +95,6 @@ export const fitnessPlugin = definePlugin({
 			"all-workouts": {
 				suggested: true,
 				search: ["workout"],
-				summary: "latest-workout",
 				capturePath: "/workouts/new",
 				name: catalogMessage("saved-view.all-workouts.name"),
 			},
@@ -175,6 +182,11 @@ export const fitnessPlugin = definePlugin({
 				settingsSchema: { fields: {} },
 				automaticEntityPresentations: false,
 				entry: "client/entries/workouts/screen.tsx",
+			},
+			"fitness-home-next-workout": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/next-workout.tsx",
 			},
 			"fitness-home": {
 				kind: "page",

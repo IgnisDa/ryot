@@ -4,7 +4,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import { useMediaCopy, useMediaMessages } from "../messages";
@@ -30,11 +30,12 @@ type MediaSectionFrameProps = {
 	readonly compact: boolean;
 	readonly action?: ReactNode;
 	readonly children?: ReactNode;
+	readonly titleHidden?: boolean;
 	readonly status: MediaRailStatus;
 	readonly sync?: undefined | MediaSyncCounts;
 };
 
-export function MediaRailFrame(props: MediaSectionFrameProps) {
+export function MediaRailFrame(props: MediaSectionFrameProps & { readonly lead?: ReactNode }) {
 	return (
 		<MediaSectionFrame
 			{...props}
@@ -52,9 +53,12 @@ export function MediaRailFrame(props: MediaSectionFrameProps) {
 				</Shelf>
 			}
 		>
-			<Shelf label={props.title} compact={props.compact}>
-				{props.children}
-			</Shelf>
+			{props.lead}
+			{Children.count(props.children) === 0 ? null : (
+				<Shelf label={props.title} compact={props.compact}>
+					{props.children}
+				</Shelf>
+			)}
 		</MediaSectionFrame>
 	);
 }
@@ -65,7 +69,12 @@ export function MediaSectionFrame(
 	const { status } = props;
 	const text = useMediaMessages();
 	return (
-		<MediaOverviewSection sync={props.sync} title={props.title} action={props.action}>
+		<MediaOverviewSection
+			sync={props.sync}
+			title={props.title}
+			action={props.action}
+			titleHidden={props.titleHidden}
+		>
 			{status.kind === "ready" ? props.children : null}
 			{status.kind === "pending" ? (
 				<div role="status" aria-label={text("section.loading", { title: props.title })}>

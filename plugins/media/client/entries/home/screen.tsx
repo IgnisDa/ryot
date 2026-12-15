@@ -12,7 +12,7 @@ import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { ActivitySection } from "../../home/activity-section";
 import { AddTitleMenu } from "../../home/add-title";
 import { BacklogRail } from "../../home/backlog-rail";
-import { ContinueRail, libraryStateQuery } from "../../home/continue-rail";
+import { ContinueRail, IN_PROGRESS, libraryStateQuery } from "../../home/continue-rail";
 import { FirstRun } from "../../home/first-run";
 import { LazySection } from "../../home/lazy-section";
 import { SuggestionsRail } from "../../home/suggestions-rail";
@@ -24,8 +24,6 @@ import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
 const libraryCountQuery = createRyotQuery(({ client }) =>
 	client.data.query(libraryMediaCountRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
 );
-
-const CONTINUE = { state: "in_progress" } as const;
 
 const BACKLOG = { state: "backlog" } as const;
 
@@ -53,7 +51,7 @@ export function HomeBody(props: {
 	const { compact, scrollRootRef } = props;
 	const today = useLocalToday();
 	const gate = useRyotQuery(libraryCountQuery);
-	const continuing = useRyotQuery(libraryStateQuery, CONTINUE);
+	const continuing = useRyotQuery(libraryStateQuery, IN_PROGRESS);
 	const backlog = useRyotQuery(libraryStateQuery, BACKLOG);
 	if (gate.data === undefined && gate.status !== "error") {
 		return <HomeSkeleton />;

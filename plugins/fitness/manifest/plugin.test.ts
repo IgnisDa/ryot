@@ -125,6 +125,14 @@ it.effect(
 						name: catalogMessage("analytics-section.fitness.name"),
 					},
 				},
+				homeSections: {
+					"next-workout": {
+						sortOrder: 15,
+						icon: "dumbbell",
+						exportName: "fitness-home-next-workout",
+						name: catalogMessage("home-section.next-workout.name"),
+					},
+				},
 				assistantStarters: [
 					catalogMessage("assistant-starter.summarize-workouts"),
 					catalogMessage("assistant-starter.strongest-lift-progress"),
@@ -174,6 +182,11 @@ it.effect(
 						kind: "analytics-section",
 						automaticEntityPresentations: false,
 						entry: "client/entries/analytics/section.tsx",
+					},
+					"fitness-home-next-workout": {
+						kind: "home-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/home-sections/next-workout.tsx",
 					},
 					workouts: {
 						kind: "page",

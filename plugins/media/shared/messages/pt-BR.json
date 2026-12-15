@@ -1,5 +1,10 @@
 {
 	"event-schema.review.name": "Avaliação",
+	"home-section.suggestions.name": "Sugestões para você",
+	"home.continue.empty": "Os títulos que você começar aparecem aqui.",
+	"home.suggestions.empty": "Termine um título para receber sugestões.",
+	"home.trending.empty": "Nada em alta no momento.",
+	"home.upcoming.empty": "Nada da sua biblioteca será lançado em breve.",
 	"log.completion-extent.unrecorded": "Não registrado",
 	"log.platform.placeholder": "Console, PC ou dispositivo",
 	"log.storefront.label": "Onde você conseguiu?",

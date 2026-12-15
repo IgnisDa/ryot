@@ -16,7 +16,7 @@ import { upcomingRecipe } from "../../shared/upcoming-recipes";
 import { upcomingSettings } from "../../shared/upcoming-settings";
 import { type MediaText, useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";
-import { HomeRail, type HomeTile } from "./home-rail";
+import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { airingDayCaption, episodePositionLabel, moreLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
@@ -90,33 +90,12 @@ const upcomingTiles = (
 		});
 };
 
-export function UpcomingSection(props: { readonly today: string; readonly compact: boolean }) {
-	const text = useMediaMessages();
-	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
-	if (settings.data === undefined) {
-		return (
-			<HomeRail
-				tiles={() => []}
-				result={settings}
-				compact={props.compact}
-				title={text("home.upcoming.title")}
-			/>
-		);
-	}
-	return (
-		<UpcomingQueryRail
-			today={props.today}
-			compact={props.compact}
-			selection={upcomingSettings(settings.data)}
-		/>
-	);
-}
-
 export function UpcomingRail(props: {
 	readonly today: string;
 	readonly compact: boolean;
 	readonly onePerTitle: boolean;
 	readonly result: RyotQueryResult<UpcomingData>;
+	readonly placement?: undefined | HomeRailPlacement;
 }) {
 	const text = useMediaMessages();
 	const formatters = useFormatters();
@@ -125,6 +104,7 @@ export function UpcomingRail(props: {
 		<HomeRail
 			result={props.result}
 			compact={props.compact}
+			placement={props.placement}
 			title={text("home.upcoming.title")}
 			tiles={(data) =>
 				upcomingTiles(text, formatters, data, props.today, props.onePerTitle, timeZone)
@@ -133,10 +113,39 @@ export function UpcomingRail(props: {
 	);
 }
 
+export function UpcomingSection(props: {
+	readonly today: string;
+	readonly compact: boolean;
+	readonly placement?: HomeRailPlacement;
+}) {
+	const text = useMediaMessages();
+	const settings = usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
+	if (settings.data === undefined) {
+		return (
+			<HomeRail
+				tiles={() => []}
+				result={settings}
+				compact={props.compact}
+				placement={props.placement}
+				title={text("home.upcoming.title")}
+			/>
+		);
+	}
+	return (
+		<UpcomingQueryRail
+			today={props.today}
+			compact={props.compact}
+			placement={props.placement}
+			selection={upcomingSettings(settings.data)}
+		/>
+	);
+}
+
 function UpcomingQueryRail(props: {
 	readonly today: string;
 	readonly compact: boolean;
 	readonly selection: UpcomingSelection;
+	readonly placement: undefined | HomeRailPlacement;
 }) {
 	const result = useRyotQuery(upcomingQuery, props.selection);
 	return (
@@ -144,6 +153,7 @@ function UpcomingQueryRail(props: {
 			result={result}
 			today={props.today}
 			compact={props.compact}
+			placement={props.placement}
 			onePerTitle={props.selection.onePerTitle}
 		/>
 	);

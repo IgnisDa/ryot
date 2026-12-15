@@ -88,11 +88,10 @@ it.effect(
 			yield* Schema.decodeEffect(AuthoredPluginManifest)(mediaPlugin);
 			expect(mediaPlugin.client).toEqual<unknown>({
 				homeView: null,
-				ongoing: "ongoing",
 				entities: anyOf(Object),
 				trackers: objectContaining({
 					"all-movies": objectContaining({ search: ["movie"] }),
-					"all-books": objectContaining({ search: ["book"], summary: "latest-reading" }),
+					"all-books": objectContaining({ suggested: true, search: ["book"] }),
 				}),
 				analyticsSections: {
 					media: {
@@ -113,6 +112,32 @@ it.effect(
 						route: "/collections/$collectionId/recommendations",
 						entitySchemaSlugs: [...builtinMediaEntitySchemaSlugs],
 						label: catalogMessage("collection-page.recommendations.label"),
+					},
+				},
+				homeSections: {
+					trending: {
+						icon: "zap",
+						sortOrder: 40,
+						exportName: "media-home-trending",
+						name: catalogMessage("home.trending.title"),
+					},
+					continue: {
+						icon: "play",
+						sortOrder: 10,
+						exportName: "media-home-continue",
+						name: catalogMessage("home.continue.title"),
+					},
+					upcoming: {
+						sortOrder: 20,
+						icon: "calendar",
+						exportName: "media-home-upcoming",
+						name: catalogMessage("home.upcoming.title"),
+					},
+					suggestions: {
+						sortOrder: 30,
+						icon: "sparkles",
+						exportName: "media-home-suggestions",
+						name: catalogMessage("home-section.suggestions.name"),
 					},
 				},
 				routes: {
@@ -264,6 +289,21 @@ it.effect(
 						automaticEntityPresentations: false,
 						entry: "client/entries/book-group-row-presentation.ts",
 					},
+					"media-home-continue": {
+						kind: "home-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/home-sections/continue.tsx",
+					},
+					"media-home-upcoming": {
+						kind: "home-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/home-sections/upcoming.tsx",
+					},
+					"media-home-trending": {
+						kind: "home-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/home-sections/trending.tsx",
+					},
 					"comic-book-card": {
 						kind: "presentation",
 						automaticEntityPresentations: false,
@@ -308,6 +348,11 @@ it.effect(
 						kind: "presentation",
 						automaticEntityPresentations: false,
 						entry: "client/entries/visual-novel-card-presentation.ts",
+					},
+					"media-home-suggestions": {
+						kind: "home-section",
+						automaticEntityPresentations: false,
+						entry: "client/entries/home-sections/suggestions.tsx",
 					},
 					"audiobook-group-row": {
 						kind: "presentation",

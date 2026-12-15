@@ -431,7 +431,6 @@ export const mediaPlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
-		ongoing: "ongoing",
 		trackers: mediaTrackers,
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {
@@ -462,6 +461,32 @@ export const mediaPlugin = definePlugin({
 				label: catalogMessage("collection-page.recommendations.label"),
 			},
 		},
+		homeSections: {
+			trending: {
+				icon: "zap",
+				sortOrder: 40,
+				exportName: "media-home-trending",
+				name: catalogMessage("home.trending.title"),
+			},
+			continue: {
+				icon: "play",
+				sortOrder: 10,
+				exportName: "media-home-continue",
+				name: catalogMessage("home.continue.title"),
+			},
+			upcoming: {
+				sortOrder: 20,
+				icon: "calendar",
+				exportName: "media-home-upcoming",
+				name: catalogMessage("home.upcoming.title"),
+			},
+			suggestions: {
+				sortOrder: 30,
+				icon: "sparkles",
+				exportName: "media-home-suggestions",
+				name: catalogMessage("home-section.suggestions.name"),
+			},
+		},
 		exports: {
 			"show-progress": {
 				kind: "component",
@@ -482,6 +507,26 @@ export const mediaPlugin = definePlugin({
 				kind: "analytics-section",
 				automaticEntityPresentations: false,
 				entry: "client/entries/analytics/section.tsx",
+			},
+			"media-home-continue": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/continue.tsx",
+			},
+			"media-home-upcoming": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/upcoming.tsx",
+			},
+			"media-home-trending": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/trending.tsx",
+			},
+			"media-home-suggestions": {
+				kind: "home-section",
+				automaticEntityPresentations: false,
+				entry: "client/entries/home-sections/suggestions.tsx",
 			},
 			"media-home": {
 				kind: "page",

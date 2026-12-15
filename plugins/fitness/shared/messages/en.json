@@ -738,6 +738,7 @@
 	"client.home.muscles-note": "From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
 	"client.home.muscles-recent": "Recent",
 	"client.home.never-done": "Never done",
+	"client.home.next-workout-empty": "Templates you save are suggested here, starting with the one you've done least recently.",
 	"client.home.not-logged": "Not logged yet",
 	"client.home.of-goal": {
 		"message": "of {goal, plural, one {# workout} other {# workouts}}",
@@ -1582,6 +1583,10 @@
 	"event-schema.exercise.workout-set.name": "Workout set",
 	"event-schema.measurement-metric.measurement-reading.name": "Measurement reading",
 	"event-schema.workout.workout-completed.name": "Workout completed",
+	"home-section.next-workout.name": {
+		"message": "Next workout",
+		"description": "Heading of the Home section that suggests which workout to start."
+	},
 	"import-source.hevy.description": "Import workouts from a Hevy CSV export",
 	"import-source.hevy.name": {
 		"message": "Hevy",

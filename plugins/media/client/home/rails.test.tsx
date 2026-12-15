@@ -140,7 +140,7 @@ afterEach(() => {
 });
 
 describe("ContinueRail", () => {
-	it("merges flat, show, and podcast items by latest activity and labels each tile", () => {
+	it("features the latest item and merges flat, show, and podcast items by latest activity", () => {
 		const data = libraryData({
 			show: [
 				episodicRow(
@@ -187,8 +187,10 @@ describe("ContinueRail", () => {
 			<ContinueRail compact today="2026-09-25" result={readyQueryResult(data)} />,
 		);
 
-		expect(tileLines(view.container)).toEqual([
-			["Open Severance", "Severance", "Trojan's Horse", "S2 · E5"],
+		const feature = view.container.querySelector('a[aria-label="Open Severance"]')?.textContent;
+		expect(feature).toContain("Trojan's Horse");
+		expect(feature).toContain("S2 · E5");
+		expect(tileLines(view.container).slice(1)).toEqual([
 			["Open Frieren", "Frieren", "E12"],
 			["Open Hardcore History", "Hardcore History", "Resume · 2 days ago"],
 			["Open Berserk", "Berserk", "Ch 21 · Vol 3"],

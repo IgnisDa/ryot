@@ -25,6 +25,7 @@ import { preferenceSettings } from "../../../tests/client/draft-fixtures";
 import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { storedEditorDraft } from "../../../tests/client/exercise-fixtures";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
+import FitnessNextWorkoutSection from "../home-sections/next-workout";
 import FitnessHomePage from "./screen";
 
 afterEach(disposePluginBridges);
@@ -110,6 +111,7 @@ const pinnedMetric = {
 type Scenario = {
 	readonly pro?: boolean;
 	readonly workouts: boolean;
+	readonly templates?: boolean;
 	readonly goal?: null | number;
 	readonly storedDraft?: string;
 	readonly metrics?: readonly Record<string, unknown>[];
@@ -150,16 +152,22 @@ const respond = (
 	}
 	if (names.includes("templates")) {
 		return {
-			templates: rows([
-				{
-					id: "t1",
-					name: "Push",
-					exerciseCount: 1,
-					schemaSlug: "workout-template",
-					exercises: [{ exerciseId: "bench" }],
-					lastWorkout: rows([{ endedAt: null, activeDuration: 3600, startedAt: hoursAgo(24 * 4) }]),
-				},
-			]),
+			templates: rows(
+				scenario.templates === false
+					? []
+					: [
+							{
+								id: "t1",
+								name: "Push",
+								exerciseCount: 1,
+								schemaSlug: "workout-template",
+								exercises: [{ exerciseId: "bench" }],
+								lastWorkout: rows([
+									{ endedAt: null, activeDuration: 3600, startedAt: hoursAgo(24 * 4) },
+								]),
+							},
+						],
+			),
 		};
 	}
 	if (names.includes("averages")) {
@@ -212,9 +220,13 @@ const respond = (
 	);
 };
 
-const openHome = (scenario: Scenario, clock?: ReturnType<typeof createTestRyotClock>) => {
+const openHome = (
+	scenario: Scenario,
+	clock?: ReturnType<typeof createTestRyotClock>,
+	component = FitnessHomePage,
+) => {
 	const entitlements = scenario.pro === true ? (["pro"] as const) : [];
-	const page = mountPluginPage(FitnessHomePage, {
+	const page = mountPluginPage(component, {
 		entitlements,
 		page: pageContext,
 		catalogs: fitnessCatalogs,
@@ -534,6 +546,57 @@ describe("fitness home", () => {
 						page.clientMessages().filter((message) => message.type === "navigate"),
 					).toHaveLength(1),
 				);
+			}),
+		testTimeout,
+	);
+});
+
+const openSection = (scenario: Scenario) => {
+	const { answerPending } = openHome(scenario, undefined, FitnessNextWorkoutSection);
+	answerCurrent = answerPending;
+};
+
+describe("next workout section", () => {
+	it.live(
+		"suggests the template done least recently",
+		() =>
+			Effect.gen(function* () {
+				openSection({ workouts: true });
+				yield* settle(() =>
+					expect(body.getByRole("link", { name: "Start Push" }).getAttribute("href")).toContain(
+						"/templates/t1/start",
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"offers an empty workout before any template exists",
+		() =>
+			Effect.gen(function* () {
+				openSection({ workouts: true, templates: false });
+				yield* settle(() =>
+					expect(body.getByRole("button", { name: "Start empty workout" })).toBeTruthy(),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"offers Resume instead while a workout is in progress",
+		() =>
+			Effect.gen(function* () {
+				openSection({
+					workouts: true,
+					storedDraft: yield* storedEditorDraft({ name: "Legs", startedAt: hoursAgo(1) }),
+				});
+				yield* settle(() =>
+					expect(
+						within(body.getByRole("region", { name: "Workout in progress" })).getByText("Legs"),
+					).toBeTruthy(),
+				);
+				expect(body.queryByRole("link", { name: "Start Push" })).toBeNull();
 			}),
 		testTimeout,
 	);
