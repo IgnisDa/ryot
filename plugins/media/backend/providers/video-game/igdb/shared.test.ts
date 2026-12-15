@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { CACHE_SANDBOX_LIMITS, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import {
 	defineSandboxTestHost,
 	providerTestOperation,
@@ -19,8 +19,8 @@ type IgdbVideoGameHost = Pick<
 >;
 const httpSuccess = (body: unknown, headers: Record<string, string> = {}) =>
 	Effect.succeed({ headers, status: 200, body: JSON.stringify(body) });
-const tokenResponse = () =>
-	httpSuccess({ expires_in: 3600, token_type: "bearer", access_token: "token" });
+const tokenResponse = (expiresIn = 3600) =>
+	httpSuccess({ token_type: "bearer", expires_in: expiresIn, access_token: "token" });
 const makeHost = (overrides: Partial<IgdbVideoGameHost>) =>
 	defineSandboxTestHost(provider.manifest, {
 		getCachedValue: () => Effect.succeed(null),
@@ -404,40 +404,46 @@ describe("video-game.igdb sandbox script", () => {
 		testTimeout,
 	);
 
-	it("requests a fresh token on a cache miss and caches it with the computed ttl", () => {
-		const cacheWrites: Array<readonly [string, unknown, number]> = [];
-		let tokenPosts = 0;
-		const host = makeHost({
-			setCachedValue: (key, value, ttl) => {
-				cacheWrites.push([key, value, ttl]);
-				return Effect.succeed(null);
-			},
-			httpCall: (_method, url) => {
-				if (url.startsWith("https://id.twitch.tv/oauth2/token")) {
-					tokenPosts += 1;
-					return tokenResponse();
-				}
-				return httpSuccess([], { "x-count": "0" });
-			},
-		});
-		return Effect.runPromise(
-			runSandboxTestScript(
-				providerTestOperation("search", provider.operations.search),
-				{ page: 1, pageSize: 20, query: "game" },
-				host,
-				execution,
-			).pipe(
-				Effect.map((result) => {
-					expect(tokenPosts).toBe(1);
-					expect(cacheWrites).toEqual([
-						["access_token", { clientId: "client-id", accessToken: "Bearer token" }, 3300],
-					]);
-					expect(result.items).toEqual([]);
-					return undefined;
-				}),
-			),
-		);
-	});
+	it.each([
+		{ expiresIn: 3600, cachedFor: 3300 },
+		{ expiresIn: 60 * 24 * 60 * 60, cachedFor: CACHE_SANDBOX_LIMITS.ttlSeconds },
+	])(
+		"caches a fresh $expiresIn second token for $cachedFor seconds",
+		({ expiresIn, cachedFor }) => {
+			const cacheWrites: Array<readonly [string, unknown, number]> = [];
+			let tokenPosts = 0;
+			const host = makeHost({
+				setCachedValue: (key, value, ttl) => {
+					cacheWrites.push([key, value, ttl]);
+					return Effect.succeed(null);
+				},
+				httpCall: (_method, url) => {
+					if (url.startsWith("https://id.twitch.tv/oauth2/token")) {
+						tokenPosts += 1;
+						return tokenResponse(expiresIn);
+					}
+					return httpSuccess([], { "x-count": "0" });
+				},
+			});
+			return Effect.runPromise(
+				runSandboxTestScript(
+					providerTestOperation("search", provider.operations.search),
+					{ page: 1, pageSize: 20, query: "game" },
+					host,
+					execution,
+				).pipe(
+					Effect.map((result) => {
+						expect(tokenPosts).toBe(1);
+						expect(cacheWrites).toEqual([
+							["access_token", { clientId: "client-id", accessToken: "Bearer token" }, cachedFor],
+						]);
+						expect(result.items).toEqual([]);
+						return undefined;
+					}),
+				),
+			);
+		},
+	);
 
 	it("keeps similar games as related entities", () => {
 		const host = makeHost({

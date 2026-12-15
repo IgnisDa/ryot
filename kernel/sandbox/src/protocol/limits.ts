@@ -3,6 +3,7 @@ import {
 	SANDBOX_HOST_CAPABILITIES,
 	SANDBOX_SCRATCH_MAX_BYTES,
 } from "@ryot-io/contract/modules/scripts/wire";
+import { CACHE_SANDBOX_LIMITS } from "@ryot-io/plugin-backend-sdk/core";
 import { SANDBOX_COMPILER_LIMITS } from "@ryot-io/plugin-build/backend/limits";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { jsonByteLength } from "@ryot-io/ts-utils/json";
@@ -22,8 +23,8 @@ export const SANDBOX_LIMITS = {
 	logs: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
 	journalReads: { count: 2_048, sliceBytes: MiB, totalBytes: 200 * MiB },
 	isolate: { cpuMs: 30_000, heapBytes: 64 * MiB, externalBytes: 16 * MiB },
-	cache: { keyBytes: 256, valueBytes: 256 * KiB, ttlSeconds: 30 * 24 * 60 * 60 },
 	observability: { entryCount: 500, entryBytes: 8 * KiB, totalBytes: 256 * KiB },
+	cache: { keyBytes: 256, valueBytes: 256 * KiB, ttlSeconds: CACHE_SANDBOX_LIMITS.ttlSeconds },
 	scratch: { maxEntries: 4_096, chunkBytes: 256 * KiB, totalBytes: SANDBOX_SCRATCH_MAX_BYTES },
 	execution: {
 		timeoutMs: 30_000,

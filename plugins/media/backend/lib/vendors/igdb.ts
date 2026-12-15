@@ -1,4 +1,4 @@
-import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
+import { CACHE_SANDBOX_LIMITS, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { decodeHttpJson } from "@ryot-io/plugin-backend-sdk/http";
 import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
@@ -92,7 +92,10 @@ const getAccessToken = (host: IgdbHost) =>
 							const expiresInValue = numberValue(payload?.["expires_in"]);
 							const expiresIn =
 								expiresInValue !== null && expiresInValue > 0 ? expiresInValue : 3600;
-							const expiryWithBuffer = Math.max(60, expiresIn - 300);
+							const expiryWithBuffer = Math.min(
+								CACHE_SANDBOX_LIMITS.ttlSeconds,
+								Math.max(60, expiresIn - 300),
+							);
 							const token = { clientId, accessToken };
 							return cacheBestEffort(host, TOKEN_CACHE_KEY, token, expiryWithBuffer);
 						}),
