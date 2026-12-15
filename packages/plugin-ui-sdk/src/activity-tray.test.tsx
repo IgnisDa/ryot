@@ -103,6 +103,27 @@ describe("ActivityTray", () => {
 		testTimeout,
 	);
 
+	it.live(
+		"dismisses a timed entry once its timeout passes, even across updates",
+		() =>
+			Effect.gen(function* () {
+				const calls: string[] = [];
+				const entry = (status: string) => ({
+					status,
+					id: "a",
+					timeout: 50,
+					source: "Home",
+					tone: "success" as const,
+					title: testText("Pinned"),
+					onDismiss: () => calls.push("dismiss"),
+				});
+				const view = render(trayWith([entry("Saved")]));
+				view.rerender(trayWith([entry("Saved")]));
+				yield* Effect.promise(() => waitFor(() => expect(calls).toEqual(["dismiss"])));
+			}),
+		testTimeout,
+	);
+
 	it("anchors a compact tray above the bottom safe area", () => {
 		render(
 			<ActivityTray

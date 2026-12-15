@@ -19,6 +19,7 @@ export type ActivityTrayEntry = {
 	readonly status: string;
 	readonly tone: ActivityTone;
 	readonly detail?: Text | undefined;
+	readonly timeout?: number | undefined;
 	readonly action?: undefined | ActivityAction;
 	readonly onDismiss?: undefined | (() => void);
 };
@@ -54,28 +55,37 @@ export function ActivityTray(props: ActivityTrayProps) {
 }
 
 function ActivityToasts(props: ActivityTrayProps) {
-	const { add, close, toasts } = BaseToast.useToastManager<ActivityTrayEntry>();
+	const { add, close, update, toasts } = BaseToast.useToastManager<ActivityTrayEntry>();
 	const entries = useRef(props.entries);
-	const shown = useRef(new Set<string>());
+	const shown = useRef(new Map<string, number | undefined>());
 	useLayoutEffect(() => {
 		entries.current = props.entries;
 		const current = new Set(props.entries.map((entry) => entry.id));
-		for (const id of shown.current) {
+		for (const id of shown.current.keys()) {
 			if (!current.has(id)) {
 				shown.current.delete(id);
 				close(id);
 			}
 		}
 		for (const entry of props.entries) {
-			shown.current.add(entry.id);
-			add({
-				data: entry,
-				id: entry.id,
-				onClose: () =>
-					entries.current.find((candidate) => candidate.id === entry.id)?.onDismiss?.(),
-			});
+			const timeout = entry.timeout ?? 0;
+			if (shown.current.has(entry.id)) {
+				update(entry.id, {
+					data: entry,
+					...(shown.current.get(entry.id) === entry.timeout ? {} : { timeout }),
+				});
+			} else {
+				add({
+					timeout,
+					data: entry,
+					id: entry.id,
+					onClose: () =>
+						entries.current.find((candidate) => candidate.id === entry.id)?.onDismiss?.(),
+				});
+			}
+			shown.current.set(entry.id, entry.timeout);
 		}
-	}, [add, close, props.entries]);
+	}, [add, close, update, props.entries]);
 	return (
 		<BaseToast.Viewport
 			aria-live="off"
