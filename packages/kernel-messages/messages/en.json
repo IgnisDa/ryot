@@ -281,17 +281,15 @@
 	"client.assistant.conversations.status.failed": "Failed",
 	"client.assistant.conversations.status.working": "Working",
 	"client.assistant.customization.change": {
-		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} layout {Changes how Home is laid out} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} undo {Undoes your latest change} other {Changes Home}}",
+		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} undo {Undoes your latest change} other {Changes Home}}",
 		"description": "What an assistant's proposed customization does. {change} is the kind of change."
 	},
-	"client.assistant.customization.none": "None",
 	"client.assistant.customization.sample": "Try it",
 	"client.assistant.customization.sample-hint": "Nothing you enter here is saved.",
 	"client.assistant.customization.scope": {
 		"message": "{scope, select, tracker {Changes only this tracker.} home {Changes only your Home.} other {Changes only your Home.}}",
 		"description": "Who a proposed customization affects. {scope} is tracker or home."
 	},
-	"client.assistant.customization.suggested": "Suggested",
 	"client.assistant.customization.unaffected": {
 		"message": "Doesn't install anything, change your entries, or give {name} more access.",
 		"description": "{name} is the assistant's name."
@@ -933,7 +931,6 @@
 		"description": "Name of the Android notification channel for alerts without sound, shown in system settings."
 	},
 	"client.device.return-shortcuts": "Return shortcuts",
-	"client.home.add-tracker": "Add tracker",
 	"client.home.add.action": "Action",
 	"client.home.add.action-unavailable": "This action is no longer available.",
 	"client.home.add.choice": "What to record",
@@ -954,7 +951,6 @@
 		"description": "{name} is the shortcut's name."
 	},
 	"client.home.changed": "Home changed on another device.",
-	"client.home.customize": "Customize Home",
 	"client.home.edit-failed": "Couldn't update Home. Try again.",
 	"client.home.empty.description": "Put what you record most often one tap away.",
 	"client.home.empty.title": "No shortcuts yet",
@@ -999,67 +995,21 @@
 	"client.home.history": "History",
 	"client.home.import": "Import data",
 	"client.home.import.description": "Bring your history from another app.",
+	"client.home.restore": "Restore a backup",
 	"client.home.journal.all-history": "All history",
-	"client.home.journal.continue": "Continue",
 	"client.home.journal.load-failed": "Couldn't load your journal.",
-	"client.home.journal.memories": "Looking back",
-	"client.home.journal.all": "See all",
-	"client.home.journal.bookmark": "Save for later",
-	"client.home.journal.complete": "Mark complete",
 	"client.home.journal.day": "Day",
-	"client.home.journal.discover": "Discover",
 	"client.home.journal.entry": "Note",
 	"client.home.journal.failed": "Couldn’t confirm the save. Try again.",
 	"client.home.journal.journal": "Journal",
-	"client.home.journal.later": "Saved for later",
-	"client.home.journal.less": "Show less",
 	"client.home.journal.log": "Log",
-	"client.home.journal.next": "Finish next",
 	"client.home.journal.note": "Today’s note",
 	"client.home.journal.prompt": "What would you like to remember?",
 	"client.home.journal.save": "Save note",
 	"client.home.journal.saved": "Saved",
-	"client.home.journal.today": "Today",
-	"client.home.journal.upcoming": "Coming up",
-	"client.home.journal.update": "Update progress",
-	"client.home.journal.suggestions": "Based on your recent completions",
-	"client.home.journal.trending": "Trending",
-	"client.home.journal.releases": "New releases",
-	"client.home.journal.revisit": "Rediscover",
 	"client.home.journal.active-days": "Active days",
-	"client.home.journal.hide": "Not interested",
-	"client.home.journal.explore": "Explore",
-	"client.home.journal.options": "More options",
 	"client.home.journal.week": "Last 7 days",
-	"client.home.journal.progress": "Progress",
 	"client.home.journal.recent": "Recently",
-	"client.home.layout.add-label": {
-		"message": "Add {name}",
-		"description": "{name} is a section or page that can go on Home."
-	},
-	"client.home.layout.add-latest": "Add to Latest",
-	"client.home.layout.add-page": "Add a page",
-	"client.home.layout.empty": "Empty",
-	"client.home.layout.empty.description": "Leaves Home clear until you choose another layout.",
-	"client.home.layout.focused": "Focused",
-	"client.home.layout.focused.description": "Starts with pinned trackers and shortcuts.",
-	"client.home.layout.hidden": "Not on Home",
-	"client.home.layout.journal": "Journal",
-	"client.home.layout.journal.description": "What you record, the latest items and your pages.",
-	"client.home.layout.latest.full": {
-		"message": "Latest shows up to {count, plural, one {# page} other {# pages}}. Remove one to add another.",
-		"description": "{count} is the most pages Latest can show."
-	},
-	"client.home.layout.latest.none": "Nothing in Latest.",
-	"client.home.layout.mode": "Layout",
-	"client.home.layout.pages.none": "No pages on Home.",
-	"client.home.layout.remove-label": {
-		"message": "Remove {name}",
-		"description": "{name} is a section or page on Home."
-	},
-	"client.home.layout.sections": "Sections",
-	"client.home.layout.sections.none": "No sections on Home.",
-	"client.home.layout.use-suggested": "Use suggested",
 	"client.home.load-failed": "Couldn't load Home.",
 	"client.home.loading": "Loading Home…",
 	"client.home.log.expired": "This entry took too long to confirm. Check your history before saving it again.",
@@ -1076,22 +1026,7 @@
 		"message": "{hasUnit, select, yes {The unit is now {unit}.} no {This no longer has a unit.} other {This no longer has a unit.}} Check the value, then save.",
 		"description": "Shown when a shortcut's unit changed while its form was open. {unit} is the new unit, such as kg; {hasUnit} is yes when there is a unit."
 	},
-	"client.home.page.unavailable": "Page unavailable",
-	"client.home.pages": "Pages",
-	"client.home.pages.choose": "Choose pages",
-	"client.home.pages.choose.hint": "Your choices shape Home and search. Related pages stay together in navigation.",
-	"client.home.pages.choose.keep": "Keep suggested",
-	"client.home.pages.choose.more": "More pages",
-	"client.home.pages.choose.submit": {
-		"message": "{count, plural, =0 {Start empty} one {Use # page} other {Use # pages}}",
-		"description": "{count} is the number of pages selected."
-	},
-	"client.home.pages.empty.description": "Add a tracker to open its pages from Home.",
-	"client.home.pages.empty.title": "No pages yet",
 	"client.home.pages.load-failed": "Couldn't load your pages.",
-	"client.home.pages.loading": "Loading pages…",
-	"client.home.pages.suggested": "Suggested from your trackers.",
-	"client.home.pages.use-suggested": "Use suggested pages",
 	"client.home.pending.dismiss": "Dismiss",
 	"client.home.pending.unavailable": "This entry can't be sent again. Check your history to see whether it was saved.",
 	"client.home.pending.unconfirmed": {
@@ -1108,7 +1043,6 @@
 		"message": "Removed {name} from Home",
 		"description": "{name} is the shortcut's name."
 	},
-	"client.home.settings": "Settings",
 	"client.home.shortcut.fallback-title": "Shortcut",
 	"client.home.shortcut.needs-attention": "Needs attention",
 	"client.home.shortcut.options": {
@@ -1121,8 +1055,6 @@
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
-	"client.home.summaries": "Latest",
-	"client.home.summary.load-failed": "Couldn't load the latest item.",
 	"client.home.undo": "Undo",
 	"client.home.undo-latest": "Undo latest change",
 	"client.home.undo-latest.confirm-detail": {
@@ -1135,9 +1067,13 @@
 		"message": "{kind, select, create {Created {name}} change {Changed {name}} archive {Archived {name}} restore {Restored {name}} other {Changed {name}}}",
 		"description": "Describes the change undo would reverse. {kind} is what happened to the tracker: create, change, archive or restore. {name} is the tracker's name."
 	},
-	"client.home.welcome.choose": "Choose what you track",
-	"client.home.welcome.description": "Choose one to get started, or write a note about today.",
 	"client.home.welcome.title": "What would you like to track?",
+	"client.home.welcome.elsewhere": "Already tracking somewhere else?",
+	"client.home.welcome.other.description": {
+		"message": "Ask {name} to set it up",
+		"description": "{name} is the assistant’s name."
+	},
+	"client.home.welcome.other": "Something else",
 	"client.imports.activity.count": {
 		"message": "{count, number} {unit}",
 		"description": "{count} is how many items finished and {unit} names what is counted."
@@ -1704,6 +1640,8 @@
 		"message": "{title} plugin",
 		"description": "{title} is the name of the page's plugin."
 	},
+	"client.pages.host.inline-failed": "Couldn't load this content.",
+	"client.pages.host.inline-loading": "Loading…",
 	"client.pages.host.opening": {
 		"message": "Opening {title}",
 		"description": "{title} is the name of the page being opened."
@@ -2683,7 +2621,6 @@
 	"client.trackers.kind.text": "Text",
 	"client.trackers.load-failed": "Couldn't load trackers.",
 	"client.trackers.loading": "Loading trackers…",
-	"client.trackers.manage.description": "Create, change or archive trackers.",
 	"client.trackers.map": "Map",
 	"client.trackers.map.description": "Shows entries that have a location on a map. Entries without one stay in the list.",
 	"client.trackers.name": "Name",
@@ -3774,6 +3711,8 @@
 	"client.shell.customize.empty-shown": "Home, History and search stay available.",
 	"client.shell.customize.keep-mine": "Keep my changes",
 	"client.shell.customize.more-pages": "More pages",
+	"client.shell.customize.manage-trackers": "Manage trackers",
+	"client.shell.customize.new-tracker": "New tracker",
 	"client.shell.customize.remove-label": {
 		"message": "Remove {name}",
 		"description": "{name} is the name of a page in the person's navigation."
@@ -3807,7 +3746,7 @@
 		"message": "Quick navigation",
 		"description": "Accessible name of the bar of shortcuts at the bottom of the phone screen."
 	},
-	"client.shell.sidebar.add-tracker": "Add tracker",
+	"client.shell.phone-bar.more": "More",
 	"client.shell.sidebar.ask": {
 		"message": "Ask {name}",
 		"description": "{name} is the assistant's name."
@@ -3816,20 +3755,11 @@
 		"message": "{status} · {count, number}",
 		"description": "Assistant status in the sidebar. {status} is the assistant's state and {count} how many conversations need attention."
 	},
-	"client.shell.sidebar.edit": "Edit",
-	"client.shell.sidebar.edit-section": {
-		"message": "Edit {title} section",
-		"description": "{title} is the name of a sidebar section."
-	},
 	"client.shell.sidebar.history": "History",
+	"client.shell.sidebar.edit-navigation": "Edit navigation",
 	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
-	"client.shell.sidebar.more-pages": {
-		"message": "More pages",
-		"description": "Sidebar disclosure listing the remaining chosen pages that an overview page already links to."
-	},
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
-	"client.shell.sidebar.pages": "Pages",
 	"client.ui.catalog.installation": {
 		"message": "{scope, select, system {{name}} user {{name} · Private} unavailable {{name} · Unavailable} other {{name} · Unavailable}}",
 		"description": "Catalog group heading. {name} is the plugin's name; {scope} is system, user (a private plugin) or unavailable; system plugins show the name alone."
@@ -4373,9 +4303,9 @@
 	"sdk.analytics-export.save": "Save image",
 	"sdk.analytics-export.saving": "Saving image…",
 	"sdk.analytics-export.too-large": "This report is too large for one image. Select fewer rows or a smaller report.",
-	"sdk.analytics.section-failed": "Couldn't load this section.",
-	"sdk.analytics.section-loading": "Loading section…",
-	"sdk.analytics.section-unavailable": "Section unavailable. Reload the page after the plugin is available.",
+	"sdk.section.failed": "Couldn't load this section.",
+	"sdk.section.loading": "Loading section…",
+	"sdk.section.unavailable": "Section unavailable. Reload the page after the plugin is available.",
 	"sdk.assets.upload-failed": "Upload failed. Try again.",
 	"sdk.browser.actions": "Actions",
 	"sdk.browser.collection-changed": "This collection changed. Reload to continue.",

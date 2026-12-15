@@ -14,6 +14,7 @@ type EditorFrameProps = {
 	readonly readOnly: boolean;
 	readonly onSave: () => void;
 	readonly onLeave: () => void;
+	readonly onAddTracker: () => void;
 	readonly editor: NavigationEditorState;
 	readonly initialSection: undefined | NavigationEditorSection;
 };
@@ -57,6 +58,7 @@ export function NavigationEditorScreen(props: EditorFrameProps) {
 			<NavigationEditorPanel
 				editor={props.editor}
 				readOnly={props.readOnly}
+				onAddTracker={props.onAddTracker}
 				initialSection={props.initialSection}
 			/>
 		</div>
@@ -81,6 +83,7 @@ export function NavigationEditorSidebarPanel(props: EditorFrameProps) {
 			<NavigationEditorPanel
 				editor={props.editor}
 				readOnly={props.readOnly}
+				onAddTracker={props.onAddTracker}
 				initialSection={props.initialSection}
 			/>
 			<div className="flex shrink-0 flex-col gap-2.5 border-t border-border p-3">

@@ -26,7 +26,6 @@ const destination = (
 	slug: key,
 	search: [],
 	icon: "folder",
-	summary: false,
 	href: `/v/p/test/garden/${key}`,
 	installationId: "installation-garden",
 	packageId: PluginPackageId.make("test/garden"),
@@ -37,10 +36,20 @@ const destination = (
 const tracker = (key: string, name: string) =>
 	destination(key, name, { fields: true, actionHref: `/trackers/${key}/new` });
 
-const mountEditor = (arrangement: typeof ApplicationArrangement.Type) => {
+const mountEditor = (
+	arrangement: typeof ApplicationArrangement.Type,
+	onAddTracker: () => void = () => undefined,
+) => {
 	function Editor() {
 		const editor = useNavigationEditor({ arrangement, active: true, refetch: () => undefined });
-		return <NavigationEditorPanel editor={editor} readOnly={false} initialSection="add" />;
+		return (
+			<NavigationEditorPanel
+				editor={editor}
+				readOnly={false}
+				initialSection="add"
+				onAddTracker={onAddTracker}
+			/>
+		);
 	}
 	return mountHostedTestScreen(<Editor />, {
 		layer: makeApplicationsApi({}),
@@ -93,5 +102,23 @@ it.live("lists other pages directly when every tracker is already shown", () =>
 		yield* Effect.promise(() => screen.findByRole("heading", { name: "Available" }));
 		expect(screen.queryByRole("button", { name: "More pages" })).toBeNull();
 		expect(screen.getByRole("button", { name: "Add Harvests" })).toBeTruthy();
+	}),
+);
+
+it.live("starts a new tracker and links to tracker management until there are edits", () =>
+	Effect.gen(function* () {
+		const added: string[] = [];
+		const view = mountEditor(arrangement, () => added.push("tracker"));
+		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
+		const create = yield* Effect.promise(() =>
+			screen.findByRole("button", { name: "New tracker" }),
+		);
+		fireEvent.click(create);
+		expect(added).toEqual(["tracker"]);
+		expect(screen.getByRole("link", { name: "Manage trackers" }).getAttribute("href")).toBe(
+			"/trackers",
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Add Books" }));
+		expect(screen.queryByRole("link", { name: "Manage trackers" })).toBeNull();
 	}),
 );

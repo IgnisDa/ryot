@@ -15,17 +15,13 @@ it.live(
 			const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 			yield* signInThroughHostedOAuth(page, email, password);
 			const sidebar = page.getByTestId("desktop-sidebar");
-			const openMorePages = () =>
-				sidebar.getByRole("button", { exact: true, name: "More pages" }).click();
-			yield* openMorePages();
 			const movies = sidebar.getByRole("link", { exact: true, name: "Movies" });
 			const href = requirePresent(yield* movies.getAttribute("href"), "Missing Movies link");
-			const editPages = sidebar.getByRole("button", { name: "Edit Pages section" });
+			const editPages = sidebar.getByRole("button", { exact: true, name: "Edit navigation" });
 			yield* editPages.click();
 			yield* page.getByRole("button", { exact: true, name: "Remove Movies" }).click();
 			yield* page.getByRole("button", { name: "Save navigation" }).click();
 			yield* editPages.waitFor();
-			yield* openMorePages();
 			yield* sidebar.getByRole("link", { exact: true, name: "Books" }).waitFor();
 			expect(yield* movies.count).toBe(0);
 			const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -38,7 +34,6 @@ it.live(
 			);
 			expect(stored.active).not.toContain(movie.key);
 			yield* page.reload();
-			yield* openMorePages();
 			yield* sidebar.getByRole("link", { exact: true, name: "Books" }).waitFor();
 			expect(yield* movies.count).toBe(0);
 			yield* page.keyboard.press("ControlOrMeta+K");

@@ -47,7 +47,6 @@ import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import {
 	AppSwitcher,
 	hasOtherApps,
-	ManageAppsLink,
 	MissingAppNotice,
 	useActiveApp,
 } from "#/modules/shell/app-switcher";
@@ -67,14 +66,12 @@ import { useDesktopEffect, useIsDesktop } from "#/modules/shell/breakpoint";
 import { DesktopSidebar } from "#/modules/shell/desktop-sidebar";
 import {
 	activeDestinationKey,
-	CALENDAR_HREF,
 	HISTORY_HREF,
 	HOME_HREF,
 	isDestinationRoot,
+	type NavigationItem,
 	navigationItems,
 	phoneDestinations,
-	type ShellNavigation,
-	shellNavigation,
 } from "#/modules/shell/destinations";
 import { MobileDrawer } from "#/modules/shell/mobile-drawer";
 import { NavigationEditorSidebarPanel } from "#/modules/shell/navigation-editor/editor-frames";
@@ -128,15 +125,14 @@ export function AuthenticatedShell(props: {
 	const editorActive = isNavigationEditorPath(pathname);
 	const editorSection = navigationEditorSection(search);
 	const navigationChrome = hasNavigationChrome(pathname);
-	const shellNav = useMemo(
-		() => (arrangement.data === undefined ? emptyNavigation : shellNavigation(arrangement.data)),
+	const destinations = useMemo(
+		() => (arrangement.data === undefined ? [] : navigationItems(arrangement.data)),
 		[arrangement.data],
 	);
-	const destinations = useMemo(() => navigationItems(shellNav), [shellNav]);
-	const sidebarDestinations = destinationsState(arrangement, shellNav);
+	const sidebarDestinations = destinationsState(arrangement, destinations);
 	const activeKey = activeDestinationKey(destinations, pathname);
 	const homeActive = isApplicationHomePath(pathname);
-	const activeFixed = fixedDestination(pathname, activeKey);
+	const activeFixed = fixedDestination(pathname);
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -222,7 +218,13 @@ export function AuthenticatedShell(props: {
 		router.history.back();
 	});
 	const editorController = useMemo<NavigationEditorController>(
-		() => ({ editor, readOnly: isDemo, onSave: saveEditor, onLeave: requestLeaveEditor }),
+		() => ({
+			editor,
+			readOnly: isDemo,
+			onSave: saveEditor,
+			onLeave: requestLeaveEditor,
+			onAddTracker: () => setAddingTracker(true),
+		}),
 		[editor, isDemo, requestLeaveEditor, saveEditor],
 	);
 	const hasPluginBackScreen =
@@ -276,8 +278,6 @@ export function AuthenticatedShell(props: {
 		destinations: sidebarDestinations,
 		onEdit: () => openEditor("shown"),
 		onOpenSearch: () => setSearchOpen(true),
-		onAddTracker: () => setAddingTracker(true),
-		manageApps: hasOtherApps(activeApp) ? null : <ManageAppsLink />,
 		appSwitcher: hasOtherApps(activeApp) ? (
 			<AppSwitcher active={activeApp} onLaunch={(href) => window.location.assign(href)} />
 		) : null,
@@ -300,6 +300,7 @@ export function AuthenticatedShell(props: {
 							onSave={saveEditor}
 							onLeave={requestLeaveEditor}
 							initialSection={editorSection}
+							onAddTracker={() => setAddingTracker(true)}
 						/>
 					) : null
 				}
@@ -358,16 +359,12 @@ export function AuthenticatedShell(props: {
 									/>
 									{phoneBar && (
 										<PhoneBar
-											pathname={pathname}
 											activeKey={activeKey}
 											homeActive={homeActive}
 											onNavigate={navigateTo}
-											historyActive={pathname === "/history"}
+											onOpenMore={() => setDrawerOpen(true)}
 											onOpenSearch={() => setSearchOpen(true)}
-											destinations={phoneDestinations(shellNav)}
-											guided={
-												!isDemo && arrangement.data?.guidedNavigation ? arrangement.data : undefined
-											}
+											destinations={phoneDestinations(destinations)}
 										/>
 									)}
 								</div>
@@ -423,30 +420,23 @@ export function AuthenticatedShell(props: {
 	);
 }
 
-const emptyNavigation: ShellNavigation = { more: [], pages: [], primary: [] };
-
 const destinationsState = (
 	arrangement: { readonly data: unknown; readonly status: string; readonly refetch: () => void },
-	navigation: ShellNavigation,
+	items: readonly NavigationItem[],
 ): SidebarDestinations => {
 	if (arrangement.data !== undefined) {
-		return { ...navigation, status: "ready" };
+		return { items, status: "ready" };
 	}
 	return arrangement.status === "error"
 		? { status: "error", retry: arrangement.refetch }
 		: { status: "loading" };
 };
 
-const fixedDestination = (
-	pathname: string,
-	activeKey: null | string,
-): SidebarNavProps["activeFixed"] => {
+const fixedDestination = (pathname: string): SidebarNavProps["activeFixed"] => {
 	if (isApplicationHomePath(pathname)) {
 		return "home";
 	}
-	return pathname === HISTORY_HREF || (pathname === CALENDAR_HREF && activeKey === null)
-		? "history"
-		: null;
+	return pathname === HISTORY_HREF ? "history" : null;
 };
 
 function ImpersonationBanner(props: {

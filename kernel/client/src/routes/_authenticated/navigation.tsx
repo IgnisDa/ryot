@@ -21,7 +21,7 @@ function NavigationEditorRoute() {
 	usePageTitle(t(kernelMessage("client.shell.customize.title")));
 	const isDesktop = useIsDesktop();
 	const { section } = Route.useSearch();
-	const { editor, onSave, onLeave, readOnly } = useNavigationEditorController();
+	const { editor, onSave, onLeave, readOnly, onAddTracker } = useNavigationEditorController();
 
 	return (
 		<main {...mainContentProps} className="h-full min-h-0">
@@ -34,6 +34,7 @@ function NavigationEditorRoute() {
 					onLeave={onLeave}
 					readOnly={readOnly}
 					initialSection={section}
+					onAddTracker={onAddTracker}
 				/>
 			)}
 		</main>

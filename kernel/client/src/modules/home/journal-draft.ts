@@ -25,26 +25,3 @@ export function writeJournalDraft(key: string, value: string | typeof JournalNot
 		return;
 	}
 }
-
-const decodeHidden = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.String)));
-export function readHiddenTitles(key: string) {
-	try {
-		return Option.getOrElse(
-			decodeHidden(globalThis.sessionStorage.getItem(key + ":hidden")),
-			() => [],
-		);
-	} catch {
-		return [];
-	}
-}
-export function writeHiddenTitles(key: string, ids: readonly string[]) {
-	try {
-		if (ids.length) {
-			globalThis.sessionStorage.setItem(key + ":hidden", JSON.stringify(ids));
-		} else {
-			globalThis.sessionStorage.removeItem(key + ":hidden");
-		}
-	} catch {
-		return;
-	}
-}

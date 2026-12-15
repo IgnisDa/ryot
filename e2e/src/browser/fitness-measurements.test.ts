@@ -116,7 +116,6 @@ it.live("logs a single value from Home on a phone after the response is lost", (
 		yield* page.getByRole("dialog").getByRole("button", { name: "Log", exact: true }).click();
 		yield* page.getByRole("dialog").getByLabel("Weight", { exact: true }).waitFor();
 		yield* page.getByRole("dialog").getByRole("button", { exact: true, name: "Cancel" }).click();
-		yield* page.getByText("More options", { exact: true }).click();
 		yield* page.getByRole("button", { exact: true, name: "Add shortcut" }).click();
 		yield* page.getByRole("radio", { name: /Weight/ }).click();
 		yield* page.getByRole("radio", { name: "Evening" }).click();

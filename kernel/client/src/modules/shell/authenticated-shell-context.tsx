@@ -86,6 +86,7 @@ export type NavigationEditorController = {
 	readonly readOnly: boolean;
 	readonly onSave: () => void;
 	readonly onLeave: () => void;
+	readonly onAddTracker: () => void;
 	readonly editor: NavigationEditorState;
 };
 

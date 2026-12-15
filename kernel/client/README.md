@@ -294,12 +294,13 @@ hardware Back close it through the shell back interceptor. Groups:
 - **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default
   selection, so Enter still opens the top result.
 
-Home, the sidebar, the drawer and the phone bar consume the account arrangement. The default
-Personal journal reads ongoing items and dated moments from active trackers. A saved Home
-layout takes precedence. For a new account or untouched imported selection, navigation groups
-individual pages under More pages and leads with plugin overviews and Calendar. Saving a page
-selection uses that order directly. The first three destinations have phone bar shortcuts.
-Unavailable destinations keep their place. The root URL redirects to Home.
+Home, the sidebar, the drawer and the phone bar consume the account arrangement. Navigation is the
+active destinations in order, with no grouping; the client never interprets destination keys. The
+first two destinations have phone bar shortcuts, and unavailable destinations are skipped. Home is
+native kernel UI: plugin home sections render in one auto-sized page frame, and the note, pinned
+trackers, shortcuts, the last 7 days and recent moments stay outside it because every contributor
+in a page document shares one JavaScript realm. The Personal app reads its journal for those
+moments. The root URL redirects to Home.
 
 ## Overlays And Back
 

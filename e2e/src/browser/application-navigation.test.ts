@@ -39,7 +39,6 @@ it.live("opens one ordered set of Media and Fitness pages from Home", () =>
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
 		yield* page.waitForURL((url) => url.pathname === "/home");
 		const sidebar = page.getByTestId("desktop-sidebar");
-		yield* sidebar.getByText("More pages", { exact: true }).click();
 		const links = sidebar.locator('a[href^="/v/p/"]');
 		yield* links.first().waitFor();
 		expect(yield* links.allInnerTexts()).toEqual(["Books", "Workouts", "Measurements"]);
@@ -60,19 +59,24 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
 		yield* page.getByRole("heading", { name: "What would you like to track?" }).waitFor();
 		const sidebar = page.getByTestId("desktop-sidebar");
-		for (const name of ["Media", "Fitness", "Calendar"]) {
+		for (const name of ["Books", "Movies", "Workouts", "Measurements", "Calendar"]) {
 			yield* sidebar.getByRole("link", { name, exact: true }).waitFor();
 		}
-		const choose = page.getByRole("button", { name: /Choose what you track/ });
-		yield* choose.click();
-		yield* page.getByRole("button", { name: "Keep suggested" }).click();
-		expect((yield* client.call((api) => api.applications.arrangement())).selection).toBeNull();
-		yield* choose.click();
-		for (const name of ["Books", "Movies", "Workouts", "Measurements"]) {
-			yield* page.getByRole("checkbox", { name, exact: true }).click();
-		}
-		yield* page.getByRole("button", { name: "Use 4 pages" }).click();
-		yield* page.getByRole("button", { name: "Keep suggested" }).waitFor({ state: "detached" });
+		expect(yield* sidebar.getByRole("link", { exact: true, name: "Media" }).count).toBe(0);
+		const initial = yield* client.call((api) => api.applications.arrangement());
+		const payload = {
+			submittedAt: nowIso(),
+			idempotencyKey: yield* randomUuid,
+			expectedRevision: initial.revision,
+			selection: ["all-books", "all-movies", "all-workouts", "all-measurements"].map(
+				(slug) =>
+					requirePresent(
+						initial.catalog.find((row) => row.slug === slug),
+						slug,
+					).key,
+			),
+		};
+		yield* client.call((api) => api.applications.replaceSelection({ payload }));
 		const actual = yield* client.call((api) => api.applications.arrangement());
 		expect(actual.selection).toHaveLength(4);
 		expect(
@@ -103,7 +107,8 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: "/home" });
 		const bar = phone.getByTestId("phone-bar");
-		yield* bar.getByRole("button", { exact: true, name: "Record" }).click();
+		expect(yield* bar.getByRole("link").allInnerTexts()).toEqual(["Home", "Books", "Movies"]);
+		yield* phone.getByRole("button", { exact: true, name: "Log" }).click();
 		const log = phone.getByRole("dialog", { name: "Log", exact: true });
 		yield* log.getByRole("link", { name: "Record in Books" }).waitFor();
 		yield* log.getByRole("button", { name: "Close" }).click();
@@ -112,11 +117,6 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		yield* record.waitFor();
 		yield* record.click();
 		yield* phone.getByRole("dialog", { exact: true, name: "Add from a provider" }).waitFor();
-		yield* phone.goto(`${getFrontendUrl()}/home`);
-		yield* phone.getByRole("button", { name: "Options for Movies" }).click();
-		yield* phone.getByRole("menuitem", { name: "Remove from Home" }).click();
-		yield* phone.getByRole("button", { name: "Options for Movies" }).waitFor({ state: "detached" });
-		yield* record.waitFor();
 		expect((yield* client.call((api) => api.applications.arrangement())).active).toHaveLength(5);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -173,7 +173,11 @@ it.live("remembers page controls across devices without saving a shared link's o
 it.live("continues a title from Home and respects a hidden tracker", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });
+		const name = `Continued ${yield* randomUuid}`;
+		const movie = yield* createBuiltinMediaLifecycleFixture(client, {
+			name,
+			entitySchemaSlug: "movie",
+		});
 		yield* createEventFixture(client, {
 			occurredAt: nowIso(),
 			entityId: movie.entityId,
@@ -182,21 +186,13 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 		});
 		yield* waitForLibrarySummary(client, movie.entityId);
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
-		const journal = yield* apps.journal();
-		expect(journal.ongoing.map((item) => [item.entityId, item.progress])).toEqual([
-			[movie.entityId, 40],
-		]);
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage();
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
-		yield* page.getByRole("button", { name: "Update progress" }).click();
-		const dialog = page.getByRole("dialog");
-		yield* dialog.getByRole("spinbutton").fill("62");
-		yield* dialog.getByRole("button", { name: "Update progress" }).click();
-		yield* page.locator('[role="progressbar"][aria-valuenow="62"]').waitFor();
-		yield* page.getByRole("list", { name: "Recently" }).getByText("62%", { exact: true }).waitFor();
-		expect((yield* apps.journal()).ongoing[0]?.progress).toBe(62);
-		yield* page.locator(`a[href="/e/${movie.entityId}"]`).click();
+		yield* page.getByRole("list", { name: "Recently" }).getByText("40%", { exact: true }).waitFor();
+		const sections = page.locator('iframe[title="Home plugin"]').contentFrame();
+		yield* sections.locator('[role="progressbar"][aria-valuenow="40"]').waitFor();
+		yield* sections.getByRole("link", { name: `Open ${name}` }).click();
 		yield* page.waitForURL((url) => url.pathname === "/e/" + movie.entityId);
 		const current = yield* apps.arrangement();
 		yield* apps.replaceSelection({
@@ -207,24 +203,9 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 				expectedRevision: current.revision,
 			},
 		});
-		expect(yield* apps.journal()).toEqual({ recent: [], ongoing: [], memories: [] });
+		expect(yield* apps.journal()).toEqual({ recent: [] });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
-
-const luminance = (rgb: string) => {
-	const channels = rgb.match(/\d+/g)?.map(Number) ?? [];
-	if (channels.length !== 3) {
-		throw new Error("Expected an opaque RGB color");
-	}
-	return channels.reduce((sum, c, i) => {
-		const s = c / 255;
-		return (
-			sum +
-			([0.2126, 0.7152, 0.0722][i] ?? 0) * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4)
-		);
-	}, 0);
-};
-const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 it.live("saves a first note on a phone without configuring a tracker", () =>
 	Effect.gen(function* () {
@@ -239,29 +220,6 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		);
 		yield* page.getByRole("button", { name: "Save note" }).click();
 		yield* page.getByText("First light", { exact: true }).waitFor();
-		for (const colorScheme of ["dark", "light"] as const) {
-			yield* page.use((native) => native.emulateMedia({ colorScheme, reducedMotion: "reduce" }));
-			const name = colorScheme === "dark" ? "Journal" : "Today";
-			const segment = page.getByRole("radio", { name, exact: true });
-			yield* segment.click();
-			const colors = yield* segment.evaluate((element) => {
-				const style = getComputedStyle(element);
-				const parent = element.closest('[role="radiogroup"]');
-				if (!parent || element.getAttribute("aria-checked") !== "true") {
-					throw new Error("Missing selected segment");
-				}
-				return {
-					text: style.color,
-					fill: style.backgroundColor,
-					track: getComputedStyle(parent).backgroundColor,
-				};
-			});
-			const fill = luminance(colors.fill);
-			expect(fill > 0.5).toBe(colorScheme === "dark");
-			expect(contrast(fill, luminance(colors.text))).toBeGreaterThanOrEqual(4.5);
-			expect(contrast(fill, luminance(colors.track))).toBeGreaterThanOrEqual(3);
-		}
-		yield* page.getByRole("radio", { exact: true, name: "Journal" }).click();
-		yield* page.getByText("First light", { exact: true }).waitFor();
+		yield* page.getByRole("heading", { name: "Recently" }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

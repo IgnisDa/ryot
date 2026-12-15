@@ -97,13 +97,14 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("creates a second kind of tracker by hand from the sidebar", () =>
+it.live("creates a second kind of tracker by hand from the navigation editor", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/trackers" });
-		yield* page.getByRole("button", { exact: true, name: "Add tracker" }).first().click();
+		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
+		yield* page.getByRole("button", { exact: true, name: "Edit navigation" }).click();
+		yield* page.getByRole("button", { exact: true, name: "New tracker" }).click();
 		const create = page.getByRole("link", { name: /Create a tracker/ });
 		yield* create.waitFor();
 		yield* create.click();

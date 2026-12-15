@@ -5,6 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Badge,
 	Button,
+	buttonClassName,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
@@ -26,7 +27,7 @@ import {
 } from "react";
 
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
-import type { ArrangedDestination } from "#/modules/shell/destinations";
+import { type ArrangedDestination, TRACKERS_HREF } from "#/modules/shell/destinations";
 import { groupByTracker } from "#/modules/shell/navigation-editor/draft";
 import type { NavigationEditorState } from "#/modules/shell/navigation-editor/use-navigation-editor";
 
@@ -41,6 +42,7 @@ export const navigationEditorSection = (search: {
 
 export function NavigationEditorPanel(props: {
 	readonly readOnly: boolean;
+	readonly onAddTracker: () => void;
 	readonly editor: NavigationEditorState;
 	readonly initialSection: undefined | NavigationEditorSection;
 }) {
@@ -140,6 +142,23 @@ export function NavigationEditorPanel(props: {
 								<AddableList onAdd={editor.add} destinations={others} readOnly={props.readOnly} />
 							</DisclosurePanel>
 						</Disclosure>
+					)}
+				</section>
+				<section className="flex flex-wrap gap-2">
+					<Button
+						size="sm"
+						variant="secondary"
+						disabled={props.readOnly}
+						onClick={props.onAddTracker}
+					>
+						<AppIcon name="plus" />
+						{t(kernelMessage("client.shell.customize.new-tracker"))}
+					</Button>
+					{editor.isDirty ? null : (
+						<a href={TRACKERS_HREF} className={buttonClassName("ghost", "sm")}>
+							<AppIcon name="list" />
+							{t(kernelMessage("client.shell.customize.manage-trackers"))}
+						</a>
 					)}
 				</section>
 				{editor.canReset && !editor.canUndoReset && (

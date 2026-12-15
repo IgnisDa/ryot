@@ -255,7 +255,6 @@ it.live("renders a page from an installed client plugin and transitions to a shi
 		expect(runtimeCache.cache).toBe("public, max-age=31536000, immutable");
 
 		const sidebar = page.getByTestId("desktop-sidebar");
-		yield* sidebar.getByText("More pages", { exact: true }).click();
 		yield* sidebar.getByRole("link", { exact: true, name: "Music" }).click();
 		yield* page.waitForURL(
 			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-music", packageId: mediaPlugin.metadata.packageId })}`,

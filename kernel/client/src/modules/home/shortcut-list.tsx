@@ -62,7 +62,6 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 export function ShortcutList(props: {
 	readonly compact: boolean;
 	readonly readOnly: boolean;
-	readonly inlineEmpty?: boolean;
 	readonly collapseEmpty: boolean;
 }) {
 	const t = useT();
@@ -257,18 +256,6 @@ export function ShortcutList(props: {
 			)}
 		</>
 	);
-	if (props.inlineEmpty === true && data.home.length === 0 && (pending.data ?? []).length === 0) {
-		return (
-			<>
-				<Button size="sm" variant="ghost" disabled={!writable} onClick={() => setAdding(true)}>
-					<AppIcon name="plus" />
-					{t(kernelMessage("client.home.add.title"))}
-				</Button>
-				{dialogs}
-			</>
-		);
-	}
-
 	return (
 		<section className="grid gap-3" aria-labelledby={headingId}>
 			<div className="flex min-h-8 items-center justify-between gap-3">

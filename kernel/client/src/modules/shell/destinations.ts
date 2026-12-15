@@ -2,7 +2,6 @@ import type {
 	ApplicationArrangement,
 	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 
 export type ArrangedDestination = {
 	readonly key: string;
@@ -23,19 +22,6 @@ export const TRACKERS_HREF = "/trackers";
 
 export type NavigationItem = Pick<ApplicationDestination, "key" | "href" | "icon" | "name">;
 
-export type ShellNavigation = {
-	readonly more: readonly NavigationItem[];
-	readonly pages: readonly NavigationItem[];
-	readonly primary: readonly NavigationItem[];
-};
-
-const trackersItem: NavigationItem = {
-	key: TRACKERS_HREF,
-	href: TRACKERS_HREF,
-	icon: "clipboard-list",
-	name: kernelMessage("client.trackers.title"),
-};
-
 export const arrangedDestinations = (
 	arrangement: Pick<Arrangement, "active" | "catalog">,
 	keys: readonly string[] = arrangement.active,
@@ -49,73 +35,17 @@ const routePath = (href: string) => {
 	return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 };
 
-export const isCalendarDestination = (destination: ApplicationDestination) =>
-	routePath(destination.href) === CALENDAR_HREF;
-
-export const shownDestinations = (arrangement: Pick<Arrangement, "active" | "catalog">) =>
+export const navigationItems = (
+	arrangement: Pick<Arrangement, "active" | "catalog">,
+): readonly NavigationItem[] =>
 	arrangedDestinations(arrangement).flatMap(({ destination }) =>
-		destination === null || isCalendarDestination(destination) ? [] : [destination],
+		destination === null ? [] : [destination],
 	);
 
-export const shellNavigation = (
-	arrangement: Pick<Arrangement, "active" | "catalog" | "pinnedActions" | "guidedNavigation">,
-): ShellNavigation => {
-	const shown = shownDestinations(arrangement);
-	if (arrangement.guidedNavigation !== true) {
-		return { more: [], primary: [], pages: shown };
-	}
-	const active = new Set(shown.map(({ installationId }) => installationId));
-	const overviews = arrangement.catalog.filter(
-		({ kind, installationId }) => kind === "overview" && active.has(installationId),
-	);
-	overviews.sort(
-		(a, b) =>
-			shown.findIndex((row) => row.installationId === a.installationId) -
-			shown.findIndex((row) => row.installationId === b.installationId),
-	);
-	const covered = new Set(overviews.map(({ installationId }) => installationId));
-	const pages: NavigationItem[] = [];
-	const more: NavigationItem[] = [];
-	for (const destination of shown) {
-		if (destination.kind === "overview") {
-			continue;
-		}
-		if (
-			(!arrangement.pinnedActions?.includes(destination.key) &&
-				destination.installationId !== null &&
-				covered.has(destination.installationId)) ||
-			(!destination.tracker && destination.kind === "view" && destination.key.startsWith("k:"))
-		) {
-			more.push(destination);
-		} else {
-			pages.push(destination);
-		}
-	}
-	return {
-		more,
-		pages: [...pages, trackersItem],
-		primary: [
-			...overviews.map((page) => {
-				const first = shown.find(
-					(row) => row.installationId === page.installationId && row.tracker?.suggested,
-				);
-				return { key: page.key, name: page.name, href: page.href, icon: first?.icon ?? page.icon };
-			}),
-			...arrangement.catalog.filter(isCalendarDestination),
-		],
-	};
-};
+const PHONE_BAR_DESTINATIONS = 2;
 
-const PHONE_BAR_DESTINATIONS = 3;
-
-export const phoneDestinations = (navigation: ShellNavigation) =>
-	[...navigation.primary, ...navigation.pages].slice(0, PHONE_BAR_DESTINATIONS);
-
-export const navigationItems = (navigation: ShellNavigation) => [
-	...navigation.primary,
-	...navigation.pages,
-	...navigation.more,
-];
+export const phoneDestinations = (items: readonly NavigationItem[]) =>
+	items.slice(0, PHONE_BAR_DESTINATIONS);
 
 export const activeDestinationKey = (
 	destinations: readonly Pick<NavigationItem, "key" | "href">[],

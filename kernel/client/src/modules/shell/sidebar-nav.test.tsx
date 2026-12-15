@@ -22,7 +22,6 @@ const queue: ApplicationDestination = {
 	search: [],
 	icon: "list",
 	kind: "view",
-	summary: false,
 	slug: "fixture-queue",
 	name: "Fixture Queue",
 	key: "view:fixture-queue",
@@ -33,7 +32,6 @@ const queue: ApplicationDestination = {
 
 const movieNight: ApplicationDestination = {
 	search: [],
-	summary: false,
 	packageId: null,
 	icon: "layers-3",
 	kind: "collection",
@@ -44,16 +42,7 @@ const movieNight: ApplicationDestination = {
 	key: "collection:movie-night",
 };
 
-const overview: ApplicationDestination = {
-	...queue,
-	icon: "grid",
-	name: "Fixture",
-	kind: "overview",
-	href: "/p/ryot/fixture",
-	key: "p:installation-fixture",
-};
-
-const navigation: SidebarDestinations = { more: [], pages: [], primary: [], status: "ready" };
+const navigation: SidebarDestinations = { items: [], status: "ready" };
 
 const idleAssistant: SidebarAssistant = { attention: 0, mood: "idle", onOpen: () => undefined };
 
@@ -61,25 +50,24 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 	render(
 		<SidebarNav
 			activeKey={null}
-			manageApps={null}
 			appSwitcher={null}
 			activeFixed={null}
 			onEdit={() => undefined}
 			assistant={idleAssistant}
 			showSearchShortcut={false}
 			onNavigate={() => undefined}
-			onAddTracker={() => undefined}
 			onOpenSearch={() => undefined}
-			destinations={{ ...navigation, pages: [movieNight, queue] }}
+			destinations={{ ...navigation, items: [movieNight, queue] }}
 			{...overrides}
 		/>,
 		{ wrapper },
 	);
 
 const pageNames = () =>
-	within(screen.getByRole("heading", { name: "Pages" }).closest("section") ?? document.body)
-		.queryAllByRole("link")
-		.map((link) => link.textContent);
+	screen
+		.getAllByRole("link")
+		.map((link) => link.textContent)
+		.filter((name) => name !== "Home" && name !== "History");
 
 describe("sidebar navigation", () => {
 	it("opens the assistant from its row and shows what it is doing", () => {
@@ -110,12 +98,12 @@ describe("sidebar navigation", () => {
 		expect(visits).toEqual(["/e/movie-night"]);
 	});
 
-	it("keeps Home, History, search and Add tracker with nothing arranged", () => {
+	it("keeps Home, History, search and Edit navigation with nothing arranged", () => {
 		const opened: string[] = [];
 		renderSidebar({
 			activeFixed: "home",
 			destinations: navigation,
-			onAddTracker: () => opened.push("add"),
+			onEdit: () => opened.push("edit"),
 			onOpenSearch: () => opened.push("search"),
 		});
 
@@ -127,40 +115,8 @@ describe("sidebar navigation", () => {
 		expect(history.getAttribute("aria-current")).toBeNull();
 		expect(pageNames()).toEqual([]);
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
-		fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
-		expect(opened).toEqual(["search", "add"]);
-	});
-
-	it("leads with overviews and folds the pages they link to under More pages", () => {
-		renderSidebar({
-			activeKey: queue.key,
-			destinations: { ...navigation, more: [queue], pages: [movieNight], primary: [overview] },
-		});
-
-		const fixed = screen.getAllByRole("link").map((link) => link.textContent);
-		expect(fixed.slice(0, 3)).toEqual(["Home", "Fixture", "History"]);
-		const more = screen.getByRole("button", { name: "More pages" });
-		expect(more.getAttribute("aria-expanded")).toBe("true");
-		expect(screen.getByRole("link", { name: "Fixture Queue" }).getAttribute("aria-current")).toBe(
-			"page",
-		);
-	});
-
-	it("keeps More pages closed when the current page is elsewhere", () => {
-		renderSidebar({ destinations: { ...navigation, more: [queue], primary: [overview] } });
-
-		expect(screen.getByRole("button", { name: "More pages" }).getAttribute("aria-expanded")).toBe(
-			"false",
-		);
-		expect(screen.queryByRole("link", { name: "Fixture Queue" })).toBeNull();
-	});
-
-	it("opens the editor from the pages heading", () => {
-		const edits: string[] = [];
-		renderSidebar({ onEdit: () => edits.push("edit") });
-
-		fireEvent.click(screen.getByRole("button", { name: "Edit Pages section" }));
-		expect(edits).toEqual(["edit"]);
+		fireEvent.click(screen.getByRole("button", { name: "Edit navigation" }));
+		expect(opened).toEqual(["search", "edit"]);
 	});
 
 	it("shows loading placeholders and a retry when the pages can't load", () => {

@@ -25,7 +25,6 @@ const session: AuthSessionStore = { getSnapshot: () => snapshot, subscribe: () =
 const journal: ApplicationDestination = {
 	search: [],
 	icon: "book",
-	summary: false,
 	name: "Journal",
 	slug: "journal",
 	packageId: null,
@@ -39,7 +38,6 @@ type HarnessProps = {
 	readonly hasDrawer?: boolean;
 	readonly onEdit?: () => void;
 	readonly onClose?: () => void;
-	readonly onAddTracker?: () => void;
 	readonly onNavigate?: (href: string) => void;
 };
 
@@ -60,7 +58,6 @@ function Harness(props: HarnessProps) {
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
-				manageApps={null}
 				appSwitcher={null}
 				activeFixed="home"
 				drawerId="test-drawer"
@@ -71,14 +68,13 @@ function Harness(props: HarnessProps) {
 				onEdit={() => props.onEdit?.()}
 				onNavigateSettings={() => undefined}
 				swipeToOpen={props.hasDrawer ?? true}
-				onAddTracker={() => props.onAddTracker?.()}
 				onNavigate={(href) => props.onNavigate?.(href)}
+				destinations={{ status: "ready", items: [journal] }}
 				assistant={{ attention: 0, mood: "idle", onOpen: () => undefined }}
 				onClose={() => {
 					props.onClose?.();
 					setIsOpen(false);
 				}}
-				destinations={{ more: [], primary: [], status: "ready", pages: [journal] }}
 			/>
 		</>
 	);
@@ -142,7 +138,7 @@ describe("mobile drawer", () => {
 	});
 
 	it.live(
-		"closes before navigating, opening the editor, or adding a tracker",
+		"closes before navigating or opening the editor",
 		() =>
 			Effect.gen(function* () {
 				const events: Array<{ readonly event: string; readonly open: boolean }> = [];
@@ -151,14 +147,7 @@ describe("mobile drawer", () => {
 						event,
 						open: screen.queryByRole("dialog", { name: "Navigation" }) !== null,
 					});
-				render(
-					<Harness
-						onNavigate={record}
-						onEdit={() => record("edit")}
-						onAddTracker={() => record("add")}
-					/>,
-					{ wrapper },
-				);
+				render(<Harness onNavigate={record} onEdit={() => record("edit")} />, { wrapper });
 				yield* Effect.promise(() => openDrawer());
 
 				fireEvent.click(screen.getByRole("link", { name: "Journal" }));
@@ -168,15 +157,9 @@ describe("mobile drawer", () => {
 				yield* Effect.promise(() => waitFor(() => expect(document.body.style.overflow).toBe("")));
 
 				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: "Edit Pages section" }));
+				fireEvent.click(screen.getByRole("button", { name: "Edit navigation" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(events.at(-1)).toEqual({ open: false, event: "edit" })),
-				);
-
-				yield* Effect.promise(() => openDrawer());
-				fireEvent.click(screen.getByRole("button", { name: "Add tracker" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(events.at(-1)).toEqual({ open: false, event: "add" })),
 				);
 			}),
 		testTimeout,

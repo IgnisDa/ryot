@@ -38,7 +38,6 @@ const tracker = (id: string, name: string): ApplicationDestination => ({
 	slug: id,
 	search: [],
 	icon: "list",
-	summary: false,
 	key: `t:${id}`,
 	kind: "tracker",
 	packageId: null,
@@ -105,7 +104,7 @@ const mountStart = (options: {
 	const pages: string[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<HomeScreen compact readOnly={options.readOnly === true} />
+			<HomeScreen compact sections={null} readOnly={options.readOnly === true} />
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -329,7 +328,6 @@ it.live("shows the app's rule below the usual Home sections", () =>
 		yield* mountStart({ run: gymResults, app: profile({ id: "rule", rule: gymWeekly }) });
 		const rule = yield* ruleSection();
 		expect(follows(yield* find("link", /^Import data/), rule)).toBe(true);
-		expect(follows(rule, yield* find("button", "Customize Home"))).toBe(true);
 	}),
 );
 
@@ -362,43 +360,11 @@ it.live("shows the app's rule below the photo journal", () =>
 	}),
 );
 
-const openApp = (id: string) =>
-	Effect.acquireRelease(
-		Effect.sync(() => globalThis.history.replaceState(null, "", `/?app=${id}`)),
-		() => Effect.sync(() => globalThis.history.replaceState(null, "", "/")),
-	);
-
-it.live("offers the assistant on a new app's empty Home", () =>
+it.live("offers the assistant for something else on an empty Home", () =>
 	Effect.gen(function* () {
-		yield* openApp("fresh");
-		yield* mountStart({ app: profile({ id: "fresh", isDefault: false }) });
-		const ask = yield* find("link", /Ask Ryo/);
-		expect(ask.getAttribute("href")).toBe("/assistant");
-	}),
-);
-
-it.live("keeps the assistant off Personal and customized Homes", () =>
-	Effect.gen(function* () {
-		const personal = yield* mountStart({ app: profile({ id: "personal" }) });
-		yield* find("link", /Import data/);
-		expect(screen.queryByRole("link", { name: /Ask Ryo/ })).toBeNull();
-		yield* Effect.promise(personal.dispose);
-
-		yield* openApp("custom");
-		yield* mountStart({
-			app: profile({ id: "custom", isDefault: false }),
-			arrangement: {
-				...arrangement([], []),
-				layout: {
-					pages: null,
-					actions: null,
-					mode: "journal",
-					summaries: null,
-					sections: ["pages"],
-				},
-			},
-		});
-		yield* find("button", "Customize Home");
-		expect(screen.queryByRole("link", { name: /Ask Ryo/ })).toBeNull();
+		yield* mountStart({ app: profile({ id: "personal" }) });
+		const other = yield* find("link", /^Something else/);
+		expect(other.getAttribute("href")).toBe("/assistant");
+		expect(other.textContent).toContain("Ask Ryo to set it up");
 	}),
 );

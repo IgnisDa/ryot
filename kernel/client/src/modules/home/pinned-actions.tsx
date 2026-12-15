@@ -14,8 +14,7 @@ import { pinActionMutation } from "#/modules/applications/service";
 import { isNavigationConflict } from "#/modules/shell/navigation-editor/service";
 
 import type { HomeAction } from "./add-shortcut";
-import { ActionTarget } from "./daily-actions";
-import type { PinnedAction } from "./layout";
+import { ActionTarget, type PinnedAction } from "./daily-actions";
 
 export function PinnedActions(props: {
 	readonly readOnly: boolean;

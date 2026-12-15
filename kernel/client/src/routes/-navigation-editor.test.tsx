@@ -179,7 +179,6 @@ describe("application navigation", () => {
 						"Fixture",
 						"Fixture View",
 						"Fixture Collection",
-						"Manage apps",
 						stringContaining("Test User"),
 					]);
 					expect(panel.queryByRole("menu")).toBeNull();
@@ -199,7 +198,7 @@ describe("application navigation", () => {
 					);
 					yield* Effect.promise(() => screen.findByTitle("Fixture plugin"));
 					const panel = yield* sidebar();
-					yield* Effect.promise(() => panel.findByRole("button", { name: "Add tracker" }));
+					yield* Effect.promise(() => panel.findByRole("button", { name: "Edit navigation" }));
 					expect(panel.queryByRole("link", { name: "Fixture" })).toBeNull();
 					expect(
 						panel.getAllByRole("link").filter((link) => link.hasAttribute("aria-current")),
@@ -465,7 +464,6 @@ describe("phone navigation", () => {
 						"Home",
 						"Fixture",
 						"Fixture View",
-						"Fixture Collection",
 					]);
 					expect(bar.getByRole("link", { name: "Fixture" }).getAttribute("aria-current")).toBe(
 						"page",

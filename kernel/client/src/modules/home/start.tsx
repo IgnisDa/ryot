@@ -24,8 +24,8 @@ import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 import { trackersQuery } from "#/modules/trackers/service";
 
+import { pinnedActions } from "./daily-actions";
 import { HomeLink } from "./home-link";
-import { homeActions, homeLayout } from "./layout";
 import { PinnedActions } from "./pinned-actions";
 import { homeQuery, type JournalPhoto, photoJournalQuery } from "./service";
 import {
@@ -65,7 +65,7 @@ export function SessionStart(props: {
 }) {
 	const home = useRyotQuery(homeQuery);
 	const data = props.arrangement;
-	const pins = data === undefined ? [] : homeActions(data, homeLayout(data));
+	const pins = data === undefined ? [] : pinnedActions(data);
 	const shortcuts = home.data?.home.length ?? 0;
 	let launch: ReactNode = null;
 	if (data !== undefined && pins.length > 0) {

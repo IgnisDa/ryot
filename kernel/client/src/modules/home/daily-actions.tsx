@@ -1,5 +1,6 @@
 import type {
 	ApplicationArrangement,
+	ApplicationDestination,
 	ApplicationShortcut,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -15,24 +16,32 @@ import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
 import { HomeLink } from "./home-link";
-import type { PinnedAction } from "./layout";
 import { LogShortcutSheet } from "./log-sheet";
 import { pendingEntriesQuery } from "./service";
+
+export type PinnedAction = ApplicationDestination & {
+	readonly tracker: NonNullable<ApplicationDestination["tracker"]>;
+};
+
+type Arrangement = typeof ApplicationArrangement.Type;
+
+const trackerAction = (arrangement: Arrangement, key: string): readonly PinnedAction[] => {
+	const destination = arrangement.catalog.find((candidate) => candidate.key === key);
+	return destination?.tracker === undefined
+		? []
+		: [{ ...destination, tracker: destination.tracker }];
+};
+
+export const pinnedActions = (arrangement: Arrangement): readonly PinnedAction[] =>
+	(arrangement.pinnedActions ?? []).flatMap((key) =>
+		arrangement.active.includes(key) ? trackerAction(arrangement, key) : [],
+	);
 
 const suggestedFirst = (left: PinnedAction, right: PinnedAction) =>
 	Number(right.tracker.suggested === true) - Number(left.tracker.suggested === true);
 
-export const dailyActions = (
-	arrangement: typeof ApplicationArrangement.Type,
-): readonly PinnedAction[] =>
-	arrangement.active
-		.flatMap((key) => {
-			const destination = arrangement.catalog.find((candidate) => candidate.key === key);
-			return destination?.tracker === undefined
-				? []
-				: [{ ...destination, tracker: destination.tracker }];
-		})
-		.sort(suggestedFirst);
+export const dailyActions = (arrangement: Arrangement): readonly PinnedAction[] =>
+	arrangement.active.flatMap((key) => trackerAction(arrangement, key)).sort(suggestedFirst);
 
 export function ActionTarget(props: {
 	readonly label: string;
