@@ -1307,6 +1307,7 @@ const gateFor = (memoryBudgetMiB: number) =>
 		Effect.provideService(SandboxHostConfig, {
 			runId: "test-run",
 			tempDirectory: "./work",
+			allowMissingLandlock: false,
 			plan: slotPlan(memoryBudgetMiB),
 		}),
 	);

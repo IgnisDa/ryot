@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::Command;
 
+use libc::{SYS_landlock_create_ruleset, SYS_landlock_restrict_self};
 use ryot_sandboxd::protocol::Tier;
 use serde_json::{Value, json};
 
@@ -44,7 +45,11 @@ fn confinement_probe_child() {
         assert_eq!(libc::getrlimit(libc::RLIMIT_CORE, &mut core), 0);
         report.insert("core_limit", json!(core.rlim_max));
     }
-    ryot_sandboxd::confine::lock_down().expect("lock down");
+    let fallback = std::env::var(PROBE).as_deref() == Ok("fallback");
+    assert_eq!(
+        ryot_sandboxd::confine::lock_down(fallback).expect("lock down"),
+        fallback
+    );
     if std::env::var(PROBE).as_deref() == Ok("abort") {
         std::process::abort();
     }
@@ -194,7 +199,17 @@ fn confinement_probe_child() {
 
 #[test]
 fn confinement_denies_files_sockets_and_dangerous_syscalls() {
-    let output = Command::new(std::env::current_exe().expect("test binary"))
+    for fallback in [false, true] {
+        check_confinement(fallback);
+    }
+}
+
+fn check_confinement(fallback: bool) {
+    let mut command = Command::new(std::env::current_exe().expect("test binary"));
+    if fallback {
+        intercept(&mut command, SYS_landlock_create_ruleset, libc::ENOSYS);
+    }
+    let output = command
         .args([
             "--exact",
             "confinement_probe_child",
@@ -202,7 +217,7 @@ fn confinement_denies_files_sockets_and_dangerous_syscalls() {
             "--test-threads",
             "1",
         ])
-        .env(PROBE, "1")
+        .env(PROBE, if fallback { "fallback" } else { "1" })
         .output()
         .expect("probe");
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -221,12 +236,8 @@ fn confinement_denies_files_sockets_and_dangerous_syscalls() {
                 String::from_utf8_lossy(&output.stderr)
             )
         });
-    assert_eq!(
-        report["open"],
-        json!(libc::EACCES),
-        "Landlock must deny file opens: {report}"
-    );
     for denied in [
+        "open",
         "socket",
         "execve",
         "ptrace",
@@ -322,35 +333,77 @@ fn the_sidecar_serves_while_confined_with_an_empty_environment() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("environment must be empty"));
 }
 
+fn intercept(command: &mut Command, syscall: i64, errno: i32) {
+    let filter: seccompiler::BpfProgram = seccompiler::SeccompFilter::new(
+        BTreeMap::from([(syscall, Vec::new())]),
+        seccompiler::SeccompAction::Allow,
+        seccompiler::SeccompAction::Errno(errno as u32),
+        if cfg!(target_arch = "x86_64") {
+            seccompiler::TargetArch::x86_64
+        } else {
+            seccompiler::TargetArch::aarch64
+        },
+    )
+    .and_then(TryInto::try_into)
+    .expect("filter");
+    // SAFETY: prctl and seccomp only install a filter in the forked child before exec.
+    unsafe {
+        command.pre_exec(move || {
+            if libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            seccompiler::apply_filter(&filter).map_err(std::io::Error::other)
+        });
+    }
+}
+
+const OPT_IN: &[&str] = &["--allow-missing-landlock", "true"];
+
+#[test]
+fn opt_in_uses_seccomp_alone_only_when_landlock_is_missing() {
+    for missing in [false, true] {
+        let mut command = support::command(Tier::Core, OPT_IN);
+        if missing {
+            intercept(&mut command, SYS_landlock_create_ruleset, libc::ENOSYS);
+        }
+        let mut sidecar = support::attach(command);
+        assert_eq!(sidecar.seccomp_only, missing);
+        assert_eq!(
+            sidecar
+                .execute(Tier::Core, "export default () => 'confined'", Value::Null)
+                .value(),
+            json!("confined")
+        );
+    }
+}
+
 #[test]
 fn startup_fails_when_confinement_cannot_be_applied() {
-    for (syscall, diagnostic) in [
-        (libc::SYS_landlock_create_ruleset, "Landlock"),
-        (libc::SYS_seccomp, "seccomp"),
+    for (extra, syscall, errno, diagnostic) in [
+        (
+            &[][..],
+            SYS_landlock_create_ruleset,
+            libc::ENOSYS,
+            "Landlock",
+        ),
+        (OPT_IN, SYS_landlock_create_ruleset, libc::EPERM, "Landlock"),
+        (
+            OPT_IN,
+            SYS_landlock_create_ruleset,
+            libc::EOPNOTSUPP,
+            "Landlock",
+        ),
+        (
+            OPT_IN,
+            SYS_landlock_restrict_self,
+            0,
+            "Landlock did not deny",
+        ),
+        (OPT_IN, libc::SYS_seccomp, libc::ENOSYS, "seccomp"),
+        (OPT_IN, libc::SYS_seccomp, 0, "seccomp did not deny"),
     ] {
-        let rules = BTreeMap::from([(syscall, Vec::new())]);
-        let filter: seccompiler::BpfProgram = seccompiler::SeccompFilter::new(
-            rules,
-            seccompiler::SeccompAction::Allow,
-            seccompiler::SeccompAction::Errno(libc::ENOSYS as u32),
-            if cfg!(target_arch = "x86_64") {
-                seccompiler::TargetArch::x86_64
-            } else {
-                seccompiler::TargetArch::aarch64
-            },
-        )
-        .and_then(TryInto::try_into)
-        .expect("filter");
-        let mut command = support::command(Tier::Core, &[]);
-        // SAFETY: prctl and seccomp only install a filter in the forked child before exec.
-        unsafe {
-            command.pre_exec(move || {
-                if libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                seccompiler::apply_filter(&filter).map_err(std::io::Error::other)
-            });
-        }
+        let mut command = support::command(Tier::Core, extra);
+        intercept(&mut command, syscall, errno);
         let (_ours, theirs) = std::os::unix::net::UnixStream::pair().expect("socketpair");
         let fd = std::os::fd::AsRawFd::as_raw_fd(&theirs);
         // SAFETY: dup2 only rewires the child's descriptor table.
@@ -363,50 +416,8 @@ fn startup_fails_when_confinement_cannot_be_applied() {
             });
         }
         let output = command.output().expect("sidecar");
-        assert_eq!(
-            output.status.code(),
-            Some(71),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(String::from_utf8_lossy(&output.stderr).contains(diagnostic));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(71), "{stderr}");
+        assert!(stderr.contains(diagnostic), "{stderr}");
     }
-}
-
-#[test]
-fn landlock_is_verified_inside_the_running_sidecar() {
-    let mut sidecar = support::spawn(Tier::Core, &[]);
-    assert_eq!(
-        sidecar
-            .execute(Tier::Core, "export default () => 'landlocked'", Value::Null)
-            .value(),
-        json!("landlocked")
-    );
-    let filter: seccompiler::BpfProgram = seccompiler::SeccompFilter::new(
-        BTreeMap::from([(libc::SYS_landlock_restrict_self, Vec::new())]),
-        seccompiler::SeccompAction::Allow,
-        seccompiler::SeccompAction::Errno(0),
-        if cfg!(target_arch = "x86_64") {
-            seccompiler::TargetArch::x86_64
-        } else {
-            seccompiler::TargetArch::aarch64
-        },
-    )
-    .and_then(TryInto::try_into)
-    .expect("filter");
-    let mut command = support::command(Tier::Core, &[]);
-    let (_ours, theirs) = std::os::unix::net::UnixStream::pair().expect("socketpair");
-    let fd = std::os::fd::AsRawFd::as_raw_fd(&theirs);
-    // SAFETY: only descriptor rewiring and seccomp installation run in the child before exec.
-    unsafe {
-        command.pre_exec(move || {
-            if libc::dup2(fd, 3) < 0 || libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                return Err(std::io::Error::last_os_error());
-            }
-            seccompiler::apply_filter(&filter).map_err(std::io::Error::other)
-        });
-    }
-    let output = command.output().expect("sidecar");
-    assert_eq!(output.status.code(), Some(71));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Landlock did not deny a file open"));
 }

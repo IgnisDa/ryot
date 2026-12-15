@@ -63,13 +63,19 @@ describe("system log config", () => {
 		);
 	});
 
-	layer(makeRequiredConfigLayer({ SANDBOX_MEMORY_BUDGET_MIB: 1454 }))((test) => {
+	layer(
+		makeRequiredConfigLayer({
+			SANDBOX_MEMORY_BUDGET_MIB: 1454,
+			SANDBOX_ALLOW_MISSING_LANDLOCK: true,
+		}),
+	)((test) => {
 		test.effect(
-			"plans sandbox slots from the memory budget",
+			"loads the sandbox budget and explicit Landlock opt-in",
 			() =>
 				Effect.gen(function* () {
 					const result = yield* loaded;
 					assert(Exit.isSuccess(result));
+					expect(result.value.sandbox.allowMissingLandlock).toBe(true);
 					expect(result.value.sandbox.plan).toMatchObject({ slots: 2, backgroundLimit: 1 });
 				}),
 			testTimeout,
@@ -144,7 +150,9 @@ describe("validateSystemConfig sandbox capacity", () => {
 			"passes with default sandbox capacity",
 			() =>
 				Effect.gen(function* () {
-					expect(Exit.isSuccess(yield* loaded)).toBe(true);
+					const result = yield* loaded;
+					assert(Exit.isSuccess(result));
+					expect(result.value.sandbox.allowMissingLandlock).toBe(false);
 				}),
 			testTimeout,
 		);

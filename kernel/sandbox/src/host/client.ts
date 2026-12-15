@@ -54,6 +54,7 @@ const processSettingsSchema = Schema.Struct({
 	maxActive: Schema.Int,
 	generation: Schema.Int,
 	memoryBudget: Schema.Int,
+	allowMissingLandlock: Schema.optionalKey(Schema.Boolean),
 });
 
 class SidecarClientError extends Schema.TaggedError<
@@ -208,6 +209,8 @@ export class SandboxSidecarClient extends Context.Service<SandboxSidecarClient>(
 					String(settings.memoryBudget),
 					"--max-rss",
 					String(settings.maxRss),
+					"--allow-missing-landlock",
+					String(settings.allowMissingLandlock ?? false),
 				];
 				const frames = yield* Queue.bounded<typeof sidecarClientEvent.Type>(
 					settings.threads * 8 + 8,

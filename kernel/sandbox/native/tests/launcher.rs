@@ -129,6 +129,8 @@ fn launch_args_for(trust: &str, tier: &str) -> Vec<String> {
         "268435456",
         "--max-rss",
         "1073741824",
+        "--allow-missing-landlock",
+        "false",
     ]
     .into_iter()
     .map(str::to_owned)

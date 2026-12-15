@@ -212,7 +212,7 @@ describe("sidecar framing", () => {
 					onFrame: (frame) => received.push(frame),
 				});
 				const frames: OutboundFrame[] = [
-					{ generation: 7, type: "ready", heapHeadroomBytes: 0 },
+					{ generation: 7, type: "ready", seccompOnly: false, heapHeadroomBytes: 0 },
 					{ generation: 7, type: "draining", reason: "memory" },
 					yield* lookupFrame("straddle", 1, "x".repeat(1_000)),
 				];
@@ -302,7 +302,7 @@ describe("sidecar framing", () => {
 				const first = outboundParts(doneFrame("first", 10, "🛰️".repeat(40_000)));
 				const second = outboundParts(doneFrame("second", 11, "🧩".repeat(38_000)));
 				const interleaved: OutboundFrame[] = [
-					{ generation: 7, type: "ready", heapHeadroomBytes: 0 },
+					{ generation: 7, type: "ready", seccompOnly: false, heapHeadroomBytes: 0 },
 					{ generation: 7, type: "draining", reason: "memory" },
 					{ generation: 7, type: "fatal", handle: "first", reason: "termination-ignored" },
 				];
@@ -410,7 +410,7 @@ describe("sidecar framing", () => {
 				yield* feedOutboundFrames(dropReader, [...unknownParts, ...retiredParts, ...foreignParts]);
 				const beforeForeignReady = received.length;
 				yield* feedOutboundFrames(dropReader, [
-					{ generation: 8, type: "ready", heapHeadroomBytes: 0 },
+					{ generation: 8, type: "ready", seccompOnly: false, heapHeadroomBytes: 0 },
 				]);
 				expect(received).toHaveLength(beforeForeignReady);
 				expect(received.filter((frame) => frame.type === "done")).toHaveLength(3);

@@ -369,6 +369,7 @@ pub fn serve(
     snapshot: Snapshot,
     resident: ResidentMemory,
     socket: UnixStream,
+    seccomp_only: bool,
 ) -> i32 {
     let outbox = Outbox::default();
     let writer = socket.try_clone().expect("clone socket");
@@ -426,6 +427,7 @@ pub fn serve(
     outbox.control(&Outbound::Ready {
         generation: shared.config.generation,
         heap_headroom_bytes: HEAP_HEADROOM_BYTES,
+        seccomp_only,
     });
     let reader = Reader {
         shared,

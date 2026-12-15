@@ -274,6 +274,7 @@ const makeRecordingHarness = Effect.gen(function* () {
 		yield* Queue.offer(incoming, {
 			generation,
 			type: "ready",
+			seccompOnly: false,
 			heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes,
 		});
 		yield* Effect.addFinalizer(() => connectionClose);
@@ -669,6 +670,22 @@ const systemAuthority = Effect.provideService(SandboxExecutionAuthority, {
 	resolve: () => Effect.succeed("system" as const),
 });
 
+type ReadyFrame = Extract<OutboundFrame, { readonly type: "ready" }>;
+const withReadyFrame = (harness: HarnessService, change: (frame: ReadyFrame) => ReadyFrame) =>
+	Effect.provideService(SandboxSidecarClient, {
+		connect: (settings) =>
+			harness
+				.connect(settings)
+				.pipe(
+					Effect.map((connection) => ({
+						...connection,
+						next: connection.next.pipe(
+							Effect.map((frame) => (frame.type === "ready" ? change(frame) : frame)),
+						),
+					})),
+				),
+	});
+
 const supervisorTest = <A, E>(
 	name: string,
 	effect: () => Effect.Effect<A, E, Scope.Scope | Layer.Success<typeof dependencyLayer>>,
@@ -958,26 +975,11 @@ supervisorTest(
 		Effect.gen(function* () {
 			const harness = yield* SupervisorTestHarness;
 			let refuseStart = false;
-			const client: SandboxSidecarClient["Service"] = {
-				connect: (settings) =>
-					harness
-						.connect(settings)
-						.pipe(
-							Effect.map((connection) => ({
-								...connection,
-								next: connection.next.pipe(
-									Effect.map((frame) =>
-										refuseStart && frame.type === "ready"
-											? {
-													...frame,
-													heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes + 1,
-												}
-											: frame,
-									),
-								),
-							})),
-						),
-			};
+			const overrideReady = withReadyFrame(harness, (frame) =>
+				refuseStart
+					? { ...frame, heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes + 1 }
+					: frame,
+			);
 			yield* withSupervisor(({ supervisor }) =>
 				Effect.gen(function* () {
 					const first = getConnection(harness, "system/core");
@@ -1005,7 +1007,7 @@ supervisorTest(
 					yield* harness.complete(replacement, yield* Queue.take(replacement.nextRun));
 					yield* Fiber.join(fiber);
 				}),
-			).pipe(Effect.provideService(SandboxSidecarClient, client), systemAuthority);
+			).pipe(overrideReady, systemAuthority);
 		}),
 );
 
@@ -2126,6 +2128,24 @@ supervisorTest("reuses the disposed isolate reservation on done decode", () =>
 	),
 );
 
+supervisorTest("requires explicit opt-in when the sidecar reports seccomp alone", () =>
+	Effect.gen(function* () {
+		const harness = yield* SupervisorTestHarness;
+		const fallback = withReadyFrame(harness, (frame) => ({ ...frame, seccompOnly: true }));
+		const rejected = yield* Effect.scoped(Effect.flip(fallback(SandboxSidecarSupervisor.make)));
+		expect(rejected).toMatchObject({ message: "Sandbox sidecar startup failed" });
+		const config = yield* SandboxHostConfig;
+		yield* withSupervisor(() => Effect.void).pipe(
+			fallback,
+			Effect.provideService(SandboxHostConfig, { ...config, allowMissingLandlock: true }),
+		);
+		expect(harness.connections.map(({ settings }) => settings.allowMissingLandlock)).toEqual([
+			false,
+			true,
+		]);
+	}),
+);
+
 supervisorTest("includes near-heap-limit headroom in the isolate reservation", () =>
 	Effect.gen(function* () {
 		const harness = yield* SupervisorTestHarness;
@@ -2145,23 +2165,10 @@ supervisorTest("includes near-heap-limit headroom in the isolate reservation", (
 			{ memoryBudget, maxRss: SANDBOX_LIMITS.sidecar.rssOverheadBytes + memoryBudget },
 		]);
 
-		const overreporting = Effect.provideService(SandboxSidecarClient, {
-			connect: (settings) =>
-				harness
-					.connect(settings)
-					.pipe(
-						Effect.map((connection) => ({
-							...connection,
-							next: connection.next.pipe(
-								Effect.map((frame) =>
-									frame.type === "ready"
-										? { ...frame, heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes + 1 }
-										: frame,
-								),
-							),
-						})),
-					),
-		});
+		const overreporting = withReadyFrame(harness, (frame) => ({
+			...frame,
+			heapHeadroomBytes: SANDBOX_LIMITS.sidecar.heapHeadroomBytes + 1,
+		}));
 		const rejected = yield* Effect.scoped(
 			Effect.flip(overreporting(SandboxSidecarSupervisor.make)),
 		);

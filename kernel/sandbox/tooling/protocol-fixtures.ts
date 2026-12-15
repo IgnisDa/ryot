@@ -98,7 +98,12 @@ const fixtureSources: ReadonlyArray<Effect.Effect<Fixture>> = [
 		data: "eyJzZXEiOjA=",
 		byteLength: SIDECAR_PROTOCOL_LIMITS.partBytes + 1,
 	}),
-	outbound("ready", { generation: 7, type: "ready", heapHeadroomBytes: 64 * MiB }),
+	outbound("ready", {
+		generation: 7,
+		type: "ready",
+		seccompOnly: false,
+		heapHeadroomBytes: 64 * MiB,
+	}),
 	outbound("host-call", {
 		...envelope,
 		seq: 1,

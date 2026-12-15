@@ -75,6 +75,7 @@ pub fn run_frame(handle: &str, tier: Tier, source: &str, input: Value, limits: L
 }
 
 pub struct Sidecar {
+    pub seccomp_only: bool,
     pub child: Child,
     pub drained: Option<ryot_sandboxd::protocol::DrainReason>,
     socket: UnixStream,
@@ -145,13 +146,21 @@ pub fn attach(mut command: Command) -> Sidecar {
     let child = command.spawn().expect("spawn sidecar");
     drop(theirs);
     let mut sidecar = Sidecar {
+        seccomp_only: false,
         child,
         drained: None,
         socket: ours,
         assemblies: HashMap::new(),
     };
     match sidecar.try_recv() {
-        Some(Outbound::Ready { generation, .. }) => assert_eq!(generation, GENERATION),
+        Some(Outbound::Ready {
+            generation,
+            seccomp_only,
+            ..
+        }) => {
+            assert_eq!(generation, GENERATION);
+            sidecar.seccomp_only = seccomp_only;
+        }
         Some(other) => panic!("expected ready, got {other:?}"),
         None => panic!(
             "sidecar exited before ready: {:?} {}",

@@ -49,8 +49,17 @@ fn main() {
         ResidentMemory::open().unwrap_or_else(|error| fail(EXIT_USAGE, &error.to_string()));
 
     #[cfg(target_os = "linux")]
-    ryot_sandboxd::confine::lock_down().unwrap_or_else(|error| fail(EXIT_CONFINEMENT, &error));
+    let seccomp_only = ryot_sandboxd::confine::lock_down(config.allow_missing_landlock)
+        .unwrap_or_else(|error| fail(EXIT_CONFINEMENT, &error));
 
+    #[cfg(not(target_os = "linux"))]
+    let seccomp_only = false;
     init_v8();
-    std::process::exit(server::serve(config, snapshot, resident, socket));
+    std::process::exit(server::serve(
+        config,
+        snapshot,
+        resident,
+        socket,
+        seccomp_only,
+    ));
 }

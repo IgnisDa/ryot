@@ -276,6 +276,7 @@ const SidecarPartFrame = Schema.Struct({
 
 const SidecarReadyFrame = Schema.Struct({
 	generation: Generation,
+	seccompOnly: Schema.Boolean,
 	type: Schema.Literal("ready"),
 	heapHeadroomBytes: boundedInt({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
 });

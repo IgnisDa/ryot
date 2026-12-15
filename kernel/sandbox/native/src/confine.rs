@@ -97,9 +97,32 @@ pub fn harden_process() -> Result<(), String> {
     Ok(())
 }
 
-/// Denies all filesystem and network access, then installs the syscall filter. Runs on the
-/// still single-threaded process so every later thread inherits both.
-pub fn lock_down() -> Result<(), String> {
+/// Run before spawning threads so every worker inherits the restrictions. Returns true for seccomp alone.
+pub fn lock_down(allow_missing_landlock: bool) -> Result<bool, String> {
+    // The crate maps unexpected ABI probe failures to NotImplemented. Only ENOSYS permits fallback.
+    const LANDLOCK_CREATE_RULESET_VERSION: u32 = 1;
+    // SAFETY: the version query takes a null attribute pointer and zero size.
+    let abi = unsafe {
+        libc::syscall(
+            libc::SYS_landlock_create_ruleset,
+            std::ptr::null::<u8>(),
+            0_usize,
+            LANDLOCK_CREATE_RULESET_VERSION,
+        )
+    };
+    if abi < 0 {
+        let error = std::io::Error::last_os_error();
+        if !allow_missing_landlock || error.raw_os_error() != Some(libc::ENOSYS) {
+            return Err(format!("Landlock ABI query failed: {error}"));
+        }
+    } else {
+        enforce_landlock()?;
+    }
+    enforce_seccomp()?;
+    Ok(abi < 0)
+}
+
+fn enforce_landlock() -> Result<(), String> {
     let status = Ruleset::default()
         .handle_access(AccessFs::from_all(ABI::V5))
         .and_then(|ruleset| ruleset.handle_access(AccessNet::from_all(ABI::V5)))
@@ -110,6 +133,14 @@ pub fn lock_down() -> Result<(), String> {
         return Err("Landlock is not supported by this kernel".to_owned());
     }
 
+    let error = std::fs::File::open("/").err();
+    if error.as_ref().and_then(std::io::Error::raw_os_error) != Some(libc::EACCES) {
+        return Err(format!("Landlock did not deny a file open: {error:?}"));
+    }
+    Ok(())
+}
+
+fn enforce_seccomp() -> Result<(), String> {
     let arch = if cfg!(target_arch = "x86_64") {
         TargetArch::x86_64
     } else {
@@ -129,7 +160,7 @@ pub fn lock_down() -> Result<(), String> {
         | libc::CLONE_PARENT_SETTID
         | libc::CLONE_CHILD_CLEARTID;
     use SeccompCmpArgLen::{Dword, Qword};
-    use SeccompCmpOp::{Eq, MaskedEq};
+    use SeccompCmpOp::Eq;
     rules.insert(
         libc::SYS_clone,
         vec![rule(&[(0, Qword, Eq, thread_flags as u64)])?],
@@ -153,15 +184,6 @@ pub fn lock_down() -> Result<(), String> {
     rules.insert(
         libc::SYS_fcntl,
         vec![rule(&[(1, Dword, Eq, libc::F_DUPFD_CLOEXEC as u64)])?],
-    );
-    rules.insert(
-        libc::SYS_openat,
-        vec![rule(&[(
-            2,
-            Dword,
-            MaskedEq(u32::MAX as u64 & !(libc::O_CLOEXEC as u64)),
-            libc::O_RDONLY as u64,
-        )])?],
     );
     rules.insert(
         libc::SYS_prctl,
@@ -238,8 +260,8 @@ pub fn lock_down() -> Result<(), String> {
     seccompiler::apply_filter(&clone3).map_err(|error| format!("seccomp failed: {error}"))?;
     seccompiler::apply_filter(&filter).map_err(|error| format!("seccomp failed: {error}"))?;
     let error = std::fs::File::open("/").err();
-    if error.as_ref().and_then(std::io::Error::raw_os_error) != Some(libc::EACCES) {
-        return Err(format!("Landlock did not deny a file open: {error:?}"));
+    if error.as_ref().and_then(std::io::Error::raw_os_error) != Some(libc::EPERM) {
+        return Err(format!("seccomp did not deny a file open: {error:?}"));
     }
     Ok(())
 }
