@@ -55,9 +55,11 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			expect(observations[0]?.wait).toBeLessThanOrEqual(1);
 			for (const { wait, after, before } of observations) {
 				expect(after.next).toBeGreaterThanOrEqual(
-					Math.max(before.next ?? before.at, before.at) + 1000,
+					Math.round(Math.max(before.next ?? before.at, before.at) + 1000),
 				);
-				expect(after.next).toBeLessThanOrEqual(Math.max(before.next ?? after.at, after.at) + 1000);
+				expect(after.next).toBeLessThanOrEqual(
+					Math.round(Math.max(before.next ?? after.at, after.at) + 1000),
+				);
 				expect(wait).toBeGreaterThanOrEqual(Math.max(0, Math.ceil(after.next - after.at - 1000)));
 				expect(wait).toBeLessThanOrEqual(Math.max(0, Math.ceil(after.next - before.at - 1000)));
 			}
@@ -78,8 +80,8 @@ layer(testLayer, { excludeTestServices: true })((test) => {
 			yield* admission.sending(policy);
 			const afterSend = yield* schedule(policy);
 			assert(afterSend.next !== null);
-			expect(afterSend.next).toBeGreaterThanOrEqual(beforeSend.at + 200);
-			expect(afterSend.next).toBeLessThanOrEqual(afterSend.at + 200);
+			expect(afterSend.next).toBeGreaterThanOrEqual(Math.round(beforeSend.at + 200));
+			expect(afterSend.next).toBeLessThanOrEqual(Math.round(afterSend.at + 200));
 			const { wait, after, before } = yield* reserve(policy);
 			expect(after.next).toBeGreaterThanOrEqual(afterSend.next + 200);
 			expect(wait).toBeGreaterThanOrEqual(Math.max(0, Math.ceil(after.next - after.at - 200)));
