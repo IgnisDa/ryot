@@ -175,6 +175,8 @@ Crons target one script or workflow script by `scriptSlug` and use either `{ cro
 `{ tier: "infrequent" }` as their `schedule`.
 
 - They run with system subject through durable execution.
+- When the server starts, each cron's latest slot that did not run, for example because the server
+  was stopped, runs once. A slot that already ran is not repeated.
 - Dispatch is skipped when `scheduler.disableDispatchers` is enabled.
 - The kernel does not commit changes a cron script returns, so a cron that writes targets a workflow,
   whose steps and activities commit theirs.

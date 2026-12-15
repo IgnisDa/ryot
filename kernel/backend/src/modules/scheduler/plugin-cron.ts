@@ -13,6 +13,7 @@ import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { AppConfig } from "#platform/config/service";
+import { WorkflowExecutionExpired } from "#platform/workflow/identity";
 
 type DueDispatch = readonly [PluginCronTarget, string];
 
@@ -124,6 +125,10 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 					result,
 					cron: resolved.cron,
 					status: execution._tag === "Failure" ? ("failed" as const) : ("executed" as const),
+					// An expired execution completed long ago; dispatching its slot again changes nothing.
+					expired:
+						execution._tag === "Failure" &&
+						Cause.squash(execution.cause) instanceof WorkflowExecutionExpired,
 				};
 			});
 
@@ -133,7 +138,7 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 					([entry, executionId]) =>
 						dispatch(entry, executionId).pipe(
 							Effect.tap((result) =>
-								result.status === "failed"
+								result.status === "failed" && !result.expired
 									? Effect.logError("plugin cron execution failed").pipe(
 											Effect.annotateLogs({
 												executionId,
@@ -156,66 +161,86 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 					{ discard: true, concurrency: PLUGIN_CRON_DISPATCH_CONCURRENCY },
 				);
 
-			const dueDispatches = Effect.fnUntraced(function* (
-				entry: { readonly cron: PluginCron; readonly packageId: string },
-				scheduledAt: number,
-				target: PluginCronTarget,
-				executionId: string,
+			const slotDispatches = Effect.fnUntraced(function* (
+				slotOf: (schedule: Cron.Cron) => null | number,
 			) {
-				const schedule =
-					"cron" in entry.cron.schedule
-						? entry.cron.schedule.cron
-						: config.scheduler.infrequentCronJobsSchedule;
-				const parsed = Cron.parse(schedule, config.timezone);
-				if (Result.isFailure(parsed)) {
-					yield* Effect.logWarning("plugin cron schedule invalid").pipe(
-						Effect.annotateLogs({
-							schedule,
-							cronSlug: entry.cron.slug,
-							packageId: entry.packageId,
+				const slotFor = Effect.fnUntraced(function* (entry: {
+					readonly cron: PluginCron;
+					readonly packageId: string;
+				}) {
+					const schedule =
+						"cron" in entry.cron.schedule
+							? entry.cron.schedule.cron
+							: config.scheduler.infrequentCronJobsSchedule;
+					const parsed = Cron.parse(schedule, config.timezone);
+					if (Result.isFailure(parsed)) {
+						yield* Effect.logWarning("plugin cron schedule invalid").pipe(
+							Effect.annotateLogs({
+								schedule,
+								cronSlug: entry.cron.slug,
+								packageId: entry.packageId,
+							}),
+						);
+						return null;
+					}
+					return slotOf(parsed.success);
+				});
+				const dispatchesOf = <
+					Entry extends { readonly cron: PluginCron; readonly packageId: string },
+				>(
+					entries: ReadonlyArray<Entry>,
+					target: (entry: Entry) => PluginCronTarget,
+					executionId: (entry: Entry, slot: number) => string,
+				) =>
+					Effect.forEach(
+						entries,
+						Effect.fnUntraced(function* (entry) {
+							const slot = yield* slotFor(entry);
+							return slot === null
+								? []
+								: [[target(entry), executionId(entry, slot)] as DueDispatch];
 						}),
-					);
-					return [];
-				}
-				const dueAt = Cron.next(parsed.success, scheduledAt - MINUTE_MS).getTime();
-				return dueAt === scheduledAt ? [[target, executionId] as DueDispatch] : [];
-			});
-
-			const dueSystemDispatches = Effect.fnUntraced(function* (scheduledAt: number) {
-				const entries = yield* Effect.forEach(yield* runtime.listSystemCronSchedules(), (entry) =>
-					dueDispatches(
-						entry,
-						scheduledAt,
-						{ installationId: null, pluginId: entry.pluginId, cronSlug: entry.cron.slug },
-						pluginCronExecutionId(entry.pluginId, entry.cron.slug, scheduledAt),
-					),
+					).pipe(Effect.map((dispatches) => dispatches.flat()));
+				const system = yield* dispatchesOf(
+					yield* runtime.listSystemCronSchedules(),
+					(entry) => ({
+						installationId: null,
+						pluginId: entry.pluginId,
+						cronSlug: entry.cron.slug,
+					}),
+					(entry, slot) => pluginCronExecutionId(entry.pluginId, entry.cron.slug, slot),
 				);
-				return entries.flat();
-			});
-
-			const duePrivateDispatches = Effect.fnUntraced(function* (scheduledAt: number) {
-				const schedules = yield* runtime.listPrivateCronSchedules();
-				const entries = yield* Effect.forEach(schedules, (entry) =>
-					dueDispatches(
-						entry,
-						scheduledAt,
-						{
-							pluginId: entry.pluginId,
-							cronSlug: entry.cron.slug,
-							installationId: entry.installationId,
-						},
-						privatePluginCronExecutionId(entry.installationId, entry.cron.slug, scheduledAt),
-					),
+				const owned = yield* dispatchesOf(
+					yield* runtime.listPrivateCronSchedules(),
+					(entry) => ({
+						pluginId: entry.pluginId,
+						cronSlug: entry.cron.slug,
+						installationId: entry.installationId,
+					}),
+					(entry, slot) =>
+						privatePluginCronExecutionId(entry.installationId, entry.cron.slug, slot),
 				);
-				return entries.flat();
+				return [...system, ...owned];
 			});
 
 			const dispatchDue = Effect.fn("PluginCronService.dispatchDue")(function* (
 				scheduledAt: number,
 			) {
-				const system = yield* dueSystemDispatches(scheduledAt);
-				const owned = yield* duePrivateDispatches(scheduledAt);
-				yield* dispatchAll([...system, ...owned]);
+				yield* dispatchAll(
+					yield* slotDispatches((schedule) =>
+						Cron.next(schedule, scheduledAt - MINUTE_MS).getTime() === scheduledAt
+							? scheduledAt
+							: null,
+					),
+				);
+			});
+
+			/**
+			 * Runs each schedule's latest slot before `now` under that slot's execution id, so a slot
+			 * missed while the server was down runs once and one that already ran is not repeated.
+			 */
+			const dispatchMissed = Effect.fn("PluginCronService.dispatchMissed")(function* (now: number) {
+				yield* dispatchAll(yield* slotDispatches((schedule) => Cron.prev(schedule, now).getTime()));
 			});
 
 			const trigger = Effect.fn("PluginCronService.trigger")(function* (
@@ -239,7 +264,7 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 						};
 			});
 
-			return { trigger, dispatchDue };
+			return { trigger, dispatchDue, dispatchMissed };
 		}),
 	},
 ) {
@@ -255,6 +280,13 @@ export const PluginCronSchedulerLive = Layer.effectDiscard(
 		}
 
 		const crons = yield* PluginCronService;
+		yield* crons.dispatchMissed(yield* Clock.currentTimeMillis).pipe(
+			Effect.catchCauseIf(
+				(cause) => !Cause.hasInterruptsOnly(cause),
+				(cause) => Effect.logError("missed plugin cron dispatch failed", cause),
+			),
+			Effect.forkScoped,
+		);
 		const tick = Effect.gen(function* () {
 			const nowMs = yield* Clock.currentTimeMillis;
 			const scheduledAt = (Math.floor(nowMs / MINUTE_MS) + 1) * MINUTE_MS;

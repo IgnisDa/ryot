@@ -344,6 +344,25 @@ layer(
 	);
 });
 
+const midnight = Date.UTC(2026, 0, 2);
+
+layer(makeLayer({ plugins: [normalizedPlugin("fixture", { tier: "infrequent" })] }))((test) => {
+	test.effect(
+		"runs the latest slot missed before boot under the execution id its tick uses",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginCronService;
+				yield* service.dispatchMissed(midnight + 6 * 60 * 60_000);
+				yield* service.dispatchDue(midnight);
+				expect((yield* yield* DispatchedRuns).map(({ executionId }) => executionId)).toEqual([
+					pluginCronExecutionId("fixture-id", "fixture-cron", midnight),
+					pluginCronExecutionId("fixture-id", "fixture-cron", midnight),
+				]);
+			}),
+		testTimeout,
+	);
+});
+
 layer(
 	makeLayer({
 		infrequentCronJobsSchedule: "not a cron",
