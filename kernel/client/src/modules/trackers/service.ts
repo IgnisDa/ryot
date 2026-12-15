@@ -17,6 +17,7 @@ import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
+import { offerSetupChange } from "#/modules/setup-changes/service";
 
 export const trackersQuery = createRyotHostQuery<
 	void,
@@ -51,7 +52,10 @@ export const applyTrackerMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.applyTracker(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			.pipe(
+				Effect.tap(() => client.mutationCompleted.refresh),
+				Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
+			),
 	{ hostServices: KernelHostServices },
 );
 

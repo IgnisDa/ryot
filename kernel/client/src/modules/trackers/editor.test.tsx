@@ -82,7 +82,7 @@ const mountEditor = (
 					Effect.suspend(() => {
 						applied.push(request.payload);
 						return options.apply?.(applied.length) ?? Effect.void;
-					}).pipe(Effect.as({ revision: 1, id: request.payload.edit.design.id })),
+					}).pipe(Effect.as({ revision: 1, change: null, id: request.payload.edit.design.id })),
 				previewTracker: (_scope, request) =>
 					Effect.sync(() => {
 						previews.push(request.payload);

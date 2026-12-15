@@ -132,6 +132,7 @@ const record: AssistantCallRecord = {
 	turnId,
 	call: write,
 	revision: 4,
+	change: null,
 	id: write.id,
 	settled: false,
 	decision: null,

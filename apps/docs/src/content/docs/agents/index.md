@@ -33,14 +33,13 @@ no approval: they stay private until activated.
 ## Arrange navigation
 
 For a request like “only show Books and Workouts”, start with `kernel:application.read`.
-Use the returned keys in order with `kernel:application.preview` and `undo: false`.
+Use the returned keys in order with `kernel:application.preview`.
 An empty selection removes all destinations. A null selection restores defaults.
 Explain what goes away, what stays and how search changes. Imports, history and separately
 added shortcuts keep working. Pass the returned proposal unchanged to `kernel:application.apply`.
-Preview again if it expires or the targets change. To undo the latest navigation edit, preview
-with `undo: true` and `selection: null`, then pass that proposal to `kernel:application.undo`.
+Preview again if it expires or the targets change.
 
-For shortcuts, pins, questions, forms and undo, use
+For shortcuts, pins, questions and forms, use
 `kernel:application.customize.options` with `{}` to find actions, options and built-in targets.
 In one `execute`, pass `{change}` to `kernel:application.customize.preview`, then pass
 the returned object directly to `kernel:application.customize.apply`. Never copy or
@@ -56,9 +55,11 @@ input and preview again. A sample in Ryo stays local.
   No existing answers or private questions are returned.
 - A form uses the active fields in order, a preset and a remove flag. Use only a
   known design. A personal tracker uses scope `entry`.
-- To undo your latest customization, including a diary edit, preview `{change:{kind:"undo"}}`.
-  Undoing new questions archives them. Entries survive. For another author's change,
-  use **Undo latest change** on Home.
+
+Every apply returns its `change`. To undo it, pass that object unchanged to
+`kernel:application.revert`; `kernel:application.read` returns it as `latestChange` while it
+can still be undone. You can only undo your own change, and only until something else changes
+that app. Undoing new questions archives them. Entries survive.
 
 Prefer configuring an existing action in Home over building a new screen. If a new plugin
 really is needed, review its activation separately. If navigation changes during activation,

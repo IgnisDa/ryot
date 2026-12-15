@@ -63,13 +63,16 @@ it.live(
 				},
 			});
 			expect((yield* apps.arrangement()).active).toEqual([]);
-			const undone = yield* apps.undoHome({
+			const { revision, applicationId } = requirePresent(empty.latestChange, "Navigation change");
+			const undone = yield* apps.revertChange({
 				payload: {
+					revision,
+					applicationId,
 					submittedAt: nowIso(),
-					expectedRevision: empty.revision,
 					idempotencyKey: yield* randomUuid,
 				},
 			});
+			expect(undone.latestChange).toBeNull();
 			expect((yield* apps.arrangement()).active).toEqual(payload.selection);
 			yield* apps.replaceSelection({
 				payload: {
@@ -83,7 +86,7 @@ it.live(
 		}),
 );
 
-it.live("keeps page preferences across navigation undo and separate from another account", () =>
+it.live("keeps page preferences across a navigation undo and separate from another account", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
@@ -104,10 +107,12 @@ it.live("keeps page preferences across navigation undo and separate from another
 			},
 		});
 		yield* apps.updatePagePreference({ payload: { key, sort: "name-desc" } });
-		yield* apps.undoHome({
+		const { revision, applicationId } = requirePresent(edit.latestChange, "Navigation change");
+		yield* apps.revertChange({
 			payload: {
+				revision,
+				applicationId,
 				submittedAt: nowIso(),
-				expectedRevision: edit.revision,
 				idempotencyKey: yield* randomUuid,
 			},
 		});
@@ -172,14 +177,22 @@ it.live("pins a tracker independently of its visibility and restores pins on und
 			},
 		});
 		expect((yield* apps.arrangement()).pinnedActions).toEqual([]);
-		const undo = yield* apps.undoHome({
-			payload: {
-				submittedAt: nowIso(),
-				expectedRevision: unpin.revision,
-				idempotencyKey: yield* randomUuid,
-			},
-		});
+		const unpinned = requirePresent(unpin.latestChange, "Unpin change");
+		const revert = {
+			submittedAt: nowIso(),
+			revision: unpinned.revision,
+			idempotencyKey: yield* randomUuid,
+			applicationId: unpinned.applicationId,
+		};
+		const undo = yield* apps.revertChange({ payload: revert });
+		expect(yield* apps.revertChange({ payload: revert })).toEqual(undo);
 		expect((yield* apps.arrangement()).pinnedActions).toEqual([key]);
+		assertTaggedError(
+			yield* Effect.flip(
+				apps.revertChange({ payload: { ...revert, idempotencyKey: yield* randomUuid } }),
+			),
+			"ApplicationConflict",
+		);
 		const hidden = yield* apps.replaceSelection({
 			payload: {
 				submittedAt: nowIso(),

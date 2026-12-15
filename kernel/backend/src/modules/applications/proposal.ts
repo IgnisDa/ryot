@@ -2,10 +2,7 @@ import { ApplicationSelection } from "@ryot-io/contract/modules/applications/sch
 import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
 import { Schema } from "effect";
 
-export const PreviewSelection = strictStruct({
-	undo: Schema.Boolean,
-	selection: ApplicationSelection,
-});
+export const PreviewSelection = strictStruct({ selection: ApplicationSelection });
 export const SelectionProposal = strictStruct({
 	...PreviewSelection.fields,
 	submittedAt: IsoUtcString,

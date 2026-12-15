@@ -248,7 +248,8 @@ layer(
 					id: userId,
 					revision: 1,
 					isDefault: true,
-					previousHome: [],
+					author: "owner",
+					change: { kind: "created" },
 				});
 				const otherId = yield* randomUuid;
 				yield* applications.save({
@@ -256,8 +257,9 @@ layer(
 					home: [],
 					id: otherId,
 					revision: 1,
+					author: "owner",
 					isDefault: false,
-					previousHome: null,
+					change: { kind: "created" },
 				});
 				yield* applications.save({
 					userId,
@@ -265,7 +267,8 @@ layer(
 					id: userId,
 					revision: 2,
 					isDefault: true,
-					previousHome: null,
+					author: "owner",
+					change: { kind: "created" },
 				});
 				expect((yield* applications.defaultFor(userId))?.revision).toBe(2);
 				expect(yield* applications.defaultFor(UserId.make(otherId))).toBeNull();

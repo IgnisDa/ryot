@@ -156,13 +156,9 @@ const ArchiveApplication = strictStruct({
 	presentation: Presentation,
 	pinnedActions: DestinationKeys,
 	selection: ApplicationSelection,
-	previousPinnedActions: DestinationKeys,
-	previousSelection: ApplicationSelection,
 	settings: Schema.optionalKey(AppSettings),
 	origin: Schema.optionalKey(TemplateOrigin),
 	pagePreferences: ApplicationPagePreferences,
-	previousPresentation: Schema.NullOr(Presentation),
-	previousHome: Schema.NullOr(ApplicationShortcuts),
 });
 export const ArchiveProfile = strictStruct({
 	name: Schema.String,

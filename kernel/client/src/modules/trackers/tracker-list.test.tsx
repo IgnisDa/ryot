@@ -62,7 +62,6 @@ const archivedTracker: TrackerDefinition = {
 
 const initial: Arrangement = {
 	revision: 4,
-	canUndo: false,
 	selection: null,
 	pinnedActions: [],
 	applicationId: "application-1",
@@ -103,7 +102,7 @@ const mountList = (
 	const pinned: ContractRequest<"applications", "pinAction">[] = [];
 	const state = () => ({
 		home: [],
-		canUndo: false,
+		latestChange: null,
 		revision: arrangement.revision,
 		applicationId: arrangement.applicationId,
 	});

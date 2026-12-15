@@ -136,8 +136,8 @@ BEGIN
 		ON CONFLICT DO NOTHING
 		RETURNING id, user_id
 	)
-	INSERT INTO application_revision (application_id, revision, home, selection)
-	SELECT created.id, 1, '[]'::jsonb, COALESCE(jsonb_agg(
+	INSERT INTO application_revision (application_id, revision, author, change, home, selection)
+	SELECT created.id, 1, 'owner', '{"kind":"created"}'::jsonb, '[]'::jsonb, COALESCE(jsonb_agg(
 		CASE WHEN desired.plugin_id IS NULL THEN 'k:' || desired.slug
 			WHEN desired.plugin_id = ${quoteSqlString(plugins.mediaPluginId)}
 			THEN 'v:' || installations.media_installation_id || ':' || desired.slug

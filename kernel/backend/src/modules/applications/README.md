@@ -53,11 +53,15 @@ that grant. OAuth sessions have no standing design grant. A preview that would d
 another tracker using the same items requires design access to both. Agent navigation
 omits private trackers and rejects edits that would change a hidden placement.
 
-The latest application revision stores the preceding selection, shortcuts and, for
-a tracker edit, the preceding definition. Home undo checks both revisions and archives
-new fields, choices or the entire new tracker so existing answers stay readable. A
-backup includes the resulting tracker and its entries. It omits design grants and
-the pending tracker undo, including its placement change.
+Each application revision records one setup change, its author and the resulting
+selection, shortcuts, pins and forms. The previous revision is the state before the
+change. A tracker change also records the preceding definition, and a question
+addition records the new field IDs. A change can be undone only while it is the
+newest revision of its app and, for a tracker, while the design revision is unchanged.
+The owner can undo any change; an agent only its own. Undo is a new revision that
+cannot itself be undone. It archives new fields, choices or the entire new tracker so
+existing answers stay readable. A backup includes only the current state, the
+resulting tracker and its entries. It omits design grants and the change history.
 
 Entry deletion checks ownership and revision. A repeated submission returns the original
 receipt. The client keeps drafts and unconfirmed entry writes on the device until resumed,
@@ -106,8 +110,7 @@ reports incomplete coverage for unknown dates and capped output.
 
 ## Forms and Home
 
-The application revision stores form sets together with the previous presentation for
-undo. A personal tracker uses its own entry scope. A built-in form references an
+The application revision stores form sets. A personal tracker uses its own entry scope. A built-in form references an
 installed destination and the domain occurrence type declared by its capture mapping.
 The full form bypasses presentation rules while retaining field validation.
 

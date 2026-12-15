@@ -244,6 +244,7 @@ still follow the configured write policy.
 
 Question discovery returns scopes and action options. Adding questions appends to
 the owner's definition without returning the previous fields. A form change must
-supply the active field definitions exactly. Undo is limited to the author's latest
-application change and requires continued design access for a tracker. Undoing a
-question addition retires the questions and retains their answers.
+supply the active field definitions exactly. Every application write returns its
+change. `application.revert` undoes it only while it is the latest change to its app and
+the agent authored it; the server checks the description so the approval shows what is
+undone. Undoing a question addition retires the questions and retains their answers.

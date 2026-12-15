@@ -97,7 +97,7 @@ const mountRecords = (focus?: TrackerFocus, fields?: readonly TrackerField[]) =>
 					writeTracker: (_scope, request) =>
 						Effect.sync(() => {
 							writes.push(request.payload);
-							return { revision: 1, id: request.payload.change.id };
+							return { revision: 1, change: null, id: request.payload.change.id };
 						}),
 					trackerPage: (_scope, request) =>
 						Effect.succeed(
@@ -293,7 +293,7 @@ it.live(
 								Effect.sync(() => {
 									events.push("write");
 									writes.push(request.payload);
-									return { revision: 1, id: request.payload.change.id };
+									return { revision: 1, change: null, id: request.payload.change.id };
 								}),
 						}),
 						Layer.succeed(PhotoImages, {

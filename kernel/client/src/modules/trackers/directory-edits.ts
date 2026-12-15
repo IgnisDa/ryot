@@ -73,7 +73,6 @@ export function useDirectoryEdits(props: {
 		settle(
 			navigation.mutateEffect({
 				selection,
-				kind: "select",
 				expectedRevision,
 				...submission(["select", selection]),
 			}),

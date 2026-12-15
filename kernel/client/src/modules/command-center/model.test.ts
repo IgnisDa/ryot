@@ -218,7 +218,6 @@ const arrangement = (active: readonly string[], selection: null | readonly strin
 	active,
 	selection,
 	revision: 1,
-	canUndo: false,
 	catalog: destinationCatalog,
 	applicationId: "application-1",
 });

@@ -1,12 +1,10 @@
 import type { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import type {
-	ApplicationHome,
 	ApplicationPagePreference,
 	ApplicationShortcut,
 	Presentation,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
-import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
 import { sql } from "drizzle-orm";
 import {
 	boolean,
@@ -18,7 +16,10 @@ import {
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import type { SetupChangeRecord } from "#modules/applications/changes";
+
 import { user } from "./auth";
+import { timestamptz } from "./timestamps";
 
 export const application = snakeCase.table(
 	"application",
@@ -56,33 +57,17 @@ export const applicationDraft = snakeCase.table(
 export const applicationRevision = snakeCase.table(
 	"application_revision",
 	{
-		author: text(),
+		author: text().notNull(),
 		revision: integer().notNull(),
 		selection: jsonb().$type<readonly string[]>(),
-		previousPresentation: jsonb().$type<Presentation>(),
-		previousSelection: jsonb().$type<readonly string[]>(),
-		previousHome: jsonb().$type<readonly ApplicationShortcut[]>(),
+		createdAt: timestamptz().notNull().defaultNow(),
+		change: jsonb().$type<SetupChangeRecord>().notNull(),
 		home: jsonb().$type<readonly ApplicationShortcut[]>().notNull(),
 		pinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
 		presentation: jsonb().$type<Presentation>().notNull().default({ forms: [] }),
-		previousPinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),
-		addedFields: jsonb().$type<{
-			key: string;
-			scope: string;
-			title: string;
-			ids: readonly string[];
-		}>(),
-		undoTracker: jsonb().$type<
-			NonNullable<typeof ApplicationHome.Type.undoTracker> & {
-				id: string;
-				revision: number;
-				origin?: TemplateOrigin;
-				previous: null | TrackerDefinition;
-			}
-		>(),
 	},
 	(table) => [primaryKey({ columns: [table.applicationId, table.revision] })],
 );

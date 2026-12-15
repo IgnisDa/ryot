@@ -62,6 +62,7 @@ import { NotificationChannelsService } from "#/modules/notifications/service";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { ProviderAddService } from "#/modules/provider-add/service";
 import { ServerService } from "#/modules/server/service";
+import { SetupChanges } from "#/modules/setup-changes/service";
 import type { ThemeStore } from "#/modules/theme/store";
 import { PhotoImages } from "#/modules/trackers/photo-service";
 import { ClientStorage } from "#/persistence/storage";
@@ -125,7 +126,6 @@ export const DeviceRouteStubs = Layer.mergeAll(
 
 export const arrangement: typeof ApplicationArrangement.Type = {
 	revision: 3,
-	canUndo: false,
 	selection: null,
 	applicationId: "application-1",
 	active: ["overview:installation-1", "view:fixture-view", "collection:collection-1"],
@@ -179,7 +179,11 @@ export const arrangement: typeof ApplicationArrangement.Type = {
 
 export const makeApplicationRouteStubs = (
 	overrides: Parameters<typeof makeApplicationsApi>[0] = {},
-) => makeApplicationsApi({ arrangement: () => Effect.succeed(arrangement), ...overrides });
+) =>
+	Layer.merge(
+		makeApplicationsApi({ arrangement: () => Effect.succeed(arrangement), ...overrides }),
+		SetupChanges.layer,
+	);
 
 export const ApplicationRouteStubs = makeApplicationRouteStubs();
 

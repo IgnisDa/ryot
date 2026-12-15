@@ -14,16 +14,10 @@ const decodeProposal = Schema.decodeUnknownOption(
 	}),
 );
 
-const arrangementCapabilities = new Map([
-	[kernelCapabilityId("application.apply"), "apply"],
-	[kernelCapabilityId("application.undo"), "undo"],
-] as const);
-
 const kept = (names: readonly string[], other: readonly string[]) =>
 	names.filter((name) => other.includes(name));
 
 type ArrangementProposal = {
-	readonly undo: boolean;
 	readonly reordered: boolean;
 	readonly after: readonly string[];
 	readonly added: readonly string[];
@@ -37,8 +31,7 @@ export const arrangementApproval = (
 	if (target.kind !== "capability" || target.capability.source.kind !== "kernel") {
 		return null;
 	}
-	const kind = arrangementCapabilities.get(target.capability.id);
-	if (kind === undefined) {
+	if (target.capability.id !== kernelCapabilityId("application.apply")) {
 		return null;
 	}
 	return Option.match(decodeProposal(input), {
@@ -49,7 +42,6 @@ export const arrangementApproval = (
 			return {
 				after: proposal.after,
 				added: proposal.added,
-				undo: kind === "undo",
 				removed: proposal.removed,
 				reordered: before.some((name, index) => after[index] !== name),
 			};
@@ -65,11 +57,6 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 	const afterId = useId();
 	return (
 		<div className="grid min-w-0 gap-3">
-			{proposal.undo ? (
-				<p className="text-label text-text-muted">
-					{t(kernelMessage("client.assistant.arrangement.undo"))}
-				</p>
-			) : null}
 			{proposal.added.length > 0 || proposal.removed.length > 0 || proposal.reordered ? (
 				<dl className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-2">
 					<ChangeRow

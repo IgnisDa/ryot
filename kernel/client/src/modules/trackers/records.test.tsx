@@ -126,7 +126,7 @@ const mountRecords = (
 		input: TrackerWriteInput,
 		attempt: number,
 	) => Effect.Effect<TrackerWriteResult, AuthenticatedApiError> = (input) =>
-		Effect.succeed({ revision: 1, id: input.change.id }),
+		Effect.succeed({ revision: 1, change: null, id: input.change.id }),
 	focus?: TrackerFocus,
 	presets: readonly FormPreset[] = [],
 	options: {
@@ -170,7 +170,6 @@ const mountRecords = (
 							active: [],
 							catalog: [],
 							revision: 1,
-							canUndo: false,
 							selection: null,
 							applicationId: "application-1",
 							forms: [{ presets, scope: "entry", key: "t:tracker-1" }],
@@ -551,7 +550,7 @@ it.live(
 			const view = yield* remount(first, (input, attempt) =>
 				attempt === 1
 					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
-					: Effect.succeed({ revision: 1, id: input.change.id }),
+					: Effect.succeed({ revision: 1, change: null, id: input.change.id }),
 			);
 			const notice = yield* noticeFor("An entry for Alpha may not have been saved.");
 			expect(view.writes).toEqual([sent]);
@@ -576,7 +575,7 @@ it.live(
 			yield* forgetDrafts;
 			const first = mountRecords((input) =>
 				input.change.kind === "item"
-					? Effect.succeed({ revision: 1, id: input.change.id })
+					? Effect.succeed({ revision: 1, change: null, id: input.change.id })
 					: Effect.never,
 			);
 			yield* Effect.promise(() => screen.findByRole("button", { name: "Alpha" }));
@@ -670,7 +669,9 @@ it.live(
 			yield* forgetDrafts;
 			const view = mountRecords(
 				(input, attempt) =>
-					attempt === 1 ? stale() : Effect.succeed({ revision: 5, id: input.change.id }),
+					attempt === 1
+						? stale()
+						: Effect.succeed({ revision: 5, change: null, id: input.change.id }),
 				undefined,
 				[],
 				{ latest: [theirs] },

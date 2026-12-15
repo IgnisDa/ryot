@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import { ApiKeyId } from "../../schema/brands";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
+import { SetupChange } from "./changes";
 
 const id = Schema.NonEmptyString.check(Schema.isPattern(/^[a-zA-Z0-9_-]{1,96}$/));
 const label = Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(120));
@@ -178,7 +179,7 @@ export const TrackerWrite = strictStruct({
 		strictStruct({ id, revision, into: id, intoRevision: revision, kind: Schema.Literal("merge") }),
 	]),
 });
-export const TrackerResult = strictStruct({ id, revision });
+export const TrackerResult = strictStruct({ id, revision, change: Schema.NullOr(SetupChange) });
 
 export const DesignAccessQuery = strictStruct({ trackerId: id });
 export const DesignGrant = strictStruct({ keyId: Schema.NullOr(ApiKeyId) });

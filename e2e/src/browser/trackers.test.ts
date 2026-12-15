@@ -4,6 +4,7 @@ import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { diary } from "~/fixtures/kernel/trackers";
+import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -137,7 +138,7 @@ it.live(
 			const proposal = yield* apps.previewTracker({
 				payload: { design: diary, retired: false, expectedRevision: 0 },
 			});
-			yield* apps.applyTracker({ payload: proposal });
+			const created = yield* apps.applyTracker({ payload: proposal });
 			const browser = yield* Playwright.Browser;
 			const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 			yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/trackers/meals" });
@@ -194,13 +195,15 @@ it.live(
 			yield* page.getByRole("radio", { name: "Ryo" }).click();
 			yield* page.getByRole("button", { name: "Give access" }).click();
 			yield* page.getByRole("dialog").waitFor({ state: "hidden" });
-			const desktop = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-			yield* signInThroughHostedOAuth(desktop, email, password, { entryPath: "/home" });
-			yield* desktop.getByRole("button", { name: /Undo latest change/ }).click();
-			const undo = desktop.getByRole("alertdialog");
-			yield* undo.waitFor();
-			yield* undo.getByRole("button", { exact: true, name: "Undo" }).click();
-			yield* desktop.getByText("Undid your latest change.").waitFor();
+			const { revision, applicationId } = requirePresent(created.change, "tracker creation");
+			yield* apps.revertChange({
+				payload: {
+					revision,
+					applicationId,
+					submittedAt: nowIso(),
+					idempotencyKey: yield* randomUuid,
+				},
+			});
 			const restored = yield* apps.trackerPage({ query });
 			expect(restored.definition.retired).toBe(true);
 			expect(restored.entries).toEqual(saved.entries);

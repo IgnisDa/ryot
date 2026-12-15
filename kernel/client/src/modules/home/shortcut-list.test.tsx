@@ -66,7 +66,7 @@ const mountHome = (
 		readonly invoke?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
-	const state = { revision: 3, canUndo: false, home: options_.home ?? [] };
+	const state = { revision: 3, latestChange: null, home: options_.home ?? [] };
 	const replaced: Array<ContractRequest<"applications", "replaceHome">> = [];
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
 	const forms: Array<ContractRequest<"applications", "captureForm">> = [];
@@ -116,11 +116,7 @@ const mountHome = (
 							if (failure !== undefined) {
 								return Effect.fail(failure);
 							}
-							Object.assign(state, {
-								canUndo: true,
-								home: request.payload.home,
-								revision: state.revision + 1,
-							});
+							Object.assign(state, { home: request.payload.home, revision: state.revision + 1 });
 							return Effect.succeed(snapshot());
 						}),
 				}),

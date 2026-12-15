@@ -11,6 +11,7 @@ import {
 	PluginOperationRejected,
 	PluginRequestError,
 } from "../plugins/schemas";
+import { RevertSetupChange, SetupChange } from "./changes";
 import { EraseNote, HistoryPage, HistoryRequest, Journal, PersonalNotes } from "./history";
 import { AppChange, AppDirectory } from "./profiles";
 import {
@@ -31,7 +32,6 @@ import {
 	PinAction,
 	ReplaceApplicationHome,
 	ReplaceApplicationSelection,
-	UndoApplicationHome,
 	UpdatePagePreference,
 } from "./schemas";
 import { TemplateApproval, TemplatePlan, TemplateReview, TrackerTemplate } from "./templates";
@@ -83,7 +83,7 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		HttpApiEndpoint.post("applyTemplate", "/application/templates/apply", {
 			error: editErrors,
 			payload: TemplateApproval,
-			success: Schema.Struct({ id: Schema.String }),
+			success: Schema.Struct({ id: Schema.String, change: Schema.NullOr(SetupChange) }),
 		}).annotate(OpenApi.Description, "Install the reviewed design in your account."),
 		HttpApiEndpoint.get("appDirectory", "/application/apps", {
 			error: editErrors,
@@ -296,13 +296,13 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 		),
 	)
 	.add(
-		HttpApiEndpoint.post("undoHome", "/application/home/undo", {
+		HttpApiEndpoint.post("revertChange", "/application/changes/revert", {
 			error: editErrors,
-			payload: UndoApplicationHome,
+			payload: RevertSetupChange,
 			success: ApplicationHomeState,
 		}).annotate(
 			OpenApi.Description,
-			"Restore the previous Home arrangement without changing recorded entries.",
+			"Undo a setup change while it is still the latest change to its app. Recorded entries stay as they are.",
 		),
 	)
 	.add(

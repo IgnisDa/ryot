@@ -1,3 +1,4 @@
+import type { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import type {
 	AppDirectory,
 	AppProfile,
@@ -30,6 +31,7 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
+import { offerSetupChange } from "#/modules/setup-changes/service";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { TrackerFormPreview } from "#/modules/trackers/review";
 import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/service";
@@ -52,7 +54,7 @@ const previewTemplateMutation = createRyotHostMutation<
 
 const applyTemplateMutation = createRyotHostMutation<
 	TemplateApproval,
-	{ readonly id: string },
+	{ readonly id: string; readonly change: null | SetupChange },
 	KernelHostServices,
 	AuthenticatedApiError
 >(
@@ -60,7 +62,10 @@ const applyTemplateMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.applyTemplate(hostServices.scope, { payload: input })
-			.pipe(Effect.ensuring(client.mutationCompleted.refresh)),
+			.pipe(
+				Effect.ensuring(client.mutationCompleted.refresh),
+				Effect.tap(({ change }) => offerSetupChange(hostServices, change)),
+			),
 	{ hostServices: KernelHostServices },
 );
 
@@ -137,6 +142,22 @@ export function TemplateInstall(props: {
 	);
 }
 
+function TemplateNotices(props: { readonly review: TemplateReview }) {
+	const t = useT();
+	return (
+		<div className="grid gap-3">
+			{props.review.endsAccess ? (
+				<Notice tone="warning" icon={<AppIcon name="key-round" />}>
+					{t(kernelMessage("client.template-install.ends-access"))}
+				</Notice>
+			) : null}
+			<p className="text-label text-text-muted">
+				{t(kernelMessage("client.template-install.design-only"))}
+			</p>
+		</div>
+	);
+}
+
 function TemplateExample(props: { readonly example: string }) {
 	const t = useT();
 	const headingId = useId();
@@ -150,28 +171,6 @@ function TemplateExample(props: { readonly example: string }) {
 				{t(kernelMessage("client.template-install.example-detail"))}
 			</p>
 		</section>
-	);
-}
-
-function TemplateNotices(props: {
-	readonly review: TemplateReview;
-	readonly updating: null | string;
-}) {
-	const t = useT();
-	return (
-		<div className="grid gap-3">
-			{props.review.endsAccess ? (
-				<Notice tone="warning" icon={<AppIcon name="key-round" />}>
-					{t(kernelMessage("client.template-install.ends-access"))}
-				</Notice>
-			) : null}
-			<ul className="grid gap-1.5 text-label text-text-muted">
-				<li>{t(kernelMessage("client.template-install.design-only"))}</li>
-				{props.updating === null ? null : (
-					<li>{t(kernelMessage("client.template-install.undo", { name: props.updating }))}</li>
-				)}
-			</ul>
-		</div>
 	);
 }
 
@@ -480,10 +479,7 @@ function TemplateDialog(props: {
 					<TrackerFormPreview names design={step.review.design} />
 					<TemplateChanges review={step.review} />
 					{template.example === null ? null : <TemplateExample example={template.example} />}
-					<TemplateNotices
-						review={step.review}
-						updating={existing === undefined ? null : existing.name}
-					/>
+					<TemplateNotices review={step.review} />
 					{failureNotice}
 				</div>
 			)}

@@ -44,6 +44,8 @@ import {
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
+import { SetupChanges } from "#/modules/setup-changes/service";
+import { useSetupChangeEntries } from "#/modules/setup-changes/use-setup-changes";
 import {
 	AppSwitcher,
 	hasOtherApps,
@@ -109,6 +111,7 @@ export function AuthenticatedShell(props: {
 	const { scope, theme, server, runtime, backInterceptors } = useRouteContext({
 		from: "/_authenticated",
 	});
+	const setupChanges = useSetupChangeEntries(runtime.runSync(SetupChanges));
 	const activeApp = useActiveApp(theme);
 	const navigateDeviceTarget = (target: Parameters<typeof toNavigationRequest>[0]["target"]) => {
 		const request = toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog);
@@ -379,17 +382,20 @@ export function AuthenticatedShell(props: {
 				compact={!isDesktop}
 				onReload={() => window.location.reload()}
 				safeAreaBottom={safeAreaInsets.safeAreaBottom}
-				entries={assistantAttentionEntries({
-					t,
-					dismissed: dismissedAttention,
-					onReview: assistantPanel.show,
-					conversations: activity.attention,
-					onDismiss: (id) => setDismissedAttention((dismissed) => new Set([...dismissed, id])),
-					activeConversationId:
-						assistantPanel.open && assistantPanel.view.kind === "conversation"
-							? assistantPanel.view.conversationId
-							: (routeConversationId ?? null),
-				})}
+				entries={[
+					...setupChanges,
+					...assistantAttentionEntries({
+						t,
+						dismissed: dismissedAttention,
+						onReview: assistantPanel.show,
+						conversations: activity.attention,
+						onDismiss: (id) => setDismissedAttention((dismissed) => new Set([...dismissed, id])),
+						activeConversationId:
+							assistantPanel.open && assistantPanel.view.kind === "conversation"
+								? assistantPanel.view.conversationId
+								: (routeConversationId ?? null),
+					}),
+				]}
 			/>
 			{discarding && (
 				<DestructiveConfirmation

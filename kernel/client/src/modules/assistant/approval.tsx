@@ -1,3 +1,4 @@
+import type { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import type { AssistantApprovalDecision } from "@ryot-io/contract/modules/assistant/schemas";
 import type { PluginActivationReview } from "@ryot-io/contract/modules/plugins/schemas";
 import { approvalSubject, type ApprovalTarget } from "@ryot-io/contract/schema/approval";
@@ -27,12 +28,15 @@ import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
+import { homeQuery } from "#/modules/home/service";
 import {
 	ActivationReview,
 	ReviewedPlugin,
 	ReviewI18n,
 } from "#/modules/plugins/management/activation-review";
 import { managedInstallationsQuery } from "#/modules/plugins/management/service";
+import { sameSetupChange } from "#/modules/setup-changes/service";
+import { useUndoSetupChange } from "#/modules/setup-changes/use-setup-changes";
 
 import { arrangementApproval, ArrangementChange } from "./arrangement";
 import { customizationApproval, CustomizationChangeSummary } from "./customization";
@@ -93,12 +97,15 @@ export function AssistantApproval(props: {
 		return (
 			<div className="flex items-center gap-2 rounded-lg border border-border-card bg-surface px-3 py-2 text-label text-text-muted">
 				<AppIcon size="sm" name={outcome.icon} className={outcome.tone} />
-				<span className="min-w-0 truncate">
+				<span className="min-w-0 flex-1 truncate">
 					{richText("client.assistant.approval.settled", {
 						outcome: t(outcome.label),
 						title: <span className="font-medium text-text">{subject.title}</span>,
 					})}
 				</span>
+				{props.state === "approved" && call.change !== null ? (
+					<UndoApprovedChange change={call.change} disabled={props.disabled} />
+				) : null}
 			</div>
 		);
 	}
@@ -326,5 +333,19 @@ function ReviewedActivation(props: { readonly review: PluginActivationReview }) 
 			<ReviewedPlugin metadata={review.metadata} installedVersion={review.activeVersion} />
 			<ActivationReview inset review={review} installations={installations.data ?? []} />
 		</ReviewI18n>
+	);
+}
+
+function UndoApprovedChange(props: { readonly disabled: boolean; readonly change: SetupChange }) {
+	const t = useT();
+	const undo = useUndoSetupChange();
+	const latest = useRyotQuery(homeQuery).data?.latestChange;
+	if (latest == null || !sameSetupChange(latest, props.change)) {
+		return null;
+	}
+	return (
+		<Button size="sm" variant="ghost" disabled={props.disabled} onClick={() => undo(props.change)}>
+			{t(kernelMessage("common.action.undo"))}
+		</Button>
 	);
 }

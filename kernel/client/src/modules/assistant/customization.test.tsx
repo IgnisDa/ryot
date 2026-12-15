@@ -58,7 +58,7 @@ const customizationCall = (args: JsonValue): AssistantCallRecord => {
 			hints: { readOnly: false, idempotent: false, destructive: false },
 		},
 	};
-	return { call, turnId, revision: 2, id: call.id, settled: false, decision: null };
+	return { call, turnId, revision: 2, id: call.id, change: null, settled: false, decision: null };
 };
 
 const mountApproval = (args: JsonValue) => {
@@ -230,27 +230,16 @@ it.live(
 );
 
 it.live(
-	"names the tracker an undo returns to",
-	() =>
-		Effect.gen(function* () {
-			const { card } = yield* mountApproval(proposal({ kind: "undo" }, { title: "Reading log" }));
-			expect(within(card).getByText("Undoes your latest change")).toBeDefined();
-			expect(within(card).getByText("Reading log", { selector: "p" })).toBeDefined();
-			expect(within(card).getByText("Changes only this tracker.")).toBeDefined();
-			expect(within(card).queryByRole("region", { name: "Try it" })).toBeNull();
-		}).pipe(Effect.scoped),
-	testTimeout,
-);
-
-it.live(
 	"offers only declining when a customization can't be read",
 	() =>
 		Effect.gen(function* () {
-			const { card, decisions } = yield* mountApproval({ proposal: proposal({ kind: "undo" }) });
+			const { card, decisions } = yield* mountApproval({
+				proposal: proposal({ kind: "pin", pinned: true, key: "t:reading" }),
+			});
 			expect(within(card).getByRole("status").textContent).toBe(
 				"Couldn't read this change. Decline it and ask Ryo again.",
 			);
-			expect(within(card).queryByText("Undoes your latest change")).toBeNull();
+			expect(within(card).queryByText("Pins a tracker to Home")).toBeNull();
 			expect(within(card).queryByRole("button", { name: "Approve" })).toBeNull();
 			expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
 			fireEvent.click(within(card).getByRole("button", { name: "Decline" }));

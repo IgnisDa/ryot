@@ -13,7 +13,7 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
-import { Effect, type Layer, ManagedRuntime } from "effect";
+import { Effect, Layer, ManagedRuntime } from "effect";
 import { type ReactNode, StrictMode } from "react";
 
 import { ServerOrigin } from "#/api/origin";
@@ -21,6 +21,7 @@ import { testHostServices } from "#/host-services.test-support";
 import { EntitlementsProvider } from "#/modules/entitlements/context";
 import { TestKernelI18nProvider } from "#/modules/i18n/provider.test-support";
 import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
+import { SetupChanges } from "#/modules/setup-changes/service";
 
 export type HostedTestQueryRequest = Parameters<RyotClientAdapter["query"]>[0];
 
@@ -37,7 +38,7 @@ export const mountHostedTestScreen = <Services,>(
 		readonly query: (document: HostedTestQueryRequest) => Effect.Effect<unknown, RyotClientError>;
 	},
 ) => {
-	const runtime = ManagedRuntime.make(options.layer);
+	const runtime = ManagedRuntime.make(Layer.merge(SetupChanges.layer, options.layer));
 	const clock = createTestRyotClock({ query: options.query });
 	const root = createRootRoute({ component: Outlet, loader: options.onRootLoad });
 	const main = createRoute({ path: "/", component: () => content, getParentRoute: () => root });

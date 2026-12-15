@@ -2723,16 +2723,14 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						continue;
 					}
 
-					const all = [...application.home, ...(application.previousHome ?? [])];
 					const optionIds = yield* staging.resolveMappings(
 						runId,
 						"entity",
-						all.map(({ optionId }) => optionId),
+						application.home.map(({ optionId }) => optionId),
 					);
 					const keys = [
 						...application.pagePreferences.map((item) => item.key),
 						...(application.selection ?? []),
-						...(application.previousSelection ?? []),
 					];
 					const mappedLists = yield* staging.resolveMappings(
 						runId,
@@ -2754,8 +2752,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						mapping.set(id, mapped);
 						return prefix + mapped + key.slice(end);
 					});
-					const remapSelection = (selection: typeof application.selection) =>
-						selection ? Effect.forEach(selection, remapDestination) : Effect.succeed(null);
 					const placements = new Map<string, string>();
 
 					const remap = Effect.fnUntraced(function* (home: typeof application.home) {
@@ -2778,37 +2774,21 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 							}),
 						);
 					});
-					const remapPresentation = Effect.fnUntraced(function* ({
-						forms,
-					}: typeof application.presentation) {
-						return {
-							forms: yield* Effect.forEach(forms, (form) =>
-								Effect.map(remapDestination(form.key), (key) => ({ ...form, key })),
-							),
-						};
-					});
 					yield* applications.save({
 						userId,
 						revision: 1,
+						author: "owner",
 						isDefault: index === 0,
+						change: { kind: "created" },
 						home: yield* remap(application.home),
-						selection: yield* remapSelection(application.selection),
 						origin: index === 0 ? null : (application.origin ?? null),
-						presentation: yield* remapPresentation(application.presentation),
-						previousSelection: yield* remapSelection(application.previousSelection),
 						pinnedActions: yield* Effect.forEach(application.pinnedActions, remapDestination),
-						previousHome:
-							application.previousHome === null ? null : yield* remap(application.previousHome),
 						id:
 							index === 0
 								? userId
 								: "app-" + sha256Base64Url(stableStringify([userId, runId, index])),
-						previousPinnedActions: yield* Effect.forEach(
-							application.previousPinnedActions,
-							remapDestination,
-						),
-						previousPresentation: application.previousPresentation
-							? yield* remapPresentation(application.previousPresentation)
+						selection: application.selection
+							? yield* Effect.forEach(application.selection, remapDestination)
 							: null,
 						settings: application.settings
 							? { ...application.settings, readOnly: index !== 0 && application.settings.readOnly }
@@ -2816,6 +2796,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 						pagePreferences: yield* Effect.forEach(application.pagePreferences, (item) =>
 							Effect.map(remapDestination(item.key), (key) => ({ ...item, key })),
 						),
+						presentation: {
+							forms: yield* Effect.forEach(application.presentation.forms, (form) =>
+								Effect.map(remapDestination(form.key), (key) => ({ ...form, key })),
+							),
+						},
 					});
 				}
 				for (const activation of activations) {

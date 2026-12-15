@@ -24,16 +24,11 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 							revision: application.revision,
 							home: applicationRevision.home,
 							author: applicationRevision.author,
+							change: applicationRevision.change,
 							selection: applicationRevision.selection,
-							addedFields: applicationRevision.addedFields,
 							pagePreferences: application.pagePreferences,
-							undoTracker: applicationRevision.undoTracker,
-							previousHome: applicationRevision.previousHome,
 							presentation: applicationRevision.presentation,
 							pinnedActions: applicationRevision.pinnedActions,
-							previousSelection: applicationRevision.previousSelection,
-							previousPresentation: applicationRevision.previousPresentation,
-							previousPinnedActions: applicationRevision.previousPinnedActions,
 						})
 						.from(application)
 						.innerJoin(
@@ -56,33 +51,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				row: typeof application.$inferInsert &
 					Pick<
 						typeof applicationRevision.$inferInsert,
-						| "home"
-						| "author"
-						| "selection"
-						| "addedFields"
-						| "undoTracker"
-						| "previousHome"
-						| "presentation"
-						| "pinnedActions"
-						| "previousSelection"
-						| "previousPresentation"
-						| "previousPinnedActions"
+						"home" | "author" | "change" | "selection" | "presentation" | "pinnedActions"
 					>,
 			) {
-				const {
-					home,
-					author,
-					selection,
-					undoTracker,
-					addedFields,
-					previousHome,
-					presentation,
-					pinnedActions,
-					previousSelection,
-					previousPresentation,
-					previousPinnedActions,
-					...head
-				} = row;
+				const { home, author, change, selection, presentation, pinnedActions, ...head } = row;
 				const updated = yield* session.run((db) =>
 					db
 						.insert(application)
@@ -105,15 +77,10 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 						.values({
 							home,
 							author,
+							change,
 							selection,
-							undoTracker,
-							addedFields,
-							previousHome,
 							presentation,
 							pinnedActions,
-							previousSelection,
-							previousPresentation,
-							previousPinnedActions,
 							applicationId: row.id,
 							revision: row.revision,
 						}),
@@ -162,9 +129,29 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				);
 				return draft?.fingerprint === fingerprint;
 			});
+			const revisionAt = (applicationId: string, revision: number) =>
+				session
+					.run((db) =>
+						db
+							.select({
+								home: applicationRevision.home,
+								selection: applicationRevision.selection,
+								presentation: applicationRevision.presentation,
+								pinnedActions: applicationRevision.pinnedActions,
+							})
+							.from(applicationRevision)
+							.where(
+								and(
+									eq(applicationRevision.applicationId, applicationId),
+									eq(applicationRevision.revision, revision),
+								),
+							),
+					)
+					.pipe(Effect.map((rows) => rows.at(0) ?? null));
 			return {
 				save,
 				defaultFor,
+				revisionAt,
 				matchesDraft,
 				rememberDraft,
 				savePreferences,

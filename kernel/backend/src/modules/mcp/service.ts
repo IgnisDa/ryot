@@ -1,3 +1,4 @@
+import { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import { CustomizationProposal } from "@ryot-io/contract/modules/applications/schemas";
 import { TrackerProposal } from "@ryot-io/contract/modules/applications/trackers";
 import {
@@ -18,7 +19,7 @@ import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { formattersFor } from "@ryot-io/i18n/formatters";
 import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
-import { type Message, stampNamespace } from "@ryot-io/i18n/message";
+import { type Message, messageNamespaces, stampNamespace } from "@ryot-io/i18n/message";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
@@ -64,6 +65,8 @@ const supportsFormElicitation = (capabilities: McpSchema.ClientCapabilities) =>
 	capabilities.elicitation !== undefined &&
 	(capabilities.elicitation.form !== undefined || capabilities.elicitation.url === undefined);
 
+const decodeRevert = Schema.decodeUnknownOption(Schema.Struct({ change: SetupChange }));
+
 const confirmationMessage = (target: ApprovalTarget, detail: string) => {
 	const subject = approvalSubject(target, (packageId) => packageId);
 	return `Allow ${subject.title} (${subject.source})?\n\n${detail}`;
@@ -73,8 +76,6 @@ const describeCustomization = ({ unit, title, change }: CustomizationProposal): 
 	switch (change.kind) {
 		case "pin":
 			return (change.pinned ? "Pin to Home · " : "Unpin from Home · ") + title;
-		case "undo":
-			return "Undo your last customization" + (title ? " · " + title : "");
 		case "form": {
 			const lookup = (id: string) => change.fields.find((row) => row.id === id);
 			const answer = (id: string, value: unknown) =>
@@ -199,8 +200,7 @@ const writeConfirmationMessage = (
 	}
 	if (
 		capability.source.kind === "kernel" &&
-		(capability.id === kernelCapabilityId("application.apply") ||
-			capability.id === kernelCapabilityId("application.undo"))
+		capability.id === kernelCapabilityId("application.apply")
 	) {
 		const parsed = Schema.decodeUnknownOption(Schema.Struct({ proposal: SelectionProposal }))(
 			input,
@@ -308,12 +308,28 @@ const mcpConfirmation = Effect.fn("mcpConfirmation")(function* (
 					),
 				),
 		write: ({ index, input, capability }: Parameters<WriteGate["authorize"]>[0]) =>
-			ask(
-				capability.source.kind === "kernel" && capability.id.startsWith("kernel:application.")
-					? `write-${index}-${sha256Hex(stableStringify({ input, id: capability.id }))}`
-					: `write-${index}`,
-				writeConfirmationMessage({ capability, kind: "capability" }, input),
-			),
+			Effect.gen(function* () {
+				const target = { capability, kind: "capability" } as const;
+				const revert =
+					capability.source.kind === "kernel" &&
+					capability.id === kernelCapabilityId("application.revert")
+						? decodeRevert(input)
+						: Option.none();
+				return yield* ask(
+					capability.source.kind === "kernel" && capability.id.startsWith("kernel:application.")
+						? `write-${index}-${sha256Hex(stableStringify({ input, id: capability.id }))}`
+						: `write-${index}`,
+					Option.isSome(revert)
+						? confirmationMessage(
+								target,
+								(yield* messages
+									.modelRenderer(messageNamespaces(revert.value.change.description))
+									.pipe(Effect.orDie))(revert.value.change.description) +
+									"\nRecorded entries stay as they are.",
+							)
+						: writeConfirmationMessage(target, input),
+				);
+			}),
 	};
 	return {
 		pending,

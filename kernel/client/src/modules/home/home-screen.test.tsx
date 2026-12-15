@@ -2,11 +2,10 @@ import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
 import type { HistoryRow, Journal } from "@ryot-io/contract/modules/applications/history";
-import {
-	type ApplicationArrangement,
-	ApplicationConflict,
-	type ApplicationDestination,
-	type ApplicationHome,
+import type {
+	ApplicationArrangement,
+	ApplicationDestination,
+	ApplicationHome,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -49,7 +48,6 @@ const catalog = [
 const arranged: Arrangement = {
 	catalog,
 	revision: 7,
-	canUndo: false,
 	selection: null,
 	applicationId: "application-1",
 	active: ["seedlings", "harvests"],
@@ -82,29 +80,19 @@ const mountHome = (
 		readonly readOnly?: boolean;
 		readonly application?: Partial<Application>;
 		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
-		readonly undo?: (attempt: number) => undefined | AuthenticatedApiError;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly unpinned?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
 	const pins: Array<ContractRequest<"applications", "pinAction">> = [];
-	const undone: Array<ContractRequest<"applications", "undoHome">> = [];
 	let application: Application = {
 		revision: 7,
-		canUndo: false,
 		home: [shortcut],
+		latestChange: null,
 		applicationId: "application-1",
 		actions: [{ action, title: testMessage("Record a reading") }],
 		...options.application,
 	};
-	let previousHome = application.home;
-	const change = (home: Application["home"], canUndo: boolean): Application => ({
-		home,
-		canUndo,
-		actions: application.actions,
-		revision: application.revision + 1,
-		applicationId: application.applicationId,
-	});
 	globalThis.history.replaceState(null, "", options.personal === true ? "/" : "/?app=garden");
 	const hosted = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
@@ -132,41 +120,37 @@ const mountHome = (
 					journal: () => Effect.suspend(() => options.journal?.() ?? Effect.succeed(emptyJournal)),
 					arrangement: () =>
 						Effect.suspend(() => options.arrangement?.() ?? Effect.succeed(arranged)),
-					replaceHome: (_scope, request) =>
-						Effect.sync(() => {
-							previousHome = application.home;
-							application = change(request.payload.home, true);
-							return application;
-						}),
 					actionOptions: () =>
 						Effect.succeed({
 							pin: { configRevisionId: null, revisionId: "revision-1" },
 							options: [{ unit: "°C", id: "temperature", name: "Room temperature" }],
+						}),
+					replaceHome: (_scope, request) =>
+						Effect.sync(() => {
+							application = {
+								...application,
+								latestChange: null,
+								home: request.payload.home,
+								revision: application.revision + 1,
+							};
+							return application;
 						}),
 					pinAction: (_scope, request) =>
 						Effect.suspend(() => {
 							pins.push(request);
 							return options.unpinned?.(pins.length) ?? Effect.void;
 						}).pipe(
-							Effect.as({ home: [], revision: 8, canUndo: true, applicationId: "application-1" }),
+							Effect.as({
+								home: [],
+								revision: 8,
+								latestChange: null,
+								applicationId: "application-1",
+							}),
 						),
-					undoHome: (_scope, request) =>
-						Effect.suspend(() => {
-							undone.push(request);
-							const failure = options.undo?.(undone.length);
-							if (failure !== undefined) {
-								return Effect.fail(failure);
-							}
-							application = change(previousHome, false);
-							return Effect.succeed(application);
-						}),
 				}),
 			),
 		},
 	);
-	const replaceApplication = (next: Partial<Application>) => {
-		application = { ...application, ...next };
-	};
 	const view = {
 		...hosted,
 		dispose: () => {
@@ -174,92 +158,8 @@ const mountHome = (
 			return hosted.dispose();
 		},
 	};
-	return { view, pins, undone, replaceApplication };
+	return { view, pins };
 };
-
-const staleUndo = () =>
-	new AuthenticatedApiError({
-		cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
-	});
-
-const confirmUndo = Effect.fnUntraced(function* (detail: string) {
-	fireEvent.click(
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Undo latest change/ })),
-	);
-	const dialog = yield* Effect.promise(() =>
-		screen.findByRole("alertdialog", { name: "Undo your latest change?" }),
-	);
-	expect(within(dialog).getByText(detail)).toBeTruthy();
-	fireEvent.click(within(dialog).getByRole("button", { name: "Undo" }));
-});
-
-it.live("undoes a tracker created before reload", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			application: { canUndo: true, undoTracker: { name: "Sleep", kind: "create" } },
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const undo = yield* Effect.promise(() =>
-			screen.findByRole("button", { name: /^Undo latest change/ }),
-		);
-		expect(within(undo).getByText("Created Sleep")).toBeTruthy();
-		yield* confirmUndo(
-			"Sleep will be archived. Its pages leave Home and navigation. Entries stay in your history.",
-		);
-		yield* Effect.promise(() => screen.findByText("Undid your latest change."));
-		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([7]);
-		expect(screen.queryByRole("button", { name: /^Undo latest change/ })).toBeNull();
-	}),
-);
-
-it.live("keeps a stale undo from overwriting a newer change", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			undo: (attempt) => (attempt === 1 ? staleUndo() : undefined),
-			application: { canUndo: true, undoTracker: { name: "Sleep", kind: "create" } },
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("button", { name: /^Undo latest change/ })),
-		);
-		yield* Effect.promise(() => screen.findByRole("alertdialog"));
-		home.replaceApplication({ revision: 8, undoTracker: { name: "Sleep", kind: "change" } });
-		fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Undo" }));
-		yield* Effect.promise(() => screen.findByText("Home changed on another device."));
-		expect(screen.queryByRole("alertdialog")).toBeNull();
-		yield* Effect.promise(() => screen.findByText("Changed Sleep"));
-		yield* confirmUndo(
-			"Sleep will go back to how it was before your latest change. Entries stay in your history.",
-		);
-		yield* Effect.promise(() => screen.findByText("Undid your latest change."));
-		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([7, 8]);
-		expect(home.undone[1].payload.idempotencyKey).not.toBe(home.undone[0].payload.idempotencyKey);
-	}),
-);
-
-it.live("offers one Undo for a shortcut change and restores the shortcut", () =>
-	Effect.gen(function* () {
-		const home = mountHome();
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		fireEvent.click(
-			yield* Effect.promise(() =>
-				screen.findByRole("button", { name: "Options for Room temperature" }),
-			),
-		);
-		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Remove from Home" })),
-		);
-		yield* Effect.promise(() => screen.findByText("Removed Room temperature from Home"));
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Undo latest change/ }));
-		expect(screen.getAllByRole("button", { name: /Undo/ })).toHaveLength(1);
-		yield* confirmUndo(
-			"Home and navigation will go back to how they were before your latest change. Entries stay in your history.",
-		);
-		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
-		expect(home.undone.map(({ payload }) => payload.expectedRevision)).toEqual([8]);
-		expect(screen.queryByText("Removed Room temperature from Home")).toBeNull();
-	}),
-);
 
 const movies = destination("movies", "Movies", {
 	kind: "tracker",

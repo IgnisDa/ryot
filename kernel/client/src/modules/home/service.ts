@@ -8,6 +8,7 @@ import {
 	type ApplicationHomeState,
 	type ApplicationShortcut,
 	type InvokeApplicationAction,
+	type ReplaceApplicationHome,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { TrackerPhotos } from "@ryot-io/contract/modules/applications/trackers";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
@@ -19,6 +20,7 @@ import { ApplicationsApi } from "#/api/applications";
 import { AuthenticatedApiError, isDemoOperationProtectedError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { demoProtectionMessage } from "#/modules/demo-protection";
+import { offerSetupChange } from "#/modules/setup-changes/service";
 import { type ActionDraft, ClientStorage } from "#/persistence/storage";
 
 type Home = typeof ApplicationHome.Type;
@@ -118,32 +120,20 @@ export const photoJournalQuery = createRyotHostQuery<
 	{ cancelOnUnmount: true, hostServices: KernelHostServices },
 );
 
-export type HomeEdit = Submission & { readonly expectedRevision: number } & (
-		| { readonly kind: "undo" }
-		| { readonly kind: "replace"; readonly home: readonly ApplicationShortcut[] }
-	);
-
-type Submission = { readonly submittedAt: string; readonly idempotencyKey: string };
-
 export const editHomeMutation = createRyotHostMutation<
-	HomeEdit,
+	typeof ReplaceApplicationHome.Type,
 	ApplicationHomeState,
 	KernelHostServices,
 	AuthenticatedApiError
 >(
-	({ input, client, hostServices }) => {
-		const api = hostServices.runtime.runSync(ApplicationsApi);
-		const submission = {
-			submittedAt: input.submittedAt,
-			idempotencyKey: input.idempotencyKey,
-			expectedRevision: input.expectedRevision,
-		};
-		const command =
-			input.kind === "undo"
-				? api.undoHome(hostServices.scope, { payload: submission })
-				: api.replaceHome(hostServices.scope, { payload: { ...submission, home: input.home } });
-		return command.pipe(Effect.tap(() => client.mutationCompleted.refresh));
-	},
+	({ input, client, hostServices }) =>
+		hostServices.runtime
+			.runSync(ApplicationsApi)
+			.replaceHome(hostServices.scope, { payload: input })
+			.pipe(
+				Effect.tap(() => client.mutationCompleted.refresh),
+				Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
+			),
 	{ hostServices: KernelHostServices },
 );
 

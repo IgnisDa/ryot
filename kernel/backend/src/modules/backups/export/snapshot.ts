@@ -679,35 +679,23 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					}
 					return key.slice(0, 2) + (portable ?? "missing:" + id) + key.slice(end);
 				};
-				const portablePresentation = ({
-					forms,
-				}: NonNullable<typeof application>["presentation"]) => ({
-					forms: forms.map((form) => ({ ...form, key: portableDestination(form.key) })),
-				});
 				const portableApp = (app: NonNullable<typeof application>) => ({
 					...(app.origin ? { origin: app.origin } : {}),
 					...(app.settings ? { settings: app.settings } : {}),
 					home: portableHome(app.home),
-					presentation: portablePresentation(app.presentation),
 					pinnedActions: app.pinnedActions.map(portableDestination),
 					selection: app.selection?.map(portableDestination) ?? null,
-					previousHome:
-						app.undoTracker || app.previousHome === null ? null : portableHome(app.previousHome),
-					previousPinnedActions: app.undoTracker
-						? []
-						: app.previousPinnedActions.map(portableDestination),
-					previousSelection: app.undoTracker
-						? null
-						: (app.previousSelection?.map(portableDestination) ?? null),
 					pagePreferences: app.pagePreferences.map(({ key, sort, layout }) => ({
 						sort,
 						layout,
 						key: portableDestination(key),
 					})),
-					previousPresentation:
-						app.undoTracker || !app.previousPresentation
-							? null
-							: portablePresentation(app.previousPresentation),
+					presentation: {
+						forms: app.presentation.forms.map((form) => ({
+							...form,
+							key: portableDestination(form.key),
+						})),
+					},
 				});
 				const additionalApps = [];
 				if (application) {

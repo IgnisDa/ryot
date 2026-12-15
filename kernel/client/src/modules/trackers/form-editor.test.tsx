@@ -72,6 +72,22 @@ const mountForms = (
 		{
 			query: () => Effect.succeed({ data: {} }),
 			layer: makeApplicationsApi({
+				arrangement: () =>
+					Effect.sync(() => ({
+						revision,
+						active: [],
+						catalog: [],
+						selection: null,
+						applicationId: "application-1",
+						forms: [
+							{ key: "movies", scope: "scope-watch", presets: options.saved ?? [] },
+							{
+								key: "movies",
+								scope: "scope-movie",
+								presets: [{ name: "", rules: [], id: "default" }],
+							},
+						],
+					})),
 				editForms: (_scope, request) =>
 					Effect.suspend(() => {
 						edits.push(request.payload);
@@ -85,27 +101,10 @@ const mountForms = (
 						Effect.map(() => ({
 							revision,
 							home: [],
-							canUndo: false,
+							latestChange: null,
 							applicationId: "application-1",
 						})),
 					),
-				arrangement: () =>
-					Effect.sync(() => ({
-						revision,
-						active: [],
-						catalog: [],
-						canUndo: false,
-						selection: null,
-						applicationId: "application-1",
-						forms: [
-							{ key: "movies", scope: "scope-watch", presets: options.saved ?? [] },
-							{
-								key: "movies",
-								scope: "scope-movie",
-								presets: [{ name: "", rules: [], id: "default" }],
-							},
-						],
-					})),
 			}),
 		},
 	);

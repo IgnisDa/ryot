@@ -1,4 +1,7 @@
-import type { ApplicationArrangement } from "@ryot-io/contract/modules/applications/schemas";
+import type {
+	ApplicationArrangement,
+	ReplaceApplicationSelection,
+} from "@ryot-io/contract/modules/applications/schemas";
 import { useRyotMutation, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
@@ -15,7 +18,6 @@ import {
 import {
 	editNavigationMutation,
 	isNavigationConflict,
-	type NavigationEdit,
 } from "#/modules/shell/navigation-editor/service";
 
 export type NavigationEditorState = ReturnType<typeof useNavigationEditor>;
@@ -24,20 +26,14 @@ type NavigationEditorFailure = "failed" | "changed";
 
 type Arrangement = typeof ApplicationArrangement.Type;
 
+type Intent = { readonly expectedRevision: number; readonly selection: null | readonly string[] };
+
 type Session = {
 	readonly active: boolean;
 	readonly revision: null | number;
 	readonly keys: readonly string[];
 	readonly initial: readonly string[];
 };
-
-type Intent =
-	| { readonly kind: "undo"; readonly expectedRevision: number }
-	| {
-			readonly kind: "select";
-			readonly expectedRevision: number;
-			readonly selection: null | readonly string[];
-	  };
 
 const seed = (active: boolean, arrangement: undefined | Arrangement): Session => ({
 	active,
@@ -55,29 +51,29 @@ export function useNavigationEditor(props: {
 }) {
 	const schedule = useRyotSchedule();
 	const mutation = useRyotMutation(editNavigationMutation);
-	const pending = useRef<null | { readonly key: string; readonly edit: NavigationEdit }>(null);
+	const pending = useRef<null | {
+		readonly key: string;
+		readonly edit: typeof ReplaceApplicationSelection.Type;
+	}>(null);
 	const [session, setSession] = useState(() => seed(props.active, props.arrangement));
 	const [failure, setFailure] = useState<null | NavigationEditorFailure>(null);
-	const [undoRevision, setUndoRevision] = useState<null | number>(null);
 	const latest = props.arrangement;
 	const isDirty = !sameKeys(session.keys, session.initial);
 
 	if (session.active !== props.active) {
 		setSession(seed(props.active, latest));
 		setFailure(null);
-		setUndoRevision(null);
 	} else if (latest !== undefined && session.revision !== latest.revision && !isDirty) {
 		setSession(seed(props.active, latest));
 	}
 
 	const edit = (next: (keys: readonly string[]) => readonly string[]) => {
-		setUndoRevision(null);
 		setSession((current) => ({ ...current, keys: next(current.keys) }));
 	};
 
 	const submit = (intent: Intent) => {
 		const key = intentKey(intent);
-		const submission: NavigationEdit =
+		const submission: typeof ReplaceApplicationSelection.Type =
 			pending.current?.key === key
 				? pending.current.edit
 				: {
@@ -115,7 +111,7 @@ export function useNavigationEditor(props: {
 			return Effect.succeed(false);
 		}
 		return Effect.map(
-			submit({ kind: "select", selection: session.keys, expectedRevision: session.revision }),
+			submit({ selection: session.keys, expectedRevision: session.revision }),
 			(state) => state !== null,
 		);
 	};
@@ -125,29 +121,11 @@ export function useNavigationEditor(props: {
 			return;
 		}
 		void Effect.runPromise(
-			submit({ kind: "select", selection: null, expectedRevision: latest.revision }).pipe(
+			submit({ selection: null, expectedRevision: latest.revision }).pipe(
 				Effect.tap((state) =>
 					Effect.sync(() => {
 						if (state !== null) {
 							setSession((current) => ({ ...current, keys: current.initial }));
-							setUndoRevision(state.revision);
-						}
-					}),
-				),
-			),
-		);
-	};
-
-	const undoReset = () => {
-		if (undoRevision === null) {
-			return;
-		}
-		void Effect.runPromise(
-			submit({ kind: "undo", expectedRevision: undoRevision }).pipe(
-				Effect.tap((state) =>
-					Effect.sync(() => {
-						if (state !== null) {
-							setUndoRevision(null);
 						}
 					}),
 				),
@@ -160,11 +138,9 @@ export function useNavigationEditor(props: {
 		reset,
 		failure,
 		isDirty,
-		undoReset,
 		keys: session.keys,
 		isSaving: mutation.isPending,
 		isReady: latest !== undefined,
-		canUndoReset: undoRevision !== null,
 		add: (key: string) => edit((keys) => addKey(keys, key)),
 		remove: (key: string) => edit((keys) => removeKey(keys, key)),
 		canReset: latest !== undefined && (latest.selection !== null || isDirty),

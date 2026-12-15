@@ -3,6 +3,7 @@ import {
 	type ApplicationActionReference,
 	type ApplicationShortcut,
 	type InvokeApplicationAction,
+	type ReplaceApplicationHome,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
@@ -31,7 +32,6 @@ import {
 	actionOptionsQuery,
 	dismissPendingEntryMutation,
 	editHomeMutation,
-	type HomeEdit,
 	type HomeEditFailure,
 	homeEditFailure,
 	homeQuery,
@@ -70,7 +70,10 @@ export function ShortcutList(props: {
 	const home = useRyotQuery(homeQuery);
 	const pending = useRyotQuery(pendingEntriesQuery);
 	const mutation = useRyotMutation(editHomeMutation);
-	const pendingEdit = useRef<null | { intent: EditIntent; edit: null | HomeEdit }>(null);
+	const pendingEdit = useRef<null | {
+		intent: EditIntent;
+		edit: null | typeof ReplaceApplicationHome.Type;
+	}>(null);
 	const triggerRef = useRef<HTMLElement>(null);
 	const [adding, setAdding] = useState(false);
 	const [logging, setLogging] = useState<null | ApplicationShortcut>(null);
@@ -91,13 +94,9 @@ export function ShortcutList(props: {
 				expectedRevision: data.revision,
 			};
 			if (intent.kind === "add") {
-				edit = { ...submission, kind: "replace", home: [...data.home, intent.shortcut] };
+				edit = { ...submission, home: [...data.home, intent.shortcut] };
 			} else {
-				edit = {
-					...submission,
-					kind: "replace",
-					home: data.home.filter(({ id }) => id !== intent.shortcut.id),
-				};
+				edit = { ...submission, home: data.home.filter(({ id }) => id !== intent.shortcut.id) };
 			}
 		}
 		pendingEdit.current = { edit, intent };

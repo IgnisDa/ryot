@@ -59,7 +59,7 @@ that dependency order. The destination account supplies the owner and keeps the 
 IDs, creation times, retired choices and answers. Access grants stay behind. The writer
 validates each parent and answer before saving it in the restore transaction.
 
-An edited Home adds the current shortcuts and the previous arrangement for Undo to `profile.json`. Each shortcut refers to an installation by archive package key and an option by entity ID. Restore assigns fresh placement IDs and resolves both references in the destination account. A missing target stays unavailable. Pending saves and drafts remain on the device. An edited Home, including an intentionally empty one, prevents restore over that account.
+An edited Home adds the current shortcuts to `profile.json`; the change history stays behind. Each shortcut refers to an installation by archive package key and an option by entity ID. Restore assigns fresh placement IDs and resolves both references in the destination account. A missing target stays unavailable. Pending saves and drafts remain on the device. An edited Home, including an intentionally empty one, prevents restore over that account.
 
 Shared dependencies use explicit `provider-reference`, `bootstrap-reference`, and `snapshot` records.
 References contain archive-local IDs, exact package/schema ownership, stable provider or bootstrap

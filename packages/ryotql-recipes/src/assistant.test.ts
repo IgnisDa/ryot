@@ -129,6 +129,7 @@ const page = (
 const arrange = (id: string, outcome: Partial<ApprovalRecord>): ApprovalRecord => ({
 	error: null,
 	revision: 2,
+	change: null,
 	settled: true,
 	decision: "approve",
 	id: AssistantToolCallId.make(id),
@@ -169,6 +170,7 @@ describe("projectAssistantTranscript", () => {
 		const write: ApprovalRecord = {
 			error: null,
 			revision: 1,
+			change: null,
 			settled: false,
 			decision: null,
 			id: AssistantToolCallId.make("execute:write:0"),

@@ -69,7 +69,6 @@ const arrangement = (catalog: readonly ApplicationDestination[], active: readonl
 		active,
 		catalog,
 		revision: 3,
-		canUndo: false,
 		selection: null,
 		applicationId: "application-1",
 	}) satisfies Arrangement;
@@ -78,14 +77,13 @@ const emptyHome = {
 	home: [],
 	actions: [],
 	revision: 1,
-	canUndo: false,
+	latestChange: null,
 	applicationId: "application-1",
 };
 
 const edge: EdgeResolution = { compact: true, intent: "none", owner: "kernel" };
 const mountStart = (options: {
 	readonly app: AppProfile;
-	readonly canUndo?: boolean;
 	readonly readOnly?: boolean;
 	readonly arrangement?: Arrangement;
 	readonly definitions?: readonly TrackerDefinition[];
@@ -113,10 +111,10 @@ const mountStart = (options: {
 						}),
 				}),
 				makeApplicationsApi({
+					get: () => Effect.succeed(emptyHome),
 					trackers: () => Effect.succeed(options.definitions ?? []),
 					appDirectory: () => Effect.succeed({ apps: [options.app] }),
 					arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
-					get: () => Effect.succeed({ ...emptyHome, canUndo: options.canUndo === true }),
 					photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
 					trackerPage: (_scope, request) =>
 						Effect.sync(() => {
@@ -183,23 +181,6 @@ it.live("runs a session timer that ticks, pauses and resumes after leaving Home"
 		expect(screen.getByText("Session finished after 0:01:05.")).toBeTruthy();
 		expect(screen.getByRole("timer").textContent).toBe("0:00:00");
 		yield* find("button", "Start");
-	}),
-);
-
-it.live("offers Undo latest change on session and photo starts of an imported app", () =>
-	Effect.gen(function* () {
-		const plain = yield* mountStart({ canUndo: true, app: profile({ start: "session" }) });
-		yield* Effect.promise(() => screen.findByRole("timer"));
-		expect(screen.queryByRole("button", { name: /^Undo latest change/ })).toBeNull();
-		yield* Effect.promise(plain.dispose);
-		for (const start of ["session", "photos"] as const) {
-			const imported = yield* mountStart({
-				canUndo: true,
-				app: profile({ start, id: `imported-${start}`, templateSource: "evening-walks" }),
-			});
-			yield* find("button", /^Undo latest change/);
-			yield* Effect.promise(imported.dispose);
-		}
 	}),
 );
 

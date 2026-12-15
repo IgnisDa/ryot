@@ -38,7 +38,6 @@ const changeIcons = {
 	unpin: "minus",
 	fields: "plus",
 	pin: "bookmark",
-	undo: "rotate-ccw",
 	shortcutAdd: "zap",
 	formRemove: "minus",
 	form: "clipboard-list",
@@ -58,8 +57,7 @@ const changeKind = (change: Customization): keyof typeof changeIcons => {
 	return change.kind;
 };
 
-const tracksTracker = (change: Customization, title: string) =>
-	change.kind === "fields" || change.kind === "form" || (change.kind === "undo" && title !== "");
+const tracksTracker = (change: Customization) => change.kind === "fields" || change.kind === "form";
 
 export function CustomizationChangeSummary(props: { readonly proposal: CustomizationProposal }) {
 	const t = useT();
@@ -84,7 +82,7 @@ export function CustomizationChangeSummary(props: { readonly proposal: Customiza
 					<AppIcon size="xs" name="house" className="shrink-0" />
 					{t(
 						kernelMessage("client.assistant.customization.scope", {
-							scope: tracksTracker(change, proposal.title) ? "tracker" : "home",
+							scope: tracksTracker(change) ? "tracker" : "home",
 						}),
 					)}
 				</p>

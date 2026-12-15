@@ -15,7 +15,6 @@ import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 import { DailyActions, dailyActions, pinnedActions } from "./daily-actions";
 import { hasActivity, RecentMoments, Week } from "./journal";
 import { journalQuery } from "./journal-service";
-import { UndoLatestChange } from "./latest-change";
 import { Composer } from "./note";
 import { PinnedActions } from "./pinned-actions";
 import { homeQuery } from "./service";
@@ -42,8 +41,6 @@ export function HomeScreen(props: HomeProps) {
 	}
 	const profile = profileOf(directory.data?.apps ?? [], readAppId());
 	const readOnly = props.readOnly || profile?.readOnly === true;
-	const undo =
-		profile?.templateSource === undefined ? null : <UndoLatestChange readOnly={readOnly} />;
 	if (profile?.start === "session") {
 		return (
 			<SessionStart
@@ -52,18 +49,11 @@ export function HomeScreen(props: HomeProps) {
 				compact={props.compact}
 				reload={arrangement.refetch}
 				arrangement={arrangement.data}
-			>
-				{undo}
-			</SessionStart>
+			/>
 		);
 	}
 	if (profile?.start === "photos") {
-		return (
-			<div className="grid gap-8">
-				<PhotoStart readOnly={readOnly} arrangement={arrangement.data} />
-				{undo}
-			</div>
-		);
+		return <PhotoStart readOnly={readOnly} arrangement={arrangement.data} />;
 	}
 	const Screen = profile === null || profile.isDefault ? PersonalHome : Home;
 	return <Screen readOnly={readOnly} compact={props.compact} sections={props.sections} />;
@@ -176,7 +166,6 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				</aside>
 			</div>
 			<UpgradeNotice />
-			<UndoLatestChange readOnly={props.readOnly} />
 		</div>
 	);
 }

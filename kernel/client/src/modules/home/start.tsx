@@ -60,7 +60,6 @@ export function SessionStart(props: {
 	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly reload: () => void;
-	readonly children: ReactNode;
 	readonly arrangement: undefined | Arrangement;
 }) {
 	const home = useRyotQuery(homeQuery);
@@ -88,7 +87,6 @@ export function SessionStart(props: {
 				{data !== undefined && home.data !== undefined && pins.length === 0 && shortcuts === 0 ? (
 					<EmptyStart catalog={data.catalog} readOnly={props.readOnly} />
 				) : null}
-				{props.children}
 			</div>
 			<SessionTimerPanel appId={props.appId} />
 		</div>

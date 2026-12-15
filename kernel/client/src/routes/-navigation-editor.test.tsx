@@ -5,6 +5,7 @@ import {
 	type ApplicationArrangement,
 	ApplicationConflict,
 } from "@ryot-io/contract/modules/applications/schemas";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
@@ -49,7 +50,7 @@ import {
 
 type Arrangement = typeof ApplicationArrangement.Type;
 type Edit =
-	| ({ readonly kind: "undo" } & ContractRequest<"applications", "undoHome">["payload"])
+	| ({ readonly kind: "revert" } & ContractRequest<"applications", "revertChange">["payload"])
 	| ({ readonly kind: "select" } & ContractRequest<"applications", "replaceSelection">["payload"]);
 
 const stale = new AuthenticatedApiError({
@@ -60,15 +61,26 @@ const makeApplication = (initial: Arrangement, options: { readonly staleOnce?: b
 	const edits: Edit[] = [];
 	let current = initial;
 	let staleOnce = options.staleOnce === true;
-	const accept = (selection: Arrangement["selection"]) => {
+	const accept = (selection: Arrangement["selection"], changed: boolean) => {
 		current = {
 			...current,
 			selection,
-			canUndo: true,
 			revision: current.revision + 1,
 			active: selection ?? arrangement.active,
 		};
-		return { home: [], canUndo: true, revision: current.revision, applicationId: "application-1" };
+		const applicationId = "application-1";
+		return {
+			home: [],
+			applicationId,
+			revision: current.revision,
+			latestChange: changed
+				? {
+						applicationId,
+						revision: current.revision,
+						description: kernelMessage("setup-change.navigation"),
+					}
+				: null,
+		};
 	};
 	return {
 		edits,
@@ -77,10 +89,10 @@ const makeApplication = (initial: Arrangement, options: { readonly staleOnce?: b
 		},
 		layer: makeApplicationRouteStubs({
 			arrangement: () => Effect.sync(() => current),
-			undoHome: (_scope, request) =>
+			revertChange: (_scope, request) =>
 				Effect.sync(() => {
-					edits.push({ kind: "undo", ...request.payload });
-					return accept(initial.selection);
+					edits.push({ kind: "revert", ...request.payload });
+					return accept(initial.selection, false);
 				}),
 			replaceSelection: (_scope, request) =>
 				Effect.suspend(() => {
@@ -92,7 +104,7 @@ const makeApplication = (initial: Arrangement, options: { readonly staleOnce?: b
 					if (request.payload.expectedRevision !== current.revision) {
 						return Effect.fail(stale);
 					}
-					return Effect.succeed(accept(request.payload.selection));
+					return Effect.succeed(accept(request.payload.selection, true));
 				}),
 		}),
 	};
@@ -268,9 +280,11 @@ describe("application navigation", () => {
 
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(application.edits.map(({ expectedRevision }) => expectedRevision)).toEqual([
-								3, 7,
-							]),
+							expect(
+								application.edits.map((edit) =>
+									"expectedRevision" in edit ? edit.expectedRevision : null,
+								),
+							).toEqual([3, 7]),
 						),
 					);
 					expect(application.edits.at(-1)).toEqual<unknown>(
@@ -301,7 +315,7 @@ describe("application navigation", () => {
 										? Effect.succeed({
 												home: [],
 												revision: 4,
-												canUndo: true,
+												latestChange: null,
 												applicationId: "application-1",
 											})
 										: Effect.fail(failure);
@@ -327,7 +341,7 @@ describe("application navigation", () => {
 	);
 
 	it.live(
-		"resets to defaults and undoes the reset",
+		"resets to defaults and undoes the reset from the setup toast",
 		() =>
 			desktop(() =>
 				Effect.gen(function* () {
@@ -341,18 +355,21 @@ describe("application navigation", () => {
 					yield* Effect.promise(() => panel.findByRole("list", { name: "In navigation" }));
 
 					fireEvent.click(panel.getByRole("button", { name: "Reset to defaults" }));
-					yield* Effect.promise(() => panel.findByText("Navigation reset to defaults."));
+					const toast = yield* Effect.promise(() =>
+						screen.findByRole("article", { name: "Your setup: Changed navigation" }),
+					);
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(shownNames()).toEqual(["Fixture", "Fixture View", "Fixture Collection"]),
 						),
 					);
-					fireEvent.click(panel.getByRole("button", { name: "Undo" }));
+					fireEvent.click(within(toast).getByRole("button", { name: "Undo" }));
 
+					yield* Effect.promise(() => within(toast).findByText("Undone"));
 					yield* Effect.promise(() => waitFor(() => expect(shownNames()).toEqual(["Global View"])));
 					expect(application.edits).toEqual<unknown>([
 						objectContaining({ kind: "select", selection: null, expectedRevision: 3 }),
-						objectContaining({ kind: "undo", expectedRevision: 4 }),
+						objectContaining({ revision: 4, kind: "revert", applicationId: "application-1" }),
 					]);
 				}),
 			),

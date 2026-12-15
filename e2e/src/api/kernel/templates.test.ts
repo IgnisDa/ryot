@@ -119,16 +119,20 @@ it.live("keeps separately owned visits through installation, conflicting updates
 		const preview = yield* owner.previewTemplate({ payload: update });
 		expect(preview.conflicts).toEqual(["My thoughts"]);
 		expect(preview.added).toEqual(["Weather"]);
-		yield* owner.applyTemplate({ payload: { plan: update, fingerprint: preview.fingerprint } });
+		const updated = yield* owner.applyTemplate({
+			payload: { plan: update, fingerprint: preview.fingerprint },
+		});
 		const installedApp = yield* second.client.call((c) => Effect.succeed(c.applications), {
 			[APPLICATION_HEADER]: id,
 		});
 		const state = yield* installedApp.arrangement();
 		expect(state.pinnedActions).toEqual(["t:" + trackerId]);
-		yield* installedApp.undoHome({
+		const { revision, applicationId } = requirePresent(updated.change, "template update");
+		yield* owner.revertChange({
 			payload: {
+				revision,
+				applicationId,
 				submittedAt: nowIso(),
-				expectedRevision: state.revision,
 				idempotencyKey: yield* randomUuid,
 			},
 		});

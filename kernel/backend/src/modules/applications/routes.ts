@@ -250,10 +250,10 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
 				}),
 			)
-			.handle("undoHome", ({ payload }) =>
+			.handle("revertChange", ({ payload }) =>
 				Effect.gen(function* () {
 					const user = yield* privateAccess;
-					return yield* (yield* ApplicationsService).edit(user, payload).pipe(dieOnDbError);
+					return yield* (yield* ApplicationsService).revertChange(user, payload).pipe(dieOnDbError);
 				}),
 			)
 			.handle("actionOptions", ({ query }) =>

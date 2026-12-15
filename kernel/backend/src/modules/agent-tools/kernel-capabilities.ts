@@ -5,6 +5,7 @@ import {
 	schemaValidationFailed,
 	validationFailed,
 } from "@ryot-io/contract/errors";
+import { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import {
 	ApplicationActionReference,
 	ApplicationSelection,
@@ -73,7 +74,7 @@ type KernelCapabilityContext = {
 const arrangementError = (error: { readonly _tag: string }) => ({
 	message:
 		error._tag === "ApplicationConflict"
-			? "The layout has changed or there is no navigation edit to undo. Read the application and preview again."
+			? "The layout has changed. Read the application and preview again."
 			: "A destination is unavailable. Read the application and preview again.",
 });
 const objectOutput: PluginOperationJsonSchema = { type: "object" };
@@ -269,40 +270,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 				);
 			});
 			const applications = yield* ApplicationsService;
-			const commitSelection = (undo: boolean) =>
-				define({
-					hints: writeHints,
-					input: strictStruct({ proposal: SelectionProposal }),
-					slug: undo ? "application.undo" : "application.apply",
-					title: undo ? "Undo the latest navigation change" : "Change navigation",
-					output: toAgentJsonSchema(
-						strictStruct({ revision: Schema.Int, active: Schema.Array(Schema.String) }),
-					),
-					description:
-						"Use the complete proposal from application.preview. The order also changes search. History, shortcuts and imports stay as they are.",
-					handle: Effect.fnUntraced(function* (
-						context: KernelCapabilityContext,
-						{ proposal }: { proposal: SelectionProposal },
-					) {
-						if (!context.idempotencyKey || proposal.undo !== undo) {
-							return yield* Effect.fail({ message: "Preview this navigation change again." });
-						}
-						const base = {
-							submittedAt: proposal.submittedAt,
-							idempotencyKey: context.idempotencyKey,
-							expectedRevision: proposal.expectedRevision,
-						};
-						const result = yield* applications
-							.edit(
-								context.user,
-								undo ? base : { ...base, selection: proposal.selection },
-								proposal,
-								context.actor,
-							)
-							.pipe(Effect.mapError(arrangementError));
-						return { active: proposal.after, revision: result.revision };
-					}),
-				});
+			const changeOutput = { change: Schema.NullOr(SetupChange) };
 			const all = [
 				define({
 					hints: readHints,
@@ -354,18 +322,23 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 							.previewCustomization(user, actor, authorization, change)
 							.pipe(Effect.mapError(arrangementError)),
 					description:
-						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry), undo for your latest change. Pass the latest result unchanged to application.customize.apply.",
+						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry). Pass the latest result unchanged to application.customize.apply.",
 				}),
 				define({
 					hints: writeHints,
 					input: CustomizationProposal,
 					title: "Apply customization",
 					slug: "application.customize.apply",
-					output: toAgentJsonSchema(
-						strictStruct({ revision: Schema.Int, target: Schema.String, applied: Schema.String }),
-					),
 					description:
-						"Confirm only the exact latest customization preview. The result identifies the applied operation and target. After undo, verify the resulting tracker with application.tracker.list if needed. No access to recorded answers.",
+						"Confirm only the exact latest customization preview. The result identifies the applied operation and target. No access to recorded answers.",
+					output: toAgentJsonSchema(
+						strictStruct({
+							...changeOutput,
+							revision: Schema.Int,
+							target: Schema.String,
+							applied: Schema.String,
+						}),
+					),
 					handle: ({ user, actor, authorization, idempotencyKey }, review) =>
 						idempotencyKey
 							? applications
@@ -383,8 +356,9 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									.pipe(
 										Effect.mapBoth({
 											onFailure: arrangementError,
-											onSuccess: ({ revision }) => ({
+											onSuccess: ({ revision, latestChange }) => ({
 												revision,
+												change: latestChange,
 												target: review.title,
 												applied: review.change.kind,
 											}),
@@ -399,27 +373,32 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					slug: "application.read",
 					title: "Read navigation",
 					description:
-						"List available destinations, their keys and the current navigation order, which also sets search scope. A null selection uses defaults.",
+						"List available destinations, their keys and the current navigation order, which also sets search scope. A null selection uses defaults. latestChange is your change that can still be undone.",
 					output: toAgentJsonSchema(
 						strictStruct({
 							revision: Schema.Int,
 							selection: ApplicationSelection,
 							active: Schema.Array(Schema.String),
+							latestChange: Schema.NullOr(SetupChange),
 							catalog: Schema.Array(strictStruct({ key: Schema.String, name: Schema.String })),
 						}),
 					),
 					handle: ({ user, actor }) =>
-						applications.arrangement(user, actor).pipe(
-							Effect.mapError(arrangementError),
-							Effect.flatMap(({ active, catalog, revision, selection }) =>
-								messages.valueForModel({
-									active,
-									revision,
-									selection,
-									catalog: catalog.map(({ key, name }) => ({ key, name })),
-								}),
-							),
-						),
+						Effect.gen(function* () {
+							const { active, catalog, revision, selection } = yield* applications.arrangement(
+								user,
+								actor,
+							);
+							return {
+								active,
+								revision,
+								selection,
+								latestChange: yield* applications.latestChange(user, actor),
+								catalog: yield* messages.valueForModel(
+									catalog.map(({ key, name }) => ({ key, name })),
+								),
+							};
+						}).pipe(Effect.mapError(arrangementError)),
 				}),
 				define({
 					hints: readHints,
@@ -435,7 +414,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 							return { proposal };
 						}),
 					description:
-						"Preview an ordered list of visible destination keys. To add a plugin page, append its catalog key to active without duplicates. Private trackers stay in place. Use null for defaults or [] to clear visible destinations. To undo the latest navigation edit, set undo to true and selection to null. Pass the returned proposal unchanged to application.apply or application.undo.",
+						"Preview an ordered list of visible destination keys. To add a plugin page, append its catalog key to active without duplicates. Private trackers stay in place. Use null for defaults or [] to clear visible destinations. Pass the returned proposal unchanged to application.apply.",
 				}),
 				define({
 					hints: readHints,
@@ -533,8 +512,82 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									)
 							: Effect.fail({ message: "A confirmed tracker change is required." }),
 				}),
-				commitSelection(false),
-				commitSelection(true),
+				define({
+					hints: writeHints,
+					slug: "application.apply",
+					title: "Change navigation",
+					input: strictStruct({ proposal: SelectionProposal }),
+					description:
+						"Use the complete proposal from application.preview. The order also changes search. History, shortcuts and imports stay as they are.",
+					output: toAgentJsonSchema(
+						strictStruct({
+							...changeOutput,
+							revision: Schema.Int,
+							active: Schema.Array(Schema.String),
+						}),
+					),
+					handle: ({ user, actor, idempotencyKey }, { proposal }) =>
+						idempotencyKey
+							? applications
+									.edit(
+										user,
+										{
+											idempotencyKey,
+											selection: proposal.selection,
+											submittedAt: proposal.submittedAt,
+											expectedRevision: proposal.expectedRevision,
+										},
+										proposal,
+										actor,
+									)
+									.pipe(
+										Effect.mapBoth({
+											onFailure: arrangementError,
+											onSuccess: ({ revision, latestChange }) => ({
+												revision,
+												change: latestChange,
+												active: proposal.after,
+											}),
+										}),
+									)
+							: Effect.fail({ message: "Preview this navigation change again." }),
+				}),
+				define({
+					hints: writeHints,
+					title: "Undo a change",
+					slug: "application.revert",
+					input: strictStruct({ change: SetupChange }),
+					output: toAgentJsonSchema(strictStruct({ revision: Schema.Int })),
+					description:
+						"Undo your change while it is still the latest one to its app. Pass a change returned by an apply tool or latestChange from application.read unchanged. Recorded entries stay as they are.",
+					handle: Effect.fnUntraced(function* (
+						{ user, actor, idempotencyKey }: KernelCapabilityContext,
+						{ change }: { change: SetupChange },
+					) {
+						if (!idempotencyKey) {
+							return yield* Effect.fail({ message: "A confirmed undo is required." });
+						}
+						const { revision } = yield* applications
+							.revertChange(
+								user,
+								{
+									idempotencyKey,
+									revision: change.revision,
+									applicationId: change.applicationId,
+									submittedAt: (yield* DateTime.nowAsDate).toISOString(),
+								},
+								actor,
+								change.description,
+							)
+							.pipe(
+								Effect.mapError(() => ({
+									message:
+										"This change can no longer be undone. Read the application to see what changed since.",
+								})),
+							);
+						return { revision };
+					}),
+				}),
 
 				define({
 					hints: readHints,

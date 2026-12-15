@@ -1,3 +1,4 @@
+import { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import {
 	AssistantApprovalDecision,
 	AssistantConversationStatus,
@@ -192,6 +193,7 @@ export const assistantConversationRecipe = defineRecipe({
 					selection: {
 						...callSelection,
 						call: selectedField(column(call, "call"), AssistantToolCall),
+						change: selectedField(resultValue("change"), Schema.NullOr(SetupChange)),
 						error: selectedField(castText(resultValue("error")), Schema.NullOr(Schema.String)),
 					},
 				}),
@@ -480,6 +482,7 @@ const projectTurn = (
 				}
 				const { tool, arguments: input } = part.call;
 				const record: AssistantCallRecord = {
+					change: null,
 					id: state.id,
 					call: part.call,
 					turnId: item.turnId,

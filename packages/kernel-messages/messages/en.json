@@ -254,7 +254,6 @@
 	"client.assistant.arrangement.rearranged": "Rearranged",
 	"client.assistant.arrangement.removes": "Removes",
 	"client.assistant.arrangement.unaffected": "Your history and imports stay as they are.",
-	"client.assistant.arrangement.undo": "Puts back your earlier arrangement.",
 	"client.assistant.arrangement.unreadable": {
 		"message": "Couldn't read this change. Decline it and ask {name} again.",
 		"description": "{name} is the assistant's name."
@@ -277,7 +276,7 @@
 	"client.assistant.conversations.status.failed": "Failed",
 	"client.assistant.conversations.status.working": "Working",
 	"client.assistant.customization.change": {
-		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} undo {Undoes your latest change} other {Changes Home}}",
+		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} other {Changes Home}}",
 		"description": "What an assistant's proposed customization does. {change} is the kind of change."
 	},
 	"client.assistant.customization.sample": "Try it",
@@ -1051,17 +1050,45 @@
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
-	"client.home.undo": "Undo",
-	"client.home.undo-latest": "Undo latest change",
-	"client.home.undo-latest.confirm-detail": {
-		"message": "{kind, select, create {{name} will be archived. Its pages leave Home and navigation. Entries stay in your history.} change {{name} will go back to how it was before your latest change. Entries stay in your history.} archive {{name} will be restored. Entries stay in your history.} restore {{name} will be archived again. Its pages leave Home and navigation. Entries stay in your history.} home {Home and navigation will go back to how they were before your latest change. Entries stay in your history.} other {Home and navigation will go back to how they were before your latest change. Entries stay in your history.}}",
-		"description": "Confirmation before undoing the latest change to Home, navigation or a tracker. {kind} is home when no tracker changed, otherwise what happened to the tracker: create, change, archive or restore. {name} is the tracker's name."
+	"client.setup-change.failed": "Couldn't undo. Try again.",
+	"client.setup-change.saved": {
+		"message": "Saved",
+		"description": "Status of a change that can still be undone."
 	},
-	"client.home.undo-latest.confirm-title": "Undo your latest change?",
-	"client.home.undo-latest.done": "Undid your latest change.",
-	"client.home.undo-latest.tracker": {
-		"message": "{kind, select, create {Created {name}} change {Changed {name}} archive {Archived {name}} restore {Restored {name}} other {Changed {name}}}",
-		"description": "Describes the change undo would reverse. {kind} is what happened to the tracker: create, change, archive or restore. {name} is the tracker's name."
+	"client.setup-change.source": {
+		"message": "Your setup",
+		"description": "Label for the undo notice that follows a change to Home, navigation, forms or trackers."
+	},
+	"client.setup-change.superseded": {
+		"message": "Something else changed since, so this can't be undone.",
+		"description": "Shown when a newer change to the same app makes the offered undo impossible."
+	},
+	"client.setup-change.undoing": "Undoing…",
+	"client.setup-change.undone": "Undone",
+	"common.action.undo": "Undo",
+	"setup-change.navigation": {
+		"message": "Changed navigation",
+		"description": "Describes a change to which pages appear in navigation, offered for undo."
+	},
+	"setup-change.shortcuts": {
+		"message": "Changed Home shortcuts",
+		"description": "Describes a change to the shortcuts on Home, offered for undo."
+	},
+	"setup-change.pin": {
+		"message": "{action, select, pin {Pinned {name} to Home} unpin {Removed {name} from Home} other {Removed {name} from Home}}",
+		"description": "Describes pinning or unpinning a tracker on Home, offered for undo. {action} is pin or unpin; {name} is the tracker."
+	},
+	"setup-change.form": {
+		"message": "Changed the {name} form",
+		"description": "Describes a change to a tracker's log form, offered for undo. {name} is the tracker."
+	},
+	"setup-change.fields": {
+		"message": "Added questions to {name}",
+		"description": "Describes questions added to a log form, offered for undo. {name} is what the questions belong to."
+	},
+	"setup-change.tracker": {
+		"message": "{action, select, create {Created {name}} change {Changed {name}} archive {Archived {name}} restore {Restored {name}} other {Changed {name}}}",
+		"description": "Describes a change to a tracker, offered for undo. {action} is what happened: create, change, archive or restore. {name} is the tracker."
 	},
 	"client.home.welcome.title": "What would you like to track?",
 	"client.home.welcome.elsewhere": "Already tracking somewhere else?",
@@ -2311,10 +2338,6 @@
 	},
 	"client.template-install.target.update-detail": "Your own changes to its tracker are kept.",
 	"client.template-install.title": "Import tracker",
-	"client.template-install.undo": {
-		"message": "To reverse this, open {name} and use “Undo latest change” on Home.",
-		"description": "{name} is an app's name."
-	},
 	"client.tracker-fields.choose": "Fields for",
 	"client.tracker-fields.discard": "Discard changes",
 	"client.tracker-fields.empty": "This tracker has no fields you can change.",
@@ -3469,7 +3492,6 @@
 		"description": "{name} is the name of a page in the person's navigation."
 	},
 	"client.shell.customize.reset": "Reset to defaults",
-	"client.shell.customize.reset-done": "Navigation reset to defaults.",
 	"client.shell.customize.save-failed": "Couldn't save navigation. Try again.",
 	"client.shell.customize.save-label": "Save navigation",
 	"client.shell.customize.shown": "In navigation",
@@ -3480,7 +3502,6 @@
 		"description": "Badge on a navigation entry whose page can't be opened right now."
 	},
 	"client.shell.customize.unavailable-name": "Unavailable page",
-	"client.shell.customize.undo": "Undo",
 	"client.shell.customize.use-latest": "Use latest",
 	"client.shell.discard.confirm": "Discard",
 	"client.shell.discard.detail": "Your unsaved navigation changes will be lost.",

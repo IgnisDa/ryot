@@ -5,6 +5,7 @@ import { PluginPackageId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { EntityBrowserLayout } from "../saved-views/schemas";
+import { SetupChange } from "./changes";
 import { TrackerAnswer, TrackerAnswers, TrackerField } from "./trackers";
 
 export const ApplicationActionReference = strictStruct({
@@ -34,29 +35,23 @@ export const ApplicationShortcuts = Schema.Array(ApplicationShortcut).check(
 
 const Revision = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
+const submissionFields = {
+	submittedAt: IsoUtcString,
+	idempotencyKey: Schema.NonEmptyString.check(Schema.isMaxLength(96)),
+};
+
 export const ApplicationHomeState = strictStruct({
 	revision: Revision,
-	canUndo: Schema.Boolean,
 	home: ApplicationShortcuts,
 	applicationId: Schema.NonEmptyString,
+	latestChange: Schema.NullOr(SetupChange),
 });
 export type ApplicationHomeState = typeof ApplicationHomeState.Type;
 
 export const ApplicationHome = strictStruct({
 	...ApplicationHomeState.fields,
 	actions: Schema.Array(strictStruct({ title: Message, action: ApplicationActionReference })),
-	undoTracker: Schema.optionalKey(
-		strictStruct({
-			name: Schema.String,
-			kind: Schema.Literals(["create", "change", "archive", "restore"]),
-		}),
-	),
 });
-
-const submissionFields = {
-	submittedAt: IsoUtcString,
-	idempotencyKey: Schema.NonEmptyString.check(Schema.isMaxLength(96)),
-};
 
 const editFields = { ...submissionFields, expectedRevision: Revision };
 
@@ -157,7 +152,6 @@ export const ApplicationDestination = strictStruct({
 export type ApplicationDestination = typeof ApplicationDestination.Type;
 export const ApplicationArrangement = strictStruct({
 	revision: Revision,
-	canUndo: Schema.Boolean,
 	selection: ApplicationSelection,
 	forms: Schema.optionalKey(FormSets),
 	applicationId: Schema.NonEmptyString,
@@ -170,8 +164,6 @@ export const ReplaceApplicationSelection = strictStruct({
 	selection: ApplicationSelection,
 });
 export const ReplaceApplicationHome = strictStruct({ ...editFields, home: ApplicationShortcuts });
-
-export const UndoApplicationHome = strictStruct(editFields);
 
 export const NumericActionOption = strictStruct({
 	id: Schema.NonEmptyString,
@@ -222,7 +214,7 @@ export class ApplicationConflict extends Schema.TaggedError<
 	{ readonly brand: unique symbol }
 >()("ApplicationConflict", {
 	reason: Schema.Struct({
-		code: Schema.Literals(["application-stale", "submission-key-conflict", "nothing-to-undo"]),
+		code: Schema.Literals(["application-stale", "submission-key-conflict", "change-superseded"]),
 	}),
 }) {}
 
@@ -249,7 +241,6 @@ export const Customization = Schema.Union([
 		scope: Schema.NonEmptyString,
 		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
 	}),
-	strictStruct({ kind: Schema.Literal("undo") }),
 ]);
 export type Customization = typeof Customization.Type;
 export const CustomizationProposal = strictStruct({

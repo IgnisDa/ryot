@@ -23,6 +23,7 @@ import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import type { AccountAdmission } from "#modules/mutations/account-admission";
 import { DatabaseSession } from "#platform/db/session";
 
+import { setupChange, type SetupChangeRecord } from "./changes";
 import type { ApplicationsRepository } from "./repository";
 import { validDesign } from "./tracker-values";
 
@@ -272,35 +273,45 @@ export const templateCommands = (
 					return yield* stale();
 				}
 				if (!(yield* repository.defaultFor(userId))) {
-					yield* repository.save({ userId, home: [], id: userId, revision: 0, isDefault: true });
+					yield* repository.save({
+						userId,
+						home: [],
+						id: userId,
+						revision: 0,
+						author: "owner",
+						isDefault: true,
+						change: { kind: "created" },
+					});
 				}
 				yield* repository.define(userId, definition);
 				const selection = ["t:" + definition.id];
+				const revision = (app?.revision ?? 0) + 1;
+				const change: SetupChangeRecord =
+					app && prior
+						? {
+								before: prior,
+								kind: "tracker",
+								action: "change",
+								id: definition.id,
+								name: definition.name,
+								origin: app.origin ?? null,
+								revision: definition.revision,
+							}
+						: { kind: "created" };
 				yield* repository.save({
 					id,
 					userId,
 					origin,
+					change,
+					revision,
 					author: "owner",
 					isDefault: false,
-					revision: (app?.revision ?? 0) + 1,
 					...(app && prior
 						? {
 								home: app.home,
-								previousHome: app.home,
 								selection: app.selection,
 								presentation: app.presentation,
 								pinnedActions: app.pinnedActions,
-								previousSelection: app.selection,
-								previousPresentation: app.presentation,
-								previousPinnedActions: app.pinnedActions,
-								undoTracker: {
-									kind: "change",
-									previous: prior,
-									...(app.origin ? { origin: app.origin } : {}),
-									id: definition.id,
-									name: definition.name,
-									revision: definition.revision,
-								},
 							}
 						: {
 								home: [],
@@ -318,7 +329,7 @@ export const templateCommands = (
 				yield* publishDerivedDataUpdated(userId).pipe(
 					Effect.provideService(DatabaseSession, database),
 				);
-				return { id };
+				return { id, change: setupChange(id, revision, change) };
 			}),
 		);
 	return { applyTemplate, exportTemplate, previewTemplate };

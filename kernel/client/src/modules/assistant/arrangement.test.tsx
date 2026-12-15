@@ -46,7 +46,7 @@ const arrangementCall = (slug: string, title: string, args: JsonValue): Assistan
 			hints: { readOnly: false, idempotent: false, destructive: false },
 		},
 	};
-	return { call, turnId, revision: 2, id: call.id, settled: false, decision: null };
+	return { call, turnId, revision: 2, id: call.id, change: null, settled: false, decision: null };
 };
 
 const mountApproval = (
@@ -122,35 +122,6 @@ it.live(
 						]),
 					),
 				);
-			} finally {
-				yield* Effect.promise(view.dispose);
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"describes an undo that only restores the earlier order",
-	() =>
-		Effect.gen(function* () {
-			const view = mountApproval(
-				arrangementCall("application.undo", "Undo arrangement", {
-					proposal: {
-						added: [],
-						removed: [],
-						after: ["Journal", "Notes", "Log entry"],
-						before: ["Notes", "Journal", "Log entry"],
-					},
-				}),
-			);
-			try {
-				const card = yield* Effect.promise(() =>
-					screen.findByRole("region", { name: "Approve Undo arrangement" }),
-				);
-				expect(within(card).getByText("Puts back your earlier arrangement.")).toBeDefined();
-				expect(within(card).getByText("Rearranged")).toBeDefined();
-				expect(within(card).queryByText("Adds")).toBeNull();
-				expect(within(card).queryByText("Removes")).toBeNull();
 			} finally {
 				yield* Effect.promise(view.dispose);
 			}
@@ -293,8 +264,8 @@ it.live(
 					unit: null,
 					expectedRevision: 1,
 					fingerprint: "review",
-					change: { kind: "undo" },
 					submittedAt: "2026-12-12T00:00:00.000Z",
+					change: { kind: "pin", pinned: true, key: "t:reading" },
 				}),
 			);
 			try {

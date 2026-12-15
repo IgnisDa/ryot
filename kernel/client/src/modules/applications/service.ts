@@ -10,6 +10,7 @@ import { Effect } from "effect";
 import { ApplicationsApi } from "#/api/applications";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
+import { offerSetupChange } from "#/modules/setup-changes/service";
 
 export const arrangementQuery = createRyotHostQuery<
 	void,
@@ -31,7 +32,10 @@ export const pinActionMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.pinAction(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			.pipe(
+				Effect.tap(() => client.mutationCompleted.refresh),
+				Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
+			),
 	{ hostServices: KernelHostServices },
 );
 
@@ -45,6 +49,9 @@ export const editFormsMutation = createRyotHostMutation<
 		hostServices.runtime
 			.runSync(ApplicationsApi)
 			.editForms(hostServices.scope, { payload: input })
-			.pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+			.pipe(
+				Effect.tap(() => client.mutationCompleted.refresh),
+				Effect.tap(({ latestChange }) => offerSetupChange(hostServices, latestChange)),
+			),
 	{ hostServices: KernelHostServices },
 );

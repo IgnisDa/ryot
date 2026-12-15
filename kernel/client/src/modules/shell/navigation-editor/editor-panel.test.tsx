@@ -60,7 +60,6 @@ const mountEditor = (
 
 const arrangement = {
 	revision: 3,
-	canUndo: false,
 	selection: null,
 	active: ["seedlings"],
 	applicationId: "application-1",

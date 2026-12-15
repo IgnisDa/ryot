@@ -2123,10 +2123,10 @@ describe("account backup restore in PostgreSQL", () => {
 							revision: 2,
 							id: sourceUser,
 							isDefault: true,
+							author: "owner",
 							home: [placement],
 							userId: sourceUser,
-							previousSelection: [],
-							previousHome: [placement],
+							change: { kind: "shortcuts" },
 							selection: [
 								"p:" + originalInstallation.id,
 								"v:" + originalInstallation.id + ":weather",
@@ -2143,9 +2143,11 @@ describe("account backup restore in PostgreSQL", () => {
 						yield* applications.save({
 							home: [],
 							revision: 1,
+							author: "owner",
 							id: "alternate",
 							isDefault: false,
 							userId: sourceUser,
+							change: { kind: "created" },
 							selection: ["p:" + originalInstallation.id],
 							settings: { theme: "dark", readOnly: true, start: "session", name: "Workspace" },
 						});
@@ -2275,7 +2277,6 @@ describe("account backup restore in PostgreSQL", () => {
 						assert(shortcut);
 						expect(shortcut.id).not.toBe(placement.id);
 						expect(shortcut.optionId).not.toBe(placement.optionId);
-						expect(restoredHome.previousHome).toEqual([shortcut]);
 						const restoredCopy = yield* applications.defaultFor(destinationUser, extra.id);
 						expect(restoredCopy?.selection).toEqual(restoredHome.selection?.slice(0, 1) ?? []);
 						for (const [index, source] of sources.entries()) {
@@ -2298,7 +2299,6 @@ describe("account backup restore in PostgreSQL", () => {
 									"v:" + installation.id + ":weather",
 									"k:calendar",
 								]);
-								expect(restoredHome.previousSelection).toEqual([]);
 								expect(restoredHome.pagePreferences).toEqual([
 									{ layout: "list", sort: "name-desc", key: "v:" + installation.id + ":weather" },
 								]);

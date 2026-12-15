@@ -75,7 +75,7 @@ export function NavigationEditorPanel(props: {
 	return (
 		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
 			<div className="flex flex-col gap-6 px-3 pt-4.5 pb-5">
-				<EditorFeedback editor={editor} readOnly={props.readOnly} />
+				<EditorFeedback editor={editor} />
 				<section className="flex flex-col gap-1.5">
 					<h2 className="px-1 text-label font-semibold text-text-muted">
 						{t(kernelMessage("client.shell.customize.shown"))}
@@ -161,7 +161,7 @@ export function NavigationEditorPanel(props: {
 						</a>
 					)}
 				</section>
-				{editor.canReset && !editor.canUndoReset && (
+				{editor.canReset && (
 					<Button
 						size="sm"
 						variant="ghost"
@@ -178,10 +178,7 @@ export function NavigationEditorPanel(props: {
 	);
 }
 
-function EditorFeedback(props: {
-	readonly readOnly: boolean;
-	readonly editor: NavigationEditorState;
-}) {
+function EditorFeedback(props: { readonly editor: NavigationEditorState }) {
 	const t = useT();
 	const { editor } = props;
 	if (editor.failure === "changed") {
@@ -206,26 +203,6 @@ function EditorFeedback(props: {
 		return (
 			<Notice tone="danger" icon={<AppIcon name="circle-alert" />}>
 				{t(kernelMessage("client.shell.customize.save-failed"))}
-			</Notice>
-		);
-	}
-	if (editor.canUndoReset) {
-		return (
-			<Notice
-				tone="success"
-				icon={<AppIcon name="check" />}
-				action={
-					<Button
-						size="sm"
-						variant="ghost"
-						onClick={editor.undoReset}
-						disabled={props.readOnly || editor.isSaving}
-					>
-						{t(kernelMessage("client.shell.customize.undo"))}
-					</Button>
-				}
-			>
-				{t(kernelMessage("client.shell.customize.reset-done"))}
 			</Notice>
 		);
 	}

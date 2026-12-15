@@ -84,7 +84,7 @@ const trackerCall = (args: JsonValue): AssistantCallRecord => {
 			hints: { readOnly: false, idempotent: false, destructive: false },
 		},
 	};
-	return { call, turnId, revision: 2, id: call.id, settled: false, decision: null };
+	return { call, turnId, revision: 2, id: call.id, change: null, settled: false, decision: null };
 };
 
 const mountApproval = (

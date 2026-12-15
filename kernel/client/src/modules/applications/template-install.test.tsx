@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import type { SetupChange } from "@ryot-io/contract/modules/applications/changes";
 import type { AppDirectory, AppProfile } from "@ryot-io/contract/modules/applications/profiles";
 import { ApplicationConflict } from "@ryot-io/contract/modules/applications/schemas";
 import type {
@@ -98,7 +99,10 @@ const mount = (
 		readonly review?: (plan: TemplatePlan) => TemplateReview;
 		readonly apply?: (
 			approval: TemplateApproval,
-		) => Effect.Effect<{ readonly id: string }, AuthenticatedApiError>;
+		) => Effect.Effect<
+			{ readonly id: string; readonly change: null | SetupChange },
+			AuthenticatedApiError
+		>;
 	} = {},
 ) => {
 	const plans: TemplatePlan[] = [];
@@ -121,7 +125,7 @@ const mount = (
 				},
 				applyTemplate: (_scope, { payload }) => {
 					approvals.push(payload);
-					return options.apply?.(payload) ?? Effect.succeed({ id: "new-app" });
+					return options.apply?.(payload) ?? Effect.succeed({ change: null, id: "new-app" });
 				},
 			}),
 		},
@@ -203,7 +207,6 @@ it.live("installs a new app with the chosen settings without saving the example"
 				"Only the tracker's design is imported. No code, records or connections come with this file.",
 			),
 		).toBeTruthy();
-		expect(dialog.queryByText(/Undo latest change/)).toBeNull();
 		const plan: TemplatePlan = {
 			pin: true,
 			appId: null,
@@ -253,9 +256,6 @@ it.live("updates a matching app only when chosen, keeping local changes and its 
 		expect(
 			dialog.getByText("This ends the design access you gave an agent for this tracker."),
 		).toBeTruthy();
-		expect(
-			dialog.getByText("To reverse this, open Walks and use “Undo latest change” on Home."),
-		).toBeTruthy();
 		expect(plans).toEqual([walksPlan]);
 		fireEvent.click(dialog.getByRole("button", { name: "Update app" }));
 		yield* Effect.promise(() => waitFor(() => expect(installed).toEqual(["new-app"])));
@@ -269,7 +269,9 @@ it.live("reviews again after the app changed before applying", () =>
 		const { plans, approvals, installed } = yield* mount({
 			apply: () => {
 				attempts += 1;
-				return attempts === 1 ? Effect.fail(stale()) : Effect.succeed({ id: "walks-2" });
+				return attempts === 1
+					? Effect.fail(stale())
+					: Effect.succeed({ change: null, id: "walks-2" });
 			},
 		});
 		const dialog = yield* openDialog();

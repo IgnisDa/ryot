@@ -168,7 +168,7 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 			return Effect.succeed<AssistantProviderReply>({
 				name: "execute",
 				arguments: {
-					code: `const {proposal}=await ryot.call("kernel:application.preview",{undo:false,selection:${stableStringify(selected)}});return await ryot.call("kernel:application.apply",{proposal});`,
+					code: `const {proposal}=await ryot.call("kernel:application.preview",{selection:${stableStringify(selected)}});return await ryot.call("kernel:application.apply",{proposal});`,
 				},
 			});
 		});
