@@ -187,11 +187,19 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 		yield* waitForLibrarySummary(client, movie.entityId);
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
 		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage();
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 480 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
 		yield* page.getByRole("list", { name: "Recently" }).getByText("40%", { exact: true }).waitFor();
 		const sections = page.locator('iframe[title="Home plugin"]').contentFrame();
 		yield* sections.locator('[role="progressbar"][aria-valuenow="40"]').waitFor();
+		const home = page.locator("main");
+		yield* home.evaluate((main) => main.scrollTo(0, 0));
+		yield* sections.getByRole("link", { name: `Open ${name}` }).hover();
+		yield* page.mouse.wheel(0, 400);
+		yield* pollUntil(
+			"Home scrolled from its sections",
+			home.evaluate((main) => (main.scrollTop > 0 ? main.scrollTop : null)),
+		);
 		yield* sections.getByRole("link", { name: `Open ${name}` }).click();
 		yield* page.waitForURL((url) => url.pathname === "/e/" + movie.entityId);
 		const current = yield* apps.arrangement();

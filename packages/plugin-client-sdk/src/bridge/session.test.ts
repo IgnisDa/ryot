@@ -39,6 +39,7 @@ const metadata: ClientCompositionMetadata = {
 const init: PluginBridgeInit = {
 	...testBridgeLocale(),
 	mode: "light",
+	inline: false,
 	safeAreaTop: 0,
 	safeAreaBottom: 0,
 	documentKey: "page-1",
@@ -1805,5 +1806,27 @@ describe("plugin Effect request engine", () => {
 				});
 			}),
 		testTimeout,
+	);
+});
+
+const markedInline = (inline: boolean) => {
+	const channel = new MessageChannel();
+	channels.push(channel);
+	const attributes = new Map<string, string>();
+	createPluginRuntime(
+		channel.port2,
+		{ ...init, inline, page: runtimePage },
+		metadata,
+		{ setAttribute: (name, value) => attributes.set(name, value) },
+		createPluginNavigationStore(() => ({ params: {}, element: createElement(Fragment) })),
+	);
+	return attributes.has("data-inline");
+};
+
+describe("plugin document", () => {
+	it.live("marks only an inline frame so its scrolling continues into the host page", () =>
+		Effect.sync(() => {
+			expect([markedInline(true), markedInline(false)]).toEqual([true, false]);
+		}),
 	);
 });

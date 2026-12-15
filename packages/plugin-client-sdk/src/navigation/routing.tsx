@@ -401,12 +401,7 @@ const screenBase: CSSProperties = {
 const hiddenScreenStyle: CSSProperties = { ...screenBase, visibility: "hidden" };
 const visibleScreenStyle: CSSProperties = { ...screenBase, visibility: "visible" };
 
-const scrollerBase = {
-	height: "100%",
-	overflowY: "auto",
-	// Vertical only: containing the x axis would disable the browser's own back-swipe.
-	overscrollBehaviorY: "contain",
-} satisfies CSSProperties;
+const scrollerBase = { height: "100%", overflowY: "auto" } satisfies CSSProperties;
 
 const scrimStyle: CSSProperties = {
 	inset: 0,

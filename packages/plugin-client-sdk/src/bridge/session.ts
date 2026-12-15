@@ -99,7 +99,7 @@ import { decodeFromHost, isUnknownHostMessage } from "./receive";
 
 type PluginRuntimeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
-type PluginThemeRoot = { readonly setAttribute: (name: string, value: string) => void };
+type PluginDocumentRoot = { readonly setAttribute: (name: string, value: string) => void };
 
 type PendingCall = {
 	readonly type: RequestType;
@@ -154,7 +154,7 @@ export const createPluginRuntime = (
 	port: MessagePort,
 	init: PluginBridgeInit,
 	metadata: ClientCompositionMetadata,
-	root: PluginThemeRoot,
+	root: PluginDocumentRoot,
 	navigationStore: PluginNavigationController,
 	onActive?: () => void,
 	onTerminal?: () => void,
@@ -1141,6 +1141,9 @@ export const createPluginRuntime = (
 		signal: listeners.signal,
 	});
 	applyThemeMode(init.mode);
+	if (init.inline) {
+		root.setAttribute("data-inline", "");
+	}
 	navigationStore.setViewport({
 		safeAreaTop: init.safeAreaTop,
 		safeAreaBottom: init.safeAreaBottom,

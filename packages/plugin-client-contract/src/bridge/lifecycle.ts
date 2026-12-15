@@ -69,6 +69,7 @@ export const PluginBridgeInit = strictStruct({
 	...pluginBridgeIdentityFields,
 	...pluginBridgeLocaleFields,
 	mode: PluginThemeMode,
+	inline: Schema.Boolean,
 	documentKey: Schema.String,
 	safeAreaTop: pluginSafeAreaInset,
 	safeAreaBottom: pluginSafeAreaInset,

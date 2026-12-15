@@ -40,6 +40,7 @@ const metadata = {
 const init: PluginBridgeInit = {
 	...testBridgeLocale([mediaMessages("media-owner")]),
 	mode: "light",
+	inline: false,
 	safeAreaTop: 0,
 	safeAreaBottom: 0,
 	format: metadata.format,

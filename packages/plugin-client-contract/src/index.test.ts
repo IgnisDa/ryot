@@ -344,6 +344,7 @@ describe("plugin client bridge contract", () => {
 			...identity,
 			...bridgeLocale,
 			mode: "dark",
+			inline: false,
 			safeAreaTop: 59,
 			safeAreaBottom: 34,
 			documentKey: "page-1",

@@ -59,6 +59,7 @@ export const connectFrame = Effect.fnUntraced(function* (frame: HTMLIFrameElemen
 		dir: _dir,
 		mode: _mode,
 		page: _page,
+		inline: _inline,
 		locale: _locale,
 		safeAreaTop: _top,
 		catalogs: _catalogs,

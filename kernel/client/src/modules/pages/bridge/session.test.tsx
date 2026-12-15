@@ -243,6 +243,7 @@ const connect = Effect.fnUntraced(function* (
 	}> = [];
 
 	const session = openPluginBridge({
+		inline: false,
 		port: hostPort,
 		compositionHash,
 		navigation: nav(),
@@ -1585,6 +1586,7 @@ describe("plugin bridge", () => {
 				expect(init).toEqual({
 					...englishLocale,
 					mode: "light",
+					inline: false,
 					safeAreaTop: 0,
 					compositionHash,
 					safeAreaBottom: 0,

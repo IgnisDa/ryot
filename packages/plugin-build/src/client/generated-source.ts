@@ -49,7 +49,11 @@ export const runtimeStylesheet = `${layerOrder}
 @import "@ryot-io/plugin-ui-sdk/theme.css";
 @import "@ryot-io/plugin-ui-sdk/palette.css";
 @layer base {
-	html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+	html, body { height: 100%; margin: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+	/* An inline frame is as tall as its content, so scrolling continues into the host page. Vertical
+	   only: containing the x axis would disable the browser's own back-swipe. */
+	html:not([data-inline]), html:not([data-inline]) body { overscroll-behavior-y: none; }
+	html:not([data-inline]) [data-scroll-root] { overscroll-behavior-y: contain; }
 	body { background: var(--bg); font-family: var(--font-family-ui); }
 	#app { height: 100%; overflow: hidden; position: relative; }
 }`;

@@ -363,6 +363,7 @@ export function PageIframeHost(
 			page: latest.current.page,
 			locale: latestLocale.current,
 			viewport: latest.current.viewport,
+			inline: props.embedded === "inline",
 			navigation: latest.current.navigation,
 			compositionHash: props.compositionHash,
 			onReady: () => setFrameStatus("ready"),

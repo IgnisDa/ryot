@@ -510,6 +510,7 @@ export const mountPluginPage = (
 	port.postMessage({
 		...testBridgeLocale(options.catalogs),
 		mode: "light",
+		inline: false,
 		safeAreaTop: 0,
 		safeAreaBottom: 0,
 		page: options.page,

@@ -313,6 +313,7 @@ type BackgroundOperationAcceptance =
 	| { readonly outcome: "success"; readonly reservation: BackgroundSubmissionReservation };
 
 type PluginBridgeOptions = PluginBridgeHostHandlers & {
+	readonly inline: boolean;
 	readonly port: MessagePort;
 	readonly timeoutMs?: number;
 	readonly onReady: () => void;
@@ -356,6 +357,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		apiVersion: CLIENT_API_VERSION,
 		format: CLIENT_ARTIFACT_FORMAT,
 		...options.locale,
+		inline: options.inline,
 		mode: options.theme.resolvedMode,
 		compositionHash: options.compositionHash,
 		compilerVersion: CLIENT_COMPILER_VERSION,
