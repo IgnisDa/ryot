@@ -66,8 +66,8 @@ CREATE TABLE "application_revision" (
 	"previous_home" jsonb,
 	"home" jsonb NOT NULL,
 	"pinned_actions" jsonb DEFAULT '[]' NOT NULL,
-	"previous_pinned_actions" jsonb DEFAULT '[]' NOT NULL,
 	"presentation" jsonb DEFAULT '{"forms":[]}' NOT NULL,
+	"previous_pinned_actions" jsonb DEFAULT '[]' NOT NULL,
 	"application_id" text,
 	"added_fields" jsonb,
 	"undo_tracker" jsonb,
@@ -1149,16 +1149,6 @@ CREATE TABLE "personal_item" (
 	CONSTRAINT "personal_item_user_id_id_item_type_id_unique" UNIQUE("user_id","id","item_type_id")
 );
 --> statement-breakpoint
-CREATE TABLE "personal_rule" (
-	"user_id" text,
-	"id" text,
-	"notification_id" text,
-	"next_check" timestamp(3) with time zone,
-	"channel_updated_at" timestamp(3) with time zone,
-	"record" jsonb NOT NULL,
-	CONSTRAINT "personal_rule_pkey" PRIMARY KEY("user_id","id")
-);
---> statement-breakpoint
 CREATE TABLE "personal_tracker" (
 	"user_id" text,
 	"id" text,
@@ -1367,13 +1357,6 @@ CREATE TABLE "plugin_source_file" (
 CREATE TABLE "provider_rate_limit" (
 	"key" text PRIMARY KEY,
 	"next_allowed_at" timestamp(3) with time zone NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "question_library" (
-	"user_id" text PRIMARY KEY,
-	"revision" integer NOT NULL,
-	"saved" jsonb NOT NULL,
-	"grants" jsonb NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "relationship" (
@@ -1814,7 +1797,6 @@ CREATE INDEX "passkey_userId_idx" ON "passkey" ("user_id");--> statement-breakpo
 CREATE INDEX "personal_history_idx" ON "personal_entry" ("user_id","tracker_id","occurred_at","created_at","id");--> statement-breakpoint
 CREATE INDEX "personal_previous_idx" ON "personal_entry" ("user_id","tracker_id","item_id","occurred_at","created_at","id");--> statement-breakpoint
 CREATE INDEX "personal_item_user_id_item_type_id_name_id_index" ON "personal_item" ("user_id","item_type_id","name","id");--> statement-breakpoint
-CREATE INDEX "personal_rule_due_idx" ON "personal_rule" ("next_check");--> statement-breakpoint
 CREATE INDEX "plugin_owner_id_idx" ON "plugin" ("owner_user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "plugin_owner_package_id_unique" ON "plugin" ("package_id",(case when "owner_user_id" is null then '0' else '1' || "owner_user_id" end));--> statement-breakpoint
 CREATE INDEX "plugin_config_revision_installation_idx" ON "plugin_config_revision" ("plugin_installation_id");--> statement-breakpoint
@@ -1984,7 +1966,6 @@ ALTER TABLE "personal_entry" ADD CONSTRAINT "personal_entry_Amo62yG4Pevo_fkey" F
 ALTER TABLE "personal_entry" ADD CONSTRAINT "personal_entry_JLeNqcaEngmE_fkey" FOREIGN KEY ("user_id","item_id","item_type_id") REFERENCES "personal_item"("user_id","id","item_type_id");--> statement-breakpoint
 ALTER TABLE "personal_item" ADD CONSTRAINT "personal_item_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "personal_item" ADD CONSTRAINT "personal_item_0FR8mn3UaQhh_fkey" FOREIGN KEY ("user_id","item_type_id") REFERENCES "personal_type"("user_id","id");--> statement-breakpoint
-ALTER TABLE "personal_rule" ADD CONSTRAINT "personal_rule_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "personal_tracker" ADD CONSTRAINT "personal_tracker_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "personal_tracker" ADD CONSTRAINT "personal_tracker_YRrEt3oVT3zi_fkey" FOREIGN KEY ("user_id","item_type_id") REFERENCES "personal_type"("user_id","id");--> statement-breakpoint
 ALTER TABLE "personal_type" ADD CONSTRAINT "personal_type_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
@@ -2012,7 +1993,6 @@ ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_owner_package_fk" 
 ALTER TABLE "plugin_revision" ADD CONSTRAINT "plugin_revision_client_artifact_package_fk" FOREIGN KEY ("client_artifact_hash","package_id") REFERENCES "client_artifact"("hash","package_id");--> statement-breakpoint
 ALTER TABLE "plugin_revision_catalog" ADD CONSTRAINT "plugin_revision_catalog_oVaviW9p9zpb_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "plugin_source_file" ADD CONSTRAINT "plugin_source_file_source_hash_plugin_source_hash_fkey" FOREIGN KEY ("source_hash") REFERENCES "plugin_source"("hash");--> statement-breakpoint
-ALTER TABLE "question_library" ADD CONSTRAINT "question_library_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_relationship_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("relationship_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "relationship" ADD CONSTRAINT "relationship_source_entity_id_entity_id_fkey" FOREIGN KEY ("source_entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
