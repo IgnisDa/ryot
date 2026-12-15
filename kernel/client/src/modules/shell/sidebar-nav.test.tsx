@@ -51,7 +51,7 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 		<SidebarNav
 			activeKey={null}
 			appSwitcher={null}
-			activeFixed={null}
+			homeActive={false}
 			onEdit={() => undefined}
 			assistant={idleAssistant}
 			showSearchShortcut={false}
@@ -98,10 +98,10 @@ describe("sidebar navigation", () => {
 		expect(visits).toEqual(["/e/movie-night"]);
 	});
 
-	it("keeps Home, History, search and Edit navigation with nothing arranged", () => {
+	it("keeps Home, search and Edit navigation with nothing arranged", () => {
 		const opened: string[] = [];
 		renderSidebar({
-			activeFixed: "home",
+			homeActive: true,
 			destinations: navigation,
 			onEdit: () => opened.push("edit"),
 			onOpenSearch: () => opened.push("search"),
@@ -110,9 +110,6 @@ describe("sidebar navigation", () => {
 		const home = screen.getByRole("link", { name: "Home" });
 		expect(home.getAttribute("href")).toBe("/home");
 		expect(home.getAttribute("aria-current")).toBe("page");
-		const history = screen.getByRole("link", { name: "History" });
-		expect(history.getAttribute("href")).toBe("/history");
-		expect(history.getAttribute("aria-current")).toBeNull();
 		expect(pageNames()).toEqual([]);
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
 		fireEvent.click(screen.getByRole("button", { name: "Edit navigation" }));

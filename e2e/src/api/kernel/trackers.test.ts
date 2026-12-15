@@ -63,8 +63,10 @@ it.live("isolates private visits, looks back before each occurrence and restores
 			},
 		]);
 		const journal = yield* apps.journal();
-		expect(journal.recent.map((row) => row.key)).toContain("t:soup");
-		expect(journal.recent.every((row) => row.item === null && row.event === null)).toBe(true);
+		expect(journal.recent.find((row) => row.key === "t:soup")).toMatchObject({
+			source: "personal",
+			href: "/trackers/" + diary.id + "?entry=soup",
+		});
 		expect((yield* other.client.call((api) => api.applications.journal())).recent).toEqual([]);
 		const focus = { focusEntry: "soup", trackerId: diary.id };
 		const focused = yield* apps.trackerPage({ query: focus });

@@ -394,7 +394,6 @@ export function TrackerEditor(props: {
 					</div>
 					{base !== null && base.fields.some((field) => !field.retired) ? (
 						<CustomizeFormButton
-							scope="entry"
 							fields={base.fields}
 							formKey={`t:${base.id}`}
 							readOnly={props.readOnly}

@@ -12,7 +12,7 @@ import {
 	PluginRequestError,
 } from "../plugins/schemas";
 import { RevertSetupChange, SetupChange } from "./changes";
-import { EraseNote, HistoryPage, HistoryRequest, Journal, PersonalNotes } from "./history";
+import { HistoryPage, HistoryRequest, Journal } from "./history";
 import { AppChange, AppDirectory } from "./profiles";
 import {
 	ApplicationActionOptions,
@@ -23,9 +23,6 @@ import {
 	ApplicationHome,
 	ApplicationHomeState,
 	ApplicationPagePreference,
-	CaptureForm,
-	CaptureOperation,
-	CaptureRequest,
 	EditForms,
 	InvokeApplicationAction,
 	PagePreferenceRequest,
@@ -49,8 +46,6 @@ import {
 	TrackerAccessQuery,
 	TrackerCatalog,
 	TrackerEdit,
-	TrackerFieldSets,
-	TrackerFieldsQuery,
 	TrackerMatches,
 	TrackerPage,
 	TrackerProposal,
@@ -58,7 +53,6 @@ import {
 	TrackerResult,
 	TrackerSearch,
 	TrackerWrite,
-	UpdateTrackerFields,
 } from "./trackers";
 
 const editErrors = [
@@ -105,41 +99,8 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			query: HistoryRequest,
 		}).annotate(
 			OpenApi.Description,
-			"Browse the signed-in person's history and private answers in occurrence order.",
+			"Find the signed-in person's recorded entries in occurrence order.",
 		),
-		HttpApiEndpoint.post("eraseNote", "/application/history/erase", {
-			error: editErrors,
-			payload: EraseNote,
-			success: Schema.Struct({ erased: Schema.Literal(true) }),
-		}).annotate(
-			OpenApi.Description,
-			"Erase the private answers of a deleted record after confirmation.",
-		),
-		HttpApiEndpoint.post("updateNotes", "/application/history/notes", {
-			error: editErrors,
-			payload: PersonalNotes,
-			success: PersonalNotes,
-		}).annotate(
-			OpenApi.Description,
-			"Save private field definitions and answers against a specific record revision.",
-		),
-		HttpApiEndpoint.post("captureOperation", "/application/capture", {
-			payload: CaptureOperation,
-			success: PluginInvokeResult,
-			error: [
-				...editErrors,
-				PluginConflictError.pipe(HttpApiSchema.status(409)),
-				PluginNotFoundError.pipe(HttpApiSchema.status(404)),
-				PluginRequestError.pipe(HttpApiSchema.status(400)),
-				PluginOperationRejected.pipe(HttpApiSchema.status(422)),
-				PluginInvocationError.pipe(HttpApiSchema.status(502)),
-			],
-		}).annotate(OpenApi.Description, "Record answers alongside the owning operation."),
-		HttpApiEndpoint.post("captureForm", "/application/capture/form", {
-			error: editErrors,
-			payload: CaptureRequest,
-			success: Schema.NullOr(CaptureForm),
-		}).annotate(OpenApi.Description, "Resolve private questions for one operation."),
 		HttpApiEndpoint.post("editForms", "/application/forms", {
 			error: editErrors,
 			payload: EditForms,
@@ -150,16 +111,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			payload: PinAction,
 			success: ApplicationHomeState,
 		}).annotate(OpenApi.Description, "Pin or unpin an active tracker action on Home."),
-		HttpApiEndpoint.get("trackerFields", "/application/trackers/fields", {
-			error: editErrors,
-			success: TrackerFieldSets,
-			query: TrackerFieldsQuery,
-		}).annotate(OpenApi.Description, "Read the questions available for a built-in tracker."),
-		HttpApiEndpoint.post("updateTrackerFields", "/application/trackers/fields", {
-			error: editErrors,
-			success: TrackerFieldSets,
-			payload: UpdateTrackerFields,
-		}).annotate(OpenApi.Description, "Change personal questions without editing existing answers."),
 		HttpApiEndpoint.get("searchTrackers", "/application/trackers/search", {
 			error: editErrors,
 			query: TrackerSearch,

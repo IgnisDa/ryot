@@ -19,12 +19,10 @@ const entry = (key: string, title: string, localDate: string): HistoryRow => ({
 	key,
 	title,
 	localDate,
-	href: null,
-	item: null,
-	event: null,
 	details: [],
 	dateOnly: true,
 	label: "Visits",
+	href: `/e/${key}`,
 	source: "recorded",
 	occurredAt: `${localDate}T00:00:00.000Z`,
 });
@@ -43,7 +41,7 @@ const mount = (children: ReactNode) => {
 		<EdgeContext.Provider value={edge}>{children}</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
-			routes: { "/history": <p>History page</p> },
+			routes: { "/e/harbor": <p>Harbor walk page</p> },
 			layer: makeApplicationsApi({
 				history: (_scope, request) =>
 					Effect.sync(() => {
@@ -156,13 +154,13 @@ it.live("shows linked entries in date order and leads to each one", () =>
 		const museum = yield* Effect.promise(() => screen.findByRole("link", { name: "Museum" }));
 		const harbor = screen.getByRole("link", { name: "Harbor walk" });
 		expect(museum.compareDocumentPosition(harbor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(harbor.getAttribute("href")).toBe("/history?key=harbor");
+		expect(harbor.getAttribute("href")).toBe("/e/harbor");
 		const removed = screen
 			.getByRole("heading", { name: "No longer in history" })
 			.closest("section");
 		assert(removed !== null);
 		expect(within(removed).getByText("Old trip")).toBeTruthy();
 		fireEvent.click(harbor);
-		yield* Effect.promise(() => waitFor(() => screen.getByText("History page")));
+		yield* Effect.promise(() => waitFor(() => screen.getByText("Harbor walk page")));
 	}),
 );

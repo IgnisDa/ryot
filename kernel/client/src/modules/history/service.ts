@@ -16,15 +16,7 @@ import { KernelHostServices } from "#/host-services";
 
 export type HistorySource = HistoryRow["source"];
 export type HistoryInput = typeof HistoryRequest.Type;
-export type HistoryPageData = typeof HistoryPage.Type;
-
-export const historySources: readonly HistorySource[] = [
-	"recorded",
-	"imported",
-	"calculated",
-	"personal",
-	"detached",
-];
+type HistoryPageData = typeof HistoryPage.Type;
 
 const historyPageQuery = createRyotHostQuery<
 	HistoryInput,

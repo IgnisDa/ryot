@@ -3,7 +3,6 @@ import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useId } from "react";
 
@@ -14,7 +13,6 @@ import {
 	historyTitle,
 	historyValue,
 } from "#/modules/history/presentation";
-import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 
 import { HomeLink } from "./home-link";
@@ -22,12 +20,39 @@ import { HomeLink } from "./home-link";
 const LINK =
 	"rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-const MAX_DETAILS = 3;
+const TITLE = "line-clamp-2 text-body font-semibold break-words text-text";
 
-const entryHref = (key: string) => `${HISTORY_HREF}?${new URLSearchParams({ key })}`;
+const MAX_DETAILS = 3;
 
 export const hasActivity = (journal: Journal) =>
 	journal.recent.length > 0 || (journal.days ?? []).some((day) => day.count > 0);
+
+export function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
+	const formatters = useFormatters();
+	const t = useT();
+	return (
+		<HomeSection title={t(kernelMessage("client.home.journal.recent"))}>
+			{(headingId) => (
+				<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
+					{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
+						<li key={rows[0].key} className="grid min-w-0 gap-2">
+							{day ? (
+								<time dateTime={day} className="text-label font-medium text-text-muted">
+									{formatters
+										.dateTime({ timeZone: "UTC", dateStyle: "long" })
+										.format(Date.parse(day))}
+								</time>
+							) : null}
+							{rows.map((row) => (
+								<Moment row={row} key={row.key} />
+							))}
+						</li>
+					))}
+				</ul>
+			)}
+		</HomeSection>
+	);
+}
 
 export function Week(props: {
 	readonly days: NonNullable<Journal["days"]>;
@@ -68,61 +93,16 @@ export function Week(props: {
 	);
 }
 
-export function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
-	const formatters = useFormatters();
-	const t = useT();
-	return (
-		<HomeSection
-			title={t(kernelMessage("client.home.journal.recent"))}
-			action={
-				<HomeLink
-					href={HISTORY_HREF}
-					className={clsx(
-						LINK,
-						"flex shrink-0 items-center gap-1 text-label font-medium text-text-muted hover:text-text",
-					)}
-				>
-					{t(kernelMessage("client.home.journal.all-history"))}
-					<AppIcon size="sm" name="chevron-right" />
-				</HomeLink>
-			}
-		>
-			{(headingId) => (
-				<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
-					{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
-						<li key={rows[0].key} className="grid min-w-0 gap-2">
-							{day ? (
-								<time dateTime={day} className="text-label font-medium text-text-muted">
-									{formatters
-										.dateTime({ timeZone: "UTC", dateStyle: "long" })
-										.format(Date.parse(day))}
-								</time>
-							) : null}
-							{rows.map((row) => (
-								<Moment row={row} key={row.key} />
-							))}
-						</li>
-					))}
-				</ul>
-			)}
-		</HomeSection>
-	);
-}
-
 function HomeSection(props: {
 	readonly title: string;
-	readonly action?: ReactNode;
 	readonly children: (headingId: string) => ReactNode;
 }) {
 	const headingId = useId();
 	return (
 		<section aria-labelledby={headingId} className="grid min-w-0 grid-cols-1 gap-3">
-			<div className="flex min-w-0 items-baseline justify-between gap-3">
-				<h2 id={headingId} className="text-body font-semibold text-text">
-					{props.title}
-				</h2>
-				{props.action}
-			</div>
+			<h2 id={headingId} className="text-body font-semibold text-text">
+				{props.title}
+			</h2>
 			{props.children(headingId)}
 		</section>
 	);
@@ -137,12 +117,13 @@ function Moment(props: { readonly row: HistoryRow }) {
 	return (
 		<div className="grid min-w-0 content-start gap-2 border-b border-border py-3">
 			<div className="grid min-w-0 content-start gap-1">
-				<HomeLink
-					href={entryHref(row.key)}
-					className={clsx(LINK, "line-clamp-2 text-body font-semibold break-words text-text")}
-				>
-					{historyTitle(t, row)}
-				</HomeLink>
+				{row.href === null ? (
+					<p className={TITLE}>{historyTitle(t, row)}</p>
+				) : (
+					<HomeLink href={row.href} className={clsx(LINK, TITLE)}>
+						{historyTitle(t, row)}
+					</HomeLink>
+				)}
 				<p className="flex flex-wrap gap-x-3 gap-y-0.5 text-label text-text-muted">
 					<span>{formatDisplayText(t, row.label)}</span>
 					{formatHistoryTime(formatters, row)}

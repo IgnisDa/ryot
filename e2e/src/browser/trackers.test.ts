@@ -20,7 +20,6 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 		yield* apps.applyTracker({ payload: proposal });
 		yield* apps.editForms({
 			payload: {
-				scope: "entry",
 				key: "t:" + diary.id,
 				submittedAt: nowIso(),
 				idempotencyKey: yield* randomUuid,

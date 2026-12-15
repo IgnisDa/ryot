@@ -50,7 +50,6 @@ import {
 	photoIds,
 	validAnswers,
 	validDesign,
-	validFields,
 	validLocalDate,
 } from "#modules/applications/tracker-values";
 import { AutomationsRepository } from "#modules/automations/repository";
@@ -440,7 +439,7 @@ const sectionRecordId = (path: StreamedSectionPath, value: unknown) => {
 		return typeof value["entityId"] === "string" ? value["entityId"] : "";
 	}
 	if (path === "trackers.ndjson") {
-		const order = ["definition", "item", "entry", "note"].indexOf(String(value["kind"]));
+		const order = ["definition", "item", "entry"].indexOf(String(value["kind"]));
 		return order + ":" + String(value["id"]);
 	}
 	return typeof value["id"] === "string" ? value["id"] : "";
@@ -2889,50 +2888,7 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 									if (value.revision < 1) {
 										return yield* invalid();
 									}
-									if (value.kind === "note") {
-										const { scope, title, fields, answers, revision } = value;
-										if (
-											value.id !== scope + "|" + value.target ||
-											!validFields(fields) ||
-											!validAnswers({ fields }, answers, undefined, true)
-										) {
-											return yield* invalid();
-										}
-										let target = value.target;
-										if (target) {
-											const kind = target.startsWith("item:") ? "item" : "event";
-											if (!target.startsWith(kind + ":")) {
-												return yield* invalid();
-											}
-											const id = target.slice(kind.length + 1);
-											const mapped = (yield* staging.resolveMappings(
-												runId,
-												kind === "item" ? "entity" : "event",
-												[id],
-											)).get(id);
-											if (mapped) {
-												const actual = yield* applications.targetRow(userId, { kind, id: mapped });
-												if (
-													actual &&
-													(kind === "item" ? actual.itemScope : actual.eventScope) !== scope
-												) {
-													return yield* invalid();
-												}
-											}
-											target = kind + ":" + (mapped ?? (yield* newUuid));
-										}
-										yield* applications.saveNote({
-											scope,
-											title,
-											target,
-											userId,
-											fields,
-											answers,
-											revision,
-											followUp: value.followUp,
-											occurredAt: parseDate(value.occurredAt),
-										});
-									} else if (value.kind === "definition") {
+									if (value.kind === "definition") {
 										const { kind: _kind, ...definition } = value;
 										if (
 											!validDesign(

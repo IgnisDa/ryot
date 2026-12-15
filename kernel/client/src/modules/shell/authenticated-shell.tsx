@@ -68,7 +68,6 @@ import { useDesktopEffect, useIsDesktop } from "#/modules/shell/breakpoint";
 import { DesktopSidebar } from "#/modules/shell/desktop-sidebar";
 import {
 	activeDestinationKey,
-	HISTORY_HREF,
 	HOME_HREF,
 	isDestinationRoot,
 	type NavigationItem,
@@ -84,7 +83,7 @@ import {
 import { useNavigationEditor } from "#/modules/shell/navigation-editor/use-navigation-editor";
 import { PhoneBar } from "#/modules/shell/phone-bar";
 import { useSafeAreaInsets } from "#/modules/shell/safe-area";
-import type { SidebarDestinations, SidebarNavProps } from "#/modules/shell/sidebar-nav";
+import type { SidebarDestinations } from "#/modules/shell/sidebar-nav";
 import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
 import { useStableHandler } from "#/modules/ui/use-stable-handler";
 
@@ -135,7 +134,6 @@ export function AuthenticatedShell(props: {
 	const sidebarDestinations = destinationsState(arrangement, destinations);
 	const activeKey = activeDestinationKey(destinations, pathname);
 	const homeActive = isApplicationHomePath(pathname);
-	const activeFixed = fixedDestination(pathname);
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -275,7 +273,7 @@ export function AuthenticatedShell(props: {
 
 	const navigation = {
 		activeKey,
-		activeFixed,
+		homeActive,
 		onNavigate: navigateTo,
 		assistant: sidebarAssistant,
 		destinations: sidebarDestinations,
@@ -436,13 +434,6 @@ const destinationsState = (
 	return arrangement.status === "error"
 		? { status: "error", retry: arrangement.refetch }
 		: { status: "loading" };
-};
-
-const fixedDestination = (pathname: string): SidebarNavProps["activeFixed"] => {
-	if (isApplicationHomePath(pathname)) {
-		return "home";
-	}
-	return pathname === HISTORY_HREF ? "history" : null;
 };
 
 function ImpersonationBanner(props: {

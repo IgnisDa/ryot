@@ -7,7 +7,7 @@ import { Effect } from "effect";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";
 import { copyPersonal } from "~/fixtures/kernel/apps";
-import { configureViewingForms } from "~/fixtures/kernel/viewing-forms";
+import { diary } from "~/fixtures/kernel/trackers";
 import { assertTaggedError, requirePresent } from "~/support/assertions";
 import { expect, it } from "~/support/effect-test";
 import { nowIso } from "~/support/time";
@@ -78,16 +78,36 @@ it.live("keeps app layouts independent over the same workouts", () =>
 it.live("copies form structure once and keeps later edits local to each app", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
-		const { key, scope, presets } = yield* configureViewingForms(client);
-		const { headers } = yield* copyPersonal(client);
 		const personal = yield* client.call((api) => Effect.succeed(api.applications));
+		yield* personal.applyTracker({
+			payload: yield* personal.previewTracker({
+				payload: { design: diary, retired: false, expectedRevision: 0 },
+			}),
+		});
+		const key = "t:" + diary.id;
+		const presets = [
+			{
+				id: "meal",
+				name: "Meal",
+				rules: [{ when: null, hidden: false, initial: null, required: true, fieldId: "order" }],
+			},
+		];
+		yield* personal.editForms({
+			payload: {
+				key,
+				presets,
+				submittedAt: nowIso(),
+				idempotencyKey: yield* randomUuid,
+				expectedRevision: (yield* personal.arrangement()).revision,
+			},
+		});
+		const { headers } = yield* copyPersonal(client);
 		const copy = yield* client.call((api) => Effect.succeed(api.applications), headers);
 		const current = yield* copy.arrangement();
-		expect(current.forms).toEqual([{ key, scope, presets }]);
+		expect(current.forms).toEqual([{ key, presets }]);
 		yield* copy.editForms({
 			payload: {
 				key,
-				scope,
 				presets: [],
 				submittedAt: nowIso(),
 				idempotencyKey: yield* randomUuid,

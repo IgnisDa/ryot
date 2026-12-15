@@ -61,8 +61,8 @@ export function MobileDrawer(props: MobileDrawerProps) {
 				<SidebarNav
 					showSearchShortcut={false}
 					activeKey={props.activeKey}
+					homeActive={props.homeActive}
 					appSwitcher={props.appSwitcher}
-					activeFixed={props.activeFixed}
 					destinations={props.destinations}
 					onEdit={() => closeThen(props.onEdit)}
 					onOpenSearch={() => closeThen(props.onOpenSearch)}

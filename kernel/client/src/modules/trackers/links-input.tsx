@@ -34,7 +34,6 @@ import {
 import { historyEntriesQuery, useHistoryPages } from "#/modules/history/service";
 import { activateLink } from "#/modules/navigation/link-activation";
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
-import { HISTORY_HREF } from "#/modules/shell/destinations";
 
 import { PhotoGallery } from "./photo-gallery";
 import { rowButtonClassName, useSettledSearch } from "./records-items";
@@ -108,6 +107,79 @@ export function LinksInput(props: {
 				/>
 			)}
 		</div>
+	);
+}
+
+export function LinkedTimeline(props: { readonly entries: readonly Link[] }) {
+	const t = useT();
+	const edge = useEdge();
+	const navigate = useNavigate();
+	const formatters = useFormatters();
+	const result = useRyotQuery(historyEntriesQuery, { keys: props.entries.map((link) => link.key) });
+	if (result.data === undefined) {
+		return result.isError ? <HistoryLoadFailed retry={result.refetch} /> : <LoadingRows />;
+	}
+	const timeZone = deviceTimeZone();
+	const rows = [...result.data].sort(
+		(left, right) =>
+			compareCodeUnits(historyDay(left, timeZone) ?? "", historyDay(right, timeZone) ?? "") ||
+			compareCodeUnits(left.occurredAt ?? "", right.occurredAt ?? ""),
+	);
+	const missing = props.entries.filter((link) => !rows.some((row) => row.key === link.key));
+	const title = (href: null | string, text: string) =>
+		href === null ? (
+			text
+		) : (
+			<a
+				href={href}
+				onClick={activateLink(() => navigate({ href }))}
+				className="decoration-border-strong underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+			>
+				{text}
+			</a>
+		);
+	return (
+		<Timeline>
+			{historyDays(rows, timeZone).map(({ day, rows: dayRows }) => (
+				<TimelineGroup
+					compact={edge.compact}
+					key={day ?? "unknown"}
+					label={
+						day === null
+							? t(kernelMessage("client.history.date-unknown"))
+							: formatHistoryDay(formatters, day)
+					}
+				>
+					{dayRows.map((row) => {
+						const time = formatHistoryTime(formatters, row);
+						return (
+							<TimelineEntry
+								key={row.key}
+								marker={historyMarker(row.source)}
+								title={title(row.href, formatDisplayText(t, row.title))}
+								meta={
+									<>
+										<span>{formatDisplayText(t, row.label)}</span>
+										{time === null ? null : <span className="tabular-nums">{time}</span>}
+									</>
+								}
+							>
+								{row.photoIds === undefined || row.photoIds.length === 0 ? null : (
+									<PhotoGallery ids={row.photoIds} />
+								)}
+							</TimelineEntry>
+						);
+					})}
+				</TimelineGroup>
+			))}
+			{missing.length === 0 ? null : (
+				<TimelineGroup compact={edge.compact} label={t(kernelMessage("client.links.unavailable"))}>
+					{missing.map((link) => (
+						<TimelineEntry key={link.key} title={link.title} marker={{ tone: "muted" }} />
+					))}
+				</TimelineGroup>
+			)}
+		</Timeline>
 	);
 }
 
@@ -211,77 +283,5 @@ function Candidates(props: {
 				<LoadMoreButton onClick={query.loadMore} isFetchingNextPage={query.isFetchingNextPage} />
 			) : null}
 		</div>
-	);
-}
-
-const historyHref = (key: string) => `${HISTORY_HREF}?${new URLSearchParams({ key })}`;
-
-export function LinkedTimeline(props: { readonly entries: readonly Link[] }) {
-	const t = useT();
-	const edge = useEdge();
-	const navigate = useNavigate();
-	const formatters = useFormatters();
-	const result = useRyotQuery(historyEntriesQuery, { keys: props.entries.map((link) => link.key) });
-	if (result.data === undefined) {
-		return result.isError ? <HistoryLoadFailed retry={result.refetch} /> : <LoadingRows />;
-	}
-	const timeZone = deviceTimeZone();
-	const rows = [...result.data].sort(
-		(left, right) =>
-			compareCodeUnits(historyDay(left, timeZone) ?? "", historyDay(right, timeZone) ?? "") ||
-			compareCodeUnits(left.occurredAt ?? "", right.occurredAt ?? ""),
-	);
-	const missing = props.entries.filter((link) => !rows.some((row) => row.key === link.key));
-	const title = (key: string, text: string) => (
-		<a
-			href={historyHref(key)}
-			onClick={activateLink(() => navigate({ search: { key }, to: HISTORY_HREF }))}
-			className="decoration-border-strong underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-		>
-			{text}
-		</a>
-	);
-	return (
-		<Timeline>
-			{historyDays(rows, timeZone).map(({ day, rows: dayRows }) => (
-				<TimelineGroup
-					compact={edge.compact}
-					key={day ?? "unknown"}
-					label={
-						day === null
-							? t(kernelMessage("client.history.date-unknown"))
-							: formatHistoryDay(formatters, day)
-					}
-				>
-					{dayRows.map((row) => {
-						const time = formatHistoryTime(formatters, row);
-						return (
-							<TimelineEntry
-								key={row.key}
-								marker={historyMarker(row.source)}
-								title={title(row.key, formatDisplayText(t, row.title))}
-								meta={
-									<>
-										<span>{formatDisplayText(t, row.label)}</span>
-										{time === null ? null : <span className="tabular-nums">{time}</span>}
-									</>
-								}
-							>
-								{row.photoIds === undefined || row.photoIds.length === 0 ? null : (
-									<PhotoGallery ids={row.photoIds} />
-								)}
-							</TimelineEntry>
-						);
-					})}
-				</TimelineGroup>
-			))}
-			{missing.length === 0 ? null : (
-				<TimelineGroup compact={edge.compact} label={t(kernelMessage("client.links.unavailable"))}>
-					{missing.map((link) => (
-						<TimelineEntry key={link.key} title={link.title} marker={{ tone: "muted" }} />
-					))}
-				</TimelineGroup>
-			)}
-		</Timeline>
 	);
 }

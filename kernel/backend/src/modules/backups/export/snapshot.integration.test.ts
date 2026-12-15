@@ -547,12 +547,7 @@ const storedSystemPlugin = (id: string, packageId: PluginPackageId, contentHash:
 const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePlugin> = []) =>
 	withExportReads((reads) =>
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
-			Layer.provide(
-				Layer.mock(ApplicationsRepository, {
-					exportNotes: () => Effect.succeed([]),
-					defaultFor: () => Effect.succeed(null),
-				}),
-			),
+			Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 			Layer.provideMerge(
 				Layer.mergeAll(
 					Layer.mock(BackupExportRepository, {
@@ -961,12 +956,7 @@ const eventRow = (id: string, note: string) => ({
 
 const eventPagesExportLayer = withExportReads((reads) =>
 	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
-		Layer.provide(
-			Layer.mock(ApplicationsRepository, {
-				exportNotes: () => Effect.succeed([]),
-				defaultFor: () => Effect.succeed(null),
-			}),
-		),
+		Layer.provide(Layer.mock(ApplicationsRepository, { defaultFor: () => Effect.succeed(null) })),
 		Layer.provideMerge(
 			Layer.mergeAll(
 				Layer.mock(BackupExportRepository, {

@@ -21,18 +21,12 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.photo(request)),
 				history: (scope: ApiScope, request: ContractRequest<"applications", "history">) =>
 					api.run(scope, (client) => client.applications.history(request)),
-				eraseNote: (scope: ApiScope, request: ContractRequest<"applications", "eraseNote">) =>
-					api.run(scope, (client) => client.applications.eraseNote(request)),
 				editForms: (scope: ApiScope, request: ContractRequest<"applications", "editForms">) =>
 					api.run(scope, (client) => client.applications.editForms(request)),
 				pinAction: (scope: ApiScope, request: ContractRequest<"applications", "pinAction">) =>
 					api.run(scope, (client) => client.applications.pinAction(request)),
 				changeApp: (scope: ApiScope, request: ContractRequest<"applications", "changeApp">) =>
 					api.run(scope, (client) => client.applications.changeApp(request)),
-				captureForm: (scope: ApiScope, request: ContractRequest<"applications", "captureForm">) =>
-					api.run(scope, (client) => client.applications.captureForm(request)),
-				updateNotes: (scope: ApiScope, request: ContractRequest<"applications", "updateNotes">) =>
-					api.run(scope, (client) => client.applications.updateNotes(request)),
 				uploadPhoto: (scope: ApiScope, request: ContractRequest<"applications", "uploadPhoto">) =>
 					api.run(scope, (client) => client.applications.uploadPhoto(request)),
 				trackerPage: (scope: ApiScope, request: ContractRequest<"applications", "trackerPage">) =>
@@ -53,10 +47,6 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "applyTemplate">,
 				) => api.run(scope, (client) => client.applications.applyTemplate(request)),
-				trackerFields: (
-					scope: ApiScope,
-					request: ContractRequest<"applications", "trackerFields">,
-				) => api.run(scope, (client) => client.applications.trackerFields(request)),
 				trackerAccess: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "trackerAccess">,
@@ -101,10 +91,6 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"applications", "replaceSelection">,
 				) => api.run(scope, (client) => client.applications.replaceSelection(request)),
-				updateTrackerFields: (
-					scope: ApiScope,
-					request: ContractRequest<"applications", "updateTrackerFields">,
-				) => api.run(scope, (client) => client.applications.updateTrackerFields(request)),
 				updatePagePreference: (
 					scope: ApiScope,
 					request: ContractRequest<"applications", "updatePagePreference">,

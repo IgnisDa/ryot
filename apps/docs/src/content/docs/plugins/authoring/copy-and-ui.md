@@ -140,8 +140,7 @@ can remove any destination while continuing to use a separately added numeric sh
 
 A named tracker appears in **Trackers**. Leave out the name for an alternate view
 that belongs under other pages. Use the same localized name for the tracker and
-its page heading. The search schemas also determine which item and event fields
-people can customize in History.
+its page heading.
 
 A pinned action opens the tracker page by default. Set `providerSearch: true` to
 open the entity browser's provider search when its add action supports it.

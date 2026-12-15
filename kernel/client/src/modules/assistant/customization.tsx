@@ -36,7 +36,6 @@ export const customizationApproval = (
 
 const changeIcons = {
 	unpin: "minus",
-	fields: "plus",
 	pin: "bookmark",
 	shortcutAdd: "zap",
 	formRemove: "minus",
@@ -51,13 +50,8 @@ const changeKind = (change: Customization): keyof typeof changeIcons => {
 	if (change.kind === "pin") {
 		return change.pinned ? "pin" : "unpin";
 	}
-	if (change.kind === "form") {
-		return change.remove ? "formRemove" : "form";
-	}
-	return change.kind;
+	return change.remove ? "formRemove" : "form";
 };
-
-const tracksTracker = (change: Customization) => change.kind === "fields" || change.kind === "form";
 
 export function CustomizationChangeSummary(props: { readonly proposal: CustomizationProposal }) {
 	const t = useT();
@@ -82,7 +76,7 @@ export function CustomizationChangeSummary(props: { readonly proposal: Customiza
 					<AppIcon size="xs" name="house" className="shrink-0" />
 					{t(
 						kernelMessage("client.assistant.customization.scope", {
-							scope: tracksTracker(change) ? "tracker" : "home",
+							scope: change.kind === "form" ? "tracker" : "home",
 						}),
 					)}
 				</p>
@@ -141,6 +135,31 @@ function ChangeDetails(props: { readonly proposal: CustomizationProposal }) {
 
 const ignoreSample = () => undefined;
 
+function ChangeSample(props: { readonly proposal: CustomizationProposal }) {
+	const { unit, title, change } = props.proposal;
+	if (change.kind === "shortcut" && !change.remove) {
+		return (
+			<SampleSection>
+				<SampleNumber unit={unit} title={title} />
+			</SampleSection>
+		);
+	}
+	if (change.kind === "form" && !change.remove && change.fields.length > 0) {
+		return (
+			<SampleSection>
+				<PresetFields
+					sample
+					fields={change.fields}
+					onChange={ignoreSample}
+					presets={[change.preset]}
+					initialPresetId={change.preset.id}
+				/>
+			</SampleSection>
+		);
+	}
+	return null;
+}
+
 function SampleSection(props: { readonly children: ReactNode }) {
 	const t = useT();
 	const headingId = useId();
@@ -181,36 +200,4 @@ function SampleNumber(props: { readonly title: string; readonly unit: null | str
 			)}
 		</Field>
 	);
-}
-
-function ChangeSample(props: { readonly proposal: CustomizationProposal }) {
-	const { unit, title, change } = props.proposal;
-	if (change.kind === "shortcut" && !change.remove) {
-		return (
-			<SampleSection>
-				<SampleNumber unit={unit} title={title} />
-			</SampleSection>
-		);
-	}
-	if (change.kind === "fields") {
-		return (
-			<SampleSection>
-				<PresetFields sample presets={[]} fields={change.fields} onChange={ignoreSample} />
-			</SampleSection>
-		);
-	}
-	if (change.kind === "form" && !change.remove && change.fields.length > 0) {
-		return (
-			<SampleSection>
-				<PresetFields
-					sample
-					fields={change.fields}
-					onChange={ignoreSample}
-					presets={[change.preset]}
-					initialPresetId={change.preset.id}
-				/>
-			</SampleSection>
-		);
-	}
-	return null;
 }

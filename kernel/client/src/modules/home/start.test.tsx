@@ -41,7 +41,7 @@ const tracker = (id: string, name: string): ApplicationDestination => ({
 	packageId: null,
 	installationId: null,
 	href: `/trackers/${id}`,
-	tracker: { fields: true, actionHref: `/trackers/${id}?log=true` },
+	tracker: { actionHref: `/trackers/${id}?log=true` },
 });
 
 const definition = (id: string, kinds: readonly TrackerDefinition["fields"][number]["kind"][]) =>
@@ -96,7 +96,6 @@ const mountStart = (options: {
 		{
 			query: () => Effect.succeed({ data: {} }),
 			routes: {
-				"/history": <p>History page</p>,
 				"/trackers/cafes": <p>Cafes tracker</p>,
 				"/trackers/new": <p>New tracker editor</p>,
 			},
@@ -252,12 +251,12 @@ it.live("shows a photo journal from selected personal trackers, newest first", (
 		expect(entries).toEqual(["Harbor cafe", "Corner bakery"]);
 		expect(view.pages).toEqual(["cafes"]);
 		const date = within(journal).getByRole("link", { name: "May 1, 2026" });
-		expect(date.getAttribute("href")).toBe("/history?key=t%3Anewer");
+		expect(date.getAttribute("href")).toBe("/trackers/cafes?entry=newer");
 		yield* Effect.promise(() =>
 			waitFor(() => expect(within(journal).getAllByRole("img")).toHaveLength(2)),
 		);
 		fireEvent.click(date);
-		yield* Effect.promise(() => screen.findByText("History page"));
+		yield* Effect.promise(() => screen.findByText("Cafes tracker"));
 	}),
 );
 

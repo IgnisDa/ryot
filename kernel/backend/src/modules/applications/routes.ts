@@ -70,20 +70,6 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
-			.handle("eraseNote", ({ payload }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.eraseNote(yield* privateAccess, payload)
-						.pipe(dieOnDbError);
-				}),
-			)
-			.handle("updateNotes", ({ payload }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.updateNotes(yield* privateAccess, payload)
-						.pipe(dieOnDbError);
-				}),
-			)
 			.handle("editForms", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
@@ -91,31 +77,10 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 						.pipe(dieOnDbError);
 				}),
 			)
-			.handle("captureForm", ({ payload }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.captureForm(yield* privateAccess, payload)
-						.pipe(dieOnDbError);
-				}),
-			)
 			.handle("pinAction", ({ payload }) =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
 						.edit(yield* privateAccess, payload)
-						.pipe(dieOnDbError);
-				}),
-			)
-			.handle("trackerFields", ({ query }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.trackerFields(yield* privateAccess, query)
-						.pipe(dieOnDbError);
-				}),
-			)
-			.handle("updateTrackerFields", ({ payload }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.updateTrackerFields(yield* privateAccess, payload)
 						.pipe(dieOnDbError);
 				}),
 			)
@@ -262,18 +227,6 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 					const authorization = yield* AuthorizationContext;
 					return yield* (yield* ApplicationsService)
 						.actionOptions(user, query, authorization)
-						.pipe(dieOnDbError);
-				}),
-			)
-			.handle("captureOperation", ({ payload }) =>
-				Effect.gen(function* () {
-					const user = yield* privateAccess;
-					const request = yield* HttpServerRequest.HttpServerRequest;
-					return yield* (yield* ApplicationsService)
-						.captureOperation(user, payload, {
-							headers: request.headers,
-							credentialTarget: { method: request.method },
-						})
 						.pipe(dieOnDbError);
 				}),
 			)

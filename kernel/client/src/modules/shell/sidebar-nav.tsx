@@ -15,7 +15,7 @@ import {
 	AssistantSprite,
 } from "#/modules/assistant/sprite";
 import { activateLink } from "#/modules/navigation/link-activation";
-import { HISTORY_HREF, HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
+import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
 
 export type SidebarAssistant = {
 	readonly attention: number;
@@ -30,6 +30,7 @@ export type SidebarDestinations =
 
 export type SidebarNavProps = {
 	readonly onEdit: () => void;
+	readonly homeActive: boolean;
 	readonly appSwitcher: ReactNode;
 	readonly onOpenSearch: () => void;
 	readonly activeKey: null | string;
@@ -37,7 +38,6 @@ export type SidebarNavProps = {
 	readonly showSearchShortcut: boolean;
 	readonly destinations: SidebarDestinations;
 	readonly onNavigate: (href: string) => void;
-	readonly activeFixed: null | "home" | "history";
 };
 
 export function SidebarNav(props: SidebarNavProps) {
@@ -52,16 +52,9 @@ export function SidebarNav(props: SidebarNavProps) {
 				<SidebarLink
 					icon="house"
 					href={HOME_HREF}
+					active={props.homeActive}
 					onNavigate={props.onNavigate}
-					active={props.activeFixed === "home"}
 					name={kernelMessage("client.shell.home")}
-				/>
-				<SidebarLink
-					icon="history"
-					href={HISTORY_HREF}
-					onNavigate={props.onNavigate}
-					active={props.activeFixed === "history"}
-					name={kernelMessage("client.shell.sidebar.history")}
 				/>
 			</div>
 			<button

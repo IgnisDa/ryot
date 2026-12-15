@@ -73,11 +73,11 @@ it.live("launches independent phone starts and keeps the app when following a ph
 		const entry = page.getByRole("list", { name: "Photo journal" }).getByRole("link");
 		yield* entry.waitFor();
 		yield* entry.click();
-		yield* page.getByRole("link", { name: "All history" }).waitFor();
-		expect(
-			yield* page.use((n) => n.evaluate(() => new URL(location.href).searchParams.get("app"))),
-		).toBe(trips.id);
+		yield* page.getByRole("dialog", { name: "Visit" }).waitFor();
+		const app = page.use((n) => n.evaluate(() => new URL(location.href).searchParams.get("app")));
+		expect(yield* app).toBe(trips.id);
 		yield* page.reload();
-		yield* page.getByRole("link", { name: "All history" }).waitFor();
+		yield* page.waitForURL((url) => url.pathname === "/trackers/places");
+		expect(yield* app).toBe(trips.id);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

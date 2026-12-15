@@ -114,24 +114,6 @@ function ShownTracker(props: {
 		return null;
 	}
 	const { key } = destination;
-	const editLabel = t(kernelMessage("client.trackers.edit"));
-	let edit: null | MenuItem = null;
-	if (destination.kind === "tracker") {
-		edit = {
-			key: "edit",
-			icon: "pencil",
-			label: editLabel,
-			onSelect: () =>
-				void navigate({ to: "/trackers/$trackerId/edit", params: { trackerId: destination.slug } }),
-		};
-	} else if (tracker.fields) {
-		edit = {
-			key: "edit",
-			icon: "pencil",
-			label: editLabel,
-			onSelect: () => void navigate({ search: { key }, to: "/tracker-fields" }),
-		};
-	}
 	const items: MenuItem[] = [
 		{
 			key: "pin",
@@ -140,7 +122,20 @@ function ShownTracker(props: {
 			onSelect: () => props.edits.pin(key, !props.pinned),
 			label: t(kernelMessage(props.pinned ? "client.trackers.unpin" : "client.trackers.pin")),
 		},
-		...(edit === null ? [] : [edit]),
+		...(destination.kind === "tracker"
+			? [
+					{
+						key: "edit",
+						icon: "pencil",
+						label: t(kernelMessage("client.trackers.edit")),
+						onSelect: () =>
+							void navigate({
+								to: "/trackers/$trackerId/edit",
+								params: { trackerId: destination.slug },
+							}),
+					} satisfies MenuItem,
+				]
+			: []),
 		{
 			key: "hide",
 			icon: "eye",

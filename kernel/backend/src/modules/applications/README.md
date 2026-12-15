@@ -25,9 +25,7 @@ Only active, available trackers expose their actions on Home.
 
 The private search endpoint matches item names and displayed answers. A match
 carries the tracker ID and item or entry ID. The focused page lookup checks the
-account, tracker and item before returning an entry. Built-in field edits target
-only the definition row for an installed tracker's declared schemas. They retain
-the current follow-up and never rewrite an individual answer.
+account, tracker and item before returning an entry.
 
 ## Personal trackers
 
@@ -69,7 +67,7 @@ discarded, evicted by its 20-draft limit or cleared on sign-out.
 
 Journal answers are private. A rated list stores ordered observations and independent
 favorite marks. Locations, links and photo IDs remain on the entry when the presentation
-changes. Links refer to History keys owned by the account. The selected title survives
+changes. Links refer to timeline keys owned by the account. The selected title survives
 a missing target. An optional local calendar date controls grouping without changing
 the instant used for ordering.
 
@@ -90,37 +88,23 @@ answers may remain in a model's conversation.
 
 ## History
 
-The account timeline combines events, personal tracker entries and detached notes. Its cursor
-orders by the stored occurrence instant and a unique key. Date-only and unknown values keep
-their display precision. A linked item opens the owning screen for corrections. Declared
-calculated rows cannot receive entry answers.
-
-The empty target holds the current fields and optional follow-up rule for a package and type.
-Individual targets hold answers and a snapshot of their meaning. Writes check the definition
-revision and the target revision under the account lock. Follow-up dates are computed from live
-events in the reporting calendar. No notification is scheduled. The tracker backup stream
-carries both kinds of rows and restore remaps record IDs. A missing record leaves a detached
-note that the owner can erase with a revision check.
+The account timeline combines events and personal tracker entries. Its cursor orders by the
+stored occurrence instant and a unique key. Date-only and unknown values keep their display
+precision. Each row links to the page that owns it, or to nothing when its plugin is
+unavailable. Search matches titles only.
 
 Personal answers never enter the event properties. A diary grant can additionally disclose
 the item name and the number of entries for that item in that tracker. The weekly evidence
 capability reads only active domain records, groups sessions by their owner's start property
-and exposes links back to History. It declines exact counts above 10,000 occurrences and
+and links each record to its page. It declines exact counts above 10,000 occurrences and
 reports incomplete coverage for unknown dates and capped output.
 
 ## Forms and Home
 
-The application revision stores form sets. A personal tracker uses its own entry scope. A built-in form references an
-installed destination and the domain occurrence type declared by its capture mapping.
-The full form bypasses presentation rules while retaining field validation.
-
-The host resolves the operation input to an account-visible item before asking
-questions. Only the operation input goes to plugin code. The private answers participate
-in the submission fingerprint. Inside the change transaction, the receipt writer
-requires one recorded event for the expected item and scope, validates the current
-questions and stores the answers against that event ID. A mismatch rolls back the
-write. A retry with the same identity returns the committed result. Matching on
-title or timestamp would conflate separate occurrences.
+The application revision stores form presets for personal trackers, keyed by tracker. The
+full form bypasses presentation rules while retaining field validation. A Home shortcut
+records one numeric option of a plugin action; only the value and the option reach plugin
+code.
 
 ## Sharing a tracker
 

@@ -1,8 +1,6 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
-import { DbError } from "@ryot-io/contract/errors";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { RevertSetupChange } from "@ryot-io/contract/modules/applications/changes";
-import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import {
 	APPLICATION_SHORTCUT_LIMIT,
@@ -12,9 +10,6 @@ import {
 	type ApplicationHome,
 	ApplicationHomeState,
 	type ApplicationShortcut,
-	type CaptureAnswers,
-	type CaptureOperation,
-	type CaptureRequest,
 	type Customization,
 	type CustomizationProposal,
 	type EditForms,
@@ -35,21 +30,15 @@ import {
 	type SetTrackerAccess,
 	TrackerAnswers,
 	type TrackerEdit,
-	type TrackerFieldSet,
-	type TrackerFieldsQuery,
 	type TrackerProposal,
 	type TrackerRead,
 	TrackerResult,
 	type TrackerSearch,
 	type TrackerWrite,
-	type UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
-import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { formattersFor } from "@ryot-io/i18n/formatters";
-import { SOURCE_LOCALE } from "@ryot-io/i18n/locale";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
 import { readAllPages } from "@ryot-io/ryotql/paging";
@@ -70,7 +59,7 @@ import { MessageRegistry } from "#platform/messages";
 
 import { setupChange, type SetupChangeRecord } from "./changes";
 import { destinations, visibleDestination } from "./destinations";
-import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
+import { acceptsPreset, initialPresentation, validPresets } from "./forms";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
@@ -81,12 +70,9 @@ import {
 	restoreDesign,
 	validAnswers,
 	validDesign,
-	validFields,
 	validLocalDate,
 } from "./tracker-values";
 
-const stale = () =>
-	new DbError({ code: "application-capture-stale", message: "Capture target changed" });
 const journalLinks = (answers: TrackerAnswers) =>
 	Object.values(answers).flatMap((value) =>
 		typeof value === "object" && "kind" in value && value.kind === "links" ? value.entries : [],
@@ -298,81 +284,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				};
 			});
 
-			const eraseNote = (user: CurrentUserValue, input: typeof EraseNote.Type) =>
-				database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(user.id);
-						yield* database.acquireUserWriteLock(user.id);
-						const erased = yield* repository.eraseNote(user.id, input.key, input.revision);
-						if (erased.length !== 1) {
-							return yield* conflict();
-						}
-						return { erased: true } as const;
-					}),
-				);
-			const updateNotes = (user: CurrentUserValue, input: PersonalNotes) =>
-				database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(user.id);
-						yield* plugins.lockCatalog([user.id]);
-						yield* database.acquireUserWriteLock(user.id);
-						const row = yield* repository.targetRow(user.id, input.target);
-						if (!row) {
-							return yield* unavailable();
-						}
-						const scope = input.target.kind === "item" ? row.itemScope : row.eventScope;
-						const old = yield* repository.notes(user.id, row, input.target.kind);
-						if (!old || !scope) {
-							return yield* unavailable();
-						}
-						if (old.revision !== input.revision || old.recordRevision !== input.recordRevision) {
-							return yield* conflict();
-						}
-						if (
-							!validFields(input.fields, old.fields) ||
-							!validAnswers(input, input.answers, old.answers)
-						) {
-							return yield* unavailable();
-						}
-						const followUp = input.followUp ?? null;
-						if (
-							followUp &&
-							(input.target.kind !== "event" ||
-								!input.fields.some(
-									(f) =>
-										(!f.retired ||
-											(old.followUp?.fieldId === f.id &&
-												old.followUp.optionId === followUp.optionId)) &&
-										f.id === followUp.fieldId &&
-										(f.kind === "choice" || f.kind === "multiple") &&
-										f.options.some((o) => o.id === followUp.optionId),
-								))
-						) {
-							return yield* unavailable();
-						}
-						const revision = old.revision + 1;
-						const common = {
-							scope,
-							revision,
-							userId: user.id,
-							title: row.title,
-							fields: input.fields,
-							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
-						};
-						yield* repository.saveNote({ ...common, followUp, target: "", answers: {} });
-						yield* repository.saveNote({
-							...common,
-							followUp: null,
-							answers: input.answers,
-							target: input.target.kind + ":" + input.target.id,
-						});
-						const saved = yield* repository.notes(user.id, row, input.target.kind);
-						if (!saved) {
-							return yield* unavailable();
-						}
-						return saved;
-					}),
-				);
 			const listTrackers = (user: CurrentUserValue, actor?: string) =>
 				repository.list(user.id, actor);
 			const searchTrackers = Effect.fn("ApplicationsService.searchTrackers")(function* (
@@ -383,82 +294,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const ids = selection?.filter((key) => key.startsWith("t:")).map((key) => key.slice(2));
 				return { matches: yield* repository.searchRecords(user.id, ids, query.search) };
 			});
-			const fieldSets = Effect.fnUntraced(function* (user: CurrentUserValue, key: string) {
-				const installed = yield* plugins.listPluginsAvailableToUser(user.id);
-				const slug = key.slice(key.lastIndexOf(":") + 1);
-				const plugin = installed.find((row) => key === "v:" + row.installationId + ":" + slug);
-				const tracker = plugin?.manifest.client?.trackers?.[slug];
-				if (!plugin || !tracker?.name || !tracker.search.length) {
-					return yield* unavailable();
-				}
-				const targets = yield* repository.questionTargets(plugin.pluginRevisionId, tracker.search);
-				const names = new Map<string, Pick<TrackerFieldSet, "kind" | "name" | "capture">>();
-				for (const target of targets) {
-					const scope = plugin.packageId + ":" + target.item;
-					names.set(scope, { kind: "item", name: target.itemName });
-					names.set(scope + ":" + target.event, {
-						kind: "event",
-						name: target.eventName,
-						...(tracker.capture?.entitySchemaSlug === target.item &&
-						tracker.capture.eventSchemaSlug === target.event
-							? { capture: true }
-							: {}),
-					});
-				}
-				const rows = yield* repository.questionDefinitions(user.id, [...names.keys()]);
-				const sets = Array.from(names, ([scope, target]) => {
-					const row = rows.find((record) => record.scope === scope);
-					return { ...target, scope, fields: row?.fields ?? [], revision: row?.revision ?? 0 };
-				});
-				return { sets, rows };
-			});
-			const trackerFields = (user: CurrentUserValue, query: typeof TrackerFieldsQuery.Type) =>
-				fieldSets(user, query.key).pipe(Effect.map((result) => result.sets));
-			const saveFields = Effect.fnUntraced(function* (
-				user: CurrentUserValue,
-				input: typeof UpdateTrackerFields.Type,
-			) {
-				const { sets, rows } = yield* fieldSets(user, input.key);
-				const target = sets.find((row) => row.scope === input.scope);
-				if (!target) {
-					return yield* unavailable();
-				}
-				if (target.revision !== input.revision) {
-					return yield* conflict();
-				}
-				if (!validFields(input.fields, target.fields)) {
-					return yield* unavailable();
-				}
-				const previous = rows.find((row) => row.scope === input.scope);
-				yield* repository.saveNote({
-					target: "",
-					answers: {},
-					userId: user.id,
-					scope: input.scope,
-					fields: input.fields,
-					title: previous?.title ?? "",
-					revision: target.revision + 1,
-					followUp: previous?.followUp ?? null,
-					occurredAt: previous?.occurredAt ?? (yield* DateTime.nowAsDate),
-				});
-				return undefined;
-			});
-			const updateTrackerFields = (
-				user: CurrentUserValue,
-				input: typeof UpdateTrackerFields.Type,
-			) =>
-				database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(user.id);
-						yield* plugins.lockCatalog([user.id]);
-						yield* database.acquireUserWriteLock(user.id);
-						yield* saveFields(user, input);
-						yield* publishDerivedDataUpdated(user.id).pipe(
-							Effect.provideService(DatabaseSession, database),
-						);
-						return yield* trackerFields(user, { key: input.key });
-					}),
-				);
 			const uploadPhoto = Effect.fn("ApplicationsService.uploadPhoto")(function* (
 				user: CurrentUserValue,
 				input: typeof PhotoUpload.Type,
@@ -882,9 +717,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									if (change.presetId !== undefined) {
 										const { current } = yield* state(user);
 										const presets =
-											current?.presentation.forms.find(
-												(form) => form.key === "t:" + trackerId && form.scope === "entry",
-											)?.presets ?? [];
+											current?.presentation.forms.find((form) => form.key === "t:" + trackerId)
+												?.presets ?? [];
 										if (!acceptsPreset(presets, change.presetId, definition.fields, answers)) {
 											return yield* conflict();
 										}
@@ -1167,159 +1001,13 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					},
 				};
 			});
-			const captureTarget = Effect.fnUntraced(function* (
-				user: CurrentUserValue,
-				request: typeof CaptureRequest.Type,
-			) {
-				const plugin = (yield* plugins.listPluginsAvailableToUser(user.id)).find(
-					(row) => row.packageId === request.packageId,
-				);
-				if (!plugin) {
-					return null;
-				}
-				for (const [slug, tracker] of Object.entries(plugin.manifest.client?.trackers ?? {})) {
-					const capture = tracker.capture;
-					if (!capture || capture.operationSlug !== request.operationSlug) {
-						continue;
-					}
-					if (
-						capture.condition &&
-						pathValue(request.input, capture.condition.path) !== capture.condition.value
-					) {
-						continue;
-					}
-					const id = pathValue(request.input, capture.entityPath);
-					if (!id) {
-						continue;
-					}
-					const [item] = yield* repository.captureItem(
-						user.id,
-						plugin.id,
-						capture.entitySchemaSlug,
-						id,
-					);
-					if (!item) {
-						continue;
-					}
-					const key = "v:" + plugin.installationId + ":" + slug;
-					const scope =
-						plugin.packageId + ":" + capture.entitySchemaSlug + ":" + capture.eventSchemaSlug;
-					return { id, key, scope, title: item.title };
-				}
-				return null;
-			});
-			const captureForm = Effect.fnUntraced(function* (
-				user: CurrentUserValue,
-				request: typeof CaptureRequest.Type,
-			) {
-				const target = yield* captureTarget(user, request);
-				if (!target) {
-					return null;
-				}
-				const { key, scope, title } = target;
-				const [definition] = yield* repository.questionDefinitions(user.id, [scope]);
-				if (!definition?.fields.some((field) => !field.retired)) {
-					return null;
-				}
-				const { current } = yield* state(user);
-				const presets =
-					current?.presentation.forms.find((form) => form.key === key && form.scope === scope)
-						?.presets ?? [];
-				return {
-					key,
-					scope,
-					title,
-					presets,
-					fields: definition.fields,
-					revision: definition.revision,
-				};
-			});
-			const captureParticipant = (
-				user: CurrentUserValue,
-				request: typeof CaptureRequest.Type,
-				capture: CaptureAnswers,
-			) => ({
-				fingerprint: sha256Base64Url(stableStringify(capture)),
-				save: Effect.fnUntraced(function* (committed: CommittedChanges) {
-					const event = committed.events[0];
-					if (!event || committed.events.length !== 1) {
-						return yield* stale();
-					}
-					const target = yield* captureTarget(user, request);
-					if (!target || target.scope !== capture.scope || target.key !== capture.key) {
-						return yield* stale();
-					}
-					const row = yield* repository.targetRow(user.id, { kind: "event", id: event.eventId });
-					if (
-						!row ||
-						row.source === "calculated" ||
-						row.itemId !== target.id ||
-						row.eventScope !== capture.scope
-					) {
-						return yield* stale();
-					}
-					const [definition] = yield* repository.questionDefinitions(user.id, [capture.scope]);
-					if (
-						!definition ||
-						definition.revision !== capture.revision ||
-						!validAnswers(definition, capture.answers)
-					) {
-						return yield* stale();
-					}
-					const { current } = yield* state(user).pipe(
-						Effect.catchTag("ApplicationActionUnavailable", () => Effect.fail(stale())),
-					);
-					const presets =
-						current?.presentation.forms.find(
-							(form) => form.key === capture.key && form.scope === capture.scope,
-						)?.presets ?? [];
-					if (!acceptsPreset(presets, capture.presetId, definition.fields, capture.answers)) {
-						return yield* stale();
-					}
-					if (Object.keys(capture.answers).length) {
-						yield* repository.saveNote({
-							followUp: null,
-							userId: user.id,
-							title: row.title,
-							scope: capture.scope,
-							answers: capture.answers,
-							fields: definition.fields,
-							revision: definition.revision,
-							target: "event:" + event.eventId,
-							occurredAt: DateTime.toDateUtc(DateTime.makeUnsafe(row.sortTime)),
-						});
-					}
-					return yield* Effect.void;
-				}),
-			});
 			type OperationCredential = Pick<
 				Parameters<OperationsService["Service"]["invoke"]>[0],
 				"headers" | "credentialTarget"
 			>;
-			const captureOperation = Effect.fnUntraced(function* (
-				user: CurrentUserValue,
-				body: typeof CaptureOperation.Type,
-				credential: OperationCredential,
-			) {
-				yield* requireOpenSubmission(body.submittedAt);
-				const { input, capture, ...rest } = body;
-				return yield* operations
-					.invoke({
-						...credential,
-						...rest,
-						payload: input,
-						participant: captureParticipant(user, body, capture),
-					})
-					.pipe(
-						Effect.catchIf(
-							(e) => e instanceof DbError && e.code === "application-capture-stale",
-							() => Effect.fail(conflict()),
-						),
-					);
-			});
 			const invokeAction = Effect.fn("ApplicationsService.invokeAction")(function* (
 				user: CurrentUserValue,
-				{ pin, action, capture, idempotencyKey, ...input }: typeof InvokeApplicationAction.Type,
+				{ pin, action, idempotencyKey, ...input }: typeof InvokeApplicationAction.Type,
 				credential: OperationCredential,
 			) {
 				yield* requireOpenSubmission(input.submittedAt);
@@ -1330,35 +1018,15 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				) {
 					return yield* unavailable();
 				}
-				return yield* operations
-					.invoke({
-						...credential,
-						idempotencyKey,
-						packageId: action.packageId,
-						submittedAt: input.submittedAt,
-						operationSlug: action.operationSlug,
-						payload: { ...input, submissionId: idempotencyKey },
-						sourcePin: { ...pin, installationId: action.installationId },
-						...(capture
-							? {
-									participant: captureParticipant(
-										user,
-										{
-											packageId: action.packageId,
-											operationSlug: action.operationSlug,
-											input: { optionId: input.optionId },
-										},
-										capture,
-									),
-								}
-							: {}),
-					})
-					.pipe(
-						Effect.catchIf(
-							(e) => e instanceof DbError && e.code === "application-capture-stale",
-							() => Effect.fail(conflict()),
-						),
-					);
+				return yield* operations.invoke({
+					...credential,
+					idempotencyKey,
+					packageId: action.packageId,
+					submittedAt: input.submittedAt,
+					operationSlug: action.operationSlug,
+					payload: { ...input, submissionId: idempotencyKey },
+					sourcePin: { ...pin, installationId: action.installationId },
+				});
 			});
 			const preview = Effect.fn("ApplicationsService.preview")(function* (
 				user: CurrentUserValue,
@@ -1446,30 +1114,14 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				authorization: Pick<AuthorizationContext, "accessClass">,
 			) {
 				const { actions } = yield* get(user);
-				const { active, catalog, pinnedActions } = yield* arrangement(user, actor);
+				const { active, pinnedActions } = yield* arrangement(user, actor);
 				const choices = yield* Effect.forEach(actions, ({ title, action }) =>
 					actionOptions(user, action, authorization).pipe(
 						Effect.map(({ options }) => ({ title, action, options })),
 						Effect.orElseSucceed(() => ({ title, action, options: [] })),
 					),
 				);
-				const targets = yield* Effect.forEach(
-					catalog.filter((row) => row.kind === "view" && row.tracker?.fields),
-					(row) =>
-						trackerFields(user, { key: row.key }).pipe(
-							Effect.map((sets) => ({
-								key: row.key,
-								title: row.name,
-								targets: sets.map(({ name, kind, scope, capture }) => ({
-									name,
-									kind,
-									scope,
-									forms: !!capture,
-								})),
-							})),
-						),
-				);
-				return yield* messages.valueForModel({ active, targets, pinnedActions, actions: choices });
+				return yield* messages.valueForModel({ active, pinnedActions, actions: choices });
 			});
 			const prepareCustomization = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
@@ -1490,9 +1142,8 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				let patch: Partial<
 					typeof EditForms.Type & typeof PinAction.Type & typeof ReplaceApplicationHome.Type
 				> = {};
-				let addition: undefined | typeof UpdateTrackerFields.Type;
 				if (change.kind === "shortcut") {
-					const { action, remove, optionId, presetId } = change;
+					const { action, remove, optionId } = change;
 					const { options } = yield* actionOptions(user, action, authorization);
 					const option = options.find((item) => item.id === optionId);
 					if (!option) {
@@ -1501,32 +1152,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					title = option.name;
 					unit = option.unit;
 					const same = (item: ApplicationShortcut) =>
-						item.optionId === optionId &&
-						item.presetId === presetId &&
-						stableStringify(item.action) === stableStringify(action);
+						item.optionId === optionId && stableStringify(item.action) === stableStringify(action);
 					if (
 						remove !== home.some(same) ||
 						(!remove && home.length >= APPLICATION_SHORTCUT_LIMIT)
 					) {
 						return yield* conflict();
 					}
-					if (presetId) {
-						const form = yield* captureForm(user, {
-							input: { optionId },
-							packageId: action.packageId,
-							operationSlug: action.operationSlug,
-						});
-						const preset = form?.presets.find((row) => row.id === presetId);
-						if (!preset?.name) {
-							return yield* unavailable();
-						}
-						title = formattersFor(SOURCE_LOCALE).list().format([title, preset.name]);
-					}
 					const id = sha256Base64Url(stableStringify({ actor, change, revision, submittedAt }));
 					patch = {
-						home: remove
-							? home.filter((item) => !same(item))
-							: [...home, { id, action, optionId, ...(presetId ? { presetId } : {}) }],
+						home: remove ? home.filter((item) => !same(item)) : [...home, { id, action, optionId }],
 					};
 				} else {
 					const { key } = change;
@@ -1540,79 +1175,39 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						}
 						patch = { key, pinned: change.pinned };
 					} else {
-						const { scope, fields } = change;
-						const target = key.startsWith("t:")
-							? undefined
-							: (yield* trackerFields(user, { key })).find((row) => row.scope === scope);
-						if (target) {
-							fieldRevision = target.revision;
-							title = formattersFor(SOURCE_LOCALE)
-								.list()
-								.format([title, formatDisplayText(render, target.name)]);
+						const design = (yield* listTrackers(user, actor)).find(
+							(row) => "t:" + row.id === key && !row.retired,
+						);
+						if (
+							!design ||
+							stableStringify(change.fields) !==
+								stableStringify(design.fields.filter((field) => !field.retired))
+						) {
+							return yield* unavailable();
 						}
-						if (change.kind === "fields") {
-							if (
-								!target ||
-								fields.some(
-									(field) =>
-										field.retired ||
-										target.fields.some(
-											(row) => !row.retired && row.name.toLowerCase() === field.name.toLowerCase(),
-										),
-								)
-							) {
-								return yield* unavailable();
-							}
-							const combined = [...target.fields, ...fields];
-							if (combined.length > 32 || !validFields(combined, target.fields)) {
-								return yield* unavailable();
-							}
-							addition = { key, scope, fields: combined, revision: target.revision };
-						} else {
-							const design =
-								scope === "entry"
-									? (yield* listTrackers(user, actor)).find(
-											(row) => "t:" + row.id === key && !row.retired,
-										)
-									: undefined;
-							const available = design?.fields ?? (target?.capture ? target.fields : undefined);
-							if (
-								!available ||
-								stableStringify(fields) !==
-									stableStringify(available.filter((field) => !field.retired))
-							) {
-								return yield* unavailable();
-							}
-							fieldRevision = design?.revision ?? fieldRevision;
-							const prior =
-								current?.presentation.forms.find((row) => row.key === key && row.scope === scope)
-									?.presets ?? [];
-							const presets = prior.filter((row) => row.id !== change.preset.id);
-							if (
-								change.remove &&
-								!prior.some((row) => stableStringify(row) === stableStringify(change.preset))
-							) {
-								return yield* unavailable();
-							}
-							if (!change.remove) {
-								presets.push(change.preset);
-							}
-							if (presets.length > 8 || !validPresets(fields, presets)) {
-								return yield* unavailable();
-							}
-							patch = { key, scope, presets };
+						fieldRevision = design.revision;
+						const prior = current?.presentation.forms.find((row) => row.key === key)?.presets ?? [];
+						const presets = prior.filter((row) => row.id !== change.preset.id);
+						if (
+							change.remove &&
+							!prior.some((row) => stableStringify(row) === stableStringify(change.preset))
+						) {
+							return yield* unavailable();
 						}
+						if (!change.remove) {
+							presets.push(change.preset);
+						}
+						if (presets.length > 8 || !validPresets(change.fields, presets)) {
+							return yield* unavailable();
+						}
+						patch = { key, presets };
 					}
 				}
 				const review = { unit, title, change, submittedAt, expectedRevision: revision };
 				const fingerprint = sha256Base64Url(
 					stableStringify({ actor, review, fieldRevision, applicationId, userId: user.id }),
 				);
-				return {
-					patch,
-					addition,
-					proposal: { ...review, fingerprint } satisfies CustomizationProposal,
-				};
+				return { patch, proposal: { ...review, fingerprint } satisfies CustomizationProposal };
 			});
 			const previewCustomization = Effect.fnUntraced(function* (
 				user: CurrentUserValue,
@@ -1674,7 +1269,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								const { home, current, revision, applicationId } = yield* state(user);
 
 								let body: typeof request = request;
-								let added: null | Extract<SetupChangeRecord, { kind: "fields" }> = null;
 								if (custom) {
 									const { review, authorization } = custom;
 									if (
@@ -1698,19 +1292,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									if (stableStringify(checked.proposal) !== stableStringify(review)) {
 										return yield* conflict();
 									}
-									if (checked.addition && review.change.kind === "fields") {
-										yield* saveFields(user, checked.addition);
-										added = {
-											kind: "fields",
-											name: review.title,
-											key: review.change.key,
-											scope: review.change.scope,
-											ids: review.change.fields.map((field) => field.id),
-										};
-										body = { ...request, home };
-									} else {
-										body = { ...request, ...checked.patch };
-									}
+									body = { ...request, ...checked.patch };
 								}
 								if (revision !== body.expectedRevision) {
 									return yield* conflict();
@@ -1741,7 +1323,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								});
 								const pins = current?.pinnedActions ?? [];
 								let pinnedActions = pins;
-								let change: SetupChangeRecord = added ?? { kind: "shortcuts" };
+								let change: SetupChangeRecord = { kind: "shortcuts" };
 								if ("pinned" in body) {
 									const others = pins.filter((key) => key !== body.key);
 									if (body.pinned) {
@@ -1762,22 +1344,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								const priorPresentation = current?.presentation ?? initialPresentation;
 								let presentation: Presentation = priorPresentation;
 								if ("presets" in body) {
-									const { key, scope, presets } = body;
-									const fields = key.startsWith("t:")
-										? (yield* listTrackers(user)).find(
-												(row) => !row.retired && "t:" + row.id === key && scope === "entry",
-											)?.fields
-										: (yield* trackerFields(user, { key })).find(
-												(row) => row.capture && row.scope === scope,
-											)?.fields;
+									const { key, presets } = body;
+									const fields = (yield* listTrackers(user)).find(
+										(row) => !row.retired && "t:" + row.id === key,
+									)?.fields;
 									if (!fields || !validPresets(fields, presets)) {
 										return yield* unavailable();
 									}
-									const forms = priorPresentation.forms.filter(
-										(form) => form.key !== key || form.scope !== scope,
-									);
+									const forms = priorPresentation.forms.filter((form) => form.key !== key);
 									if (presets.length) {
-										forms.push({ key, scope, presets });
+										forms.push({ key, presets });
 									}
 									if (forms.length > 256) {
 										return yield* unavailable();
@@ -1928,25 +1504,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 											actor !== "owner" && change.before ? access.grant : null,
 										);
 									}
-									if (change.kind === "fields") {
-										const { key, ids, scope } = change;
-										const target = (yield* trackerFields(user, { key })).find(
-											(row) => row.scope === scope,
-										);
-										if (!target) {
-											return yield* superseded();
-										}
-										yield* saveFields(user, {
-											key,
-											scope,
-											revision: target.revision,
-											fields: target.fields.map((field) =>
-												ids.includes(field.id)
-													? Object.assign({}, field, { retired: true })
-													: field,
-											),
-										});
-									}
 									yield* repository.save({
 										...before,
 										isDefault,
@@ -1984,20 +1541,16 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				photo,
 				preview,
 				journal,
-				eraseNote,
 				changeApp,
 				arrangement,
 				uploadPhoto,
 				trackerPage,
-				updateNotes,
-				captureForm,
 				revertChange,
 				latestChange,
 				invokeAction,
 				designAccess,
 				...templateCommands(database, repository, admission),
 				appDirectory,
-				trackerFields,
 				actionOptions,
 				commitTracker,
 				trackerAccess,
@@ -2005,9 +1558,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				pagePreference,
 				previewTracker,
 				setDesignAccess,
-				captureOperation,
 				setTrackerAccess,
-				updateTrackerFields,
 				customizationOptions,
 				previewCustomization,
 				updatePagePreference,

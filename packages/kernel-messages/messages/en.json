@@ -276,7 +276,7 @@
 	"client.assistant.conversations.status.failed": "Failed",
 	"client.assistant.conversations.status.working": "Working",
 	"client.assistant.customization.change": {
-		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} fields {Adds fields to a tracker} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} other {Changes Home}}",
+		"message": "{change, select, shortcutAdd {Adds a shortcut to Home} shortcutRemove {Removes a shortcut from Home} pin {Pins a tracker to Home} unpin {Unpins a tracker from Home} form {Sets up a form for a tracker} formRemove {Removes a form from a tracker} other {Changes Home}}",
 		"description": "What an assistant's proposed customization does. {change} is the kind of change."
 	},
 	"client.assistant.customization.sample": "Try it",
@@ -938,7 +938,6 @@
 		"message": "Form",
 		"description": "Label of the choice of which saved form a new Home shortcut opens."
 	},
-	"client.home.add.presets-failed": "Couldn't load forms.",
 	"client.home.add.submit": "Add to Home",
 	"client.home.add.title": "Add shortcut",
 	"client.home.added": {
@@ -950,48 +949,15 @@
 	"client.home.empty.description": "Put what you record most often one tap away.",
 	"client.home.empty.title": "No shortcuts yet",
 	"client.home.full": "Home is full. Remove a shortcut to add another.",
-	"client.history.all": "All history",
-	"client.history.calendar": "Calendar",
 	"client.history.date-unknown": "Date unknown",
 	"client.history.empty": "Nothing recorded yet",
-	"client.history.erase": "Erase notes",
-	"client.history.erase-detail": {
-		"message": "Your answers kept from this deleted entry will be removed permanently.",
-		"description": "Confirmation detail before erasing private notes that outlived their deleted history entry."
-	},
-	"client.history.erase-failed": "Couldn't erase these notes. Try again.",
-	"client.history.erase-title": "Erase these notes?",
-	"client.history.erasing": "Erasing…",
 	"client.history.load-failed": "Couldn't load history. Try again.",
-	"client.history.missing": "Entry not found",
 	"client.history.no-matches": "No matching entries",
-	"client.history.open-original": "Open original",
-	"client.history.pending.description": "Find the entry each set belongs to and open it to use them.",
-	"client.history.pending.entry": {
-		"message": "{title} · {date, date, medium}, {date, time, short}",
-		"description": "Private answers from a save that wasn't confirmed. {title} is the item they were given for; {date} is when they were submitted."
-	},
-	"client.history.pending.find": "Find entry",
-	"client.history.pending.title": "Answers that might not be saved",
 	"client.history.search": "Search history",
-	"client.history.source": {
-		"message": "Source",
-		"description": "Accessible name of the control that filters history by where entries came from."
-	},
-	"client.history.source.filter": {
-		"message": "{source, select, all {All} recorded {Recorded} imported {Imported} calculated {Calculated} personal {Notes} detached {Detached notes} other {All}}",
-		"description": "History filter choice. {source} is all, or where entries came from: recorded by the person, imported, calculated from other entries, personal notes, or notes kept after their entry was deleted."
-	},
-	"client.history.source.row": {
-		"message": "{source, select, imported {Imported} calculated {Calculated} personal {Note} detached {Entry deleted} recorded {Recorded} other {Recorded}}",
-		"description": "Where one history entry came from. detached marks a note kept after its entry was deleted."
-	},
-	"client.history.title": "History",
 	"client.home.history": "History",
 	"client.home.import": "Import data",
 	"client.home.import.description": "Bring your history from another app.",
 	"client.home.restore": "Restore a backup",
-	"client.home.journal.all-history": "All history",
 	"client.home.journal.load-failed": "Couldn't load your journal.",
 	"client.home.journal.day": "Day",
 	"client.home.journal.entry": "Note",
@@ -1044,10 +1010,6 @@
 		"message": "Options for {name}",
 		"description": "Accessible name of a shortcut's menu. {name} is the shortcut's name."
 	},
-	"client.home.shortcut.preset-name": {
-		"message": "{name} · {preset}",
-		"description": "Name of a Home shortcut that opens a saved form. {name} is what it records and {preset} is the form's name."
-	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
 	"client.setup-change.failed": "Couldn't undo. Try again.",
@@ -1081,10 +1043,6 @@
 	"setup-change.form": {
 		"message": "Changed the {name} form",
 		"description": "Describes a change to a tracker's log form, offered for undo. {name} is the tracker."
-	},
-	"setup-change.fields": {
-		"message": "Added questions to {name}",
-		"description": "Describes questions added to a log form, offered for undo. {name} is what the questions belong to."
 	},
 	"setup-change.tracker": {
 		"message": "{action, select, create {Created {name}} change {Changed {name}} archive {Archived {name}} restore {Restored {name}} other {Changed {name}}}",
@@ -1696,60 +1654,12 @@
 	"client.pages.preview.unavailable": "This preview is unavailable or has changed.",
 	"client.pages.recovery.detail": {
 		"message": "Your entries are still available.",
-		"description": "Shown when a page can't open, above links to trackers, History and backups."
-	},
-	"client.personal.changed": "These notes changed somewhere else.",
-	"client.personal.description": {
-		"message": "{kind, select, event {Only you see these. Answers apply to this entry alone; the fields appear on all your entries.} item {Only you see these. Answers apply to this item; the fields appear on all your items.} other {Only you see these. Answers apply to this item; the fields appear on all your items.}}",
-		"description": "Under private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries. Fields are shared by every entry or every item; answers are not."
+		"description": "Shown when a page can't open, above links to trackers and backups."
 	},
 	"client.personal.discard": {
 		"message": "Discard",
-		"description": "Button that drops unsaved changes to private notes."
+		"description": "Button that drops unsaved changes to a note."
 	},
-	"client.personal.fields.archived-hint": "Archived fields keep their answers and stop being asked.",
-	"client.personal.fields.edit": "Edit fields",
-	"client.personal.follow-up.add": "Add follow-up date",
-	"client.personal.follow-up.archived": {
-		"message": "{option} is no longer asked. Earlier entries still count.",
-		"description": "Hint under the follow-up choice after it is archived. {option} is the archived answer; the follow-up date still counts from earlier entries with it."
-	},
-	"client.personal.follow-up.choice": {
-		"message": "Counted from",
-		"description": "Label of the answer whose latest entry starts the count toward the follow-up date."
-	},
-	"client.personal.follow-up.days": {
-		"message": "Days later",
-		"description": "Label of how many days after that entry the follow-up date falls."
-	},
-	"client.personal.follow-up.hint": "Shows a date counted from your latest entry with a particular answer.",
-	"client.personal.follow-up.none": {
-		"message": "No date yet",
-		"description": "Shown in place of the follow-up date while none of your entries has the chosen answer."
-	},
-	"client.personal.follow-up.pending": {
-		"message": "Save to see the date",
-		"description": "Shown in place of the follow-up date while its unsaved settings change it."
-	},
-	"client.personal.follow-up.remove": "Remove follow-up date",
-	"client.personal.follow-up.summary": {
-		"message": "{days, plural, one {# day} other {# days}} after your latest entry with {option}",
-		"description": "Under the follow-up date. {days} is how many days are added; {option} is the answer whose latest entry starts the count."
-	},
-	"client.personal.follow-up.title": {
-		"message": "Follow-up date",
-		"description": "Heading of a date counted from your latest entry with a chosen answer, shown on entries of the same kind."
-	},
-	"client.personal.recovered": {
-		"message": "Answers from {date, date, medium}, {date, time, short} might not be saved.",
-		"description": "Shown on an entry whose private questions match answers from a save that wasn't confirmed. {date} is when they were submitted."
-	},
-	"client.personal.recovered.use": "Use these answers",
-	"client.personal.title": {
-		"message": "{kind, select, event {This entry} item {This item} other {This item}}",
-		"description": "Heading of private notes in a history entry's detail. {kind} is event for notes on this one entry, or item for notes on the item across all its entries."
-	},
-	"client.personal.unsaved": "Unsaved changes",
 	"client.plugins.archive.acknowledge": "I understand these risks and trust this plugin's publisher.",
 	"client.plugins.archive.checking": "Checking archive…",
 	"client.plugins.archive.choose": "Choose a plugin archive (.zip) built with the Ryot CLI. Ryot checks it before anything is installed.",
@@ -2338,20 +2248,6 @@
 	},
 	"client.template-install.target.update-detail": "Your own changes to its tracker are kept.",
 	"client.template-install.title": "Import tracker",
-	"client.tracker-fields.choose": "Fields for",
-	"client.tracker-fields.discard": "Discard changes",
-	"client.tracker-fields.empty": "This tracker has no fields you can change.",
-	"client.tracker-fields.failure.save": "Couldn't save fields. Try again.",
-	"client.tracker-fields.history": "Changes apply from now on. Answers you already recorded stay in your history, including answers to archived fields.",
-	"client.tracker-fields.kind.event": "Entry",
-	"client.tracker-fields.kind.item": "Item",
-	"client.tracker-fields.load-failed": "Couldn't load fields.",
-	"client.tracker-fields.loading": "Loading fields…",
-	"client.tracker-fields.saved": "Changes saved.",
-	"client.tracker-fields.scope.event": "Asked each time you record an entry.",
-	"client.tracker-fields.scope.item": "Kept for each item, wherever you track it.",
-	"client.tracker-fields.title": "Fields",
-	"client.tracker-fields.unsaved": "Unsaved changes",
 	"client.tracker-forms.choose": "Form",
 	"client.tracker-forms.close-label": "Close form editor",
 	"client.tracker-forms.customize": "Customize form",
@@ -2436,9 +2332,6 @@
 	"client.trackers.archive.description": "Its pages leave navigation. Entries stay in your history.",
 	"client.trackers.archived": "Archived",
 	"client.trackers.archived-notice": "This tracker is archived. Its entries stay in your history.",
-	"client.trackers.capture.load-failed": "Couldn't load these questions.",
-	"client.trackers.capture.private": "Only you can see these answers.",
-	"client.trackers.capture.title": "Private questions",
 	"client.trackers.change.archive": "Archive this tracker. Its entries stay in your history.",
 	"client.trackers.change.create": {
 		"message": "Create “{name}”",
@@ -3482,7 +3375,7 @@
 	"client.shell.customize.changed": "Navigation changed on another device.",
 	"client.shell.customize.close-label": "Close navigation editor",
 	"client.shell.customize.empty-available": "Everything available is already in navigation.",
-	"client.shell.customize.empty-shown": "Home, History and search stay available.",
+	"client.shell.customize.empty-shown": "Home and search stay available.",
 	"client.shell.customize.keep-mine": "Keep my changes",
 	"client.shell.customize.more-pages": "More pages",
 	"client.shell.customize.manage-trackers": "Manage trackers",
@@ -3527,7 +3420,6 @@
 		"message": "{status} · {count, number}",
 		"description": "Assistant status in the sidebar. {status} is the assistant's state and {count} how many conversations need attention."
 	},
-	"client.shell.sidebar.history": "History",
 	"client.shell.sidebar.edit-navigation": "Edit navigation",
 	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
 	"client.shell.sidebar.navigation": "Navigation",
@@ -3811,7 +3703,7 @@
 	"error.storage.object-missing": "The file is missing or cannot be read.",
 	"error.storage.target-invalid": "This file link is not valid or has expired.",
 	"error.storage.write-failed": "The file couldn't be saved. Try again.",
-	"error.source.changed": "The source changed an entry you already imported. Review it in History. Your entry was kept.",
+	"error.source.changed": "The source changed an entry you already imported. Your entry was kept.",
 	"error.source.repeat": "This entry was already imported.",
 	"error.validation.invalid": {
 		"message": "The request is not valid.",

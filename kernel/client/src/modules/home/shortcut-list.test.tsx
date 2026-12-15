@@ -6,7 +6,6 @@ import {
 	ApplicationActionUnavailable,
 	ApplicationConflict,
 	type ApplicationShortcut,
-	type CaptureForm,
 } from "@ryot-io/contract/modules/applications/schemas";
 import { PluginOperationRejected } from "@ryot-io/contract/modules/plugins/schemas";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -38,22 +37,6 @@ const shortcut: ApplicationShortcut = {
 	id: "6f1c3c1e-8a52-4d47-9d1f-4b8f6f0f6d11",
 };
 
-const form: CaptureForm = {
-	revision: 2,
-	scope: "entry",
-	title: "Readings",
-	key: "t:readings",
-	fields: [{ id: "mood", options: [], name: "Mood", kind: "text", maximum: null, retired: false }],
-	presets: [
-		{ name: "", rules: [], id: "default" },
-		{
-			id: "evening",
-			name: "Evening check",
-			rules: [{ when: null, initial: null, hidden: false, required: true, fieldId: "mood" }],
-		},
-	],
-};
-
 const mountHome = (
 	options_: {
 		readonly pin?: typeof pin;
@@ -62,14 +45,12 @@ const mountHome = (
 		readonly home?: readonly ApplicationShortcut[];
 		readonly lookup?: Effect.Effect<void, AuthenticatedApiError>;
 		readonly replace?: (attempt: number) => undefined | AuthenticatedApiError;
-		readonly form?: null | CaptureForm | ((request: number) => null | CaptureForm);
 		readonly invoke?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
 	const state = { revision: 3, latestChange: null, home: options_.home ?? [] };
 	const replaced: Array<ContractRequest<"applications", "replaceHome">> = [];
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
-	const forms: Array<ContractRequest<"applications", "captureForm">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
 	const view = mountHostedTestScreen(
@@ -102,13 +83,6 @@ const mountHome = (
 							Effect.as({ result: null, committed: { events: [] } }),
 						);
 					},
-					captureForm: (_scope, request) => {
-						forms.push(request);
-						return Effect.succeed(
-							(typeof options_.form === "function" ? options_.form(forms.length) : options_.form) ??
-								null,
-						);
-					},
 					replaceHome: (_scope, request) =>
 						Effect.suspend(() => {
 							replaced.push(request);
@@ -123,18 +97,13 @@ const mountHome = (
 			),
 		},
 	);
-	return { view, forms, stored, invoked, replaced };
+	return { view, stored, invoked, replaced };
 };
 
 const connectionLost = () => new AuthenticatedApiError({ cause: "Connection lost" });
 
 const storedKinds = (stored: Map<string, string>) =>
 	[...stored.keys()].map((key) => key.split(":")[1]);
-
-const captureChanged = () =>
-	new AuthenticatedApiError({
-		cause: new ApplicationConflict({ reason: { code: "application-stale" } }),
-	});
 
 const openShortcut = Effect.fnUntraced(function* () {
 	fireEvent.click(
@@ -187,109 +156,7 @@ it.live("logs a value through the shortcut with its current unit", () =>
 		expect(home.invoked.map(({ payload }) => payload)).toMatchObject([
 			{ pin, action, value: 21.5, optionId: "temperature" },
 		]);
-		expect(home.invoked[0].payload.capture).toBeUndefined();
 		expect(home.stored.size).toBe(0);
-	}),
-);
-
-it.live("adds another shortcut for the same choice with a saved form", () =>
-	Effect.gen(function* () {
-		const home = mountHome({ form, home: [shortcut] });
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("button", { name: "Add shortcut" })),
-		);
-		const dialog = yield* Effect.promise(() =>
-			screen.findByRole("dialog", { name: "Add shortcut" }),
-		);
-		fireEvent.click(
-			yield* Effect.promise(() => within(dialog).findByRole("radio", { name: "Room temperature" })),
-		);
-		const evening = yield* Effect.promise(() =>
-			within(dialog).findByRole("radio", { name: "Evening check" }),
-		);
-		expect(
-			within(dialog).getByRole("radio", { name: "Default" }).getAttribute("aria-checked"),
-		).toBe("true");
-		expect(home.forms.map(({ payload }) => payload)).toContainEqual({
-			packageId: action.packageId,
-			input: { optionId: "temperature" },
-			operationSlug: action.operationSlug,
-		});
-		fireEvent.click(evening);
-		fireEvent.click(within(dialog).getByRole("button", { name: "Add to Home" }));
-		yield* Effect.promise(() =>
-			screen.findByText("Added Room temperature · Evening check to Home"),
-		);
-		expect(home.replaced.map(({ payload }) => payload.home)).toMatchObject([
-			[shortcut, { action, presetId: "evening", optionId: "temperature" }],
-		]);
-		yield* Effect.promise(() =>
-			screen.findByRole("button", { name: /^Room temperature · Evening check/ }),
-		);
-	}),
-);
-
-it.live("saves a shortcut's form answers with the value and retries them unchanged", () =>
-	Effect.gen(function* () {
-		const home = mountHome({
-			form,
-			home: [{ ...shortcut, presetId: "evening" }],
-			invoke: (attempt) => (attempt === 1 ? Effect.fail(connectionLost()) : Effect.void),
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => within(sheet).findByText("Add an answer."));
-		expect(home.invoked).toEqual([]);
-		fireEvent.change(within(sheet).getByLabelText("Mood"), { target: { value: "Calm" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() =>
-			within(sheet).findByText("Couldn't confirm your entry was saved. Try again."),
-		);
-		expect(within(sheet).getByLabelText("Mood").closest("fieldset")?.disabled).toBe(true);
-		fireEvent.click(within(sheet).getByRole("button", { name: "Try again" }));
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(home.invoked[0].payload.capture).toEqual({
-			revision: 2,
-			scope: "entry",
-			key: "t:readings",
-			presetId: "evening",
-			answers: { mood: "Calm" },
-		});
-		expect(home.invoked[1].payload).toEqual(home.invoked[0].payload);
-	}),
-);
-
-it.live("reloads changed questions and keeps the value for a new submission", () =>
-	Effect.gen(function* () {
-		const energy = { ...form.fields[0], id: "energy", name: "Energy" };
-		const home = mountHome({
-			home: [shortcut],
-			invoke: (attempt) => (attempt === 1 ? Effect.fail(captureChanged()) : Effect.void),
-			form: (request) =>
-				request === 1 ? form : { ...form, revision: 3, fields: [...form.fields, energy] },
-		});
-		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
-		const sheet = yield* openShortcut();
-		fireEvent.change(within(sheet).getByLabelText("Room temperature"), { target: { value: "19" } });
-		fireEvent.change(within(sheet).getByLabelText("Mood"), { target: { value: "Calm" } });
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => within(sheet).findByText("Your forms changed on another device."));
-		yield* Effect.promise(() => within(sheet).findByLabelText("Energy"));
-		const input = within(sheet).getByLabelText<HTMLInputElement>("Room temperature");
-		expect(input.value).toBe("19");
-		expect(input.closest("fieldset")?.disabled).toBe(false);
-		expect(within(sheet).queryByRole("button", { name: "Try again" })).toBeNull();
-		yield* Effect.promise(() =>
-			waitFor(() => expect(storedKinds(home.stored)).toEqual(["action-drafts"])),
-		);
-		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
-		yield* Effect.promise(() => screen.findByText("Saved 19 °C"));
-		expect(home.invoked[1].payload.value).toBe(19);
-		expect(home.invoked[1].payload.capture?.revision).toBe(3);
-		expect(home.invoked[1].payload.idempotencyKey).not.toBe(home.invoked[0].payload.idempotencyKey);
 	}),
 );
 
@@ -530,11 +397,6 @@ for (const [outcome, error, message] of [
 		"no longer accepts",
 		new AuthenticatedApiError({ cause: new SubmissionExpired({ reason: testMessage("Expired") }) }),
 		"This entry took too long to confirm. Check your history before saving it again.",
-	],
-	[
-		"rejects after its questions changed",
-		captureChanged(),
-		"This entry can't be sent again. Check your history to see whether it was saved.",
 	],
 ] as const) {
 	it.live(`stops keeping an unconfirmed save the server ${outcome}`, () =>

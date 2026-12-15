@@ -10,7 +10,6 @@ import { StatusState } from "#/modules/ui/status-state";
 
 const recoveryLinks = [
 	{ to: "/trackers", label: kernelMessage("client.trackers.title") },
-	{ to: "/history", label: kernelMessage("client.history.title") },
 	{ to: "/settings/backups", label: kernelMessage("client.settings.section.backups") },
 ] as const;
 

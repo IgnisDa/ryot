@@ -66,20 +66,15 @@ export const validDesign = (edit: TrackerEdit, existing: readonly TrackerDefinit
 	) {
 		return false;
 	}
-	return validFields(design.fields, previous?.fields, true);
+	return validFields(design.fields, previous?.fields);
 };
-export const validFields = (
-	fields: readonly TrackerField[],
-	previous: readonly TrackerField[] = [],
-	journal = false,
-) =>
+const validFields = (fields: readonly TrackerField[], previous: readonly TrackerField[] = []) =>
 	uniqueIds(fields) &&
 	previous.every((field) => fields.some((next) => next.id === field.id)) &&
 	fields.every((field) => {
 		const old = previous.find((item) => item.id === field.id);
 		const choice = field.kind === "choice" || field.kind === "multiple";
 		return (
-			(journal || !structured(field)) &&
 			!Object.hasOwn(Object.prototype, field.id) &&
 			(field.kind === "rating") === (field.maximum !== null) &&
 			uniqueIds(field.options) &&

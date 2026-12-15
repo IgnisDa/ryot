@@ -28,7 +28,6 @@ export const FIELD_KINDS: readonly FieldKind[] = [
 	"photos",
 	"links",
 ];
-export const BASIC_FIELD_KINDS = FIELD_KINDS.filter((kind) => !isStructuredKind(kind));
 export const FIELD_LIMIT = 32;
 export const OPTION_LIMIT = 64;
 const DEFAULT_RATING_MAXIMUM = 5;
@@ -83,7 +82,7 @@ export const newOption = (createId: () => string): FieldOption => ({
 	retired: false,
 });
 
-export const designFields = (fields: readonly TrackerField[]): TrackerField[] =>
+const designFields = (fields: readonly TrackerField[]): TrackerField[] =>
 	fields.map((field) => ({
 		...field,
 		name: field.name.trim(),
@@ -145,7 +144,7 @@ export type DraftIssue = "required" | "duplicate" | "no-options" | "rating-range
 const blank = (value: string) => value.trim().length === 0;
 const nameKey = (value: string) => value.trim().toLocaleLowerCase();
 
-export const fieldIssues = (fields: readonly TrackerField[]): Map<string, DraftIssue> => {
+const fieldIssues = (fields: readonly TrackerField[]): Map<string, DraftIssue> => {
 	const issues = new Map<string, DraftIssue>();
 	const activeNames = new Map<string, number>();
 	for (const field of fields) {

@@ -402,20 +402,6 @@ export const PluginClientEntry = strictStruct({
 				action: Schema.optional(pluginManifestSlug),
 				providerSearch: Schema.optional(Schema.Boolean),
 				capturePath: Schema.optional(Schema.NonEmptyString),
-				capture: Schema.optional(
-					strictStruct({
-						operationSlug: pluginManifestSlug,
-						eventSchemaSlug: pluginManifestSlug,
-						entitySchemaSlug: pluginManifestSlug,
-						entityPath: Schema.Array(Schema.NonEmptyString).check(Schema.isMinLength(1)),
-						condition: Schema.optional(
-							strictStruct({
-								value: Schema.NonEmptyString,
-								path: Schema.Array(Schema.NonEmptyString).check(Schema.isMinLength(1)),
-							}),
-						),
-					}),
-				),
 			}),
 		),
 	),
@@ -1843,22 +1829,6 @@ const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
-		const capture = tracker.capture;
-		if (
-			capture &&
-			(!tracker.name ||
-				!tracker.search.includes(capture.entitySchemaSlug) ||
-				!manifest.operations.some(
-					(op) => op.slug === capture.operationSlug && op.auth === "user",
-				) ||
-				!manifest.entitySchemas.some(
-					(entity) =>
-						entity.slug === capture.entitySchemaSlug &&
-						entity.eventSchemas.some((event) => event.slug === capture.eventSchemaSlug),
-				))
-		) {
-			return false;
-		}
 		if (
 			tracker.action &&
 			!manifest.operations.some(

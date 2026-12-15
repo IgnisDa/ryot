@@ -17,7 +17,6 @@ import {
 } from "react";
 
 import type { ApiScope } from "#/api/scope";
-import type { CaptureRecovery } from "#/modules/background-submissions/recovery";
 import {
 	type BackgroundSubmissionEntry,
 	BackgroundSubmissionService,
@@ -27,23 +26,9 @@ import {
 } from "#/modules/background-submissions/service";
 import type { ClientRuntime } from "#/runtime";
 
-export const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
+const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
 
 export const useBackgroundSubmissionTray = () => useContext(BackgroundSubmissionsContext);
-
-const noRecoveries: readonly CaptureRecovery[] = [];
-const subscribeNothing = () => () => undefined;
-
-export function useCaptureRecoveries() {
-	const tray = useBackgroundSubmissionTray();
-	const getRecoveries = () => tray?.getSnapshot().recoveries ?? noRecoveries;
-	const recoveries = useSyncExternalStore(
-		tray?.subscribe ?? subscribeNothing,
-		getRecoveries,
-		getRecoveries,
-	);
-	return { recoveries, release: (id: string) => tray?.releaseRecovery(id) };
-}
 
 export function BackgroundSubmissionsProvider(props: {
 	readonly scope: ApiScope;

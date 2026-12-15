@@ -46,7 +46,7 @@ const meals: ApplicationDestination = {
 	packageId: null,
 	installationId: null,
 	href: "/trackers/meals",
-	tracker: { fields: true, actionHref: "/trackers/meals?record=1" },
+	tracker: { actionHref: "/trackers/meals?record=1" },
 };
 
 const stale = () =>

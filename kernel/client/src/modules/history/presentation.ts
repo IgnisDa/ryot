@@ -16,7 +16,6 @@ const markers: Record<HistorySource, TimelineMarker> = {
 	imported: { tone: "info" },
 	personal: { tone: "muted" },
 	recorded: { tone: "accent" },
-	detached: { tone: "muted", emphasis: true },
 	calculated: { emphasis: true, tone: "success" },
 };
 

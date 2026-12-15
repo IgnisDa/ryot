@@ -15,6 +15,7 @@ const completion = {
 	key: "e:one",
 	title: "One",
 	itemId: "one",
+	href: "/e/one",
 	dateOnly: true,
 	role: "completion",
 	occurredAt: "2026-11-01T00:00:00.000Z",
@@ -22,6 +23,7 @@ const completion = {
 const session = {
 	...completion,
 	itemId: "two",
+	href: "/e/two",
 	role: "session",
 	dateOnly: false,
 	key: "e:session",
@@ -46,8 +48,8 @@ test("uses the local session start, preserves calendar dates and counts each ite
 			{
 				end: "2026-11-01",
 				start: "2026-10-26",
-				completions: [{ href: "/history?key=e%3Aone" }],
-				sessions: [{ href: "/history?key=e%3Asession" }],
+				sessions: [{ href: "/e/two" }],
+				completions: [{ href: "/e/one" }],
 			},
 		],
 	});

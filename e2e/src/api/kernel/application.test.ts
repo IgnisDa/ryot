@@ -215,7 +215,7 @@ it.live("pins a tracker independently of its visibility and restores pins on und
 	}),
 );
 
-it.live("pauses access to a tracker without discarding its action or fields", () =>
+it.live("pauses access to a tracker without discarding its pinned action", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
@@ -225,15 +225,6 @@ it.live("pauses access to a tracker without discarding its action or fields", ()
 			"Movies",
 		);
 		const installation = requirePresent(installationId, "Media");
-		const query = { key };
-		const targets = yield* apps.trackerFields({ query });
-		const target = requirePresent(targets[0], "field target");
-		const fields = [
-			{ id: "note", options: [], kind: "text", name: "Note", maximum: null, retired: false },
-		] as const;
-		const updated = yield* apps.updateTrackerFields({
-			payload: { key, fields, scope: target.scope, revision: target.revision },
-		});
 		yield* apps.pinAction({
 			payload: {
 				key,
@@ -245,12 +236,7 @@ it.live("pauses access to a tracker without discarding its action or fields", ()
 		});
 		yield* updatePluginState(client, installation, { isHidden: true });
 		expect((yield* apps.arrangement()).catalog.some((row) => row.key === key)).toBe(false);
-		assertTaggedError(
-			yield* Effect.flip(apps.trackerFields({ query })),
-			"ApplicationActionUnavailable",
-		);
 		yield* updatePluginState(client, installation, { isHidden: false });
 		expect((yield* apps.arrangement()).pinnedActions).toContain(key);
-		expect(yield* apps.trackerFields({ query })).toEqual(updated);
 	}),
 );

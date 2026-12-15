@@ -172,7 +172,7 @@ const mountRecords = (
 							revision: 1,
 							selection: null,
 							applicationId: "application-1",
-							forms: [{ presets, scope: "entry", key: "t:tracker-1" }],
+							forms: [{ presets, key: "t:tracker-1" }],
 						}),
 				}),
 			),

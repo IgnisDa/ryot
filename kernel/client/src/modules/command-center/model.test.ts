@@ -293,8 +293,7 @@ describe("command center destinations", () => {
 		});
 		const labels = labelsOf(options);
 
-		expect(labels.slice(0, 4)).toEqual(["Fixture", "Queue", "History", "Ryo conversations"]);
-		expect(options[2]).toMatchObject({ scope: null, href: "/history" });
+		expect(labels.slice(0, 3)).toEqual(["Fixture", "Queue", "Ryo conversations"]);
 		expect(labels).toEqual<unknown>(
 			arrayContaining(["Settings", "Preferences", "Backups", "Edit navigation"]),
 		);

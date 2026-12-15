@@ -19,11 +19,9 @@ import { Route as UpdateRequiredRouteImport } from './routes/update-required'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedApplicationsRouteImport } from './routes/_authenticated/applications'
 import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authenticated/assistant/route'
-import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNavigationRouteImport } from './routes/_authenticated/navigation'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
-import { Route as AuthenticatedTrackerFieldsRouteImport } from './routes/_authenticated/tracker-fields'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as InstanceAdminIndexRouteImport } from './routes/instance-admin/index'
 import { Route as InstanceAdminLogsRouteImport } from './routes/instance-admin/logs'
@@ -122,11 +120,6 @@ const AuthenticatedAssistantRouteRoute =
     path: '/assistant',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -141,12 +134,6 @@ const AuthenticatedSettingsRouteRoute =
   AuthenticatedSettingsRouteRouteImport.update({
     id: '/settings',
     path: '/settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedTrackerFieldsRoute =
-  AuthenticatedTrackerFieldsRouteImport.update({
-    id: '/tracker-fields',
-    path: '/tracker-fields',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
@@ -424,10 +411,8 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/applications': typeof AuthenticatedApplicationsRoute
-  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
-  '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -482,10 +467,8 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
   '/applications': typeof AuthenticatedApplicationsRoute
-  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
-  '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -545,10 +528,8 @@ export interface FileRoutesById {
   '/_authenticated/assistant': typeof AuthenticatedAssistantRouteRouteWithChildren
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/_authenticated/applications': typeof AuthenticatedApplicationsRoute
-  '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
-  '/_authenticated/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
@@ -610,10 +591,8 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/settings'
     | '/applications'
-    | '/history'
     | '/home'
     | '/navigation'
-    | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -668,10 +647,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/update-required'
     | '/applications'
-    | '/history'
     | '/home'
     | '/navigation'
-    | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -730,10 +707,8 @@ export interface FileRouteTypes {
     | '/_authenticated/assistant'
     | '/_authenticated/settings'
     | '/_authenticated/applications'
-    | '/_authenticated/history'
     | '/_authenticated/home'
     | '/_authenticated/navigation'
-    | '/_authenticated/tracker-fields'
     | '/auth_/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
@@ -873,13 +848,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAssistantRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/history': {
-      id: '/_authenticated/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof AuthenticatedHistoryRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/home': {
       id: '/_authenticated/home'
       path: '/home'
@@ -899,13 +867,6 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tracker-fields': {
-      id: '/_authenticated/tracker-fields'
-      path: '/tracker-fields'
-      fullPath: '/tracker-fields'
-      preLoaderRoute: typeof AuthenticatedTrackerFieldsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/auth_/callback': {
@@ -1337,10 +1298,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAssistantRouteRoute: typeof AuthenticatedAssistantRouteRouteWithChildren
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRouteWithChildren
   AuthenticatedApplicationsRoute: typeof AuthenticatedApplicationsRoute
-  AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNavigationRoute: typeof AuthenticatedNavigationRoute
-  AuthenticatedTrackerFieldsRoute: typeof AuthenticatedTrackerFieldsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
   AuthenticatedPluginPreviewPluginIdRoute: typeof AuthenticatedPluginPreviewPluginIdRoute
@@ -1358,10 +1317,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedAssistantRouteRouteWithChildren,
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRouteWithChildren,
   AuthenticatedApplicationsRoute: AuthenticatedApplicationsRoute,
-  AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNavigationRoute: AuthenticatedNavigationRoute,
-  AuthenticatedTrackerFieldsRoute: AuthenticatedTrackerFieldsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,
   AuthenticatedPluginPreviewPluginIdRoute:

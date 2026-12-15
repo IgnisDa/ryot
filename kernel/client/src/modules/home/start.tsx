@@ -20,7 +20,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useEffect, useId, useReducer, useState } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
-import { HISTORY_HREF } from "#/modules/shell/destinations";
 import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 import { trackersQuery } from "#/modules/trackers/service";
 
@@ -273,7 +272,7 @@ function JournalEntry(props: { readonly entry: JournalPhoto }) {
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 				<h2 className="min-w-0 text-body font-semibold text-text">{entry.title}</h2>
 				<HomeLink
-					href={`${HISTORY_HREF}?key=${encodeURIComponent(entry.key)}`}
+					href={entry.href}
 					className="rounded-sm text-label text-text-muted underline-offset-4 hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-focus"
 				>
 					{date}

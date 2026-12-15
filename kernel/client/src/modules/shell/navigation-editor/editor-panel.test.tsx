@@ -34,7 +34,7 @@ const destination = (
 });
 
 const tracker = (key: string, name: string) =>
-	destination(key, name, { fields: true, actionHref: `/trackers/${key}/new` });
+	destination(key, name, { actionHref: `/trackers/${key}/new` });
 
 const mountEditor = (
 	arrangement: typeof ApplicationArrangement.Type,

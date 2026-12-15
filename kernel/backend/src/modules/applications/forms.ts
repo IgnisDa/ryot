@@ -102,14 +102,3 @@ export const acceptsPreset = (
 	}
 	return true;
 };
-
-export const pathValue = (input: unknown, path: readonly string[]) => {
-	let value = input;
-	for (const part of path) {
-		if (!value || typeof value !== "object" || !Object.hasOwn(value, part)) {
-			return undefined;
-		}
-		value = Reflect.get(value, part);
-	}
-	return typeof value === "string" ? value : undefined;
-};

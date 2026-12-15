@@ -1502,10 +1502,10 @@ describe("client page routes", () => {
 				expect(screen.queryByTitle(/plugin$/)).toBeNull();
 				expect(screen.getByText("Your entries are still available.")).toBeTruthy();
 				expect(
-					["Trackers", "History", "Backups"].map((name) =>
+					["Trackers", "Backups"].map((name) =>
 						within(screen.getByRole("main")).getByRole("link", { name }).getAttribute("href"),
 					),
-				).toEqual(["/trackers", "/history", "/settings/backups"]);
+				).toEqual(["/trackers", "/settings/backups"]);
 			}),
 		testTimeout,
 	);

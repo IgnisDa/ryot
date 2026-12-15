@@ -24,15 +24,9 @@ export const DEFAULT_PRESET_ID = "default";
 
 export const entryPresets = (
 	forms:
-		| undefined
-		| ReadonlyArray<{
-				readonly key: string;
-				readonly scope: string;
-				readonly presets: readonly FormPreset[];
-		  }>,
+		undefined | ReadonlyArray<{ readonly key: string; readonly presets: readonly FormPreset[] }>,
 	trackerId: string,
-): readonly FormPreset[] =>
-	forms?.find((form) => form.key === `t:${trackerId}` && form.scope === "entry")?.presets ?? [];
+): readonly FormPreset[] => forms?.find((form) => form.key === `t:${trackerId}`)?.presets ?? [];
 
 export const orderedPresets = (presets: readonly FormPreset[]) => [
 	...presets.filter((preset) => preset.id === DEFAULT_PRESET_ID),

@@ -13,7 +13,6 @@ import { requirePresent } from "~/support/assertions";
 import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
-import { nowIso } from "~/support/time";
 
 const calendarPath = savedViewPath({ kind: "kernel", slug: "calendar" });
 
@@ -80,23 +79,5 @@ it.live("shows a new fixture entity today, navigates months, and keeps hidden st
 			.getByRole("button", { pressed: false, name: /Pokemon added/ })
 			.waitFor({ state: "visible" });
 		expect(yield* reloaded.getByRole("link").filter({ hasText: name }).count).toBe(0);
-	}).pipe(PlaywrightSpawner.withBrowser),
-);
-
-it.live("keeps History reachable even with no chosen pages", () =>
-	Effect.gen(function* () {
-		const { email, client, password } = yield* createAuthenticatedClient();
-		const idempotencyKey = yield* randomUuid;
-		yield* client.call((api) =>
-			api.applications.replaceSelection({
-				payload: { selection: [], idempotencyKey, expectedRevision: 0, submittedAt: nowIso() },
-			}),
-		);
-		const browser = yield* Playwright.Browser;
-		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
-		yield* signInThroughHostedOAuth(page, email, password);
-		const sidebar = page.getByTestId("desktop-sidebar");
-		yield* sidebar.getByRole("link", { exact: true, name: "History" }).click();
-		yield* page.waitForURL((url) => url.pathname === "/history");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

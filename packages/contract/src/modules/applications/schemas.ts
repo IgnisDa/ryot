@@ -2,11 +2,10 @@ import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { PluginPackageId } from "../../schema/brands";
-import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { EntityBrowserLayout } from "../saved-views/schemas";
 import { SetupChange } from "./changes";
-import { TrackerAnswer, TrackerAnswers, TrackerField } from "./trackers";
+import { TrackerAnswer, TrackerField } from "./trackers";
 
 export const ApplicationActionReference = strictStruct({
 	packageId: PluginPackageId,
@@ -19,7 +18,6 @@ const presetId = Schema.NonEmptyString.check(Schema.isMaxLength(96));
 export const ApplicationShortcut = strictStruct({
 	optionId: Schema.NonEmptyString,
 	action: ApplicationActionReference,
-	presetId: Schema.optionalKey(presetId),
 	id: Schema.NonEmptyString.check(Schema.isMaxLength(96)),
 });
 export type ApplicationShortcut = typeof ApplicationShortcut.Type;
@@ -75,37 +73,11 @@ export const FormPreset = strictStruct({
 });
 export type FormPreset = typeof FormPreset.Type;
 const presets = Schema.Array(FormPreset).check(Schema.isMaxLength(8));
-const formFields = { presets, key: destinationKey, scope: Schema.NonEmptyString };
+const formFields = { presets, key: destinationKey };
 export const EditForms = strictStruct({ ...editFields, ...formFields });
 export const FormSets = Schema.Array(strictStruct(formFields)).check(Schema.isMaxLength(256));
 export const Presentation = strictStruct({ forms: FormSets });
 export type Presentation = typeof Presentation.Type;
-export const CaptureAnswers = strictStruct({
-	revision: Revision,
-	key: destinationKey,
-	answers: TrackerAnswers,
-	scope: Schema.NonEmptyString,
-	presetId: Schema.optionalKey(presetId),
-});
-export type CaptureAnswers = typeof CaptureAnswers.Type;
-export const CaptureForm = strictStruct({
-	...formFields,
-	revision: Revision,
-	title: Schema.String,
-	fields: Schema.Array(TrackerField),
-});
-export type CaptureForm = typeof CaptureForm.Type;
-export const CaptureRequest = strictStruct({
-	input: JsonValue,
-	packageId: PluginPackageId,
-	operationSlug: Schema.NonEmptyString,
-});
-export const CaptureOperation = strictStruct({
-	...CaptureRequest.fields,
-	...submissionFields,
-	capture: CaptureAnswers,
-	contentHash: Schema.NonEmptyString,
-});
 export const ApplicationSelection = Schema.NullOr(DestinationKeys);
 export const PinAction = strictStruct({
 	...editFields,
@@ -142,10 +114,9 @@ export const ApplicationDestination = strictStruct({
 	kind: Schema.Literals(["view", "collection", "overview", "tracker"]),
 	tracker: Schema.optionalKey(
 		strictStruct({
-			fields: Schema.Boolean,
 			actionHref: Schema.String,
 			suggested: Schema.optionalKey(Schema.Boolean),
-			captureOperation: Schema.optionalKey(Schema.NonEmptyString),
+			action: Schema.optionalKey(Schema.NonEmptyString),
 		}),
 	),
 });
@@ -195,7 +166,6 @@ export const NumericActionInput = strictStruct({
 });
 
 export const InvokeApplicationAction = strictStruct({
-	capture: Schema.optionalKey(CaptureAnswers),
 	...numericActionFields,
 	...submissionFields,
 	pin: ApplicationActionPin,
@@ -224,21 +194,13 @@ export const Customization = Schema.Union([
 		optionId: Schema.NonEmptyString,
 		kind: Schema.Literal("shortcut"),
 		action: ApplicationActionReference,
-		presetId: Schema.optionalKey(presetId),
 	}),
 	strictStruct({ key: destinationKey, pinned: Schema.Boolean, kind: Schema.Literal("pin") }),
-	strictStruct({
-		key: destinationKey,
-		scope: Schema.NonEmptyString,
-		kind: Schema.Literal("fields"),
-		fields: Schema.Array(TrackerField).check(Schema.isMinLength(1), Schema.isMaxLength(32)),
-	}),
 	strictStruct({
 		preset: FormPreset,
 		key: destinationKey,
 		remove: Schema.Boolean,
 		kind: Schema.Literal("form"),
-		scope: Schema.NonEmptyString,
 		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
 	}),
 ]);

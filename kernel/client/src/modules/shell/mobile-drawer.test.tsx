@@ -54,12 +54,12 @@ function Harness(props: HarnessProps) {
 				onClick={() => setIsOpen(true)}
 			/>
 			<MobileDrawer
+				homeActive
 				isPro={false}
 				isOpen={isOpen}
 				activeKey={null}
 				session={session}
 				appSwitcher={null}
-				activeFixed="home"
 				drawerId="test-drawer"
 				activeSettings={false}
 				triggerRef={triggerRef}

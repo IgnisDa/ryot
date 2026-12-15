@@ -4,7 +4,6 @@ import type { ApplicationDestination } from "@ryot-io/contract/modules/applicati
 
 import {
 	CALENDAR_HREF,
-	HISTORY_HREF,
 	isDestinationRoot,
 	navigationItems,
 	phoneDestinations,
@@ -41,10 +40,8 @@ const active = [movies.key, shows.key, books.key, loose.key, mood.key];
 const keys = (items: readonly { readonly key: string }[]) => items.map(({ key }) => key);
 
 describe("shell destinations", () => {
-	it("treats Home, History, and shown pages as roots", () => {
+	it("treats Home and shown pages as roots", () => {
 		expect(isDestinationRoot([], "/home")).toBe(true);
-		expect(isDestinationRoot([], HISTORY_HREF)).toBe(true);
-		expect(isDestinationRoot([], `${HISTORY_HREF}?key=entry-1`)).toBe(true);
 		expect(isDestinationRoot([], CALENDAR_HREF)).toBe(false);
 		expect(isDestinationRoot([books], "/v/k/books")).toBe(true);
 		expect(isDestinationRoot([books], "/v/k/books/item")).toBe(false);

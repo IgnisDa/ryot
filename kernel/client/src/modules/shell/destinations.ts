@@ -12,8 +12,6 @@ type Arrangement = typeof ApplicationArrangement.Type;
 
 export const HOME_HREF = "/home";
 
-export const HISTORY_HREF = "/history";
-
 export const CALENDAR_HREF = "/v/k/calendar";
 
 export const TRACKERS_HREF = "/trackers";
@@ -68,9 +66,5 @@ export const isDestinationRoot = (
 	pathname: string,
 ) => {
 	const path = routePath(pathname);
-	return (
-		path === HOME_HREF ||
-		path === HISTORY_HREF ||
-		destinations.some(({ href }) => routePath(href) === path)
-	);
+	return path === HOME_HREF || destinations.some(({ href }) => routePath(href) === path);
 };

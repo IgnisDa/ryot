@@ -48,7 +48,6 @@ import { Context, DateTime, Effect, Function, Layer, Ref, Result, Schema } from 
 import { zip } from "effect/Array";
 
 import { ManagedAssetReferenceRejected } from "#lib/domain/managed-asset-writes";
-import { historyRepository } from "#modules/applications/history-repository";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import {
@@ -702,7 +701,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
-			const history = historyRepository(session);
 			const entities = yield* EntitiesService;
 			const entityRows = yield* EntitiesRepository;
 			const userData = yield* EntityUserDataService;
@@ -1781,14 +1779,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				}
 				const merged = [];
 				for (const merge of prepared.merges) {
-					const result = yield* merge.write(transaction, accept);
-					if (
-						writer.actorUserId &&
-						!(yield* history.mergeNotes(writer.actorUserId, result.mergeFrom, result.mergeInto))
-					) {
-						return yield* new CommitConflict({ reason: { code: "state-conflict" } });
-					}
-					merged.push(result);
+					merged.push(yield* merge.write(transaction, accept));
 				}
 				if (sources.entities.length > 0) {
 					yield* entities.planEntityBatch(transaction, entityBatch(command));

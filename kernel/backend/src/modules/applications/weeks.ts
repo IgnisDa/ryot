@@ -14,6 +14,7 @@ export const HistoryWeeks = strictStruct({
 });
 type Fact = {
 	key: string;
+	href: string;
 	role: string;
 	title: string;
 	dateOnly: boolean;
@@ -21,10 +22,7 @@ type Fact = {
 	itemId: null | string;
 	occurredAt: null | string;
 };
-const evidence = (fact: Fact) => ({
-	title: fact.title,
-	href: "/history?key=" + encodeURIComponent(fact.key),
-});
+const evidence = (fact: Fact) => ({ href: fact.href, title: fact.title });
 export const groupWeeks = (facts: readonly Fact[], preferences: UserPreferences, count: number) => {
 	if (facts.length > 10000) {
 		return { complete: false, reason: "Too many entries to determine exact counts" };

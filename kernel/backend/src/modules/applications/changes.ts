@@ -12,13 +12,6 @@ const SetupChangeRecord = Schema.Union([
 	strictStruct({ name: DisplayText, pinned: Schema.Boolean, kind: Schema.Literal("pin") }),
 	strictStruct({ name: DisplayText, kind: Schema.Literal("form") }),
 	strictStruct({
-		key: Schema.String,
-		name: Schema.String,
-		scope: Schema.String,
-		kind: Schema.Literal("fields"),
-		ids: Schema.Array(Schema.String),
-	}),
-	strictStruct({
 		id: Schema.String,
 		name: Schema.String,
 		revision: Schema.Int,
@@ -48,9 +41,6 @@ export const setupChange = (
 			break;
 		case "form":
 			description = kernelMessage("setup-change.form", { name: record.name });
-			break;
-		case "fields":
-			description = kernelMessage("setup-change.fields", { name: record.name });
 			break;
 		case "tracker":
 			description = kernelMessage("setup-change.tracker", {

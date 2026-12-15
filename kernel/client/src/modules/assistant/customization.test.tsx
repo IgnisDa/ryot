@@ -181,7 +181,6 @@ it.live(
 						fields,
 						kind: "form",
 						remove: false,
-						scope: "scope",
 						key: "tracker-key",
 						preset: {
 							id: "morning",
@@ -206,25 +205,9 @@ it.live(
 			fireEvent.change(within(sample).getByRole("textbox", { name: "Note" }), {
 				target: { value: "Private sample" },
 			});
-			expect(within(card).queryByText(/tracker-key|scope|morning/)).toBeNull();
+			expect(within(card).queryByText(/tracker-key|morning/)).toBeNull();
 			yield* approve(card, decisions);
 			expect(queries).toEqual([]);
-		}).pipe(Effect.scoped),
-	testTimeout,
-);
-
-it.live(
-	"previews added fields with every question",
-	() =>
-		Effect.gen(function* () {
-			const { card } = yield* mountApproval(
-				proposal({ fields, kind: "fields", scope: "scope", key: "tracker-key" }, { title: "Body" }),
-			);
-			expect(within(card).getByText("Adds fields to a tracker")).toBeDefined();
-			const sample = within(card).getByRole("region", { name: "Try it" });
-			expect(within(sample).getByRole("textbox", { name: "Weight" })).toBeDefined();
-			expect(within(sample).getByRole("textbox", { name: "Note" })).toBeDefined();
-			expect(within(sample).queryByRole("radio")).toBeNull();
 		}).pipe(Effect.scoped),
 	testTimeout,
 );

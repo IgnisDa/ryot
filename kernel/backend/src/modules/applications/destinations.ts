@@ -78,9 +78,8 @@ export function destinations(
 				? {
 						tracker: {
 							actionHref,
+							...(tracker.action ? { action: tracker.action } : {}),
 							...(tracker.suggested ? { suggested: true } : {}),
-							fields: tracker.search.length > 0,
-							...(tracker.capture ? { captureOperation: tracker.capture.operationSlug } : {}),
 						},
 					}
 				: {}),
@@ -128,7 +127,7 @@ export function destinations(
 			name: tracker.name,
 			installationId: null,
 			href: "/trackers/" + tracker.id,
-			tracker: { fields: true, actionHref: "/trackers/" + tracker.id + "?log=true" },
+			tracker: { actionHref: "/trackers/" + tracker.id + "?log=true" },
 		});
 		defaults.push(key);
 	}

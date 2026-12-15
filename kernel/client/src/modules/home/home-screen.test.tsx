@@ -164,12 +164,12 @@ const mountHome = (
 const movies = destination("movies", "Movies", {
 	kind: "tracker",
 	href: "/trackers/movies",
-	tracker: { fields: true, actionHref: "/trackers/movies/new" },
+	tracker: { actionHref: "/trackers/movies/new" },
 });
 const books = destination("books", "Books", {
 	kind: "tracker",
 	href: "/trackers/books",
-	tracker: { fields: true, actionHref: "/trackers/books/new" },
+	tracker: { actionHref: "/trackers/books/new" },
 });
 
 it.live("puts pinned trackers first and removes one from Home", () =>
@@ -255,9 +255,7 @@ it.live("shrinks empty shortcuts to an add button below pinned trackers", () =>
 );
 
 const walk: HistoryRow = {
-	item: null,
 	href: null,
-	event: null,
 	details: [],
 	key: "t:walk",
 	label: "Walks",
@@ -277,7 +275,7 @@ const journaling: Arrangement = {
 		destination("books", "Books", {
 			kind: "tracker",
 			href: "/trackers/books",
-			tracker: { fields: true, suggested: true, actionHref: "/trackers/books/new" },
+			tracker: { suggested: true, actionHref: "/trackers/books/new" },
 		}),
 	],
 };

@@ -187,7 +187,6 @@ describe("application navigation", () => {
 					);
 					expect(panel.getAllByRole("link").map((link) => link.textContent)).toEqual<unknown>([
 						"Home",
-						"History",
 						"Fixture",
 						"Fixture View",
 						"Fixture Collection",

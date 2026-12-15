@@ -26,7 +26,6 @@ import { Effect, Fiber, Result, Schema } from "effect";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { savedViewHref } from "#/modules/plugins/catalog/location";
 import { settingsGroups } from "#/modules/settings/sections";
-import { HISTORY_HREF } from "#/modules/shell/destinations";
 
 export const SEARCH_DEBOUNCE_MS = 120;
 export const COMMIT_BUDGET_MS = 450;
@@ -178,14 +177,6 @@ export const destinationOptions = (input: {
 			scope: [destinationScope(destination.key)],
 			label: formatDisplayText(t, destination.name),
 		})),
-		{
-			group,
-			scope: null,
-			icon: "history",
-			href: HISTORY_HREF,
-			id: "kernel:history",
-			label: t(kernelMessage("client.history.title")),
-		},
 		{
 			group,
 			scope: null,

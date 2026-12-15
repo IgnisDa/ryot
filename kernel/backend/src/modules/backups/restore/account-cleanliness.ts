@@ -137,10 +137,7 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 					if (!profile) {
 						return yield* new BackupBadRequest({ reason: { code: "account-not-found" } });
 					}
-					if (
-						(yield* applications.defaultFor(userId)) ||
-						(yield* applications.exportNotes(userId, "")).length > 0
-					) {
+					if (yield* applications.defaultFor(userId)) {
 						return yield* new BackupConflict({
 							reason: { category: "preferences", code: "account-not-clean" },
 						});

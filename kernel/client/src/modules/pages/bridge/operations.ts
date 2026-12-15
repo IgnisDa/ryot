@@ -1,10 +1,5 @@
 import { AuthRateLimited } from "@ryot-io/contract/auth-middleware";
 import {
-	ApplicationActionUnavailable,
-	ApplicationConflict,
-	type CaptureAnswers,
-} from "@ryot-io/contract/modules/applications/schemas";
-import {
 	PluginConflictError,
 	PluginInvocationError,
 	PluginNotFoundError,
@@ -30,8 +25,6 @@ import { demoProtectionMessage } from "#/modules/demo-protection";
 const isDeclaredFailure = Schema.is(
 	Schema.Union([
 		AuthRateLimited,
-		ApplicationActionUnavailable,
-		ApplicationConflict,
 		AuthUnauthorized,
 		PluginConflictError,
 		PluginRequestError,
@@ -56,42 +49,25 @@ export class PluginOperationsService extends Context.Service<PluginOperationsSer
 			const invoke = Effect.fn("PluginOperationsService.invoke")(function* (invocation: {
 				readonly scope: ApiScope;
 				readonly contentHash: string;
-				readonly capture?: CaptureAnswers;
 				readonly request: PluginOperationRequest;
 			}) {
-				const { capture, request } = invocation;
-				if (capture && (!request.idempotencyKey || !request.submittedAt)) {
-					return { outcome: "failure", reason: "operation-failed" } as const;
-				}
-				const operation =
-					capture && request.idempotencyKey && request.submittedAt
-						? api.captureOperation(invocation.scope, {
-								payload: {
-									capture,
-									input: request.input,
-									packageId: request.packageId,
-									contentHash: invocation.contentHash,
-									operationSlug: request.operationSlug,
-									idempotencyKey: request.idempotencyKey,
-									submittedAt: IsoUtcString.make(request.submittedAt),
-								},
-							})
-						: api.invoke(invocation.scope, {
-								params: {
-									operationSlug: invocation.request.operationSlug,
-									...pluginPackageSegments(invocation.request.packageId),
-								},
-								payload: {
-									payload: invocation.request.input,
-									contentHash: invocation.contentHash,
-									...(invocation.request.idempotencyKey === undefined
-										? {}
-										: { idempotencyKey: invocation.request.idempotencyKey }),
-									...(invocation.request.submittedAt === undefined
-										? {}
-										: { submittedAt: IsoUtcString.make(invocation.request.submittedAt) }),
-								},
-							});
+				const { request } = invocation;
+				const operation = api.invoke(invocation.scope, {
+					params: {
+						operationSlug: request.operationSlug,
+						...pluginPackageSegments(request.packageId),
+					},
+					payload: {
+						payload: request.input,
+						contentHash: invocation.contentHash,
+						...(request.idempotencyKey === undefined
+							? {}
+							: { idempotencyKey: request.idempotencyKey }),
+						...(request.submittedAt === undefined
+							? {}
+							: { submittedAt: IsoUtcString.make(request.submittedAt) }),
+					},
+				});
 				const outcome = yield* operation.pipe(
 					Effect.match({
 						onSuccess: (response) =>

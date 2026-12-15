@@ -27,7 +27,7 @@ const StoredRatings = Schema.Struct({
 		}),
 	),
 });
-export const StoredAnswerDraft = Schema.NullOr(
+const StoredAnswerDraft = Schema.NullOr(
 	Schema.Union([
 		Schema.String,
 		Schema.Boolean,

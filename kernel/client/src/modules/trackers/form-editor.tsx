@@ -61,7 +61,6 @@ const issueMessages: Readonly<Record<FormIssue, Message>> = {
 };
 
 export function CustomizeFormButton(props: {
-	readonly scope: string;
 	readonly formKey: string;
 	readonly readOnly: boolean;
 	readonly fields: readonly TrackerField[];
@@ -109,7 +108,6 @@ function NameInput(props: {
 }
 
 function FormEditorDialog(props: {
-	readonly scope: string;
 	readonly formKey: string;
 	readonly readOnly: boolean;
 	readonly onClose: () => void;
@@ -143,10 +141,7 @@ function FormEditorDialog(props: {
 				refetch={query.refetch}
 				revision={data.revision}
 				refreshing={query.isFetching}
-				saved={
-					data.forms?.find((form) => form.key === props.formKey && form.scope === props.scope)
-						?.presets ?? []
-				}
+				saved={data.forms?.find((form) => form.key === props.formKey)?.presets ?? []}
 			/>
 		);
 	}
@@ -271,7 +266,6 @@ function QuestionList(props: {
 }
 
 function FormEditor(props: {
-	readonly scope: string;
 	readonly formKey: string;
 	readonly revision: number;
 	readonly readOnly: boolean;
@@ -347,7 +341,6 @@ function FormEditor(props: {
 					idempotencyKey,
 					presets: payload,
 					key: props.formKey,
-					scope: props.scope,
 					expectedRevision: revision,
 				})
 				.pipe(

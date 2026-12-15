@@ -1,6 +1,5 @@
 import type {
 	ApplicationShortcut,
-	CaptureForm,
 	InvokeApplicationAction,
 	NumericActionOption,
 } from "@ryot-io/contract/modules/applications/schemas";
@@ -22,10 +21,8 @@ import clsx from "clsx";
 import { Effect } from "effect";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
-import { PresetFields, type PresetFieldsValue } from "#/modules/trackers/preset-fields";
 import type { ActionDraft } from "#/persistence/storage";
 
-import { captureFormQuery, captureFormRequest } from "./numeric-capture";
 import {
 	actionOptionsQuery,
 	draftOrigin,
@@ -53,7 +50,6 @@ const failureMessages: Record<Exclude<LogFailure["kind"], "rejected">, Message> 
 	expired: kernelMessage("client.home.log.expired"),
 	unknown: kernelMessage("client.home.log.unconfirmed"),
 	unavailable: kernelMessage("client.home.log.unavailable"),
-	changed: kernelMessage("client.tracker-forms.failure.changed"),
 };
 
 const failureMessage = (failure: LogFailure, kept: boolean) => {
@@ -79,9 +75,6 @@ export function LogShortcutSheet(props: {
 	const t = useT();
 	const options = useRyotQuery(actionOptionsQuery, props.shortcut.action);
 	const draft = useRyotQuery(logDraftQuery, props.shortcut.id, { refreshOnMutation: false });
-	const form = useRyotQuery(captureFormQuery, captureFormRequest(props.shortcut), {
-		refreshOnMutation: false,
-	});
 	const sheet = (content: ReactNode, footer?: ReactNode) => (
 		<Dialog
 			size="sm"
@@ -95,7 +88,7 @@ export function LogShortcutSheet(props: {
 			{content}
 		</Dialog>
 	);
-	if (options.isPending || draft.isPending || form.isPending) {
+	if (options.isPending || draft.isPending) {
 		return sheet(
 			<div
 				role="status"
@@ -107,21 +100,11 @@ export function LogShortcutSheet(props: {
 			</div>,
 		);
 	}
-	if (options.data === undefined || form.data === undefined) {
+	if (options.data === undefined) {
 		return sheet(
 			<StatusMessage
 				tone="error"
-				action={{
-					label: t(kernelMessage("common.action.try-again")),
-					onClick: () => {
-						if (options.data === undefined) {
-							options.refetch();
-						}
-						if (form.data === undefined) {
-							form.refetch();
-						}
-					},
-				}}
+				action={{ onClick: options.refetch, label: t(kernelMessage("common.action.try-again")) }}
 			>
 				{t(kernelMessage("client.home.log.load-failed"))}
 			</StatusMessage>,
@@ -151,9 +134,7 @@ export function LogShortcutSheet(props: {
 			{...props}
 			origin={origin}
 			option={option}
-			form={form.data}
 			pin={options.data.pin}
-			onChanged={form.refetch}
 			draft={draft.data?.origin === origin ? draft.data : null}
 		/>
 	);
@@ -163,8 +144,6 @@ function LogForm(
 	props: Parameters<typeof LogShortcutSheet>[0] & {
 		readonly origin: string;
 		readonly pin: Payload["pin"];
-		readonly onChanged: () => void;
-		readonly form: null | CaptureForm;
 		readonly draft: null | ActionDraft;
 		readonly option: NumericActionOption;
 	},
@@ -181,8 +160,6 @@ function LogForm(
 	const [invalid, setInvalid] = useState(false);
 	const [failure, setFailure] = useState<null | LogFailure>(null);
 	const [kept, setKept] = useState(true);
-	const [answers, setAnswers] = useState<null | PresetFieldsValue>(null);
-	const [showAnswerErrors, setShowAnswerErrors] = useState(false);
 	const [confirmedUnit, setConfirmedUnit] = useState(
 		props.draft === null ? props.option.unit : props.draft.unit,
 	);
@@ -193,14 +170,9 @@ function LogForm(
 	const save = () => {
 		if (pending.current === null) {
 			const value = parseValue(text);
-			const answersInvalid = props.form !== null && answers?.valid !== true;
-			setShowAnswerErrors(answersInvalid);
 			if (value === undefined) {
 				setInvalid(true);
 				inputRef.current?.focus();
-				return;
-			}
-			if (answersInvalid) {
 				return;
 			}
 			if (unitChanged) {
@@ -218,17 +190,6 @@ function LogForm(
 				idempotencyKey: createUuid(),
 				action: props.shortcut.action,
 				optionId: props.shortcut.optionId,
-				...(props.form === null || answers === null
-					? {}
-					: {
-							capture: {
-								key: props.form.key,
-								scope: props.form.scope,
-								answers: answers.answers,
-								revision: props.form.revision,
-								...(answers.presetId === undefined ? {} : { presetId: answers.presetId }),
-							},
-						}),
 			};
 		}
 		const payload = pending.current;
@@ -245,11 +206,8 @@ function LogForm(
 						if (next.kind !== "unknown") {
 							pending.current = null;
 						}
-						if (next.kind === "rejected" || next.kind === "changed") {
+						if (next.kind === "rejected") {
 							void Effect.runPromise(keepDraft(text));
-						}
-						if (next.kind === "changed") {
-							props.onChanged();
 						}
 						setKept(error.kept);
 						setFailure(next);
@@ -352,15 +310,6 @@ function LogForm(
 							</FieldMessage>
 						) : null}
 					</div>
-					{props.form === null ? null : (
-						<PresetFields
-							onChange={setAnswers}
-							fields={props.form.fields}
-							presets={props.form.presets}
-							showErrors={showAnswerErrors}
-							initialPresetId={props.shortcut.presetId}
-						/>
-					)}
 				</fieldset>
 				{unitChanged ? (
 					<Notice tone="warning">

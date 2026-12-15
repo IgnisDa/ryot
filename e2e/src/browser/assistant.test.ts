@@ -400,6 +400,6 @@ it.live(
 			const answer = stableStringify(provider.requests[1]?.body);
 			expect(answer).toContain("The Left Hand of Darkness");
 			expect(answer).not.toContain("The Dispossessed");
-			expect(answer).toContain("/history?key=");
+			expect(answer).toContain("/e/");
 		}).pipe(PlaywrightSpawner.withBrowser),
 );

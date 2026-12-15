@@ -138,7 +138,7 @@ it.live(
 			);
 			const timeline = (yield* apps.history({ query: {} })).entries;
 			const completion = requirePresent(
-				timeline.find((row) => row.item?.target.id === book.entityId),
+				timeline.find((row) => row.href === "/e/" + book.entityId),
 				"missing book",
 			);
 			const visit = requirePresent(

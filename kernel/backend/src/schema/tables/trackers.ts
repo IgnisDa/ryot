@@ -1,10 +1,8 @@
-import type { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import type {
 	DesignGrant,
 	PhotoUpload,
 	TrackerAnswers,
 	TrackerDefinition,
-	TrackerField,
 	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
 import {
@@ -104,22 +102,6 @@ export const personalEntry = snakeCase.table(
 			t.id,
 		),
 	],
-);
-
-export const historyNotes = snakeCase.table(
-	"history_notes",
-	{
-		userId: owner(),
-		scope: text().notNull(),
-		title: text().notNull(),
-		target: text().notNull(),
-		revision: integer().notNull(),
-		occurredAt: timestamptz().notNull(),
-		followUp: jsonb().$type<typeof FollowUp.Type>(),
-		answers: jsonb().$type<TrackerAnswers>().notNull(),
-		fields: jsonb().$type<readonly TrackerField[]>().notNull(),
-	},
-	(t) => [primaryKey({ columns: [t.userId, t.scope, t.target] }), index().on(t.userId, t.target)],
 );
 
 export const journalPhoto = snakeCase.table(

@@ -116,9 +116,8 @@ describe("form presets", () => {
 	it("reads the entry presets of one tracker", () => {
 		const presets = [preset("default", [])];
 		const forms = [
-			{ presets: [], key: "t:other", scope: "entry" },
-			{ presets: [], scope: "item", key: "t:dining" },
-			{ presets, scope: "entry", key: "t:dining" },
+			{ presets: [], key: "t:other" },
+			{ presets, key: "t:dining" },
 		];
 		expect(entryPresets(forms, "dining")).toBe(presets);
 		expect(entryPresets(undefined, "dining")).toEqual([]);

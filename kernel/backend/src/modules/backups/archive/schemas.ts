@@ -1,4 +1,3 @@
-import { FollowUp } from "@ryot-io/contract/modules/applications/history";
 import { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import {
 	ApplicationPagePreferences,
@@ -10,10 +9,8 @@ import {
 import { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
 import {
 	PhotoUpload,
-	TrackerAnswers,
 	TrackerDefinition,
 	TrackerEntry,
-	TrackerField,
 	TrackerItem,
 } from "@ryot-io/contract/modules/applications/trackers";
 import {
@@ -600,18 +597,6 @@ export const ArchiveReminder = strictStruct({
 export type ArchiveReminder = typeof ArchiveReminder.Type;
 
 export const ArchiveTrackerRecord = Schema.Union([
-	strictStruct({
-		id: Schema.String,
-		revision: Schema.Int,
-		title: Schema.String,
-		target: Schema.String,
-		answers: TrackerAnswers,
-		occurredAt: IsoUtcString,
-		kind: Schema.Literal("note"),
-		scope: Schema.NonEmptyString,
-		followUp: Schema.NullOr(FollowUp),
-		fields: Schema.Array(TrackerField).check(Schema.isMaxLength(32)),
-	}),
 	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
 	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
 	strictStruct({

@@ -62,12 +62,7 @@ const mountForms = (
 	const edits: Edit[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={wideEdge}>
-			<CustomizeFormButton
-				formKey="movies"
-				readOnly={false}
-				scope="scope-watch"
-				fields={options.fields ?? fields}
-			/>
+			<CustomizeFormButton formKey="movies" readOnly={false} fields={options.fields ?? fields} />
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),
@@ -79,14 +74,7 @@ const mountForms = (
 						catalog: [],
 						selection: null,
 						applicationId: "application-1",
-						forms: [
-							{ key: "movies", scope: "scope-watch", presets: options.saved ?? [] },
-							{
-								key: "movies",
-								scope: "scope-movie",
-								presets: [{ name: "", rules: [], id: "default" }],
-							},
-						],
+						forms: [{ key: "movies", presets: options.saved ?? [] }],
 					})),
 				editForms: (_scope, request) =>
 					Effect.suspend(() => {
@@ -159,7 +147,7 @@ it.live("changes the everyday form while keeping every question available", () =
 		yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
 		expect(forms.edits).toHaveLength(1);
 		const [edit] = forms.edits;
-		expect(edit).toMatchObject({ key: "movies", expectedRevision: 7, scope: "scope-watch" });
+		expect(edit).toMatchObject({ key: "movies", expectedRevision: 7 });
 		expect(edit.presets).toEqual([
 			{
 				name: "",

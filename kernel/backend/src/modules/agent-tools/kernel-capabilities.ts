@@ -275,10 +275,10 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 				define({
 					hints: readHints,
 					input: strictStruct({}),
+					title: "Find shortcut options",
 					slug: "application.customize.options",
-					title: "Find shortcuts and question targets",
 					description:
-						"Get numeric actions and option IDs, active trackers, pinned actions and built-in question scopes. No readings or answers.",
+						"Get numeric actions and option IDs, active trackers and pinned actions. No readings or answers.",
 					handle: ({ user, actor, authorization }) =>
 						applications
 							.customizationOptions(user, actor, authorization)
@@ -292,20 +292,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									title: Schema.String,
 									action: ApplicationActionReference,
 									options: Schema.Array(NumericActionOption),
-								}),
-							),
-							targets: Schema.Array(
-								strictStruct({
-									key: Schema.String,
-									title: Schema.String,
-									targets: Schema.Array(
-										strictStruct({
-											name: Schema.String,
-											scope: Schema.String,
-											forms: Schema.Boolean,
-											kind: Schema.Literals(["item", "event"]),
-										}),
-									),
 								}),
 							),
 						}),
@@ -322,7 +308,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 							.previewCustomization(user, actor, authorization, change)
 							.pipe(Effect.mapError(arrangementError)),
 					description:
-						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry). Pass the latest result unchanged to application.customize.apply.",
+						"Preview one change. Use shortcut for a numeric option, pin for a tracker, form for a personal tracker's current fields. Pass the latest result unchanged to application.customize.apply.",
 				}),
 				define({
 					hints: writeHints,
@@ -491,7 +477,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 								})),
 							),
 					description:
-						"Preview a personal tracker design. Use new stable IDs for a new tracker and fields, expectedRevision 0, retired false. Reuse itemTypeId only explicitly. Set hintFieldId for a previous answer. Personal fields support ratings (ordered rows), photos, links to History and optional location. Set map true with a location field and revisitFieldId to a yes or no field for filtering. Questions may use explicitly shared fields. Photos stay private. Retire rather than delete fields. Pass the result unchanged to application.tracker.apply.",
+						"Preview a personal tracker design. Use new stable IDs for a new tracker and fields, expectedRevision 0, retired false. Reuse itemTypeId only explicitly. Set hintFieldId for a previous answer. Personal fields support ratings (ordered rows), photos, links to recorded entries and optional location. Set map true with a location field and revisitFieldId to a yes or no field for filtering. Questions may use explicitly shared fields. Photos stay private. Retire rather than delete fields. Pass the result unchanged to application.tracker.apply.",
 				}),
 				define({
 					hints: writeHints,

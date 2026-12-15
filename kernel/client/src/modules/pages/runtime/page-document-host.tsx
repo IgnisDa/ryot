@@ -6,19 +6,17 @@ import type {
 	ManageCollectionReviewsOutcome,
 	ManageRemindersOutcome,
 } from "@ryot-io/plugin-client-contract";
-import { useRyot, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
-import { ApplicationsApi } from "#/api/applications";
 import { classifyCollectionFailure, CollectionsApi, mutateCollection } from "#/api/collections";
 import { PagesApi } from "#/api/pages";
 import { PublicApi } from "#/api/public";
 import { RyotQLApi } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
-import { arrangementQuery } from "#/modules/applications/service";
 import { ManagedAssetsService } from "#/modules/assets/managed-assets";
 import { Uploads } from "#/modules/assets/uploads";
 import { resolveBackgroundSubmissionTarget } from "#/modules/background-submissions/service";
@@ -45,17 +43,11 @@ import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { PageIframeHost } from "#/modules/pages/runtime/iframe-host";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
-import {
-	type ClientPagePresentationController,
-	type ShellChrome,
-	useEdge,
+import type {
+	ClientPagePresentationController,
+	ShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
 import type { ThemeStore } from "#/modules/theme/store";
-import {
-	asksCaptureQuestions,
-	type CaptureOutcome,
-	useCaptureQuestions,
-} from "#/modules/trackers/capture-questions";
 import type { ClientRuntime } from "#/runtime";
 
 import { documentOwner } from "./document-key";
@@ -93,9 +85,7 @@ export function PageDocumentHost(props: {
 				? props.runtime.runPromise(flush.current().pipe(Effect.map((flushed) => !flushed)))
 				: false,
 	});
-	const edge = useEdge();
 	const { catalog } = usePluginCatalog();
-	const arrangement = useRyotQuery(arrangementQuery);
 	const backgroundSubmissions = useBackgroundSubmissionTray();
 	const { context, identity } = props.document.prepared;
 	const renderer = context.renderer;
@@ -125,15 +115,6 @@ export function PageDocumentHost(props: {
 		[draftCatalogs, context.target],
 	);
 	const frameScope = useRef<ApiScope | undefined>(scope);
-	const captureQuestions = useCaptureQuestions({
-		active: props.active,
-		compact: edge.compact,
-		safeAreaBottom: props.chrome.safeAreaBottom,
-		load: ({ input, packageId, operationSlug }) =>
-			props.runtime
-				.runSync(ApplicationsApi)
-				.captureForm(scope, { payload: { input, packageId, operationSlug } }),
-	});
 	const rendererPlugin =
 		renderer.kind === "plugin"
 			? catalog.find(({ pluginId }) => pluginId === renderer.pluginId)
@@ -188,7 +169,7 @@ export function PageDocumentHost(props: {
 		};
 	}, [frameKey, props.runtime]);
 
-	const frame = (
+	return (
 		<PageIframeHost
 			page={context}
 			{...(servedCatalogs === undefined ? {} : { servedCatalogs })}
@@ -366,6 +347,21 @@ export function PageDocumentHost(props: {
 					}),
 				)
 			}
+			onBackgroundOperation={(request, binding) => {
+				const failure = { outcome: "failure", reason: "operation-failed" } as const;
+				const target = resolveBackgroundSubmissionTarget(identity, catalog, request.packageId);
+				if (target === undefined || backgroundSubmissions === null) {
+					return Effect.succeed(failure);
+				}
+				const reservation = backgroundSubmissions.reserve({
+					binding,
+					request,
+					target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
+				});
+				return Effect.succeed(
+					reservation === undefined ? failure : ({ reservation, outcome: "success" } as const),
+				);
+			}}
 			onDevice={(request) => {
 				if (request.action !== "export-file") {
 					return props.runtime
@@ -391,42 +387,6 @@ export function PageDocumentHost(props: {
 						}),
 					);
 			}}
-			onBackgroundOperation={(request, binding) => {
-				const failure = { outcome: "failure", reason: "operation-failed" } as const;
-				const target = resolveBackgroundSubmissionTarget(identity, catalog, request.packageId);
-				if (target === undefined || backgroundSubmissions === null) {
-					return Effect.succeed(failure);
-				}
-				const answers: Effect.Effect<CaptureOutcome> =
-					props.embedded !== "preview" &&
-					!readOnlyFrame &&
-					asksCaptureQuestions(arrangement.data?.catalog, request)
-						? captureQuestions.ask(request)
-						: Effect.succeed({ kind: "proceed" } as const);
-				return answers.pipe(
-					Effect.map((answer) => {
-						const reservation =
-							answer.kind === "cancelled"
-								? undefined
-								: backgroundSubmissions.reserve({
-										binding,
-										request,
-										target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
-										...(answer.captured === undefined ? {} : { captured: answer.captured }),
-									});
-						return reservation === undefined
-							? failure
-							: ({ reservation, outcome: "success" } as const);
-					}),
-				);
-			}}
 		/>
-	);
-
-	return (
-		<>
-			{captureQuestions.dialog}
-			{frame}
-		</>
 	);
 }

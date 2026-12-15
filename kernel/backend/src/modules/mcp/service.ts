@@ -110,15 +110,6 @@ const describeCustomization = ({ unit, title, change }: CustomizationProposal): 
 				),
 			].join("\n");
 		}
-		case "fields":
-			return [
-				"Add questions to " + title,
-				...change.fields.map((field) =>
-					[field.name, field.kind, field.maximum, ...field.options.map((option) => option.name)]
-						.filter(Boolean)
-						.join(" · "),
-				),
-			].join("\n");
 		case "shortcut":
 			break;
 	}

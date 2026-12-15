@@ -21,9 +21,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
-import { DEFAULT_PRESET_ID } from "#/modules/trackers/records-presets";
-
-import { captureFormQuery } from "./numeric-capture";
 import { actionOptionsQuery } from "./service";
 
 export type HomeAction = (typeof ApplicationHome.Type)["actions"][number];
@@ -44,19 +41,13 @@ export function AddShortcutDialog(props: {
 	readonly onClose: () => void;
 	readonly failure: null | Message;
 	readonly actions: readonly HomeAction[];
-	readonly onAdd: (
-		action: ApplicationActionReference,
-		optionId: string,
-		name: string,
-		presetId?: string,
-	) => void;
+	readonly onAdd: (action: ApplicationActionReference, optionId: string, name: string) => void;
 }) {
 	const t = useT();
 	const [actionId, setActionId] = useState(() =>
 		props.actions.length === 1 ? actionKey(props.actions[0].action) : undefined,
 	);
 	const [choice, setChoice] = useState<Choice>();
-	const [preset, setPreset] = useState<Choice>();
 	const selected = props.actions.find(({ action }) => actionKey(action) === actionId);
 	return (
 		<Dialog
@@ -84,21 +75,7 @@ export function AddShortcutDialog(props: {
 								if (selected === undefined || choice === undefined) {
 									return;
 								}
-								if (preset === undefined) {
-									props.onAdd(selected.action, choice.id, choice.name);
-									return;
-								}
-								props.onAdd(
-									selected.action,
-									choice.id,
-									t(
-										kernelMessage("client.home.shortcut.preset-name", {
-											name: choice.name,
-											preset: preset.name,
-										}),
-									),
-									preset.id,
-								);
+								props.onAdd(selected.action, choice.id, choice.name);
 							}}
 						>
 							{props.immediate
@@ -127,7 +104,6 @@ export function AddShortcutDialog(props: {
 								onChange={(value) => {
 									setActionId(value);
 									setChoice(undefined);
-									setPreset(undefined);
 								}}
 								options={props.actions.map(({ title, action }) => ({
 									label: t(title),
@@ -150,21 +126,9 @@ export function AddShortcutDialog(props: {
 					{selected === undefined ? null : (
 						<ActionChoices
 							value={choice?.id}
+							onChange={setChoice}
 							action={selected.action}
 							key={actionKey(selected.action)}
-							onChange={(next) => {
-								setChoice(next);
-								setPreset(undefined);
-							}}
-						/>
-					)}
-					{selected === undefined || choice === undefined ? null : (
-						<PresetChoices
-							value={preset?.id}
-							optionId={choice.id}
-							onChange={setPreset}
-							action={selected.action}
-							key={JSON.stringify([actionKey(selected.action), choice.id])}
 						/>
 					)}
 					{props.failure === null ? null : <Notice tone="danger">{t(props.failure)}</Notice>}
@@ -194,59 +158,6 @@ function ChoiceMark(props: { readonly selected: boolean }) {
 				props.selected ? "border-[5px] border-accent-deep" : "border-[1.5px] border-border-strong",
 			)}
 		/>
-	);
-}
-
-function PresetChoices(props: {
-	readonly optionId: string;
-	readonly value: string | undefined;
-	readonly action: ApplicationActionReference;
-	readonly onChange: (preset: Choice | undefined) => void;
-}) {
-	const t = useT();
-	const query = useRyotQuery(captureFormQuery, { action: props.action, optionId: props.optionId });
-	if (query.isPending) {
-		return null;
-	}
-	if (query.data === undefined) {
-		return (
-			<StatusMessage
-				tone="error"
-				action={{ onClick: query.refetch, label: t(kernelMessage("common.action.try-again")) }}
-			>
-				{t(kernelMessage("client.home.add.presets-failed"))}
-			</StatusMessage>
-		);
-	}
-	const named = (query.data?.presets ?? []).filter(({ id }) => id !== DEFAULT_PRESET_ID);
-	if (named.length === 0) {
-		return null;
-	}
-	const label = t(kernelMessage("client.home.add.preset"));
-	return (
-		<ChoiceList label={label}>
-			<RadioGroup
-				label={label}
-				className="grid divide-y divide-border"
-				value={props.value ?? DEFAULT_PRESET_ID}
-				onChange={(id) => props.onChange(named.find((preset) => preset.id === id))}
-				options={[
-					{ value: DEFAULT_PRESET_ID, label: t(kernelMessage("client.records.form.default")) },
-					...named.map((preset) => ({ value: preset.id, label: Text(preset.name) })),
-				]}
-				renderOption={(option, isSelected) => ({
-					className: choiceClassName,
-					content: (
-						<>
-							<ChoiceMark selected={isSelected} />
-							<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
-								{option.label}
-							</span>
-						</>
-					),
-				})}
-			/>
-		</ChoiceList>
 	);
 }
 

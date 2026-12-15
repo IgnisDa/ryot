@@ -53,8 +53,7 @@ export function ActionTarget(props: {
 	const { label, action, children, className } = props;
 	const match = props.numeric.find(
 		({ action: ref }) =>
-			ref.installationId === action.installationId &&
-			ref.operationSlug === action.tracker.captureOperation,
+			ref.installationId === action.installationId && ref.operationSlug === action.tracker.action,
 	);
 	if (!match) {
 		return (
@@ -147,9 +146,9 @@ function QuickReading(props: {
 					compact={compact}
 					actions={[props.action]}
 					onClose={() => setOpen(false)}
-					onAdd={(action, optionId, _name, presetId) => {
+					onAdd={(action, optionId) => {
 						setOpen(false);
-						setShortcut({ action, optionId, id: createUuid(), ...(presetId ? { presetId } : {}) });
+						setShortcut({ action, optionId, id: createUuid() });
 					}}
 				/>
 			) : null}

@@ -22,7 +22,7 @@ type Arrangement = typeof ApplicationArrangement.Type;
 
 const packageId = PluginPackageId.make("test/media");
 
-const shipped = (key: string, name: string, fields: boolean): ApplicationDestination => ({
+const shipped = (key: string, name: string): ApplicationDestination => ({
 	key,
 	name,
 	packageId,
@@ -32,7 +32,7 @@ const shipped = (key: string, name: string, fields: boolean): ApplicationDestina
 	icon: "film",
 	href: `/v/p/test/media/${key}`,
 	installationId: "installation-media",
-	tracker: { fields, actionHref: `/p/test/media/${key}/log` },
+	tracker: { actionHref: `/p/test/media/${key}/log` },
 });
 
 const personal = (id: string, name: string): ApplicationDestination => ({
@@ -45,7 +45,7 @@ const personal = (id: string, name: string): ApplicationDestination => ({
 	packageId: null,
 	installationId: null,
 	href: `/trackers/${id}`,
-	tracker: { fields: true, actionHref: `/trackers/${id}?record=1` },
+	tracker: { actionHref: `/trackers/${id}?record=1` },
 });
 
 const archivedTracker: TrackerDefinition = {
@@ -67,8 +67,8 @@ const initial: Arrangement = {
 	applicationId: "application-1",
 	active: ["t:dining", "c:notes", "movies"],
 	catalog: [
-		shipped("movies", "Movies", true),
-		shipped("books", "Books", false),
+		shipped("movies", "Movies"),
+		shipped("books", "Books"),
 		personal("dining", "Dining diary"),
 		{
 			search: [],
@@ -88,7 +88,6 @@ const routes = Object.fromEntries(
 	[
 		"/trackers/$trackerId",
 		"/trackers/$trackerId/edit",
-		"/tracker-fields",
 		"/v/p/test/media/$slug",
 		"/p/test/media/$slug/log",
 	].map((path) => [path, <p key={path}>{path}</p>]),
@@ -262,7 +261,7 @@ it.live("keeps a read-only session from changing trackers", () =>
 	}),
 );
 
-it.live("edits personal trackers in the editor and shipped fields separately", () =>
+it.live("edits only personal trackers", () =>
 	Effect.gen(function* () {
 		const list = mountList();
 		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
@@ -272,8 +271,7 @@ it.live("edits personal trackers in the editor and shipped fields separately", (
 		expect(list.view.router.state.location.pathname).toBe("/trackers/dining/edit");
 		yield* Effect.promise(() => list.view.router.navigate({ to: "/" }));
 		yield* openMenu("Movies");
-		yield* chooseMenuItem("Edit");
-		yield* Effect.promise(() => screen.findByText("/tracker-fields"));
-		expect(list.view.router.state.location.search).toEqual({ key: "movies" });
+		yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Pin to Home" }));
+		expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
 	}),
 );

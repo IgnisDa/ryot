@@ -49,17 +49,13 @@ input and preview again. A sample in Ryo stays local.
 
 - For a numeric shortcut like logging weight, use `{kind:"shortcut", action, optionId, remove:false}`
   with the exact action object and option ID. A tracker pin instead opens its general recording page.
-- To ask a question on a viewing, find the movie event target with `forms: true`.
-  Append only new questions with `{kind:"fields", key, scope, fields}`. A text field has
-  `{id:"companion", name:"Watched with", kind:"text", retired:false, maximum:null, options:[]}`.
-  No existing answers or private questions are returned.
-- A form uses the active fields in order, a preset and a remove flag. Use only a
-  known design. A personal tracker uses scope `entry`.
+- A form applies only to a personal tracker. It uses the tracker's key, its active fields in
+  order, the presets and a remove flag. Use only a known design.
 
 Every apply returns its `change`. To undo it, pass that object unchanged to
 `kernel:application.revert`; `kernel:application.read` returns it as `latestChange` while it
 can still be undone. You can only undo your own change, and only until something else changes
-that app. Undoing new questions archives them. Entries survive.
+that app. Entries survive.
 
 Prefer configuring an existing action in Home over building a new screen. If a new plugin
 really is needed, review its activation separately. If navigation changes during activation,

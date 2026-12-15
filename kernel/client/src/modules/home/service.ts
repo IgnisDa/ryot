@@ -34,8 +34,7 @@ class HomeLoadError extends Schema.TaggedError<HomeLoadError, { readonly brand: 
 const causeOf = (error: unknown) =>
 	error instanceof AuthenticatedApiError ? error.cause : undefined;
 
-export const isUnavailable = (error: unknown) =>
-	Schema.is(ApplicationActionUnavailable)(causeOf(error));
+const isUnavailable = (error: unknown) => Schema.is(ApplicationActionUnavailable)(causeOf(error));
 
 export const sameAction = (left: ApplicationActionReference, right: ApplicationActionReference) =>
 	left.packageId === right.packageId &&
@@ -70,6 +69,7 @@ export const actionOptionsQuery = createRyotHostQuery<
 
 export type JournalPhoto = {
 	readonly key: string;
+	readonly href: string;
 	readonly title: string;
 	readonly occurredAt: string;
 	readonly ids: readonly string[];
@@ -97,8 +97,10 @@ export const photoJournalQuery = createRyotHostQuery<
 				onFailure: (cause) => new HomeLoadError({ cause }),
 				onSuccess: (pages) =>
 					pages
-						.flatMap((page) => page.entries)
-						.flatMap((entry) => {
+						.flatMap((page, index) =>
+							page.entries.map((entry) => ({ entry, trackerId: input[index] })),
+						)
+						.flatMap(({ entry, trackerId }) => {
 							const ids = Object.values(entry.answers).flatMap((answer) =>
 								isPhotos(answer) ? answer.ids : [],
 							);
@@ -111,6 +113,7 @@ export const photoJournalQuery = createRyotHostQuery<
 											title: entry.itemName,
 											localDate: entry.localDate,
 											occurredAt: entry.occurredAt,
+											href: `/trackers/${trackerId}?entry=${entry.id}`,
 										},
 									];
 						})
@@ -245,7 +248,6 @@ export const homeEditFailure = (error: unknown): HomeEditFailure => {
 
 export type LogFailure =
 	| { readonly kind: "unknown" }
-	| { readonly kind: "changed" }
 	| { readonly kind: "expired" }
 	| { readonly kind: "unavailable" }
 	| { readonly reason: Message; readonly kind: "rejected" };
@@ -260,9 +262,6 @@ export const logFailure = (error: unknown): LogFailure => {
 	}
 	if (Schema.is(ApplicationActionUnavailable)(cause)) {
 		return { kind: "unavailable" };
-	}
-	if (Schema.is(ApplicationConflict)(cause) && cause.reason.code === "application-stale") {
-		return { kind: "changed" };
 	}
 	return Schema.is(SubmissionExpired)(cause) ? { kind: "expired" } : { kind: "unknown" };
 };

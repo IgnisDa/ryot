@@ -1,4 +1,3 @@
-import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 import { ApiKeyId } from "../../schema/brands";
@@ -230,20 +229,3 @@ export const TrackerMatches = strictStruct({
 		}),
 	),
 });
-export const TrackerFieldsQuery = strictStruct({ key: Schema.NonEmptyString });
-export const UpdateTrackerFields = strictStruct({
-	...TrackerFieldsQuery.fields,
-	revision,
-	scope: Schema.NonEmptyString,
-	fields: TrackerDesign.fields.fields,
-});
-export const TrackerFieldSet = strictStruct({
-	revision,
-	name: DisplayText,
-	scope: Schema.NonEmptyString,
-	fields: TrackerDesign.fields.fields,
-	kind: Schema.Literals(["item", "event"]),
-	capture: Schema.optionalKey(Schema.Boolean),
-});
-export type TrackerFieldSet = typeof TrackerFieldSet.Type;
-export const TrackerFieldSets = Schema.Array(TrackerFieldSet);
