@@ -5,7 +5,6 @@ import type {
 	AppDirectory,
 	AppProfile,
 } from "@ryot-io/contract/modules/applications/profiles";
-import type { SavedQuestion } from "@ryot-io/contract/modules/applications/questions";
 import {
 	ApplicationConflict,
 	type ApplicationDestination,
@@ -25,7 +24,6 @@ import type { ChangeApp } from "./manager-change";
 const edge = { compact: false, intent: "none", owner: "kernel" } as const;
 
 const app = (overrides: Partial<AppProfile> & Pick<AppProfile, "id" | "name">): AppProfile => ({
-	rule: null,
 	revision: 1,
 	start: "home",
 	readOnly: false,
@@ -37,12 +35,6 @@ const app = (overrides: Partial<AppProfile> & Pick<AppProfile, "id" | "name">): 
 const personal = app({ id: "default", isDefault: true, name: "Personal" });
 const kitchen = app({ revision: 4, id: "kitchen", name: "Kitchen", start: "photos" });
 const directory: AppDirectory = { apps: [personal, kitchen] };
-
-const evenings: SavedQuestion = {
-	id: "q1",
-	name: "Evenings",
-	question: { group: "month", source: "meals" },
-};
 
 const meals: ApplicationDestination = {
 	search: [],
@@ -81,7 +73,6 @@ const mount = (
 		<EdgeContext.Provider value={edge}>
 			<ApplicationsManager
 				change={change}
-				questions={[evenings]}
 				demo={options.demo ?? false}
 				trackers={options.trackers ?? []}
 				reload={() => reloads.push("reload")}
@@ -125,7 +116,7 @@ it.live("lists apps with plain launch links except for the one in use", () =>
 	}),
 );
 
-it.live("saves settings and a saved question as the rule with the app's revision", () =>
+it.live("saves settings with the app's revision", () =>
 	Effect.gen(function* () {
 		const { changes } = yield* mount();
 		fireEvent.click(yield* find("button", "Edit Kitchen"));
@@ -134,8 +125,6 @@ it.live("saves settings and a saved question as the rule with the app's revision
 			target: { value: " Pantry " },
 		});
 		fireEvent.click(dialog.getByRole("switch", { name: "Read-only" }));
-		fireEvent.click(dialog.getByRole("combobox", { name: /^Rule/ }));
-		yield* choose("Evenings");
 		expect(
 			dialog
 				.getByRole("textbox", { name: "Link" })
@@ -151,13 +140,7 @@ it.live("saves settings and a saved question as the rule with the app's revision
 				revision: 4,
 				id: "kitchen",
 				kind: "update",
-				settings: {
-					name: "Pantry",
-					readOnly: true,
-					start: "photos",
-					theme: "inherit",
-					rule: { name: "Evenings", question: evenings.question },
-				},
+				settings: { name: "Pantry", readOnly: true, start: "photos", theme: "inherit" },
 			},
 		]);
 	}),
@@ -258,7 +241,7 @@ it.live("creates an app from a tracker and shows its link", () =>
 			kind: "create",
 			copyFrom: null,
 			tracker: "t:meals",
-			settings: { rule: null, start: "home", readOnly: false, theme: "inherit", name: "Meal log" },
+			settings: { start: "home", readOnly: false, theme: "inherit", name: "Meal log" },
 		});
 	}),
 );

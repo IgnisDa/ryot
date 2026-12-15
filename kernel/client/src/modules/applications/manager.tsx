@@ -1,5 +1,4 @@
 import type { AppDirectory, AppProfile } from "@ryot-io/contract/modules/applications/profiles";
-import type { SavedQuestion } from "@ryot-io/contract/modules/applications/questions";
 import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -30,7 +29,6 @@ export function ApplicationsManager(props: {
 	readonly directory: AppDirectory;
 	readonly currentId: null | string;
 	readonly hrefOf: (app: AppProfile) => string;
-	readonly questions: readonly SavedQuestion[];
 	readonly trackers: readonly ApplicationDestination[];
 }) {
 	const t = useT();
@@ -153,7 +151,6 @@ export function ApplicationsManager(props: {
 					change={props.change}
 					reload={props.reload}
 					defaultName={defaultName}
-					questions={props.questions}
 					onClose={() => setEditing(null)}
 					launchHref={props.hrefOf(editingApp)}
 				/>

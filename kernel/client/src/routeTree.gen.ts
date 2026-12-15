@@ -22,8 +22,6 @@ import { Route as AuthenticatedAssistantRouteRouteImport } from './routes/_authe
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedNavigationRouteImport } from './routes/_authenticated/navigation'
-import { Route as AuthenticatedQuestionsRouteImport } from './routes/_authenticated/questions'
-import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/rules'
 import { Route as AuthenticatedSettingsRouteRouteImport } from './routes/_authenticated/settings/route'
 import { Route as AuthenticatedTrackerFieldsRouteImport } from './routes/_authenticated/tracker-fields'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
@@ -137,16 +135,6 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
 const AuthenticatedNavigationRoute = AuthenticatedNavigationRouteImport.update({
   id: '/navigation',
   path: '/navigation',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedQuestionsRoute = AuthenticatedQuestionsRouteImport.update({
-  id: '/questions',
-  path: '/questions',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedRulesRoute = AuthenticatedRulesRouteImport.update({
-  id: '/rules',
-  path: '/rules',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSettingsRouteRoute =
@@ -439,8 +427,6 @@ export interface FileRoutesByFullPath {
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
-  '/questions': typeof AuthenticatedQuestionsRoute
-  '/rules': typeof AuthenticatedRulesRoute
   '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
@@ -499,8 +485,6 @@ export interface FileRoutesByTo {
   '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/navigation': typeof AuthenticatedNavigationRoute
-  '/questions': typeof AuthenticatedQuestionsRoute
-  '/rules': typeof AuthenticatedRulesRoute
   '/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
@@ -564,8 +548,6 @@ export interface FileRoutesById {
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/navigation': typeof AuthenticatedNavigationRoute
-  '/_authenticated/questions': typeof AuthenticatedQuestionsRoute
-  '/_authenticated/rules': typeof AuthenticatedRulesRoute
   '/_authenticated/tracker-fields': typeof AuthenticatedTrackerFieldsRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
@@ -631,8 +613,6 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/navigation'
-    | '/questions'
-    | '/rules'
     | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
@@ -691,8 +671,6 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/navigation'
-    | '/questions'
-    | '/rules'
     | '/tracker-fields'
     | '/auth/callback'
     | '/instance-admin/logs'
@@ -755,8 +733,6 @@ export interface FileRouteTypes {
     | '/_authenticated/history'
     | '/_authenticated/home'
     | '/_authenticated/navigation'
-    | '/_authenticated/questions'
-    | '/_authenticated/rules'
     | '/_authenticated/tracker-fields'
     | '/auth_/callback'
     | '/instance-admin/logs'
@@ -916,20 +892,6 @@ declare module '@tanstack/react-router' {
       path: '/navigation'
       fullPath: '/navigation'
       preLoaderRoute: typeof AuthenticatedNavigationRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/questions': {
-      id: '/_authenticated/questions'
-      path: '/questions'
-      fullPath: '/questions'
-      preLoaderRoute: typeof AuthenticatedQuestionsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/rules': {
-      id: '/_authenticated/rules'
-      path: '/rules'
-      fullPath: '/rules'
-      preLoaderRoute: typeof AuthenticatedRulesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/settings': {
@@ -1378,8 +1340,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedNavigationRoute: typeof AuthenticatedNavigationRoute
-  AuthenticatedQuestionsRoute: typeof AuthenticatedQuestionsRoute
-  AuthenticatedRulesRoute: typeof AuthenticatedRulesRoute
   AuthenticatedTrackerFieldsRoute: typeof AuthenticatedTrackerFieldsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEEntityIdRoute: typeof AuthenticatedEEntityIdRoute
@@ -1401,8 +1361,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedNavigationRoute: AuthenticatedNavigationRoute,
-  AuthenticatedQuestionsRoute: AuthenticatedQuestionsRoute,
-  AuthenticatedRulesRoute: AuthenticatedRulesRoute,
   AuthenticatedTrackerFieldsRoute: AuthenticatedTrackerFieldsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEEntityIdRoute: AuthenticatedEEntityIdRoute,

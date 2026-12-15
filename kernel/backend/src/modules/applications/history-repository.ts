@@ -43,7 +43,7 @@ type Occurrence = {
 	label: null | HistoryRow["label"];
 	details: null | HistoryRow["details"];
 };
-export const occurrences = (userId: UserId, evidence = false) => sql`
+const occurrences = (userId: UserId, evidence = false) => sql`
 select ${evidence ? sql`e.created_at as created, p.id as owner, d.history->>'role' as role,x.properties->>(d.history->>'sessionStart') as start,` : sql``} 'e:'||e.id as key,x.name as title,d.name as label,
 case when e.properties ? (d.history->>'calculatedBy') then 'calculated'
 when e.properties ? (d.history->>'importedBy') then 'imported' else 'recorded' end as source,

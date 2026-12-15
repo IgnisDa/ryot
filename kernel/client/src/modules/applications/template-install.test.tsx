@@ -22,7 +22,6 @@ import { TemplateInstall } from "./template-install";
 const edge = { compact: false, intent: "none", owner: "kernel" } as const;
 
 const app = (overrides: Partial<AppProfile> & Pick<AppProfile, "id" | "name">): AppProfile => ({
-	rule: null,
 	revision: 1,
 	start: "home",
 	readOnly: false,
@@ -43,7 +42,6 @@ const walks = app({
 const template: TrackerTemplate = {
 	dependencies: [],
 	source: "evening-walks",
-	permissions: { report: true },
 	example: "Took the river loop after dinner.",
 	design: {
 		map: false,
@@ -73,21 +71,20 @@ const review = (overrides: Partial<TemplateReview> = {}): TemplateReview => ({
 	changed: [],
 	archived: [],
 	conflicts: [],
-	newReport: false,
 	endsAccess: false,
 	fingerprint: "f1",
 	design: template.design,
 	...overrides,
 });
 
-const walksPlan = (report: boolean): TemplatePlan => ({
+const walksPlan: TemplatePlan = {
 	pin: false,
 	name: "Walks",
 	theme: "dark",
 	appId: "walks",
 	start: "session",
-	template: { ...template, example: null, permissions: { report } },
-});
+	template: { ...template, example: null },
+};
 
 const stale = () =>
 	new AuthenticatedApiError({
@@ -227,7 +224,7 @@ it.live("updates a matching app only when chosen, keeping local changes and its 
 	Effect.gen(function* () {
 		const { plans, approvals, installed } = yield* mount({
 			directory: { apps: [personal, walks, app({ id: "other", name: "Other" })] },
-			review: (plan) =>
+			review: () =>
 				review({
 					local: ["Mood"],
 					endsAccess: true,
@@ -235,8 +232,6 @@ it.live("updates a matching app only when chosen, keeping local changes and its 
 					added: ["Distance"],
 					conflicts: ["Mood"],
 					archived: ["Weather"],
-					newReport: plan.template.permissions.report,
-					fingerprint: plan.template.permissions.report ? "f1" : "f2",
 				}),
 		});
 		const dialog = yield* openDialog();
@@ -261,20 +256,10 @@ it.live("updates a matching app only when chosen, keeping local changes and its 
 		expect(
 			dialog.getByText("To reverse this, open Walks and use “Undo latest change” on Home."),
 		).toBeTruthy();
-		expect(dialog.getByText("Suggests a report")).toBeTruthy();
-		fireEvent.click(dialog.getByRole("button", { name: "Decline suggestion" }));
-		expect(
-			yield* Effect.promise(() =>
-				dialog.findByText(
-					"Suggestion declined. Nothing is sent or turned on. You can set up a report yourself from Rules in Questions.",
-				),
-			),
-		).toBeTruthy();
-		expect(dialog.queryByText("Suggests a report")).toBeNull();
-		expect(plans).toEqual([walksPlan(true), walksPlan(false)]);
+		expect(plans).toEqual([walksPlan]);
 		fireEvent.click(dialog.getByRole("button", { name: "Update app" }));
 		yield* Effect.promise(() => waitFor(() => expect(installed).toEqual(["new-app"])));
-		expect(approvals).toEqual([{ fingerprint: "f2", plan: walksPlan(false) }]);
+		expect(approvals).toEqual([{ plan: walksPlan, fingerprint: "f1" }]);
 	}),
 );
 

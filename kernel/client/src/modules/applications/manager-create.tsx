@@ -21,13 +21,7 @@ const originLabels = {
 	tracker: kernelMessage("client.apps.from.tracker"),
 } as const;
 
-const blank: AppSettings = {
-	name: "",
-	rule: null,
-	start: "home",
-	readOnly: false,
-	theme: "inherit",
-};
+const blank: AppSettings = { name: "", start: "home", readOnly: false, theme: "inherit" };
 
 export function CreateApp(props: {
 	readonly change: ChangeApp;

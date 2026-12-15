@@ -5,12 +5,11 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Dialog, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { readAppId } from "#/api/application-id";
 import { directoryQuery } from "#/modules/applications/profiles";
 import { arrangementQuery } from "#/modules/applications/service";
-import { QuestionResults } from "#/modules/questions/results";
 import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
 import { DailyActions, dailyActions, pinnedActions } from "./daily-actions";
@@ -43,7 +42,6 @@ export function HomeScreen(props: HomeProps) {
 	}
 	const profile = profileOf(directory.data?.apps ?? [], readAppId());
 	const readOnly = props.readOnly || profile?.readOnly === true;
-	const rule = profile?.rule ? <AppRule rule={profile.rule} /> : null;
 	const undo =
 		profile?.templateSource === undefined ? null : <UndoLatestChange readOnly={readOnly} />;
 	if (profile?.start === "session") {
@@ -55,7 +53,6 @@ export function HomeScreen(props: HomeProps) {
 				reload={arrangement.refetch}
 				arrangement={arrangement.data}
 			>
-				{rule}
 				{undo}
 			</SessionStart>
 		);
@@ -64,37 +61,20 @@ export function HomeScreen(props: HomeProps) {
 		return (
 			<div className="grid gap-8">
 				<PhotoStart readOnly={readOnly} arrangement={arrangement.data} />
-				{rule}
 				{undo}
 			</div>
 		);
 	}
 	const Screen = profile === null || profile.isDefault ? PersonalHome : Home;
-	return (
-		<Screen readOnly={readOnly} compact={props.compact} sections={props.sections}>
-			{rule}
-		</Screen>
-	);
+	return <Screen readOnly={readOnly} compact={props.compact} sections={props.sections} />;
 }
 
-function PersonalHome(props: HomeProps & { readonly children: ReactNode }) {
+function PersonalHome(props: HomeProps) {
 	const journal = useRyotQuery(journalQuery, undefined);
 	if (journal.isPending) {
 		return <HomeLoading />;
 	}
 	return <Home {...props} journal={{ data: journal.data, retry: journal.refetch }} />;
-}
-
-function AppRule(props: { readonly rule: NonNullable<AppProfile["rule"]> }) {
-	const headingId = useId();
-	return (
-		<section className="grid gap-3" aria-labelledby={headingId}>
-			<h2 id={headingId} className="text-label font-semibold text-text-muted">
-				{props.rule.name}
-			</h2>
-			<QuestionResults reruns={0} question={props.rule.question} />
-		</section>
-	);
 }
 
 function HomeLoading() {
@@ -112,9 +92,7 @@ function HomeLoading() {
 	);
 }
 
-function Home(
-	props: HomeProps & { readonly children: ReactNode; readonly journal?: JournalState },
-) {
+function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const t = useT();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const home = useRyotQuery(homeQuery);
@@ -198,7 +176,6 @@ function Home(
 				</aside>
 			</div>
 			<UpgradeNotice />
-			{props.children}
 			<UndoLatestChange readOnly={props.readOnly} />
 		</div>
 	);

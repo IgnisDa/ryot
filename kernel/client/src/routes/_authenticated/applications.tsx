@@ -10,7 +10,6 @@ import { changeAppMutation, directoryQuery, launchHref } from "#/modules/applica
 import { arrangementQuery } from "#/modules/applications/service";
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
-import { libraryQuery } from "#/modules/questions/service";
 import { AppScreen } from "#/modules/shell/app-screen";
 import { HOME_HREF } from "#/modules/shell/destinations";
 
@@ -24,7 +23,6 @@ function ApplicationsRoute() {
 	const demo = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	const directory = useRyotQuery(directoryQuery);
 	const arrangement = useRyotQuery(arrangementQuery);
-	const library = useRyotQuery(libraryQuery);
 	const change = useRyotMutation(changeAppMutation);
 	let content = (
 		<div
@@ -45,7 +43,6 @@ function ApplicationsRoute() {
 				directory={directory.data}
 				reload={directory.refetch}
 				change={change.mutateEffect}
-				questions={library.data?.saved ?? []}
 				trackers={(arrangement.data?.catalog ?? []).filter(
 					(destination) => destination.tracker !== undefined,
 				)}

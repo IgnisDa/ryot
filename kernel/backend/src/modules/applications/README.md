@@ -12,9 +12,8 @@ The server checks ownership and rejects writes through missing or read-only apps
 App choices narrow the signed-in owner's working context. They confer no rights.
 The unscoped `/applications` link provides recovery independently of any tracker.
 
-A rule is a snapshot of a saved question evaluated against current records.
-Its results can differ by app without rewriting events. Session timers live on
-the device. Photo starts use the latest page of each selected personal tracker.
+Session timers live on the device. Photo starts use the latest page of each selected
+personal tracker.
 
 ## Tracker directory
 
@@ -120,54 +119,12 @@ questions and stores the answers against that event ID. A mismatch rolls back th
 write. A retry with the same identity returns the committed result. Matching on
 title or timestamp would conflate separate occurrences.
 
-## Saved questions
-
-The account owns a revisioned library of query definitions. Backup carries those
-definitions alone. Every run resolves current field definitions, records and the
-reporting calendar. The first-party route and both agent clients share the same
-evaluator. Only the owner can edit the library.
-
-Each source and recipient pair can have a standing grant. The grant names field IDs
-and selected record keys, with an optional extension to entries created after the
-grant. Backdating a new occurrence does not turn it into an older record. Each read
-checks the grant again. SQL restricts eligible records and projects only the requested
-fields. An explicit link contributes evidence only when both ends are visible.
-The one-off sharing tool retains its own consent and correction behavior.
-
-The evaluator counts eligible entries before filtering answers. Summaries, pins and
-evidence come from the matching entries. A related session count uses distinct items
-by session start. Grouping runs before pagination. Each response returns up to 30
-groups with up to 100 evidence records per group. Truncated evidence, unavailable
-fields and unknown period dates produce incomplete results. Above 10,000 eligible
-entries per source the query declines to calculate a partial aggregate.
-
-## Scheduled rules
-
-From Questions, the account owner can schedule a one-time check of a saved
-question. The rule holds a copy of the question. Its threshold counts matching
-groups across all pages. A goal only records the outcome. A reminder sends the
-owner's message to one enabled channel. An action also includes the result count.
-
-Preview and activation evaluate the same question. The review fingerprint binds
-the account, rule revision, draft, channel update time and preview result. A
-changed result requires another preview. Pausing cancels a pending check.
-Resuming requires a new preview with a future time.
-
-The frequent worker locks the account and rechecks the schedule before reading
-history. Incomplete results and changed or unavailable channels prevent dispatch.
-The rule and its delivery job commit together. The delivery ledger records the
-outcome. An interrupted send with an unknown outcome needs manual review.
-Backups omit channel bindings. Restored rules have no scheduled check or pending
-job. Marking a rule reviewed never sends a message. Follow-up dates remain
-independent of notification delivery.
-
 ## Sharing a tracker
 
 Manage apps exports one personal tracker as JSON. Names and active choices are
-visible to the recipient. The author can include a fictional example and suggest
-a report. No records, files, credentials, code, connections, forms or access grants
-travel with a design. The dependency list must be empty. An example stays in the
-preview. A report requires separate setup and approval under Questions → Rules.
+visible to the recipient. The author can include a fictional example. No records,
+files, credentials, code, connections, forms or access grants travel with a design.
+The dependency list must be empty. An example stays in the preview.
 
 An import creates an independent app, item type and tracker. A source key matches
 later files to installed copies. It cannot authenticate the author, so accept
@@ -180,5 +137,4 @@ design access. Undo restores the previous design and comparison point.
 
 Deleting the app leaves the tracker and records available under Trackers. Export
 entries downloads private JSON with photo references. A full backup includes
-the photos. Download page in Questions produces a separate offline HTML file
-of selected result labels and aggregates. A recipient can keep either file.
+the photos. A recipient can keep either file.

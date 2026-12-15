@@ -3,7 +3,6 @@ import { DbError } from "@ryot-io/contract/errors";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
-import type { QuestionEdit } from "@ryot-io/contract/modules/applications/questions";
 import {
 	APPLICATION_SHORTCUT_LIMIT,
 	type ApplicationActionReference,
@@ -73,10 +72,7 @@ import { destinations, visibleDestination } from "./destinations";
 import { acceptsPreset, initialPresentation, pathValue, validPresets } from "./forms";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
-import { questionReader } from "./question-reader";
-import { validQuestion } from "./questions";
 import { ApplicationsRepository } from "./repository";
-import { ruleCommands } from "./rules";
 import { templateCommands } from "./templates";
 import { JOURNAL_ID } from "./tracker-repository";
 import {
@@ -111,64 +107,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 			const queries = yield* RyotQLService;
 			const operations = yield* OperationsService;
 
-			const { runQuestion, readQuestions, questionLibrary, questionSources } = questionReader(
-				database,
-				repository,
-			);
-			const editQuestions = (user: CurrentUserValue, { change, revision }: QuestionEdit) =>
-				database.transaction(
-					Effect.gen(function* () {
-						yield* admission.admitAccount(user.id);
-						yield* database.acquireUserWriteLock(user.id);
-						const { data, sources } = yield* readQuestions(user);
-						if (data.revision !== revision) {
-							return yield* conflict();
-						}
-						let { saved, grants } = data;
-						if (change.kind === "save" || change.kind === "delete") {
-							const id = change.kind === "save" ? change.saved.id : change.id;
-							saved = saved.filter((s) => s.id !== id);
-							if (change.kind === "save") {
-								if (saved.length >= 100 || !validQuestion(sources, change.saved.question)) {
-									return yield* unavailable();
-								}
-								saved = [...saved, change.saved];
-							}
-						} else {
-							const scope = change.kind === "grant" ? change.grant : change;
-							grants = grants.filter((g) => g.source !== scope.source || g.keyId !== scope.keyId);
-							if (change.kind === "grant") {
-								const grant = change.grant;
-								const source = sources.find((s) => s.key === grant.source);
-								if (
-									!source ||
-									grants.length >= 100 ||
-									(!grant.keys.length && !grant.future) ||
-									grant.fields.some((id) => !source.fields.some((f) => f.id === id)) ||
-									(grant.keyId !== null && !(yield* repository.ownsKey(user.id, grant.keyId)))
-								) {
-									return yield* unavailable();
-								}
-								const records = yield* repository.questionFacts(user.id, grant.source);
-								const recordKeys = new Set(records.map((r) => r.key));
-								if (grant.keys.some((k) => !recordKeys.has(k))) {
-									return yield* conflict();
-								}
-								grants = [
-									...grants,
-									{ ...grant, since: (yield* DateTime.nowAsDate).toISOString() },
-								];
-							}
-						}
-						yield* repository.saveLibrary({
-							saved,
-							grants,
-							userId: user.id,
-							revision: revision + 1,
-						});
-						return { revision: revision + 1 };
-					}),
-				);
 			const state = Effect.fnUntraced(function* (user: CurrentUserValue) {
 				const id = yield* CurrentApplication;
 				const current = yield* repository.defaultFor(user.id, id);
@@ -213,7 +151,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				};
 			});
 			const personalSettings: AppSettings = {
-				rule: null,
 				start: "home",
 				readOnly: false,
 				name: "Personal",
@@ -270,12 +207,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						} else {
 							const { settings } = input;
 							if (personal && settings.readOnly) {
-								return yield* unavailable();
-							}
-							if (
-								settings.rule &&
-								!validQuestion((yield* readQuestions(user)).sources, settings.rule.question)
-							) {
 								return yield* unavailable();
 							}
 							let source = current;
@@ -2001,23 +1932,18 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				trackerPage,
 				updateNotes,
 				captureForm,
-				runQuestion,
 				invokeAction,
 				designAccess,
 				...templateCommands(database, repository, admission),
-				...ruleCommands(database, repository, admission),
 				appDirectory,
 				trackerFields,
 				actionOptions,
 				commitTracker,
 				trackerAccess,
-				editQuestions,
 				searchTrackers,
 				pagePreference,
 				previewTracker,
 				setDesignAccess,
-				questionLibrary,
-				questionSources,
 				captureOperation,
 				setTrackerAccess,
 				updateTrackerFields,

@@ -2715,21 +2715,6 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					readonly incompatibilityReason: ArchiveInstallation["incompatibilityReason"];
 				}>,
 			) {
-				for (const rule of metadata.profile.rules ?? []) {
-					yield* applications.saveRule({
-						userId,
-						id: rule.id,
-						record: { ...rule, revision: 1, outcome: null, channelId: null, state: "uncertain" },
-					});
-				}
-				if (metadata.profile.questions?.length) {
-					yield* applications.saveLibrary({
-						userId,
-						grants: [],
-						revision: 1,
-						saved: metadata.profile.questions,
-					});
-				}
 				for (const [index, application] of [
 					metadata.profile.application,
 					...(metadata.profile.additionalApps ?? []),

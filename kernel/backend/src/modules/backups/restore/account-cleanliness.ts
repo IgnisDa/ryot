@@ -139,7 +139,6 @@ export class BackupAccountCleanliness extends Context.Service<BackupAccountClean
 					}
 					if (
 						(yield* applications.defaultFor(userId)) ||
-						(yield* applications.rules(userId)).length > 0 ||
 						(yield* applications.exportNotes(userId, "")).length > 0
 					) {
 						return yield* new BackupConflict({

@@ -6,11 +6,6 @@ import {
 	validationFailed,
 } from "@ryot-io/contract/errors";
 import {
-	QuestionResult,
-	QuestionRun,
-	QuestionSources,
-} from "@ryot-io/contract/modules/applications/questions";
-import {
 	ApplicationActionReference,
 	ApplicationSelection,
 	Customization,
@@ -470,31 +465,6 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						applications.sharedAnswers(user.id, actor).pipe(Effect.mapError(arrangementError)),
 					description:
 						"Return explicitly shared answers and, only with separate consent, the item name and total entry count in this tracker. At most the latest 40 authorized entries. Never infer missing answers.",
-				}),
-				define({
-					hints: readHints,
-					input: strictStruct({}),
-					title: "List shared question sources",
-					slug: "application.questions.sources",
-					output: toAgentJsonSchema(QuestionSources),
-					description:
-						"List only sources and field designs explicitly shared with this recipient for questions. No access to other fields or unshared entries.",
-					handle: ({ user, actor }) =>
-						applications.questionSources(user, actor).pipe(
-							Effect.mapError(arrangementError),
-							Effect.flatMap((data) => messages.valueForModel(data)),
-						),
-				}),
-				define({
-					hints: readHints,
-					input: QuestionRun,
-					title: "Answer a shared question",
-					slug: "application.questions.run",
-					output: toAgentJsonSchema(QuestionResult),
-					handle: ({ user, actor }, input) =>
-						applications.runQuestion(user, input, actor).pipe(Effect.mapError(arrangementError)),
-					description:
-						"Use only sources from application.questions.sources. Counts cover authorized entries before filtering. Group by item, week, month, entry or trip. For trip use related.source and its links field. For periods related.source counts distinct sessions. Use favorite with true on ratings. Follow every nextOffset. Report incomplete coverage when complete is false. Never infer anything outside shared records. Cite /history?key= with the URL-encoded evidence key.",
 				}),
 				define({
 					hints: readHints,

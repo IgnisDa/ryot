@@ -153,6 +153,28 @@ function TemplateExample(props: { readonly example: string }) {
 	);
 }
 
+function TemplateNotices(props: {
+	readonly review: TemplateReview;
+	readonly updating: null | string;
+}) {
+	const t = useT();
+	return (
+		<div className="grid gap-3">
+			{props.review.endsAccess ? (
+				<Notice tone="warning" icon={<AppIcon name="key-round" />}>
+					{t(kernelMessage("client.template-install.ends-access"))}
+				</Notice>
+			) : null}
+			<ul className="grid gap-1.5 text-label text-text-muted">
+				<li>{t(kernelMessage("client.template-install.design-only"))}</li>
+				{props.updating === null ? null : (
+					<li>{t(kernelMessage("client.template-install.undo", { name: props.updating }))}</li>
+				)}
+			</ul>
+		</div>
+	);
+}
+
 function FailureNotice(props: {
 	readonly failure: Failure;
 	readonly disabled: boolean;
@@ -189,55 +211,6 @@ function FailureNotice(props: {
 			<p>{t(message)}</p>
 			{action === null ? null : <div className="mt-2 flex flex-wrap gap-2">{action}</div>}
 		</Notice>
-	);
-}
-
-function TemplateNotices(props: {
-	readonly disabled: boolean;
-	readonly declined: boolean;
-	readonly onDecline: () => void;
-	readonly review: TemplateReview;
-	readonly updating: null | string;
-}) {
-	const t = useT();
-	return (
-		<div className="grid gap-3">
-			{props.review.newReport ? (
-				<Notice
-					tone="info"
-					icon={<AppIcon name="chart-column" />}
-					title={t(kernelMessage("client.template-install.report"))}
-					action={
-						<Button
-							size="sm"
-							variant="secondary"
-							disabled={props.disabled}
-							onClick={props.onDecline}
-						>
-							{t(kernelMessage("client.template-install.report.decline"))}
-						</Button>
-					}
-				>
-					{t(kernelMessage("client.template-install.report.detail"))}
-				</Notice>
-			) : null}
-			{props.declined ? (
-				<Notice tone="info" icon={<AppIcon name="chart-column" />}>
-					{t(kernelMessage("client.template-install.report.declined"))}
-				</Notice>
-			) : null}
-			{props.review.endsAccess ? (
-				<Notice tone="warning" icon={<AppIcon name="key-round" />}>
-					{t(kernelMessage("client.template-install.ends-access"))}
-				</Notice>
-			) : null}
-			<ul className="grid gap-1.5 text-label text-text-muted">
-				<li>{t(kernelMessage("client.template-install.design-only"))}</li>
-				{props.updating === null ? null : (
-					<li>{t(kernelMessage("client.template-install.undo", { name: props.updating }))}</li>
-				)}
-			</ul>
-		</div>
 	);
 }
 
@@ -318,9 +291,7 @@ function TemplateDialog(props: {
 	const matches = props.apps.filter((app) => app.templateSource === template.source);
 	const [target, setTarget] = useState(NEW_APP);
 	const [pin, setPin] = useState(false);
-	const [report, setReport] = useState(template.permissions.report);
 	const [settings, setSettings] = useState<AppSettings>({
-		rule: null,
 		start: "home",
 		readOnly: false,
 		theme: "inherit",
@@ -338,13 +309,13 @@ function TemplateDialog(props: {
 	const name = settings.name.trim();
 	const pending = preview.isPending || applying.isPending;
 
-	const planWith = (reportAllowed: boolean): TemplatePlan => ({
+	const setupPlan = (): TemplatePlan => ({
 		appId: existing?.id ?? null,
 		name: existing?.name ?? name,
 		start: existing?.start ?? settings.start,
 		theme: existing?.theme ?? settings.theme,
+		template: { ...template, example: null },
 		pin: existing === undefined ? pin : false,
-		template: { ...template, example: null, permissions: { report: reportAllowed } },
 	});
 
 	const requestReview = (plan: TemplatePlan) => {
@@ -377,22 +348,17 @@ function TemplateDialog(props: {
 		);
 	};
 
-	const declineReport = () => {
-		setReport(false);
-		requestReview(planWith(false));
-	};
-
 	const failureNotice =
 		failure === null ? null : (
 			<FailureNotice
 				failure={failure}
 				disabled={pending}
-				onReviewAgain={() => requestReview(step.kind === "review" ? step.plan : planWith(report))}
+				onReviewAgain={() => requestReview(step.kind === "review" ? step.plan : setupPlan())}
 				onRetry={() => {
 					if (failure.phase === "apply" && step.kind === "review") {
 						apply(step.plan, step.review);
 					} else {
-						requestReview(step.kind === "review" ? step.plan : planWith(report));
+						requestReview(step.kind === "review" ? step.plan : setupPlan());
 					}
 				}}
 			/>
@@ -406,7 +372,7 @@ function TemplateDialog(props: {
 				</Button>
 				<Button
 					loading={preview.isPending}
-					onClick={() => requestReview(planWith(report))}
+					onClick={() => requestReview(setupPlan())}
 					disabled={name === "" && existing === undefined}
 				>
 					{t(kernelMessage("client.template-install.review"))}
@@ -455,7 +421,7 @@ function TemplateDialog(props: {
 					onSubmit={(event) => {
 						event.preventDefault();
 						if (!pending && (name !== "" || existing !== undefined)) {
-							requestReview(planWith(report));
+							requestReview(setupPlan());
 						}
 					}}
 				>
@@ -515,11 +481,8 @@ function TemplateDialog(props: {
 					<TemplateChanges review={step.review} />
 					{template.example === null ? null : <TemplateExample example={template.example} />}
 					<TemplateNotices
-						disabled={pending}
 						review={step.review}
-						onDecline={declineReport}
 						updating={existing === undefined ? null : existing.name}
-						declined={template.permissions.report && !step.plan.template.permissions.report}
 					/>
 					{failureNotice}
 				</div>

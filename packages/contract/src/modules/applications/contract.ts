@@ -3,7 +3,6 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 
 import { AuthMiddleware } from "../../auth-middleware";
 import { SubmissionExpired } from "../../errors";
-import { MutationPolicy } from "../../http-annotations";
 import {
 	PluginConflictError,
 	PluginInvocationError,
@@ -14,8 +13,6 @@ import {
 } from "../plugins/schemas";
 import { EraseNote, HistoryPage, HistoryRequest, Journal, PersonalNotes } from "./history";
 import { AppChange, AppDirectory } from "./profiles";
-import { QuestionEdit, QuestionLibrary, QuestionResult, QuestionRun } from "./questions";
-import { RuleChange, RuleDraft, RuleLibrary, RulePreview } from "./rules";
 import {
 	ApplicationActionOptions,
 	ApplicationActionReference,
@@ -88,27 +85,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			payload: TemplateApproval,
 			success: Schema.Struct({ id: Schema.String }),
 		}).annotate(OpenApi.Description, "Install the reviewed design in your account."),
-		HttpApiEndpoint.get("ruleLibrary", "/application/rules", {
-			error: editErrors,
-			success: RuleLibrary,
-		}).annotate(OpenApi.Description, "Inspect personal rules, recipients and delivery outcomes."),
-		HttpApiEndpoint.post("previewRule", "/application/rules/preview", {
-			error: editErrors,
-			payload: RuleDraft,
-			success: RulePreview,
-		}).annotate(
-			OpenApi.Description,
-			"Check a proposed rule against history without sending anything.",
-		),
-		HttpApiEndpoint.post("changeRule", "/application/rules/change", {
-			error: editErrors,
-			payload: RuleChange,
-			success: Schema.Struct({ id: Schema.String }),
-		}).annotate(
-			OpenApi.Description,
-			"Enable a checked rule, pause it, reconcile its outcome or remove it.",
-		),
-
 		HttpApiEndpoint.get("appDirectory", "/application/apps", {
 			error: editErrors,
 			success: AppDirectory,
@@ -119,22 +95,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			success: Schema.Struct({ id: Schema.String }),
 		}).annotate(OpenApi.Description, "Create, edit or remove an application."),
 
-		HttpApiEndpoint.get("questionLibrary", "/application/questions", {
-			error: editErrors,
-			success: QuestionLibrary,
-		}).annotate(OpenApi.Description, "List question sources, saved questions and access."),
-		HttpApiEndpoint.post("runQuestion", "/application/questions/run", {
-			error: editErrors,
-			payload: QuestionRun,
-			success: QuestionResult,
-		})
-			.annotate(MutationPolicy, "read")
-			.annotate(OpenApi.Description, "Evaluate a question over authorized history."),
-		HttpApiEndpoint.post("editQuestions", "/application/questions/edit", {
-			error: editErrors,
-			payload: QuestionEdit,
-			success: Schema.Struct({ revision: Schema.Int }),
-		}).annotate(OpenApi.Description, "Save or remove a question or change question access."),
 		HttpApiEndpoint.get("journal", "/application/journal", {
 			success: Journal,
 			error: editErrors,

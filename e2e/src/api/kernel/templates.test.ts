@@ -115,13 +115,11 @@ it.live("keeps separately owned visits through installation, conflicting updates
 			}),
 		});
 		const newer = yield* author.exportTemplate({ query: { trackerId: places.id } });
-		const update = { ...plan, appId: id, template: { ...newer, permissions: { report: true } } };
+		const update = { ...plan, appId: id, template: newer };
 		const preview = yield* owner.previewTemplate({ payload: update });
 		expect(preview.conflicts).toEqual(["My thoughts"]);
 		expect(preview.added).toEqual(["Weather"]);
-		expect(preview.newReport).toBe(true);
 		yield* owner.applyTemplate({ payload: { plan: update, fingerprint: preview.fingerprint } });
-		expect((yield* owner.ruleLibrary()).rules).toEqual([]);
 		const installedApp = yield* second.client.call((c) => Effect.succeed(c.applications), {
 			[APPLICATION_HEADER]: id,
 		});
@@ -138,7 +136,6 @@ it.live("keeps separately owned visits through installation, conflicting updates
 		expect(undone.definition.fields.find((f) => f.name === "Weather")?.retired).toBe(true);
 		expect(undone.entries[0]?.answers).toEqual({ [notes.id]: "My visit" });
 		const retry = yield* owner.previewTemplate({ payload: update });
-		expect(retry.newReport).toBe(true);
 		yield* owner.applyTemplate({ payload: { plan: update, fingerprint: retry.fingerprint } });
 		const profile = requirePresent(
 			(yield* owner.appDirectory()).apps.find((app) => app.id === id),

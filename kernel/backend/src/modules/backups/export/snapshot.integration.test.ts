@@ -549,11 +549,8 @@ const privateRecordsExportLayer = (unreadable: ReadonlyArray<UnreadablePrivatePl
 		Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 			Layer.provide(
 				Layer.mock(ApplicationsRepository, {
-					rules: () => Effect.succeed([]),
 					exportNotes: () => Effect.succeed([]),
 					defaultFor: () => Effect.succeed(null),
-					loadLibrary: (owner) =>
-						Effect.succeed({ saved: [], grants: [], revision: 0, userId: owner }),
 				}),
 			),
 			Layer.provideMerge(
@@ -966,11 +963,8 @@ const eventPagesExportLayer = withExportReads((reads) =>
 	Layer.effect(BackupExportSnapshot, BackupExportSnapshot.make).pipe(
 		Layer.provide(
 			Layer.mock(ApplicationsRepository, {
-				rules: () => Effect.succeed([]),
 				exportNotes: () => Effect.succeed([]),
 				defaultFor: () => Effect.succeed(null),
-				loadLibrary: (owner) =>
-					Effect.succeed({ saved: [], grants: [], revision: 0, userId: owner }),
 			}),
 		),
 		Layer.provideMerge(

@@ -33,7 +33,6 @@ const template: TrackerTemplate = {
 	example: null,
 	source: "visits",
 	dependencies: [],
-	permissions: { report: false },
 	design: {
 		map: true,
 		name: "Visits",
@@ -116,7 +115,7 @@ const downloaded = (files: readonly { readonly source: Blob }[]) =>
 		return yield* decodeTemplate(yield* Effect.promise(() => source.text()));
 	});
 
-it.live("previews the exact design and downloads it without an example or report", () =>
+it.live("previews the exact design and downloads it without an example", () =>
 	Effect.gen(function* () {
 		const { files, requested } = yield* mount();
 		const dialog = yield* open;
@@ -133,9 +132,6 @@ it.live("previews the exact design and downloads it without an example or report
 		expect(
 			dialog.getByRole("switch", { name: "Include an example" }).getAttribute("aria-checked"),
 		).toBe("false");
-		expect(
-			dialog.getByRole("switch", { name: "Suggest a report" }).getAttribute("aria-checked"),
-		).toBe("false");
 		fireEvent.click(dialog.getByRole("button", { name: "Download" }));
 		expect(yield* downloaded(files)).toEqual(template);
 		expect(files[0]?.name).toBe("Visits.json");
@@ -148,7 +144,7 @@ it.live("previews the exact design and downloads it without an example or report
 	}),
 );
 
-it.live("offers only active trackers and adds an explicit example and report", () =>
+it.live("offers only active trackers and adds an explicit example", () =>
 	Effect.gen(function* () {
 		const { files, requested } = yield* mount();
 		const dialog = yield* open;
@@ -162,13 +158,11 @@ it.live("offers only active trackers and adds an explicit example and report", (
 		fireEvent.change(dialog.getByRole("textbox", { name: /^Example/ }), {
 			target: { value: "  Corner café, tried the soup  " },
 		});
-		fireEvent.click(dialog.getByRole("switch", { name: "Suggest a report" }));
 		yield* Effect.promise(() => dialog.findByText("One of Calm or Busy"));
 		fireEvent.click(dialog.getByRole("button", { name: "Download" }));
 		expect(yield* downloaded(files)).toEqual({
 			...template,
 			source: "reading",
-			permissions: { report: true },
 			example: "Corner café, tried the soup",
 		});
 	}),

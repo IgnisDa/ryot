@@ -47,7 +47,7 @@ it.live("launches independent phone starts and keeps the app when following a ph
 				kind: "create",
 				copyFrom: null,
 				tracker: "t:" + places.id,
-				settings: { rule: null, name: "Trips", theme: "light", start: "photos", readOnly: false },
+				settings: { name: "Trips", theme: "light", start: "photos", readOnly: false },
 			},
 		});
 		const tracker = (yield* apps.arrangement()).catalog.find((d) => d.slug === "all-workouts");
@@ -57,7 +57,7 @@ it.live("launches independent phone starts and keeps the app when following a ph
 				kind: "create",
 				copyFrom: null,
 				tracker: tracker?.key ?? null,
-				settings: { rule: null, name: "Gym", theme: "dark", readOnly: false, start: "session" },
+				settings: { name: "Gym", theme: "dark", readOnly: false, start: "session" },
 			},
 		});
 		const browser = yield* Playwright.Browser;

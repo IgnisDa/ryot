@@ -19,13 +19,10 @@ export const templateQuery = createRyotHostQuery<
 	{ hostServices: KernelHostServices },
 );
 
-export const sharedTemplate = (
-	template: TrackerTemplate,
-	choices: { readonly example: string; readonly report: boolean },
-): TrackerTemplate => {
-	const example = choices.example.trim();
-	return { ...template, example: example || null, permissions: { report: choices.report } };
-};
+export const sharedTemplate = (template: TrackerTemplate, example: string): TrackerTemplate => ({
+	...template,
+	example: example.trim() || null,
+});
 
 export const downloadTemplateMutation = createRyotHostMutation<
 	TrackerTemplate,

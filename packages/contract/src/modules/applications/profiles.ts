@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";
-import { Question } from "./questions";
 import { TrackerField } from "./trackers";
 
 export const APPLICATION_HEADER = "x-ryot-application";
@@ -12,7 +11,6 @@ export const AppSettings = strictStruct({
 	readOnly: Schema.Boolean,
 	start: Schema.Literals(["home", "session", "photos"]),
 	theme: Schema.Literals(["inherit", "system", "light", "dark"]),
-	rule: Schema.NullOr(strictStruct({ name, question: Question })),
 });
 export type AppSettings = typeof AppSettings.Type;
 export const AppProfile = strictStruct({

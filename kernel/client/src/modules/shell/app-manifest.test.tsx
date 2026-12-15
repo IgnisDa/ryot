@@ -8,7 +8,6 @@ const app = (id: string, name: string, isDefault = false): AppProfile => ({
 	id,
 	name,
 	isDefault,
-	rule: null,
 	revision: 1,
 	start: "home",
 	readOnly: false,

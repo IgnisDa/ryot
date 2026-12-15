@@ -1,5 +1,4 @@
 import type { AppProfile, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
-import type { SavedQuestion } from "@ryot-io/contract/modules/applications/questions";
 import { useT } from "@ryot-io/i18n/react";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -20,7 +19,6 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { stableStringify } from "@ryot-io/ts-utils/json";
 import { useRef, useState } from "react";
 
 import { useShareAction } from "#/modules/device/share";
@@ -30,12 +28,8 @@ import { type ChangeApp, useAppChange } from "./manager-change";
 
 const NAME_LIMIT = 120;
 
-const NO_RULE = ":none";
-const KEPT_RULE = ":kept";
-
 const settingsOf = (app: AppProfile): AppSettings => ({
 	name: app.name,
-	rule: app.rule,
 	theme: app.theme,
 	start: app.start,
 	readOnly: app.readOnly,
@@ -155,7 +149,6 @@ export function AppEditor(props: {
 	readonly reload: () => void;
 	readonly defaultName: string;
 	readonly onClose: () => void;
-	readonly questions: readonly SavedQuestion[];
 }) {
 	const t = useT();
 	const edge = useEdge();
@@ -234,12 +227,6 @@ export function AppEditor(props: {
 							)}
 						/>
 					</RowGroup>
-					<RuleField
-						rule={settings.rule}
-						disabled={props.disabled}
-						questions={props.questions}
-						onChange={(rule) => update({ rule })}
-					/>
 					{save.failure?.kind === "changed" ? (
 						<StatusMessage
 							tone="error"
@@ -312,61 +299,5 @@ function DeleteApp(props: {
 				/>
 			) : null}
 		</>
-	);
-}
-
-function RuleField(props: {
-	readonly disabled: boolean;
-	readonly rule: AppSettings["rule"];
-	readonly questions: readonly SavedQuestion[];
-	readonly onChange: (rule: AppSettings["rule"]) => void;
-}) {
-	const t = useT();
-	const { rule } = props;
-	const match =
-		rule === null
-			? undefined
-			: props.questions.find(
-					(saved) => stableStringify(saved.question) === stableStringify(rule.question),
-				);
-	let value = NO_RULE;
-	if (rule !== null) {
-		value = match?.id ?? KEPT_RULE;
-	}
-	const choices = [
-		{ value: NO_RULE, label: t(kernelMessage("client.apps.rule.none")) },
-		...(rule !== null && match === undefined ? [namedChoice(KEPT_RULE, rule.name)] : []),
-		...props.questions.map((saved) => namedChoice(saved.id, saved.name)),
-	];
-	const choose = (next: string) => {
-		if (next === KEPT_RULE) {
-			return;
-		}
-		const saved = props.questions.find((question) => question.id === next);
-		props.onChange(saved === undefined ? null : { name: saved.name, question: saved.question });
-	};
-	return (
-		<Field
-			label={t(kernelMessage("client.apps.rule"))}
-			hint={t(
-				kernelMessage(
-					props.questions.length === 0 && rule === null
-						? "client.apps.rule.empty"
-						: "client.apps.rule.detail",
-				),
-			)}
-		>
-			{(control) => (
-				<Select
-					value={value}
-					id={control.id}
-					choices={choices}
-					onChange={choose}
-					label={t(kernelMessage("client.apps.rule"))}
-					aria-describedby={control["aria-describedby"]}
-					disabled={props.disabled || choices.length === 1}
-				/>
-			)}
-		</Field>
 	);
 }

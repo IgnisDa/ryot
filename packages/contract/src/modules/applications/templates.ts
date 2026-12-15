@@ -20,7 +20,6 @@ export const TrackerTemplate = strictStruct({
 	source: id,
 	design: TemplateDesign,
 	dependencies: Schema.Tuple([]),
-	permissions: strictStruct({ report: Schema.Boolean }),
 	example: Schema.NullOr(Schema.Trimmed.check(Schema.isMinLength(1), Schema.isMaxLength(500))),
 });
 export type TrackerTemplate = typeof TrackerTemplate.Type;
@@ -37,7 +36,6 @@ export const TemplateReview = strictStruct({
 	design: TemplateDesign,
 	local: Schema.Array(name),
 	added: Schema.Array(name),
-	newReport: Schema.Boolean,
 	fingerprint: Schema.String,
 	endsAccess: Schema.Boolean,
 	changed: Schema.Array(name),
@@ -47,10 +45,5 @@ export const TemplateReview = strictStruct({
 export type TemplateReview = typeof TemplateReview.Type;
 export const TemplateApproval = strictStruct({ plan: TemplatePlan, fingerprint: Schema.String });
 export type TemplateApproval = typeof TemplateApproval.Type;
-export const TemplateOrigin = strictStruct({
-	source: id,
-	trackerId: id,
-	design: TemplateDesign,
-	report: Schema.Boolean,
-});
+export const TemplateOrigin = strictStruct({ source: id, trackerId: id, design: TemplateDesign });
 export type TemplateOrigin = typeof TemplateOrigin.Type;

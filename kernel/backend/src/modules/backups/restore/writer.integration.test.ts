@@ -2103,29 +2103,6 @@ describe("account backup restore in PostgreSQL", () => {
 							sources.push({ sourceId, entityId, packageValue });
 						}
 						const applications = yield* ApplicationsRepository.make;
-						yield* applications.saveRule({
-							id: "check",
-							userId: sourceUser,
-							nextCheck: DateTime.toDateUtc(DateTime.makeUnsafe("2030-01-01T00:00:00.000Z")),
-							record: {
-								target: 1,
-								id: "check",
-								revision: 4,
-								total: null,
-								outcome: null,
-								name: "Review",
-								channelId: null,
-								state: "active",
-								checkedAt: null,
-								kind: "reminder",
-								comparison: "below",
-								recipient: "Personal",
-								questionName: "Entries",
-								message: "Check history",
-								dueAt: "2030-01-01T00:00:00.000Z",
-								question: { group: "entry", source: "t:example" },
-							},
-						});
 						const selected = sources[1];
 						assert(selected);
 						const originalInstallation = yield* installations.findByUserAndPlugin(
@@ -2170,13 +2147,7 @@ describe("account backup restore in PostgreSQL", () => {
 							isDefault: false,
 							userId: sourceUser,
 							selection: ["p:" + originalInstallation.id],
-							settings: {
-								rule: null,
-								theme: "dark",
-								readOnly: true,
-								start: "session",
-								name: "Workspace",
-							},
+							settings: { theme: "dark", readOnly: true, start: "session", name: "Workspace" },
 						});
 						const fs = yield* FileSystem.FileSystem;
 						const directory = yield* fs.makeTempDirectoryScoped();
@@ -2292,18 +2263,6 @@ describe("account backup restore in PostgreSQL", () => {
 							ids,
 							restoredDefinitions,
 						);
-						const [restoredRule] = yield* applications.rules(destinationUser);
-						expect(restoredRule?.record).toMatchObject({
-							revision: 1,
-							name: "Review",
-							channelId: null,
-							state: "uncertain",
-						});
-						expect(
-							(yield* applications.dueRules(
-								DateTime.toDateUtc(DateTime.makeUnsafe("2031-01-01T00:00:00.000Z")),
-							)).some((row) => row.userId === destinationUser),
-						).toBe(false);
 						const restoredApps = yield* applications.listApps(destinationUser);
 						const extra = restoredApps.find((app) => !app.isDefault);
 						assert(extra);

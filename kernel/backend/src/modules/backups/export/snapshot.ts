@@ -684,12 +684,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				}: NonNullable<typeof application>["presentation"]) => ({
 					forms: forms.map((form) => ({ ...form, key: portableDestination(form.key) })),
 				});
-				const rules = includeMetadata
-					? (yield* applications.rules(userId)).map(({ record }) =>
-							Object.assign({}, record, { channelId: null }),
-						)
-					: [];
-				const questions = includeMetadata ? (yield* applications.loadLibrary(userId)).saved : [];
 				const portableApp = (app: NonNullable<typeof application>) => ({
 					...(app.origin ? { origin: app.origin } : {}),
 					...(app.settings ? { settings: app.settings } : {}),
@@ -826,6 +820,7 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				return {
 					propertyRecords,
 					entityDependencies,
+					profile: portableProfile,
 					reminders: reminderRecords,
 					foldValues: foldValueRecords,
 					integrations: integrationRecords,
@@ -836,11 +831,6 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 					entities: yield* Effect.forEach(userEntities, (entity) =>
 						toArchiveEntity(entity, pluginKeyById),
 					),
-					profile: {
-						...portableProfile,
-						...(questions.length ? { questions } : {}),
-						...(rules.length ? { rules } : {}),
-					},
 					hasRecords:
 						userEntities.length +
 							dependencyRows.length +

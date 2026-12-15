@@ -59,7 +59,6 @@ function ShareDialog(props: {
 	const [trackerId, setTrackerId] = useState(props.trackers[0]?.id ?? "");
 	const [withExample, setWithExample] = useState(false);
 	const [example, setExample] = useState("");
-	const [report, setReport] = useState(false);
 	const template = useRyotQuery(templateQuery, { trackerId });
 	const download = useRyotMutation(downloadTemplateMutation);
 	const choose = (id: string) => {
@@ -67,7 +66,7 @@ function ShareDialog(props: {
 		setTrackerId(id);
 	};
 	const submit = (loaded: TrackerTemplate) =>
-		download.mutate(sharedTemplate(loaded, { report, example: withExample ? example : "" }));
+		download.mutate(sharedTemplate(loaded, withExample ? example : ""));
 	let body = (
 		<div
 			role="status"
@@ -145,15 +144,6 @@ function ShareDialog(props: {
 							onChange={(checked) => {
 								download.reset();
 								setWithExample(checked);
-							}}
-						/>
-						<SwitchRow
-							checked={report}
-							title={t(kernelMessage("client.template-export.report"))}
-							description={t(kernelMessage("client.template-export.report-detail"))}
-							onChange={(checked) => {
-								download.reset();
-								setReport(checked);
 							}}
 						/>
 					</RowGroup>

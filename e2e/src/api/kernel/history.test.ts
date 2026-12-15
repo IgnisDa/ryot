@@ -59,16 +59,6 @@ it.live("keeps a private companion on only one of two same-day viewings through 
 		const saved = yield* apps.updateNotes({ payload });
 		expect(saved.nextDate).toBe("2026-11-15");
 		expect(saved.answers).toEqual(answers);
-		const question = {
-			group: "entry",
-			source: "ryot/media:movie:complete",
-			filter: { op: "equals", value: "friend", field: "company" },
-		} as const;
-		expect(yield* apps.runQuestion({ payload: { question } })).toMatchObject({
-			total: 1,
-			complete: true,
-			rows: [{ evidence: [{ key: "e:" + a.target.id }] }],
-		});
 		assertTaggedError(yield* Effect.flip(apps.updateNotes({ payload })), "ApplicationConflict");
 		assertTaggedError(
 			yield* Effect.flip(other.client.call((api) => api.applications.updateNotes({ payload }))),

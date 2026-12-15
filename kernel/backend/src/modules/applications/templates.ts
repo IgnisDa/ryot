@@ -180,7 +180,6 @@ export const templateCommands = (
 			example: null,
 			dependencies: [],
 			design: portable(row, source),
-			permissions: { report: false },
 		} satisfies TrackerTemplate;
 	});
 	const review = Effect.fnUntraced(function* (
@@ -189,7 +188,7 @@ export const templateCommands = (
 		nonce: string,
 	) {
 		const { appId, template } = plan;
-		const { source, design, permissions } = template;
+		const { source, design } = template;
 		const id = appId ?? "app-" + digest(user.id, nonce);
 		const app = yield* repository.defaultFor(user.id, id);
 		if (
@@ -240,14 +239,9 @@ export const templateCommands = (
 			id,
 			app,
 			prior,
-			origin: { source, design, trackerId, report: permissions.report },
+			origin: { source, design, trackerId },
+			preview: { ...summary, fingerprint, endsAccess: !!access?.grant },
 			definition: { ...next, retired: false, revision: expectedRevision + 1 },
-			preview: {
-				...summary,
-				fingerprint,
-				endsAccess: !!access?.grant,
-				newReport: permissions.report && !app?.origin?.report,
-			},
 		};
 	});
 	const previewTemplate = Effect.fnUntraced(function* (user: CurrentUserValue, plan: TemplatePlan) {
@@ -313,7 +307,6 @@ export const templateCommands = (
 								selection,
 								pinnedActions: plan.pin ? selection : [],
 								settings: {
-									rule: null,
 									name: plan.name,
 									readOnly: false,
 									start: plan.start,

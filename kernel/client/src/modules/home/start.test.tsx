@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import type { AppProfile } from "@ryot-io/contract/modules/applications/profiles";
-import type { QuestionResult } from "@ryot-io/contract/modules/applications/questions";
 import type {
 	ApplicationArrangement,
 	ApplicationDestination,
@@ -22,7 +21,6 @@ import { HomeScreen } from "./home-screen";
 type Arrangement = typeof ApplicationArrangement.Type;
 
 const profile = (overrides: Partial<AppProfile>): AppProfile => ({
-	rule: null,
 	revision: 1,
 	id: "studio",
 	start: "home",
@@ -84,21 +82,12 @@ const emptyHome = {
 	applicationId: "application-1",
 };
 
-const noResults: QuestionResult = {
-	rows: [],
-	total: 0,
-	zone: "UTC",
-	complete: true,
-	nextOffset: null,
-};
-
 const edge: EdgeResolution = { compact: true, intent: "none", owner: "kernel" };
 const mountStart = (options: {
 	readonly app: AppProfile;
 	readonly canUndo?: boolean;
 	readonly readOnly?: boolean;
 	readonly arrangement?: Arrangement;
-	readonly run?: () => QuestionResult;
 	readonly definitions?: readonly TrackerDefinition[];
 }) => {
 	const pages: string[] = [];
@@ -126,7 +115,6 @@ const mountStart = (options: {
 				makeApplicationsApi({
 					trackers: () => Effect.succeed(options.definitions ?? []),
 					appDirectory: () => Effect.succeed({ apps: [options.app] }),
-					runQuestion: () => Effect.sync(() => options.run?.() ?? noResults),
 					arrangement: () => Effect.succeed(options.arrangement ?? arrangement([], [])),
 					get: () => Effect.succeed({ ...emptyHome, canUndo: options.canUndo === true }),
 					photo: () => Effect.succeed({ data: "dGh1bWI=", mime: "image/jpeg" as const }),
@@ -301,62 +289,6 @@ it.live("starts a photo app without photo trackers from the tracker choices", ()
 		});
 		yield* find("heading", "Choose what to record");
 		expect(view.pages).toEqual([]);
-	}),
-);
-
-const gymWeekly = { name: "Gym this week", question: { group: "week", source: "t:gym" } } as const;
-
-const gymResults = (): QuestionResult => ({
-	total: 1,
-	zone: "UTC",
-	complete: true,
-	nextOffset: null,
-	rows: [{ count: 3, value: null, evidence: [], label: "Week of May 4" }],
-});
-
-const ruleSection = () =>
-	find("heading", "Gym this week").pipe(
-		Effect.map((heading) => heading.closest("section") ?? document.body),
-		Effect.tap((rule) => Effect.promise(() => within(rule).findByText("Week of May 4"))),
-	);
-
-const follows = (first: Element, second: Element) =>
-	(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-
-it.live("shows the app's rule below the usual Home sections", () =>
-	Effect.gen(function* () {
-		yield* mountStart({ run: gymResults, app: profile({ id: "rule", rule: gymWeekly }) });
-		const rule = yield* ruleSection();
-		expect(follows(yield* find("link", /^Import data/), rule)).toBe(true);
-	}),
-);
-
-it.live("shows the app's rule between session launches and the timer", () =>
-	Effect.gen(function* () {
-		yield* mountStart({
-			run: gymResults,
-			app: profile({ rule: gymWeekly, start: "session", id: "session-rule" }),
-			arrangement: {
-				...arrangement([tracker("cafes", "Cafes")], ["t:cafes"]),
-				pinnedActions: ["t:cafes"],
-			},
-		});
-		const rule = yield* ruleSection();
-		expect(follows(yield* find("link", "Record in Cafes"), rule)).toBe(true);
-		expect(follows(rule, screen.getByRole("timer"))).toBe(true);
-	}),
-);
-
-it.live("shows the app's rule below the photo journal", () =>
-	Effect.gen(function* () {
-		yield* mountStart({
-			run: gymResults,
-			definitions: [definition("cafes", ["text", "photos"])],
-			arrangement: arrangement([tracker("cafes", "Cafes")], ["t:cafes"]),
-			app: profile({ rule: gymWeekly, start: "photos", id: "photos-rule" }),
-		});
-		const rule = yield* ruleSection();
-		expect(follows(yield* find("list", "Photo journal"), rule)).toBe(true);
 	}),
 );
 

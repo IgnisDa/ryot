@@ -7,8 +7,6 @@ import { application, applicationDraft, applicationRevision } from "#schema/tabl
 
 import { historyRepository } from "./history-repository";
 import { journalPhotos } from "./journal-photos";
-import { questionRepository } from "./question-repository";
-import { ruleRepository } from "./rule-repository";
 import { trackerRepository } from "./tracker-repository";
 
 export class ApplicationsRepository extends Context.Service<ApplicationsRepository>()(
@@ -199,8 +197,6 @@ export class ApplicationsRepository extends Context.Service<ApplicationsReposito
 				...trackerRepository(session),
 				...journalPhotos(session),
 				...historyRepository(session),
-				...questionRepository(session),
-				...ruleRepository(session),
 			};
 		}),
 	},

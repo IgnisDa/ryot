@@ -13,7 +13,7 @@ export const copyPersonal = Effect.fn(function* (client: Client) {
 			kind: "create",
 			id: yield* randomUuid,
 			copyFrom: source.applicationId,
-			settings: { rule: null, start: "home", name: "Second", readOnly: false, theme: "inherit" },
+			settings: { start: "home", name: "Second", readOnly: false, theme: "inherit" },
 		},
 	});
 	return { headers: { [APPLICATION_HEADER]: id } };
