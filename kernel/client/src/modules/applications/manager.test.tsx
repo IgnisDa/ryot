@@ -49,7 +49,6 @@ const meals: ApplicationDestination = {
 	icon: "list",
 	slug: "meals",
 	name: "Meals",
-	summary: false,
 	key: "t:meals",
 	kind: "tracker",
 	packageId: null,

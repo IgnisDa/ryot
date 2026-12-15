@@ -164,7 +164,6 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 	Layer.succeed(ApplicationsApi, {
 		get: unused,
 		photo: unused,
-		summary: unused,
 		history: unused,
 		trackers: unused,
 		undoHome: unused,
@@ -172,7 +171,6 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		editForms: unused,
 		pinAction: unused,
 		changeApp: unused,
-		editLayout: unused,
 		changeRule: unused,
 		runQuestion: unused,
 		captureForm: unused,
@@ -204,7 +202,7 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 		updateTrackerFields: unused,
 		updatePagePreference: unused,
 		pagePreference: () => Effect.succeed(null),
-		journal: () => Effect.succeed({ recent: [], ongoing: [], memories: [] }),
+		journal: () => Effect.succeed({ recent: [] }),
 		appDirectory: () =>
 			Effect.succeed({
 				apps: [

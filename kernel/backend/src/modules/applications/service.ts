@@ -1,11 +1,7 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
-import {
-	type EraseNote,
-	JournalItem,
-	type PersonalNotes,
-} from "@ryot-io/contract/modules/applications/history";
+import type { EraseNote, PersonalNotes } from "@ryot-io/contract/modules/applications/history";
 import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import type { QuestionEdit } from "@ryot-io/contract/modules/applications/questions";
 import {
@@ -16,14 +12,12 @@ import {
 	type ApplicationHome,
 	ApplicationHomeState,
 	type ApplicationShortcut,
-	ApplicationSummary,
 	type CaptureAnswers,
 	type CaptureOperation,
 	type CaptureRequest,
 	type Customization,
 	type CustomizationProposal,
 	type EditForms,
-	type EditLayout,
 	type InvokeApplicationAction,
 	NumericActionOption,
 	type PinAction,
@@ -52,7 +46,6 @@ import {
 	type UpdateTrackerFields,
 } from "@ryot-io/contract/modules/applications/trackers";
 import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
-import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
@@ -63,8 +56,7 @@ import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/naviga
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
-import { compareCodeUnits } from "@ryot-io/ts-utils/order";
-import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { publishDerivedDataUpdated } from "#modules/live-updates/publish";
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -359,17 +351,9 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					active,
 					catalog,
 					revision,
-					...(actor === "owner" && applicationId === user.id && selection?.length !== 0
-						? { guidedNavigation: true }
-						: {}),
 					selection,
 					applicationId,
-					...(actor === "owner"
-						? {
-								forms: current?.presentation.forms ?? [],
-								...(current?.presentation.layout ? { layout: current.presentation.layout } : {}),
-							}
-						: {}),
+					...(actor === "owner" ? { forms: current?.presentation.forms ?? [] } : {}),
 					pinnedActions:
 						current?.pinnedActions.filter(
 							(key) => actor === "owner" || catalog.some((row) => row.key === key),
@@ -460,11 +444,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						return saved;
 					}),
 				);
-			const decodeJournalItem = Schema.decodeUnknownOption(
-				Schema.Struct({ ...JournalItem.fields, schemaSlug: Schema.String }),
-				{ onExcessProperty: "ignore" },
-			);
-
 			const listTrackers = (user: CurrentUserValue, actor?: string) =>
 				repository.list(user.id, actor);
 			const searchTrackers = Effect.fn("ApplicationsService.searchTrackers")(function* (
@@ -1107,10 +1086,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					}),
 				);
 			});
-			const journal = Effect.fn("ApplicationsService.journal")(function* (
-				user: CurrentUserValue,
-				authorization: AuthorizationContext,
-			) {
+			const journal = Effect.fn("ApplicationsService.journal")(function* (user: CurrentUserValue) {
 				const { current, applicationId } = yield* state(user);
 				if (applicationId !== user.id) {
 					return yield* unavailable();
@@ -1123,7 +1099,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					definitions,
 				);
 				const selected = catalog.filter((row) => row.tracker && active.includes(row.key));
-				const moments = yield* repository.journalMoments(
+				return yield* repository.journalMoments(
 					user.id,
 					new Map([
 						...selected.flatMap((row) =>
@@ -1139,173 +1115,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					],
 					user.preferences.reportingTimeZone,
 				);
-				const ongoing = new Map<string, JournalItem>();
-				const upcoming: JournalItem[] = [];
-				const rails = {
-					revisit: new Map<string, JournalItem>(),
-					trending: new Map<string, JournalItem>(),
-					discover: new Map<string, JournalItem>(),
-					suggestions: new Map<string, JournalItem>(),
-				};
-				const saved: JournalItem[] = [];
-				for (const plugin of installed) {
-					const query = plugin.manifest.client?.ongoing;
-					const allowed = new Map(
-						selected
-							.filter((row) => row.installationId === plugin.installationId)
-							.flatMap((row) => row.search.map((slug) => [slug, row.name] as const)),
-					);
-					if (!query || !allowed.size) {
-						continue;
-					}
-					const items = yield* queries
-						.executeForPluginAudience(
-							user,
-							{
-								pages: { ongoing: { limit: 24 } },
-								source: { query, kind: "plugin", scope: plugin.scope, packageId: plugin.packageId },
-							},
-							authorization,
-							{
-								pluginId: PluginId.make(plugin.id),
-								pluginRevisionId: PluginRevisionId.make(plugin.pluginRevisionId),
-							},
-						)
-						.pipe(
-							Effect.map((response) =>
-								(
-									[
-										"recentProgress",
-										"ongoing",
-										"upcoming",
-										"discover",
-										"saved",
-										"trending",
-										"suggestions",
-										"revisit",
-									] as const
-								).flatMap((key) => {
-									const result = response.data[key];
-									if (result?.type !== "rows") {
-										return [];
-									}
-									return result.items.flatMap((raw) => {
-										if (key === "trending" && raw["isInMediaLibrary"] === true) {
-											return [];
-										}
-										const decoded = decodeJournalItem({
-											progress: null,
-											entityId: raw["id"],
-											...raw,
-										});
-										if (Option.isNone(decoded)) {
-											return [];
-										}
-										const { schemaSlug, action: _action, ...item } = decoded.value;
-										const category = allowed.get(schemaSlug);
-										if (category === undefined) {
-											return [];
-										}
-										const commands = Object.values(plugin.manifest.client?.trackers ?? {}).find(
-											(tracker) => tracker.search.includes(schemaSlug),
-										)?.journal;
-										const action = commands
-											? { commands, packageId: plugin.packageId, contentHash: plugin.contentHash }
-											: undefined;
-										return [{ key, item: { ...item, category, ...(action ? { action } : {}) } }];
-									});
-								}),
-							),
-							Effect.orElseSucceed(() => []),
-						);
-					for (const { key, item } of items) {
-						if (key === "saved") {
-							saved.push(item);
-						} else if (
-							key === "discover" ||
-							key === "suggestions" ||
-							key === "trending" ||
-							key === "revisit"
-						) {
-							rails[key].set(item.entityId, item);
-						} else if (key === "upcoming") {
-							upcoming.push(item);
-						} else {
-							ongoing.set(item.entityId, item);
-						}
-					}
-				}
-				const excluded = new Set([
-					...ongoing.keys(),
-					...saved.map((item) => item.entityId),
-					...upcoming.map((item) => item.entityId),
-				]);
-				const sections: Partial<Record<keyof typeof rails, JournalItem[]>> = {};
-				for (const key of ["suggestions", "trending", "discover", "revisit"] as const) {
-					const items = [...rails[key].values()]
-						.filter((item) => !excluded.has(item.entityId))
-						.slice(0, 10);
-					if (items.length) {
-						sections[key] = items;
-						for (const item of items) {
-							excluded.add(item.entityId);
-						}
-					}
-				}
-				return {
-					...sections,
-					...moments,
-					ongoing: [...ongoing.values()].slice(0, 10),
-					...(upcoming.length
-						? {
-								upcoming: upcoming
-									.sort((a, b) => compareCodeUnits(a.date ?? "", b.date ?? ""))
-									.slice(0, 5),
-							}
-						: {}),
-					...(saved.length ? { saved } : {}),
-				};
-			});
-			const summary = Effect.fn("ApplicationsService.summary")(function* (
-				user: CurrentUserValue,
-				key: string,
-				authorization: AuthorizationContext,
-			) {
-				const { current } = yield* state(user);
-				const { data, installed } = yield* catalogFor(user);
-				const { active, catalog } = destinations(data, installed, current?.selection ?? null);
-				const target = catalog.find((row) => row.key === key && row.summary);
-				const plugin = installed.find((row) => row.installationId === target?.installationId);
-				const query = target && plugin?.manifest.client?.trackers?.[target.slug]?.summary;
-				const layout = isFirstPartyCredential(authorization.credential)
-					? current?.presentation.layout
-					: null;
-				const selected = layout?.summaries ?? layout?.pages ?? active;
-				if (!plugin || !query || !(active.includes(key) || selected.includes(key))) {
-					return yield* unavailable();
-				}
-				const response = yield* queries
-					.executeForPluginAudience(
-						user,
-						{
-							pages: { latest: { limit: 1 } },
-							source: { query, kind: "plugin", scope: plugin.scope, packageId: plugin.packageId },
-						},
-						authorization,
-						{
-							pluginId: PluginId.make(plugin.id),
-							pluginRevisionId: PluginRevisionId.make(plugin.pluginRevisionId),
-						},
-					)
-					.pipe(Effect.mapError(unavailable));
-				const latest = response.data["latest"];
-				if (latest?.type !== "rows") {
-					return yield* unavailable();
-				}
-				const item = yield* Schema.decodeUnknownEffect(ApplicationSummary.fields.item, {
-					onExcessProperty: "ignore",
-				})(latest.items[0] ?? null).pipe(Effect.mapError(unavailable));
-				return { item };
 			});
 			const get = Effect.fn("ApplicationsService.get")(function* (user: CurrentUserValue) {
 				const { current, ...home } = yield* state(user);
@@ -1763,16 +1572,11 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					(yield* plugins.listPluginsAvailableToUser(user.id)).map((plugin) => plugin.id),
 				);
 				const names = new Map(catalog.map((row) => [row.key, formatDisplayText(render, row.name)]));
-				const labels = (references: null | readonly string[]) =>
-					(references ?? []).map((key) => names.get(key) ?? "");
 				let title = "";
 				let unit: null | string = null;
 				let fieldRevision = 0;
 				let patch: Partial<
-					typeof EditForms.Type &
-						typeof PinAction.Type &
-						typeof EditLayout.Type &
-						typeof ReplaceApplicationHome.Type
+					typeof EditForms.Type & typeof PinAction.Type & typeof ReplaceApplicationHome.Type
 				> = {};
 				let addition: undefined | typeof UpdateTrackerFields.Type;
 				if (change.kind === "shortcut") {
@@ -1812,20 +1616,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 							? home.filter((item) => !same(item))
 							: [...home, { id, action, optionId, ...(presetId ? { presetId } : {}) }],
 					};
-				} else if (change.kind === "layout") {
-					const { layout } = change;
-					if (
-						(layout.summaries?.length ?? 0) > 4 ||
-						(layout.mode === "empty" && layout.sections.length) ||
-						[...(layout.pages ?? []), ...(layout.summaries ?? []), ...(layout.actions ?? [])].some(
-							(key) => !names.has(key),
-						) ||
-						layout.actions?.some((key) => !current?.pinnedActions.includes(key)) ||
-						layout.summaries?.some((key) => !catalog.some((row) => row.key === key && row.summary))
-					) {
-						return yield* unavailable();
-					}
-					patch = { layout };
 				} else if (change.kind === "undo") {
 					if (!current?.previousHome || current.author !== actor) {
 						return yield* conflict();
@@ -1913,17 +1703,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 						}
 					}
 				}
-				const layout = change.kind === "layout" ? change.layout : undefined;
-				const review = {
-					unit,
-					title,
-					change,
-					submittedAt,
-					expectedRevision: revision,
-					pages: labels(layout?.pages ?? null),
-					actions: labels(layout?.actions ?? null),
-					summaries: labels(layout?.summaries ?? null),
-				};
+				const review = { unit, title, change, submittedAt, expectedRevision: revision };
 				const fingerprint = sha256Base64Url(
 					stableStringify({ actor, review, fieldRevision, applicationId, userId: user.id }),
 				);
@@ -1954,7 +1734,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				request:
 					| typeof PinAction.Type
 					| typeof EditForms.Type
-					| typeof EditLayout.Type
 					| typeof UndoApplicationHome.Type
 					| typeof ReplaceApplicationHome.Type
 					| typeof ReplaceApplicationSelection.Type,
@@ -2054,7 +1833,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 									"home" in body ||
 									"selection" in body ||
 									"pinned" in body ||
-									"layout" in body ||
 									"presets" in body
 								);
 								const pins = current?.pinnedActions ?? [];
@@ -2079,40 +1857,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								let presentation: Presentation = undo
 									? (current?.previousPresentation ?? initialPresentation)
 									: priorPresentation;
-								if ("layout" in body) {
-									const { catalog } = yield* arrangement(user);
-									const { layout } = body;
-									for (const part of ["actions", "pages", "summaries"] as const) {
-										const prior = priorPresentation.layout?.[part];
-										for (const key of layout[part] ?? []) {
-											if (prior?.includes(key)) {
-												continue;
-											}
-											if (
-												part === "actions"
-													? !pins.includes(key)
-													: !catalog.some(
-															(row) => row.key === key && (part !== "summaries" || row.summary),
-														)
-											) {
-												return yield* unavailable();
-											}
-										}
-									}
-									presentation = { ...priorPresentation, layout };
-								}
-								if ("pinned" in body && priorPresentation.layout?.actions) {
-									const actions = priorPresentation.layout.actions.filter(
-										(key) => key !== body.key,
-									);
-									if (body.pinned) {
-										actions.push(body.key);
-									}
-									presentation = {
-										...priorPresentation,
-										layout: { ...priorPresentation.layout, actions },
-									};
-								}
 								if ("presets" in body) {
 									const { key, scope, presets } = body;
 									const fields = key.startsWith("t:")
@@ -2250,7 +1994,6 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				photo,
 				preview,
 				journal,
-				summary,
 				eraseNote,
 				changeApp,
 				arrangement,

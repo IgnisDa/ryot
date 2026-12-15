@@ -141,28 +141,19 @@ describe("MCP Streamable HTTP", () => {
 			expect(found.text).toContain(":movie:complete");
 			const { action } = requirePresent((yield* apps.get()).actions[0], "numeric action");
 			const shortcut = { action, remove: false, kind: "shortcut", optionId: entityId };
-			const layout = {
-				pages: null,
-				actions: null,
-				mode: "focused",
-				summaries: null,
-				sections: ["shortcuts"],
-			} as const;
+			const movie = requirePresent(
+				(yield* apps.arrangement()).catalog.find((row) => row.slug === "all-movies"),
+				"Movies",
+			);
+			const pin = { kind: "pin", pinned: true, key: movie.key } as const;
 			const first = "const first=" + preview + stableStringify({ change: shortcut }) + ");";
-			const second =
-				"const second=" + preview + stableStringify({ change: { layout, kind: "layout" } }) + ");";
+			const second = "const second=" + preview + stableStringify({ change: pin }) + ");";
 			yield* run(first + second + "return " + apply + "first);");
 			expect((yield* apps.get()).home).toEqual([]);
 			yield* run(first + "return " + apply + '{...first,title:"Other"});');
 			expect((yield* apps.get()).home).toEqual([]);
 			yield* perform(shortcut);
 			expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
-			yield* perform({ layout, kind: "layout" });
-			expect((yield* apps.arrangement()).layout).toEqual(layout);
-			const movie = requirePresent(
-				(yield* apps.arrangement()).catalog.find((row) => row.slug === "all-movies"),
-				"Movies",
-			);
 			const query = { key: movie.key };
 			const fields = [
 				{
@@ -197,7 +188,7 @@ describe("MCP Streamable HTTP", () => {
 			};
 			yield* perform({ scope, preset, kind: "form", fields: again, remove: false, key: movie.key });
 			expect((yield* apps.arrangement()).forms?.[0]?.presets).toEqual([preset]);
-			yield* perform({ kind: "pin", pinned: true, key: movie.key });
+			yield* perform(pin);
 			expect((yield* apps.arrangement()).pinnedActions).toContain(movie.key);
 			yield* run(designCode(diary, 0));
 			yield* run(designCode({ ...diary, hintFieldId: null }, 1));
@@ -232,11 +223,21 @@ describe("MCP Streamable HTTP", () => {
 					payload: { name: "Review", expiresInDays: null, writeAccess: "confirm" },
 				}),
 			);
+			const movie = requirePresent(
+				(yield* client.call((api) => api.applications.arrangement())).catalog.find(
+					(row) => row.slug === "all-movies",
+				),
+				"Movies",
+			);
+			const change = { kind: "pin", pinned: true, key: movie.key };
 			const headers = { "x-api-key": key };
 			const tool = {
 				name: "execute",
 				arguments: {
-					code: 'const review=await ryot.call("kernel:application.customize.preview",{change:{kind:"layout",layout:{mode:"empty",actions:null,pages:null,summaries:null,sections:[]}}});return await ryot.call("kernel:application.customize.apply",review);',
+					code:
+						'const review=await ryot.call("kernel:application.customize.preview",' +
+						stableStringify({ change }) +
+						');return await ryot.call("kernel:application.customize.apply",review);',
 				},
 			};
 			const pending = Schema.Struct({
@@ -259,12 +260,14 @@ describe("MCP Streamable HTTP", () => {
 					requestState: result.requestState,
 					inputResponses: { [name]: { content: {}, action: "accept" } },
 				});
+			const pinned = () =>
+				client
+					.call((api) => api.applications.arrangement())
+					.pipe(Effect.map(({ pinnedActions }) => pinnedActions));
 			yield* accept("write-0");
-			expect((yield* client.call((api) => api.applications.arrangement())).layout).toBeUndefined();
+			expect(yield* pinned()).toEqual([]);
 			yield* accept(id);
-			expect((yield* client.call((api) => api.applications.arrangement())).layout?.mode).toBe(
-				"empty",
-			);
+			expect(yield* pinned()).toEqual([movie.key]);
 		}),
 	);
 	it.live("links completions to weeks with exactly three distinct sessions", () =>

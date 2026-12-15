@@ -23,8 +23,6 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.questionLibrary()),
 				photo: (scope: ApiScope, request: ContractRequest<"applications", "photo">) =>
 					api.run(scope, (client) => client.applications.photo(request)),
-				summary: (scope: ApiScope, request: ContractRequest<"applications", "summary">) =>
-					api.run(scope, (client) => client.applications.summary(request)),
 				history: (scope: ApiScope, request: ContractRequest<"applications", "history">) =>
 					api.run(scope, (client) => client.applications.history(request)),
 				undoHome: (scope: ApiScope, request: ContractRequest<"applications", "undoHome">) =>
@@ -37,8 +35,6 @@ export class ApplicationsApi extends Context.Service<ApplicationsApi>()(
 					api.run(scope, (client) => client.applications.pinAction(request)),
 				changeApp: (scope: ApiScope, request: ContractRequest<"applications", "changeApp">) =>
 					api.run(scope, (client) => client.applications.changeApp(request)),
-				editLayout: (scope: ApiScope, request: ContractRequest<"applications", "editLayout">) =>
-					api.run(scope, (client) => client.applications.editLayout(request)),
 				changeRule: (scope: ApiScope, request: ContractRequest<"applications", "changeRule">) =>
 					api.run(scope, (client) => client.applications.changeRule(request)),
 				runQuestion: (scope: ApiScope, request: ContractRequest<"applications", "runQuestion">) =>

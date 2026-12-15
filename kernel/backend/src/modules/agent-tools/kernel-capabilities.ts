@@ -284,7 +284,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 						strictStruct({ revision: Schema.Int, active: Schema.Array(Schema.String) }),
 					),
 					description:
-						"Use the complete proposal from application.preview. The order also changes Home and search. History, shortcuts and imports stay as they are.",
+						"Use the complete proposal from application.preview. The order also changes search. History, shortcuts and imports stay as they are.",
 					handle: Effect.fnUntraced(function* (
 						context: KernelCapabilityContext,
 						{ proposal }: { proposal: SelectionProposal },
@@ -359,7 +359,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 							.previewCustomization(user, actor, authorization, change)
 							.pipe(Effect.mapError(arrangementError)),
 					description:
-						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry), layout for Home, undo for your latest change. Pass the latest result unchanged to application.customize.apply.",
+						"Preview one change. Use shortcut for a numeric option, pin for a tracker, fields to append questions to a built-in scope, form for a known field set (personal scope entry), undo for your latest change. Pass the latest result unchanged to application.customize.apply.",
 				}),
 				define({
 					hints: writeHints,
@@ -404,15 +404,13 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 					slug: "application.read",
 					title: "Read navigation",
 					description:
-						"List available destinations, their keys and the current order for Home and search. A null selection uses defaults.",
+						"List available destinations, their keys and the current navigation order, which also sets search scope. A null selection uses defaults.",
 					output: toAgentJsonSchema(
 						strictStruct({
 							revision: Schema.Int,
 							selection: ApplicationSelection,
 							active: Schema.Array(Schema.String),
-							catalog: Schema.Array(
-								strictStruct({ key: Schema.String, name: Schema.String, summary: Schema.Boolean }),
-							),
+							catalog: Schema.Array(strictStruct({ key: Schema.String, name: Schema.String })),
 						}),
 					),
 					handle: ({ user, actor }) =>
@@ -423,7 +421,7 @@ export class KernelCapabilities extends Context.Service<KernelCapabilities>()(
 									active,
 									revision,
 									selection,
-									catalog: catalog.map(({ key, name, summary }) => ({ key, name, summary })),
+									catalog: catalog.map(({ key, name }) => ({ key, name })),
 								}),
 							),
 						),

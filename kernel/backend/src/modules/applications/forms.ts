@@ -3,7 +3,7 @@ import type { TrackerAnswers, TrackerField } from "@ryot-io/contract/modules/app
 
 import { validAnswers } from "./tracker-values";
 
-export const initialPresentation: Presentation = { forms: [], layout: null };
+export const initialPresentation: Presentation = { forms: [] };
 
 export const validPresets = (fields: readonly TrackerField[], presets: readonly FormPreset[]) => {
 	const ids = new Set<string>();

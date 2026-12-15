@@ -681,15 +681,8 @@ export class BackupExportSnapshot extends Context.Service<BackupExportSnapshot>(
 				};
 				const portablePresentation = ({
 					forms,
-					layout,
 				}: NonNullable<typeof application>["presentation"]) => ({
 					forms: forms.map((form) => ({ ...form, key: portableDestination(form.key) })),
-					layout: layout && {
-						...layout,
-						pages: layout.pages?.map(portableDestination) ?? null,
-						actions: layout.actions?.map(portableDestination) ?? null,
-						summaries: layout.summaries?.map(portableDestination) ?? null,
-					},
 				});
 				const rules = includeMetadata
 					? (yield* applications.rules(userId)).map(({ record }) =>

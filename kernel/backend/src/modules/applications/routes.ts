@@ -101,7 +101,7 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 			.handle("journal", () =>
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
-						.journal(yield* privateAccess, yield* AuthorizationContext)
+						.journal(yield* privateAccess)
 						.pipe(dieOnDbError);
 				}),
 			)
@@ -123,13 +123,6 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 				Effect.gen(function* () {
 					return yield* (yield* ApplicationsService)
 						.updateNotes(yield* privateAccess, payload)
-						.pipe(dieOnDbError);
-				}),
-			)
-			.handle("editLayout", ({ payload }) =>
-				Effect.gen(function* () {
-					return yield* (yield* ApplicationsService)
-						.edit(yield* privateAccess, payload)
 						.pipe(dieOnDbError);
 				}),
 			)
@@ -291,14 +284,6 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 				Effect.gen(function* () {
 					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService).arrangement(user).pipe(dieOnDbError);
-				}),
-			)
-			.handle("summary", ({ query }) =>
-				Effect.gen(function* () {
-					const user = yield* CurrentUser;
-					return yield* (yield* ApplicationsService)
-						.summary(user, query.key, yield* AuthorizationContext)
-						.pipe(dieOnDbError);
 				}),
 			)
 			.handle("replaceHome", ({ payload }) =>

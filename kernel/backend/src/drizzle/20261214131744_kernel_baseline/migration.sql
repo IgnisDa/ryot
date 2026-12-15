@@ -67,7 +67,7 @@ CREATE TABLE "application_revision" (
 	"home" jsonb NOT NULL,
 	"pinned_actions" jsonb DEFAULT '[]' NOT NULL,
 	"previous_pinned_actions" jsonb DEFAULT '[]' NOT NULL,
-	"presentation" jsonb DEFAULT '{"forms":[],"layout":null}' NOT NULL,
+	"presentation" jsonb DEFAULT '{"forms":[]}' NOT NULL,
 	"application_id" text,
 	"added_fields" jsonb,
 	"undo_tracker" jsonb,

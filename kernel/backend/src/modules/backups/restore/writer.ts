@@ -2795,18 +2795,11 @@ export class BackupRestoreWriter extends Context.Service<BackupRestoreWriter>()(
 					});
 					const remapPresentation = Effect.fnUntraced(function* ({
 						forms,
-						layout,
 					}: typeof application.presentation) {
 						return {
 							forms: yield* Effect.forEach(forms, (form) =>
 								Effect.map(remapDestination(form.key), (key) => ({ ...form, key })),
 							),
-							layout: layout && {
-								...layout,
-								pages: yield* remapSelection(layout.pages),
-								actions: yield* remapSelection(layout.actions),
-								summaries: yield* remapSelection(layout.summaries),
-							},
 						};
 					});
 					yield* applications.save({

@@ -187,7 +187,6 @@ const destination = (
 	search: [],
 	icon: "list",
 	kind: "view",
-	summary: false,
 	packageId: null,
 	href: `/v/k/${key}`,
 	installationId: null,

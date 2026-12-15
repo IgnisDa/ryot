@@ -10,7 +10,7 @@ import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
-it.live("records private answers during movie logging and customizes Home independently", () =>
+it.live("records private answers during movie logging", () =>
 	Effect.gen(function* () {
 		const frontendUrl = getFrontendUrl();
 		const suffix = yield* randomUuid;
@@ -24,7 +24,7 @@ it.live("records private answers during movie logging and customizes Home indepe
 		});
 		yield* insertLibraryMembership(client, { mediaEntityId: seeded.movie.id });
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
-		const { key, field, initial } = yield* configureViewingForms(client);
+		const { key, field } = yield* configureViewingForms(client);
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password);
@@ -71,15 +71,6 @@ it.live("records private answers during movie logging and customizes Home indepe
 				),
 		);
 		expect(viewing.event?.answers).toEqual({ companion: "Maya" });
-		yield* page.goto(`${frontendUrl}/home`);
-		yield* page.getByText("More options", { exact: true }).click();
-		yield* page.getByRole("button", { name: "Customize Home" }).click();
-		const layout = page.getByRole("dialog", { name: "Customize Home" });
-		yield* layout.getByRole("radio", { name: "Focused" }).click();
-		yield* layout.getByRole("button", { exact: true, name: "Save" }).click();
-		yield* layout.waitFor({ state: "hidden" });
-		expect((yield* apps.arrangement()).layout?.mode).toBe("focused");
-		expect((yield* apps.arrangement()).active).toEqual(initial.active);
 		yield* page.goto(`${frontendUrl}/tracker-fields?key=${encodeURIComponent(key)}`);
 		yield* page.getByRole("combobox", { name: /Fields for/ }).click();
 		yield* page.getByRole("option", { name: /^Completed/ }).click();

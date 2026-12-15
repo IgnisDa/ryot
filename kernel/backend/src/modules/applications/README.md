@@ -3,7 +3,7 @@
 Personal is the default app. Its initial revision is virtual until the first
 write. An additional app has its own revision history, presentation, pins,
 navigation, saved page preferences and launch settings. Copying includes the
-current layout and forms. Records, integrations and grants belong to the account.
+current navigation, pins and forms. Records, integrations and grants belong to the account.
 Deleting an app cascades only through its revision history.
 
 The client uses a full navigation to `/home?app=<id>` to switch apps and sends
@@ -107,9 +107,8 @@ reports incomplete coverage for unknown dates and capped output.
 
 ## Forms and Home
 
-The application revision stores its layout and form sets together with the previous
-presentation for undo. A null list follows suggestions. An empty list is an explicit
-choice. A personal tracker uses its own entry scope. A built-in form references an
+The application revision stores form sets together with the previous presentation for
+undo. A personal tracker uses its own entry scope. A built-in form references an
 installed destination and the domain occurrence type declared by its capture mapping.
 The full form bypasses presentation rules while retaining field validation.
 

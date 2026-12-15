@@ -48,7 +48,6 @@ const destination = (
 	href: "/t",
 	search: [],
 	icon: "list",
-	summary: false,
 	slug: "tracker",
 	kind: "tracker",
 	name: "Watched",

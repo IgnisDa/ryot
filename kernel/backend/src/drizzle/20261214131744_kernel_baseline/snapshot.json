@@ -9186,7 +9186,7 @@
 			"typeSchema": null,
 			"notNull": true,
 			"dimensions": 0,
-			"default": "'{\"forms\":[],\"layout\":null}'",
+			"default": "'{\"forms\":[]}'",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"

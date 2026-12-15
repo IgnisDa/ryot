@@ -43,14 +43,14 @@ it.live("keeps app layouts and interpretations independent over the same workout
 		expect(state.active).toEqual([tracker]);
 		expect(state.applicationId).toBe(id);
 		const payload = {
+			selection: [],
 			submittedAt: nowIso(),
 			expectedRevision: state.revision,
 			idempotencyKey: yield* randomUuid,
-			layout: { pages: null, sections: [], mode: "empty", actions: null, summaries: null },
-		} as const;
-		const edited = yield* gym.editLayout({ payload });
-		expect(yield* gym.editLayout({ payload })).toEqual(edited);
-		expect((yield* apps.arrangement()).layout).toBeUndefined();
+		};
+		const edited = yield* gym.replaceSelection({ payload });
+		expect(yield* gym.replaceSelection({ payload })).toEqual(edited);
+		expect((yield* apps.arrangement()).selection).toBeNull();
 		const profile = requirePresent(
 			(yield* apps.appDirectory()).apps.find((a) => a.id === id),
 			"Gym",
@@ -76,8 +76,8 @@ it.live("keeps app layouts and interpretations independent over the same workout
 		const viewer = yield* client.call((api) => Effect.succeed(api.applications), {
 			[APPLICATION_HEADER]: copy.id,
 		});
-		expect((yield* viewer.arrangement()).layout).toEqual(payload.layout);
-		assertTaggedError(yield* Effect.flip(viewer.editLayout({ payload })), "ReadOnlyFrame");
+		expect((yield* viewer.arrangement()).active).toEqual([]);
+		assertTaggedError(yield* Effect.flip(viewer.replaceSelection({ payload })), "ReadOnlyFrame");
 		const other = yield* createAuthenticatedClient();
 		assertTaggedError(
 			yield* Effect.flip(other.client.call((api) => api.applications.arrangement(), headers)),
@@ -91,7 +91,7 @@ it.live("keeps app layouts and interpretations independent over the same workout
 		);
 		yield* apps.changeApp({ payload: { id, kind: "remove", revision: profile.revision } });
 		assertTaggedError(yield* Effect.flip(gym.arrangement()), "ApplicationActionUnavailable");
-		expect((yield* viewer.arrangement()).active).toEqual([tracker]);
+		expect((yield* viewer.arrangement()).active).toEqual([]);
 		expect(yield* apps.runQuestion({ payload: { question: { source, group: "month" } } })).toEqual(
 			month,
 		);

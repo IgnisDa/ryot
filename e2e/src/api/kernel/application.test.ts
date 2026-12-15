@@ -15,8 +15,13 @@ it.live(
 			const apps = yield* client.call((api) => Effect.succeed(api.applications));
 			const initial = yield* apps.arrangement();
 			expect(initial.selection).toBeNull();
-			expect(initial.guidedNavigation).toBe(true);
-			expect(yield* apps.journal()).toEqual({ recent: [], ongoing: [], memories: [] });
+			expect(initial.active).toContain(
+				requirePresent(
+					initial.catalog.find((row) => row.slug === "calendar"),
+					"Calendar",
+				).key,
+			);
+			expect(yield* apps.journal()).toEqual({ recent: [] });
 			const books = requirePresent(
 				initial.catalog.find((row) => row.slug === "all-books"),
 				"Books",
@@ -32,12 +37,8 @@ it.live(
 				selection: [workouts.key, books.key],
 			};
 			const saved = yield* apps.replaceSelection({ payload });
-			expect((yield* apps.arrangement()).guidedNavigation).toBe(true);
 			expect(yield* apps.replaceSelection({ payload })).toEqual(saved);
 			expect((yield* apps.arrangement()).active).toEqual(payload.selection);
-			for (const key of payload.selection) {
-				expect(yield* apps.summary({ query: { key } })).toEqual({ item: null });
-			}
 			assertTaggedError(
 				yield* Effect.flip(
 					apps.replaceSelection({
@@ -62,10 +63,6 @@ it.live(
 				},
 			});
 			expect((yield* apps.arrangement()).active).toEqual([]);
-			assertTaggedError(
-				yield* Effect.flip(apps.summary({ query: { key: books.key } })),
-				"ApplicationActionUnavailable",
-			);
 			const undone = yield* apps.undoHome({
 				payload: {
 					submittedAt: nowIso(),

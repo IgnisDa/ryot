@@ -22,6 +22,7 @@ export function destinations(
 ) {
 	const catalog: ApplicationDestination[] = [];
 	const defaults: string[] = [];
+	const kernelDefaults: string[] = [];
 	const installed = new Map(plugins.map((plugin) => [plugin.installationId, plugin]));
 	for (const plugin of plugins) {
 		const client = plugin.manifest.client;
@@ -34,7 +35,6 @@ export function destinations(
 			slug: "",
 			search: [],
 			icon: "grid",
-			summary: false,
 			kind: "overview",
 			packageId: plugin.packageId,
 			href: pluginPath(plugin.packageId),
@@ -87,15 +87,15 @@ export function destinations(
 			kind: "view",
 			packageId: view.packageId,
 			search: tracker?.search ?? [],
-			summary: Boolean(tracker?.summary),
 			installationId: view.pluginInstallationId,
 			name: tracker?.name && plugin ? stampNamespace(plugin.id, tracker.name) : view.name,
 		});
-		const suggested =
-			reference.kind === "plugin"
-				? (tracker?.suggested ?? !Object.keys(plugin?.manifest.client?.trackers ?? {}).length)
-				: key !== "k:calendar";
-		if (!view.isHidden && suggested) {
+		if (view.isHidden) {
+			continue;
+		}
+		if (reference.kind !== "plugin") {
+			kernelDefaults.push(key);
+		} else if (tracker?.suggested ?? !Object.keys(plugin?.manifest.client?.trackers ?? {}).length) {
 			defaults.push(key);
 		}
 	}
@@ -107,7 +107,6 @@ export function destinations(
 			icon,
 			slug,
 			search: [],
-			summary: false,
 			packageId: null,
 			kind: "collection",
 			installationId: null,
@@ -123,7 +122,6 @@ export function destinations(
 			key,
 			search: [],
 			icon: "list",
-			summary: false,
 			kind: "tracker",
 			packageId: null,
 			slug: tracker.id,
@@ -134,5 +132,6 @@ export function destinations(
 		});
 		defaults.push(key);
 	}
+	defaults.push(...kernelDefaults);
 	return { catalog, defaults, active: selection ?? defaults };
 }

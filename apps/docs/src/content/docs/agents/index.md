@@ -30,7 +30,7 @@ writes are refused instead. When the plugin tools are available, activating a pl
 do more than the active plugin, or that changes stored data, needs approval too. Plugin drafts need
 no approval: they stay private until activated.
 
-## Arrange Home and navigation
+## Arrange navigation
 
 For a request like “only show Books and Workouts”, start with `kernel:application.read`.
 Use the returned keys in order with `kernel:application.preview` and `undo: false`.
@@ -40,7 +40,7 @@ added shortcuts keep working. Pass the returned proposal unchanged to `kernel:ap
 Preview again if it expires or the targets change. To undo the latest navigation edit, preview
 with `undo: true` and `selection: null`, then pass that proposal to `kernel:application.undo`.
 
-For shortcuts, questions, forms, Home layout and undo, use
+For shortcuts, pins, questions, forms and undo, use
 `kernel:application.customize.options` with `{}` to find actions, options and built-in targets.
 In one `execute`, pass `{change}` to `kernel:application.customize.preview`, then pass
 the returned object directly to `kernel:application.customize.apply`. Never copy or
@@ -55,15 +55,14 @@ input and preview again. A sample in Ryo stays local.
   `{id:"companion", name:"Watched with", kind:"text", retired:false, maximum:null, options:[]}`.
   No existing answers or private questions are returned.
 - A form uses the active fields in order, a preset and a remove flag. Use only a
-  known design. A personal tracker uses scope `entry`. A layout changes Home separately
-  from navigation. Null lists follow suggestions and empty lists show nothing.
+  known design. A personal tracker uses scope `entry`.
 - To undo your latest customization, including a diary edit, preview `{change:{kind:"undo"}}`.
   Undoing new questions archives them. Entries survive. For another author's change,
   use **Undo latest change** on Home.
 
 Prefer configuring an existing action in Home over building a new screen. If a new plugin
-really is needed, review its activation separately. If the layout changes during activation,
-tell the person which step succeeded and preview the layout again.
+really is needed, review its activation separately. If navigation changes during activation,
+tell the person which step succeeded and preview navigation again.
 
 ## Create a personal tracker
 

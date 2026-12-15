@@ -28,10 +28,7 @@ const conversationId = AssistantConversationId.make("conversation");
 const proposal = (change: JsonValue, names: Readonly<Record<string, JsonValue>> = {}) => ({
 	change,
 	title: "",
-	pages: [],
 	unit: null,
-	actions: [],
-	summaries: [],
 	expectedRevision: 4,
 	fingerprint: "fingerprint-secret",
 	submittedAt: "2026-12-01T10:00:00.000Z",
@@ -118,31 +115,14 @@ const detail = (card: HTMLElement, label: string) =>
 	within(card).getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 
 it.live(
-	"describes a Home layout by its sections and named lists without identifiers",
+	"describes pinning a tracker by its name without identifiers",
 	() =>
 		Effect.gen(function* () {
 			const { card, decisions } = yield* mountApproval(
-				proposal(
-					{
-						kind: "layout",
-						layout: {
-							actions: null,
-							summaries: [],
-							mode: "focused",
-							pages: ["page-reading", "page-runs"],
-							sections: ["pages", "actions", "shortcuts"],
-						},
-					},
-					{ pages: ["Reading", "Runs"], actions: ["Ignored suggestion"] },
-				),
+				proposal({ kind: "pin", pinned: true, key: "page-reading" }, { title: "Reading" }),
 			);
-			expect(within(card).getByText("Changes how Home is laid out")).toBeDefined();
-			expect(within(card).getByText("Home", { selector: "p" })).toBeDefined();
-			expect(detail(card, "Layout")).toBe("Focused");
-			expect(detail(card, "Sections")).toBe("PagesPinnedShortcuts");
-			expect(detail(card, "Pinned")).toBe("Suggested");
-			expect(detail(card, "Latest")).toBe("None");
-			expect(detail(card, "Pages")).toBe("ReadingRuns");
+			expect(within(card).getByText("Pins a tracker to Home")).toBeDefined();
+			expect(within(card).getByText("Reading", { selector: "p" })).toBeDefined();
 			expect(within(card).getByText("Changes only your Home.")).toBeDefined();
 			expect(
 				within(card).getByText(
@@ -150,7 +130,7 @@ it.live(
 				),
 			).toBeDefined();
 			expect(within(card).queryByRole("region", { name: "Try it" })).toBeNull();
-			expect(within(card).queryByText(/page-|fingerprint|Ignored/)).toBeNull();
+			expect(within(card).queryByText(/page-|fingerprint/)).toBeNull();
 			expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
 			yield* approve(card, decisions);
 		}).pipe(Effect.scoped),

@@ -69,16 +69,7 @@ const confirmationMessage = (target: ApprovalTarget, detail: string) => {
 	return `Allow ${subject.title} (${subject.source})?\n\n${detail}`;
 };
 
-const layoutLabels = (values: null | readonly string[], names: readonly string[]) =>
-	values === null ? "Suggested" : names.join(", ") || "None";
-const describeCustomization = ({
-	unit,
-	title,
-	pages,
-	change,
-	actions,
-	summaries,
-}: CustomizationProposal): string => {
+const describeCustomization = ({ unit, title, change }: CustomizationProposal): string => {
 	switch (change.kind) {
 		case "pin":
 			return (change.pinned ? "Pin to Home · " : "Unpin from Home · ") + title;
@@ -116,16 +107,6 @@ const describeCustomization = ({
 						.filter(Boolean)
 						.join(" · "),
 				),
-			].join("\n");
-		}
-		case "layout": {
-			const { layout } = change;
-			return [
-				layout.mode,
-				layout.sections.join(", "),
-				"Pages — " + layoutLabels(layout.pages, pages),
-				"Latest — " + layoutLabels(layout.summaries, summaries),
-				"Pinned — " + layoutLabels(layout.actions, actions),
 			].join("\n");
 		}
 		case "fields":

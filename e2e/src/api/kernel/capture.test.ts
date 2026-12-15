@@ -28,7 +28,7 @@ it.live(
 				packageId,
 				scope: "system",
 			});
-			const { key, edit, scope, field, initial, presets } = yield* configureViewingForms(client);
+			const { key, scope, field, initial, presets } = yield* configureViewingForms(client);
 			const request = Effect.fn(function* () {
 				const submittedAt = nowIso();
 				const idempotencyKey = yield* randomUuid;
@@ -101,21 +101,6 @@ it.live(
 				);
 			}
 			expect(yield* read()).toHaveLength(2);
-			const layout = {
-				pages: [key],
-				actions: null,
-				summaries: [],
-				mode: "focused",
-				sections: ["pages", "actions"],
-			} as const;
-			const arrange = {
-				layout,
-				submittedAt: nowIso(),
-				expectedRevision: edit.revision,
-				idempotencyKey: yield* randomUuid,
-			};
-			const focused = yield* apps.editLayout({ payload: arrange });
-			expect(yield* apps.editLayout({ payload: arrange })).toEqual(focused);
 			expect((yield* apps.arrangement()).active).toEqual(initial.active);
 			const backup = yield* exportAndDownloadBackup(client);
 			const other = yield* createAuthenticatedClient();
@@ -126,7 +111,6 @@ it.live(
 				"restored Movies",
 			);
 			expect(restored.forms).toEqual([{ scope, presets, key: mapped.key }]);
-			expect(restored.layout).toEqual({ ...layout, pages: [mapped.key] });
 			const restoredHistory = yield* other.client.call((api) =>
 				api.applications.history({ query: {} }),
 			);
@@ -136,53 +120,5 @@ it.live(
 			expect(viewings).toHaveLength(2);
 			expect(viewings.map((row) => row.event?.answers)).toContainEqual(capture.answers);
 			expect(viewings.map((row) => row.event?.answers)).toContainEqual({});
-			yield* apps.undoHome({
-				payload: {
-					submittedAt: nowIso(),
-					idempotencyKey: yield* randomUuid,
-					expectedRevision: focused.revision,
-				},
-			});
-			expect((yield* apps.arrangement()).layout).toBeUndefined();
 		}),
-);
-
-it.live("loads a summary outside navigation only when chosen on Home", () =>
-	Effect.gen(function* () {
-		const { client } = yield* createAuthenticatedClient();
-		const apps = yield* client.call((api) => Effect.succeed(api.applications));
-		const initial = yield* apps.arrangement();
-		const { key } = requirePresent(
-			initial.catalog.find((row) => row.slug === "all-books"),
-			"Books",
-		);
-		const empty = yield* apps.replaceSelection({
-			payload: {
-				selection: [],
-				submittedAt: nowIso(),
-				idempotencyKey: yield* randomUuid,
-				expectedRevision: initial.revision,
-			},
-		});
-		assertTaggedError(
-			yield* Effect.flip(apps.summary({ query: { key } })),
-			"ApplicationActionUnavailable",
-		);
-		yield* apps.editLayout({
-			payload: {
-				submittedAt: nowIso(),
-				expectedRevision: empty.revision,
-				idempotencyKey: yield* randomUuid,
-				layout: {
-					pages: [],
-					actions: null,
-					mode: "journal",
-					summaries: [key],
-					sections: ["summaries"],
-				},
-			},
-		});
-		expect(yield* apps.summary({ query: { key } })).toEqual({ item: null });
-		expect((yield* apps.arrangement()).active).toEqual([]);
-	}),
 );

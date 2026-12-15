@@ -25,18 +25,15 @@ import {
 	ApplicationHome,
 	ApplicationHomeState,
 	ApplicationPagePreference,
-	ApplicationSummary,
 	CaptureForm,
 	CaptureOperation,
 	CaptureRequest,
 	EditForms,
-	EditLayout,
 	InvokeApplicationAction,
 	PagePreferenceRequest,
 	PinAction,
 	ReplaceApplicationHome,
 	ReplaceApplicationSelection,
-	SummaryRequest,
 	UndoApplicationHome,
 	UpdatePagePreference,
 } from "./schemas";
@@ -183,11 +180,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			payload: CaptureRequest,
 			success: Schema.NullOr(CaptureForm),
 		}).annotate(OpenApi.Description, "Resolve private questions for one operation."),
-		HttpApiEndpoint.post("editLayout", "/application/layout", {
-			error: editErrors,
-			payload: EditLayout,
-			success: ApplicationHomeState,
-		}).annotate(OpenApi.Description, "Arrange Home independently of navigation."),
 		HttpApiEndpoint.post("editForms", "/application/forms", {
 			error: editErrors,
 			payload: EditForms,
@@ -313,13 +305,6 @@ export const ApplicationsGroup = HttpApiGroup.make("applications")
 			OpenApi.Description,
 			"Read the account’s ordered destinations, including unresolved placements and available choices.",
 		),
-	)
-	.add(
-		HttpApiEndpoint.get("summary", "/application/summary", {
-			query: SummaryRequest,
-			success: ApplicationSummary,
-			error: ApplicationActionUnavailable.pipe(HttpApiSchema.status(404)),
-		}).annotate(OpenApi.Description, "Read the latest item for a selected destination."),
 	)
 	.add(
 		HttpApiEndpoint.put("replaceSelection", "/application/selection", {

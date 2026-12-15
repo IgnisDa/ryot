@@ -289,11 +289,8 @@ it.live(
 		Effect.gen(function* () {
 			const view = mountApproval(
 				arrangementCall("application.customize.apply", "Customize Home", {
-					pages: [],
 					title: "",
 					unit: null,
-					actions: [],
-					summaries: [],
 					expectedRevision: 1,
 					fingerprint: "review",
 					change: { kind: "undo" },

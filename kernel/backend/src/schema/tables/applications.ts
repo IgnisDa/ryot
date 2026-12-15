@@ -64,8 +64,8 @@ export const applicationRevision = snakeCase.table(
 		previousHome: jsonb().$type<readonly ApplicationShortcut[]>(),
 		home: jsonb().$type<readonly ApplicationShortcut[]>().notNull(),
 		pinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
+		presentation: jsonb().$type<Presentation>().notNull().default({ forms: [] }),
 		previousPinnedActions: jsonb().$type<readonly string[]>().notNull().default([]),
-		presentation: jsonb().$type<Presentation>().notNull().default({ forms: [], layout: null }),
 		applicationId: text()
 			.notNull()
 			.references(() => application.id, { onDelete: "cascade" }),

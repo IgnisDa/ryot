@@ -283,12 +283,12 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 		zone: TimeZone,
 	) {
 		const scopes = [...names.keys()].filter((key) => !key.startsWith("t:"));
+		const limit = 6;
+		const window = sql`and e.occurred_at<=now() order by e.occurred_at desc,e.id desc limit 32`;
 		const seen = new Set<string>();
-		const read = Effect.fnUntraced(function* (before: ReturnType<typeof sql>, limit: number) {
-			const window = sql`and e.occurred_at<=${before} order by e.occurred_at desc,e.id desc limit 32`;
-			const rows = yield* session.run((db) =>
-				db.execute<Occurrence & { image: HistoryRow["image"] }>(
-					sql`
+		const rows = yield* session.run((db) =>
+			db.execute<Occurrence>(
+				sql`
 with sources as (
 select p.id,d.slug,array_agg(de.slug) as types
 from plugin p join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id
@@ -298,48 +298,42 @@ group by p.id,d.slug
 ), candidates as materialized (
 select recent.id from sources s cross join lateral (
 select e.id from event e where e.user_id=${userId} and e.event_schema_plugin_id=s.id and e.event_schema_slug=s.slug
-and e.occurred_at<=${before} and exists(select 1 from entity x where x.id=e.entity_id and x.entity_schema_slug=any(s.types))
+and e.occurred_at<=now() and exists(select 1 from entity x where x.id=e.entity_id and x.entity_schema_slug=any(s.types))
 order by e.occurred_at desc,e.created_at desc,e.id collate "C" desc limit 12) recent)
-select records.*,(select jsonb_build_object('type','remote','url',a.asset->>'url')
-from entity_provider_asset a where a.entity_id=records."itemId" and a.published and a.asset->>'url' is not null
-order by a.is_primary desc,a.position limit 1) as image
-from ((${occurrences(userId)} and e.id in (select id from candidates))
+select records.* from ((${occurrences(userId)} and e.id in (select id from candidates))
 union all (${personal(userId)} and ${inArray(sql`t.id`, ids)} ${window})) records
 where href is not null and "occurredAt" is not null order by "sortTime" desc,key desc`,
-					"objects",
-				),
-			);
-			const moments: HistoryRow[] = [];
-			const counts = new Map<string, number>();
-			const overflow: HistoryRow[] = [];
-			for (const row of rows) {
-				const key = row.itemId ?? row.key;
-				if (seen.has(key)) {
+				"objects",
+			),
+		);
+		const moments: HistoryRow[] = [];
+		const counts = new Map<string, number>();
+		const overflow: HistoryRow[] = [];
+		for (const row of rows) {
+			const key = row.itemId ?? row.key;
+			if (seen.has(key)) {
+				continue;
+			}
+			seen.add(key);
+			let localDate = row.localDate ?? undefined;
+			if (!localDate && row.occurredAt) {
+				localDate = row.dateOnly ? row.occurredAt.slice(0, 10) : localDateOf(row.occurredAt, zone);
+			}
+			const moment = { ...toHistoryRow(row), localDate };
+			if (row.itemScope) {
+				const count = counts.get(row.itemScope) ?? 0;
+				if (count >= 2) {
+					overflow.push(moment);
 					continue;
 				}
-				seen.add(key);
-				let localDate = row.localDate ?? undefined;
-				if (!localDate && row.occurredAt) {
-					localDate = row.dateOnly
-						? row.occurredAt.slice(0, 10)
-						: localDateOf(row.occurredAt, zone);
-				}
-				const moment = { ...toHistoryRow(row), localDate, image: row.image };
-				if (row.itemScope) {
-					const count = counts.get(row.itemScope) ?? 0;
-					if (count >= 2) {
-						overflow.push(moment);
-						continue;
-					}
-					counts.set(row.itemScope, count + 1);
-				}
-				moments.push(moment);
-				if (moments.length === limit) {
-					break;
-				}
+				counts.set(row.itemScope, count + 1);
 			}
-			return moments.concat(overflow.slice(0, limit - moments.length));
-		});
+			moments.push(moment);
+			if (moments.length === limit) {
+				break;
+			}
+		}
+		const recent = moments.concat(overflow.slice(0, limit - moments.length));
 		const groups = yield* session.run((db) =>
 			db.execute<{ date: string; count: number; scope: null | string }>(
 				sql`
@@ -379,8 +373,7 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 						totals: [...totals.values()].sort((a, b) => b.count - a.count),
 					}
 				: {}),
-			recent: yield* read(sql`now()`, 6),
-			memories: yield* read(sql`now()-interval '1 year'`, 3),
+			recent,
 		};
 	});
 	const history = Effect.fnUntraced(function* (userId: UserId, query: typeof HistoryRequest.Type) {

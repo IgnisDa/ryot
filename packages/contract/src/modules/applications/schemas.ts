@@ -1,7 +1,7 @@
 import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-import { EntityId, PluginPackageId } from "../../schema/brands";
+import { PluginPackageId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { EntityBrowserLayout } from "../saved-views/schemas";
@@ -65,18 +65,6 @@ export const DestinationKeys = Schema.Array(destinationKey).check(
 	Schema.isMaxLength(256),
 	Schema.makeFilter((keys) => new Set(keys).size === keys.length),
 );
-const section = Schema.Literals(["actions", "shortcuts", "summaries", "pages"]);
-export const HomeLayout = strictStruct({
-	pages: Schema.NullOr(DestinationKeys),
-	actions: Schema.NullOr(DestinationKeys),
-	summaries: Schema.NullOr(DestinationKeys),
-	mode: Schema.Literals(["journal", "focused", "empty"]),
-	sections: Schema.Array(section).check(
-		Schema.makeFilter((rows) => new Set(rows).size === rows.length),
-	),
-});
-export type HomeLayout = typeof HomeLayout.Type;
-export const EditLayout = strictStruct({ ...editFields, layout: HomeLayout });
 export const FormRule = strictStruct({
 	fieldId: presetId,
 	hidden: Schema.Boolean,
@@ -95,7 +83,7 @@ const presets = Schema.Array(FormPreset).check(Schema.isMaxLength(8));
 const formFields = { presets, key: destinationKey, scope: Schema.NonEmptyString };
 export const EditForms = strictStruct({ ...editFields, ...formFields });
 export const FormSets = Schema.Array(strictStruct(formFields)).check(Schema.isMaxLength(256));
-export const Presentation = strictStruct({ forms: FormSets, layout: Schema.NullOr(HomeLayout) });
+export const Presentation = strictStruct({ forms: FormSets });
 export type Presentation = typeof Presentation.Type;
 export const CaptureAnswers = strictStruct({
 	revision: Revision,
@@ -153,7 +141,6 @@ export const ApplicationDestination = strictStruct({
 	icon: Schema.String,
 	href: Schema.String,
 	slug: Schema.String,
-	summary: Schema.Boolean,
 	search: Schema.Array(Schema.String),
 	packageId: Schema.NullOr(PluginPackageId),
 	installationId: Schema.NullOr(Schema.String),
@@ -175,15 +162,9 @@ export const ApplicationArrangement = strictStruct({
 	forms: Schema.optionalKey(FormSets),
 	applicationId: Schema.NonEmptyString,
 	active: Schema.Array(destinationKey),
-	layout: Schema.optionalKey(HomeLayout),
 	catalog: Schema.Array(ApplicationDestination),
 	pinnedActions: Schema.optionalKey(DestinationKeys),
-	guidedNavigation: Schema.optionalKey(Schema.Boolean),
 });
-export const ApplicationSummary = strictStruct({
-	item: Schema.NullOr(strictStruct({ entityId: EntityId, name: Schema.String })),
-});
-export const SummaryRequest = strictStruct({ key: destinationKey });
 export const ReplaceApplicationSelection = strictStruct({
 	...editFields,
 	selection: ApplicationSelection,
@@ -254,7 +235,6 @@ export const Customization = Schema.Union([
 		presetId: Schema.optionalKey(presetId),
 	}),
 	strictStruct({ key: destinationKey, pinned: Schema.Boolean, kind: Schema.Literal("pin") }),
-	strictStruct({ layout: HomeLayout, kind: Schema.Literal("layout") }),
 	strictStruct({
 		key: destinationKey,
 		scope: Schema.NonEmptyString,
@@ -277,10 +257,7 @@ export const CustomizationProposal = strictStruct({
 	change: Customization,
 	submittedAt: IsoUtcString,
 	expectedRevision: Revision,
-	pages: Schema.Array(Schema.String),
 	unit: Schema.NullOr(Schema.String),
 	fingerprint: Schema.NonEmptyString,
-	actions: Schema.Array(Schema.String),
-	summaries: Schema.Array(Schema.String),
 });
 export type CustomizationProposal = typeof CustomizationProposal.Type;

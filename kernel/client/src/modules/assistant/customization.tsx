@@ -1,11 +1,9 @@
 import {
 	type Customization,
 	CustomizationProposal,
-	type HomeLayout,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { ApprovalTarget } from "@ryot-io/contract/schema/approval";
 import { kernelCapabilityId } from "@ryot-io/contract/schema/capability";
-import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Field, TextField } from "@ryot-io/plugin-ui-sdk";
@@ -13,7 +11,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Option, Schema } from "effect";
 import { type ReactNode, useId, useState } from "react";
 
-import type { HomeList, HomeSection } from "#/modules/home/layout";
 import { PresetFields } from "#/modules/trackers/preset-fields";
 import { DEFAULT_PRESET_ID } from "#/modules/trackers/records-presets";
 
@@ -39,7 +36,6 @@ export const customizationApproval = (
 
 const changeIcons = {
 	unpin: "minus",
-	layout: "grid",
 	fields: "plus",
 	pin: "bookmark",
 	undo: "rotate-ccw",
@@ -64,23 +60,6 @@ const changeKind = (change: Customization): keyof typeof changeIcons => {
 
 const tracksTracker = (change: Customization, title: string) =>
 	change.kind === "fields" || change.kind === "form" || (change.kind === "undo" && title !== "");
-
-const sectionLabels = {
-	pages: kernelMessage("client.home.pages"),
-	actions: kernelMessage("client.home.pinned"),
-	shortcuts: kernelMessage("client.home.shortcuts"),
-	summaries: kernelMessage("client.home.summaries"),
-} satisfies Record<HomeSection, Message>;
-
-const modeLabels = {
-	empty: kernelMessage("client.home.layout.empty"),
-	focused: kernelMessage("client.home.layout.focused"),
-	journal: kernelMessage("client.home.layout.journal"),
-} satisfies Record<HomeLayout["mode"], Message>;
-
-type Named = { readonly key: string; readonly name: string };
-
-const LISTS: readonly HomeList[] = ["actions", "summaries", "pages"];
 
 export function CustomizationChangeSummary(props: { readonly proposal: CustomizationProposal }) {
 	const t = useT();
@@ -135,44 +114,6 @@ function DetailRow(props: { readonly label: string; readonly children: ReactNode
 	);
 }
 
-function Names(props: { readonly names: readonly Named[] }) {
-	return (
-		<ol className="flex flex-wrap gap-1.5">
-			{props.names.map(({ key, name }) => (
-				<li
-					key={key}
-					className="flex min-h-6 max-w-full items-center rounded-pill bg-surface-2 px-2.5 py-0.5"
-				>
-					<span className="min-w-0 wrap-break-word">{name}</span>
-				</li>
-			))}
-		</ol>
-	);
-}
-
-function ListedNames(props: {
-	readonly names: readonly string[];
-	readonly keys: null | readonly string[];
-}) {
-	const t = useT();
-	const { keys } = props;
-	if (keys === null) {
-		return (
-			<span className="text-text-muted">
-				{t(kernelMessage("client.assistant.customization.suggested"))}
-			</span>
-		);
-	}
-	if (keys.length === 0) {
-		return (
-			<span className="text-text-muted">
-				{t(kernelMessage("client.assistant.customization.none"))}
-			</span>
-		);
-	}
-	return <Names names={keys.map((key, index) => ({ key, name: props.names[index] ?? "" }))} />;
-}
-
 function ChangeDetails(props: { readonly proposal: CustomizationProposal }) {
 	const t = useT();
 	const { proposal } = props;
@@ -197,32 +138,7 @@ function ChangeDetails(props: { readonly proposal: CustomizationProposal }) {
 			</Details>
 		);
 	}
-	if (change.kind !== "layout") {
-		return null;
-	}
-	const { layout } = change;
-	const { sections } = layout;
-	return (
-		<Details>
-			<DetailRow label={t(kernelMessage("client.home.layout.mode"))}>
-				{t(modeLabels[layout.mode])}
-			</DetailRow>
-			<DetailRow label={t(kernelMessage("client.home.layout.sections"))}>
-				{sections.length === 0 ? (
-					t(kernelMessage("client.home.layout.sections.none"))
-				) : (
-					<Names
-						names={sections.map((section) => ({ key: section, name: t(sectionLabels[section]) }))}
-					/>
-				)}
-			</DetailRow>
-			{LISTS.map((list) => (
-				<DetailRow key={list} label={t(sectionLabels[list])}>
-					<ListedNames keys={layout[list]} names={proposal[list]} />
-				</DetailRow>
-			))}
-		</Details>
-	);
+	return null;
 }
 
 const ignoreSample = () => undefined;

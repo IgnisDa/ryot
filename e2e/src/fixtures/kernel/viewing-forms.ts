@@ -33,7 +33,7 @@ export const configureViewingForms = Effect.fn(function* (client: Client) {
 		{ name: "", id: "default", rules: [rule] },
 		{ id: "alone", name: "Solo", rules: [{ ...rule, hidden: true, required: false }] },
 	];
-	const edit = yield* apps.editForms({
+	yield* apps.editForms({
 		payload: {
 			key,
 			scope,
@@ -43,5 +43,5 @@ export const configureViewingForms = Effect.fn(function* (client: Client) {
 			expectedRevision: initial.revision,
 		},
 	});
-	return { key, edit, scope, field, initial, presets };
+	return { key, scope, field, initial, presets };
 });
