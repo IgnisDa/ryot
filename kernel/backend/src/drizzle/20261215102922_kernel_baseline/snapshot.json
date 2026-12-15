@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "eef1adc1-9ea5-4f87-a4a9-9786d0818bcb",
+	"id": "4f06897b-80c4-4e77-bc7c-6813108e8ad6",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -656,19 +656,6 @@
 				"n|rel|public.event_scope",
 				"n|type|public.event_scope",
 				"n|rel|public.event_scope_pkey"
-			],
-			"reads": ["n|sch|public"]
-		},
-		{
-			"statementType": "create_table",
-			"statementTarget": ["table", "public", "history_notes"],
-			"writes": [
-				"s|tbl|public.history_notes",
-				"n|tbl|public.history_notes",
-				"e|tbl|public.history_notes",
-				"n|rel|public.history_notes",
-				"n|type|public.history_notes",
-				"n|rel|public.history_notes_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -2632,22 +2619,6 @@
 				"n|tbl|public.event_reference",
 				"n|sch|public",
 				"n|col|public.event_reference.referenced_event_id"
-			]
-		},
-		{
-			"statementType": "create_index",
-			"statementTarget": ["index", "public", "history_notes", "history_notes_user_id_target_index"],
-			"writes": [
-				"s|idx|public.history_notes_user_id_target_index",
-				"n|idx|public.history_notes_user_id_target_index",
-				"e|idx|public.history_notes_user_id_target_index",
-				"n|rel|public.history_notes_user_id_target_index"
-			],
-			"reads": [
-				"n|tbl|public.history_notes",
-				"n|sch|public",
-				"n|col|public.history_notes.user_id",
-				"n|col|public.history_notes.target"
 			]
 		},
 		{
@@ -5828,25 +5799,6 @@
 		},
 		{
 			"statementType": "create_fk",
-			"statementTarget": ["table", "public", "history_notes"],
-			"writes": [
-				"s|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-				"n|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-				"e|fk|public.history_notes.history_notes_user_id_user_id_fkey",
-				"n|con|public.history_notes.history_notes_user_id_user_id_fkey"
-			],
-			"reads": [
-				"n|tbl|public.history_notes",
-				"n|sch|public",
-				"n|tbl|public.user",
-				"n|sch|public",
-				"n|col|public.history_notes.user_id",
-				"n|col|public.user.id",
-				"e|uniqueness|public.user.id"
-			]
-		},
-		{
-			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "idempotency_key"],
 			"writes": [
 				"s|fk|public.idempotency_key.idempotency_key_user_id_user_id_fkey",
@@ -8147,7 +8099,6 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "event_scope", "isRlsEnabled": false, "entityType": "tables" },
-		{ "schema": "public", "name": "history_notes", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
 			"name": "idempotency_key",
@@ -14713,123 +14664,6 @@
 			"table": "event_scope",
 			"name": "entity_id",
 			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "user_id",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "scope",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "title",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "target",
-			"type": "text",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "revision",
-			"type": "integer",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "occurred_at",
-			"type": "timestamp(3) with time zone",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "follow_up",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": false,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "answers",
-			"type": "jsonb",
-			"typeSchema": null,
-			"notNull": true,
-			"dimensions": 0,
-			"default": null,
-			"generated": null,
-			"identity": null,
-			"entityType": "columns"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "fields",
-			"type": "jsonb",
 			"typeSchema": null,
 			"notNull": true,
 			"dimensions": 0,
@@ -25052,33 +24886,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "history_notes",
-			"name": "history_notes_user_id_target_index",
-			"nameExplicit": false,
-			"columns": [
-				{
-					"value": "user_id",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				},
-				{
-					"value": "target",
-					"isExpression": false,
-					"asc": true,
-					"nullsFirst": false,
-					"opclass": null
-				}
-			],
-			"isUnique": false,
-			"where": null,
-			"with": "",
-			"method": "btree",
-			"entityType": "indexes"
-		},
-		{
-			"schema": "public",
 			"table": "idempotency_key",
 			"name": "idempotency_key_created_at_idx",
 			"nameExplicit": true,
@@ -28660,19 +28467,6 @@
 		},
 		{
 			"schema": "public",
-			"table": "history_notes",
-			"name": "history_notes_user_id_user_id_fkey",
-			"nameExplicit": false,
-			"columns": ["user_id"],
-			"schemaTo": "public",
-			"tableTo": "user",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"entityType": "fks"
-		},
-		{
-			"schema": "public",
 			"table": "idempotency_key",
 			"name": "idempotency_key_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -30187,14 +29981,6 @@
 			"table": "event_reference",
 			"name": "event_reference_pkey",
 			"columns": ["referencing_event_id", "property"],
-			"nameExplicit": false,
-			"entityType": "pks"
-		},
-		{
-			"schema": "public",
-			"table": "history_notes",
-			"name": "history_notes_pkey",
-			"columns": ["user_id", "scope", "target"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},

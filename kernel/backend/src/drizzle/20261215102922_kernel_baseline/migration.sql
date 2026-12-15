@@ -686,19 +686,6 @@ CREATE TABLE "event_scope" (
 	"entity_id" text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "history_notes" (
-	"user_id" text,
-	"scope" text,
-	"title" text NOT NULL,
-	"target" text,
-	"revision" integer NOT NULL,
-	"occurred_at" timestamp(3) with time zone NOT NULL,
-	"follow_up" jsonb,
-	"answers" jsonb NOT NULL,
-	"fields" jsonb NOT NULL,
-	CONSTRAINT "history_notes_pkey" PRIMARY KEY("user_id","scope","target")
-);
---> statement-breakpoint
 CREATE TABLE "idempotency_key" (
 	"key" text,
 	"fingerprint" text NOT NULL,
@@ -1736,7 +1723,6 @@ CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_sc
 CREATE INDEX "event_user_session_entity_schema_idx" ON "event" ("user_id","session_entity_id","entity_id","event_schema_slug");--> statement-breakpoint
 CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_reference_referenced_event_id_idx" ON "event_reference" ("referenced_event_id");--> statement-breakpoint
-CREATE INDEX "history_notes_user_id_target_index" ON "history_notes" ("user_id","target");--> statement-breakpoint
 CREATE INDEX "idempotency_key_created_at_idx" ON "idempotency_key" ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_payload_ordinal_unique" ON "import_item" ("run_id","phase","ordinal") WHERE "kind" = 'payload';--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_batch_ordinal_unique" ON "import_item" ("run_id","ordinal") WHERE "kind" = 'batch';--> statement-breakpoint
@@ -1916,7 +1902,6 @@ ALTER TABLE "event_reference" ADD CONSTRAINT "event_reference_referencing_event_
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_event_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("event_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "history_notes" ADD CONSTRAINT "history_notes_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "idempotency_key" ADD CONSTRAINT "idempotency_key_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "import_activity" ADD CONSTRAINT "import_activity_run_id_import_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "import_run"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "import_activity" ADD CONSTRAINT "import_activity_run_id_parent_id_import_activity_run_id_id_fkey" FOREIGN KEY ("run_id","parent_id") REFERENCES "import_activity"("run_id","id");--> statement-breakpoint
