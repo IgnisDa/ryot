@@ -11,5 +11,5 @@
 		"moduleDetection": "force",
 		"noUncheckedIndexedAccess": true
 	},
-	"include": ["*.ts", "packages/*.ts", "release/*.ts"]
+	"include": ["**/*.ts"]
 }

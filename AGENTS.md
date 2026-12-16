@@ -82,7 +82,7 @@
 ## Workflow
 
 - Stay within the agreed scope. Ask before widening it; do not start another review round after findings are addressed.
-- A change people running or building on Ryot would notice adds a fragment following [`.changes/README.md`](.changes/README.md); otherwise its pull request carries the `no-release-note` label. Run `node ci/release/release-note.cjs <base-branch>` before opening a pull request.
+- A change people running or building on Ryot would notice adds a fragment following [`.changes/README.md`](.changes/README.md); otherwise its pull request carries the `no-release-note` label. Run `bun ci/release/release-note.ts <base-branch>` before opening a pull request.
 - Cut releases with `.agents/skills/release`.
 - Re-run a failed CI job once only when its log shows a timeout and no assertion failure, and report the re-run; investigate every other failure.
 - `check` only verifies; run `fix` to format and apply lint fixes.

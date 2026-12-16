@@ -5,7 +5,7 @@ what people see or must do. A release collects the fragments into its notes, so 
 users, administrators and plugin developers read. A pull request that changes nothing they would
 notice, such as a refactor, test or documentation change, carries the `no-release-note` label
 instead. The `Release Note` workflow enforces one or the other; run
-`node ci/release/release-note.cjs origin/main`, naming the pull request's base branch, to check
+`bun ci/release/release-note.ts origin/main`, naming the pull request's base branch, to check
 before opening it. `bun run check` validates every fragment. [Releasing](../ci/release/README.md) describes how fragments become release notes.
 
 Name the file after the change in kebab case, for example `.changes/share-collections.md`:

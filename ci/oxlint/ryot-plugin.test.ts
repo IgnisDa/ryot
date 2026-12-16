@@ -1,25 +1,72 @@
-// TODO(https://github.com/oxc-project/oxc/issues/26740): Once the Bun RuleTester fix ships,
-// upgrade Oxlint, verify this file with `bun test`, then replace the Node invocation in root `check`.
-import { describe, it } from "node:test";
+import { expect, test } from "bun:test";
+import { tmpdir } from "node:os";
 
-import { RuleTester } from "oxlint/plugins-dev";
+import { Schema } from "effect";
 
-import plugin from "./ryot-plugin.mjs";
-
-RuleTester.describe = (name, run) => {
-	void describe(name, run);
+type Example = {
+	code: string;
+	filename?: string;
+	options?: unknown[];
+	errors?: { message: RegExp }[];
 };
-RuleTester.it = (name, run) => {
-	void it(name, run);
-};
-RuleTester.itOnly = (name, run) => {
-	void it.only(name, run);
-};
+const isResult = Schema.is(
+	Schema.Struct({
+		diagnostics: Schema.Array(Schema.Struct({ code: Schema.String, message: Schema.String })),
+	}),
+);
+function checkRule(
+	name: string,
+	cases: { valid: (string | Example)[]; invalid: (Example & { errors: { message: RegExp }[] })[] },
+) {
+	for (const example of [...cases.valid, ...cases.invalid]) {
+		const item = typeof example === "string" ? { code: example } : example;
+		const errors = item.errors ?? [];
+		// oxlint-disable-next-line effecttsgo/async-function -- Bun test callback.
+		test(name + " " + item.code, async () => {
+			const cwd = tmpdir() + "/ryot-lint-" + crypto.randomUUID();
+			try {
+				const file = item.filename ?? "example.tsx";
 
-const ruleTester = new RuleTester({ languageOptions: { sourceType: "module" } });
+				await Bun.write(cwd + "/" + file, item.code);
+				await Bun.write(
+					cwd + "/.oxlintrc.json",
+					JSON.stringify({
+						env: { node: true, browser: true },
+						categories: { correctness: "off" },
+						jsPlugins: [import.meta.dir + "/ryot-plugin.ts"],
+						rules: { ["ryot/" + name]: ["error", ...(item.options ?? [])] },
+					}),
+				);
+				const result = Bun.spawnSync(
+					[
+						process.execPath,
+						import.meta.dir + "/../../node_modules/oxlint/bin/oxlint",
+						"-f",
+						"json",
+						file,
+					],
+					{ cwd },
+				);
+				expect(result.exitCode, result.stderr.toString()).toBe(errors.length ? 1 : 0);
+				const data: unknown = JSON.parse(result.stdout.toString());
+				if (!isResult(data)) {
+					throw new Error("Unexpected diagnostics");
+				}
+				const { diagnostics } = data;
+				expect(diagnostics).toHaveLength(errors.length);
+				for (const [i, error] of errors.entries()) {
+					expect(diagnostics[i]?.code).toBe("ryot(" + name + ")");
+					expect(diagnostics[i]?.message).toMatch(error.message);
+				}
+			} finally {
+				await Bun.$`rm -rf ${cwd}`;
+			}
+		});
+	}
+}
 const testDoubleError = { message: /Inject Effect Layers/ };
 
-ruleTester.run("no-test-doubles", plugin.rules["no-test-doubles"], {
+checkRule("no-test-doubles", {
 	valid: [
 		'import { expect, test } from "bun:test"; test("example", () => expect(1).toBe(1));',
 		'import * as harness from "./harness"; harness.mock();',
@@ -27,20 +74,35 @@ ruleTester.run("no-test-doubles", plugin.rules["no-test-doubles"], {
 		'import { mock } from "./unrelated"; mock();',
 	],
 	invalid: [
-		{ code: 'import { mock } from "bun:test";', errors: [testDoubleError] },
-		{ code: 'export { setSystemTime as setTime } from "bun:test";', errors: [testDoubleError] },
-		{ code: 'export * from "@voila.dev/effect-bun-test";', errors: [testDoubleError] },
+		{ errors: [testDoubleError], code: 'import { mock } from "bun:test";' },
+		{ errors: [testDoubleError], code: 'export { setSystemTime as setTime } from "bun:test";' },
+		{ errors: [testDoubleError], code: 'export * from "@voila.dev/effect-bun-test";' },
 		{
-			code: 'import { spyOn as record } from "@voila.dev/effect-bun-test";',
 			errors: [testDoubleError],
+			code: 'import { spyOn as record } from "@voila.dev/effect-bun-test";',
 		},
-		{ code: 'import * as bun from "bun:test";', errors: [testDoubleError] },
+		{ errors: [testDoubleError], code: 'import * as bun from "bun:test";' },
 	],
 });
 
 const promiseChainError = { message: /do not chain \.then\/\.catch\/\.finally/ };
 
-ruleTester.run("no-promise-chains", plugin.rules["no-promise-chains"], {
+checkRule("no-promise-chains", {
+	valid: [
+		"const value = await promise;",
+		"ordinary.catch(recover); unknown.then(next);",
+		"const ordinary = { then() {}, toLayer() {} }; ordinary.then(next); ordinary.toLayer(run);",
+		"let pending = Promise.resolve(1); pending = { then() {} }; pending.then(next);",
+		'import { Effect as Fx } from "effect"; function run(Fx) { Fx.then(value, next); }',
+		"const Promise = { resolve: () => ({ then() {} }) }; Promise.resolve().then(next);",
+		"function run(Promise) { Promise.resolve().then(next); }",
+		'import { Effect as Fx } from "effect"; Fx.catch(effect, recover);',
+		'import { Effect as Fx } from "@ryot-io/plugin-kit/effect"; Fx.then(effect, next);',
+		'import * as Fx from "effect/Effect"; Fx.catch(effect, recover);',
+		'import * as Effects from "effect"; Effects.Effect.catch(effect, recover);',
+		'import * as Kit from "@ryot-io/plugin-kit/effect"; Kit.Effect.catch(effect, recover);',
+		'import { Effect as Fx } from "effect"; Fx["catch"](effect, recover);',
+	],
 	invalid: [
 		{ errors: [promiseChainError], code: "Promise.resolve(1).then(next);" },
 		{ errors: [promiseChainError], code: "new Promise(resolve => resolve(1)).catch(recover);" },
@@ -67,24 +129,9 @@ ruleTester.run("no-promise-chains", plugin.rules["no-promise-chains"], {
 			code: "Promise.resolve(1).then(next).catch(recover);",
 		},
 	],
-	valid: [
-		"const value = await promise;",
-		"ordinary.catch(recover); unknown.then(next);",
-		"const ordinary = { then() {}, toLayer() {} }; ordinary.then(next); ordinary.toLayer(run);",
-		"let pending = Promise.resolve(1); pending = { then() {} }; pending.then(next);",
-		'import { Effect as Fx } from "effect"; function run(Fx) { Fx.then(value, next); }',
-		"const Promise = { resolve: () => ({ then() {} }) }; Promise.resolve().then(next);",
-		"function run(Promise) { Promise.resolve().then(next); }",
-		'import { Effect as Fx } from "effect"; Fx.catch(effect, recover);',
-		'import { Effect as Fx } from "@ryot-io/plugin-kit/effect"; Fx.then(effect, next);',
-		'import * as Fx from "effect/Effect"; Fx.catch(effect, recover);',
-		'import * as Effects from "effect"; Effects.Effect.catch(effect, recover);',
-		'import * as Kit from "@ryot-io/plugin-kit/effect"; Kit.Effect.catch(effect, recover);',
-		'import { Effect as Fx } from "effect"; Fx["catch"](effect, recover);',
-	],
 });
 
-ruleTester.run("no-workflow-to-layer", plugin.rules["no-workflow-to-layer"], {
+checkRule("no-workflow-to-layer", {
 	valid: [
 		"const unrelated = { toLayer() {} }; unrelated.toLayer(run);",
 		'import { Workflow as W } from "effect/workflow"; function run(W) { const job = W.make("job", {}); job.toLayer(run); }',
@@ -116,7 +163,7 @@ const revisionUpdate = { message: /Do not update plugin revisions/ };
 const persistRead =
 	'const persist = Effect.fn("persist")(function* () { return db.select({ manifest: schema.pluginRevisionManifest.manifest }); });';
 
-ruleTester.run("no-hot-manifest-read", plugin.rules["no-hot-manifest-read"], {
+checkRule("no-hot-manifest-read", {
 	invalid: [
 		{
 			errors: [manifestRead],
@@ -213,12 +260,16 @@ ruleTester.run("no-hot-manifest-read", plugin.rules["no-hot-manifest-read"], {
 	],
 });
 
-const jsxTester = new RuleTester({
-	languageOptions: { sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } },
-});
 const textSizeError = { message: /theme type scale size/ };
 
-jsxTester.run("no-off-scale-text-size", plugin.rules["no-off-scale-text-size"], {
+checkRule("no-off-scale-text-size", {
+	valid: [
+		'const a = <p className="text-label text-text-muted pointer-fine:text-body" />;',
+		'const a = <input className="bg-surface text-base pointer-fine:text-body" />;',
+		'const a = "text-body pointer-coarse:text-base";',
+		'const a = "text-[var(--size)] text-[color:var(--tone)] min-w-[13px]";',
+		'const a = "context-[13px] rounded-sm shadow-lg max-w-xl text-smaller";',
+	],
 	invalid: [
 		{ errors: [textSizeError], code: 'const a = <p className="font-medium text-[13px]" />;' },
 		{ errors: [textSizeError], code: 'const a = clsx("block", compact && "md:text-[1.75rem]");' },
@@ -233,43 +284,36 @@ jsxTester.run("no-off-scale-text-size", plugin.rules["no-off-scale-text-size"], 
 		{ errors: [textSizeError], code: 'const a = "text-base md:text-body";' },
 		{ errors: [textSizeError], code: 'const a = "text-body sm:text-base";' },
 	],
-	valid: [
-		'const a = <p className="text-label text-text-muted pointer-fine:text-body" />;',
-		'const a = <input className="bg-surface text-base pointer-fine:text-body" />;',
-		'const a = "text-body pointer-coarse:text-base";',
-		'const a = "text-[var(--size)] text-[color:var(--tone)] min-w-[13px]";',
-		'const a = "context-[13px] rounded-sm shadow-lg max-w-xl text-smaller";',
-	],
 });
 
 const uppercaseError = { message: /Do not uppercase or letter-space labels/ };
 
-jsxTester.run("no-uppercase-tracking", plugin.rules["no-uppercase-tracking"], {
+checkRule("no-uppercase-tracking", {
+	valid: [
+		'const a = <h3 className="text-label font-semibold tracking-tight normal-case" />;',
+		'const a = t("settings.uppercase-title");',
+		'const a = "tracking-wide-ish not-uppercase";',
+	],
 	invalid: [
 		{ errors: [uppercaseError], code: 'const a = <h3 className="text-micro uppercase" />;' },
 		{ errors: [uppercaseError], code: 'const a = cva("font-semibold sm:tracking-widest");' },
 		{ errors: [uppercaseError], code: "const a = `${base} tracking-wide`;" },
 		{ errors: [uppercaseError], code: 'const a = "uppercase!";' },
 	],
-	valid: [
-		'const a = <h3 className="text-label font-semibold tracking-tight normal-case" />;',
-		'const a = t("settings.uppercase-title");',
-		'const a = "tracking-wide-ish not-uppercase";',
-	],
 });
 
 const separatorError = { message: /Compose separated text in an ICU message/ };
 
-jsxTester.run("no-dot-separator", plugin.rules["no-dot-separator"], {
+checkRule("no-dot-separator", {
+	valid: [
+		'const a = <span aria-hidden="true">·</span>;',
+		'const a = text("item.summary", { name, caption });',
+		'const a = "Middle·dot inside a word";',
+	],
 	invalid: [
 		{ errors: [separatorError], code: 'const META_SEPARATOR = " \\u00b7 ";' },
 		{ errors: [separatorError], code: "const a = `${name} · ${caption}`;" },
 		{ errors: [separatorError], code: 'const a = parts.join("·");' },
 		{ errors: [separatorError], code: "const a = <p>{name} · {caption}</p>;" },
-	],
-	valid: [
-		'const a = <span aria-hidden="true">·</span>;',
-		'const a = text("item.summary", { name, caption });',
-		'const a = "Middle·dot inside a word";',
 	],
 });

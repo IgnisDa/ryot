@@ -1,25 +1,33 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
+import { test } from "bun:test";
+import assert from "node:assert/strict";
 
-const { planValidation } = require("./validation-plan.cjs");
+import { planValidation } from "./validation-plan";
 
 const before = "a".repeat(40);
 const catalog = [
-	{ name: "@ryot-io/docs", integration: false, published: false },
-	{ name: "@ryot-io/e2e", integration: false, published: false },
-	{ name: "@ryot-io/kernel-backend", integration: true, published: false },
-	{ name: "@ryot-io/kernel-client", integration: false, published: false },
-	{ name: "@ryot-io/plugin-kit", integration: false, published: true },
-	{ name: "@ryot-io/sandbox", integration: true, published: false },
+	{ published: false, integration: false, name: "@ryot-io/docs" },
+	{ published: false, integration: false, name: "@ryot-io/e2e" },
+	{ published: false, integration: true, name: "@ryot-io/kernel-backend" },
+	{ published: false, integration: false, name: "@ryot-io/kernel-client" },
+	{ published: true, integration: false, name: "@ryot-io/plugin-kit" },
+	{ published: false, integration: true, name: "@ryot-io/sandbox" },
 ];
 const everyIntegration = "--filter=@ryot-io/kernel-backend --filter=@ryot-io/sandbox";
 
-function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload = {}, ...input }) {
-	const filters = [];
+function plan({
+	payload = {},
+	ref = "refs/pull/1/merge",
+	eventName = "pull_request",
+	...input
+}: { paths?: string[]; workspaces?: string[] } & Partial<
+	Omit<Parameters<typeof planValidation>[0], "affected" | "changedPaths">
+>) {
+	const filters: string[] = [];
 	const result = planValidation({
-		eventName,
 		ref,
 		payload,
+		eventName,
+		changedPaths: () => input.paths ?? [],
 		fullValidation: input.fullValidation ?? false,
 		affected: (filter) => {
 			filters.push(filter);
@@ -29,31 +37,34 @@ function plan({ eventName = "pull_request", ref = "refs/pull/1/merge", payload =
 			const names = filter.startsWith("...[") ? (input.workspaces ?? []) : [filter];
 			return catalog.filter(({ name }) => names.includes(name));
 		},
-		changedPaths: () => input.paths ?? [],
 	});
 	return { ...result, filters };
 }
 
 test("a pull request limited to the docs builds only the docs", () => {
 	const { outputs, warning, filters } = plan({
-		paths: ["apps/docs/src/index.mdx"],
 		workspaces: ["@ryot-io/docs"],
+		paths: ["apps/docs/src/index.mdx"],
 	});
 	assert.equal(warning, undefined);
 	assert.deepEqual(filters, ["...[HEAD^1]"]);
 	assert.deepEqual(outputs, {
-		"affected-filters": "--filter=...[HEAD^1]",
 		relevant: false,
-		"integration-filters": "",
 		"run-e2e": false,
-		"run-kubernetes": false,
-		"run-packages": false,
 		"run-docs": true,
 		"run-website": false,
+		"run-packages": false,
+		"run-kubernetes": false,
+		"integration-filters": "",
+		"affected-filters": "--filter=...[HEAD^1]",
 	});
 });
 
-for (const path of ["Dockerfile", ".github/actions/ci-image/action.yml"]) {
+for (const path of [
+	"Dockerfile",
+	".github/actions/ci-image/action.yml",
+	".github/workflows/operational.yml",
+]) {
 	test(`an image input change to ${path} runs every image validation`, () => {
 		const { outputs, filters } = plan({ paths: [path] });
 		assert.deepEqual(filters, ["...[HEAD^1]", "*"]);
@@ -86,8 +97,8 @@ test("an affected workspace without integration tests skips the image tests", ()
 
 test("an affected published package validates the published packages", () => {
 	const { outputs } = plan({
-		paths: ["packages/plugin-kit/src/manifest.ts"],
 		workspaces: ["@ryot-io/plugin-kit"],
+		paths: ["packages/plugin-kit/src/manifest.ts"],
 	});
 	assert.equal(outputs["run-packages"], true);
 	assert.equal(outputs["run-e2e"], false);
@@ -95,8 +106,8 @@ test("an affected published package validates the published packages", () => {
 
 test("a change to the documented plugin validates the published packages", () => {
 	const { outputs } = plan({
-		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
 		workspaces: ["@ryot-io/docs"],
+		paths: ["apps/docs/src/content/docs/plugins/authoring/quick-start.mdx"],
 	});
 	assert.equal(outputs["run-packages"], true);
 	assert.equal(outputs["run-e2e"], false);
@@ -112,8 +123,8 @@ test("an unpublished workspace change skips the published packages", () => {
 
 test("an agent guidance docs change also validates the backend that bundles it", () => {
 	const { outputs, filters } = plan({
-		paths: ["apps/docs/src/content/docs/agents/index.md"],
 		workspaces: ["@ryot-io/docs"],
+		paths: ["apps/docs/src/content/docs/agents/index.md"],
 	});
 	assert.deepEqual(filters, ["...[HEAD^1]", "@ryot-io/kernel-backend"]);
 	assert.equal(
@@ -134,23 +145,23 @@ test("a chart change runs only the Kubernetes validation", () => {
 test("a push compares against the previous head", () => {
 	const { outputs, filters } = plan({
 		eventName: "push",
-		ref: "refs/heads/main",
 		payload: { before },
 		paths: ["README.md"],
+		ref: "refs/heads/main",
 	});
 	assert.deepEqual(filters, [`...[${before}]`]);
 	assert.equal(outputs.relevant, false);
 });
 
-for (const [name, payload] of [
-	["a new branch", { before: "0".repeat(40) }],
+for (const [name, payload] of new Map<string, { before: string; forced?: boolean }>([
 	["a forced push", { before, forced: true }],
-]) {
+	["a new branch", { before: "0".repeat(40) }],
+])) {
 	test(`${name} falls back to full validation`, () => {
 		const { outputs, warning, filters } = plan({
+			payload,
 			eventName: "push",
 			ref: "refs/heads/main",
-			payload,
 		});
 		assert.equal(warning, "Running full validation: Push has no reliable comparison base");
 		assert.deepEqual(filters, ["*"]);
@@ -162,8 +173,8 @@ for (const [name, payload] of [
 test("a release tag validates everything without a comparison", () => {
 	const { outputs, warning, filters } = plan({
 		eventName: "push",
-		ref: "refs/tags/v1.0.0",
 		payload: { before },
+		ref: "refs/tags/v1.0.0",
 	});
 	assert.equal(warning, undefined);
 	assert.deepEqual(filters, ["*"]);
@@ -173,24 +184,24 @@ test("a release tag validates everything without a comparison", () => {
 });
 
 test("a manual run without full validation only publishes", () => {
-	const { outputs } = plan({ eventName: "workflow_dispatch", ref: "refs/heads/main" });
+	const { outputs } = plan({ ref: "refs/heads/main", eventName: "workflow_dispatch" });
 	assert.deepEqual(outputs, {
-		"affected-filters": "--filter=*",
 		relevant: true,
-		"integration-filters": "",
 		"run-e2e": false,
-		"run-kubernetes": false,
-		"run-packages": false,
 		"run-docs": false,
 		"run-website": false,
+		"run-packages": false,
+		"run-kubernetes": false,
+		"integration-filters": "",
+		"affected-filters": "--filter=*",
 	});
 });
 
 test("a manual full validation runs every image validation", () => {
 	const { outputs } = plan({
-		eventName: "workflow_dispatch",
-		ref: "refs/heads/main",
 		fullValidation: true,
+		ref: "refs/heads/main",
+		eventName: "workflow_dispatch",
 	});
 	assert.equal(outputs["integration-filters"], everyIntegration);
 	assert.equal(outputs["run-e2e"], true);

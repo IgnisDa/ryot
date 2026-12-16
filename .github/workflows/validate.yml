@@ -40,46 +40,9 @@ jobs:
           turbo-cache: false
       - name: Plan validation from the affected workspaces
         id: plan
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           FULL_VALIDATION: ${{ inputs.full-validation }}
-        with:
-          script: |
-            const { execFileSync } = require("node:child_process");
-            const { planValidation } = require("./ci/validation-plan.cjs");
-            const run = (command, args) => execFileSync(command, args, { encoding: "utf8" });
-            const plan = planValidation({
-              eventName: context.eventName,
-              ref: context.ref,
-              payload: context.payload,
-              fullValidation: process.env.FULL_VALIDATION === "true",
-              affected: (filter) =>
-                JSON.parse(run("bun", ["turbo", "ls", `--filter=${filter}`, "--output=json"])).packages.items.map(
-                  ({ name, path }) => {
-                    const manifest = require(`./${path}/package.json`);
-                    return {
-                      name,
-                      published: manifest.publishConfig !== undefined,
-                      integration: typeof manifest.scripts?.["test:integration"] === "string",
-                    };
-                  },
-                ),
-              changedPaths: (base) => run("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"]).split("\0"),
-            });
-            if (plan.warning) {
-              core.warning(plan.warning);
-            }
-            for (const [name, value] of Object.entries(plan.outputs)) {
-              core.setOutput(name, value);
-            }
-            if (plan.outputs.relevant) {
-              core.setOutput(
-                "build-version",
-                context.ref.startsWith("refs/tags/")
-                  ? run("git", ["describe", "--tags", "--exact-match", "--match", "v[0-9]*"]).trim()
-                  : /^version=(.+)$/m.exec(run("bun", ["ci/packages/version.ts", "develop"]))[1],
-              );
-            }
+        run: bun ci/validation-plan.ts >> "$GITHUB_OUTPUT"
 
   check-workspaces:
     needs: plan

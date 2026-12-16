@@ -1,4 +1,9 @@
-import { relative, resolve, sep } from "node:path";
+import type { RuleTester } from "oxlint/plugins-dev";
+
+type Rule = Parameters<RuleTester["run"]>[1];
+type Context = Parameters<NonNullable<Rule["create"]>>[0];
+type Scope = ReturnType<Context["sourceCode"]["getScope"]>;
+type Node = Parameters<Context["sourceCode"]["getScope"]>[0];
 
 const promiseMethods = new Set(["then", "catch", "finally"]);
 const promiseFactories = new Set([
@@ -13,10 +18,10 @@ const promiseFactories = new Set([
 
 const effectFacadeSources = new Set(["effect", "@ryot-io/plugin-kit/effect"]);
 
-const testSources = ["bun:test", "@voila.dev/effect-bun-test"];
+const testSources = new Set(["bun:test", "@voila.dev/effect-bun-test"]);
 const testDoubles = new Set(["mock", "jest", "spyOn", "setSystemTime"]);
 
-const propertyName = (node) => {
+const propertyName = (node: Node) => {
 	if (node.type !== "MemberExpression") {
 		return undefined;
 	}
@@ -28,7 +33,7 @@ const propertyName = (node) => {
 		: undefined;
 };
 
-const getImportedName = (specifier) => {
+const getImportedName = (specifier: Node) => {
 	if (specifier.type !== "ImportSpecifier") {
 		return undefined;
 	}
@@ -37,11 +42,11 @@ const getImportedName = (specifier) => {
 		: specifier.imported.value;
 };
 
-const variableFor = (context, node) => {
+const variableFor = (context: Context, node: Node) => {
 	if (node.type !== "Identifier") {
 		return undefined;
 	}
-	let scope = context.sourceCode.getScope(node);
+	let scope: null | Scope = context.sourceCode.getScope(node);
 	while (scope) {
 		const variable = scope.set.get(node.name);
 		if (variable) {
@@ -52,19 +57,20 @@ const variableFor = (context, node) => {
 	return undefined;
 };
 
-const importedFrom = (context, node, source, name) => {
+const importedFrom = (context: Context, node: Node, source: string, name: string) => {
 	const variable = variableFor(context, node);
 	const definition = variable?.defs[0];
 	return (
 		definition?.type === "ImportBinding" &&
-		definition.parent?.source.value === source &&
+		definition.parent?.type === "ImportDeclaration" &&
+		definition.parent.source.value === source &&
 		(name === "*"
 			? definition.node.type === "ImportNamespaceSpecifier"
 			: getImportedName(definition.node) === name)
 	);
 };
 
-const isEffectBinding = (context, node) => {
+const isEffectBinding = (context: Context, node: Node) => {
 	if (node.type === "Identifier") {
 		return (
 			importedFrom(context, node, "effect/Effect", "*") ||
@@ -78,7 +84,7 @@ const isEffectBinding = (context, node) => {
 	);
 };
 
-const initializerOf = (context, node) => {
+const initializerOf = (context: Context, node: Node) => {
 	const variable = variableFor(context, node);
 	if (
 		!variable ||
@@ -87,10 +93,17 @@ const initializerOf = (context, node) => {
 		return undefined;
 	}
 	const definition = variable.defs[0];
-	return definition?.type === "Variable" ? definition.node.init : undefined;
+	return definition?.type === "Variable" && definition.node.type === "VariableDeclarator"
+		? definition.node.init
+		: undefined;
 };
 
-const isPromise = (context, node, seen = new Set()) => {
+const isAsync = (node: Node | null | undefined) => !!node && "async" in node && node.async;
+const isPromise = (
+	context: Context,
+	node: Node,
+	seen = new Set<Scope["variables"][number]>(),
+): boolean => {
 	if (node.type === "Identifier") {
 		const variable = variableFor(context, node);
 		if (!variable || seen.has(variable)) {
@@ -115,28 +128,32 @@ const isPromise = (context, node, seen = new Set()) => {
 		const definition = variable?.defs[0];
 		return (
 			(node.callee.name === "fetch" && !variable) ||
-			(definition?.type === "FunctionName" && definition.node.async === true) ||
-			initializerOf(context, node.callee)?.async === true
+			(definition?.type === "FunctionName" && isAsync(definition.node)) ||
+			isAsync(initializerOf(context, node.callee))
 		);
 	}
 	const callee = node.callee;
 	return (
 		callee.type === "MemberExpression" &&
-		((promiseFactories.has(propertyName(callee)) &&
+		((promiseFactories.has(propertyName(callee) ?? "") &&
 			callee.object.type === "Identifier" &&
 			callee.object.name === "Promise" &&
 			!variableFor(context, callee.object)) ||
-			(promiseMethods.has(propertyName(callee)) && isPromise(context, callee.object, seen)))
+			(promiseMethods.has(propertyName(callee) ?? "") && isPromise(context, callee.object, seen)))
 	);
 };
 
-const isWorkflowFactory = (context, node) =>
+const isWorkflowFactory = (context: Context, node: Node) =>
 	importedFrom(context, node, "effect/workflow", "Workflow") ||
 	(node.type === "MemberExpression" &&
 		propertyName(node) === "Workflow" &&
 		importedFrom(context, node.object, "effect/workflow", "*"));
 
-const isWorkflow = (context, node, seen = new Set()) => {
+const isWorkflow = (
+	context: Context,
+	node: Node,
+	seen = new Set<Scope["variables"][number]>(),
+): boolean => {
 	if (node.type === "Identifier") {
 		const variable = variableFor(context, node);
 		if (!variable || seen.has(variable)) {
@@ -168,21 +185,20 @@ const unguardedPatterns = [
 	/^kernel\/backend\/src\/drizzle\//,
 ];
 
-const isFunctionValue = (node) =>
+const isFunctionValue = (node: Node | null) =>
 	node !== null &&
-	node !== undefined &&
 	(functionTypes.has(node.type) ||
 		(node.type === "CallExpression" &&
 			node.arguments.some((argument) => functionTypes.has(argument.type))));
 
-const nameOf = (node) => {
+const nameOf = (node: Node) => {
 	if (node.type === "Identifier") {
 		return node.name;
 	}
 	return node.type === "Literal" && typeof node.value === "string" ? node.value : undefined;
 };
 
-const isInsideCallArguments = (ancestors, index) =>
+const isInsideCallArguments = (ancestors: Node[], index: number) =>
 	ancestors.some(
 		(ancestor, position) =>
 			position > index &&
@@ -190,7 +206,14 @@ const isInsideCallArguments = (ancestors, index) =>
 			ancestor.callee !== ancestors[position - 1],
 	);
 
-const ownerOf = (ancestors) => {
+function parents(node: Node) {
+	const result: Node[] = [];
+	for (let current = node; current.type !== "Program"; current = current.parent) {
+		result.push(current.parent);
+	}
+	return result;
+}
+const ownerOf = (ancestors: Node[]) => {
 	for (const [index, ancestor] of ancestors.entries()) {
 		if (ancestor.type === "VariableDeclarator" && ancestor.id.type === "Identifier") {
 			const { init } = ancestor;
@@ -215,7 +238,7 @@ const ownerOf = (ancestors) => {
 	return "<module>";
 };
 
-const isTypePosition = (ancestors) =>
+const isTypePosition = (ancestors: Node[]) =>
 	ancestors.some(
 		(ancestor) =>
 			typePositionTypes.has(ancestor.type) ||
@@ -223,7 +246,7 @@ const isTypePosition = (ancestors) =>
 			(ancestor.type === "ImportSpecifier" && ancestor.importKind === "type"),
 	);
 
-const endsInRevision = (node) => {
+const endsInRevision = (node: Node) => {
 	if (node.type === "Identifier") {
 		return revisionNames.has(node.name);
 	}
@@ -234,10 +257,10 @@ const arbitraryTextSize = /(?:^|\s)(?:[\w-]+:)*!?text-\[\d*\.?\d+(?:px|rem|em)\]
 const defaultTextSize = /^(?:\S*:)?!?text-(?:xs|sm|base|lg|[2-9]?xl)!?(?:\/\S+)?$/;
 const pointerFineScaleSize =
 	/(?:^|\s)pointer-fine:!?text-(?:micro|label|body|heading|metric|title|display|timer)(?=\s|$)/;
-const touchInputTextSize = (token, value) =>
+const touchInputTextSize = (token: string, value: string) =>
 	token === "pointer-coarse:text-base" ||
 	(token === "text-base" && pointerFineScaleSize.test(value));
-const offScaleTextSize = (value) =>
+const offScaleTextSize = (value: string) =>
 	arbitraryTextSize.test(value) ||
 	value
 		.split(/\s+/)
@@ -246,16 +269,20 @@ const uppercaseOrTracking =
 	/(?:^|\s)(?:[\w-]+:)*!?(?:uppercase|tracking-(?:wide|wider|widest))!?(?=\s|$)/;
 const dotSeparator = " \u00b7 ";
 
-const stringValue = (node) => {
+const stringValue = (node: Node) => {
 	if (node.type === "TemplateElement") {
 		return node.value.cooked ?? node.value.raw;
 	}
-	return typeof node.value === "string" ? node.value : undefined;
+	return "value" in node && typeof node.value === "string" ? node.value : undefined;
 };
 
-const stringRule = (message, matches, nodeTypes = ["Literal", "TemplateElement"]) => ({
+const stringRule = (
+	message: string,
+	matches: (value: string, node: Node) => boolean,
+	nodeTypes = ["Literal", "TemplateElement"],
+): Rule => ({
 	create(context) {
-		const check = (node) => {
+		const check = (node: Node) => {
 			const value = stringValue(node);
 			if (value !== undefined && matches(value, node)) {
 				context.report({ node, message });
@@ -265,13 +292,9 @@ const stringRule = (message, matches, nodeTypes = ["Literal", "TemplateElement"]
 	},
 });
 
-export default {
+const plugin: { meta: { name: string }; rules: Record<string, Rule> } = {
 	meta: { name: "ryot" },
 	rules: {
-		"no-off-scale-text-size": stringRule(
-			"Use a theme type scale size (text-micro, text-label, text-body, text-heading, text-metric, text-title, text-display, text-timer), not an arbitrary or default Tailwind text size. Touch text inputs use text-base with a pointer-fine: scale size.",
-			offScaleTextSize,
-		),
 		"no-uppercase-tracking": stringRule(
 			"Do not uppercase or letter-space labels; section labels are sentence case text-label font-semibold text-text-muted.",
 			(value) => uppercaseOrTracking.test(value),
@@ -282,38 +305,10 @@ export default {
 				value.includes(dotSeparator) || (node.type !== "JSXText" && value.trim() === "\u00b7"),
 			["Literal", "TemplateElement", "JSXText"],
 		),
-		"no-test-doubles": {
-			create(context) {
-				const report = (node) =>
-					context.report({
-						node,
-						message: "Inject Effect Layers, TestClock, or plain recording functions.",
-					});
-				const checkSpecifiers = (node) => {
-					if (!testSources.includes(node.source?.value)) {
-						return;
-					}
-					for (const specifier of node.specifiers) {
-						const name =
-							specifier.type === "ExportSpecifier"
-								? nameOf(specifier.local)
-								: getImportedName(specifier);
-						if (specifier.type === "ImportNamespaceSpecifier" || testDoubles.has(name)) {
-							report(specifier);
-						}
-					}
-				};
-				return {
-					ImportDeclaration: checkSpecifiers,
-					ExportNamedDeclaration: checkSpecifiers,
-					ExportAllDeclaration(node) {
-						if (testSources.includes(node.source.value)) {
-							report(node.source);
-						}
-					},
-				};
-			},
-		},
+		"no-off-scale-text-size": stringRule(
+			"Use a theme type scale size (text-micro, text-label, text-body, text-heading, text-metric, text-title, text-display, text-timer), not an arbitrary or default Tailwind text size. Touch text inputs use text-base with a pointer-fine: scale size.",
+			offScaleTextSize,
+		),
 		"no-workflow-to-layer": {
 			create(context) {
 				return {
@@ -341,7 +336,7 @@ export default {
 						const { callee } = node;
 						if (
 							callee.type !== "MemberExpression" ||
-							!promiseMethods.has(propertyName(callee)) ||
+							!promiseMethods.has(propertyName(callee) ?? "") ||
 							isEffectBinding(context, callee.object) ||
 							!isPromise(context, callee.object)
 						) {
@@ -352,6 +347,40 @@ export default {
 							message:
 								"Use Effect for application-owned async work, or async/await at a Promise-native boundary; do not chain .then/.catch/.finally.",
 						});
+					},
+				};
+			},
+		},
+		"no-test-doubles": {
+			create(context) {
+				const report = (node: Node) =>
+					context.report({
+						node,
+						message: "Inject Effect Layers, TestClock, or plain recording functions.",
+					});
+				const checkSpecifiers = (
+					node: Extract<Node, { type: "ImportDeclaration" | "ExportNamedDeclaration" }>,
+				) => {
+					if (!testSources.has(node.source?.value ?? "")) {
+						return;
+					}
+					for (const specifier of node.specifiers) {
+						const name =
+							specifier.type === "ExportSpecifier"
+								? nameOf(specifier.local)
+								: getImportedName(specifier);
+						if (specifier.type === "ImportNamespaceSpecifier" || testDoubles.has(name ?? "")) {
+							report(specifier);
+						}
+					}
+				};
+				return {
+					ImportDeclaration: checkSpecifiers,
+					ExportNamedDeclaration: checkSpecifiers,
+					ExportAllDeclaration(node) {
+						if (testSources.has(node.source.value)) {
+							report(node.source);
+						}
 					},
 				};
 			},
@@ -382,26 +411,39 @@ export default {
 				],
 			},
 			create(context) {
-				const file = relative(context.cwd, resolve(context.cwd, context.filename))
-					.split(sep)
-					.join("/");
+				const file = context.filename
+					.replaceAll("\\", "/")
+					.replace(context.cwd.replaceAll("\\", "/") + "/", "");
 				if (
 					!file.startsWith(backendSourcePrefix) ||
 					unguardedPatterns.some((pattern) => pattern.test(file))
 				) {
 					return {};
 				}
-				const allowed = (context.options[0]?.allow ?? []).find(
-					(entry) => entry.file === file,
-				)?.owners;
-				const check = (node, message) => {
-					const owner = ownerOf(context.sourceCode.getAncestors(node).toReversed());
-					if (allowed === "*" || allowed?.includes(owner)) {
+				const options = context.options[0];
+				const entries =
+					options &&
+					typeof options === "object" &&
+					"allow" in options &&
+					Array.isArray(options.allow)
+						? options.allow
+						: [];
+				const entry = entries.find(
+					(item) => item && typeof item === "object" && "file" in item && item.file === file,
+				);
+				const allowed =
+					entry && typeof entry === "object" && "owners" in entry ? entry.owners : undefined;
+				const check = (node: Node, message: string) => {
+					const owner = ownerOf(parents(node));
+					if (
+						allowed === "*" ||
+						(Array.isArray(allowed) && owner !== undefined && allowed.includes(owner))
+					) {
 						return;
 					}
 					context.report({ node, message: `${message} (owner: ${owner})` });
 				};
-				const checkText = (node, text) => {
+				const checkText = (node: Node, text: string) => {
 					if (text.includes(manifestTableName)) {
 						check(
 							node,
@@ -433,14 +475,15 @@ export default {
 						if (node.name !== manifestTable) {
 							return;
 						}
-						const ancestors = context.sourceCode.getAncestors(node).toReversed();
+						const ancestors = parents(node);
 						const [parent] = ancestors;
 						if (
 							isTypePosition(ancestors) ||
-							(parent.type === "VariableDeclarator" && parent.id === node) ||
-							(parent.type === "ImportSpecifier" &&
+							(parent?.type === "VariableDeclarator" && parent.id === node) ||
+							(parent?.type === "ImportSpecifier" &&
 								parent.local === node &&
 								parent.imported !== node &&
+								parent.imported.type === "Identifier" &&
 								parent.imported.name === node.name)
 						) {
 							return;
@@ -455,3 +498,4 @@ export default {
 		},
 	},
 };
+export default plugin;

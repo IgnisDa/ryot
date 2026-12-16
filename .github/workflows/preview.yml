@@ -35,20 +35,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache: false
       - name: Identify the validated PR artifacts
         id: source
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const { findPreviewSource } = require("./ci/images/preview-source.cjs");
-            const source = await findPreviewSource(github, context, process.env.PR_NUMBER);
-            core.setOutput("revision", source.revision);
-            core.setOutput("run-id", source.runId);
-            core.setOutput("artifact-ids", source.artifactIds.join(","));
-            core.setOutput("tag", `pr-${source.number}`);
-            const repository = `ghcr.io/${process.env.GITHUB_REPOSITORY.toLowerCase()}-preview`;
-            core.setOutput("repository", repository);
-            core.exportVariable("IMAGE_REPOSITORIES", repository);
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun ci/images/preview-source.ts >> "$GITHUB_OUTPUT"
       - name: Download the two validated OCI archives
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -67,16 +61,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
       - name: Confirm the PR still has the same merge revision
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          GH_TOKEN: ${{ github.token }}
           EXPECTED_REVISION: ${{ steps.source.outputs.revision }}
-        with:
-          script: |
-            const { currentPreviewRevision } = require("./ci/images/preview-source.cjs");
-            const source = await currentPreviewRevision(github, context, process.env.PR_NUMBER);
-            if (source.revision !== process.env.EXPECTED_REVISION) {
-              throw new Error("The PR changed while preparing the preview");
-            }
+        run: bun ci/images/preview-source.ts verify
       - name: Log in to the preview registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
@@ -85,5 +73,6 @@ jobs:
           password: ${{ github.token }}
       - name: Publish the preview images by digest
         env:
+          IMAGE_REPOSITORIES: ${{ steps.source.outputs.repository }}
           REVISION: ${{ steps.source.outputs.revision }}
         run: bash ci/images/promote.sh "$RUNNER_TEMP/images" "$REVISION"

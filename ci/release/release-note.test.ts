@@ -1,16 +1,17 @@
-const assert = require("node:assert/strict");
-const { test } = require("node:test");
+import { test } from "bun:test";
+import assert from "node:assert/strict";
 
-const { parseNameStatus, releaseNoteProblem } = require("./release-note.cjs");
+import { parseNameStatus, releaseNoteProblem } from "./release-note";
 
-const problem = (lines) => releaseNoteProblem(parseNameStatus(lines.join("\n")));
+const problem = (lines: string[]) => releaseNoteProblem(parseNameStatus(lines.join("\n")));
 
 test("a shipped change needs a fragment", () => {
 	assert.match(
-		problem(["M\tkernel/backend/src/modules/system/routes.ts", "A\tci/helm/ryot/values.yaml"]),
+		problem(["M\tkernel/backend/src/modules/system/routes.ts", "A\tci/helm/ryot/values.yaml"]) ??
+			"",
 		/kernel\/backend\/src\/modules\/system\/routes\.ts, ci\/helm\/ryot\/values\.yaml/,
 	);
-	assert.match(problem(["M\tDockerfile"]), /without a release-note fragment/);
+	assert.match(problem(["M\tDockerfile"]) ?? "", /without a release-note fragment/);
 });
 
 test("an added or edited fragment satisfies the check", () => {
@@ -52,5 +53,5 @@ test("changes nobody running Ryot would notice need no fragment", () => {
 
 test("the list of shipped paths is shortened", () => {
 	const paths = Array.from({ length: 7 }, (_, index) => `M\tkernel/client/src/page-${index}.tsx`);
-	assert.match(problem(paths), /page-4\.tsx, …\)/);
+	assert.match(problem(paths) ?? "", /page-4\.tsx, …\)/);
 });

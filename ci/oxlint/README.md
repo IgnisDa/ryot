@@ -1,7 +1,7 @@
 # Oxlint plugin
 
-`ryot-plugin.mjs` holds the repository's `ryot/*` rules, enabled in the root `.oxlintrc.json` and
-tested by `ryot-plugin.test.mjs` (`node --test`, part of `bun run check:tooling`).
+`ryot-plugin.ts` holds the repository's `ryot/*` rules, enabled in the root `.oxlintrc.json` and
+tested by `ryot-plugin.test.ts` (`bun test`, part of `bun run check:tooling`).
 
 Client sources (kernel client, kernel renderers, the UI and client SDKs, and `plugins/*/client`,
 excluding tests) enable three copy and UI rules over every string literal, template literal part and
