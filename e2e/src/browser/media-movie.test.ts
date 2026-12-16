@@ -144,8 +144,10 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 			.getByRole("menuitem", { exact: true, name: "Refresh details" })
 			.waitFor({ state: "visible" });
 		yield* page.keyboard.press("Escape");
-		yield* body.getByText("1999 · 2h 49m", { exact: true }).waitFor({ state: "visible" });
-		yield* body.getByText("Drama", { exact: true }).waitFor({ state: "visible" });
+		const facts = media.locator("header");
+		yield* facts.getByText("1999", { exact: true }).waitFor({ state: "visible" });
+		yield* facts.getByText("2h 49m", { exact: true }).waitFor({ state: "visible" });
+		yield* body.getByText("Drama, Thriller", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("TMDB rating", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Seasons", { exact: true }).count).toBe(0);
@@ -192,8 +194,8 @@ it.live("renders a populated Movie detail with its collection rail", () =>
 		const record = media.getByRole("list", { name: "Watch record" });
 		yield* record.waitFor({ state: "visible" });
 		expect(yield* record.getByText("Finished the movie", { exact: true }).count).toBe(2);
-		expect(yield* record.locator("p").filter({ hasText: /^Watch 2 · / }).count).toBe(1);
-		expect(yield* record.locator("p").filter({ hasText: /^Watch 1 · / }).count).toBe(1);
+		expect(yield* record.getByText("Watch 2", { exact: true }).count).toBe(1);
+		expect(yield* record.getByText("Watch 1", { exact: true }).count).toBe(1);
 		yield* body.getByText("Watches", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Coverage", { exact: true }).count).toBe(0);
 
