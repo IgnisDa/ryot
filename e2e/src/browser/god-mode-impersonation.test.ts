@@ -12,7 +12,7 @@ const viewports = [
 	{ label: "mobile", viewport: { width: 390, height: 844 } },
 ] as const;
 
-const openSettingsFromWorkspace = (page: Playwright.Page, frontendUrl: string, isMobile: boolean) =>
+const openAccountFromWorkspace = (page: Playwright.Page, isMobile: boolean) =>
 	Effect.gen(function* () {
 		if (isMobile) {
 			yield* page.getByRole("button", { name: "Open navigation" }).click();
@@ -22,10 +22,12 @@ const openSettingsFromWorkspace = (page: Playwright.Page, frontendUrl: string, i
 				.click();
 		} else {
 			yield* page.getByRole("link", { name: "Open settings" }).click();
+			yield* page.waitForURL((url) => url.pathname === "/settings/preferences");
 		}
-		yield* page.waitForURL((url) => url.pathname === "/settings");
-		yield* page.goto(`${frontendUrl}/settings/account`);
-		yield* page.getByRole("heading", { level: 2, name: "Profile" }).waitFor();
+		yield* page
+			.getByTestId(isMobile ? "settings-index-sections" : "settings-sidebar")
+			.getByRole("link", { exact: true, name: "Account" })
+			.click();
 	});
 
 const expectAccount = (page: Playwright.Page, email: string) =>
@@ -78,7 +80,7 @@ for (const { label, viewport } of viewports) {
 			yield* page.reload();
 			yield* shell.waitFor({ state: "visible" });
 			yield* banner.waitFor({ state: "visible" });
-			yield* openSettingsFromWorkspace(page, frontendUrl, isMobile);
+			yield* openAccountFromWorkspace(page, isMobile);
 			yield* expectAccount(page, target.email);
 			yield* banner.waitFor({ state: "visible" });
 
@@ -88,7 +90,7 @@ for (const { label, viewport } of viewports) {
 			expect(yield* siblingPage.getByTestId("impersonation-banner").innerText()).toContain(
 				target.email,
 			);
-			yield* openSettingsFromWorkspace(siblingPage, frontendUrl, isMobile);
+			yield* openAccountFromWorkspace(siblingPage, isMobile);
 			yield* expectAccount(siblingPage, target.email);
 
 			const cookies = yield* page.use((browserPage) => browserPage.context().cookies());
