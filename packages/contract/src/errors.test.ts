@@ -12,6 +12,7 @@ import {
 	unknownToDbError,
 	unknownToMessage,
 } from "./errors";
+import { PolicyRejected } from "./modules/changes/policies";
 
 test.each([
 	{ label: "Error message", expected: "Request failed", cause: new Error("Request failed") },
@@ -33,6 +34,11 @@ test.each([
 		label: "message reason",
 		expected: "error.internal.unexpected",
 		cause: badRequest(kernelMessage("error.internal.unexpected")),
+	},
+	{
+		label: "tagged error with a structured reason",
+		expected: 'PolicyRejected {"code":"invalid-policy-transform"}',
+		cause: new PolicyRejected({ reason: { code: "invalid-policy-transform" } }),
 	},
 ])("converts $label to a message", ({ cause, expected }) => {
 	expect(unknownToMessage(cause)).toBe(expected);

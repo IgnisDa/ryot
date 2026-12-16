@@ -48,6 +48,9 @@ const errorText = (cause: unknown) => {
 	if (!(cause instanceof Error) || typeof cause.message !== "string") {
 		return String(cause);
 	}
+	if (cause.message === "" && Predicate.hasProperty(cause, "reason")) {
+		return `${cause.name} ${JSON.stringify(cause.reason)}`;
+	}
 	const code = systemErrorCode(cause);
 	return code === undefined ? cause.message : `${cause.message} [${code}]`;
 };
