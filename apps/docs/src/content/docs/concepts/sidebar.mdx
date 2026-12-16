@@ -1,58 +1,48 @@
 ---
-title: Home and navigation
-description: See what you are in the middle of, choose the pages you use and change what search includes.
+title: Navigation
+description: Choose which pages appear in the sidebar and in what order, and what search includes.
 sidebar:
-  label: Home and navigation
+  label: Navigation
 ---
 
-**Home** puts what you are in the middle of next to what you do every day. Your plugins
-fill the main column: Media shows what you are watching, reading or listening to, what is
-coming up and what to try next, and Fitness suggests your next workout. Each section loads
-on its own, so one that can't load leaves the rest working.
+import { Steps } from "@astrojs/starlight/components";
 
-Beside them are Today’s note, your pinned trackers and shortcuts, a count of the last
-7 days and what you recorded recently. Select **Log** to record in any tracker you show.
-
-A new account starts with **What would you like to track?** Choose a tracker to record your
-first entry, select **Something else** to describe it to [Ryo](/concepts/ryo), or import
-from another app. These suggestions go away once you record something.
-
-## Manage your trackers
-
-Select **Edit navigation**, then **Manage trackers** to find what you track and choose what
-appears in navigation. You can pin a frequent action to Home and later remove the pin without
-removing the tracker. Hiding the tracker hides its pinned action until you show it again.
-
-## Change what a form asks
-
-Open a personal tracker you created, then select **Customize form** to reorder questions, hide
-one, require an answer or prefill a value. To ask a question only sometimes, put a yes/no or
-single-choice question before it and choose **Ask only when**. Select **New shortcut** to make a
-variation, such as “Quick” with optional questions hidden. Choose **All questions** while logging
-to use the full form. Your existing entries stay the same.
-
-## Customize the sidebar
-
-The sidebar always shows Home, search and Ryo. Below them is one list of your pages,
+The sidebar always shows **Home**, **Search** and **Ask Ryo**. Below them is one list of your pages,
 in your order. A new account suggests the main trackers, such as Books, Movies and Workouts,
-followed by Calendar, Collections and Analytics. On a phone, the bar shows Home, your first
-two pages, Search and **More**, which opens the full list.
+followed by Calendar, All collections and Analytics. Your name and email sit at the bottom of the
+sidebar; select them to open **Settings**.
+
+On a phone, the bar at the bottom shows Home, your first two pages, Search and **More**, which
+opens the full list.
+
+## Edit navigation
+
+<Steps>
 
 1. Select **Edit navigation** in the sidebar. On a phone, select **More** first.
 2. Add a page with **+** or remove one with **−**. Drag the handle to change the order.
-3. Select **Save changes** or **Save** on a phone.
+3. Select **Save changes**, or **Save** on a phone.
 
-Select **New tracker** in the editor to create a tracker of your own.
-**Reset to defaults** restores the suggestions.
-A change on another device can arrive while you edit. Review the latest choices before
-saving over them.
+</Steps>
 
-Removing a page leaves your history, shortcuts and imports in place. You can still
-open a direct link and use **Everywhere** in [search](/concepts/search).
-To stop a plugin's work, use **Pause** in [Settings → Plugins](/plugins/installing).
+The editor lists your trackers first. Pages that aren't trackers, such as the Media and Fitness home
+pages or **All workout templates**, are under **More pages**.
+
+- **New tracker** creates a [tracker](/concepts/trackers) of your own, or adds pages from trackers you
+  already have.
+- **Manage trackers** opens the **Trackers** page.
+- **Reset to defaults** restores the suggested pages.
+
+A change on another device can arrive while you edit. Review the latest choices before saving over
+them. After you save, **Undo** puts the previous order back.
+
+Removing a page leaves your history, shortcuts and imports in place. You can still open a direct
+link and use **Everywhere** in [search](/concepts/search). To stop a plugin's work, use **Pause** in
+**Settings → Plugins**; see [Manage a plugin](/plugins/installing#manage-a-plugin).
 
 ## Ask Ryo
 
-Try “Show just Movies, Books, Workouts and Measurements, in that order.”
-[Ryo](/concepts/ryo) can preview the new order and apply it with your permission.
-Select **Undo** on the approved change to put the previous order back. You can keep using the result with AI turned off.
+Try "Show only Movies, Books, Workouts and Measurements, in that order."
+[Ryo](/concepts/ryo) can preview the new order and apply it with your permission. Select **Undo** on
+the approved change to put the previous order back. You can keep using the result with AI turned
+off.

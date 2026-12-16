@@ -6,7 +6,7 @@ sidebar:
   label: Community importers
 ---
 
-These tools were built by members of the Ryot community for services that Ryot cannot import from
+These tools were built by members of the Ryot community for services that Ryot can't import from
 on its own. They are not part of Ryot and the Ryot team does not support them. Some may have been
 written for an earlier version of Ryot, so check each project's instructions and make a
 [backup](/self-hosting/backups) before you use one.

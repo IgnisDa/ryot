@@ -149,30 +149,43 @@ as `/new`. Hiding a tracker hides its pin and keeps the underlying data availabl
 
 ## Layout and visuals
 
-Ryot uses one font (Geist), neutral grays and an orange accent. Don't add display fonts, serif
-headings, monospace labels, cream backgrounds, gradients or purple glows. Use theme color tokens, never
-hard-coded colors.
+Ryot uses Sofia Sans for text and Sofia Sans Condensed (`font-display`) for titles and figures, plain
+surfaces, pine for navigation and selection, and an orange accent for the one next action. Don't add
+other fonts, serif headings, monospace labels, cream backgrounds, gradients or purple glows. Use theme
+color tokens, never hard-coded colors.
 
 Build screens from [UI SDK](https://github.com/IgnisDa/ryot/blob/main/packages/plugin-ui-sdk/README.md)
 components instead of styling your own versions:
 
-| Need                                     | Use                                                        |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| A real object, such as a record          | `Card`                                                     |
-| Settings or facts in divided rows        | `RowGroup` with `Row`                                      |
-| An exceptional state                     | `Badge`                                                    |
-| Filters and toggles in a row             | `Chip`, `ChipButton`                                       |
-| An action                                | `Button`, with an unsized `AppIcon`                        |
-| A link that looks like a button          | `buttonClassName(variant, size)` on the link               |
-| The header of a detail screen            | `DetailHeader` inside `PluginScreenFrame` with `hideTitle` |
-| Nothing to show                          | `EmptyState`                                               |
-| A message inside the content             | `Notice`                                                   |
-| Work in flight                           | One `Spinner` with text, or `Skeleton`                     |
-| A full-screen error in the kernel client | `StatusState`                                              |
+| Need                                     | Use                                                           |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| A real object, such as a record          | `Card`                                                        |
+| Settings or facts in divided rows        | `RowGroup` with `Row`                                         |
+| An exceptional state                     | `Badge`                                                       |
+| Independent filters and toggles in a row | `ChipButton`, or `MultiSelect` with `variant="chip"`          |
+| A filter menu in a row of chips          | `MenuButton` with `trigger="chip"`                            |
+| A chosen value someone can remove        | `RemovableChip`                                               |
+| One of a few fixed modes or filters      | `SegmentedControl`                                            |
+| One value from a longer or changing set  | `ChipRadioGroup`, or `Select` for long lists                  |
+| One form option that needs a description | `RadioList` with `variant="card"`                             |
+| An action                                | `Button`, with an unsized `AppIcon`; `width="full"` on phones |
+| A link that looks like a button          | `buttonClassName(variant, size)` on the link                  |
+| The header of a detail screen            | `DetailHeader` inside `PluginScreenFrame` with `hideTitle`    |
+| Nothing to show                          | `EmptyState`                                                  |
+| A message inside the content             | `Notice`                                                      |
+| Work in flight                           | One `Spinner` with text, or `Skeleton`                        |
+| Content that failed to load              | `EmptyState` with `tone="danger"` and a **Try again** action  |
+| Figures, such as totals for a period     | `MetricGrid`: `tiles` on its own, `plain` inside a surface    |
+| A chart or table under its own heading   | `ChartCard`, with controls such as a `SegmentedControl`       |
+| Rows of data                             | `DataTable`, which brings its own surface                     |
+| A paged ranking of rows                  | `RankingReport` from `./charts`                               |
+| A date or time                           | `formatDate` with a named style from `./datetime`             |
+| The current time or today's date         | `useNow` or `useLocalToday` from the client SDK               |
 
 - Type sizes come from the theme scale (`text-micro`, `text-label`, `text-body`, `text-heading`,
-  `text-metric`, `text-title`, `text-display`), never arbitrary sizes such as `text-[13px]`. Icons
-  use `AppIcon` size tokens (`xs` to `2xl`).
+  `text-metric`, `text-title`, `text-timer`, `text-display`), never arbitrary sizes such as
+  `text-[13px]`. `font-display` pairs only with `text-metric`, `text-title`, `text-timer` and
+  `text-display`. Icons use `AppIcon` size tokens (`xs` to `2xl`).
 - Section labels are sentence case `text-label font-semibold text-text-muted`. Never add uppercase,
   letter-spaced or monospace labels above headings.
 - Begin with the work someone came to do. A reading list can lead with covers and progress,
@@ -211,4 +224,4 @@ short highlight when a value settles.
   then rests.
 - Never dress up sample data as the person's own. A first-run screen shows an empty state, not a
   made-up activity heatmap.
-- Guard every animation with reduced-motion variants.
+- Ryot stops animation when someone asks for reduced motion; keep any motion your screen needs to be understood optional.

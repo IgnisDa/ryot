@@ -93,7 +93,7 @@ from its `map`.
 - `readAllPages` from `@ryot-io/plugin-kit/ryotql` reads every page. Screens that show a long list
   read one page at a time with `useRyotInfiniteQuery` and `nextPageCursor`.
 - A row that does not fit the budget on its own, its includes counted, fails with `row-too-large`.
-  So does a query that cannot page and does not fit.
+  So does a query that can't page and does not fit.
 - A computed query pages its script's rows the same way. Each page runs the script again at the
   first page's clock; when its rows changed since, the page comes back empty with
   `pageInfo.stale` set, and the caller starts again from the first page.

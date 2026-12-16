@@ -23,7 +23,7 @@ bun run build --watch
 ## Test backend scripts
 
 Use `runSandboxTestScript` from `@ryot-io/plugin-backend-sdk/testing`. It decodes the input with
-your script's schema, runs it with a host you supply and decodes the output, just as the sandbox
+your script's schema, runs it with a host you supply and decodes the output, the same way the sandbox
 does. This test checks the `water-plant` operation from [Backend code](/plugins/authoring/backend):
 
 ```ts title="backend/operations/water-plant.test.ts"

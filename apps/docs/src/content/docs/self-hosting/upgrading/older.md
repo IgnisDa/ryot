@@ -3,7 +3,7 @@ title: Older migrations
 description: Upgrade guides for Ryot versions before v10, to follow in order before upgrading to v11.
 ---
 
-These guides cover upgrades between older major versions of Ryot. You cannot skip major versions:
+These guides cover upgrades between older major versions of Ryot. You can't skip major versions:
 follow each guide in order until you reach `v10`, then continue with the
 [v10 to v11 guide](/self-hosting/upgrading#upgrade-from-v10-to-v11).
 
@@ -71,7 +71,7 @@ causing errors for all users.
    change: `image: "ignisda/ryot:v8"` in your docker-compose file. This will
    automatically apply all migrations required for the new version.
 
-4. **OPTIONAL**: Login as the admin user and go to the "Miscellaneous" settings page and
+4. Optional: log in as the admin user and go to the "Miscellaneous" settings page and
    click on the button to "Perform background tasks".
 
 ## From `v6.*` to `v7.*`

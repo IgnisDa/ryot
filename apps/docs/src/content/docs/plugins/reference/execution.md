@@ -14,7 +14,7 @@ Ingestion assigns plugin scope (`system` or `user`); manifests do not.
 - The execution subject identifies whose data an invocation uses. It does not widen plugin
   privilege.
 - Kernel dispatch selects the subject, never script input.
-- Private plugins may initialize their own user entities through `userBootstrap`. They cannot write
+- Private plugins may initialize their own user entities through `userBootstrap`. They can't write
   global domain data or declare deployment-owned `httpRateLimits` or `oauthProviders`.
 
 ### Execution subjects
@@ -308,7 +308,7 @@ for the kernel side.
 ## HTTP retries
 
 Each `host.httpCall` attempt times out after 8 seconds. The kernel retries an attempt up to three
-times when it times out, cannot connect, or receives HTTP 502, 503 or 504, waiting 1, 2 and then 4
+times when it times out, can't connect, or receives HTTP 502, 503 or 504, waiting 1, 2 and then 4
 seconds, or the response's `Retry-After` when it is shorter than 30 seconds.
 
 - Only requests that are safe to repeat retry: `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` by
@@ -381,7 +381,7 @@ httpRateLimits: [
   interval.
 - Unmatched origins are not constrained by this limiter.
 - Every origin must also be listed in [`httpOrigins`](/plugins/reference/manifest#network-access).
-- Private plugins cannot declare `httpRateLimits`.
+- Private plugins can't declare `httpRateLimits`.
 
 ## Checkpoint workflows
 

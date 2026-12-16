@@ -93,7 +93,7 @@ require ownership of the source entity. The target may be global and visible.
 - The rule covers creates, updates and deletes through HTTP, editors and returned changes.
 - Authorized global provider writes keep their existing authority.
 - Leave it omitted for personal annotations that may reference global sources.
-- Enforcement uses both the pinned and the active schema, so an older execution cannot bypass an
+- Enforcement uses both the pinned and the active schema, so an older execution can't bypass an
   active ownership restriction.
 
 ### Retention
@@ -147,12 +147,33 @@ to each user-owned link, such as a library item's status.
 | `entities`               | Map owned schema slugs to a detail page and grid/list presentation exports. A grid or list presentation requires a [presentation source](/plugins/reference/queries#entity-presentation-sources).                   |
 | `entities.*.createRoute` | One of the declared routes. The kernel library picker offers it for creation with the search text as the `name` search parameter. Other picks, and schemas without one but with a manifest `editor`, create inline. |
 | `homeView`               | A plugin-owned saved view slug, or `null`                                                                                                                                                                           |
+| `notFoundPage`           | A `page` export shown for any address under the plugin that no route matches                                                                                                                                        |
+| `trackers`               | Trackers built on plugin-owned saved views (see below)                                                                                                                                                              |
 | `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
 | `homeSections`           | Named sections with `name`, `icon`, `sortOrder` and a `home-section` export (see below)                                                                                                                             |
 | `analyticsSections`      | Named sections with `name`, `icon`, `sortOrder` and an `analytics-section` export                                                                                                                                   |
 | `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
 
 A `client` entry must declare at least one export.
+
+### Trackers
+
+`trackers` maps plugin-owned saved view slugs to trackers: pages people record in. Named trackers
+appear on the **Trackers** page, in **Log** on Home and first in the navigation editor.
+
+| Field            | Rule                                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `name`           | `ManifestText` naming the tracker. Leave it out for a view that belongs under **More pages**         |
+| `search`         | Owned entity schema slugs that search covers while the page is in navigation                         |
+| `suggested`      | Adds the page to a new account's navigation and lists it first in **Log**                            |
+| `action`         | An owned operation that records an entry. When it records one number, Home asks only for that number |
+| `providerSearch` | Recording opens the view's **Add from a provider** window                                            |
+| `capturePath`    | A declared route without parameters that recording opens instead of the view                         |
+
+Recording opens the tracker's page unless `providerSearch` or `capturePath` says otherwise. When a
+plugin declares trackers, only the `suggested` ones join a new account's navigation, and its `/`
+route and other views wait under **More pages**. Without trackers, the `/` route and every view
+join it.
 
 ### Collection pages
 
@@ -194,12 +215,12 @@ An entity schema may declare `browse: { fields }`: the filters and sorts every e
 collection offers for its entities. Keys are unique per schema, match `/^[a-z][A-Za-z0-9]*$/` and
 avoid the reserved `collections` and `name`.
 
-| `kind`          | Declares                                                                                                  |
-| --------------- | --------------------------------------------------------------------------------------------------------- |
-| `value`         | A typed filter with a RyotQL `expression`. Add `sort` to also offer it as a sort; list types cannot sort. |
-| `sort`          | A sort-only `expression` with the same `sort` metadata                                                    |
-| `relationship`  | The linked-entity filter shape                                                                            |
-| `session-event` | The session-event filter shape                                                                            |
+| `kind`          | Declares                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `value`         | A typed filter with a RyotQL `expression`. Add `sort` to also offer it as a sort; list types can't sort. |
+| `sort`          | A sort-only `expression` with the same `sort` metadata                                                   |
+| `relationship`  | The linked-entity filter shape                                                                           |
+| `session-event` | The session-event filter shape                                                                           |
 
 `value` field types are `text`, `number`, `rating`, `date`, `boolean`, `enum`, `enum-list` and
 `text-list`. Enum types list unique `choices`. A `rating` expression is a stored 0–100 number:
@@ -267,7 +288,7 @@ whole bucket) and offer range operators but not equality.
 | `done`      | No       | A projected boolean field                                                                                             |
 | `caption`   | No       | Row text from `catalogRowText(key, params)`                                                                           |
 
-The kernel owns ordering, paging and the calendar window, so a query cannot declare `orderBy` or
+The kernel owns ordering, paging and the calendar window, so a query can't declare `orderBy` or
 `pagination`.
 
 ### Captions
@@ -360,7 +381,7 @@ httpOrigins: ["https://api.themoviedb.org", "https://archive.org", "https://*.us
   [private network rules](/self-hosting/configuration#private-network-access).
 - A refused call fails before the refused request is sent, with
   `data: { code: "origin-not-declared", origin }` and a message naming the origin. A call whose
-  origin Ryot could not check, because a lookup failed, fails with `external-uncertain` like a
+  origin Ryot couldn't check, because a lookup failed, fails with `external-uncertain` like a
   request that may not have completed.
 - People see the listed sites when they install or update a private plugin. An entry with a `*.`
   label is shown as the subdomains of the rest of its host.
@@ -396,7 +417,7 @@ baseUrl: {
 ## OAuth providers
 
 `oauthProviders` declares kernel-managed OAuth clients that integration settings can connect
-through. Private plugins cannot declare them (see
+through. Private plugins can't declare them (see
 [Execution authority](/plugins/reference/execution#execution-authority)).
 
 - `clientIdConfigKey` and `clientSecretConfigKey` name two different string fields of
@@ -408,7 +429,7 @@ through. Private plugins cannot declare them (see
 
 ## Sections on Home
 
-`client.homeSections` adds sections to Home, below the kernel's own content. Each entry's key is a
+`client.homeSections` adds sections to the main column of Home. Each entry's key is a
 stable slug local to the plugin; `name` is the heading Home shows with the `icon`, and `sortOrder`
 places the section among every plugin's sections. `exportName` names a `home-section` export whose
 default export accepts `HomeSectionProps` from `@ryot-io/plugin-client-sdk/plugin`. Home owns the

@@ -43,13 +43,13 @@ The notification shows the item's name, your message and the scheduled time.
 - Ryot checks for due reminders on a schedule (every five minutes by default; the reminders screen
   shows your server's schedule), so a reminder can arrive a few minutes after its time. It is not a
   precise alarm. If the server was down, the reminder is sent once it is back.
-- Around daylight-saving changes, a skipped time (such as 2:30 when clocks jump forward) cannot be
+- Around daylight-saving changes, a skipped time (such as 2:30 when clocks jump forward) can't be
   chosen. If a time happens twice, Ryot asks which **Time occurrence** you mean.
 
 ## Manage your reminders
 
 Open **Settings → Reminders** to see reminders for everything in one place, or open **Reminders** on
-an item to see just its own. There are three tabs:
+an item to see only its own. There are three tabs:
 
 - **Upcoming**: reminders waiting to be sent. Choose **Edit** to change one, or **Cancel reminder** to
   stop it.
@@ -66,13 +66,13 @@ any collection.
 
 After a reminder is processed, it shows one of these outcomes:
 
-| Outcome                   | What it means                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| **Sent**                  | Every channel's service accepted the message. It does not prove you read it.             |
-| **Sent to some channels** | Some channels accepted it and others did not. Open **Delivery details** to see which.    |
-| **Failed**                | The services rejected the message.                                                       |
-| **May have been sent**    | The message may have reached a service, but Ryot could not confirm it. It is not resent. |
-| **Not sent**              | Notifications were off or there was no channel to send to.                               |
+| Outcome                   | What it means                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| **Sent**                  | Every channel's service accepted the message. It does not prove you read it.            |
+| **Sent to some channels** | Some channels accepted it and others did not. Open **Delivery details** to see which.   |
+| **Failed**                | The services rejected the message.                                                      |
+| **May have been sent**    | The message may have reached a service, but Ryot couldn't confirm it. It is not resent. |
+| **Not sent**              | Notifications were off or there was no channel to send to.                              |
 
 Detailed channel results are kept for 30 days. The overall outcome stays in **History**.
 
@@ -88,7 +88,7 @@ processing (`SCHEDULER_DISABLE_DISPATCHERS`). Reminders wait until processing re
 [Configuration](/self-hosting/configuration).
 
 **I cancelled a reminder but still got it.**
-Cancelling stops anything that has not started yet. If the message was already on its way, it cannot
+Cancelling stops anything that has not started yet. If the message was already on its way, it can't
 be recalled.
 
 **I restored a backup and my reminders moved to Needs scheduling.**

@@ -70,7 +70,7 @@ the kernel renders under **Settings → Plugin preferences**.
   Effect schemas.
 - Retained execution reads use the pinned manifest schema; durable activity replay retains the
   recorded read.
-- System execution without a user cannot read user settings.
+- System execution without a user can't read user settings.
 - `getUserPreferences` exposes the kernel-owned `disableIntegrations`. Interface locale, entity
   content language and week start remain kernel preferences.
 - Client code reads the same resolved settings with the client SDK's
@@ -85,7 +85,7 @@ in its [change set](#change-sets).
 - Each top-level key replaces the stored value.
 - Keys must exist in the pinned manifest schema, and the merged document must validate against the
   active schema and stay within 64 KiB.
-- Integration, import and bootstrap executions cannot write settings.
+- Integration, import and bootstrap executions can't write settings.
 
 :::caution[No compare-and-set]
 Saves from the settings page replace the whole document, a durable run's recorded `getUserSettings`
@@ -254,7 +254,7 @@ entity ID and each written event ID by item identity.
 | A stale baseline                                               | 409 `changes-conflict` |
 | Any other invalid or unauthorized change set                   | 502                    |
 
-- Refuse a request that cannot succeed as submitted with `reject(message)`; outputs are
+- Refuse a request that can't succeed as submitted with `reject(message)`; outputs are
   success-only.
 - An operation that finds its baseline gone while reading fails with
   `StaleBaselineError({ conflict })`, which reaches the caller the same way as a stale baseline.

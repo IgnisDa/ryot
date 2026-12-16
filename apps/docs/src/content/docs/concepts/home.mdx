@@ -1,0 +1,81 @@
+---
+title: Home
+description: Write today's note, record from shortcuts and pick up what you're in the middle of.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**Home** is the first page you see after you sign in. Your plugins fill the main column with what
+you're in the middle of. Beside it are today's note, the trackers and shortcuts you record in most,
+and a look back at the last week.
+
+## Your first visit
+
+A new account starts with **What would you like to track?**
+
+- Choose a tracker to record your first entry.
+- Choose **Something else** to describe what you want to track to [Ryo](/concepts/ryo).
+- Under **Already tracking somewhere else?**, choose **Import data** to bring your history from
+  another app, or **Restore a backup** to bring back an [account backup](/self-hosting/backups).
+
+These suggestions go away once you record something.
+
+## Write today's note
+
+Type in **Today's note** and choose **Save note**. Each note is saved as an entry in a tracker
+called **Journal**, with one item for each day, so you can find it again later.
+
+## Record an entry
+
+- **Log** at the top of Home lists every tracker in your navigation. Choose one to record an entry.
+- The trackers you [pin](/concepts/trackers#find-your-trackers) appear under **Pinned**. Until you
+  pin one, Home offers the first trackers in your navigation instead.
+- [Shortcuts](#add-a-shortcut) record one specific thing, such as your weight.
+
+## Add a shortcut
+
+A shortcut records one thing with as few steps as possible. A shortcut that records a number, such
+as your weight, asks only for the number and then shows what it saved.
+
+<Steps>
+
+1. Under **Shortcuts**, choose **Add shortcut**.
+2. Choose an **Action**, then choose **What to record**, such as your weight.
+3. Choose **Add to Home**.
+
+</Steps>
+
+To remove a shortcut or a pinned tracker, open its menu and choose **Remove from Home**. Removing it
+keeps everything you recorded with it.
+
+When Home shows **Home is full**, remove a shortcut before you add another. A shortcut marked
+**Needs attention** records something that's no longer available. Remove it, or set it up again.
+
+## Look back
+
+- **Last 7 days** counts the days you recorded something and the entries in your busiest trackers.
+- **Recently** lists your latest entries by day. Choose one to open it.
+
+## Sections from plugins
+
+Plugins add sections to the main column of Home. Each section loads on its own, so one that can't
+load leaves the rest working.
+
+| Section                     | Plugin  | Shows                                                                     |
+| --------------------------- | ------- | ------------------------------------------------------------------------- |
+| **Continue**                | Media   | Titles you're part way through, with the next episode                     |
+| **Upcoming**                | Media   | New episodes and releases for titles in your library                      |
+| **Because you finished**    | Media   | Titles like the last one you finished. Needs [Pro](/self-hosting/pro-key) |
+| **Trending movies & shows** | Media   | Movies and shows trending on TMDB                                         |
+| **Next workout**            | Fitness | The workout to start next                                                 |
+
+To stop a plugin's sections from appearing, pause the plugin in **Settings → Plugins**; see
+[Manage a plugin](/plugins/installing#manage-a-plugin).
+
+## Undo a change
+
+When you change your navigation, Home, a tracker or a tracker's form, or import a tracker, Ryot shows
+what changed with **Undo**. Choose it to put things back the way they were. You can't undo a change
+once something else has changed since.
+
+Undoing a change to a tracker keeps the entries you recorded.

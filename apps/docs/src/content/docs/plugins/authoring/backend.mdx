@@ -142,7 +142,7 @@ can run. You will add `water-plant`, which records a `watered` event on a plant.
   scripts call in the manifest's `httpOrigins` (see
   [Network access](/plugins/reference/manifest#network-access)).
 - **Refuse bad requests with a message.** Fail with `reject(catalogMessage("..."))` from
-  `@ryot-io/plugin-backend-sdk/operation` when a request cannot succeed as sent. The caller gets
+  `@ryot-io/plugin-backend-sdk/operation` when a request can't succeed as sent. The caller gets
   your message, translated.
 - **`public` is what callers see.** `title` is what Ryo shows when it asks someone to approve the
   action. `description` explains it to people and AI tools. Every operation changes data or calls
@@ -160,7 +160,7 @@ change set and its limits.
 
 :::tip[Deleting entities that have history]
 Ryot's built-in editor refuses to delete an entity that has events or links, with "Items with
-history or linked items cannot be deleted." If your plugin needs that, add an operation that returns
+history or linked items can't be deleted." If your plugin needs that, add an operation that returns
 `changes: { entities: { deletes: [{ entityId, entitySchemaSlug: "plant" }] } }`, which deletes the
 entity together with its events.
 :::

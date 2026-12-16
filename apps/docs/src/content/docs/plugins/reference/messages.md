@@ -63,7 +63,7 @@ unit.
   `@ryot-io/plugin-kit/messages-module`, which decodes the catalog and applies the catalog limits
   first.
 - The builder is therefore bounded by the catalog limits and does not count toward the client or
-  sandbox source limits, and a plugin cannot put code in that file.
+  sandbox source limits, and a plugin can't put code in that file.
 
 ```ts title="Building a message"
 import { catalogMessage } from "../shared/messages.generated";
@@ -107,6 +107,7 @@ Manifest display text accepts only `ManifestText`, a key without arguments. Pass
 | Browse field, choice and sort labels                                                                                         |
 | The table column labels of kernel-rendered saved views                                                                       |
 | `client.collectionPages` labels, `client.homeSections` and `client.analyticsSections` names, and `client.assistantStarters`  |
+| `client.trackers.*.name`                                                                                                     |
 | Property schema labels, hints and choice labels (see [Property schemas](/plugins/reference/data-contracts#property-schemas)) |
 
 - Calendar captions are row text from `catalogRowText` (see

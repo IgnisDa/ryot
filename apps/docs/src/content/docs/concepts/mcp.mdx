@@ -40,7 +40,7 @@ Every connection has one of three access levels. Pick the lowest one that does t
 The same levels apply to [API keys](/concepts/account-and-security#api-keys).
 
 **Ask before each change** only works in AI apps that can show Ryot's confirmation prompt (an MCP
-feature called _elicitation_). If your app cannot, or you send requests directly with an API key,
+feature called _elicitation_). If your app can't, or you send requests directly with an API key,
 Ryot refuses the change and tells you so. In that
 case, connect again with **Allow changes without asking**, but only if you trust the app. An
 approved change still does not happen if you revoke the app's access before approving it, or if
@@ -57,7 +57,7 @@ register itself. Then:
 1. Your browser opens Ryot's sign-in page. Sign in as usual, including two-factor authentication if
    you use it.
 2. Check the app name and the address you will return to. App names are supplied by the app itself,
-   and Ryot cannot verify who made it.
+   and Ryot can't verify who made it.
 3. Choose an **Access** level. It starts at **Ask before each change** and can never go higher than
    the app asked for.
 4. Choose **Approve**, or **Deny** to cancel.
@@ -69,7 +69,7 @@ later, connect it again.
 
 ## Connect with an API key
 
-Use an API key for apps that cannot sign in but can send custom request headers.
+Use an API key for apps that can't sign in but can send custom request headers.
 
 <Steps>
 
@@ -84,7 +84,7 @@ Use an API key for apps that cannot sign in but can send custom request headers.
 
 </Steps>
 
-Apps that cannot show a confirmation prompt cannot make changes with **Ask before each change**. For
+Apps that can't show a confirmation prompt can't make changes with **Ask before each change**. For
 those, pick **Read only** or **Allow changes without asking**.
 
 ## Build plugins
@@ -109,7 +109,7 @@ they were last used.
 This part is for whoever runs the Ryot server. The AI app must be able to reach your Ryot address,
 including `/api/mcp` and the sign-in pages.
 
-- Hosted AI services (such as claude.ai or ChatGPT) run on the internet, so they cannot reach a
+- Hosted AI services (such as claude.ai or ChatGPT) run on the internet, so they can't reach a
   private home-network address. Give Ryot a public HTTPS address, for example with a reverse proxy or
   tunnel.
 - A VPN such as Tailscale only helps if the app making the connection runs on a device inside that VPN.
@@ -123,7 +123,7 @@ Check that the server has a valid Pro key, that `FRONTEND_URL` matches the addre
 that the app can reach the server from where it runs.
 
 **Ryot refuses changes from the app.**
-The connection is **Read only**, or it is **Ask before each change** and the app cannot show Ryot's
+The connection is **Read only**, or it is **Ask before each change** and the app can't show Ryot's
 confirmation prompt. Connect again with a different access level.
 
 **The app does not support remote MCP servers, custom headers or automatic sign-in.**

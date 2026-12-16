@@ -6,7 +6,8 @@ sidebar:
   order: 2
 ---
 
-import { Steps } from "@astrojs/starlight/components";
+import { Code, Steps } from "@astrojs/starlight/components";
+import { composeFile } from "@ryot-io/product-facts/install";
 
 This guide gets Ryot running on your own computer or server with Docker Compose. It takes about
 ten minutes. If you would rather not run a server, use [Ryot Cloud](https://app.ryot.io) instead.
@@ -24,39 +25,7 @@ Ryot stores its data in PostgreSQL 15 or later. The file below starts one for yo
 
 ## The Compose file
 
-```yaml title="docker-compose.yml"
-services:
-  ryot-db:
-    image: postgres:18-alpine # PostgreSQL 15 or later is required
-    restart: unless-stopped
-    container_name: ryot-db
-    volumes:
-      - postgres_storage:/var/lib/postgresql
-    environment:
-      - TZ=Europe/Amsterdam
-      - POSTGRES_DB=postgres
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-
-  ryot:
-    image: ignisda/ryot:v11 # or ghcr.io/ignisda/ryot:v11
-    pull_policy: always
-    container_name: ryot
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    environment:
-      - TZ=Europe/Amsterdam
-      - FRONTEND_URL=https://ryot.your-domain.com # REQUIRED: public URL of this instance (IP address is fine too)
-      - DATABASE_URL=postgres://postgres:postgres@ryot-db:5432/postgres # REQUIRED
-      - SERVER_ADMIN_ACCESS_TOKEN=replace-with-output-of-openssl-rand-hex-32 # REQUIRED
-    volumes:
-      - ryot_storage:/home/ryot/storage
-
-volumes:
-  ryot_storage:
-  postgres_storage:
-```
+<Code code={composeFile} lang="yaml" title="docker-compose.yml" />
 
 ## Start Ryot
 
@@ -98,14 +67,14 @@ Set all three before you start Ryot.
 
 - `FRONTEND_URL`: The exact address people type into their browser to reach Ryot, including `http://` or
   `https://` and the port if there is one, without a trailing slash. Sign-in only works from this
-  address. Use HTTPS when Ryot is reachable from the internet. The iPhone and Android apps can only
-  connect over HTTPS.
+  address. Use HTTPS when Ryot is reachable from the internet. The iPhone and Android apps, which
+  are coming soon, will only connect over HTTPS.
 
 - `DATABASE_URL`: How Ryot connects to PostgreSQL. The value in the file matches the `ryot-db` service. If you
   change `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB`, change this URL to match.
 
 - `SERVER_ADMIN_ACCESS_TOKEN`: A long random secret, such as the output of `openssl rand -hex 32`.
-  Ryot uses it to protect sign-ins and file links, and you enter it to unlock **Instance Admin**,
+  Ryot uses it to protect sign-ins and file links, and you enter it to open **Instance Admin**,
   where you manage the accounts on your server. Store it somewhere safe and do not change it later;
   [Configuration](/self-hosting/configuration#the-essentials) explains what a change breaks.
 

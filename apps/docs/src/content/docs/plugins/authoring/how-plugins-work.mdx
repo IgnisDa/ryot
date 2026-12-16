@@ -143,7 +143,7 @@ defined with Effect-returning callbacks. For simple code, `Effect.succeed(value)
 A plugin's **package ID** (`publisher/name`) is permanent and identifies it everywhere. Ryot also
 records whether an installation is a **system** plugin (shipped with the server, shared by everyone)
 or a **private** plugin (installed by one person, visible only to them). Your code does not choose
-this: Ryot decides it at install time. Private plugins cannot write shared catalog data or declare
+this: Ryot decides it at install time. Private plugins can't write shared catalog data or declare
 server-wide settings such as HTTP rate limits.
 
 A plugin can also build on another plugin by declaring it in `dependencies`, which lets it import

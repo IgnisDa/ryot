@@ -150,10 +150,12 @@ Add a `sort` to a field to offer it as a sort order too. See
 
 ## Views
 
-`savedViews` adds views to your workspace's sidebar, such as **All workouts**. A view pairs a query
+`savedViews` adds views that people can put in the sidebar, such as **Workouts**. A view pairs a query
 with a layout (list, grid or table) and can offer an **Add** button that searches for or creates
 items. Views use the `listPresentation` and `gridPresentation` components you register under
-`client.entities`. Views are the most involved part of the manifest; start from
+`client.entities`. Declare a view under
+[`client.trackers`](/plugins/reference/manifest#trackers) to make it a tracker people record in.
+Views are the most involved part of the manifest; start from
 the [fixture plugin's saved views](https://github.com/IgnisDa/ryot/blob/main/plugins/fixture/manifest/saved-views.ts) and the [manifest reference](/plugins/reference/manifest).
 
 ## More data features
@@ -170,6 +172,6 @@ The [manifest reference](/plugins/reference/manifest) and
 ## Change your data model safely
 
 Once your plugin is installed, an update may **add** entity types, properties, events and
-relationships, but it cannot remove or change the ones that already exist. Ryot refuses an update
+relationships, but it can't remove or change the ones that already exist. Ryot refuses an update
 that would, with "This update can't keep your existing data from this plugin." Plan your slugs and
 types before you share a plugin, and add a new field instead of changing an old one.

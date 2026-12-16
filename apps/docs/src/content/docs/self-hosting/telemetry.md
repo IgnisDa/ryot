@@ -17,7 +17,7 @@ While you are signed in, the Ryot app sends:
   integration. Imports and integrations include the name of the service, such as `trakt`.
 - **Basic device details:** screen size, language, and the browser and operating system Umami
   reads from the request.
-- **An opaque account ID**, so visits from your phone and computer count as one person. It cannot
+- **An opaque account ID**, so visits from your phone and computer count as one person. It can't
   be turned back into your name or email address.
 
 Nothing is sent before you sign in. The [source code](https://github.com/IgnisDa/ryot/tree/main/kernel/client/src/modules/analytics)

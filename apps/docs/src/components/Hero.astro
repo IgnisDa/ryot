@@ -5,7 +5,7 @@ const { data } = Astro.locals.starlightRoute.entry;
 const { tagline, actions = [], title = data.title } = data.hero ?? {};
 ---
 
-<section class="ryot-hero not-content">
+<section class="ryot-hero not-content" data-surface="pine">
 	<div class="inner">
 		<h1 id="_top" data-page-title set:html={title} />
 		{tagline && <p class="tagline" set:html={tagline} />}
@@ -28,8 +28,6 @@ const { tagline, actions = [], title = data.title } = data.hero ?? {};
 		margin-inline: calc(50% - 50vw);
 		margin-top: calc(-1 * var(--sl-content-pad-x));
 		padding: clamp(2.5rem, 6vw, 5rem) max(5vw, 1rem) clamp(3rem, 7vw, 5rem);
-		background: var(--ryot-green);
-		color: var(--ryot-on-green);
 	}
 
 	.inner {
@@ -41,8 +39,8 @@ const { tagline, actions = [], title = data.title } = data.hero ?? {};
 
 	h1 {
 		margin: 0;
-		font: 800 clamp(2.5rem, 1.5rem + 3.5vw, 4.25rem) / 1 var(--ryot-cond);
-		color: var(--ryot-on-green);
+		font: 800 clamp(2.5rem, 1.5rem + 3.5vw, 4.25rem) / 1 var(--font-family-display);
+		color: var(--text);
 	}
 
 	.tagline {
@@ -50,7 +48,7 @@ const { tagline, actions = [], title = data.title } = data.hero ?? {};
 		max-width: 34em;
 		font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
 		line-height: 1.5;
-		color: var(--ryot-green-muted);
+		color: var(--text-muted);
 	}
 
 	.actions {
@@ -65,14 +63,14 @@ const { tagline, actions = [], title = data.title } = data.hero ?? {};
 	}
 
 	.actions :global(.sl-link-button.primary) {
-		background: var(--ryot-accent);
-		border-color: var(--ryot-accent);
-		color: var(--ryot-accent-ink);
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
 	}
 
 	.actions :global(.sl-link-button.secondary),
 	.actions :global(.sl-link-button.minimal) {
-		border-color: var(--ryot-green-muted);
-		color: var(--ryot-on-green);
+		border-color: var(--border-strong);
+		color: var(--text);
 	}
 </style>

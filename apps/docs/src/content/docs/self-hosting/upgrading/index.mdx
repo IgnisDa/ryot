@@ -8,7 +8,7 @@ description: Keep Ryot up to date, and upgrade a v10 server to v11 step by step.
 import { Aside, Steps } from "@astrojs/starlight/components";
 
 Most updates only need a new image and a restart. Moving to a new major version, such as from
-`v10` to `v11`, needs extra steps that are described on this page.
+`v10` to `v11`, needs the extra steps below.
 
 ## Upgrade within a major version
 
@@ -46,6 +46,9 @@ Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and 
 
 </Steps>
 
+After the upgrade, anyone on the server can open **Settings → What's new** to read the release
+notes for the version it runs, including what to do **After upgrading**.
+
 Run only one Ryot server against your database at a time. Stop the old one before you start the
 new one; a second server refuses to start while the first is running. Docker Compose and the Helm
 chart already do this.
@@ -56,7 +59,7 @@ chart already do this.
   released, so it can start a major upgrade before you have prepared for it.
 </Aside>
 
-You cannot skip major versions. To upgrade from a version older than `v10`, follow each major
+You can't skip major versions. To upgrade from a version older than `v10`, follow each major
 version's steps in order, starting in [Older migrations](/self-hosting/upgrading/older).
 
 ## Upgrade from v10 to v11
@@ -235,14 +238,14 @@ works.
 4. When `/api/system/health` responds, put your normal health checks, timeouts and restart policy
    back, including `restart: unless-stopped` for Docker Compose.
 
-5. Open `<FRONTEND_URL>/instance-admin`, unlock it with your `SERVER_ADMIN_ACCESS_TOKEN`, and check
+5. Open `<FRONTEND_URL>/instance-admin`, enter your `SERVER_ADMIN_ACCESS_TOKEN`, and check
    the **Migration report**. It lists anything that was skipped during the upgrade, such as an
-   episode that could not be matched or an image that could not be moved.
+   episode that couldn't be matched or an image that couldn't be moved.
 
 </Steps>
 
 <Aside type="caution" title="If the upgrade stops with an error">
-  If some of your data cannot be converted, Ryot stops and its logs explain what it found and how to
+  If some of your data can't be converted, Ryot stops and its logs explain what it found and how to
   fix it. Restore your backup, fix the problem in `v10`, and then start `v11` again.
 </Aside>
 
@@ -276,7 +279,7 @@ Everyone is signed out after the upgrade.
 [Authentication](/self-hosting/authentication).
 
 Administrator accounts no longer exist. Server administration now happens in Instance Admin, which
-anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can unlock.
+anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can open.
 
 ### 6. Check your integrations
 
@@ -288,7 +291,7 @@ Legacy Generic JSON integrations are not carried over. Recreate them as **Data w
 integrations. Manual data imports and Data webhooks use the `v11`
 [Data import (JSON)](/importing/data-json) format; `v10` Generic JSON payloads are not compatible.
 
-Some integrations now require Ryot Pro; [Ryot Pro](/self-hosting/pro-key#what-pro-unlocks) lists
+Some integrations now require Ryot Pro; [Ryot Pro](/self-hosting/pro-key#what-pro-adds) lists
 them.
 
 ### 7. Make a new Pro key
@@ -313,6 +316,11 @@ in your Monitoring collection, podcasts, shows not from TMDB, and cast and crew 
 again as you browse, so right after the upgrade some may briefly show only their title.
 Recommendations are not carried over and come back when an item is refreshed.
 
+**Your upgrade report.** Each person can open **Settings → Upgrade report** to see where each
+record from before the upgrade ended up: **Transferred**, **Pending**, **Needs attention** or
+**Omitted**. Each record that needs attention says what to do, and Home shows a notice until
+they're reviewed.
+
 **Ratings.** Your review scale carries over as the **Rating scale** under **Settings →
 Preferences**: out of 100, out of 10, 5 stars, or a 3-point smiley. Changing it only changes how
 ratings are shown and entered; your saved ratings stay the same.
@@ -335,4 +343,4 @@ runs.
 **Removed:**
 
 - The old JSON export. Use [account backups](/self-hosting/backups#account-backups) instead.
-  Exports made with `v10` cannot be imported into `v11`.
+  Exports made with `v10` can't be imported into `v11`.

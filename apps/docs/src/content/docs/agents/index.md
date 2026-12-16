@@ -65,7 +65,7 @@ tell the person which step succeeded and preview navigation again.
 
 For a diary of items and repeat entries, start with `kernel:application.tracker.list`.
 It returns only designs shared with that caller. If a tracker is missing, ask the person
-to open its editor and choose **Design access** → **Manage**. They can share fields
+to open its editor and choose **Manage** under **Design access**. They can share fields
 and choices with Ryo or one named API key. Applying a design through Ryo or a key
 keeps the design visible to that author. Editing it yourself or revoking access stops
 future reads. Previously seen details can remain in the conversation.
@@ -104,9 +104,9 @@ proposal to `kernel:application.tracker.apply`. On later edits preserve IDs and 
 unused fields and options. Set `hintFieldId` to show a previous answer or clear it with
 `null`. The form can show the hint privately without sending any answer to the agent.
 
-For a one-off share, use `kernel:application.tracker.shared`. The person chooses
-specific answers from an entry and a recipient in History. Ask for access only when the
-task requires those answers. A design change never grants access. Item names and the
+For a one-off share, use `kernel:application.tracker.shared`. The person opens an entry on
+the tracker's page and chooses which answers to share and with whom. Ask for access only
+when the task requires those answers. A design change never grants access. Item names and the
 number of entries for each item require a separate choice in the sharing dialog.
 
 ## Weekly completions
@@ -114,7 +114,7 @@ number of entries for each item require a separate choice in the sharing dialog.
 Use `kernel:application.history.weeks` to find completions in weeks with an exact number
 of completed sessions. For example, pass `completion` as `ryot/media:book`, `session` as
 `ryot/fitness:workout` and `count` as `3`. Include the returned week boundaries and
-History links in the answer. If coverage is incomplete, say why and avoid claiming
+record links in the answer. If coverage is incomplete, say why and avoid claiming
 that there were no matches.
 
 ## Build plugins
@@ -171,8 +171,8 @@ Try this request in Ryo or a connected MCP client.
 > rated list, Visit again as yes or no, Location, Photos and Notes. Show the
 > previous order, put visits on a map and let me filter by Visit again.
 
-You can also open **Trackers → New tracker**, name the item **Place** and the entry
-**Visit**, and add those five fields. Choose **Dishes** for **Show previous answer**,
+You can also select **Edit navigation**, then **New tracker** and **Create a tracker**, name
+the item **Place** and the entry **Visit**, and add those five fields. Choose **Dishes** for **Show previous answer**,
 turn on **Map**, and choose **Visit again** for **Filter**. Review before creating.
 A name is enough to start. On a return visit, log from the same place to see the
 previous order. Use a consistent dish name to compare ratings. Mark a favorite
@@ -196,7 +196,7 @@ archive accordingly. **Save a copy** re-encodes the picture without the original
 metadata. The picture itself can still reveal a location.
 
 For a holiday journal, make a second tracker named **Trips** with **Trip** as the
-item, **Day** as the entry and a **Links** question called **Memories**. Choose
-visits and book completions from History. Dates help narrow the suggestions.
-Only entries you choose appear on the linked timeline. Archiving Trips leaves
-the original visits and completions in History.
+item, **Day** as the entry and a **Links** question called **Memories**. Enter the
+trip's dates to see the visits and book completions from them, then choose the ones to
+link. Only entries you choose appear on the linked timeline. Archiving Trips leaves
+the original visits and completions in their own trackers.

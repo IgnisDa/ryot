@@ -87,7 +87,7 @@ swaps each key for the real ID when it saves the record.
 
 ### Files and images
 
-A data import cannot upload files. Image and file properties can point only to files Ryot already
+A data import can't upload files. Image and file properties can point only to files Ryot already
 stores.
 
 ### Example
@@ -210,7 +210,7 @@ Use a new key for each new document, and reuse a key only to retry the same docu
   to. If one record fails, records already saved stay saved, and records that do not depend on it
   still go ahead.
 - A record that refers to a key not in the document fails with "Unknown reference".
-- Records that refer to each other in a loop cannot be created and fail.
+- Records that refer to each other in a loop can't be created and fail.
 - A single record can be up to about 3 MB. A larger record fails, and the rest of the document
   still imports.
 - Each failed record is listed with its reason in the import report.

@@ -221,7 +221,7 @@ A patch must name the current resource and contain a non-empty draft patch.
 
 - Event identity and schema fields are immutable, and delete transforms are rejected.
 - A properties patch is `{ remove: string[], set: Record<string, JsonValue> }`. Names are unique,
-  `set` and `remove` cannot overlap, removal runs before set, and an empty patch is invalid.
+  `set` and `remove` can't overlap, removal runs before set, and an empty patch is invalid.
 - The kernel applies accepted patches in hook order, projects that updated request for the next
   policy, keeps operation, scope and target identity fixed, and validates the final draft with its
   `PropertySchema` before writing.
@@ -240,7 +240,7 @@ Share those scales with the property definitions instead of repeating literals.
   deterministic subject key.
 - Before hooks have no `retry` field.
 - A policy is called once per command with every item it targets and leaves no automation history.
-- A policy that cannot run for want of capacity makes the write fail as unavailable (HTTP 503). Any
+- A policy that can't run for want of capacity makes the write fail as unavailable (HTTP 503). Any
   other policy failure fails it with `policy-execution-failed` (HTTP 400). Neither creates a
   mutation.
 - Resubmission is a new command; delayed automatic and manual policy retry are not allowed.
@@ -326,7 +326,7 @@ Omitted `retry` means
 - Kernel-owned causation carries execution, root and parent attribution, depth, lane and source
   context.
 - Child writes keep the root, derive parents from the trusted run and increment depth. Plugin input
-  cannot choose parentage.
+  can't choose parentage.
 - Budget-blocked policies reject writes. Blocked after-hook planning preserves committed mutations.
 
 See [automations](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/modules/automations/README.md).
@@ -339,7 +339,7 @@ See [automations](https://github.com/IgnisDa/ryot/blob/main/kernel/backend/src/m
 - Readers see a complete old or new snapshot.
 - Existing durable workflows keep their pinned versions; new resolution uses the active snapshot.
 - Batch candidates pin code and configuration before writing; sealed committed chunks determine their
-  runs. Later plugin changes cannot add hooks to an already committed command.
+  runs. Later plugin changes can't add hooks to an already committed command.
 
 ### System plugins
 

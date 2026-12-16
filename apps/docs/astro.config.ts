@@ -44,8 +44,10 @@ export default defineConfig({
 	redirects: {
 		"/guides/mcp": "/concepts/mcp",
 		"/backups": "/self-hosting/backups",
+		"/concepts/pages": "/concepts/sidebar",
 		"/migration": "/self-hosting/upgrading",
 		"/deployment": "/self-hosting/deployment",
+		"/concepts/sharing": "/concepts/trackers",
 		"/contributing": "/community/contributing",
 		"/concepts/pro-key": "/self-hosting/pro-key",
 		"/guides/custom-media": "/media/custom-media",
@@ -80,6 +82,7 @@ export default defineConfig({
 			editLink: { baseUrl: "https://github.com/ignisda/ryot/edit/main/apps/docs/" },
 			components: {
 				Hero: "./src/components/Hero.astro",
+				Header: "./src/components/Header.astro",
 				SiteTitle: "./src/components/SiteTitle.astro",
 			},
 			social: [
@@ -109,6 +112,7 @@ export default defineConfig({
 					label: "Everyday use",
 					items: [
 						"concepts/how-ryot-works",
+						"concepts/home",
 						"concepts/sidebar",
 						"concepts/views",
 						"concepts/search",
@@ -123,6 +127,8 @@ export default defineConfig({
 				{
 					label: "Features",
 					items: [
+						"concepts/trackers",
+						"concepts/apps",
 						"concepts/collections",
 						"concepts/reminders",
 						"concepts/notifications",

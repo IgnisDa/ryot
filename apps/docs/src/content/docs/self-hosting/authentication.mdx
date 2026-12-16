@@ -98,7 +98,8 @@ Plain HTTP works in a browser, including at a local network address such as
 `http://192.168.1.50:8000`. A few things are different:
 
 - Signing out shows an extra confirmation page.
-- The iOS and Android apps cannot connect, because those systems block plain HTTP.
+- The iPhone and Android apps, once available, can't connect, because those systems block plain
+  HTTP.
 - Ryot logs a warning at startup when `FRONTEND_URL` uses HTTP for anything other than
   `localhost`.
 
@@ -132,7 +133,7 @@ To connect an AI app, see [Connect an AI app with MCP](/concepts/mcp).
 **Ryot does not start after adding OIDC settings.** Check that all three `SERVER_OIDC_*` variables
 are set, and that `USERS_DISABLE_LOCAL_AUTH` is only `true` when they are.
 
-**New people cannot sign in with OIDC.** `USERS_ALLOW_REGISTRATION=false` also blocks new accounts
+**New people can't sign in with OIDC.** `USERS_ALLOW_REGISTRATION=false` also blocks new accounts
 created through OIDC. Allow registration while they sign in for the first time.
 
-**The mobile app cannot connect.** Use an HTTPS address for `FRONTEND_URL`.
+**The mobile app can't connect.** Use an HTTPS address for `FRONTEND_URL`.

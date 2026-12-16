@@ -26,14 +26,14 @@ page.
 
 You need three variables to start Ryot. The others are optional.
 
-| Variable                    | What it does                                                                                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`              | **Required.** The PostgreSQL connection string, such as `postgres://postgres:postgres@ryot-db:5432/postgres`.                                                                   |
-| `FRONTEND_URL`              | **Required.** The exact address you open Ryot at, such as `https://ryot.example.com`. Nothing after the domain or port. Sign-in and trusted browser origins depend on it.       |
-| `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret that unlocks Instance Admin at `<FRONTEND_URL>/instance-admin`. Generate one with `openssl rand -hex 32`. Do not change it later; see below. |
-| `TZ`                        | The time zone used for scheduled plugin jobs, as an IANA name such as `Europe/Amsterdam`. Default: `Etc/GMT`.                                                                   |
-| `USERS_ALLOW_REGISTRATION`  | Set to `false` to stop new people from creating accounts. Default: `true`.                                                                                                      |
-| `DISABLE_TELEMETRY`         | Set to `true` to turn off anonymous usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                                  |
+| Variable                    | What it does                                                                                                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | **Required.** The PostgreSQL connection string, such as `postgres://postgres:postgres@ryot-db:5432/postgres`.                                                                 |
+| `FRONTEND_URL`              | **Required.** The exact address you open Ryot at, such as `https://ryot.example.com`. Nothing after the domain or port. Sign-in and trusted browser origins depend on it.     |
+| `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret that opens Instance Admin at `<FRONTEND_URL>/instance-admin`. Generate one with `openssl rand -hex 32`. Do not change it later; see below. |
+| `TZ`                        | The time zone used for scheduled plugin jobs, as an IANA name such as `Europe/Amsterdam`. Default: `Etc/GMT`.                                                                 |
+| `USERS_ALLOW_REGISTRATION`  | Set to `false` to stop new people from creating accounts. Default: `true`.                                                                                                    |
+| `DISABLE_TELEMETRY`         | Set to `true` to turn off anonymous usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                                |
 
 <Aside type="caution" title="Keep your admin access token">
   Changing `SERVER_ADMIN_ACCESS_TOKEN` after setup signs everyone out, can lock out users with

@@ -6,7 +6,9 @@ sidebar:
   label: Overview
 ---
 
-import { Aside, Badge, Steps } from "@astrojs/starlight/components";
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+import IntegrationTable from "../../../components/IntegrationTable.astro";
 
 An integration keeps Ryot up to date from another app: what you watch in Plex, read in Komga or play
 on Spotify is recorded automatically. Integrations run on your Ryot server, either when the other
@@ -68,8 +70,8 @@ watched when you skip the end credits. Push integrations and the Data webhook do
 
 ## When things go wrong
 
-A run fails when Ryot cannot finish it, for example because the other app is unreachable or a token
-has expired. Single records that could not be matched do not fail the run; they show up as issues
+A run fails when Ryot can't finish it, for example because the other app is unreachable or a token
+has expired. Single records that couldn't be matched do not fail the run; they show up as issues
 in its report.
 
 With **Pause after repeated errors** turned on (it is off by default), Ryot pauses the integration
@@ -100,14 +102,35 @@ https://<your-ryot-address>/_i/<secret-token>
   setup** and what is missing. After seven days the delivery expires; fix the setup and send it
   again. Held deliveries do not count as failures.
 
-| Service                                                                             | What it does                                        |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
-| [Plex playback](/integrations/plex-playback)                                        | Records what you play in Plex as you watch it.      |
-| [Jellyfin playback](/integrations/jellyfin-playback)                                | Records what you play in Jellyfin as you watch it.  |
-| [Emby playback](/integrations/emby-playback)                                        | Records what you play in Emby as you watch it.      |
-| [Kodi](/integrations/kodi)                                                          | Records movies and episodes you play in Kodi.       |
-| [Ryot browser extension](/integrations/ryot-browser-extension) <Badge text="Pro" /> | Records what you watch on streaming sites.          |
-| [Data webhook](/importing/data-json#send-a-webhook)                                 | Sends Ryot's general JSON format from your scripts. |
+<IntegrationTable
+  rows={[
+    {
+      docsPath: "/integrations/plex-playback",
+      description: "Records what you play in Plex as you watch it.",
+    },
+    {
+      docsPath: "/integrations/jellyfin-playback",
+      description: "Records what you play in Jellyfin as you watch it.",
+    },
+    {
+      docsPath: "/integrations/emby-playback",
+      description: "Records what you play in Emby as you watch it.",
+    },
+    {
+      docsPath: "/integrations/kodi",
+      description: "Records movies and episodes you play in Kodi.",
+    },
+    {
+      docsPath: "/integrations/ryot-browser-extension",
+      description: "Records what you watch on streaming sites.",
+    },
+    {
+      docsPath: "/importing/data-json#send-a-webhook",
+      name: "Data webhook",
+      description: "Sends Ryot's general JSON format from your scripts.",
+    },
+  ]}
+/>
 
 ## Scheduled
 
@@ -116,27 +139,61 @@ administrator can change this with `SCHEDULER_FREQUENT_CRON_JOBS_SCHEDULE` (see
 [Configuration](/self-hosting/configuration)). A scheduled check skips an integration until its
 setup is complete.
 
-| Service                                                           | What it does                                               |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Plex library](/integrations/plex-library)                        | Imports watched titles and owned copies from Plex.         |
-| [Jellyfin library](/integrations/jellyfin-library)                | Imports the movies and episodes you own on Jellyfin.       |
-| [Emby library](/integrations/emby-library)                        | Imports the movies and episodes you own on Emby.           |
-| [Audiobookshelf](/integrations/audiobookshelf)                    | Keeps in-progress audiobooks, ebooks and podcasts in step. |
-| [Komga](/integrations/komga)                                      | Keeps in-progress comics, manga and books in step.         |
-| [AniList](/integrations/anilist) <Badge text="Pro" />             | Follows your AniList anime and manga list.                 |
-| [Spotify](/integrations/spotify) <Badge text="Pro" />             | Records songs you finish on Spotify.                       |
-| [YouTube Music](/integrations/youtube-music) <Badge text="Pro" /> | Records songs from your YouTube Music history.             |
+<IntegrationTable
+  rows={[
+    {
+      docsPath: "/integrations/plex-library",
+      description: "Imports watched titles and owned copies from Plex.",
+    },
+    {
+      docsPath: "/integrations/jellyfin-library",
+      description: "Imports the movies and episodes you own on Jellyfin.",
+    },
+    {
+      docsPath: "/integrations/emby-library",
+      description: "Imports the movies and episodes you own on Emby.",
+    },
+    {
+      docsPath: "/integrations/audiobookshelf",
+      description: "Keeps in-progress audiobooks, ebooks and podcasts in step.",
+    },
+    {
+      docsPath: "/integrations/komga",
+      description: "Keeps in-progress comics, manga and books in step.",
+    },
+    {
+      docsPath: "/integrations/anilist",
+      description: "Follows your AniList anime and manga list.",
+    },
+    { docsPath: "/integrations/spotify", description: "Records songs you finish on Spotify." },
+    {
+      docsPath: "/integrations/youtube-music",
+      description: "Records songs from your YouTube Music history.",
+    },
+  ]}
+/>
 
 ## Push
 
 Push integrations act when something changes in your Ryot library. They have no run history; if the
-other app cannot be reached, the change is not sent again.
+other app can't be reached, the change is not sent again.
 
-| Service                                                                               | What it does                                                   |
-| ------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Radarr](/integrations/radarr)                                                        | Sends movies you add to chosen collections to Radarr.          |
-| [Sonarr](/integrations/sonarr)                                                        | Sends shows you add to chosen collections to Sonarr.           |
-| [Jellyfin watched status](/integrations/jellyfin-watched-status) <Badge text="Pro" /> | Marks titles watched in Jellyfin when you finish them in Ryot. |
+<IntegrationTable
+  rows={[
+    {
+      docsPath: "/integrations/radarr",
+      description: "Sends movies you add to chosen collections to Radarr.",
+    },
+    {
+      docsPath: "/integrations/sonarr",
+      description: "Sends shows you add to chosen collections to Sonarr.",
+    },
+    {
+      docsPath: "/integrations/jellyfin-watched-status",
+      description: "Marks titles watched in Jellyfin when you finish them in Ryot.",
+    },
+  ]}
+/>
 
 ## Troubleshooting
 

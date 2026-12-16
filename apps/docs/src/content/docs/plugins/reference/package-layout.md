@@ -97,7 +97,7 @@ dependencies: {
 
 ### Scope conflicts and backups
 
-- A system package ID cannot be installed privately.
+- A system package ID can't be installed privately.
 - When system activation meets a retained private claim, the private installation is quarantined
   with its data intact until it is explicitly re-enabled.
 - Backups remap typed plugin references by package ID and scope. IDs inside opaque plugin JSON are
@@ -131,7 +131,7 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
 
 - Client entries default-export components or presentation definitions. They do not mount or
   bootstrap an application. The compiler generates one application bootstrap and React root for
-  plugin routes, entity pages, saved-view renderers and workspace homes.
+  plugin routes, entity pages, saved-view renderers and plugin home pages.
 - Public cross-plugin imports use `@ryot-io/plugins/<dependency-alias>/<export-name>` and must name a
   declared client dependency.
 - Client code may read `usePageContext().target.kind`, but must derive target paths, route
@@ -149,7 +149,7 @@ see [Configuration schema](/plugins/reference/data-contracts#environment-variabl
   documents its Effect API and lifecycle.
 
 Manifest-level client declarations (exports, routes, entity registrations, assistant starters) are
-covered in [Manifest → Client entry](/plugins/reference/manifest#client-entry).
+covered in [Client entry](/plugins/reference/manifest#client-entry).
 
 ### Backend areas
 
@@ -253,7 +253,7 @@ Every `details` related-entity group and every `related` result declares `covera
 | -------------------------------------- | ----------------------------------------------------------------- |
 | `{ status: "complete" }`               | The declared inventory is exhausted, including an empty inventory |
 | `{ status: "more", continuation }`     | Carries the next page's JSON cursor, at most 4 KiB encoded        |
-| `{ status: "source-limited", reason }` | The source cannot supply the declared inventory                   |
+| `{ status: "source-limited", reason }` | The source can't supply the declared inventory                    |
 
 A group with more pages requires a `related` operation. It receives
 `{ externalId, entitySchemaSlug, properties, relationshipSchemaSlug, direction, continuation }` and
@@ -281,7 +281,7 @@ related level.
 
 - Each entry names the child's addressing properties and its groups (`relationshipSchemaSlug`,
   `direction`, `synchronization`).
-- Each group's relationship must anchor on the child schema, and the provider root cannot be
+- Each group's relationship must anchor on the child schema, and the provider root can't be
   declared.
 - A child's related level populates on foreground interest or refresh. Its first page receives a
   `null` continuation and the selected properties.
@@ -409,9 +409,9 @@ Activities and workflows are covered in
   that type.
 - Workflow body failures become failed replay envelopes.
 - Import Effect modules from `@ryot-io/plugin-kit/effect`. Workflows take the deterministic
-  `Effect` from `@ryot-io/plugin-backend-sdk/workflow` instead: workflow code cannot import
+  `Effect` from `@ryot-io/plugin-backend-sdk/workflow` instead: workflow code can't import
   `Effect`, `Clock`, `Semaphore` or `SecureRandom` from `@ryot-io/plugin-kit/effect`, nor the module
-  as a namespace or wildcard re-export, and cannot read the clock through `DateTime.now`.
+  as a namespace or wildcard re-export, and can't read the clock through `DateTime.now`.
 
 ## Import paths
 
