@@ -20,7 +20,6 @@ it("derives the exact trusted and neutral client import policies from the regist
 		"@ryot-io/plugin-ui-sdk/icon",
 		"@ryot-io/plugin-ui-sdk/markdown",
 		"@ryot-io/plugin-ui-sdk/sync",
-		"@ryot-io/plugin-ui-sdk/tint",
 		"@ryot-io/plugin-ui-sdk/table",
 		"@ryot-io/plugin-ui-sdk/charts",
 		"@ryot-io/plugin-ui-sdk/form",

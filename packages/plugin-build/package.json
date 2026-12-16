@@ -36,8 +36,8 @@
 	},
 	"dependencies": {
 		"@effect/platform-bun": "4.2.1",
-		"@fontsource-variable/geist": "5.3.1",
 		"@oxc-project/types": "0.161.0",
+		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",

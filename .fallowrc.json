@@ -26,7 +26,7 @@
 	"ignoreDependencies": [
 		"@capacitor/android",
 		"@capacitor/ios",
-		"@fontsource-variable/*",
+		"@ryot-io/brand",
 		"@ryot-io/fixture-plugin",
 		"@ryot-io/kernel-client",
 		"@ryot-io/plugin-client-sdk",

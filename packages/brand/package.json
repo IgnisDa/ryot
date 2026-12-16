@@ -1,0 +1,53 @@
+{
+	"name": "@ryot-io/brand",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/brand"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist",
+		"src",
+		"!**/*.test.ts",
+		"!**/*.test.tsx",
+		"!**/*.test-support.ts",
+		"!**/*.test-support.tsx",
+		"!**/fixtures/**",
+		"!**/test-fixtures/**"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/palette.ts",
+			"default": "./src/palette.ts"
+		},
+		"./fonts.css": "./src/fonts.css",
+		"./palette.css": "./dist/palette.css",
+		"./ryo": {
+			"types": "./src/ryo.ts",
+			"default": "./src/ryo.ts"
+		}
+	},
+	"scripts": {
+		"build": "bun run tooling/build-palette.ts",
+		"test": "ryot-test",
+		"check": "bun --check && bun fmt . --check && oxlint .",
+		"fix": "bun fmt . --write && oxlint . --fix"
+	},
+	"dependencies": {
+		"@fontsource-variable/sofia-sans": "5.3.1",
+		"@fontsource-variable/sofia-sans-condensed": "5.3.1"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "1.4.5",
+		"effect": "4.2.1"
+	}
+}

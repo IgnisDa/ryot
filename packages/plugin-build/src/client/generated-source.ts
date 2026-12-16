@@ -43,11 +43,11 @@ export const packageValidationSource = (
 const layerOrder = "@layer properties, theme, base, components, utilities;";
 
 export const runtimeStylesheet = `${layerOrder}
-@import "@fontsource-variable/geist";
+@import "@ryot-io/brand/fonts.css";
 @import "tailwindcss/theme.css" layer(theme) theme(static);
 @import "tailwindcss/preflight.css" layer(base);
 @import "@ryot-io/plugin-ui-sdk/theme.css";
-@import "@ryot-io/plugin-ui-sdk/palette.css";
+@import "@ryot-io/brand/palette.css";
 @layer base {
 	html, body { height: 100%; margin: 0; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 	/* An inline frame is as tall as its content, so scrolling continues into the host page. Vertical

@@ -18,23 +18,28 @@
       "name": "@ryot-io/browser-extension",
       "version": "0.1.0",
       "dependencies": {
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/contract": "workspace:*",
+        "@ryot-io/i18n": "workspace:*",
+        "@ryot-io/kernel-messages": "workspace:*",
         "@ryot-io/media-plugin": "workspace:*",
         "@ryot-io/plugin-kit": "workspace:*",
+        "@ryot-io/plugin-ui-sdk": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@tailwindcss/vite": "4.3.5",
         "effect": "4.2.1",
-        "lucide-react": "1.89.0",
         "react": "19.3.1",
         "react-dom": "19.3.1",
         "tailwindcss": "4.3.5",
         "ts-pattern": "5.9.2",
       },
       "devDependencies": {
+        "@effect/platform-bun": "4.2.1",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@wxt-dev/auto-icons": "2.0.0",
         "@wxt-dev/module-react": "1.2.2",
+        "bun-types": "1.4.5",
         "vite-tsconfig-paths": "6.1.1",
         "wxt": "0.21.5",
       },
@@ -45,8 +50,7 @@
         "@astrojs/markdown-remark": "7.3.10",
         "@astrojs/mdx": "8.1.6",
         "@astrojs/starlight": "0.43.2",
-        "@fontsource/sofia-sans": "5.3.1",
-        "@fontsource/sofia-sans-condensed": "5.3.1",
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/config": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/fitness-plugin": "workspace:*",
@@ -55,6 +59,7 @@
         "@ryot-io/kernel-messages": "workspace:*",
         "@ryot-io/media-plugin": "workspace:*",
         "@ryot-io/plugin-archive": "workspace:*",
+        "@ryot-io/product-facts": "workspace:*",
         "@ryot-io/release-notes": "workspace:*",
         "@ryot-io/server": "workspace:*",
         "@ryot-io/testing": "workspace:*",
@@ -119,8 +124,11 @@
         "@react-router/express": "8.5.4",
         "@react-router/fs-routes": "8.5.4",
         "@react-router/node": "8.5.4",
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/email-templates": "workspace:*",
+        "@ryot-io/i18n": "workspace:*",
         "@ryot-io/instance-contract": "workspace:*",
+        "@ryot-io/product-facts": "workspace:*",
         "@ryot-io/ts-utils": "workspace:*",
         "@tanstack/react-query": "5.108.7",
         "@tanstack/react-query-devtools": "5.108.7",
@@ -289,8 +297,8 @@
         "@capacitor/keyboard": "8.0.6",
         "@capacitor/local-notifications": "8.3.1",
         "@capacitor/share": "8.0.3",
-        "@fontsource-variable/geist": "5.3.1",
         "@noble/hashes": "2.5.0",
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/instance-contract": "workspace:*",
@@ -354,6 +362,20 @@
         "@ryot-io/testing": "workspace:*",
         "@voila.dev/effect-bun-test": "4.0.4",
         "bun-types": "1.4.5",
+      },
+    },
+    "packages/brand": {
+      "name": "@ryot-io/brand",
+      "version": "0.0.0",
+      "dependencies": {
+        "@fontsource-variable/sofia-sans": "5.3.1",
+        "@fontsource-variable/sofia-sans-condensed": "5.3.1",
+      },
+      "devDependencies": {
+        "@effect/platform-bun": "4.2.1",
+        "@ryot-io/testing": "workspace:*",
+        "bun-types": "1.4.5",
+        "effect": "4.2.1",
       },
     },
     "packages/cli": {
@@ -429,6 +451,7 @@
     "packages/email-templates": {
       "name": "@ryot-io/email-templates",
       "dependencies": {
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -579,8 +602,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@effect/platform-bun": "4.2.1",
-        "@fontsource-variable/geist": "5.3.1",
         "@oxc-project/types": "0.161.0",
+        "@ryot-io/brand": "workspace:*",
         "@ryot-io/contract": "workspace:*",
         "@ryot-io/i18n": "workspace:*",
         "@ryot-io/kernel-messages": "workspace:*",
@@ -724,6 +747,16 @@
         "axe-core": "4.14.1",
         "bun-types": "1.4.5",
         "jsdom": "31.0.1",
+      },
+    },
+    "packages/product-facts": {
+      "name": "@ryot-io/product-facts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@ryot-io/i18n": "workspace:*",
+      },
+      "devDependencies": {
+        "bun-types": "1.4.5",
       },
     },
     "packages/release-notes": {
@@ -1273,11 +1306,9 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@5.3.1", "", {}, "sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w=="],
+    "@fontsource-variable/sofia-sans": ["@fontsource-variable/sofia-sans@5.3.1", "", {}, "sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ=="],
 
-    "@fontsource/sofia-sans": ["@fontsource/sofia-sans@5.3.1", "", {}, "sha512-+AesNV5ZJZeBump3jSUf6wm7yqvnRBRM9w8pZde2lKQ7wZYr3GTyfyHsmowwVEdXTJztjje6e0xhRqiBjemmGQ=="],
-
-    "@fontsource/sofia-sans-condensed": ["@fontsource/sofia-sans-condensed@5.3.1", "", {}, "sha512-RES5SO4NsyBnTFZXfVPY8UlOEsKF03xVO2nJbfTcNgS4I5XFxFDS7jjK1+B9R04bUg6YP5GJDB4e8J4bloWUUQ=="],
+    "@fontsource-variable/sofia-sans-condensed": ["@fontsource-variable/sofia-sans-condensed@5.3.1", "", {}, "sha512-uUc228Mv/w9GJnm5/OIr1EMELAgXkmXTdH8wQwIh7PvD9JXxpznhb8XwuEuz5nbl4CqQKxHeuvQMH0Gb/C+cLg=="],
 
     "@formatjs/fast-memoize": ["@formatjs/fast-memoize@3.1.8", "", {}, "sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA=="],
 
@@ -1685,6 +1716,8 @@
 
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.70.2", "", { "os": "win32", "cpu": "x64" }, "sha512-X7FT0rNtt+BsMBV4A3pIK2TRbyfS1LwslTz0qw7cThJ4FUQntijz4DdMpFHE+Xf3bs+L+v1wofO59bSFCNDvHA=="],
 
+    "@ryot-io/brand": ["@ryot-io/brand@workspace:packages/brand"],
+
     "@ryot-io/browser-extension": ["@ryot-io/browser-extension@workspace:apps/browser-extension"],
 
     "@ryot-io/ci": ["@ryot-io/ci@workspace:ci"],
@@ -1738,6 +1771,8 @@
     "@ryot-io/plugin-templates": ["@ryot-io/plugin-templates@workspace:packages/plugin-templates"],
 
     "@ryot-io/plugin-ui-sdk": ["@ryot-io/plugin-ui-sdk@workspace:packages/plugin-ui-sdk"],
+
+    "@ryot-io/product-facts": ["@ryot-io/product-facts@workspace:packages/product-facts"],
 
     "@ryot-io/release-notes": ["@ryot-io/release-notes@workspace:packages/release-notes"],
 

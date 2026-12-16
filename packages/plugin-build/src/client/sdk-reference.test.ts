@@ -28,9 +28,9 @@ it.layer(compilerPlatformLayer)("SDK authoring reference", (test) => {
 				expect(reference).toContain("execute: <Success>(");
 				expect(names).toContain("@ryot-io/plugin-ui-sdk/charts");
 				expect(reference).toContain("MetricGrid:");
-				expect(reference).toContain('variant: "tiles" | "panel" | "plain"');
-				expect(reference).toContain("QueryStatusProps:");
-				expect(reference).toContain("\nonRetry: () => void;");
+				expect(reference).toContain('variant: "tiles" | "plain"');
+				expect(reference).toContain("MenuItem:");
+				expect(reference).toContain("\nonSelect: () => void;");
 				expect(reference).toContain(
 					"/**\n * Publishes the active screen's title: a message the host renders, or user-authored text.\n */\nusePluginTitle: (",
 				);

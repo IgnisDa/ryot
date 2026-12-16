@@ -15,6 +15,7 @@
 		{ "path": "plugins/fitness" },
 		{ "path": "plugins/fixture" },
 		{ "path": "packages/definitions" },
+		{ "path": "packages/brand" },
 		{ "path": "packages/i18n" },
 		{ "path": "packages/kernel-messages" },
 		{ "path": "packages/config" },
