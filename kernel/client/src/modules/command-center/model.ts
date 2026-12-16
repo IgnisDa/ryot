@@ -5,7 +5,6 @@ import type {
 import type { TrackerMatches } from "@ryot-io/contract/modules/applications/trackers";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import {
 	EntityBrowserSavedViewSettings,
@@ -77,7 +76,6 @@ export type LibraryView = {
 	readonly icon: string;
 	readonly name: string;
 	readonly scope: readonly string[];
-	readonly dataSources: RyotQLDocument;
 	readonly reference: SavedViewReference;
 	readonly settings: EntityBrowserSavedViewSettings;
 };
@@ -244,7 +242,6 @@ export const libraryViews = (
 		return [
 			{
 				href,
-				dataSources,
 				id: record.id,
 				icon: record.icon,
 				settings: settings.success,

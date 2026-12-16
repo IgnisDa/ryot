@@ -270,7 +270,7 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 							props.stale && "opacity-50 delay-150",
 						)}
 					>
-						{empty && (
+						{empty && !props.pending && (
 							<p role="status" className="px-2.5 py-6 text-center text-body text-text-muted">
 								{t(kernelMessage("client.command-center.no-matches", { query: trimmed }))}
 							</p>

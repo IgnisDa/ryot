@@ -7,6 +7,7 @@ import {
 	type SavedViewRecord,
 	savedViewRecordsRecipe,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
 
@@ -110,12 +111,12 @@ export function CommandCenter(props: CommandCenterProps) {
 	const searchEverywhere = everywhere && widens;
 	const arrangementFailed = arranged === undefined && arrangement.isError;
 	const libraryFailed = recordsState.status === "failed" || arrangementFailed;
-	const searchViews = useMemo(() => {
-		if (libraryFailed) {
-			return [];
-		}
-		return searchEverywhere ? views : ordinaryViews;
-	}, [libraryFailed, searchEverywhere, views, ordinaryViews]);
+	const scopedViews = searchEverywhere ? views : ordinaryViews;
+	const availableViews = libraryFailed ? [] : scopedViews;
+	const [searchViews, setSearchViews] = useState(availableViews);
+	if (!jsonValueEquals(searchViews, availableViews)) {
+		setSearchViews(availableViews);
+	}
 	const destinations = useMemo(() => destinationOptions({ t, destinations: active }), [active, t]);
 	const pages = useMemo(
 		() =>

@@ -334,7 +334,7 @@ function mount(options: {
 				arrangement: () =>
 					Effect.sync(() => {
 						navigationLoads += 1;
-						return arrangement;
+						return { ...arrangement };
 					}),
 				...options.applications,
 			}),
@@ -1697,14 +1697,23 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"reloads navigation after a plugin creates a collection",
+		"refreshes navigation after a collection change without restarting an unchanged command search",
 		() =>
 			Effect.gen(function* () {
+				const searches: string[] = [];
 				const view = mount({
+					ryotql: ryotqlRows(() => []),
 					entry: "/p/test/plugin-1/details/one",
 					collections: {
 						create: (_scope, request) =>
 							Effect.succeed(collectionResponse("collection-1", request.payload.name)),
+					},
+					applications: {
+						searchTrackers: (_scope, { query }) =>
+							Effect.sync(() => {
+								searches.push(query.search);
+								return { matches: [] };
+							}),
 					},
 				});
 				const frame = yield* Effect.promise(() =>
@@ -1712,7 +1721,20 @@ describe("client page routes", () => {
 				);
 				const bridge = yield* connectReadyFrame(frame);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
+				fireEvent.click(
+					within(screen.getByTestId("desktop-sidebar")).getByRole("button", {
+						name: "Open command center",
+					}),
+				);
+				const input = yield* Effect.promise(() =>
+					screen.findByRole("combobox", { name: "Search commands" }),
+				);
+				fireEvent.change(input, { target: { value: "first" } });
+				yield* Effect.promise(() => screen.findByText('No matches for "first"'));
 				const loadsBefore = view.getNavigationLoads();
+				const changes: MutationRecord[] = [];
+				const observer = new MutationObserver((records) => changes.push(...records));
+				observer.observe(input, { attributeFilter: ["aria-busy"] });
 
 				bridge.port.postMessage({
 					action: "create",
@@ -1735,6 +1757,12 @@ describe("client page routes", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.getNavigationLoads()).toBeGreaterThan(loadsBefore)),
 				);
+				observer.disconnect();
+				expect(changes).toHaveLength(0);
+				fireEvent.change(input, { target: { value: "second" } });
+				expect(screen.queryByText('No matches for "second"')).toBeNull();
+				yield* Effect.promise(() => screen.findByText('No matches for "second"'));
+				expect(searches).toEqual(["first", "second"]);
 			}),
 		testTimeout,
 	);
