@@ -5,7 +5,6 @@ import { runTests } from "@ryot-io/testing/runner";
 import { Config, Effect, FileSystem, Option, Path, Result } from "effect";
 
 import setup from "./global-setup";
-import { seedBenchmarkLibrary } from "./src/perf/library";
 import { provideE2eServices } from "./src/support/e2e-runtime";
 import { externalTargetEnv } from "./src/support/external-target";
 import { setFileHarnessTarget } from "./src/support/harness-target";
@@ -60,18 +59,12 @@ const benchmarkReports = Effect.gen(function* () {
 const library = files.filter(
 	(file) => file.endsWith("/library-check.test.ts") || file.endsWith("/warm-writes.test.ts"),
 );
-const batches: string[][] = [];
-if (suite === "perf" || suite === "operational") {
-	for (const file of files) {
-		if (!library.includes(file)) {
-			batches.push([file]);
-		}
-	}
-	if (library.length) {
-		batches.push(library);
-	}
-} else {
-	batches.push(files);
+const isolated = suite === "perf" || suite === "operational";
+const batches = isolated
+	? files.filter((file) => !library.includes(file)).map((file) => [file])
+	: [files];
+if (library.length) {
+	batches.push(library);
 }
 
 BunRuntime.runMain(
@@ -98,9 +91,12 @@ BunRuntime.runMain(
 							frontendUrl: env.E2E_FRONTEND_URL,
 							adminAccessToken: env.E2E_ADMIN_ACCESS_TOKEN,
 						});
+						const { seedBenchmarkLibrary } = yield* Effect.promise(
+							() => import("./src/perf/library"),
+						);
 						yield* provideE2eServices(seedBenchmarkLibrary);
 					}
-					if (suite === "perf" || suite === "operational") {
+					if (isolated) {
 						for (const file of batch) {
 							yield* runTests({
 								workers: 1,
