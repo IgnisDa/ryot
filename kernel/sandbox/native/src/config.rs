@@ -10,7 +10,6 @@ pub struct Config {
     pub generation: u32,
     pub snapshots: PathBuf,
     pub tier: Tier,
-    pub allow_missing_landlock: bool,
     pub user_tier: bool,
     pub threads: usize,
     pub queue: usize,
@@ -28,7 +27,6 @@ impl Config {
             generation: 0,
             snapshots: PathBuf::new(),
             tier: Tier::Core,
-            allow_missing_landlock: false,
             user_tier: true,
             threads: 32,
             queue: 64,
@@ -64,11 +62,6 @@ impl Config {
                             .find(|tier| tier.as_str() == value)
                             .ok_or("--tier must be core, data, or full")?,
                     )
-                }
-                "--allow-missing-landlock" => {
-                    config.allow_missing_landlock = value
-                        .parse()
-                        .map_err(|_| "--allow-missing-landlock must be true or false")?;
                 }
                 "--trust" => {
                     config.user_tier = match value.as_str() {

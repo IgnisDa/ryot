@@ -105,13 +105,6 @@ const database = group(
 const sandbox = group(
 	{ label: "Sandbox", description: "Sandbox execution settings" },
 	{
-		allowMissingLandlock: booleanField({
-			defaultValue: false,
-			label: "Allow missing Landlock",
-			envKey: "SANDBOX_ALLOW_MISSING_LANDLOCK",
-			description:
-				"Allow plugins to run with seccomp alone when the Linux kernel lacks Landlock. This removes one layer of isolation",
-		}),
 		memoryBudgetMiB: integerField({
 			label: "Memory budget (MiB)",
 			envKey: "SANDBOX_MEMORY_BUDGET_MIB",

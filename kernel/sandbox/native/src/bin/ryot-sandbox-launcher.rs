@@ -22,8 +22,7 @@ mod linux {
     const LAUNCHER_PATH: &CStr = c"/usr/local/libexec/ryot-sandbox-launcher";
     const ATTESTATION_PATH: &CStr = c"/run/ryot-sandboxd";
     const SNAPSHOT_FILES: [&CStr; 3] = [c"core.snap", c"data.snap", c"full.snap"];
-    const LAUNCH_FLAGS: [&str; 9] = [
-        "--allow-missing-landlock",
+    const LAUNCH_FLAGS: [&str; 8] = [
         "--generation",
         "--tier",
         "--trust",
@@ -35,7 +34,6 @@ mod linux {
     ];
 
     struct LaunchConfig {
-        allow_missing_landlock: bool,
         generation: u32,
         tier: String,
         trust: String,
@@ -365,7 +363,7 @@ mod linux {
 
     fn parse_launch(args: &[String]) -> Result<LaunchConfig, String> {
         if args.len() != MAX_ARGUMENTS || args.first().map(String::as_str) != Some("launch") {
-            return Err("usage: launch --allow-missing-landlock true|false --generation n --tier core|data|full --trust system|user --threads n --queue n --max-active n --memory-budget n --max-rss n".to_owned());
+            return Err("usage: launch --generation n --tier core|data|full --trust system|user --threads n --queue n --max-active n --memory-budget n --max-rss n".to_owned());
         }
         let mut values = std::collections::HashMap::with_capacity(LAUNCH_FLAGS.len());
         for [flag, value] in args[1..].as_chunks::<2>().0 {
@@ -401,9 +399,6 @@ mod linux {
                 .map_err(|_| format!("{flag} is out of range for this target"))
         };
         Ok(LaunchConfig {
-            allow_missing_landlock: get("--allow-missing-landlock")?
-                .parse()
-                .map_err(|_| "--allow-missing-landlock must be true or false")?,
             generation,
             tier: tier.to_owned(),
             trust: trust.to_owned(),
@@ -1092,8 +1087,6 @@ mod linux {
             config.tier.clone(),
             "--trust".to_owned(),
             config.trust.clone(),
-            "--allow-missing-landlock".to_owned(),
-            config.allow_missing_landlock.to_string(),
             "--threads".to_owned(),
             config.threads.to_string(),
             "--queue".to_owned(),
@@ -1392,8 +1385,6 @@ mod linux {
                 "8192",
                 "--max-rss",
                 "16384",
-                "--allow-missing-landlock",
-                "true",
             ]
             .map(str::to_owned)
             .to_vec()

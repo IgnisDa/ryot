@@ -35,7 +35,6 @@ export const SandboxHostConfigLive = Layer.effect(
 			runId: serverRun.id,
 			plan: config.sandbox.plan,
 			tempDirectory: config.fileStorage.localTempDir,
-			allowMissingLandlock: config.sandbox.allowMissingLandlock,
 		};
 	}),
 );

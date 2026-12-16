@@ -2128,21 +2128,12 @@ supervisorTest("reuses the disposed isolate reservation on done decode", () =>
 	),
 );
 
-supervisorTest("requires explicit opt-in when the sidecar reports seccomp alone", () =>
+supervisorTest("starts when the sidecar reports seccomp alone", () =>
 	Effect.gen(function* () {
 		const harness = yield* SupervisorTestHarness;
-		const fallback = withReadyFrame(harness, (frame) => ({ ...frame, seccompOnly: true }));
-		const rejected = yield* Effect.scoped(Effect.flip(fallback(SandboxSidecarSupervisor.make)));
-		expect(rejected).toMatchObject({ message: "Sandbox sidecar startup failed" });
-		const config = yield* SandboxHostConfig;
 		yield* withSupervisor(() => Effect.void).pipe(
-			fallback,
-			Effect.provideService(SandboxHostConfig, { ...config, allowMissingLandlock: true }),
+			withReadyFrame(harness, (frame) => ({ ...frame, seccompOnly: true })),
 		);
-		expect(harness.connections.map(({ settings }) => settings.allowMissingLandlock)).toEqual([
-			false,
-			true,
-		]);
 	}),
 );
 

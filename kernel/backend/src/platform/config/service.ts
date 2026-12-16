@@ -379,10 +379,10 @@ export const validateSystemConfig = (system: SystemConfigValue) =>
 
 		return {
 			...config,
+			sandbox: { plan: plan.success },
 			frontendUrl: frontendUrl.origin,
 			server: { ...config.server, oidc, smtp, egressAllowedNetworks },
 			observability: { ...config.observability, otlp: { ...otlp, headers } },
-			sandbox: { plan: plan.success, allowMissingLandlock: config.sandbox.allowMissingLandlock },
 			fileStorage: {
 				s3,
 				localDir: config.fileStorage.localDir,

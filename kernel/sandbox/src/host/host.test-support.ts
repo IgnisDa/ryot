@@ -21,7 +21,6 @@ export const makeSandboxHostConfigLayer = (overrides: Partial<SandboxHostConfig[
 			runId: "test-run",
 			plan: slotPlan(1536),
 			tempDirectory: "./work",
-			allowMissingLandlock: false,
 			...overrides,
 		}),
 		Layer.succeed(SandboxHostCallScope, { bound: (effect) => effect }),

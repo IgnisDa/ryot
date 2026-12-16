@@ -173,10 +173,7 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 	{
 		make: Effect.gen(function* () {
 			const random = yield* SecureRandom.SecureRandom;
-			const {
-				plan: { slots },
-				allowMissingLandlock,
-			} = yield* SandboxHostConfig;
+			const { slots } = (yield* SandboxHostConfig).plan;
 			const isolateMemoryBytes = slots * (isolateBytes + SIDECAR_PROTOCOL_LIMITS.messageBytes.run);
 			const hostCallScope = yield* SandboxHostCallScope;
 			const client = yield* SandboxSidecarClient;
@@ -580,7 +577,6 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 											yield* admission.reserveProcess(entry.key.instance, generationId, lease);
 											const connection = yield* client.connect({
 												threads: slots,
-												allowMissingLandlock,
 												tier: entry.key.tier,
 												trust: entry.key.trust,
 												generation: generationId,
@@ -597,7 +593,6 @@ export class SandboxSidecarSupervisor extends Context.Service<SandboxSidecarSupe
 											if (
 												ready.type !== "ready" ||
 												ready.generation !== generationId ||
-												(ready.seccompOnly && !allowMissingLandlock) ||
 												ready.heapHeadroomBytes > SANDBOX_LIMITS.sidecar.heapHeadroomBytes
 											) {
 												return yield* startupError();

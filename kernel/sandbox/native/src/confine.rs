@@ -98,7 +98,7 @@ pub fn harden_process() -> Result<(), String> {
 }
 
 /// Run before spawning threads so every worker inherits the restrictions. Returns true for seccomp alone.
-pub fn lock_down(allow_missing_landlock: bool) -> Result<bool, String> {
+pub fn lock_down() -> Result<bool, String> {
     // The crate maps unexpected ABI probe failures to NotImplemented. Only ENOSYS permits fallback.
     const LANDLOCK_CREATE_RULESET_VERSION: u32 = 1;
     // SAFETY: the version query takes a null attribute pointer and zero size.
@@ -112,7 +112,7 @@ pub fn lock_down(allow_missing_landlock: bool) -> Result<bool, String> {
     };
     if abi < 0 {
         let error = std::io::Error::last_os_error();
-        if !allow_missing_landlock || error.raw_os_error() != Some(libc::ENOSYS) {
+        if error.raw_os_error() != Some(libc::ENOSYS) {
             return Err(format!("Landlock ABI query failed: {error}"));
         }
     } else {

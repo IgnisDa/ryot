@@ -150,8 +150,8 @@ export const makeAppConfigLayer = (
 		nodeEnv: "test",
 		timezone: "Etc/GMT",
 		disableTelemetry: false,
+		sandbox: { plan: slotPlan(1536) },
 		frontendUrl: "http://localhost:3000",
-		sandbox: { plan: slotPlan(1536), allowMissingLandlock: false },
 		database: { connectionTimeoutMs: 10_000, url: Redacted.make("unused") },
 		users: { disableLocalAuth: false, allowRegistration: true, demoAccountId: Option.none() },
 		frontend: {

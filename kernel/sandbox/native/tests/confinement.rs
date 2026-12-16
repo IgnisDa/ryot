@@ -47,7 +47,7 @@ fn confinement_probe_child() {
     }
     let fallback = std::env::var(PROBE).as_deref() == Ok("fallback");
     assert_eq!(
-        ryot_sandboxd::confine::lock_down(fallback).expect("lock down"),
+        ryot_sandboxd::confine::lock_down().expect("lock down"),
         fallback
     );
     if std::env::var(PROBE).as_deref() == Ok("abort") {
@@ -357,12 +357,10 @@ fn intercept(command: &mut Command, syscall: i64, errno: i32) {
     }
 }
 
-const OPT_IN: &[&str] = &["--allow-missing-landlock", "true"];
-
 #[test]
-fn opt_in_uses_seccomp_alone_only_when_landlock_is_missing() {
+fn uses_seccomp_alone_only_when_landlock_is_missing() {
     for missing in [false, true] {
-        let mut command = support::command(Tier::Core, OPT_IN);
+        let mut command = support::command(Tier::Core, &[]);
         if missing {
             intercept(&mut command, SYS_landlock_create_ruleset, libc::ENOSYS);
         }
@@ -379,30 +377,14 @@ fn opt_in_uses_seccomp_alone_only_when_landlock_is_missing() {
 
 #[test]
 fn startup_fails_when_confinement_cannot_be_applied() {
-    for (extra, syscall, errno, diagnostic) in [
-        (
-            &[][..],
-            SYS_landlock_create_ruleset,
-            libc::ENOSYS,
-            "Landlock",
-        ),
-        (OPT_IN, SYS_landlock_create_ruleset, libc::EPERM, "Landlock"),
-        (
-            OPT_IN,
-            SYS_landlock_create_ruleset,
-            libc::EOPNOTSUPP,
-            "Landlock",
-        ),
-        (
-            OPT_IN,
-            SYS_landlock_restrict_self,
-            0,
-            "Landlock did not deny",
-        ),
-        (OPT_IN, libc::SYS_seccomp, libc::ENOSYS, "seccomp"),
-        (OPT_IN, libc::SYS_seccomp, 0, "seccomp did not deny"),
+    for (syscall, errno, diagnostic) in [
+        (SYS_landlock_create_ruleset, libc::EPERM, "Landlock"),
+        (SYS_landlock_create_ruleset, libc::EOPNOTSUPP, "Landlock"),
+        (SYS_landlock_restrict_self, 0, "Landlock did not deny"),
+        (libc::SYS_seccomp, libc::ENOSYS, "seccomp"),
+        (libc::SYS_seccomp, 0, "seccomp did not deny"),
     ] {
-        let mut command = support::command(Tier::Core, extra);
+        let mut command = support::command(Tier::Core, &[]);
         intercept(&mut command, syscall, errno);
         let (_ours, theirs) = std::os::unix::net::UnixStream::pair().expect("socketpair");
         let fd = std::os::fd::AsRawFd::as_raw_fd(&theirs);
