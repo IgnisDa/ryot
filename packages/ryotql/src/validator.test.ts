@@ -207,6 +207,7 @@ it("exposes only approved entity fields", () => {
 			"entitySchemaSlug",
 			"providerCheckedAt",
 			"translationStatus",
+			"relatedPopulatedAt",
 			"entitySchemaPluginId",
 			"providerAssetPreview",
 			"relatedPopulationStatus",

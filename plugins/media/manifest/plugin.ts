@@ -309,20 +309,6 @@ export const mediaPlugin = definePlugin({
 		{ requests: 90, key: "spotify", intervalMs: 60_000, origins: ["https://api.spotify.com"] },
 		{ requests: 1, intervalMs: 1_000, key: "musicbrainz", origins: ["https://musicbrainz.org"] },
 	],
-	crons: [
-		{
-			slug: "media-monitoring",
-			schedule: { tier: "infrequent" },
-			scriptSlug: "media-monitoring-sweep",
-			description: "Refresh monitored provider-backed media",
-		},
-		{
-			slug: "media-trending",
-			scriptSlug: "media-trending",
-			schedule: { tier: "infrequent" },
-			description: "Refresh global media trending rankings",
-		},
-	],
 	memberships: [
 		{
 			slug: "media-library",
@@ -339,6 +325,26 @@ export const mediaPlugin = definePlugin({
 					(slug) => !isMediaChildEntitySchemaSlug(slug),
 				),
 			},
+		},
+	],
+	crons: [
+		{
+			slug: "media-monitoring",
+			schedule: { tier: "infrequent" },
+			scriptSlug: "media-monitoring-sweep",
+			description: "Refresh monitored provider-backed media",
+		},
+		{
+			slug: "media-trending",
+			scriptSlug: "media-trending",
+			schedule: { tier: "infrequent" },
+			description: "Refresh global media trending rankings",
+		},
+		{
+			slug: "media-suggestion-sources",
+			schedule: { tier: "infrequent" },
+			scriptSlug: "media-suggestion-sources-sweep",
+			description: "Fetch full details of finished media so suggestions have recommendations",
 		},
 	],
 	oauthProviders: [

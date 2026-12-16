@@ -8,6 +8,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
 import workflow from "./media-monitoring-sweep.sandbox";
+import suggestionSourcesWorkflow from "./media-suggestion-sources-sweep.sandbox";
 
 const target = (index: number) => ({
 	entitySchemaSlug: "movie",
@@ -21,7 +22,7 @@ type ChildRequest = Extract<DurableRequest, { readonly kind: "child" }>;
 type ActivityRequest = Extract<DurableRequest, { readonly kind: "activity" }>;
 
 const RefreshInput = Schema.Struct({
-	mode: Schema.Literal("refresh"),
+	mode: Schema.Literals(["ensure", "refresh"]),
 	items: Schema.Array(
 		Schema.Struct({
 			externalId: Schema.String,
@@ -58,9 +59,9 @@ it.live(
 				(request): request is ActivityRequest => request.kind === "activity",
 			);
 			expect(activities.map(({ args, name }) => ({ name, input: args.input }))).toEqual([
-				{ name: "targets-0", input: { limit: 100 } },
-				{ name: "targets-1", input: { limit: 100, after: "cursor-0" } },
-				{ name: "targets-2", input: { limit: 100, after: "cursor-1" } },
+				{ name: "targets-0", input: { limit: 100, targets: "monitored" } },
+				{ name: "targets-1", input: { limit: 100, after: "cursor-0", targets: "monitored" } },
+				{ name: "targets-2", input: { limit: 100, after: "cursor-1", targets: "monitored" } },
 			]);
 			const children = requests.filter(
 				(request): request is ChildRequest => request.kind === "child",
@@ -119,6 +120,24 @@ it.live(
 				"activity:targets-0",
 				"child:refresh-0",
 			]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"ensures finished titles once instead of refreshing them",
+	() =>
+		Effect.gen(function* () {
+			const result = yield* driveWorkflowReplay(suggestionSourcesWorkflow.run, {}, (request) =>
+				request.kind === "activity" ? { nextCursor: null, items: [target(0)] } : [],
+			);
+			assert(result.state === "completed");
+			const [activity, child] = result.requests;
+			assert(activity?.kind === "activity" && child?.kind === "child");
+			expect(activity.args.input).toEqual({ limit: 100, targets: "finished" });
+			expect((yield* Schema.decodeUnknownEffect(RefreshInput)(child.args.input)).mode).toBe(
+				"ensure",
+			);
 		}),
 	testTimeout,
 );

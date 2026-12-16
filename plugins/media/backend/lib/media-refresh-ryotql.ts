@@ -8,6 +8,7 @@ import {
 	exists,
 	inArray,
 	isNotNull,
+	isNull,
 	literal,
 	neq,
 	schemaOwnerPredicate,
@@ -19,16 +20,22 @@ import {
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { mediaMonitoringParameters } from "../../shared/media-monitoring-operations";
-import { mediaMonitorableEntitySchemaSlugs } from "../../shared/media-schema-slugs";
+import {
+	builtinMediaEntitySchemaSlugs,
+	mediaMonitorableEntitySchemaSlugs,
+} from "../../shared/media-schema-slugs";
 
-const providerBackedFilter = (entity: ReturnType<typeof table>) =>
+const providerBackedFilter = (
+	entity: ReturnType<typeof table>,
+	entitySchemaSlugs: ReadonlyArray<string>,
+) =>
 	and(
 		eq(column(entity, "ownership"), literal("global")),
 		isNotNull(column(entity, "externalId")),
 		isNotNull(column(entity, "providerId")),
 		inArray(
 			column(entity, "entitySchemaSlug"),
-			mediaMonitorableEntitySchemaSlugs.map((slug) => literal(slug)),
+			entitySchemaSlugs.map((slug) => literal(slug)),
 		),
 	);
 
@@ -72,7 +79,7 @@ export const mediaMonitoringTargetsRecipe = (reference: PluginIdentityReference)
 				orderBy: [ascending(column(entity, "id"))],
 				where: and(
 					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
-					providerBackedFilter(entity),
+					providerBackedFilter(entity, mediaMonitorableEntitySchemaSlugs),
 					inArray(column(entity, "id"), mediaMonitoringParameters.list("entityIds")),
 				),
 				include: {
@@ -103,8 +110,40 @@ export const mediaMonitoringSweepRecipe = (reference: PluginIdentityReference) =
 				orderBy: [ascending(column(entity, "id"))],
 				where: and(
 					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
-					providerBackedFilter(entity),
+					providerBackedFilter(entity, mediaMonitorableEntitySchemaSlugs),
 					exists(relationship, { where: monitoringRelationshipFilter(entity, relationship) }),
+				),
+			}),
+		},
+	});
+};
+
+/**
+ * Finished provider-backed titles whose details were never fetched in full, so their recommendations
+ * are missing from suggestions.
+ */
+export const mediaFinishedTitlesSweepRecipe = (reference: PluginIdentityReference) => {
+	const entity = table("entity", "entity");
+	const completion = table("event", "completion");
+	return defineRecipe({
+		map: ({ targets }) =>
+			Result.succeed({ items: targets.items, nextCursor: targets.pageInfo.nextCursor }),
+		queries: {
+			targets: selectedRows(entity, {
+				limit: 100,
+				selection: targetSelection(entity),
+				orderBy: [ascending(column(entity, "id"))],
+				where: and(
+					schemaOwnerPredicate(entity, "entitySchemaPluginId", reference),
+					providerBackedFilter(entity, builtinMediaEntitySchemaSlugs),
+					isNull(column(entity, "relatedPopulatedAt")),
+					exists(completion, {
+						where: and(
+							eq(column(completion, "entityId"), column(entity, "id")),
+							schemaOwnerPredicate(completion, "eventSchemaPluginId", reference),
+							eq(column(completion, "eventSchemaSlug"), literal("complete")),
+						),
+					}),
 				),
 			}),
 		},

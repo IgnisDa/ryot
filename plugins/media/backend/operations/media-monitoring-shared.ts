@@ -4,7 +4,7 @@ import type { Effect } from "@ryot-io/plugin-kit/effect";
 import type { PluginExecutionRequest } from "@ryot-io/plugin-kit/ryotql";
 
 import type { MediaMonitoringResult } from "../../shared/media-monitoring-operations";
-import { mediaMonitoringTargetsRecipe } from "../lib/media-monitoring-ryotql";
+import { mediaMonitoringTargetsRecipe } from "../lib/media-refresh-ryotql";
 
 export const queryMediaMonitoringTargets = (
 	entityIds: readonly string[],

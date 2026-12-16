@@ -175,6 +175,9 @@ Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns sa
   bound. The home screen shows that as one note above its rails.
 - `discovery-recipes.ts` selects suggestions from the latest completion that still has suggestions
   and interleaves the latest per-schema trending ranks. Both exclude known NSFW entries.
+  Recommendations arrive only with a `full` population, so the `media-suggestion-sources` cron
+  ensures one for every finished provider-backed title whose `relatedPopulatedAt` is unset, such as
+  titles an import populated at `base`. It shares `refresh-sweep.ts` with the monitoring sweep.
 - Collection recommendations (`collectionPages.recommendations`) rank every title that collection
   members suggest by how many members suggest it, then by name, with name search and cursor pages.
   They exclude the collection's own members and known NSFW titles but keep library titles, which

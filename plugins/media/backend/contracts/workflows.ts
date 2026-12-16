@@ -97,14 +97,18 @@ export const MediaImportPopulationWorkflowOutput = Schema.Struct({
 	),
 });
 
-export const MediaMonitoringTarget = Schema.Struct({
+export const MediaRefreshTarget = Schema.Struct({
 	entityId: Schema.String,
 	externalId: Schema.String,
 	providerId: Schema.String,
 	entitySchemaSlug: Schema.String,
 });
 
-export const MediaMonitoringTargetsActivityInput = Schema.Struct({
+/** Which titles a sweep refreshes: monitored ones, or finished ones whose details were never fetched in full. */
+export const MediaRefreshTargets = Schema.Literals(["monitored", "finished"]);
+
+export const MediaRefreshTargetsInput = Schema.Struct({
+	targets: MediaRefreshTargets,
 	after: Schema.optional(Schema.String),
 	limit: Schema.Number.pipe(
 		Schema.check(Schema.isInt()),
@@ -113,14 +117,14 @@ export const MediaMonitoringTargetsActivityInput = Schema.Struct({
 	),
 });
 
-export const MediaMonitoringTargetsActivityOutput = Schema.Struct({
+export const MediaRefreshTargetsOutput = Schema.Struct({
+	items: Schema.Array(MediaRefreshTarget),
 	nextCursor: Schema.NullOr(Schema.String),
-	items: Schema.Array(MediaMonitoringTarget),
 });
 
-export const MediaMonitoringSweepWorkflowInput = Schema.Struct({});
+export const MediaRefreshSweepInput = Schema.Struct({});
 
-export const MediaMonitoringSweepWorkflowOutput = Schema.Struct({
+export const MediaRefreshSweepOutput = Schema.Struct({
 	batchCount: Schema.Number.pipe(
 		Schema.check(Schema.isInt()),
 		Schema.check(Schema.isGreaterThanOrEqualTo(0)),

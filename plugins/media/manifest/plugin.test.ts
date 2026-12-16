@@ -16,7 +16,7 @@ import { Effect, FileSystem, Schema } from "effect";
 
 import googleBooksProvider from "../backend/providers/book/google-books/provider.sandbox";
 import igdbProvider from "../backend/providers/video-game/igdb/provider.sandbox";
-import monitoringTargetsDefinition from "../backend/workflows/media-monitoring-targets.sandbox";
+import refreshTargetsDefinition from "../backend/workflows/media-refresh-targets.sandbox";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
@@ -35,7 +35,7 @@ import { declaredManifest } from "../tests/declared-manifest";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
 
-const monitoringTargetsManifest = monitoringTargetsDefinition.manifest;
+const refreshTargetsManifest = refreshTargetsDefinition.manifest;
 
 layer(BunFileSystem.layer)((test) => {
 	test.effect(
@@ -840,6 +840,12 @@ it.effect(
 					schedule: { tier: "infrequent" },
 					description: "Refresh global media trending rankings",
 				},
+				{
+					slug: "media-suggestion-sources",
+					schedule: { tier: "infrequent" },
+					scriptSlug: "media-suggestion-sources-sweep",
+					description: "Fetch full details of finished media so suggestions have recommendations",
+				},
 			]);
 			expect(declaredManifest.workflows).toContainEqual({
 				slug: "media-trending",
@@ -849,10 +855,14 @@ it.effect(
 				slug: "media-monitoring-sweep",
 				scriptSlug: "media-monitoring-sweep",
 			});
+			expect(declaredManifest.workflows).toContainEqual({
+				slug: "media-suggestion-sources-sweep",
+				scriptSlug: "media-suggestion-sources-sweep",
+			});
 
-			expect(monitoringTargetsManifest).toMatchObject({
+			expect(refreshTargetsManifest).toMatchObject({
 				kind: "operation",
-				slug: "media-monitoring-targets",
+				slug: "media-refresh-targets",
 			});
 			expect(
 				yield* Effect.forEach(mediaPlugin.savedViews, ({ slug, settings }) =>
