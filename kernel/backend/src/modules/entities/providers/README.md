@@ -114,8 +114,8 @@ joins the queued request instead of starting another. All callers share populati
 Provider assets are stored by entity and source ID. The population stamp publishes inline assets
 and queues supplemental asset work in the same transaction. Supplemental assets run under the
 provider's declared scope with a request token per entity. Pages stage in bounded transactions.
-The final transaction compares the request token, ranks and publishes the staged rows, and removes
-the prior published rows. Client reads see only published rows. Search and saved views can access
+With complete coverage the final transaction compares the request token, ranks and publishes the staged rows, and removes
+the prior published rows. A source-limited result discards staging and keeps the published set. Client reads see only published rows. Search and saved views can access
 a compact primary projection on the entity, backed by indexed primary rows. Gallery pages order by
 position and source ID. Provider assets follow the entity's read authority and deletion lifecycle.
 
@@ -143,8 +143,9 @@ and writes each page in one commit:
 - After a page declares complete coverage, an authoritative group is swept: relationships whose other
   end no page of this run kept are deleted through the normal planned-reconciliation delete path
   (triggers, change evidence). Additive groups are never swept.
-- A source-limited page fails with its reason before that page is written. A failed page, repeated
-  continuation, or reaching the 200-page limit fails that group and skips its sweep. A
+- A source-limited page writes its entries and ends that group without a sweep. The request can
+  succeed, but related availability stays partial or missing until every group has complete coverage.
+- A failed page, repeated continuation or the 200-page limit skips the sweep and fails the group. A
   superseded run also skips its sweep and cannot complete the related level. The job collects
   every group's outcome, so one failed group does not prevent successful sibling groups from
   finishing. Enqueue and page failures are not swallowed.

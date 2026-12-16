@@ -242,7 +242,7 @@ It returns `{ assets, coverage }` using the same coverage contract as
 
 - Details assets provide initial artwork and preferred source IDs.
 - The full inventory replaces the published set after complete coverage.
-- A failed, interrupted or superseded refresh leaves the prior set visible.
+- A source-limited, failed, interrupted or superseded refresh leaves the prior set visible.
 - Imports queue asset work after writing metadata, so the inventory populates without a client read.
 
 ### Paged related groups
@@ -262,8 +262,8 @@ returns `{ entities, coverage }`; `properties` is empty for root pages.
 - Each call is its own sandbox execution with its own host-call budget.
 - The kernel writes each page as it arrives, so a page must be self-contained.
 - Only complete coverage permits an `authoritative` sweep.
-- A source-limited result fails explicitly without writing that page, deleting stale relationships
-  or marking related data complete.
+- A source-limited page saves its entries and ends the group. Existing links absent from the
+  result stay in place. The request can succeed with partial or missing related data.
 - Repeated cursors and exhausted execution or page budgets also fail.
 - Curated selections must have a defined scope: completing a recommendation selection does not imply
   that a source's entire catalog was fetched. Do not disguise an arbitrary inventory cap as a

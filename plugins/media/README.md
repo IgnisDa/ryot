@@ -332,7 +332,7 @@ TMDB companies return the first discover page of movies and shows from `details`
 run, five at a time, and ends at the last page or TMDB's page 500.
 
 Provider relationship pages declare complete, more, or source-limited coverage through the backend
-SDK. Source-limited inventories fail visibly rather than deleting links or claiming full population.
+SDK. Source-limited pages save discovered links, preserve unlisted links and leave related data incomplete.
 Recommendations are curated selections, separate from exhaustive credits, group members, and
 catalogs. Metron arc suggestions select the first three arcs and twenty issues per arc; TMDB trending
 selects three pages. Execution limits are safety boundaries, not successful inventory truncation.
