@@ -13,7 +13,12 @@ import {
 	setUserContentLanguage,
 } from "~/fixtures/kernel";
 import { findMediaEntitySchema, seedPopulatedProviderEntity } from "~/fixtures/plugins/media";
-import { assertCompleted, assertCondition, assertPresent } from "~/support/assertions";
+import {
+	assertCompleted,
+	assertCondition,
+	assertPresent,
+	requireObjectRecord,
+} from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
 const RUN_LIVE =
@@ -54,6 +59,25 @@ describe.skipIf(!RUN_LIVE)("live provider smoke (real external APIs)", () => {
 			assertCompleted(imported, "OpenLibrary import");
 			expect(imported.data.name.length).toBeGreaterThan(0);
 			expect(imported.data.entitySchemaSlug).toBe(schema.id);
+		}),
+	);
+
+	it.live("imports a real podcast with more episodes than Apple's lookup returns", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient();
+			const { schema } = yield* findMediaEntitySchema(client, "podcast");
+			const provider = schemaProvider(schema, "podcast.itunes");
+			const { jobId } = yield* enqueueProviderEntityImport(client, {
+				externalId: "1537788786",
+				providerId: provider.providerId,
+			});
+			const imported = yield* pollProviderEntityImportResult(client, jobId);
+			assertCompleted(imported, "iTunes podcast import");
+			expect(
+				requireObjectRecord(imported.data.properties, "Podcast properties must be an object")[
+					"totalEpisodes"
+				],
+			).toBeGreaterThan(200);
 		}),
 	);
 

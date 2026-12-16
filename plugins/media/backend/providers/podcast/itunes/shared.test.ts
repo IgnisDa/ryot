@@ -478,12 +478,17 @@ describe("podcast.itunes sandbox script", () => {
 			);
 		},
 	);
-	it("translates a podcast episode by locating it in the parent lookup", () => {
+	it("translates a podcast episode by locating its feed GUID in the parent lookup", () => {
 		const host = makeHost(() =>
 			httpSuccess({
 				results: [
 					{ collectionName: "Parent" },
-					{ trackId: 55, trackName: "Episode Title", description: "Episode overview" },
+					{
+						trackId: 55,
+						episodeGuid: "guid-55",
+						trackName: "Episode Title",
+						description: "Episode overview",
+					},
 				],
 			}),
 		);
@@ -492,8 +497,8 @@ describe("podcast.itunes sandbox script", () => {
 				providerTestOperation("translate", provider.operations.translate),
 				{
 					name: "Episode",
-					externalId: "55",
 					language: "ja-JP",
+					externalId: "guid-55",
 					entitySchemaSlug: "podcast-episode",
 					properties: { parentPodcastExternalId: "p1" },
 				},
@@ -510,4 +515,124 @@ describe("podcast.itunes sandbox script", () => {
 			),
 		);
 	});
+
+	it("keeps an episode Apple no longer lists untranslated", () =>
+		Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("translate", provider.operations.translate),
+				{
+					language: "ja-JP",
+					name: "Old episode",
+					externalId: "guid-1",
+					entitySchemaSlug: "podcast-episode",
+					properties: { parentPodcastExternalId: "p1" },
+				},
+				makeHost(() => httpSuccess({ results: [{ collectionName: "Parent" }] })),
+				execution,
+			).pipe(Effect.map((result) => expect(result).toEqual({}))),
+		));
+
+	it("reads every episode from the podcast's own feed", () => {
+		const requests: string[] = [];
+		const host = makeHost((_method, url) => {
+			requests.push(url);
+			return url === "https://feeds.example.com/show.xml"
+				? Effect.succeed({
+						status: 200,
+						headers: {},
+						body: `<?xml version="1.0"?>
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+<item>
+	<guid isPermaLink="false">guid-2</guid>
+	<title>Second &amp; last</title>
+	<pubDate>Tue, 02 Jan 2024 05:00:00 +0000</pubDate>
+	<itunes:duration>1:02:30</itunes:duration>
+	<itunes:image href="https://images.example.com/2.jpg"/>
+	<content:encoded><![CDATA[<p>Show <strong>notes</strong></p>]]></content:encoded>
+</item>
+<item>
+	<guid>guid-1</guid>
+	<title>First</title>
+	<pubDate>Mon, 01 Jan 2024 05:00:00 GMT</pubDate>
+	<itunes:duration>600</itunes:duration>
+	<description>Plain notes</description>
+</item>
+</channel>
+</rss>`,
+					})
+				: httpSuccess({
+						results: [
+							{
+								trackCount: 900,
+								collectionName: "Podcast",
+								feedUrl: "https://feeds.example.com/show.xml",
+							},
+						],
+					});
+		});
+		return Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "p1" },
+				host,
+				execution,
+			).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({ totalEpisodes: 2 });
+					expect(result.childEntities).toMatchObject([
+						{
+							name: "First",
+							externalId: "guid-1",
+							properties: {
+								runtime: 10,
+								episodeNumber: 1,
+								publishDate: "2024-01-01",
+								description: "Plain notes",
+								airingAt: "2024-01-01T05:00:00.000Z",
+							},
+						},
+						{
+							externalId: "guid-2",
+							name: "Second & last",
+							properties: {
+								runtime: 62,
+								episodeNumber: 2,
+								description: "Show **notes**",
+								primaryArtworkSourceId: "https://images.example.com/2.jpg",
+							},
+						},
+					]);
+					expect(requests.some((url) => url.includes("entity=podcastEpisode"))).toBe(false);
+				}),
+			),
+		);
+	});
+
+	it("refuses a feed that lists no episodes for a podcast that has some", () =>
+		Effect.runPromise(
+			runSandboxTestScript(
+				providerTestOperation("details", provider.operations.details),
+				{ externalId: "p1" },
+				makeHost((_method, url) =>
+					url.startsWith("https://feeds.example.com")
+						? Effect.succeed({ status: 200, headers: {}, body: "<html><body>Moved</body></html>" })
+						: httpSuccess({
+								results: [
+									{
+										trackCount: 3,
+										collectionName: "Podcast",
+										feedUrl: "https://feeds.example.com/show.xml",
+									},
+								],
+							}),
+				),
+				execution,
+			).pipe(
+				Effect.flip,
+				Effect.map((error) =>
+					expect(mediaFailureMessage(error)).toContain("Podcast feed lists no episodes"),
+				),
+			),
+		));
 });

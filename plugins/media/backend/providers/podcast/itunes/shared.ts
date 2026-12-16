@@ -10,7 +10,8 @@ import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-e
 import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
-import { fetchVendorJson } from "../../../lib/vendors/http";
+import { fetchVendorJson, fetchVendorText } from "../../../lib/vendors/http";
+import { createXmlParser } from "../../../lib/xml";
 
 type ItunesHost = Pick<ScriptHost, "httpCall">;
 const idString = (value: unknown) => {
@@ -155,6 +156,145 @@ export const search = defineProviderOperation("search", (input, host) => {
 		}),
 	);
 });
+/** An episode's stable ID: its feed GUID, which iTunes repeats as `episodeGuid`. */
+const lookupEpisodeId = (episode: UnknownRecord) =>
+	trimmedString(episode["episodeGuid"]) || idString(episode["trackId"]);
+/** Apple's latest episodes, which cover the podcast only while it has at most 200. */
+const lookupEpisodes = (
+	host: ItunesHost,
+	externalId: string,
+	language: string,
+	totalEpisodes: null | number,
+) =>
+	lookup(host, {
+		id: externalId,
+		lang: language,
+		media: "podcast",
+		entity: "podcastEpisode",
+		limit: String(totalEpisodes ?? 200),
+	}).pipe(
+		Effect.flatMap((episodesPayload) =>
+			Effect.gen(function* () {
+				const episodes = uniqueEpisodes(
+					resultsArray(episodesPayload).flatMap((raw): PodcastEpisode[] => {
+						const episode = asRecord(raw);
+						const id = episode ? lookupEpisodeId(episode) : "";
+						const episodeTitle = trimmedString(episode?.["trackName"]);
+						const publishDate = getIsoDate(episode?.["releaseDate"]);
+						if (!episode || !id || !episodeTitle || !publishDate) {
+							return [];
+						}
+						const runtimeMillis = episode["trackTimeMillis"];
+						return [
+							{
+								id,
+								number: 0,
+								publishDate,
+								title: episodeTitle,
+								overview: stringValue(episode["description"]),
+								airingAt: releaseInstant(episode["releaseDate"]),
+								runtime:
+									typeof runtimeMillis === "number" && Number.isFinite(runtimeMillis)
+										? Math.trunc(runtimeMillis / 1000 / 60)
+										: null,
+								thumbnail:
+									stringValue(episode["artworkUrl600"]) ??
+									stringValue(episode["artworkUrl100"]) ??
+									stringValue(episode["artworkUrl60"]) ??
+									stringValue(episode["artworkUrl30"]),
+							},
+						];
+					}),
+				);
+				if (totalEpisodes !== null && episodes.length < totalEpisodes) {
+					return yield* new MediaSandboxError({
+						message: `iTunes episode inventory is incomplete: expected ${totalEpisodes} unique episodes, received ${episodes.length}`,
+					});
+				}
+				if (totalEpisodes === null && episodes.length >= 200) {
+					return yield* new MediaSandboxError({
+						message:
+							"iTunes episode inventory is incomplete: unknown total reached the 200-episode source limit",
+					});
+				}
+				return episodes;
+			}),
+		),
+	);
+const feedParser = createXmlParser({ attributes: true, isArray: (tagName) => tagName === "item" });
+const feedText = (value: unknown) =>
+	typeof value === "string" ? trimmedString(value) : trimmedString(asRecord(value)?.["#text"]);
+/** Minutes in an `itunes:duration` of seconds, `MM:SS` or `HH:MM:SS`. */
+const feedDurationMinutes = (value: unknown) => {
+	const text = feedText(value);
+	const parts = text === "" ? [] : text.split(":").map(Number);
+	if (parts.length === 0 || parts.length > 3 || parts.some((part) => !(part >= 0))) {
+		return null;
+	}
+	return Math.trunc(parts.reduce((seconds, part) => seconds * 60 + part, 0) / 60);
+};
+/** Every episode the podcast's own feed lists, since Apple's lookup returns only the latest 200. */
+const feedEpisodes = (host: ItunesHost, feedUrl: string, totalEpisodes: null | number) =>
+	fetchVendorText(host, "Podcast feed request failed", "GET", feedUrl, {
+		headers: { Accept: "application/rss+xml, application/xml, text/xml" },
+	}).pipe(
+		Effect.flatMap((body) =>
+			Effect.try({
+				try: (): unknown => feedParser.parse(body),
+				catch: () => new MediaSandboxError({ message: "Podcast feed is not valid XML" }),
+			}),
+		),
+		Effect.flatMap((document) => {
+			const channel = asRecord(asRecord(asRecord(document)?.["rss"])?.["channel"]);
+			const episodes = uniqueEpisodes(
+				asArray(channel?.["item"]).flatMap((raw): PodcastEpisode[] => {
+					const item = asRecord(raw);
+					const id = feedText(item?.["guid"]);
+					const episodeTitle = feedText(item?.["title"]);
+					const published = DateTime.make(feedText(item?.["pubDate"]));
+					if (!item || !id || !episodeTitle || Option.isNone(published)) {
+						return [];
+					}
+					return [
+						{
+							id,
+							number: 0,
+							title: episodeTitle,
+							airingAt: DateTime.formatIso(published.value),
+							runtime: feedDurationMinutes(item["itunes:duration"]),
+							publishDate: DateTime.formatIsoDateUtc(published.value),
+							thumbnail: trimmedString(asRecord(item["itunes:image"])?.["@_href"]) || null,
+							overview: feedText(item["content:encoded"]) || feedText(item["description"]) || null,
+						},
+					];
+				}),
+			);
+			return episodes.length === 0 && (totalEpisodes ?? 0) > 0
+				? Effect.fail(new MediaSandboxError({ message: "Podcast feed lists no episodes" }))
+				: Effect.succeed(episodes);
+		}),
+	);
+const uniqueEpisodes = (episodes: ReadonlyArray<PodcastEpisode>) => {
+	const unique = new Map<string, PodcastEpisode>();
+	for (const episode of episodes) {
+		if (!unique.has(episode.id)) {
+			unique.set(episode.id, episode);
+		}
+	}
+	return [...unique.values()];
+};
+/** Episodes in publish order, numbered from the first. */
+const numberedEpisodes = (episodes: ReadonlyArray<PodcastEpisode>) =>
+	[...episodes]
+		.sort(
+			(left, right) =>
+				compareCodeUnits(left.publishDate, right.publishDate) ||
+				compareCodeUnits(left.id, right.id),
+		)
+		.map((episode, index) => {
+			episode.number = index + 1;
+			return episode;
+		});
 export const details = defineProviderOperation("details", (input, host) => {
 	const language = "en_us";
 	return lookup(host, {
@@ -198,81 +338,19 @@ export const details = defineProviderOperation("details", (input, host) => {
 					},
 					...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("podcast", genres) }),
 				};
-				const episodeLookup: Record<string, string> = {
-					lang: language,
-					media: "podcast",
-					id: input.externalId,
-					entity: "podcastEpisode",
-				};
-				episodeLookup["limit"] = String(totalEpisodes ?? 200);
-				return yield* lookup(host, episodeLookup).pipe(
-					Effect.flatMap((episodesPayload) =>
-						Effect.gen(function* () {
-							const mappedEpisodes = resultsArray(episodesPayload).flatMap(
-								(raw): PodcastEpisode[] => {
-									const episode = asRecord(raw);
-									const id = idString(episode?.["trackId"]);
-									const episodeTitle = trimmedString(episode?.["trackName"]);
-									const publishDate = getIsoDate(episode?.["releaseDate"]);
-									if (!episode || !id || !episodeTitle || !publishDate) {
-										return [];
-									}
-									const runtimeMillis = episode["trackTimeMillis"];
-									return [
-										{
-											id,
-											number: 0,
-											publishDate,
-											title: episodeTitle,
-											overview: stringValue(episode["description"]),
-											airingAt: releaseInstant(episode["releaseDate"]),
-											runtime:
-												typeof runtimeMillis === "number" && Number.isFinite(runtimeMillis)
-													? Math.trunc(runtimeMillis / 1000 / 60)
-													: null,
-											thumbnail:
-												stringValue(episode["artworkUrl600"]) ??
-												stringValue(episode["artworkUrl100"]) ??
-												stringValue(episode["artworkUrl60"]) ??
-												stringValue(episode["artworkUrl30"]),
-										},
-									];
-								},
-							);
-							const uniqueEpisodes = new Map<string, PodcastEpisode>();
-							for (const episode of mappedEpisodes) {
-								if (!uniqueEpisodes.has(episode.id)) {
-									uniqueEpisodes.set(episode.id, episode);
-								}
-							}
-							if (totalEpisodes !== null && uniqueEpisodes.size < totalEpisodes) {
-								return yield* new MediaSandboxError({
-									message: `iTunes episode inventory is incomplete: expected ${totalEpisodes} unique episodes, received ${uniqueEpisodes.size}`,
-								});
-							}
-							if (totalEpisodes === null && uniqueEpisodes.size >= 200) {
-								return yield* new MediaSandboxError({
-									message:
-										"iTunes episode inventory is incomplete: unknown total reached the 200-episode source limit",
-								});
-							}
-							const episodes = [...uniqueEpisodes.values()]
-								.sort((left, right) => {
-									const publishDateDiff = compareCodeUnits(left.publishDate, right.publishDate);
-									return publishDateDiff !== 0
-										? publishDateDiff
-										: compareCodeUnits(left.id, right.id);
-								})
-								.map((episode, index) => {
-									episode.number = index + 1;
-									return episode;
-								});
-							return yield* podcastWithEpisodes(rootMetadata, totalEpisodes, episodes, {
-								parentPodcastExternalId: input.externalId,
-								descriptionBaseUrl: "https://podcasts.apple.com",
-							});
-						}),
-					),
+				const feedUrl = trimmedString(podcast["feedUrl"]) || null;
+				const episodes =
+					feedUrl === null
+						? yield* lookupEpisodes(host, input.externalId, language, totalEpisodes)
+						: yield* feedEpisodes(host, feedUrl, totalEpisodes);
+				return yield* podcastWithEpisodes(
+					rootMetadata,
+					feedUrl === null ? totalEpisodes : null,
+					numberedEpisodes(episodes),
+					{
+						parentPodcastExternalId: input.externalId,
+						descriptionBaseUrl: "https://podcasts.apple.com",
+					},
 				);
 			}),
 		),
@@ -281,7 +359,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 const findPodcastEpisode = (payload: unknown, externalId: string) => {
 	for (const raw of resultsArray(payload)) {
 		const item = asRecord(raw);
-		if (item && idString(item["trackId"]) === externalId) {
+		if (item && lookupEpisodeId(item) === externalId) {
 			return item;
 		}
 	}
@@ -326,13 +404,12 @@ export const translate = defineProviderOperation("translate", (input, host) => {
 			entity: "podcastEpisode",
 			id: parentPodcastExternalId,
 		}).pipe(
-			Effect.flatMap((payload) =>
-				translationResult(
-					findPodcastEpisode(payload, input.externalId),
-					"trackName",
-					"iTunes podcast episode not found",
-				),
-			),
+			Effect.flatMap((payload) => {
+				const episode = findPodcastEpisode(payload, input.externalId);
+				return episode === null
+					? Effect.succeed({})
+					: translationResult(episode, "trackName", "iTunes podcast episode not found");
+			}),
 		);
 	}
 	return Effect.fail(

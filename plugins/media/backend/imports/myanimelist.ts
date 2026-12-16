@@ -1,13 +1,8 @@
-import {
-	COMMON_HTML,
-	CURRENCY,
-	EntityDecoder,
-	XMLParser,
-} from "@ryot-io/plugin-backend-sdk/fast-xml-parser";
 import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import { catalogMessage } from "../../shared/messages.generated";
+import { createXmlParser } from "../lib/xml";
 import { nowIso, parseDateWithFormat } from "./dates";
 import { getOrCreateMediaEntityGroup, type ImportMediaEntityGroupBuilder } from "./groups";
 import {
@@ -25,14 +20,9 @@ import type { MediaImportAdapterFailure } from "./schemas";
 type MyanimelistLot = "anime" | "manga";
 
 const createParser = () =>
-	new XMLParser({
-		parseTagValue: false,
+	createXmlParser({
+		attributes: false,
 		isArray: (tagName) => tagName === "anime" || tagName === "manga",
-		entityDecoder: new EntityDecoder({
-			numericAllowed: true,
-			namedEntities: { ...COMMON_HTML, ...CURRENCY },
-			limit: { applyLimitsTo: "all", maxExpandedLength: 100_000, maxTotalExpansions: Infinity },
-		}),
 	});
 
 const MyanimelistItems = Schema.Array(Schema.Record(Schema.String, Schema.String));
