@@ -370,6 +370,9 @@ httpOrigins: ["https://api.themoviedb.org", "https://archive.org", "https://*.us
 
 - An entry is a scheme, host and optional port, with no path, query, fragment or credentials.
   Entries are normalized (lowercase host, default port and trailing dot removed) and must be unique.
+- `https://*` allows every HTTPS host. Use it only when a source hands the plugin addresses on
+  hosts nobody can list ahead, such as podcast feeds; people approving the plugin see it as "Any
+  website". Private network addresses stay blocked unless the server administrator allows them.
 - A host may start with a `*.` label, which stands for exactly one label: `https://*.us.archive.org`
   allows `https://ia800.us.archive.org` but not `https://us.archive.org` or
   `https://a.b.us.archive.org`. The rest must be a domain under a registrable name, so

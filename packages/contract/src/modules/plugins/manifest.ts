@@ -797,7 +797,7 @@ const declaredHttpOrigin = Schema.String.pipe(
 	Schema.check(
 		Schema.makeFilter((value) =>
 			normalizeDeclaredHttpOrigin(value) === null
-				? "Expected an HTTP(S) URL origin, or one whose host starts with a single *. label followed by a domain"
+				? "Expected an HTTP(S) URL origin, https://* for every HTTPS host, or one whose host starts with a single *. label followed by a domain"
 				: true,
 		),
 	),

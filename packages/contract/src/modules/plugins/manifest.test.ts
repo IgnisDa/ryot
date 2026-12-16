@@ -1144,7 +1144,14 @@ describe("definePlugin", () => {
 						httpRateLimits: [{ ...limit, origins: ["https://api.example.com"] }],
 					})).httpOrigins,
 				).toEqual(["https://*.example.com"]);
-				const unexpectedOrigin = "Expected an HTTP(S) URL origin, or one whose host starts";
+				expect(
+					(yield* decodeWith({
+						httpOrigins: ["https://*"],
+						httpRateLimits: [{ ...limit, origins: ["https://api.example.com"] }],
+					})).httpOrigins,
+				).toEqual(["https://*"]);
+				const unexpectedOrigin =
+					"Expected an HTTP(S) URL origin, https://* for every HTTPS host, or one";
 				for (const [invalid, message] of [
 					[
 						{ httpOrigins: ["https://example.com", "HTTPS://EXAMPLE.COM:443"] },
@@ -1152,7 +1159,7 @@ describe("definePlugin", () => {
 					],
 					[{ httpOrigins: ["https://example.com/api"] }, unexpectedOrigin],
 					[{ httpOrigins: ["ftp://example.com"] }, unexpectedOrigin],
-					[{ httpOrigins: ["https://*"] }, unexpectedOrigin],
+					[{ httpOrigins: ["http://*"] }, unexpectedOrigin],
 					[{ httpOrigins: ["https://*.com"] }, unexpectedOrigin],
 					[{ httpOrigins: ["https://api.*.example.com"] }, unexpectedOrigin],
 					[{ httpOrigins: ["https://*.*.example.com"] }, unexpectedOrigin],

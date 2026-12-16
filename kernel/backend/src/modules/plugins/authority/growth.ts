@@ -1,5 +1,6 @@
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import {
+	ANY_HTTPS_ORIGIN,
 	httpOriginAllows,
 	httpOriginPattern,
 } from "@ryot-io/contract/modules/plugins/http-origins";
@@ -24,7 +25,8 @@ const coveredOrigin = (base: ReadonlyArray<string>, origin: string) =>
 	base.some(
 		(declared) =>
 			declared === origin ||
-			(httpOriginPattern(origin) === null && httpOriginAllows(declared, origin)),
+			((declared === ANY_HTTPS_ORIGIN || httpOriginPattern(origin) === null) &&
+				httpOriginAllows(declared, origin)),
 	);
 
 /**

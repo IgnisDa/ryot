@@ -1668,6 +1668,7 @@
 	"plugin-review.schedule": "Läuft nach Zeitplan",
 	"plugin-review.signal-schedule": "Wird gesendet, wenn etwas fällig wird, das du verfolgst",
 	"plugin-review.site": "Kann deine Daten an diese Website senden",
+	"plugin-review.site-any": "Jede Website",
 	"plugin-review.site-subdomains": "Subdomains von {site}",
 	"plugin-review.type": "{type, select, entity {Neuer Eintragstyp} event {Neuer Ereignistyp} relationship {Neuer Beziehungstyp} other {Neuer Beziehungstyp}}",
 	"plugin-review.untried": "{count, plural, one {# neue oder geänderte Aktion oder Datenabfrage wurde vorher nicht ausprobiert} other {# neue oder geänderte Aktionen und Datenabfragen wurden vorher nicht ausprobiert}}",

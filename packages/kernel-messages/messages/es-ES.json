@@ -1668,6 +1668,7 @@
 	"plugin-review.schedule": "Se ejecuta según una programación",
 	"plugin-review.signal-schedule": "Se envía cuando vence algo que sigues",
 	"plugin-review.site": "Puede enviar tus datos a este sitio",
+	"plugin-review.site-any": "Cualquier sitio web",
 	"plugin-review.site-subdomains": "Subdominios de {site}",
 	"plugin-review.type": "{type, select, entity {Nuevo tipo de elemento} event {Nuevo tipo de evento} relationship {Nuevo tipo de relación} other {Nuevo tipo de relación}}",
 	"plugin-review.untried": "{count, plural, one {# acción o lectura de datos nueva o modificada no se probó antes} other {# acciones y lecturas de datos nuevas o modificadas no se probaron antes}}",

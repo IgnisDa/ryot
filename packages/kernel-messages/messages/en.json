@@ -2688,6 +2688,10 @@
 	"plugin-review.schedule": "Runs on a schedule",
 	"plugin-review.signal-schedule": "Sent when something you track falls due",
 	"plugin-review.site": "Can send your data to this site",
+	"plugin-review.site-any": {
+		"message": "Any website",
+		"description": "Title of a review row for a plugin that can contact every HTTPS website, such as the hosts of podcast feeds."
+	},
 	"plugin-review.site-subdomains": {
 		"message": "Subdomains of {site}",
 		"description": "A site a plugin can contact, covering all of its subdomains. {site} is a host name such as example.com."

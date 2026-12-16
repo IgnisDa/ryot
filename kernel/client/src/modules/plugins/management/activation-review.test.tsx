@@ -114,6 +114,7 @@ it("describes each new kind of access by what it lets the plugin do, without its
 			impact: [],
 			changes: [
 				{ kind: "site", origin: "https://*.cdn.example.com" },
+				{ kind: "site", origin: "https://*" },
 				{ kind: "site", origin: "http://media.lan:8096" },
 				{ kind: "schedule", description: "Refreshes prices" },
 				{ kind: "infrequent-schedule" },
@@ -172,6 +173,7 @@ it("describes each new kind of access by what it lets the plugin do, without its
 	const changes = section("What it can do");
 	for (const text of [
 		"Subdomains of cdn.example.com",
+		"Any website",
 		"http://media.lan:8096",
 		"Refreshes prices",
 		"Runs on a schedule",

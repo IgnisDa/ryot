@@ -1049,6 +1049,7 @@
 	"plugin-review.schedule": "É executado de acordo com um agendamento",
 	"plugin-review.signal-schedule": "Enviado quando algo que acompanha chega ao prazo",
 	"plugin-review.site": "Pode enviar os seus dados para este site",
+	"plugin-review.site-any": "Qualquer site",
 	"plugin-review.site-subdomains": "Subdomínios de {site}",
 	"plugin-review.type": "{type, select, entity {Novo tipo de item} event {Novo tipo de evento} relationship {Novo tipo de relação} other {Novo tipo de relação}}",
 	"plugin-review.untried": "{count, plural, one {# ação ou leitura de dados nova ou alterada não foi experimentada antes} other {# ações e leituras de dados novas ou alteradas não foram experimentadas antes}}",

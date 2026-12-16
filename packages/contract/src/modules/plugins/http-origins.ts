@@ -24,14 +24,20 @@ export const httpRequestOrigin = (url: string): null | string => {
 	return target.origin;
 };
 
+/** The origin that allows every HTTPS host, for a plugin that follows addresses a source hands it. */
+export const ANY_HTTPS_ORIGIN = "https://*";
+
 /**
  * The canonical form of a wildcard origin such as `https://*.cdn.example.com`, or `null` when `value`
  * is not one. The wildcard stands for exactly one leading label, and a domain of at least two labels
- * must follow it.
+ * must follow it; `https://*` alone stands for every HTTPS host.
  */
 export const httpOriginPattern = (value: string): null | string => {
 	if (!value.includes("*")) {
 		return null;
+	}
+	if (value === ANY_HTTPS_ORIGIN) {
+		return ANY_HTTPS_ORIGIN;
 	}
 	const parsed = Result.try(() => new URL(value));
 	if (Result.isFailure(parsed)) {
@@ -59,6 +65,9 @@ export const httpOriginPattern = (value: string): null | string => {
 
 /** Whether a declared origin or wildcard origin allows requests to `origin`. */
 export const httpOriginAllows = (declared: string, origin: string) => {
+	if (declared === ANY_HTTPS_ORIGIN) {
+		return origin.startsWith("https://");
+	}
 	const wildcard = declared.indexOf("://*.");
 	if (wildcard === -1) {
 		return declared === origin;

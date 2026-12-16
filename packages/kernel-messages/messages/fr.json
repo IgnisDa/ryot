@@ -1668,6 +1668,7 @@
 	"plugin-review.schedule": "S’exécute selon un calendrier",
 	"plugin-review.signal-schedule": "Envoyé quand un élément que vous suivez arrive à échéance",
 	"plugin-review.site": "Peut envoyer vos données à ce site",
+	"plugin-review.site-any": "N'importe quel site web",
 	"plugin-review.site-subdomains": "Sous-domaines de {site}",
 	"plugin-review.type": "{type, select, entity {Nouveau type d’élément} event {Nouveau type d’événement} relationship {Nouveau type de relation} other {Nouveau type de relation}}",
 	"plugin-review.untried": "{count, plural, one {# action ou lecture de données nouvelle ou modifiée n’a pas été essayée avant} other {# actions et lectures de données nouvelles ou modifiées n’ont pas été essayées avant}}",

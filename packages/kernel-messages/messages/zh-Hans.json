@@ -1246,6 +1246,7 @@
 	"plugin-review.schedule": "按计划运行",
 	"plugin-review.signal-schedule": "在你关注的内容到期时发送",
 	"plugin-review.site": "可以将你的数据发送到此网站",
+	"plugin-review.site-any": "任意网站",
 	"plugin-review.site-subdomains": "{site} 的子域名",
 	"plugin-review.type": "{type, select, entity {新的条目类型} event {新的事件类型} relationship {新的关系类型} other {新的关系类型}}",
 	"plugin-review.untried": "{count, plural, other {有 # 项新增或更改的操作和数据读取未事先试用}}",

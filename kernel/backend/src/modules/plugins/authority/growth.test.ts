@@ -196,6 +196,12 @@ it("covers concrete origins with a wildcard but no wildcard with a narrower one"
 		{ kind: "site", origin: "https://*.api.example.com" },
 		{ kind: "site", origin: "https://a.b.example.com" },
 	]);
+	expect(origins(["https://*"], ["https://feeds.example.com", "https://*.example.com"])).toEqual(
+		[],
+	);
+	expect(origins(["https://*.example.com"], ["https://*"])).toEqual([
+		{ kind: "site", origin: "https://*" },
+	]);
 });
 
 it("counts entered servers and new OAuth providers, origins or scopes", () => {

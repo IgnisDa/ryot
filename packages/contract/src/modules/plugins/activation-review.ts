@@ -5,6 +5,7 @@ import { Match } from "effect";
 
 import type { SandboxHostCapability } from "../scripts/wire";
 import type { PluginAuthorityChange, PluginDataImpact } from "./authority";
+import { ANY_HTTPS_ORIGIN } from "./http-origins";
 import type { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import type { PluginPackageReference } from "./references";
 import type { PluginActivationReview } from "./schemas";
@@ -195,17 +196,6 @@ export const activationReviewRows = (text: {
 							kernelMessage("plugin-review.entered-servers-detail"),
 						)
 					: row(candidate(source.name), kernelMessage("plugin-review.entered-servers-for")),
-			site: ({ origin }): ActivationReviewRow => {
-				const site = siteName(origin);
-				return row(
-					site.includes("*.")
-						? render(
-								kernelMessage("plugin-review.site-subdomains", { site: site.replace("*.", "") }),
-							)
-						: site,
-					kernelMessage("plugin-review.site"),
-				);
-			},
 			"fold-input": ({ subject }) =>
 				"entity" in subject
 					? row(
@@ -216,6 +206,23 @@ export const activationReviewRows = (text: {
 							pluginName(subject.dependency),
 							kernelMessage("plugin-review.fold-input", { owner: "dependency" }),
 						),
+			site: ({ origin }): ActivationReviewRow => {
+				if (origin === ANY_HTTPS_ORIGIN) {
+					return row(
+						render(kernelMessage("plugin-review.site-any")),
+						kernelMessage("plugin-review.site"),
+					);
+				}
+				const site = siteName(origin);
+				return row(
+					site.includes("*.")
+						? render(
+								kernelMessage("plugin-review.site-subdomains", { site: site.replace("*.", "") }),
+							)
+						: site,
+					kernelMessage("plugin-review.site"),
+				);
+			},
 		}),
 	);
 
