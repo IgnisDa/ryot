@@ -2,7 +2,7 @@ import {
 	type ImportEntityRunResult,
 	ProviderEntityImportBacklogFull,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
-import type { EntityId } from "@ryot-io/contract/schema/brands";
+import type { EntityId, SandboxProviderId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Clock, Duration, Effect, Match, Option, Result, Schema } from "effect";
@@ -40,14 +40,17 @@ export const createProviderEntityImportState = (): ProviderEntityImportState => 
 
 export const providerEntityImportEntry = (
 	state: ProviderEntityImportState,
+	providerId: SandboxProviderId,
 	externalId: string,
-): ProviderEntityImportEntry => state.get(externalId) ?? { status: "idle" };
+): ProviderEntityImportEntry =>
+	state.get(JSON.stringify([providerId, externalId])) ?? { status: "idle" };
 
 export const setProviderEntityImportEntry = (
 	state: ProviderEntityImportState,
+	providerId: SandboxProviderId,
 	externalId: string,
 	entry: ProviderEntityImportEntry,
-): ProviderEntityImportState => new Map(state).set(externalId, entry);
+): ProviderEntityImportState => new Map(state).set(JSON.stringify([providerId, externalId]), entry);
 
 const providerEntityImportOutcome = (result: ImportEntityRunResult) =>
 	Match.value(result).pipe(

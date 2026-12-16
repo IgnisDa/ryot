@@ -76,7 +76,6 @@ export type LibraryView = {
 	readonly href: string;
 	readonly icon: string;
 	readonly name: string;
-	readonly providerAdd: boolean;
 	readonly scope: readonly string[];
 	readonly dataSources: RyotQLDocument;
 	readonly reference: SavedViewReference;
@@ -252,7 +251,6 @@ export const libraryViews = (
 				reference: record.reference,
 				name: formatDisplayText(t, record.name),
 				scope: libraryViewScope(sources, href, settings.success),
-				providerAdd: settings.success.addAction?.type === "provider-search",
 			},
 		];
 	});
@@ -364,16 +362,6 @@ export const runLibrarySearch = <Failure>(input: {
 		yield* Fiber.join(searches);
 	});
 
-const providerOption = (t: Translate, view: LibraryView, query: string): CommandOption => ({
-	icon: "plus",
-	scope: view.scope,
-	id: `add:${view.id}`,
-	description: view.name,
-	group: t(kernelMessage("client.command-center.actions")),
-	label: t(kernelMessage("client.command-center.search-providers", { query })),
-	href: `${view.href}?${new URLSearchParams({ q: query, add: "true" }).toString()}`,
-});
-
 const recordOption = (group: string, match: RecordMatch): CommandOption => {
 	const target = new URLSearchParams(
 		match.entryId === null ? { item: match.itemId } : { entry: match.entryId },
@@ -388,20 +376,6 @@ const recordOption = (group: string, match: RecordMatch): CommandOption => {
 		id: `record:${match.trackerId}:${match.entryId ?? match.itemId}`,
 		href: `/trackers/${encodeURIComponent(match.trackerId)}?${target.toString()}`,
 	};
-};
-
-const providerFor = (
-	found: readonly LibraryView[],
-	searched: readonly LibraryView[],
-	pages: readonly CommandOption[],
-) => {
-	const providers = searched.filter(({ providerAdd }) => providerAdd);
-	const page = pages.flatMap(({ href }) => providers.filter((view) => view.href === href)).at(0);
-	return (
-		page ??
-		found.find(({ providerAdd }) => providerAdd) ??
-		(providers.length === 1 ? providers[0] : undefined)
-	);
 };
 
 type DisplayValueText = (value: SavedViewDisplayValue) => string;
@@ -476,7 +450,6 @@ export const commandResults = (input: {
 	];
 	const pages = filterOptions(input.destinations, query);
 	const pagesHeading = input.t(kernelMessage("client.command-center.pages"));
-	const actionsHeading = input.t(kernelMessage("client.command-center.actions"));
 	const recordsHeading = input.t(kernelMessage("client.command-center.trackers"));
 	const recordOptions = matches.map((match) => recordOption(recordsHeading, match));
 	const filters: readonly CommandFilter[] = [
@@ -526,24 +499,10 @@ export const commandResults = (input: {
 					count: scoped.result.total,
 					options: scoped.result.hits.map((hit) => hitOption(input.displayValue, scoped.view, hit)),
 				},
-				...(scoped.view.providerAdd
-					? [
-							{
-								key: "actions",
-								heading: actionsHeading,
-								options: [providerOption(input.t, scoped.view, query)],
-							},
-						]
-					: []),
 			],
 		};
 	}
 	const top = rankedHits(found, query).slice(0, TOP_RESULT_LIMIT);
-	const providerView = providerFor(
-		[...top.map(({ view }) => view), ...found.map(({ view }) => view)],
-		outcomes.map(({ view }) => view),
-		pages,
-	);
 	const groups: readonly CommandGroup[] = [
 		{
 			key: "top",
@@ -558,11 +517,6 @@ export const commandResults = (input: {
 			options: recordOptions.slice(0, RECORD_PREVIEW_LIMIT),
 		},
 		{ key: "pages", heading: pagesHeading, options: pages.slice(0, PAGE_PREVIEW_LIMIT) },
-		{
-			key: "actions",
-			heading: actionsHeading,
-			options: providerView === undefined ? [] : [providerOption(input.t, providerView, query)],
-		},
 	];
 	return {
 		filter,

@@ -102,7 +102,6 @@ const libraryTransport =
 
 const settings = {
 	pageSize: 20,
-	addAction: null,
 	tableColumns: null,
 	defaultLayout: "grid",
 	sourceName: "selection",
@@ -113,12 +112,6 @@ const settings = {
 		entityAlias: "entity",
 		schemas: [{ owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("item") }],
 	},
-} as const;
-
-const providerAction = {
-	type: "provider-search",
-	schema: { owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("item") },
-	library: { entryEvent: null, librarySchemaSlug: "library", relationshipSlug: "in-library" },
 } as const;
 
 const record = (
@@ -241,16 +234,8 @@ const searchResult = (...hits: readonly LibrarySearchHit[]): LibrarySearchResult
 const views = (): readonly LibraryView[] =>
 	libraryViews([record("a"), record("b")], t, scopeSources);
 
-const adders = (): readonly LibraryView[] =>
-	libraryViews(
-		[
-			record("tasks", { settings: { ...settings, addAction: providerAction } }),
-			record("journals"),
-			record("items", { settings: { ...settings, addAction: providerAction } }),
-		],
-		t,
-		scopeSources,
-	);
+const resultViews = () =>
+	libraryViews([record("tasks"), record("journals"), record("items")], t, scopeSources);
 
 const commitOf = (
 	query: string,
@@ -591,7 +576,7 @@ describe("command center record search", () => {
 
 describe("command center results", () => {
 	it("ranks top results by match quality, then exact name, then view order", () => {
-		const [tasks, journals, items] = adders();
+		const [tasks, journals, items] = resultViews();
 		const commit = commitOf("dark", [
 			[tasks, searchResult(hit("Fix dark theme", 1), hit("Dark", 0))],
 			[journals, searchResult(hit("Darkness", 0), hit("Notes after dark", 1))],
@@ -600,12 +585,11 @@ describe("command center results", () => {
 
 		expect(groupLabels(commit)).toEqual([
 			["Top results", ["Dark", "Darkness", "Dark chocolate", "Fix dark theme", "Notes after dark"]],
-			["Actions", ['Find "dark" to add']],
 		]);
 	});
 
 	it("offers one filter per view with matches plus pages, falling back to all", () => {
-		const [tasks, journals] = adders();
+		const [tasks, journals] = resultViews();
 		const commit = commitOf("dark", [
 			[tasks, searchResult(hit("Dark"))],
 			[journals, searchResult()],
@@ -636,22 +620,19 @@ describe("command center results", () => {
 		).toEqual([["Edit navigation"]]);
 	});
 
-	it("scopes results and the provider action to the chosen view", () => {
-		const [tasks, journals] = adders();
+	it("scopes results to the chosen view", () => {
+		const [tasks, journals] = resultViews();
 		const commit = commitOf("dark", [
 			[tasks, searchResult(hit("Dark"), hit("Dark roast"))],
 			[journals, searchResult(hit("Darkness"))],
 		]);
 
-		expect(groupLabels(commit, "tasks")).toEqual([
-			["View tasks", ["Dark", "Dark roast"]],
-			["Actions", ['Find "dark" to add']],
-		]);
+		expect(groupLabels(commit, "tasks")).toEqual([["View tasks", ["Dark", "Dark roast"]]]);
 		expect(groupLabels(commit, "journals")).toEqual([["View journals", ["Darkness"]]]);
 	});
 
-	it("targets the provider action at the top hit's view and flags empty searches", () => {
-		const [tasks, journals, items] = adders();
+	it("flags empty searches independently of failed views", () => {
+		const [tasks, journals, items] = resultViews();
 		const withHit = commandResults({
 			t,
 			displayValue,
@@ -674,15 +655,13 @@ describe("command center results", () => {
 			]),
 		});
 
-		expect(withHit.groups.at(-1)?.options[0]?.href).toBe("/v/k/items?q=dusk&add=true");
 		expect(withHit.empty).toBe(false);
 		expect(nothing.empty).toBe(true);
 		expect(nothing.failed).toEqual(["View journals"]);
-		expect(nothing.groups.map(({ options }) => options[0]?.description)).toEqual(["View tasks"]);
 	});
 
 	it("describes hits with their subtitle and shows art only for views that declare an image", () => {
-		const [plain] = adders();
+		const [plain] = resultViews();
 		const [pictured] = libraryViews(
 			[
 				record("pictured", {
@@ -721,35 +700,6 @@ describe("command center results", () => {
 				commit: commitOf("dark", [[plain, searchResult(hit("Darker", 2))]]),
 			}).groups[0]?.options[0]?.art,
 		).toBeUndefined();
-	});
-
-	it("offers the provider of a matching page, never an unrelated one", () => {
-		const [tasks, journals, items] = adders();
-		const page = {
-			scope: null,
-			icon: "list",
-			label: "Items",
-			group: "Go to",
-			href: "/v/k/items",
-			id: "destination:items",
-		};
-		const empty = (query: string) =>
-			commitOf(query, [
-				[tasks, searchResult()],
-				[journals, searchResult()],
-				[items, searchResult()],
-			]);
-		const actions = (query: string) =>
-			commandResults({
-				t,
-				displayValue,
-				filter: ALL_FILTER,
-				destinations: [page],
-				commit: empty(query),
-			}).groups.find(({ key }) => key === "actions")?.options;
-
-		expect(actions("item")?.map(({ href }) => href)).toEqual(["/v/k/items?q=item&add=true"]);
-		expect(actions("movies")).toBeUndefined();
 	});
 
 	it("lists tracker records that open the matching item or entry", () => {

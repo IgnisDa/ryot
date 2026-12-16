@@ -40,15 +40,6 @@ export const browserSettings = {
 		{ label: "Name", field: "name", displayKind: "text" },
 		{ label: "Year", field: "year", displayKind: "year" },
 	],
-	addAction: {
-		type: "provider-search",
-		schema: { slug: "item", owner: { kind: "plugin", pluginId: "fixture" } },
-		library: {
-			entryEvent: null,
-			librarySchemaSlug: "fixture-library",
-			relationshipSlug: "in-fixture-library",
-		},
-	},
 };
 
 const subject = table("entity", "subject");

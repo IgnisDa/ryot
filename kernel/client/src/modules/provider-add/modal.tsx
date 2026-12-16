@@ -44,6 +44,7 @@ type EntityPickerModalProps = {
 	readonly initialQuery?: string | undefined;
 	readonly library?: undefined | ProviderLibraryMembership;
 	readonly onComplete?: (outcome: PickEntityOutcome) => void;
+	readonly destination?: ComponentProps<typeof ProviderSearchPanel>["destination"];
 };
 
 export function EntityPickerModal(props: EntityPickerModalProps) {
@@ -64,6 +65,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	const providerService = runtime.runSync(ProviderAddService);
 	const clientStorage = runtime.runSync(ClientStorage);
 	const changed = useRef(false);
+	const mounted = useRef(true);
 	const completed = useRef(false);
 	const [view, setView] = useState<EntityPickerView>({ kind: "browse" });
 	const [definition, setDefinition] = useState<EntityPickerSchema>(null);
@@ -104,14 +106,15 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 			),
 	);
 
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
 			if (changed.current) {
 				runtime.runFork(ryot.mutationCompleted.refresh);
 			}
-		},
-		[runtime, ryot],
-	);
+		};
+	}, [runtime, ryot]);
 
 	useEffect(() => {
 		let active = true;
@@ -170,6 +173,10 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 		return true;
 	};
 	const select = (entityId: EntityId) => {
+		if (!mounted.current) {
+			runtime.runFork(ryot.mutationCompleted.refresh);
+			return;
+		}
 		changed.current = true;
 		complete({ kind: "selected", entityIds: [entityId] });
 	};
@@ -255,6 +262,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 				uploadAsset={uploadAsset}
 				providers={state.providers}
 				importEntity={importEntity}
+				destination={props.destination}
 				renderAsset={renderSchemaAsset}
 				onSelectProvider={selectProvider}
 				initialQuery={props.initialQuery}

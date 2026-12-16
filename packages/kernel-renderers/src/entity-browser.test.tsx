@@ -38,6 +38,7 @@ const clocks: Array<ReturnType<typeof createTestRyotClock>> = [];
 const openBrowser = (
 	options: {
 		readonly search?: string;
+		readonly direct?: boolean;
 		readonly savedViewId?: string;
 		readonly settings?: Record<string, JsonValue>;
 		readonly clock?: ReturnType<typeof createTestRyotClock>;
@@ -52,9 +53,26 @@ const openBrowser = (
 		page: savedViewPageContext({
 			rendererName: "entity-browser",
 			dataSources: browserDataSources,
-			view: { icon: "book", name: "All Items" },
 			settings: options.settings ?? browserSettings,
 			savedViewId: options.savedViewId ?? `view-${views}`,
+			view: {
+				icon: "book",
+				name: "All Items",
+				...(options.direct
+					? {
+							createRoute: {
+								path: "/items/item-1",
+								packageId: PluginPackageId.make("test/target"),
+							},
+						}
+					: {
+							library: {
+								entryEvent: null,
+								librarySchemaSlug: "fixture-library",
+								relationshipSlug: "in-fixture-library",
+							},
+						}),
+			},
 		}),
 	});
 	return page;
@@ -360,18 +378,7 @@ describe("entity browser", () => {
 		() =>
 			Effect.gen(function* () {
 				const answered = new Set<string>();
-				const page = openBrowser({
-					search: "search=ignored-query",
-					settings: {
-						...browserSettings,
-						addAction: {
-							type: "plugin-route",
-							path: "/items/item-1",
-							search: { tab: "history" },
-							packageId: PluginPackageId.make("test/target"),
-						},
-					},
-				});
+				const page = openBrowser({ direct: true, search: "search=ignored-query" });
 				yield* Effect.promise(() => answerBrowser(page, answered, []));
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -379,16 +386,16 @@ describe("entity browser", () => {
 					),
 				);
 
-				fireEvent.click(screen.getByRole("button", { name: /Search online for/ }));
+				fireEvent.click(screen.getByRole("button", { name: "Add" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(page.clientMessages()).toContainEqual<unknown>({
 							mode: "push",
 							type: "navigate",
 							target: {
+								search: "",
 								kind: "plugin-route",
 								path: "/items/item-1",
-								search: "tab=history",
 								packageId: "test/target",
 							},
 						}),

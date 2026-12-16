@@ -214,6 +214,15 @@ const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) =
 			...prepared.context,
 			target,
 			renderer: { kind: "kernel", name: "Entity browser" },
+			view: {
+				icon: "box",
+				name: "Fixture View",
+				library: {
+					entryEvent: null,
+					librarySchemaSlug: "fixture-library",
+					relationshipSlug: "in-fixture-library",
+				},
+			},
 			settings: {
 				pageSize: 20,
 				controls: {},
@@ -225,15 +234,6 @@ const prepareEntityBrowser: PagesApi["Service"]["prepare"] = (_scope, request) =
 				subject: {
 					entityAlias: "entity",
 					schemas: [{ slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } }],
-				},
-				addAction: {
-					type: "provider-search",
-					schema: { slug: "unit", owner: { kind: "plugin", pluginId: "plugin-1" } },
-					library: {
-						entryEvent: null,
-						librarySchemaSlug: "fixture-library",
-						relationshipSlug: "in-fixture-library",
-					},
 				},
 			},
 		},
@@ -729,7 +729,7 @@ describe("client page routes", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.searchStr).toBe("?add=true")),
 				);
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
 				bridge.port.postMessage({
 					type: "pick-entity-screen",
 					requestId: "pick-entity-screen-2",
@@ -750,12 +750,12 @@ describe("client page routes", () => {
 						}),
 					),
 				);
-				expect(screen.getByRole("dialog", { name: "Add from a provider" })).toBeTruthy();
+				expect(screen.getByRole("dialog", { name: "Add to library" })).toBeTruthy();
 				expect(view.router.state.location.searchStr).toBe("?add=true");
 				fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByRole("dialog", { name: "Add from a provider" })).toBeNull(),
+						expect(screen.queryByRole("dialog", { name: "Add to library" })).toBeNull(),
 					),
 				);
 				expect(
@@ -810,6 +810,15 @@ describe("client page routes", () => {
 								...prepared.context,
 								target,
 								renderer: { kind: "kernel", name: "Entity browser" },
+								view: {
+									icon: "box",
+									name: "Fixture View",
+									library: {
+										entryEvent: null,
+										librarySchemaSlug: "fixture-library",
+										relationshipSlug: "in-fixture-library",
+									},
+								},
 								settings: {
 									pageSize: 20,
 									controls: {},
@@ -819,15 +828,6 @@ describe("client page routes", () => {
 									layouts: ["grid", "list"],
 									summary: { image: null, subtitle: null },
 									subject: { schemas: [schema], entityAlias: "entity" },
-									addAction: {
-										schema,
-										type: "provider-search",
-										library: {
-											entryEvent: null,
-											librarySchemaSlug: "fixture-library",
-											relationshipSlug: "in-fixture-library",
-										},
-									},
 								},
 							},
 						});
@@ -853,7 +853,7 @@ describe("client page routes", () => {
 						expect(view.router.state.location.searchStr).toBe(`?filters=${filters}&add=true`),
 					),
 				);
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
 				fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.searchStr).toBe(`?filters=${filters}`)),
@@ -887,6 +887,15 @@ describe("client page routes", () => {
 								target,
 								settings: { pageSize: 20 },
 								renderer: { kind: "kernel", name: "Entity browser" },
+								view: {
+									icon: "box",
+									name: "Fixture View",
+									library: {
+										entryEvent: null,
+										librarySchemaSlug: "fixture-library",
+										relationshipSlug: "in-fixture-library",
+									},
+								},
 							},
 						});
 					},
@@ -904,8 +913,7 @@ describe("client page routes", () => {
 			Effect.gen(function* () {
 				const routeAction = {
 					path: "/items/item-1",
-					search: { tab: "history" },
-					type: "plugin-route" as const,
+
 					packageId: PluginPackageId.make("test/target"),
 				};
 				const view = mount({
@@ -922,13 +930,14 @@ describe("client page routes", () => {
 								...prepared.context,
 								target,
 								renderer: { kind: "kernel", name: "Entity browser" },
+								view: { icon: "box", name: "Fixture View", createRoute: routeAction },
 								settings: {
 									pageSize: 20,
 									controls: {},
 									tableColumns: null,
 									sourceName: "items",
 									defaultLayout: "list",
-									addAction: routeAction,
+
 									layouts: ["grid", "list"],
 									summary: { image: null, subtitle: null },
 									subject: {
@@ -945,7 +954,7 @@ describe("client page routes", () => {
 				);
 				yield* connectReadyFrame(frame);
 				expect(view.router.state.location.searchStr).toBe("?add=true");
-				expect(screen.queryByRole("dialog", { name: "Add from a provider" })).toBeNull();
+				expect(screen.queryByRole("dialog", { name: "Add to library" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -978,9 +987,9 @@ describe("client page routes", () => {
 					},
 				});
 
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
 				expect(
-					screen.getByRole<HTMLInputElement>("textbox", { name: "Search providers" }).value,
+					screen.getByRole<HTMLInputElement>("textbox", { name: "Search sources" }).value,
 				).toBe("sample");
 				expect(view.router.state.location.searchStr).toBe("?tab=home");
 				expect(view.targets).toHaveLength(1);
@@ -1005,15 +1014,15 @@ describe("client page routes", () => {
 						}),
 					),
 				);
-				expect(screen.getByRole("dialog", { name: "Add from a provider" })).toBeTruthy();
+				expect(screen.getByRole("dialog", { name: "Add to library" })).toBeTruthy();
 				expect(
-					screen.getByRole<HTMLInputElement>("textbox", { name: "Search providers" }).value,
+					screen.getByRole<HTMLInputElement>("textbox", { name: "Search sources" }).value,
 				).toBe("sample");
 
 				fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByRole("dialog", { name: "Add from a provider" })).toBeNull(),
+						expect(screen.queryByRole("dialog", { name: "Add to library" })).toBeNull(),
 					),
 				);
 				expect(
@@ -1044,7 +1053,7 @@ describe("client page routes", () => {
 	);
 
 	it.live(
-		"navigates to the schema create route with the query when Create custom is used",
+		"navigates to the schema create route with the query when Create manually is used",
 		() =>
 			Effect.gen(function* () {
 				const view = mount({
@@ -1071,8 +1080,8 @@ describe("client page routes", () => {
 					},
 				});
 
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
-				fireEvent.click(screen.getByRole("button", { name: "Create custom" }));
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
+				fireEvent.click(screen.getByRole("button", { name: "Create manually" }));
 
 				yield* Effect.promise(() =>
 					waitFor(() => {
@@ -1086,13 +1095,13 @@ describe("client page routes", () => {
 					type: "pick-entity-screen-result",
 					value: { kind: "create-requested" },
 				});
-				expect(screen.queryByRole("dialog", { name: "Add from a provider" })).toBeNull();
+				expect(screen.queryByRole("dialog", { name: "Add to library" })).toBeNull();
 			}),
 		testTimeout,
 	);
 
 	it.live(
-		"offers no Create custom without a create route or editor for the schema",
+		"offers no Create manually without a create route or editor for the schema",
 		() =>
 			Effect.gen(function* () {
 				mount({
@@ -1117,8 +1126,8 @@ describe("client page routes", () => {
 					},
 				});
 
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
-				expect(screen.queryByRole("button", { name: "Create custom" })).toBeNull();
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
+				expect(screen.queryByRole("button", { name: "Create manually" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1186,7 +1195,7 @@ describe("client page routes", () => {
 						relationshipSlug: "in-fixture-library",
 					},
 				});
-				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add from a provider" }));
+				yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add to library" }));
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Add Sample" }));
 				fireEvent.click(screen.getByRole("button", { name: "Add Sample" }));
 
@@ -1202,7 +1211,7 @@ describe("client page routes", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.queryByRole("dialog", { name: "Add from a provider" })).toBeNull(),
+						expect(screen.queryByRole("dialog", { name: "Add to library" })).toBeNull(),
 					),
 				);
 				expect(view.router.state.location.searchStr).toBe("?tab=home");

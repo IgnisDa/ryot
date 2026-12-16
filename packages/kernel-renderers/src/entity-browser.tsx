@@ -113,11 +113,43 @@ const EntityBrowserView = ({
 	const viewName = input.view
 		? displayText(input.view.name)
 		: t(kernelMessage("renderer.entity-browser.title"));
-	const addAction = input.settings.addAction;
+	const route = input.view?.createRoute;
+	const library = input.view?.library;
+	const subject = input.settings.subject.schemas[0];
+	const schema =
+		subject.owner.kind === "plugin" ? { slug: subject.slug, owner: subject.owner } : undefined;
+	const browserAdd = (): AddAction | undefined => {
+		if (add) {
+			return add;
+		}
+		const label = t(kernelMessage("common.action.add"));
+		if (route) {
+			return {
+				label,
+				searchesOnline: false,
+				open: () => ryot.navigation.push({ ...route, search: {}, kind: "plugin-route" }),
+			};
+		}
+		if (!library || !schema) {
+			return undefined;
+		}
+		return {
+			label,
+			searchesOnline: true,
+			open: (initialQuery) =>
+				schedule.run(
+					ryot.screens
+						.pickEntity({ schema, library, ...(initialQuery ? { initialQuery } : {}) })
+						.pipe(Effect.ignore),
+					() => undefined,
+				),
+		};
+	};
 	return (
 		<EntityBrowserController
 			query={query}
 			name={viewName}
+			add={browserAdd()}
 			errorTitle={errorTitle}
 			menuActions={menuActions}
 			errorMessage={errorMessage}
@@ -171,38 +203,6 @@ const EntityBrowserView = ({
 								),
 						}
 					: undefined
-			}
-			add={
-				add ??
-				(addAction === null
-					? undefined
-					: {
-							searchesOnline: true,
-							label: t(kernelMessage("common.action.add")),
-							open: (initialQuery) => {
-								if (addAction.type === "plugin-route") {
-									ryot.navigation.push({
-										kind: "plugin-route",
-										path: addAction.path,
-										search: addAction.search,
-										packageId: addAction.packageId,
-									});
-									return;
-								}
-								schedule.run(
-									ryot.screens
-										.pickEntity({
-											schema: addAction.schema,
-											library: addAction.library,
-											...(initialQuery === undefined || initialQuery === ""
-												? {}
-												: { initialQuery }),
-										})
-										.pipe(Effect.ignore),
-									() => undefined,
-								);
-							},
-						})
 			}
 		/>
 	);

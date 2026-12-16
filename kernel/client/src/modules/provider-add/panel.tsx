@@ -21,12 +21,10 @@ import {
 import {
 	Button,
 	ChipRadioGroup,
-	Disclosure,
-	DisclosurePanel,
-	DisclosureTrigger,
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
+	Select,
 	Spinner,
 	StatusMessage,
 	useFieldEscape,
@@ -107,6 +105,7 @@ type ProviderSearchSessionProps = ProviderSearchPanelProps & {
 	readonly provider: ProviderSearchSummary;
 	readonly onQueryChange: (query: string) => void;
 	readonly importState: ProviderEntityImportState;
+	readonly savedOptions: Map<SandboxProviderId, SchemaFormValues>;
 	readonly importItem: (
 		providerId: SandboxProviderId,
 		externalId: string,
@@ -137,6 +136,14 @@ type ProviderSearchPanelProps = {
 	readonly search: (
 		payload: SearchProviderEntitiesBody,
 	) => Effect.Effect<SearchProviderEntitiesResponse, ProviderAddLoadError>;
+	readonly destination?:
+		| undefined
+		| {
+				readonly name: Text;
+				readonly icon: string;
+				readonly onBack: (query: string) => void;
+				readonly onChange: undefined | ((query: string) => void);
+		  };
 };
 
 export function LoadingStatus(props: { readonly label: string; readonly className?: string }) {
@@ -171,22 +178,6 @@ export function PanelFailure(props: {
 	);
 }
 
-export function ProviderSearchPanel(props: ProviderSearchPanelProps) {
-	const available = props.providers.status === "ready" ? props.providers.providers : [];
-	const selected = selectPreferredProvider(available, props.selectedProviderId ?? null);
-	const [query, setQuery] = useState(props.initialQuery ?? "");
-	const { importItem, importState } = useProviderEntityImports({
-		showImported: true,
-		onImported: props.onImported,
-		importEntity: props.importEntity,
-	});
-	const session = { ...props, query, importItem, importState, onQueryChange: setQuery };
-	if (selected === undefined) {
-		return <ProviderSearchLayout {...session} />;
-	}
-	return <ProviderSearchSession key={selected.providerId} {...session} provider={selected} />;
-}
-
 export function ProviderChips(props: {
 	readonly providers: readonly ProviderSearchSummary[];
 	readonly selectedProviderId: undefined | SandboxProviderId;
@@ -214,6 +205,30 @@ export function ProviderChips(props: {
 			}}
 		/>
 	);
+}
+
+export function ProviderSearchPanel(props: ProviderSearchPanelProps) {
+	const available = props.providers.status === "ready" ? props.providers.providers : [];
+	const selected = selectPreferredProvider(available, props.selectedProviderId ?? null);
+	const [query, setQuery] = useState(props.initialQuery ?? "");
+	const [savedOptions] = useState(() => new Map<SandboxProviderId, SchemaFormValues>());
+	const { importItem, importState } = useProviderEntityImports({
+		showImported: true,
+		onImported: props.onImported,
+		importEntity: props.importEntity,
+	});
+	const session = {
+		...props,
+		query,
+		importItem,
+		importState,
+		savedOptions,
+		onQueryChange: setQuery,
+	};
+	if (selected === undefined) {
+		return <ProviderSearchLayout {...session} />;
+	}
+	return <ProviderSearchSession key={selected.providerId} {...session} provider={selected} />;
 }
 
 export function useExternalIdLookup<A>(input: {
@@ -264,12 +279,14 @@ export function useProviderEntityImports(input: {
 		externalId: string,
 		entryEventSchemaSlug?: string,
 	) => {
-		const current = providerEntityImportEntry(importState, externalId).status;
+		const current = providerEntityImportEntry(importState, providerId, externalId).status;
 		if (current === "queued" || current === "importing") {
 			return;
 		}
 		const setEntry = (entry: ProviderEntityImportEntry) =>
-			setImportState((entries) => setProviderEntityImportEntry(entries, externalId, entry));
+			setImportState((entries) =>
+				setProviderEntityImportEntry(entries, providerId, externalId, entry),
+			);
 		setEntry({ status: "importing" });
 		void Effect.runPromise(
 			input
@@ -363,6 +380,32 @@ function ProviderSearchSession(props: ProviderSearchSessionProps) {
 	);
 }
 
+function SourceSelect(props: {
+	readonly onSelect: (id: SandboxProviderId) => void;
+	readonly providers: readonly ProviderSearchSummary[];
+	readonly selected: undefined | ProviderSearchSummary;
+}) {
+	const t = useT();
+	if (!props.selected) {
+		return null;
+	}
+	if (props.providers.length === 1) {
+		return <span className="text-label text-text-muted">{t(props.selected.providerName)}</span>;
+	}
+	return (
+		<Select
+			variant="compact"
+			onChange={props.onSelect}
+			value={props.selected.providerId}
+			label={t(kernelMessage("client.provider-add.provider-label"))}
+			choices={props.providers.map((provider) => ({
+				value: provider.providerId,
+				label: t(provider.providerName),
+			}))}
+		/>
+	);
+}
+
 function ProviderSearchOptions(props: ProviderSearchSessionProps) {
 	const t = useT();
 	const options = useRyotQuery(props.searchOptionsQuery, props.provider.providerId, {
@@ -434,8 +477,8 @@ function ProviderSearchResultList(props: {
 					item={item}
 					key={item.externalId}
 					linkedEntityId={links?.get(item.externalId)}
-					entry={providerEntityImportEntry(props.importState, item.externalId)}
 					entryEventLabel={links === undefined ? undefined : props.entryEvent?.label}
+					entry={providerEntityImportEntry(props.importState, props.providerId, item.externalId)}
 					onAdd={(withEntryEvent) =>
 						props.onAdd(
 							item.externalId,
@@ -529,14 +572,14 @@ function ProviderSearchResults(props: {
 		</div>
 	);
 }
-
 function ProviderSearchLayout(
 	props: ProviderSearchPanelProps & {
 		readonly query: string;
+		readonly options?: ReactNode;
 		readonly onEnter?: () => void;
 		readonly children?: ReactNode;
-		readonly fields?: SchemaFormValues;
 		readonly provider?: ProviderSearchSummary;
+		readonly submittedQuery?: string | undefined;
 		readonly onQueryChange: (query: string) => void;
 	},
 ) {
@@ -544,9 +587,11 @@ function ProviderSearchLayout(
 	const timer = useRef<undefined | ReturnType<typeof setTimeout>>(undefined);
 	const submit = useEffectEvent(() => props.onEnter?.());
 	const searchKey =
-		props.onEnter === undefined || props.query.trim() === ""
+		props.onEnter === undefined ||
+		props.query.trim() === "" ||
+		props.submittedQuery === props.query.trim()
 			? undefined
-			: JSON.stringify([props.query, props.fields]);
+			: props.query;
 	useEffect(() => {
 		if (searchKey === undefined) {
 			return undefined;
@@ -566,6 +611,19 @@ function ProviderSearchLayout(
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="grid gap-3 p-4 pb-3">
+				<div className="flex items-center gap-2">
+					{props.destination && (
+						<IconButton
+							label={t(kernelMessage("common.action.back"))}
+							onClick={() => props.destination?.onBack(props.query)}
+						>
+							<AppIcon name="chevron-left" />
+						</IconButton>
+					)}
+					<h2 className="flex-1 text-heading font-semibold">
+						{t(kernelMessage("client.provider-add.modal.title"))}
+					</h2>
+				</div>
 				<PickerSearchBar
 					query={props.query}
 					onClose={props.onClose}
@@ -579,42 +637,55 @@ function ProviderSearchLayout(
 						props.onEnter?.();
 					}}
 				/>
-				{Match.value(props.providers).pipe(
-					Match.when({ status: "loading" }, () => (
-						<LoadingStatus
-							className="min-h-32 items-center"
-							label={t(kernelMessage("client.provider-add.providers.loading"))}
-						/>
-					)),
-					Match.when({ status: "failed" }, () => <PanelFailure />),
-					Match.when({ status: "ready" }, (ready) =>
-						ready.providers.length === 0 ? (
-							<StatusLine text={t(kernelMessage("client.provider-add.providers.none"))} />
-						) : (
-							<ProviderChips
-								providers={ready.providers}
-								selectedProviderId={props.provider?.providerId}
-								onSelect={(provider) => props.onSelectProvider(provider.providerId)}
+				<div className="flex flex-wrap items-center gap-2">
+					{props.destination && (
+						<Button
+							size="sm"
+							variant="secondary"
+							disabled={!props.destination.onChange}
+							onClick={() => props.destination?.onChange?.(props.query)}
+						>
+							<AppIcon name={props.destination.icon} />
+							{props.destination.name}
+							{props.destination.onChange && <AppIcon name="chevron-down" />}
+						</Button>
+					)}
+					{Match.value(props.providers).pipe(
+						Match.when({ status: "loading" }, () => (
+							<LoadingStatus
+								className="min-h-32 items-center"
+								label={t(kernelMessage("client.provider-add.providers.loading"))}
 							/>
+						)),
+						Match.when({ status: "failed" }, () => <PanelFailure />),
+						Match.when({ status: "ready" }, (ready) =>
+							ready.providers.length === 0 ? (
+								<StatusLine text={t(kernelMessage("client.provider-add.providers.none"))} />
+							) : (
+								<SourceSelect
+									selected={props.provider}
+									providers={ready.providers}
+									onSelect={props.onSelectProvider}
+								/>
+							),
 						),
-					),
-					Match.exhaustive,
-				)}
+						Match.exhaustive,
+					)}
+					{props.options}
+				</div>
 			</div>
 			<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
 				<div className="grid gap-3">{props.children}</div>
 			</div>
-			{props.onCreateCustom === undefined ? null : (
-				<SheetFooter>
-					<p className="text-body text-text-muted">
-						{t(kernelMessage("client.provider-add.cant-find"))}
-					</p>
-					<Button variant="secondary" onClick={() => props.onCreateCustom?.(props.query.trim())}>
+			<SheetFooter>
+				{props.onCreateCustom && (
+					<Button variant="ghost" onClick={() => props.onCreateCustom?.(props.query.trim())}>
 						<AppIcon name="plus" />
 						{t(kernelMessage("client.provider-add.create-custom"))}
 					</Button>
-				</SheetFooter>
-			)}
+				)}
+				<Button onClick={props.onClose}>{t(kernelMessage("common.action.done"))}</Button>
+			</SheetFooter>
 		</div>
 	);
 }
@@ -635,6 +706,8 @@ function ProviderSearchForm(
 			if (props.query.trim() === "") {
 				return;
 			}
+			setAdvancedOptionsOpen(false);
+			props.savedOptions.set(props.provider.providerId, values);
 			const next = {
 				query: props.query.trim(),
 				providerId: props.provider.providerId,
@@ -650,8 +723,12 @@ function ProviderSearchForm(
 			}
 		},
 	});
-	useFormSeed(optionsForm, JSON.stringify(optionsSchema), () =>
-		optionsSchema === undefined ? {} : initialSchemaFormValues(optionsSchema),
+	useFormSeed(
+		optionsForm,
+		JSON.stringify(optionsSchema),
+		() =>
+			props.savedOptions.get(props.provider.providerId) ??
+			(optionsSchema === undefined ? {} : initialSchemaFormValues(optionsSchema)),
 	);
 	useValueChange(props.query, () => setSubmitted(undefined));
 	const requestSearch = () => {
@@ -742,52 +819,86 @@ function ProviderSearchForm(
 	return (
 		<optionsForm.Subscribe selector={(state) => state.values.fields}>
 			{(fields) => {
+				if (advancedOptionsOpen && optionsSchema) {
+					const cancel = () => {
+						optionsForm.reset({
+							fields:
+								props.savedOptions.get(props.provider.providerId) ??
+								initialSchemaFormValues(optionsSchema),
+						});
+						setAdvancedOptionsOpen(false);
+					};
+					return (
+						<>
+							<div className="flex items-center gap-2 p-4">
+								<IconButton onClick={cancel} label={t(kernelMessage("common.action.back"))}>
+									<AppIcon name="chevron-left" />
+								</IconButton>
+								<h2 className="flex-1 text-heading font-semibold">
+									{t(kernelMessage("client.provider-add.advanced"))}
+								</h2>
+								<span className="text-label text-text-muted">{providerName}</span>
+							</div>
+							<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+								<SchemaForm
+									form={optionsForm}
+									schema={optionsSchema}
+									onChange={() => undefined}
+									uploadFile={props.uploadFile}
+									uploadAsset={props.uploadAsset}
+									renderAsset={props.renderAsset}
+									onReorder={schemaFormReorderFeedback}
+								/>
+							</div>
+							<SheetFooter>
+								<Button
+									variant="ghost"
+									onClick={() =>
+										optionsForm.reset({ fields: initialSchemaFormValues(optionsSchema) })
+									}
+								>
+									{t(kernelMessage("client.provider-add.reset"))}
+								</Button>
+								<Button
+									onClick={() => {
+										if (props.query.trim()) {
+											requestSearch();
+										} else {
+											props.savedOptions.set(props.provider.providerId, fields);
+											setAdvancedOptionsOpen(false);
+										}
+									}}
+								>
+									{t(kernelMessage("client.provider-add.apply"))}
+								</Button>
+							</SheetFooter>
+						</>
+					);
+				}
 				const activeOptionCount =
 					optionsSchema === undefined
 						? 0
 						: Object.keys(toSchemaFormPayload(optionsSchema, fields)).length;
 				return (
-					<ProviderSearchLayout {...props} fields={fields} onEnter={requestSearch}>
-						{optionsSchema === undefined ? null : (
-							<Disclosure
-								className="grid gap-3"
-								open={advancedOptionsOpen}
-								onOpenChange={setAdvancedOptionsOpen}
-							>
-								<DisclosureTrigger
-									variant="row"
-									label={t(kernelMessage("client.provider-add.advanced"))}
-									className="rounded-lg border border-border bg-surface-2 px-3 py-2.5"
-								>
-									<span className="flex items-center gap-2">
-										<AppIcon name="sliders-horizontal" className="text-text-muted" />
-										<span className="text-body font-medium text-text">
-											{t(kernelMessage("client.provider-add.advanced"))}
-										</span>
-										{activeOptionCount > 0 ? (
-											<span className="text-label text-text-muted">
-												{t(
-													kernelMessage("client.provider-add.advanced-count", {
-														count: activeOptionCount,
-													}),
-												)}
-											</span>
-										) : null}
-									</span>
-								</DisclosureTrigger>
-								<DisclosurePanel>
-									<SchemaForm
-										form={optionsForm}
-										schema={optionsSchema}
-										uploadFile={props.uploadFile}
-										uploadAsset={props.uploadAsset}
-										renderAsset={props.renderAsset}
-										onReorder={schemaFormReorderFeedback}
-										onChange={() => setSubmitted(undefined)}
-									/>
-								</DisclosurePanel>
-							</Disclosure>
-						)}
+					<ProviderSearchLayout
+						{...props}
+						onEnter={requestSearch}
+						submittedQuery={submitted?.query}
+						options={
+							optionsSchema && (
+								<Button size="sm" variant="secondary" onClick={() => setAdvancedOptionsOpen(true)}>
+									<AppIcon name="sliders-horizontal" />
+									{t(kernelMessage("client.provider-add.advanced"))}
+									{activeOptionCount > 0 &&
+										t(
+											kernelMessage("client.provider-add.advanced-count", {
+												count: activeOptionCount,
+											}),
+										)}
+								</Button>
+							)
+						}
+					>
 						{renderSearchState()}
 					</ProviderSearchLayout>
 				);

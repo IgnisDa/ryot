@@ -269,7 +269,7 @@ function ProviderResults(props: {
 							key={item.externalId}
 							linkedEntityId={undefined}
 							onAdd={() => importItem(providerId, item.externalId)}
-							entry={providerEntityImportEntry(importState, item.externalId)}
+							entry={providerEntityImportEntry(importState, providerId, item.externalId)}
 						/>
 					))}
 				</div>

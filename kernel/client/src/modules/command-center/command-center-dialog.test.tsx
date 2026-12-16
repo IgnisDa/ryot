@@ -57,6 +57,7 @@ const results = (overrides: Partial<CommandResults> = {}): CommandResults => ({
 function Harness(props: {
 	readonly stale?: boolean;
 	readonly asked?: string[];
+	readonly added?: string[];
 	readonly pending?: boolean;
 	readonly closed?: string[];
 	readonly retried?: string[];
@@ -82,6 +83,7 @@ function Harness(props: {
 				onRetry={() => props.retried?.push("retry")}
 				onClose={() => props.closed?.push("closed")}
 				onSelect={(picked) => props.selected?.push(picked.href)}
+				onAdd={props.added ? () => props.added?.push(query) : undefined}
 				onFilterChange={(next) => {
 					props.filtered?.push(next);
 					setFilter(next);
@@ -115,6 +117,24 @@ const activeLabel = () => {
 };
 
 describe("command center dialog", () => {
+	it.live("offers an add action without any saved views and selects it before Ask", () =>
+		Effect.gen(function* () {
+			const added: string[] = [];
+			render(
+				<Harness
+					asked={[]}
+					added={added}
+					initialQuery="example"
+					results={results({ groups: [], empty: true })}
+				/>,
+			);
+			yield* Effect.promise(() =>
+				waitFor(() => expect(activeLabel()).toBe('Find "example" to add')),
+			);
+			fireEvent.keyDown(input(), { key: "Enter" });
+			yield* Effect.promise(() => waitFor(() => expect(added).toEqual(["example"])));
+		}),
+	);
 	it.live("exposes a combobox controlling a listbox of grouped options", () =>
 		Effect.gen(function* () {
 			render(<Harness results={results()} />);
@@ -257,20 +277,12 @@ describe("command center dialog", () => {
 
 	it("shows the empty state above the remaining actions", () => {
 		render(
-			<Harness
-				initialQuery="zzz"
-				results={results({
-					empty: true,
-					groups: [
-						{ key: "actions", heading: "Actions", options: [option("add", "Search providers")] },
-					],
-				})}
-			/>,
+			<Harness added={[]} initialQuery="zzz" results={results({ groups: [], empty: true })} />,
 		);
 
 		expect(screen.getByRole("status").textContent).toBe('No matches for "zzz"');
 		expect(screen.getAllByRole("option").map(({ textContent }) => textContent)).toEqual([
-			"Search providers",
+			'Find "zzz" to add',
 		]);
 	});
 
@@ -279,14 +291,10 @@ describe("command center dialog", () => {
 			const widened: boolean[] = [];
 			render(
 				<Harness
+					added={[]}
 					widened={widened}
 					initialQuery="dune"
-					results={results({
-						empty: true,
-						groups: [
-							{ key: "actions", heading: "Actions", options: [option("add", "Search providers")] },
-						],
-					})}
+					results={results({ groups: [], empty: true })}
 				/>,
 			);
 
@@ -295,7 +303,7 @@ describe("command center dialog", () => {
 				within(screen.getByRole("group", { name: "Actions" }))
 					.getAllByRole("option")
 					.map(({ textContent }) => textContent),
-			).toEqual(["Search providers", 'Search everywhere for "dune"']);
+			).toEqual(['Find "dune" to add', 'Search everywhere for "dune"']);
 			fireEvent.keyDown(input(), { key: "ArrowDown" });
 			fireEvent.keyDown(input(), { key: "Enter" });
 

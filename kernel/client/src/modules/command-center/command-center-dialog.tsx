@@ -37,6 +37,7 @@ type CommandCenterDialogProps = {
 	readonly onClosed?: () => void;
 	readonly results: CommandResults;
 	readonly failed: readonly string[];
+	readonly onAdd?: undefined | (() => void);
 	readonly onQueryChange: (query: string) => void;
 	readonly onFilterChange: (filter: string) => void;
 	readonly onSelect: (option: CommandOption) => void;
@@ -114,6 +115,34 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 			content: <OptionContent option={option} />,
 		})),
 	}));
+	if (props.onAdd) {
+		const label = t(
+			trimmed
+				? kernelMessage("client.command-center.search-providers", { query: trimmed })
+				: kernelMessage("client.provider-add.modal.title"),
+		);
+		const actions = {
+			key: ACTIONS_KEY,
+			count: undefined,
+			label: t(kernelMessage("client.command-center.actions")),
+			items: [
+				{
+					label,
+					key: "add",
+					onSelect: props.onAdd,
+					content: (
+						<>
+							<AppIcon name="plus" />
+							<span className="min-w-0 flex-1 truncate">{label}</span>
+							<AppIcon name="chevron-right" />
+						</>
+					),
+				},
+			],
+		};
+		const index = actionGroups.findIndex((group) => group.key === "go-to");
+		actionGroups.splice(index === -1 ? actionGroups.length : index, 0, actions);
+	}
 	const everywhere = props.everywhere;
 	if (everywhere !== undefined && !everywhere.active) {
 		const label = t(kernelMessage("client.command-center.search-everywhere", { query: trimmed }));
@@ -181,8 +210,8 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 			<ActionSearch
 				query={props.query}
 				groups={actionGroups}
-				autoHighlight={options.length > 0}
 				onQueryChange={props.onQueryChange}
+				autoHighlight={options.length > 0 || props.onAdd !== undefined}
 			>
 				<div className="relative flex items-center gap-2.5 border-b border-border px-4">
 					<AppIcon name="search" className="text-text-muted" />

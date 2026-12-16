@@ -267,7 +267,7 @@ a collection, collect its membership fields once for every item, and add only ab
 removals confirm first. Both write each membership through the ordinary collection commands with
 bounded concurrency, show progress, keep failures for retry, and report `changed` when any write
 succeeded, including after closing mid-run, which interrupts the remaining writes.
-Saved views accept only library picks matching their explicit `addAction` owner and schema; that
+Saved views accept library picks for their single subject using the library declared on its entity schema. That
 modal remains open after import and refreshes the page when it closes. Library picks create through
 the catalog `createRoute` when one exists; otherwise, and always for plain picks, creation uses the
 inline form for a server-declared `editor` saved through the kernel editor endpoint, else none.
@@ -285,10 +285,9 @@ hardware Back close it through the shell back interceptor. Groups:
   `dataSources` and settings through `entityBrowserRecipe` (`searchText`, `pageSize` capped at 5), and
   up to three rows are shown. Searches run on the SDK schedule: a 250ms debounce, interruption of
   every superseded search, and a pending or error-with-retry row per group.
-- **Actions**: for views whose `addAction` is `provider-search`, "Search providers for ..." navigates
-  to the view with `?add=true&q=<query>`. The saved-view route already opens the provider-add modal
-  from `add` and seeds it from `q`, so no new prefill mechanism exists. `plugin-route` add actions are
-  not offered.
+- **Actions** opens Add to library with the current query. The destination list comes from
+  `libraryDestinationsRecipe`, grouped by plugin. Only an explicit single-type filter or a single
+  available destination skips the chooser. Source options stay with their source for the session.
 - **Recent**: with an empty input, the last eight destinations opened from the command center,
   stored per server/user scope. Storage access is best-effort and the dialog renders without it.
 - **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default

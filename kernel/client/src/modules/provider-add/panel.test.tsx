@@ -154,8 +154,14 @@ const pastDebounce = () =>
 	Effect.promise(() => act(() => Effect.runPromise(Effect.sleep(SEARCH_DEBOUNCE_MS + 30))));
 
 const enterSearch = () =>
-	fireEvent.keyDown(screen.getByRole("textbox", { name: "Search providers" }), { key: "Enter" });
+	fireEvent.keyDown(screen.getByRole("textbox", { name: "Search sources" }), { key: "Enter" });
 
+const chooseSecondSource = Effect.fnUntraced(function* () {
+	fireEvent.click(screen.getByRole("combobox", { name: "Search source: Provider 1" }));
+	const option = yield* Effect.promise(() => screen.findByRole("option", { name: "Provider 2" }));
+	fireEvent.pointerDown(option, { pointerType: "mouse" });
+	fireEvent.click(option);
+});
 describe("provider search panel", () => {
 	it.live(
 		"waits for delayed defaults and uses one provider/query/options snapshot for every page",
@@ -232,6 +238,7 @@ describe("provider search panel", () => {
 				fireEvent.change(screen.getByRole("textbox", { name: /Region/ }), {
 					target: { value: "south" },
 				});
+				fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
 				expect(requests[0]).toMatchObject({
 					query: "Sample",
@@ -257,7 +264,7 @@ describe("provider search panel", () => {
 						return Effect.succeed(searchResponse(payload.page));
 					},
 				});
-				fireEvent.click(screen.getByRole("radio", { name: "Provider 2" }));
+				yield* chooseSecondSource();
 				yield* Effect.promise(() => waitFor(() => expect(options.requests).toHaveLength(2)));
 				act(() => options.requests[1].succeed(optionsResponse("B")));
 				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
@@ -333,7 +340,7 @@ describe("provider search panel", () => {
 						return Effect.succeed(searchResponse(payload.page));
 					},
 				});
-				fireEvent.change(screen.getByRole("textbox", { name: "Search providers" }), {
+				fireEvent.change(screen.getByRole("textbox", { name: "Search sources" }), {
 					target: { value: " Sample " },
 				});
 				enterSearch();
@@ -531,7 +538,7 @@ describe("provider search panel", () => {
 						Effect.succeed({
 							...searchResponse(payload.page),
 							providerId: payload.providerId,
-							items: [{ externalId: payload.providerId, title: `Result ${payload.providerId}` }],
+							items: [{ externalId: "shared", title: `Result ${payload.providerId}` }],
 						}),
 				});
 				yield* Effect.promise(() =>
@@ -540,17 +547,15 @@ describe("provider search panel", () => {
 					),
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Add Result provider-1" }));
-				fireEvent.click(screen.getByRole("radio", { name: "Provider 2" }));
+				yield* chooseSecondSource();
 				yield* Effect.promise(() =>
 					waitFor(() => expect(screen.getByText("Result provider-2")).toBeTruthy()),
 				);
 				const entityId = EntityId.make("imported-unit");
 				act(() => completions[0]({ entityId, status: "imported" }));
 				yield* Effect.promise(() => waitFor(() => expect(imported).toEqual([entityId])));
-				expect(imports).toEqual([
-					{ externalId: "provider-1", providerId: providers[0].providerId },
-				]);
-				expect(screen.getByText("Result provider-2")).toBeTruthy();
+				expect(imports).toEqual([{ externalId: "shared", providerId: providers[0].providerId }]);
+				expect(screen.getByRole("button", { name: "Add Result provider-2" })).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -594,38 +599,22 @@ describe("provider search panel", () => {
 		testTimeout,
 	);
 
-	it.live(
-		"exposes the providers as a single-tab-stop radiogroup",
-		() =>
-			Effect.gen(function* () {
-				renderPanel();
-
-				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("radiogroup", { name: "Search provider" })).toBeTruthy(),
-					),
-				);
-				expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("tabindex"))).toEqual(
-					["0", "-1"],
-				);
-				expect(screen.getByRole("radio", { name: "Provider 1" }).getAttribute("aria-checked")).toBe(
-					"true",
-				);
-			}),
-		testTimeout,
-	);
-
-	it("offers Create custom only when a handler is supplied and passes the trimmed query", () => {
+	it("shows a single source without a selector", () => {
+		renderPanel({ providers: [providers[0]] });
+		expect(screen.getByText("Provider 1")).toBeTruthy();
+		expect(screen.queryByRole("combobox")).toBeNull();
+	});
+	it("offers Create manually only when a handler is supplied and passes the trimmed query", () => {
 		const withoutHandler = renderPanel();
-		expect(screen.queryByRole("button", { name: "Create custom" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Create manually" })).toBeNull();
 		withoutHandler.unmount();
 
 		const queries: string[] = [];
 		renderPanel({ onCreateCustom: (query) => queries.push(query) });
-		fireEvent.change(screen.getByRole("textbox", { name: "Search providers" }), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Search sources" }), {
 			target: { value: "  Sample  " },
 		});
-		fireEvent.click(screen.getByRole("button", { name: "Create custom" }));
+		fireEvent.click(screen.getByRole("button", { name: "Create manually" }));
 
 		expect(queries).toEqual(["Sample"]);
 	});
@@ -642,7 +631,7 @@ describe("provider search panel", () => {
 					},
 				});
 
-				fireEvent.change(screen.getByRole("textbox", { name: "Search providers" }), {
+				fireEvent.change(screen.getByRole("textbox", { name: "Search sources" }), {
 					target: { value: "Sample" },
 				});
 				expect(requests).toEqual([]);
@@ -667,7 +656,9 @@ describe("provider search panel", () => {
 
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(screen.getByRole("radiogroup", { name: "Search provider" })).toBeTruthy(),
+						expect(
+							screen.getByRole("combobox", { name: "Search source: Provider 1" }),
+						).toBeTruthy(),
 					),
 				);
 				const results = yield* Effect.promise(() =>

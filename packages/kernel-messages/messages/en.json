@@ -2716,13 +2716,17 @@
 		"message": "Updates from v{from} to v{to}",
 		"description": "A plugin version change. {from} is the installed version and {to} the new version."
 	},
+	"client.provider-add.type-title": "What are you adding?",
+	"client.provider-add.filter-types": "Filter item types",
+	"client.provider-add.apply": "Apply",
+	"client.provider-add.reset": "Reset",
+	"client.provider-add.no-types": "No matching types",
 	"client.provider-add.advanced": "Advanced options",
 	"client.provider-add.advanced-count": {
 		"message": "({count, number})",
 		"description": "{count} is the number of advanced search options in use."
 	},
-	"client.provider-add.cant-find": "Can't find it?",
-	"client.provider-add.create-custom": "Create custom",
+	"client.provider-add.create-custom": "Create manually",
 	"client.provider-add.create-new": "Create new",
 	"client.provider-add.create-query": {
 		"message": "Create \"{query}\"",
@@ -2772,12 +2776,12 @@
 		"description": "{name} is the name of the kind of item being chosen."
 	},
 	"client.provider-add.modal.choose-item": "Choose an item",
-	"client.provider-add.modal.title": "Add from a provider",
+	"client.provider-add.modal.title": "Add to library",
 	"client.provider-add.no-other-results": {
 		"message": "No other results for \"{query}\".",
 		"description": "{query} is the text the user searched for."
 	},
-	"client.provider-add.provider-label": "Search provider",
+	"client.provider-add.provider-label": "Search source",
 	"client.provider-add.providers.loading": "Loading providers",
 	"client.provider-add.providers.none": "No providers are configured for this item type.",
 	"client.provider-add.refreshing": "Refreshing results",
@@ -2814,7 +2818,7 @@
 		"description": "{title} is the title of a search result."
 	},
 	"client.provider-add.search.hint": "Start typing above to find something to add.",
-	"client.provider-add.search.providers": "Search providers",
+	"client.provider-add.search.providers": "Search sources",
 	"client.provider-add.search.searching": "Searching",
 	"client.provider-add.search.title": {
 		"message": "Search {provider}",

@@ -31,6 +31,7 @@ import {
 	withinScope,
 } from "#/modules/command-center/model";
 import { type RecentDestination, recordRecent } from "#/modules/command-center/recents";
+import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
@@ -64,6 +65,8 @@ export function CommandCenter(props: CommandCenterProps) {
 	const ryot = useRyot();
 	const schedule = useRyotSchedule();
 	const arrangement = useRyotQuery(arrangementQuery);
+	const addTypes = useLibraryDestinations(open);
+	const [adding, setAdding] = useState(false);
 	const [query, setQuery] = useState("");
 	const [attempt, setAttempt] = useState(0);
 	const [everywhere, setEverywhere] = useState(false);
@@ -233,16 +236,53 @@ export function CommandCenter(props: CommandCenterProps) {
 		props.onNavigate(option.href);
 	};
 
+	const reset = () => {
+		setAdding(false);
+		setQuery("");
+		setEverywhere(false);
+		setFilter(ALL_FILTER);
+		setCommit(undefined);
+	};
+	const scoped = searchViews?.find((view) => view.id === results.filter)?.settings.subject.schemas;
+	const subject = scoped?.length === 1 ? scoped[0] : undefined;
+	if (adding && open && addTypes.data?.length) {
+		const close = () => {
+			reset();
+			props.onClose();
+		};
+		return (
+			<LibraryAdd
+				onClose={close}
+				initialQuery={trimmed}
+				destinations={addTypes.data}
+				onCreate={(href) => {
+					close();
+					props.onNavigate(href);
+				}}
+				onBack={(value) => {
+					setQuery(value);
+					setAdding(false);
+				}}
+				initialSchema={
+					subject?.owner.kind === "plugin"
+						? { slug: subject.slug, owner: subject.owner }
+						: undefined
+				}
+			/>
+		);
+	}
 	return (
 		<CommandCenterDialog
 			open={open}
 			query={query}
+			onClosed={reset}
 			onSelect={select}
 			onClose={props.onClose}
 			onFilterChange={setFilter}
 			stale={searching && !fresh}
 			results={searching ? results : idle}
 			pending={searching && (!fresh || !shown.complete)}
+			onAdd={addTypes.data?.length ? () => setAdding(true) : undefined}
 			ask={searching ? { text: trimmed, onAsk: () => props.onAsk(trimmed) } : undefined}
 			onQueryChange={(next) => {
 				setQuery(next);
@@ -250,14 +290,10 @@ export function CommandCenter(props: CommandCenterProps) {
 					setCommit(undefined);
 				}
 			}}
-			onClosed={() => {
-				setQuery("");
-				setEverywhere(false);
-				setFilter(ALL_FILTER);
-				setCommit(undefined);
-			}}
 			failed={[
-				...(libraryFailed ? [t(kernelMessage("client.command-center.library"))] : []),
+				...(libraryFailed || addTypes.isError
+					? [t(kernelMessage("client.command-center.library"))]
+					: []),
 				...(searching ? results.failed : []),
 			]}
 			everywhere={
@@ -272,6 +308,9 @@ export function CommandCenter(props: CommandCenterProps) {
 					: undefined
 			}
 			onRetry={() => {
+				if (addTypes.isError) {
+					addTypes.refetch();
+				}
 				if (!libraryFailed) {
 					setAttempt((value) => value + 1);
 					return;

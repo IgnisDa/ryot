@@ -30,7 +30,7 @@ import { mainContentProps } from "#/modules/navigation/skip-link";
 import { useClearClientPageDocument, useClientPageDocument } from "#/modules/pages/documents/state";
 import { ClientPagePending } from "#/modules/pages/loading";
 import { navigatePageSearch } from "#/modules/pages/runtime/page-search";
-import { EntityPickerModal } from "#/modules/provider-add/modal";
+import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { useEntityPickerSession } from "#/modules/provider-add/picker-session";
 import { useReminderScreen } from "#/modules/reminders/screens";
 
@@ -103,10 +103,15 @@ export function SavedViewPage({
 		select: (current) => current.resolvedLocation ?? current.location,
 	});
 	const pushedAdd = useRef(false);
-	const addAction = loaded.entityBrowser?.addAction;
-	const providerAddAction = addAction?.type === "provider-search" ? addAction : null;
-	const addOpen = add === true && providerAddAction !== null;
+	const subject = loaded.entityBrowser?.subject.schemas[0];
+	const library = loaded.prepared.context.view?.library;
+	const schema =
+		subject?.owner.kind === "plugin" && loaded.entityBrowser?.subject.schemas.length === 1
+			? { slug: subject.slug, owner: subject.owner }
+			: undefined;
+	const addOpen = add === true && schema !== undefined && library !== undefined;
 
+	const destinations = useLibraryDestinations(addOpen);
 	const navigateAddSearch = (update: Record<string, null | string>, replace: boolean) =>
 		navigatePageSearch(navigate, {
 			update,
@@ -160,9 +165,10 @@ export function SavedViewPage({
 		},
 	});
 	const openAdd = (request: PluginBridgePickEntityScreen) =>
-		providerAddAction === null ||
+		schema === undefined ||
+		library === undefined ||
 		request.library === undefined ||
-		!sameDeclaration(request.schema, providerAddAction.schema)
+		!sameDeclaration(request.schema, schema)
 			? Effect.succeed<PickEntityOutcome>({ kind: "cancelled" })
 			: open(request);
 
@@ -194,13 +200,23 @@ export function SavedViewPage({
 	return (
 		<>
 			{addOpen ? (
-				<EntityPickerModal
+				<LibraryAdd
 					initialQuery={q}
-					onClose={closeAdd}
-					onComplete={session?.complete}
-					schema={providerAddAction.schema}
-					library={providerAddAction.library}
-					onCreate={(href) => void navigate({ href, replace: true })}
+					onBack={closeAdd}
+					initialSchema={schema}
+					initialLibrary={library}
+					destinations={destinations.data ?? []}
+					onCreate={(href) => {
+						session?.complete({ kind: "create-requested" });
+						void navigate({ href, replace: true });
+					}}
+					onClose={() => {
+						if (session) {
+							session.complete({ kind: "cancelled" });
+						} else {
+							closeAdd();
+						}
+					}}
 				/>
 			) : null}
 			{collections.screen}

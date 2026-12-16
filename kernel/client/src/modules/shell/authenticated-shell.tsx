@@ -143,7 +143,10 @@ export function AuthenticatedShell(props: {
 		readiness: pluginScreenState,
 		overlayCount: pluginOverlayCount,
 	} = presentationState;
-	useValueChange(entry.key, () => setAddingTracker(false));
+	useValueChange(entry.key, () => {
+		setAddingTracker(false);
+		setSearchOpen(false);
+	});
 	useValueChange(navigationChrome, (chrome) => {
 		if (!chrome) {
 			setDrawerOpen(false);
