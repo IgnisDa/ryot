@@ -95,7 +95,7 @@ for (const testCase of cases) {
 			expect(
 				yield* page.getByRole("heading", { level: 1, exact: true, name: "Analytics" }).count,
 			).toBe(0);
-			yield* controls.getByText("· times in UTC", { exact: true }).waitFor();
+			yield* controls.getByText("Times in UTC.", { exact: true }).waitFor();
 			const sections = analytics.getByRole("radiogroup", {
 				exact: true,
 				name: "Analytics sections",
@@ -107,7 +107,7 @@ for (const testCase of cases) {
 			yield* contributor.click();
 			yield* contributor.waitForFunction((radio) => radio.getAttribute("aria-checked") === "true");
 			yield* analytics.getByRole("region", { exact: true, name: testCase.contributor }).waitFor();
-			yield* controls.getByText("· times in UTC", { exact: true }).waitFor();
+			yield* controls.getByText("Times in UTC.", { exact: true }).waitFor();
 			expect((yield* getUserSettings(account.client)).preferences.reportingTimeZone).toBe(
 				TimeZone.make("UTC"),
 			);

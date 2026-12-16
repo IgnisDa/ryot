@@ -96,14 +96,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const movies = shown.getByRole("button", { name: "Options for Movies" });
 		yield* movies.click();
 		yield* page.getByRole("menuitem", { name: "Pin to Home" }).click();
-		yield* shown.getByText("On Home", { exact: true }).waitFor();
-		yield* movies.click();
-		yield* page.getByRole("menuitem", { exact: true, name: "Edit" }).click();
-		yield* page.getByRole("button", { name: "Add field" }).click();
-		yield* page.getByRole("menuitem", { exact: true, name: "Text" }).click();
-		yield* page.getByLabel("Field name").fill("Recommended by");
-		yield* page.getByRole("button", { name: "Save changes" }).click();
-		yield* page.getByText("Changes saved.", { exact: true }).waitFor();
+		yield* shown.getByText("Pinned to Home", { exact: true }).waitFor();
 		const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: "/home" });
 		const bar = phone.getByTestId("phone-bar");

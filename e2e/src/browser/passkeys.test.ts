@@ -57,7 +57,7 @@ it.live(
 			yield* page.getByLabel("Email address").fill(email);
 			yield* page.getByLabel("Password").fill(password);
 			yield* page.getByRole("button", { exact: true, name: "Sign in" }).click();
-			yield* page.getByText("You have not added any passkeys yet.").waitFor({ state: "visible" });
+			yield* page.getByText("You haven't added any passkeys yet.").waitFor({ state: "visible" });
 			yield* page.getByRole("button", { name: "Add a passkey" }).click();
 			const passkeys = page.getByRole("list", { name: "Your passkeys" });
 			yield* passkeys.getByText("Passkey", { exact: true }).waitFor({ state: "visible" });

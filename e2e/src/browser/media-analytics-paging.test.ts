@@ -61,7 +61,7 @@ const expectedDisplayedRows = (
 					`Has activity: ${record.contribution.activeObservation ? "Yes" : "No"}`,
 					`Title completions: ${record.contribution.titleCompletions}`,
 					`Episode completions: ${record.contribution.episodeCompletions}`,
-					`Episodes: ${episodes.recorded} recorded · ${episodes.estimated} estimated`,
+					`Episodes: ${episodes.recorded} recorded, ${episodes.estimated} estimated`,
 				].join("\n"),
 			],
 		};
@@ -210,7 +210,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		const frame = iframe.contentFrame();
 		yield* frame.getByRole("heading", { level: 1, exact: true, name: "Analytics" }).waitFor();
 		expect(yield* iframe.count).toBe(1);
-		yield* frame.getByText("· times in UTC", { exact: true }).waitFor();
+		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
 		const rankings = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankings.click();
 		yield* rankings.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
@@ -234,9 +234,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		const dialog = frame.getByRole("dialog");
 		yield* dialog.getByText("100+ records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
-		expect(yield* dialog.innerText()).toContain(
-			"Period: Sep 1 – 7, 2026 · Time zone: UTC · Type: Anime · With activity only",
-		);
+		expect(yield* dialog.innerText()).toContain("Sep 1 – 7, 2026\nType: Anime\nWith activity only");
 		const table = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* table.locator("tbody tr").count).toBe(100);
 		const initialRows = yield* displayedRows(table);

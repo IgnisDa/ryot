@@ -22,7 +22,7 @@ it.live("downloads retained server logs from Instance Admin", () =>
 
 		yield* page.goto(`${getFrontendUrl()}/instance-admin/users`);
 		yield* page.getByLabel("Admin access token").fill(getAdminAccessToken());
-		yield* page.getByRole("button", { name: "Unlock Instance Admin" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Unlock" }).click();
 
 		const sidebar = page.getByTestId("instance-admin-sidebar");
 		yield* sidebar.waitFor({ state: "visible" });
@@ -75,7 +75,7 @@ it.live("keeps the Instance Admin token gate through invalid tokens and locking"
 		const tokenInput = page.getByLabel("Admin access token");
 		yield* tokenInput.waitFor({ state: "visible" });
 		yield* tokenInput.fill(WRONG_TOKEN);
-		yield* page.getByRole("button", { name: "Unlock Instance Admin" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Unlock" }).click();
 
 		const alert = page.getByRole("alert");
 		yield* alert.waitFor({ state: "visible" });
@@ -84,7 +84,7 @@ it.live("keeps the Instance Admin token gate through invalid tokens and locking"
 		expect(yield* page.getByRole("heading", { name: "Server logs" }).count).toBe(0);
 
 		yield* tokenInput.fill(getAdminAccessToken());
-		yield* page.getByRole("button", { name: "Unlock Instance Admin" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Unlock" }).click();
 		yield* page.getByRole("heading", { level: 1, name: "Server logs" }).waitFor();
 		yield* page.getByRole("button", { name: "Lock" }).click();
 		yield* page.getByLabel("Admin access token").waitFor({ state: "visible" });

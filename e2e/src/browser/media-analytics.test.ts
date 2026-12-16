@@ -83,7 +83,7 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		expect(yield* frame.getByRole("heading", { level: 1 }).count).toBe(1);
 		expect(yield* summary.getByRole("heading", { level: 1 }).count).toBe(0);
 		expect(yield* page.getByRole("heading", { level: 1, name: "Analytics" }).count).toBe(0);
-		yield* frame.getByText("· times in UTC", { exact: true }).waitFor();
+		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
 
 		for (const [label, value] of [
 			["Titles completed", /^3\s*titles$/],
@@ -156,7 +156,7 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		yield* trendChart.waitFor({ state: "visible" });
 		yield* hourChart.waitFor({ state: "visible" });
 		yield* frame
-			.getByRole("img", { exact: true, name: `Daily activity entries · ${currentRange}` })
+			.getByRole("img", { exact: true, name: `Daily activity entries for ${currentRange}` })
 			.waitFor({ state: "visible" });
 		for (const visualCase of chartVisualCases) {
 			yield* page.setViewportSize(visualCase.viewport);
@@ -227,12 +227,9 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		yield* dayDialog.getByText("3 records", { exact: true }).waitFor();
 		expect(yield* dayDialog.count).toBe(1);
 		expect(
-			yield* dayDialog.getByText("Activity entries · Sep 2, 2026 · Sep 2, 2026", { exact: true })
-				.count,
+			yield* dayDialog.getByRole("heading", { exact: true, name: "Activity entries" }).count,
 		).toBe(1);
-		expect(yield* dayDialog.innerText()).toContain(
-			"Period: Sep 2, 2026 · Time zone: UTC · With activity only",
-		);
+		expect(yield* dayDialog.innerText()).toContain("Sep 2, 2026\nWith activity only");
 		const dayRecords = dayDialog.getByRole("table", {
 			exact: true,
 			name: "Media analytics records",
@@ -270,15 +267,15 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 			.waitFor();
 		const dailyDisplay = frame.getByRole("radiogroup", {
 			exact: true,
-			name: `Daily activity entries · ${currentRange} display`,
+			name: `Daily activity entries for ${currentRange} display`,
 		});
 		yield* dailyDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
-		expect(yield* frame.getByText(`All media types · ${currentRange}`, { exact: true }).count).toBe(
+		expect(yield* frame.getByText(`All media types for ${currentRange}`, { exact: true }).count).toBe(
 			1,
 		);
 		const dailyTable = frame.getByRole("table", {
 			exact: true,
-			name: `Daily activity entries · ${currentRange} exact values`,
+			name: `Daily activity entries for ${currentRange} exact values`,
 		});
 		expect(yield* dailyTable.locator("tbody tr").count).toBe(7);
 		for (let day = 1; day <= 7; day += 1) {
@@ -306,9 +303,7 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 		yield* dailyDrill.focus();
 		yield* dailyDrill.tap();
 		yield* dayDialog.getByText("1 record", { exact: true }).waitFor();
-		expect(yield* dayDialog.innerText()).toContain(
-			"Period: Sep 4, 2026 · Time zone: UTC · With activity only",
-		);
+		expect(yield* dayDialog.innerText()).toContain("Sep 4, 2026\nWith activity only");
 		expect(
 			yield* dayDialog.getByRole("link", { exact: true, name: fixture.entities.book.name }).count,
 		).toBe(1);
@@ -515,11 +510,10 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
 		expect(
-			yield* dialog.getByText(`${fixture.entities.book.name} · ${currentRange}`, { exact: true })
-				.count,
+			yield* dialog.getByRole("heading", { exact: true, name: fixture.entities.book.name }).count,
 		).toBe(1);
 		expect(yield* dialog.innerText()).toContain(
-			`Period: ${currentRange} · Time zone: UTC · Type: Book · With activity only`,
+			`${currentRange}\nType: Book\nWith activity only`,
 		);
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
@@ -538,7 +532,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 			);
 			expect(yield* row.getByRole("cell").nth(4).innerText()).toContain(`Calendar date: ${date}`);
 			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded · ${estimated} estimated`,
+				`Pages: ${recorded} recorded, ${estimated} estimated`,
 			);
 		}
 		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(1);
@@ -552,7 +546,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* allRecordsButton.click();
 		yield* dialog.getByText(`${records.items.length} records`, { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);
-		expect(yield* dialog.getByText(`All records · ${currentRange}`, { exact: true }).count).toBe(1);
+		expect(yield* dialog.getByRole("heading", { exact: true, name: "All records" }).count).toBe(1);
 		const allRecordsTable = dialog.getByRole("table", {
 			exact: true,
 			name: "Media analytics records",
@@ -592,7 +586,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(yield* animeRow.getByRole("cell").nth(4).innerText()).toContain("Part: E7");
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain("Title completions: 0");
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Episodes: 1 recorded · 0 estimated",
+			"Episodes: 1 recorded, 0 estimated",
 		);
 		expect(yield* animeRow.getByRole("cell").nth(5).innerText()).not.toContain("7 recorded");
 		const movieZeroRow = allRecordsTable.locator(
@@ -600,13 +594,13 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		);
 		expect(yield* movieZeroRow.getByRole("cell").nth(4).innerText()).toContain("Time entered: 0s");
 		expect(yield* movieZeroRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded · 0 estimated",
+			"Minutes: 0 recorded, 0 estimated",
 		);
 		const movieMissingRow = allRecordsTable.locator(
 			'tbody tr:has(time[datetime="2026-09-05T18:00:00.000Z"])',
 		);
 		expect(yield* movieMissingRow.getByRole("cell").nth(5).innerText()).toContain(
-			"Minutes: 0 recorded · 0 estimated",
+			"Minutes: 0 recorded, 0 estimated",
 		);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
@@ -780,8 +774,9 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* refreshedDialog.getByText("2 records", { exact: true }).waitFor();
 		expect(yield* refreshedDialog.count).toBe(1);
 		expect(
-			yield* refreshedDialog.getByText(`${fixture.entities.book.name} · ${currentRange}`, {
+			yield* refreshedDialog.getByRole("heading", {
 				exact: true,
+				name: fixture.entities.book.name,
 			}).count,
 		).toBe(1);
 		const correctedBookTable = refreshedDialog.getByRole("table", {
@@ -799,7 +794,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 				"Length used for estimate: 100 pages",
 			);
 			expect(yield* row.getByRole("cell").nth(5).innerText()).toContain(
-				`Pages: ${recorded} recorded · ${estimated} estimated`,
+				`Pages: ${recorded} recorded, ${estimated} estimated`,
 			);
 		}
 		expect(yield* correctedBookTable.getByRole("row", { name: "Pages: 50 pages" }).count).toBe(1);

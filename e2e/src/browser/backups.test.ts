@@ -107,11 +107,11 @@ it.live("keeps the restore wizard in the URL so closing it returns to the list",
 			yield* page.getByRole("button", { name: "Restore from a backup" }).click();
 			yield* wizard(page).waitFor({ state: "visible" });
 			yield* page.waitForURL((url) => url.searchParams.get("restore") === "true");
-			yield* wizard(page).getByText("Step 1 of 2 · Choose your backup file").waitFor();
+			yield* wizard(page).getByText("Step 1 of 2: Choose your backup file").waitFor();
 
 			yield* attachArchive(page);
 			yield* wizard(page).getByRole("button", { name: "Continue to confirm the restore" }).click();
-			yield* wizard(page).getByText("Step 2 of 2 · Confirm the restore").waitFor();
+			yield* wizard(page).getByText("Step 2 of 2: Confirm the restore").waitFor();
 
 			yield* wizard(page).getByRole("button", { name: "Close the restore wizard" }).click();
 			yield* wizard(page).waitFor({ state: "hidden" });

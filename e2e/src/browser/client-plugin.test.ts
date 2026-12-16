@@ -263,7 +263,7 @@ it.live("shows the minimal interstitial while loading a plugin on desktop and mo
 			});
 			expect(Math.abs(layout.horizontalOffset)).toBeLessThan(2);
 			expect(Math.abs(layout.verticalOffset)).toBeLessThan(50);
-			expect(layout.titleSize).toBe(15);
+			expect(layout.titleSize).toBe(16);
 			const animations = yield* status
 				.locator('[aria-hidden="true"]')
 				.evaluateAll((elements) =>
@@ -356,7 +356,10 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 		const typography = yield* home.evaluate(async (element) => {
 			const heading = element.querySelector("h1");
-			const faces = await document.fonts.load('16px "Geist Variable"', "Fixture");
+			const faces = [
+				...(await document.fonts.load('16px "Sofia Sans Variable"', "Fixture")),
+				...(await document.fonts.load('16px "Sofia Sans Condensed Variable"', "Fixture")),
+			];
 			return {
 				hasHeading: heading !== null,
 				uiFamily: getComputedStyle(element).fontFamily,
@@ -365,12 +368,12 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 			};
 		});
 		expect(typography.hasHeading).toBe(true);
-		expect(typography.uiFamily).toContain("Geist Variable");
-		expect(typography.headingFamily).toContain("Geist Variable");
+		expect(typography.uiFamily).toContain("Sofia Sans Variable");
+		expect(typography.headingFamily).toContain("Sofia Sans Condensed Variable");
 		expect(typography.loaded).toBe(true);
 		expect(
 			yield* fixture.getByRole("region", { name: "Theme snapshot" }).getAttribute("class"),
-		).toBe("w-full max-w-md rounded-lg border border-border bg-surface p-4");
+		).toBe("rounded-lg border border-border-card bg-surface p-4 w-full max-w-md");
 		const initialBridgeSession = yield* waitForFreshBridgeSession(bridgeObservations);
 
 		const shellFrame = Option.getOrThrow(yield* frame.elementHandle());

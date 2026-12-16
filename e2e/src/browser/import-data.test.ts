@@ -162,7 +162,9 @@ it.live("starts, follows and deletes an import from settings", () =>
 				.waitFor({ timeout: 60_000, state: "visible" });
 			yield* page.getByText("3 added", { exact: true }).waitFor();
 			yield* page.getByRole("progressbar").waitFor({ state: "hidden" });
-			yield* page.getByRole("heading", { name: "Record issues" }).waitFor({ state: "hidden" });
+			yield* page
+				.getByRole("heading", { exact: true, name: "Issues" })
+				.waitFor({ state: "hidden" });
 			yield* page.getByRole("button", { name: "Download issues" }).waitFor({ state: "hidden" });
 
 			yield* page.getByRole("button", { name: "Import actions" }).click();
@@ -194,7 +196,7 @@ it.live("downloads failures beyond the first page from an import detail", () =>
 			yield* page
 				.getByText("Completed with issues", { exact: true })
 				.waitFor({ timeout: 60_000, state: "visible" });
-			yield* page.getByRole("button", { name: "Show more record issues" }).waitFor();
+			yield* page.getByRole("button", { name: "Show more issues" }).waitFor();
 
 			const downloadFiber = yield* page
 				.eventStream("download")
@@ -238,7 +240,7 @@ it.live("shows a Plex parser error in the same run detail as imports", () =>
 		yield* page.goto(`${getFrontendUrl()}/settings/integrations/${integration.id}`);
 		yield* page.locator(`a[href="/settings/import-data/${runId}"]`).click();
 		yield* page.getByRole("heading", { level: 1, name: "Plex" }).waitFor();
-		yield* page.getByRole("heading", { name: "Record issues" }).waitFor();
+		yield* page.getByRole("heading", { exact: true, name: "Issues" }).waitFor();
 		yield* page.getByRole("heading", { exact: true, name: "Failed" }).waitFor();
 		yield* page.getByText("Plex didn't send a TMDB ID.", { exact: true }).waitFor();
 		yield* page.getByText("Nothing was added or updated.").waitFor();

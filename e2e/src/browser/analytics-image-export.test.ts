@@ -37,7 +37,7 @@ for (const domain of ["media", "fitness"] as const) {
 						.eventStream("download")
 						.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
 					yield* save.click();
-					const failed = frame.getByRole("button", { exact: true, name: "Retry image export" });
+					const failed = frame.getByRole("button", { exact: true, name: "Try again" });
 					const result = yield* Effect.raceFirst(
 						Fiber.join(pending),
 						failed.waitFor().pipe(

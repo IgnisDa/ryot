@@ -58,7 +58,7 @@ for (const { label, viewport } of viewports) {
 
 			yield* page.goto(`${frontendUrl}/instance-admin/users`);
 			yield* page.getByLabel("Admin access token").fill(getAdminAccessToken());
-			yield* page.getByRole("button", { name: "Unlock Instance Admin" }).click();
+			yield* page.getByRole("button", { exact: true, name: "Unlock" }).click();
 			yield* page.getByRole("heading", { level: 1, name: "Users" }).waitFor({ state: "visible" });
 			yield* page.getByLabel("Search users by email").fill(target.email);
 			yield* page.getByLabel("Search users by email").press("Enter");

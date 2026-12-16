@@ -96,7 +96,7 @@ it.live(
 			expect(yield* termDefinition(summary, "Measurement readings").innerText()).toMatch(
 				new RegExp(`^${fixture.expectedSourceValues.measurementReadings}\\s*readings$`),
 			);
-			yield* frame.getByText("· times in UTC", { exact: true }).waitFor();
+			yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
 
 			const targetNames = yield* Effect.forEach(fixture.taxonomy.targets, (target) =>
 				Effect.gen(function* () {
@@ -150,10 +150,9 @@ it.live(
 				name: `View workouts contributing to ${exercise.name}`,
 			});
 			yield* drillButton.click();
-			const drillTitle = `${exercise.name} · Sep 1 – 7, 2026`;
-			const dialog = frame.getByRole("dialog", { exact: true, name: drillTitle });
+			const dialog = frame.getByRole("dialog", { exact: true, name: exercise.name });
 			yield* dialog.waitFor({ state: "visible" });
-			expect(yield* dialog.getByText(drillTitle, { exact: true }).count).toBe(1);
+			expect(yield* dialog.getByText("Sep 1 – 7, 2026", { exact: true }).count).toBe(1);
 			const workoutTable = dialog.getByRole("table", {
 				exact: true,
 				name: "Contributing workouts",
@@ -316,7 +315,7 @@ it.live(
 			for (const [date, value] of expectedMeasurementRows) {
 				expect(yield* rowWithName(trendTable, date).getByRole("cell").nth(1).innerText()).toMatch(
 					new RegExp(
-						`^${value}\\s+Average of 1 reading · 3-point smoothing · raw average ${value}$`,
+						`^${value}\\s+Average of 1 reading, smoothed over 3 points\\. Raw average: ${value}$`,
 					),
 				);
 			}
