@@ -9,27 +9,22 @@ const questions = [
 	{
 		question: "Do I need Pro?",
 		answer:
-			"No. Without it you get Media and Fitness, imports, sync, the calendar, reminders and backups. Pro adds the features in the table above.",
+			"No. Without it you get Media, Fitness, your own trackers, imports, sync, the calendar, reminders and backups. Pro adds the features listed above.",
 	},
 	{
 		question: "Where does Ryo send my data?",
 		answer:
-			"To the model provider set up on your server. Use a local model through Ollama and your library never leaves your network.",
+			"To the AI provider you or your server administrator set up. Use a model running on your own computer and your library never leaves your network.",
 	},
 	{
 		question: "Can Ryot track something it doesn't know about?",
 		answer:
-			"Yes. A plugin can add any kind of thing, with its own fields and screens. For a single missing movie or book, add it as your own entry; no code needed.",
+			"Yes. Create a tracker for it, such as a log of restaurants you've tried, and choose what you note each time. No code needed. For a single missing movie or book, add it yourself. Plugins are for changes that need code, such as a new search source or new screens.",
 	},
 	{
 		question: "Can I move from Cloud to my own server?",
 		answer:
 			"Yes. Download a backup from Cloud and restore it on your server. Your history, collections and uploaded files come with it.",
-	},
-	{
-		question: "Can I try it before paying?",
-		answer:
-			"Open the demo in your browser, or start a Cloud trial: 7 days on monthly plans and 14 days on yearly ones.",
 	},
 ];
 

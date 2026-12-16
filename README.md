@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="apps/website/public/screenshots/media-home.jpg" alt="Ryot Media home" width="700">
+  <img src="apps/website/public/screenshots/home.jpg" alt="Ryot Home" width="700">
 </p>
 
 ## What is Ryot?
@@ -38,7 +38,8 @@
 Ryot (**R**oll **Y**our **O**wn **T**racker), pronounced "riot", is a self-hosted
 platform for building a tracker around your life. Plugins define what Ryot tracks
 and how you interact with it. Ryot includes first-party plugins for media and
-fitness, and new plugins can add entirely different kinds of tracking.
+fitness, personal trackers cover anything else without code, and new plugins can
+add entirely different kinds of tracking.
 
 ## Included Plugins
 
@@ -64,8 +65,7 @@ See the supported [imports](https://docs.ryot.io/importing/overview.html) and
 - Review progress through detailed history and graphs
 
 <p align="center">
-  <img src="apps/website/public/screenshots/exercise.jpg" alt="Exercise progress" width="400">
-  <img src="apps/website/public/screenshots/phone-workout.jpg" alt="Workout on iPhone" width="150">
+  <img src="apps/website/public/screenshots/exercise.jpg" alt="Exercise progress" width="700">
 </p>
 
 ## Demo
@@ -89,14 +89,14 @@ Upgrading from an earlier major release? Follow the
   backend and a [React](https://react.dev) client
 - PostgreSQL for persistent data and background work
 - A plugin-based core that can support new tracking domains
-- Web, iOS, and Android clients, with mobile support through
-  [Capacitor](https://capacitorjs.com)
+- A web client in any browser; iPhone and Android apps built with
+  [Capacitor](https://capacitorjs.com) are coming soon
 - OAuth 2.1 authentication with optional external OpenID Connect login
 
 ## Pro Version
 
-Ryot Pro adds sharing collections, views and plugin screens, personalized recommendations,
-enhanced collections, and more. [Explore Pro features](https://ryot.io/#pricing).
+Ryot Pro adds Ryo, the assistant, your own plugins, recommendations, workout templates,
+more integrations, and more. [Explore Pro features](https://ryot.io/#pricing).
 
 ## Contributing
 

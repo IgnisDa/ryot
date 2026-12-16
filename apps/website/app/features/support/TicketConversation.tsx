@@ -34,19 +34,37 @@ export const TicketConversation = (props: TicketConversationProps) => {
 		<section className="page">
 			<div className="wrap">
 				<Link className="back" to={props.backHref}>
-					← All tickets
+					All tickets
 				</Link>
 				<div className="page-head ticket-head">
-					<p className="ticket-no">
-						Ticket #{props.ticket.ticketNumber}
-						{props.viewer === "support" ? ` · ${props.ticket.customerEmail}` : null} · Opened{" "}
-						<FormattedDate value={props.ticket.createdOn} /> · Updated{" "}
-						<FormattedDate value={props.ticket.updatedOn} />
-					</p>
 					<h1 className="ticket-title">{props.ticket.subject}</h1>
 					<div>
 						<TicketStatusTag viewer={props.viewer} status={props.ticket.status} />
 					</div>
+					<dl className="ticket-facts">
+						<div>
+							<dt>Ticket</dt>
+							<dd>#{props.ticket.ticketNumber}</dd>
+						</div>
+						{props.viewer === "support" ? (
+							<div>
+								<dt>Customer</dt>
+								<dd>{props.ticket.customerEmail}</dd>
+							</div>
+						) : null}
+						<div>
+							<dt>Opened</dt>
+							<dd>
+								<FormattedDate value={props.ticket.createdOn} />
+							</dd>
+						</div>
+						<div>
+							<dt>Updated</dt>
+							<dd>
+								<FormattedDate value={props.ticket.updatedOn} />
+							</dd>
+						</div>
+					</dl>
 				</div>
 				<div className="thread">
 					{props.messages.map((message) => (
@@ -76,14 +94,14 @@ export const TicketConversation = (props: TicketConversationProps) => {
 						/>
 						<FormError error={props.error} />
 						<div className="row-btns">
-							<button type="submit" className="btn btn-ink" disabled={isSubmitting}>
+							<button type="submit" disabled={isSubmitting} className="btn btn-primary">
 								{isSubmitting ? "Sending…" : "Send reply"}
 							</button>
 							<button
 								type="submit"
 								formNoValidate
 								disabled={isSubmitting}
-								className="btn btn-line"
+								className="btn btn-secondary"
 								formAction={withQuery(formAction, { intent: isClosed ? "reopen" : "close" })}
 							>
 								{isClosed ? "Reopen ticket" : "Close ticket"}

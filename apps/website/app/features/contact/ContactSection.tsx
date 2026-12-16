@@ -7,10 +7,10 @@ export const ContactSection = () => (
 	<aside id="contact" className="contact" aria-labelledby="contact-title">
 		<h3 id="contact-title">Something else?</h3>
 		<p className="small">
-			Billing, bugs or a plugin idea. Open a support ticket and the person who builds Ryot replies
-			on ryot.io. We'll email you when there's an answer.
+			Billing, bugs or a plugin idea. The person who builds Ryot replies, and we email you when
+			there's an answer.
 		</p>
-		<Link to={$path("/support")} className="btn btn-ink">
+		<Link to={$path("/support")} className="btn btn-secondary">
 			Open a support ticket
 		</Link>
 		<p className="small">

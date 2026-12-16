@@ -1,12 +1,11 @@
 import { OTPInput, OTPInputContext, REGEXP_ONLY_DIGITS } from "input-otp";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { Form, Link, useFetcher } from "react-router";
 import { $path } from "safe-routes";
 import { withQuery } from "ufo";
 
 import { TurnstileWidget } from "~/components/ui/turnstile";
 import type { ConfigData } from "~/lib/config";
-import { demoUrl } from "~/lib/general";
 
 type RegistrationSectionProps = {
 	configData?: ConfigData;
@@ -59,56 +58,87 @@ const CodeForm = (props: { email: string; redirectTo?: string }) => {
 			) : null}
 			<div className="acts">
 				<button type="submit" className="btn btn-primary" disabled={fetcher.state !== "idle"}>
-					Verify code
+					{fetcher.state === "idle" ? "Verify code" : "Verifying…"}
 				</button>
 			</div>
 		</fetcher.Form>
 	);
 };
 
-const EmailForm = (props: RegistrationSectionProps) => (
-	<>
-		<Form method="POST" className="join" action={withQuery(".?index", { intent: "sendLoginCode" })}>
-			<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
-			<RedirectToInput value={props.query.redirectTo} />
-			<label htmlFor="signup-email">Email</label>
-			<input
-				required
-				type="email"
-				name="email"
-				id="signup-email"
-				autoComplete="email"
-				placeholder="you@example.com"
-			/>
-			{props.configData ? (
-				<TurnstileWidget
-					onSuccess={props.setLoginOtpTurnstileToken}
-					siteKey={props.configData.turnstileSiteKey}
-					onError={() => props.setLoginOtpTurnstileToken("")}
-					onExpire={() => props.setLoginOtpTurnstileToken("")}
+const getSignInCheckStatus = (isFailed: boolean, isReady: boolean) => {
+	if (isFailed) {
+		return "Couldn't prepare sign-in. Reload the page to try again.";
+	}
+	return isReady ? null : "Preparing sign-in…";
+};
+
+const EmailForm = (props: RegistrationSectionProps) => {
+	const [isCheckFailed, setIsCheckFailed] = useState(false);
+	const checkStatus = getSignInCheckStatus(isCheckFailed, Boolean(props.loginOtpTurnstileToken));
+	return (
+		<>
+			<Form
+				method="POST"
+				className="join"
+				action={withQuery(".?index", { intent: "sendLoginCode" })}
+			>
+				<input type="hidden" name="turnstileToken" value={props.loginOtpTurnstileToken} />
+				<RedirectToInput value={props.query.redirectTo} />
+				<label htmlFor="signup-email">Email</label>
+				<input
+					required
+					type="email"
+					name="email"
+					id="signup-email"
+					autoComplete="email"
+					placeholder="you@example.com"
 				/>
-			) : null}
-			<div className="acts">
-				<button type="submit" className="btn btn-primary" disabled={!props.loginOtpTurnstileToken}>
-					Email me a sign-in code
-				</button>
-				<button type="submit" form="google-sign-in" className="btn btn-line">
-					Continue with Google
-				</button>
-			</div>
-			<p className="fine">
-				By signing up you agree to the <Link to={$path("/terms")}>terms</Link>.
-			</p>
-		</Form>
-		<Form
-			method="POST"
-			id="google-sign-in"
-			action={withQuery(".?index", { intent: "registerWithOidc" })}
-		>
-			<RedirectToInput value={props.query.redirectTo} />
-		</Form>
-	</>
-);
+				{props.configData ? (
+					<TurnstileWidget
+						siteKey={props.configData.turnstileSiteKey}
+						onExpire={() => props.setLoginOtpTurnstileToken("")}
+						onError={() => {
+							setIsCheckFailed(true);
+							props.setLoginOtpTurnstileToken("");
+						}}
+						onSuccess={(token) => {
+							setIsCheckFailed(false);
+							props.setLoginOtpTurnstileToken(token);
+						}}
+					/>
+				) : null}
+				<div className="acts">
+					<button
+						type="submit"
+						className="btn btn-primary"
+						disabled={!props.loginOtpTurnstileToken}
+						aria-describedby={checkStatus ? "sign-in-check" : undefined}
+					>
+						Email me a sign-in code
+					</button>
+					<button type="submit" form="google-sign-in" className="btn btn-secondary">
+						Continue with Google
+					</button>
+				</div>
+				{checkStatus ? (
+					<p role="status" id="sign-in-check" className={isCheckFailed ? "error" : "fine"}>
+						{checkStatus}
+					</p>
+				) : null}
+				<p className="fine">
+					By signing up you agree to the <Link to={$path("/terms")}>terms</Link>.
+				</p>
+			</Form>
+			<Form
+				method="POST"
+				id="google-sign-in"
+				action={withQuery(".?index", { intent: "registerWithOidc" })}
+			>
+				<RedirectToInput value={props.query.redirectTo} />
+			</Form>
+		</>
+	);
+};
 
 const SignedIn = (props: { redirectTo?: string }) => (
 	<div className="join">
@@ -132,25 +162,22 @@ const RegistrationForm = (props: RegistrationSectionProps) => {
 };
 
 export const RegistrationSection = (props: RegistrationSectionProps) => (
-	<section id="start-here" className="closing">
+	<section id="start-here">
 		<div className="wrap">
 			<div className="start">
 				{props.query.redirectTo ? (
-					<div className="hero-copy">
+					<div className="copy">
 						<h2>Sign in to continue</h2>
 						<p className="lede">
 							Sign in with an email code or Google. You'll go straight back to the page you were on.
 						</p>
 					</div>
 				) : (
-					<div className="hero-copy">
+					<div className="copy">
 						<h2>Start your free trial</h2>
 						<p className="lede">
 							Sign in with an email code or Google, then choose a Cloud plan or a self-hosted key.
 							Cancel any time.
-						</p>
-						<p className="small">
-							Prefer to look around first? <a href={demoUrl}>Try the demo</a>.
 						</p>
 					</div>
 				)}

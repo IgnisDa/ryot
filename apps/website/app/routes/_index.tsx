@@ -9,7 +9,13 @@ import { PricingSection } from "~/features/billing/Pricing";
 import { ContactSection } from "~/features/contact/ContactSection";
 import { HeroSection } from "~/features/marketing/HeroSection";
 import { HistorySection, HostingSection } from "~/features/marketing/HostingSections";
-import { FitnessSection, MediaSection, PluginsSection } from "~/features/marketing/ProductSections";
+import {
+	FitnessSection,
+	LibrarySection,
+	MediaSection,
+	PluginsSection,
+	TrackersSection,
+} from "~/features/marketing/ProductSections";
 import { QuestionsSection } from "~/features/marketing/QuestionsSection";
 import { RyoSection } from "~/features/marketing/RyoSection";
 import { getSafeRedirectPath, useConfigData } from "~/lib/general";
@@ -58,6 +64,8 @@ export default function Page() {
 			<HeroSection />
 			<MediaSection />
 			<FitnessSection />
+			<TrackersSection />
+			<LibrarySection />
 			<PluginsSection />
 			<RyoSection />
 			<HistorySection />

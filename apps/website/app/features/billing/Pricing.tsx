@@ -1,3 +1,4 @@
+import { proFeatureGroups, type ProFeaturePart } from "@ryot-io/product-facts/pro";
 import { useState } from "react";
 import { Link } from "react-router";
 import { $path } from "safe-routes";
@@ -10,6 +11,7 @@ import type { PaymentPrice } from "./catalog";
 
 type PriceListProps = {
 	isLoggedIn: boolean;
+	checkoutStatus?: string;
 	checkoutDisabled?: boolean;
 	prices: ConfigData["prices"];
 	onChoose?: (priceId: string, productType: TProductTypes, planType: TPlanTypes) => void;
@@ -36,8 +38,12 @@ const planPeriods: Record<TPlanTypes, string> = {
 
 const describePrice = (productType: TProductTypes, price: PaymentPrice) => {
 	if (productType === "cloud") {
-		const trial = price.trial ? ` ${price.trial}-day free trial.` : "";
-		return `Hosting, backups and every Pro feature.${trial}`;
+		return (
+			<>
+				Hosting, backups and every Pro feature.
+				{price.trial ? <> {price.trial}-day free trial.</> : null}
+			</>
+		);
 	}
 	if (price.name === "free") {
 		return "Run Ryot on your own server, without Pro features.";
@@ -46,13 +52,6 @@ const describePrice = (productType: TProductTypes, price: PaymentPrice) => {
 		return "A Pro key that never expires.";
 	}
 	return "A Pro key for your server.";
-};
-
-const getPriceAction = (productType: TProductTypes, price: PaymentPrice) => {
-	if (productType === "self_hosted") {
-		return "Buy a key";
-	}
-	return price.trial ? "Start trial" : "Subscribe";
 };
 
 const getYearlySavings = (prices: readonly PaymentPrice[]) => {
@@ -70,8 +69,9 @@ export function PriceList(props: PriceListProps) {
 	const yearlySavings = getYearlySavings(product.prices);
 
 	const renderAction = (price: PaymentPrice) => {
-		const className = price.name === "yearly" ? "btn btn-ink" : "btn btn-line";
+		const className = price.name === "yearly" ? "btn btn-primary" : "btn btn-secondary";
 		const { priceId } = price;
+		const label = <>Choose {planLabels[price.name].toLowerCase()}</>;
 		if (props.onChoose && priceId) {
 			const { onChoose } = props;
 			return (
@@ -81,20 +81,20 @@ export function PriceList(props: PriceListProps) {
 					disabled={props.checkoutDisabled}
 					onClick={() => onChoose(priceId, product.type, price.name)}
 				>
-					Choose {planLabels[price.name].toLowerCase()}
+					{label}
 				</button>
 			);
 		}
 		if (price.linkToGithub) {
 			return (
-				<a href={installGuideUrl} className="btn btn-line">
+				<a href={installGuideUrl} className="btn btn-secondary">
 					Install guide
 				</a>
 			);
 		}
 		return (
 			<Link className={className} to={props.isLoggedIn ? $path("/me") : startUrl}>
-				{getPriceAction(product.type, price)}
+				{label}
 			</Link>
 		);
 	};
@@ -134,22 +134,31 @@ export function PriceList(props: PriceListProps) {
 					</tbody>
 				</table>
 			</div>
+			<div className="price-notes small">
+				{props.checkoutStatus ? <p role="status">{props.checkoutStatus}</p> : null}
+				<p>Prices are in US dollars, before tax.</p>
+				<p>
+					While your subscription stays active, your rate stays the same.{" "}
+					<Link to={$path("/pricing-promise")}>Read the pricing promise</Link>
+				</p>
+			</div>
 		</>
 	);
 }
 
-const proFeatures = [
-	{ pro: "Any range", feature: "Analytics", free: "Last 7 and 30 days" },
-	{ free: "One rule", feature: "Filters", pro: "Several rules, and dates" },
-	{ feature: "Ryo, and connecting your own AI app over MCP" },
-	{ feature: "Sharing collections, views and plugin screens" },
-	{ feature: "Installing your own plugins, or having Ryo build them" },
-	{ feature: "Recommendations and reordering collections" },
-	{ feature: "Workout templates, set notes, photos and videos" },
-	{
-		feature: "Browser extension; AniList, Spotify and YouTube Music sync; Jellyfin watched status",
-	},
-];
+const featurePartText = (part: ProFeaturePart) => {
+	if (typeof part === "string") {
+		return part;
+	}
+	return "control" in part ? part.control : part.name;
+};
+
+const renderFeaturePart = (part: ProFeaturePart) =>
+	typeof part === "object" && "control" in part ? (
+		<b key={part.control}>{part.control}</b>
+	) : (
+		featurePartText(part)
+	);
 
 export const PricingSection = (props: { configData?: ConfigData }) => (
 	<section id="pricing" className="sec">
@@ -157,8 +166,7 @@ export const PricingSection = (props: { configData?: ConfigData }) => (
 			<div className="intro">
 				<h2>Pricing</h2>
 				<p className="lede">
-					Self-hosting is free. Pro adds Ryo, sharing, your own plugins and more, and comes with
-					every Cloud plan. Prices are in US dollars, before tax.
+					Pro adds Ryo, your own plugins and more. Every Cloud plan includes it.
 				</p>
 			</div>
 			{props.configData ? (
@@ -168,40 +176,19 @@ export const PricingSection = (props: { configData?: ConfigData }) => (
 					Loading prices…
 				</p>
 			)}
-			<div className="promise">
-				<h3>Prices will rise over time. Yours won't.</h3>
-				<p>
-					Keep your subscription active and you keep the rate you signed up at, through every future
-					change. A lifetime key is yours for good.{" "}
-					<Link to={$path("/pricing-promise")}>Read the pricing promise</Link>
-				</p>
-			</div>
 			<div className="compare">
 				<h3>What Pro adds</h3>
-				<div className="scroll">
-					<table className="cmp">
-						<thead>
-							<tr>
-								<th scope="col">Feature</th>
-								<th scope="col">Free</th>
-								<th scope="col">Pro</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td>Media, Fitness, imports, calendar, reminders, notifications and backups</td>
-								<td>Included</td>
-								<td>Included</td>
-							</tr>
-							{proFeatures.map((row) => (
-								<tr key={row.feature}>
-									<td>{row.feature}</td>
-									<td className={row.free ? undefined : "no"}>{row.free ?? "Not included"}</td>
-									<td>{row.pro ?? "Included"}</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
+				<div className="pro-groups">
+					{proFeatureGroups.map((group) => (
+						<div key={group.title}>
+							<h4>{group.title}</h4>
+							<ul>
+								{group.features.map((feature) => (
+									<li key={featurePartText(feature[0])}>{feature.map(renderFeaturePart)}</li>
+								))}
+							</ul>
+						</div>
+					))}
 				</div>
 			</div>
 		</div>

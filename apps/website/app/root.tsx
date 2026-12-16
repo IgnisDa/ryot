@@ -33,6 +33,7 @@ import stylesheet from "./app.css?url";
 const productSections = [
 	{ id: "media", label: "Media" },
 	{ id: "fitness", label: "Fitness" },
+	{ id: "trackers", label: "Trackers" },
 	{ id: "plugins", label: "Plugins" },
 	{ id: "ryo", label: "Ryo" },
 	{ id: "pricing", label: "Pricing" },
@@ -46,7 +47,7 @@ export const meta: MetaFunction = () => {
 		{
 			name: "description",
 			content:
-				"Ryot keeps your movies, shows, books, games, music and workouts in one library. Plugins add anything else you want to keep. Run it on your own server, or let us host it.",
+				"Ryot keeps your movies, shows, books, games, music and workouts in one library, with trackers for anything else. Run it on your own server, or let us host it.",
 		},
 	];
 };
@@ -54,12 +55,6 @@ export const meta: MetaFunction = () => {
 export const links: LinksFunction = () => {
 	return [
 		{ href: stylesheet, rel: "stylesheet" },
-		{ rel: "preconnect", href: "https://fonts.googleapis.com" },
-		{ rel: "preconnect", crossOrigin: "anonymous", href: "https://fonts.gstatic.com" },
-		{
-			rel: "stylesheet",
-			href: "https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap",
-		},
 		{ rel: "icon", sizes: "16x16", type: "image/png", href: "/favicon-16x16.png" },
 		{ rel: "icon", sizes: "32x32", type: "image/png", href: "/favicon-32x32.png" },
 	];
@@ -112,7 +107,7 @@ export function ErrorBoundary(props: Route.ErrorBoundaryProps) {
 						There's nothing at this address. The link may be mistyped, or the page may have moved.
 					</p>
 					<div className="ctas">
-						<Link to={$path("/")} className="btn btn-ink">
+						<Link to={$path("/")} className="btn btn-primary">
 							Go to the homepage
 						</Link>
 						<a href={docsUrl}>Read the docs</a>
@@ -131,7 +126,7 @@ export function ErrorBoundary(props: Route.ErrorBoundaryProps) {
 					happening.
 				</p>
 				<div className="ctas">
-					<Link to={$path("/")} className="btn btn-ink">
+					<Link to={$path("/")} className="btn btn-primary">
 						Go to the homepage
 					</Link>
 					<Link to={$path("/support")}>Open a support ticket</Link>
@@ -143,7 +138,7 @@ export function ErrorBoundary(props: Route.ErrorBoundaryProps) {
 
 function SiteFooter(props: { copyrightYear?: number }) {
 	return (
-		<footer className="site-footer">
+		<footer data-surface="pine" className="site-footer">
 			<div className="wrap">
 				<div className="fgrid">
 					<div>
@@ -191,7 +186,7 @@ function SiteHeader() {
 	const closeMenu = () => setIsMenuOpen(false);
 
 	return (
-		<header className="masthead">
+		<header data-surface="pine" className="masthead">
 			<div className="wrap">
 				<nav className="nav" aria-label="Main">
 					<Link to={$path("/")} className="brand">
@@ -208,16 +203,9 @@ function SiteHeader() {
 					</div>
 					<div className="nav-end">
 						{configData?.isLoggedIn ? (
-							<Link to={$path("/me")} className="btn btn-primary">
-								Your account
-							</Link>
+							<Link to={$path("/me")}>Your account</Link>
 						) : (
-							<>
-								<Link to={startUrl}>Sign in</Link>
-								<Link to={startUrl} className="btn btn-primary">
-									Start free trial
-								</Link>
-							</>
+							<Link to={startUrl}>Sign in</Link>
 						)}
 						<button
 							type="button"
@@ -243,7 +231,7 @@ function SiteHeader() {
 						</Link>
 					) : (
 						<Link to={startUrl} onClick={closeMenu}>
-							Sign in or start a trial
+							Sign in
 						</Link>
 					)}
 				</div>

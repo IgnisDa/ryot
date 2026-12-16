@@ -55,7 +55,7 @@ export default function Page(props: Route.ComponentProps) {
 						))}
 					</nav>
 					<Form method="POST" action={withQuery($path("/admin"), { index: "", intent: "logout" })}>
-						<button type="submit" className="btn btn-line">
+						<button type="submit" className="btn btn-secondary">
 							Sign out
 						</button>
 					</Form>

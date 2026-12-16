@@ -1,13 +1,9 @@
-import { Link } from "react-router";
+import { composeFile } from "@ryot-io/product-facts/install";
+import { importSources, integrations, notificationChannels } from "@ryot-io/product-facts/sources";
 
-import { installGuideUrl, startUrl } from "~/lib/general";
+import { formatList, installGuideUrl } from "~/lib/general";
 
-const composeExcerpt = `ryot:
-  image: ignisda/ryot:v11
-  ports: ["8000:8000"]
-  environment:
-    - DATABASE_URL=postgres://…
-    - FRONTEND_URL=https://ryot.example.com`;
+const syncedServices = [...new Set(integrations.map((integration) => integration.service))];
 
 export const HistorySection = () => (
 	<section id="history" className="sec">
@@ -15,30 +11,23 @@ export const HistorySection = () => (
 			<div className="intro">
 				<h2>Bring your history with you</h2>
 			</div>
-			<div className="cols">
+			<dl className="lists">
 				<div>
-					<h3>Import from</h3>
-					<p>
-						Trakt, Goodreads, StoryGraph, Hardcover, MyAnimeList, AniList, IMDb, Netflix, Plex,
-						Jellyfin, Audiobookshelf, Spotify, Hevy, Strong, openScale, IGDB, Grouvee, MediaTracker,
-						Movary and Watcharr.
-					</p>
+					<dt>Import from</dt>
+					<dd>{formatList(importSources.map((source) => source.name))}</dd>
 				</div>
 				<div>
-					<h3>Keep in sync with</h3>
-					<p>
-						Jellyfin, Plex, Emby, Kodi, Audiobookshelf, Komga, AniList, Spotify, YouTube Music,
-						Radarr, Sonarr and the Ryot browser extension. Some of these need Pro.
-					</p>
+					<dt>Keep in sync with</dt>
+					<dd>{formatList(syncedServices)}. Some of these need Ryot Pro.</dd>
 				</div>
 				<div>
-					<h3>Get notified on</h3>
-					<p>
-						Discord, Telegram, ntfy, Gotify, Pushover, Pushbullet, Pushsafer, Apprise or email, for
-						new episodes, release days and reminders you set on anything.
-					</p>
+					<dt>Get notified on</dt>
+					<dd>
+						{formatList(notificationChannels)}, for new episodes, release days and reminders you set
+						on anything.
+					</dd>
 				</div>
-			</div>
+			</dl>
 		</div>
 	</section>
 );
@@ -49,37 +38,35 @@ export const HostingSection = () => (
 			<div className="intro">
 				<h2>Your server or ours</h2>
 			</div>
-			<div className="cols run">
+			<div className="hosting">
 				<div>
 					<h3>On your server</h3>
-					<p>
-						Free for as long as you like. Docker on amd64 or arm64, with PostgreSQL 15 or later. Add
-						a Pro key whenever you want the extras.
+					<p className="muted">
+						Run it with Docker on amd64 or arm64, with PostgreSQL 15 or later. Add a Pro key
+						whenever you want the extras.
 					</p>
-					<pre className="code">{composeExcerpt}</pre>
+					<pre tabIndex={0} role="region" className="code" aria-label="docker-compose.yml">
+						{composeFile}
+					</pre>
 					<p>
 						<a href={installGuideUrl}>Read the install guide</a>
 					</p>
 				</div>
-				<div>
-					<h3>On Ryot Cloud</h3>
-					<p>
-						We host it, update it and back it up. Every Pro feature is included, and every plan
-						starts with a free trial. Move to your own server whenever you like by restoring a
-						backup there.
-					</p>
-					<p>
-						<Link to={startUrl} className="btn btn-ink">
-							Start free trial
-						</Link>
-					</p>
-				</div>
-				<div>
-					<h3>On your phone</h3>
-					<p>
-						iPhone and Android apps are coming soon. Until then, use the web app in any browser and
-						sign in to Ryot Cloud or to your own server.
-					</p>
+				<div className="stack">
+					<div>
+						<h3>On Ryot Cloud</h3>
+						<p>
+							We host it, update it and back it up, with every Pro feature included. Move to your
+							own server whenever you like by restoring a backup there.
+						</p>
+					</div>
+					<div>
+						<h3>On your phone</h3>
+						<p>
+							iPhone and Android apps are coming soon. Until then, use Ryot in any browser, on Ryot
+							Cloud or your own server.
+						</p>
+					</div>
 				</div>
 			</div>
 		</div>

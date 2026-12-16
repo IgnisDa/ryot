@@ -98,9 +98,8 @@ websiteTest((test) => {
 				});
 				expect(paid.status).toBe(200);
 				yield* fromPromise(() => page.reload());
-				yield* fromPromise(() =>
-					page.getByText("Self-hosted, lifetime", { exact: true }).waitFor(),
-				);
+				yield* fromPromise(() => page.getByRole("heading", { name: "Self-hosted" }).waitFor());
+				yield* fromPromise(() => page.getByText("Lifetime", { exact: true }).waitFor());
 				yield* fromPromise(() => page.getByRole("heading", { name: "Pro key" }).waitFor());
 				return undefined;
 			}),

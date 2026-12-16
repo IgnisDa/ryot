@@ -32,7 +32,7 @@ export default function Page() {
 						first.
 					</p>
 					<p>
-						<Link className="btn btn-ink" to={withFragment($path("/"), "pricing")}>
+						<Link className="btn btn-secondary" to={withFragment($path("/"), "pricing")}>
 							See current prices
 						</Link>
 					</p>

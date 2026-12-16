@@ -74,7 +74,7 @@ export default function Page(props: Route.ComponentProps) {
 							placeholder="Billing, bugs or a plugin idea"
 						/>
 						<FormError error={actionData?.error} />
-						<button type="submit" className="btn btn-ink" disabled={isSubmitting}>
+						<button type="submit" disabled={isSubmitting} className="btn btn-primary">
 							{isSubmitting ? "Sending…" : "Send ticket"}
 						</button>
 					</Form>

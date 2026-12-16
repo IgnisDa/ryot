@@ -1,4 +1,5 @@
 import { initializePaddle } from "@paddle/paddle-js";
+import { formattersFor } from "@ryot-io/i18n/formatters";
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { $path } from "safe-routes";
 import { withFragment, withQuery } from "ufo";
@@ -17,6 +18,9 @@ export const formatLongDate = (naiveDate: string) =>
 	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "long" }).format(
 		new Date(`${naiveDate}T00:00:00Z`),
 	);
+
+export const formatList = (items: readonly string[]) =>
+	formattersFor("en-US").list({ type: "conjunction" }).format(items);
 
 export const getSafeRedirectPath = (value: unknown, prefix = "/") => {
 	if (typeof value !== "string") {

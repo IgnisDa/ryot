@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { demoUrl, startUrl } from "~/lib/general";
 
 export const HeroSection = () => (
-	<section className="hero">
+	<section className="hero" data-surface="pine">
 		<div className="wrap hero-grid">
 			<div className="hero-copy">
 				<h1>Keep track of everything you watch, read, play and lift.</h1>
@@ -17,15 +17,14 @@ export const HeroSection = () => (
 					</Link>
 					<a href={demoUrl}>Try the demo</a>
 				</div>
-				<p className="small">Free to self-host. iPhone and Android apps are coming soon.</p>
 			</div>
 			<figure className="hero-shot">
 				<img
-					width={1888}
-					height={1180}
+					width={2940}
+					height={1912}
 					fetchPriority="high"
-					src="/screenshots/media-home.jpg"
-					alt="The Media home screen with titles in progress, an upcoming episode and the backlog"
+					src="/screenshots/home.jpg"
+					alt="Home, with a book and a show to continue, pinned trackers, the last seven days at a glance and the next workout"
 				/>
 			</figure>
 		</div>

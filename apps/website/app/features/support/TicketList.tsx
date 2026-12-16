@@ -24,8 +24,10 @@ export const TicketList = (props: TicketListProps) =>
 						<span className="ticket-subject">{ticket.subject}</span>
 						<TicketStatusTag viewer={props.viewer} status={ticket.status} />
 						<span className="ticket-meta">
-							{props.viewer === "support" ? `${ticket.customerEmail} · ` : null}
-							Updated <FormattedDate value={ticket.updatedOn} />
+							{props.viewer === "support" ? <span>{ticket.customerEmail}</span> : null}
+							<span>
+								Updated <FormattedDate value={ticket.updatedOn} />
+							</span>
 						</span>
 					</Link>
 				</li>

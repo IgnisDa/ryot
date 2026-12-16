@@ -1,10 +1,10 @@
 import { CheckoutEventNames, type Paddle } from "@paddle/paddle-js";
 import { Effect } from "effect";
 import { useEffect, useState } from "react";
-import { Form, Link, useFetcher, useLoaderData, useRevalidator } from "react-router";
-import { $path } from "safe-routes";
+import { Form, useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { withQuery } from "ufo";
 
+import type { TPlanTypes, TProductTypes } from "~/drizzle/schema.server";
 import { loadAccount, updateAccount } from "~/features/account/account.server";
 import { planLabels, PriceList, productLabels } from "~/features/billing/Pricing";
 import { formatLongDate, initializePaddleForApplication } from "~/lib/general";
@@ -31,11 +31,11 @@ const Notice = (props: { body: string; title: string }) => {
 			</p>
 			<button
 				type="button"
-				className="btn btn-ink"
+				className="btn btn-secondary"
 				disabled={revalidator.state !== "idle"}
 				onClick={() => void revalidator.revalidate()}
 			>
-				Refresh
+				{revalidator.state === "idle" ? "Refresh" : "Refreshing…"}
 			</button>
 		</div>
 	);
@@ -60,7 +60,7 @@ const AccountNotices = (props: { account: AccountData }) => (
 
 const SignOut = () => (
 	<Form method="POST" action={withQuery(".", { intent: "logout" })}>
-		<button type="submit" className="btn btn-line">
+		<button type="submit" className="btn btn-secondary">
 			Sign out
 		</button>
 	</Form>
@@ -83,7 +83,7 @@ const PasswordReset = () => {
 						<span>{resetLink.resetUrl}</span>
 						<button
 							type="button"
-							className="btn btn-ink"
+							className="btn btn-secondary"
 							onClick={() => {
 								void navigator.clipboard.writeText(resetLink.resetUrl);
 								setIsCopied(true);
@@ -100,7 +100,11 @@ const PasswordReset = () => {
 					className="row-btns"
 					action={withQuery(".", { intent: "generateResetLink" })}
 				>
-					<button type="submit" className="btn btn-line" disabled={resetFetcher.state !== "idle"}>
+					<button
+						type="submit"
+						className="btn btn-secondary"
+						disabled={resetFetcher.state !== "idle"}
+					>
 						{resetFetcher.state === "idle" ? "Create reset link" : "Creating…"}
 					</button>
 				</resetFetcher.Form>
@@ -141,10 +145,14 @@ const ProKey = (props: { email: string; isLegacy: boolean }) => {
 						onSubmit={() => setIsConfirming(false)}
 						action={withQuery(".", { intent: "regenerateProKey" })}
 					>
-						<button type="submit" className="btn btn-ink">
+						<button type="submit" className="btn btn-danger">
 							Regenerate key
 						</button>
-						<button type="button" className="btn btn-line" onClick={() => setIsConfirming(false)}>
+						<button
+							type="button"
+							className="btn btn-secondary"
+							onClick={() => setIsConfirming(false)}
+						>
 							Keep current key
 						</button>
 					</keyFetcher.Form>
@@ -153,7 +161,7 @@ const ProKey = (props: { email: string; isLegacy: boolean }) => {
 				<div className="row-btns">
 					<button
 						type="button"
-						className="btn btn-line"
+						className="btn btn-secondary"
 						onClick={() => setIsConfirming(true)}
 						disabled={keyFetcher.state !== "idle"}
 					>
@@ -188,12 +196,16 @@ const CancelSubscription = () => {
 						className="row-btns"
 						action={withQuery(".", { intent: "cancelSubscription" })}
 					>
-						<button type="submit" className="btn btn-ink" disabled={cancelFetcher.state !== "idle"}>
+						<button
+							type="submit"
+							className="btn btn-danger"
+							disabled={cancelFetcher.state !== "idle"}
+						>
 							{cancelFetcher.state === "idle" ? "Cancel subscription" : "Canceling…"}
 						</button>
 						<button
 							type="button"
-							className="btn btn-line"
+							className="btn btn-secondary"
 							onClick={() => setIsConfirming(false)}
 							disabled={cancelFetcher.state !== "idle"}
 						>
@@ -203,7 +215,7 @@ const CancelSubscription = () => {
 				</>
 			) : (
 				<div className="row-btns">
-					<button type="button" className="btn btn-line" onClick={() => setIsConfirming(true)}>
+					<button type="button" className="btn btn-secondary" onClick={() => setIsConfirming(true)}>
 						Cancel subscription
 					</button>
 				</div>
@@ -212,25 +224,27 @@ const CancelSubscription = () => {
 	);
 };
 
-const getPlanRows = (account: AccountData) => {
+const getPlanRows = (account: AccountData, plan: TPlanTypes) => {
 	const { customerDetails } = account;
-	const rows: [label: string, value: string][] = [];
+	const rows: [label: string, value: string][] = [["Plan", planLabels[plan]]];
 	if (customerDetails.productType === "cloud") {
 		rows.push(["Includes", "Hosting, backups and every Pro feature"]);
 	}
 	if (account.renewOn) {
 		rows.push(["Renews", formatLongDate(account.renewOn)]);
 	} else if (customerDetails.planType === "lifetime") {
-		rows.push(["Renews", "Never, it's a lifetime key"]);
+		rows.push(["Renews", "Never"]);
 	}
 	return rows;
 };
 
-const PlanSummary = (props: { planTitle: string; account: AccountData }) => (
+type PlanProps = { plan: TPlanTypes; account: AccountData; product: TProductTypes };
+
+const PlanSummary = (props: PlanProps) => (
 	<div className="plan-summary">
-		<h2>{props.planTitle}</h2>
+		<h2>{productLabels[props.product]}</h2>
 		<dl>
-			{getPlanRows(props.account).map(([label, value]) => (
+			{getPlanRows(props.account, props.plan).map(([label, value]) => (
 				<div key={label}>
 					<dt>{label}</dt>
 					<dd>{value}</dd>
@@ -240,7 +254,7 @@ const PlanSummary = (props: { planTitle: string; account: AccountData }) => (
 	</div>
 );
 
-const AccountDetails = (props: { planTitle: string; account: AccountData }) => {
+const AccountDetails = (props: PlanProps) => {
 	const { customerDetails } = props.account;
 	const canCancel =
 		!props.account.isCancelling &&
@@ -257,7 +271,7 @@ const AccountDetails = (props: { planTitle: string; account: AccountData }) => {
 				</div>
 				<AccountNotices account={props.account} />
 				<div className="split">
-					<PlanSummary account={props.account} planTitle={props.planTitle} />
+					<PlanSummary {...props} />
 					<div className="acts-list">
 						{customerDetails.ryotUserId && !customerDetails.oidcIssuerId ? <PasswordReset /> : null}
 						{customerDetails.proKey ? (
@@ -324,11 +338,11 @@ export default function Page() {
 	]);
 
 	if (customerDetails.planType && customerDetails.productType) {
-		const planLabel = planLabels[customerDetails.planType].toLowerCase();
 		return (
 			<AccountDetails
 				account={account}
-				planTitle={`${productLabels[customerDetails.productType]}, ${planLabel}`}
+				plan={customerDetails.planType}
+				product={customerDetails.productType}
 			/>
 		);
 	}
@@ -348,6 +362,7 @@ export default function Page() {
 				<PriceList
 					isLoggedIn
 					prices={account.prices}
+					checkoutStatus={isCheckoutReady ? undefined : "Loading checkout…"}
 					checkoutDisabled={!isCheckoutReady || Boolean(account.isPurchaseInProgress)}
 					onChoose={(priceId, productType, planType) => {
 						if (account.paymentProvider === "polar") {
@@ -371,10 +386,6 @@ export default function Page() {
 						});
 					}}
 				/>
-				<p className="small after-prices">
-					Prices are in US dollars, before tax, and your rate is covered by the{" "}
-					<Link to={$path("/pricing-promise")}>pricing promise</Link>.
-				</p>
 				<div className="sign-out">
 					<SignOut />
 				</div>

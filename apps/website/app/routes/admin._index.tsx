@@ -62,7 +62,7 @@ export default function Page(props: Route.ComponentProps) {
 					<label htmlFor="admin-token">Admin access token</label>
 					<input required name="token" type="password" id="admin-token" autoComplete="off" />
 					<FormError error={actionData && "error" in actionData ? actionData.error : undefined} />
-					<button type="submit" className="btn btn-ink">
+					<button type="submit" className="btn btn-primary">
 						Continue
 					</button>
 				</Form>
