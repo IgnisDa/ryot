@@ -92,6 +92,28 @@ layer(
 	),
 )((test) => {
 	test.effect(
+		"finds successful and failed slots after result cleanup and excludes active and unknown executions",
+		() =>
+			Effect.gen(function* () {
+				const store = yield* WorkflowEngineStore;
+				const workflowName = "ScheduledWorkflow";
+				for (const executionId of ["done", "failed", "active"]) {
+					const identity = { executionId, workflowName };
+					yield* admit(identity);
+					if (executionId !== "active") {
+						yield* finish(identity, executionId === "done");
+					}
+				}
+				yield* TestClock.adjust("32 days");
+				yield* (yield* WorkflowGarbageCollector).runBatch();
+				expect(
+					yield* store.settledExecutionIds(workflowName, ["done", "failed", "missing", "active"]),
+				).toEqual(new Set(["done", "failed"]));
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"clears successful steps after 24 hours and fences late writes",
 		() =>
 			Effect.gen(function* () {

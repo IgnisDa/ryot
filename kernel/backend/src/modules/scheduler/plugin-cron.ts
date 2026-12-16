@@ -13,6 +13,7 @@ import { dispatchAdmittedWorkflow } from "#modules/mutations/workflow-dispatch";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { AppConfig } from "#platform/config/service";
+import { WorkflowEngineStore } from "#platform/workflow/engine-store";
 import { WorkflowExecutionExpired } from "#platform/workflow/identity";
 
 type DueDispatch = readonly [PluginCronTarget, string];
@@ -235,12 +236,19 @@ export class PluginCronService extends Context.Service<PluginCronService>()(
 				);
 			});
 
-			/**
-			 * Runs each schedule's latest slot before `now` under that slot's execution id, so a slot
-			 * missed while the server was down runs once and one that already ran is not repeated.
-			 */
-			const dispatchMissed = Effect.fn("PluginCronService.dispatchMissed")(function* (now: number) {
-				yield* dispatchAll(yield* slotDispatches((schedule) => Cron.prev(schedule, now).getTime()));
+			const dispatchMissed = Effect.fn("PluginCronService.dispatchMissed")(function* (
+				now: number,
+				settledExecutionIds: WorkflowEngineStore["Service"]["settledExecutionIds"],
+			) {
+				const entries = yield* slotDispatches((schedule) => Cron.prev(schedule, now).getTime());
+				if (!entries.length) {
+					return;
+				}
+				const settled = yield* settledExecutionIds(
+					ScriptExecutionWorkflow._tag,
+					entries.map(([, id]) => id),
+				);
+				yield* dispatchAll(entries.filter(([, id]) => !settled.has(id)));
 			});
 
 			const trigger = Effect.fn("PluginCronService.trigger")(function* (
@@ -280,7 +288,8 @@ export const PluginCronSchedulerLive = Layer.effectDiscard(
 		}
 
 		const crons = yield* PluginCronService;
-		yield* crons.dispatchMissed(yield* Clock.currentTimeMillis).pipe(
+		const store = yield* WorkflowEngineStore;
+		yield* crons.dispatchMissed(yield* Clock.currentTimeMillis, store.settledExecutionIds).pipe(
 			Effect.catchCauseIf(
 				(cause) => !Cause.hasInterruptsOnly(cause),
 				(cause) => Effect.logError("missed plugin cron dispatch failed", cause),

@@ -352,11 +352,44 @@ layer(makeLayer({ plugins: [normalizedPlugin("fixture", { tier: "infrequent" })]
 		() =>
 			Effect.gen(function* () {
 				const service = yield* PluginCronService;
-				yield* service.dispatchMissed(midnight + 6 * 60 * 60_000);
+				yield* service.dispatchMissed(midnight + 6 * 60 * 60_000, () =>
+					Effect.succeed(new Set<string>()),
+				);
 				yield* service.dispatchDue(midnight);
 				expect((yield* yield* DispatchedRuns).map(({ executionId }) => executionId)).toEqual([
 					pluginCronExecutionId("fixture-id", "fixture-cron", midnight),
 					pluginCronExecutionId("fixture-id", "fixture-cron", midnight),
+				]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		plugins: [
+			normalizedPlugin("failed"),
+			normalizedPlugin("succeeded"),
+			normalizedPlugin("missing"),
+		],
+	}),
+)((test) => {
+	test.effect(
+		"skips settled cron slots at startup while dispatching missing work",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* PluginCronService;
+				const slot = (name: string) =>
+					pluginCronExecutionId(`${name}-id`, `${name}-cron`, midnight);
+				yield* service.dispatchMissed(midnight + 1, (workflow, ids) => {
+					expect(workflow).toBe("ScriptExecutionWorkflow");
+					expect(new Set(ids)).toEqual(
+						new Set([slot("failed"), slot("missing"), slot("succeeded")]),
+					);
+					return Effect.succeed(new Set([slot("failed"), slot("succeeded")]));
+				});
+				expect((yield* yield* DispatchedRuns).map(({ executionId }) => executionId)).toEqual([
+					slot("missing"),
 				]);
 			}),
 		testTimeout,

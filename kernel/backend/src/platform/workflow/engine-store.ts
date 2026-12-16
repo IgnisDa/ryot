@@ -1,6 +1,6 @@
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { encodeJsonOrDie } from "@ryot-io/ts-utils/json";
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -81,6 +81,25 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
 			const execute = (statement: SQL) => session.run((db) => db.execute(statement, "objects"));
+
+			const settledExecutionIds = Effect.fnUntraced(function* (
+				workflowName: string,
+				ids: readonly string[],
+			) {
+				const rows = yield* session.run((db) =>
+					db
+						.select({ id: execution.executionId })
+						.from(execution)
+						.where(
+							and(
+								eq(execution.workflowName, workflowName),
+								inArray(execution.executionId, ids),
+								ne(execution.status, "active"),
+							),
+						),
+				);
+				return new Set(rows.map(({ id }) => id));
+			});
 
 			const find = Effect.fnUntraced(function* (identity: WorkflowIdentity) {
 				const rows = yield* execute(
@@ -327,6 +346,7 @@ export class WorkflowEngineStore extends Context.Service<WorkflowEngineStore>()(
 				fireDueClocks,
 				saveCheckpoint,
 				forgetActivities,
+				settledExecutionIds,
 				listAccountExecutions,
 			};
 		}),
