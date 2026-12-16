@@ -14,7 +14,7 @@ to run, and how to run it on other platforms.
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Operating system | Linux on amd64 or arm64. The image is `ignisda/ryot` on Docker Hub, also published as `ghcr.io/ignisda/ryot`.          |
 | Database         | PostgreSQL 15 or later.                                                                                                |
-| Security         | Linux seccomp and, by default, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).              |
+| Security         | Linux seccomp and, when available, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).          |
 | Storage          | A persistent volume at `/home/ryot/storage`, or S3-compatible storage. See [File storage](/self-hosting/file-storage). |
 | Processes        | Only one Ryot server for each database. A second one won't start while the first is running.                           |
 
@@ -93,21 +93,14 @@ then run `docker compose up -d` to recreate the database container with the new 
 
 ### Plugin runtime requirements
 
-Ryot runs plugins in a locked-down area so they can't reach the rest of your server. It uses two
-Linux security features for this: seccomp, which it requires, and Landlock, a second layer of
-protection. Most Linux hosts have both. By default, Ryot stops if either one doesn't work.
+Ryot requires seccomp to block plugins from opening files or making external connections
+directly. It also uses Landlock for an extra layer of isolation when the host supports it.
 
-If your Linux kernel was built without Landlock, you can set
-`SANDBOX_ALLOW_MISSING_LANDLOCK=true` on the Ryot server and recreate the container. Use this only
-if you accept reduced isolation. The sandbox still blocks file opens and external connections with
-seccomp. Ryot logs a warning when it runs without Landlock.
+If Linux reports that the Landlock system call is missing (`ENOSYS`), Ryot automatically runs
+with seccomp alone and logs a warning. No configuration is needed. If you see this warning on a
+host that supports Landlock, check whether your container policy hides the system call.
 
-The setting applies only when the kernel reports that the Landlock system call is missing
-(`ENOSYS`). Container policies can also produce this response, so check the host configuration
-first. Ryot still uses Landlock when available and stops if it is disabled at boot, permission is
-denied, or a confinement check fails.
-
-Keep the following image settings in place.
+Ryot stops if Landlock is disabled at boot, permission is denied, or a sandbox security check fails.
 
 - Keep the image's users. The server runs as UID/GID 1001 and plugin processes as UID/GID 1002.
 - Allow the image's setuid launcher. Do not enable `no-new-privileges` and do not mount the
