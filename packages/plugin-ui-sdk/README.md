@@ -82,9 +82,9 @@ dialogs and sheets.
 
 Surfaces are neutral with a slight green tint, and cards keep a visible `border-card` edge in both
 themes. Navigation sits on the brand's `pine` surface. Contrast tests in `@ryot-io/brand` require
-4.5:1 text and 3:1 boundaries. Sofia Sans sets interface text; `font-display` sets Sofia Sans
-Condensed at weight 800 for titles, timers and figures, so a figure is the visual element instead of
-a card around it. Theme tokens own exact type, radius, and motion values; use roles, not pixel sizes:
+4.5:1 text and 3:1 boundaries. The app uses Geist throughout. Use `font-display` at weight 800 for
+titles, timers and figures. Theme tokens own exact type, radius, and motion values. Use roles,
+not pixel sizes:
 
 | Role           | Size | Use                                                     |
 | -------------- | ---- | ------------------------------------------------------- |

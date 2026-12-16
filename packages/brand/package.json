@@ -27,6 +27,7 @@
 			"types": "./src/palette.ts",
 			"default": "./src/palette.ts"
 		},
+		"./app-fonts.css": "./src/app-fonts.css",
 		"./fonts.css": "./src/fonts.css",
 		"./palette.css": "./dist/palette.css",
 		"./ryo": {
@@ -41,6 +42,7 @@
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
+		"@fontsource-variable/geist": "5.3.1",
 		"@fontsource-variable/sofia-sans": "5.3.1",
 		"@fontsource-variable/sofia-sans-condensed": "5.3.1"
 	},

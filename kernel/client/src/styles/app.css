@@ -1,7 +1,7 @@
-@import "@ryot-io/brand/fonts.css";
 @import "tailwindcss";
 @import "@ryot-io/plugin-ui-sdk/theme.css";
 @import "@ryot-io/brand/palette.css";
+@import "@ryot-io/brand/app-fonts.css";
 @import "./base.css";
 @import "./components.css";
 

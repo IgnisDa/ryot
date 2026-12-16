@@ -149,8 +149,8 @@ as `/new`. Hiding a tracker hides its pin and keeps the underlying data availabl
 
 ## Layout and visuals
 
-Ryot uses Sofia Sans for text and Sofia Sans Condensed (`font-display`) for titles and figures, plain
-surfaces, pine for navigation and selection, and an orange accent for the one next action. Don't add
+The app uses Geist for text, titles and figures. Use `font-display` for titles and figures. Keep
+surfaces plain, with pine for navigation and selection and orange for the next action. Don't add
 other fonts, serif headings, monospace labels, cream backgrounds, gradients or purple glows. Use theme
 color tokens, never hard-coded colors.
 

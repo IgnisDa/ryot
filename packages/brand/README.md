@@ -1,7 +1,7 @@
 # Brand
 
 `@ryot-io/brand` is the single source of Ryot's visual identity: a pine frame, an ember accent, plain
-neutral surfaces with a slight green tint, and Sofia Sans with Sofia Sans Condensed.
+neutral surfaces with a slight green tint, and self-hosted variable fonts.
 
 - `src/palette.ts` holds every color token for the light and dark themes, the `pine` surface
   overrides, radii, elevation and font families. TypeScript consumers such as emails and native
@@ -13,7 +13,9 @@ neutral surfaces with a slight green tint, and Sofia Sans with Sofia Sans Conden
 - `src/ryo.ts` holds the static geometry of Ryo, the flame mascot: its outline, highlights, eyes,
   idle mouth and flame gradient. The client sprite animates moods over it and the website draws it
   still. Ink and cheeks take the `accent-ink` and `group-crimson` tokens.
-- `fonts.css` loads the self-hosted variable fonts. Stylesheets import it with `palette.css`;
+- The app and plugin frames import `app-fonts.css` after `palette.css` to use Geist for both text
+  and headings. The website, docs and extension import `fonts.css` for Sofia Sans and Sofia Sans
+  Condensed.
   `@ryot-io/plugin-ui-sdk/theme.css` maps the tokens to Tailwind utilities.
 - The contrast test holds every text pair to 4.5:1 and every boundary to 3:1, on root and pine
   surfaces in both themes.

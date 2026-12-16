@@ -356,20 +356,18 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 		const typography = yield* home.evaluate(async (element) => {
 			const heading = element.querySelector("h1");
-			const faces = [
-				...(await document.fonts.load('16px "Sofia Sans Variable"', "Fixture")),
-				...(await document.fonts.load('16px "Sofia Sans Condensed Variable"', "Fixture")),
-			];
+			const faces = await document.fonts.load('16px "Geist Variable"', "Fixture");
 			return {
-				hasHeading: heading !== null,
 				uiFamily: getComputedStyle(element).fontFamily,
 				headingFamily: heading ? getComputedStyle(heading).fontFamily : "",
 				loaded: faces.length > 0 && faces.every(({ status }) => status === "loaded"),
 			};
 		});
-		expect(typography.hasHeading).toBe(true);
-		expect(typography.uiFamily).toContain("Sofia Sans Variable");
-		expect(typography.headingFamily).toContain("Sofia Sans Condensed Variable");
+		expect(yield* page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain(
+			"Geist Variable",
+		);
+		expect(typography.uiFamily).toContain("Geist Variable");
+		expect(typography.headingFamily).toBe(typography.uiFamily);
 		expect(typography.loaded).toBe(true);
 		expect(
 			yield* fixture.getByRole("region", { name: "Theme snapshot" }).getAttribute("class"),
