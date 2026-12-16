@@ -109,7 +109,6 @@ export const buildAuthoredEntityBrowserSettings = (
 	},
 ): AuthoredEntityBrowserSavedViewSettings => ({
 	pageSize: 2,
-	addAction: null,
 	defaultLayout: "grid",
 	sourceName: "savedView",
 	layouts: ["grid", "list", "table"],

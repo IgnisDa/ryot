@@ -92,7 +92,6 @@ export const buildPluginEntityBrowserSavedView = (input: {
 		renderer: { kind: "kernel", name: "entity-browser" },
 		settings: {
 			pageSize: 2,
-			addAction: null,
 			tableColumns: null,
 			defaultLayout: "grid",
 			sourceName: "entities",

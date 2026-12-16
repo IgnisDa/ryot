@@ -40,9 +40,9 @@ it.live("creates an all-field-controls item from a saved view on plain HTTP", ()
 		yield* page.goto(`${frontendUrl}${viewPath}`);
 		const frame = pluginFrame(page);
 		yield* frame.getByRole("button", { name: "Add", exact: true }).click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
-		yield* provider.getByLabel("Search providers").fill(name);
-		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
+		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
+		yield* provider.getByLabel("Search sources").fill(name);
+		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 		const createPath = pluginPath(installation.packageId, "/all-field-controls/new");
 		yield* page.waitForURL((url) => url.pathname === createPath);
 		yield* provider.waitFor({ state: "hidden" });

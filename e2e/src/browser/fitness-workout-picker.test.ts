@@ -45,14 +45,15 @@ it.live(
 			const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
 			yield* picker.getByRole("checkbox", { exact: true, name: libraryName }).check();
 			yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
-			const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
+			const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
 			yield* provider.getByRole("button", { exact: true, name: "Close" }).click();
 			expect(
 				yield* picker.getByRole("checkbox", { exact: true, name: libraryName }).isChecked(),
 			).toBe(true);
 			yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
-			yield* provider.getByRole("radio", { exact: true, name: providerName }).click();
-			yield* provider.getByLabel("Search providers").fill(addedName);
+			yield* provider.getByRole("combobox", { name: /^Search source:/ }).click();
+			yield* page.getByRole("option", { exact: true, name: providerName }).click();
+			yield* provider.getByLabel("Search sources").fill(addedName);
 			yield* provider.getByRole("button", { exact: false, name: `Add ${addedName}` }).click();
 			yield* picker
 				.getByRole("button", { exact: true, name: "Add 2 exercises" })
@@ -72,7 +73,7 @@ it.live(
 		}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("opens the exercise editor named after the provider query from Create custom", () =>
+it.live("opens the exercise editor named after the provider query from Create manually", () =>
 	Effect.gen(function* () {
 		const { email, password } = yield* createAuthenticatedClient();
 		const customName = `Custom exercise ${yield* randomUuid}`;
@@ -83,9 +84,9 @@ it.live("opens the exercise editor named after the provider query from Create cu
 		yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
 		const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
 		yield* picker.getByRole("button", { exact: true, name: "Search online" }).click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
-		yield* provider.getByLabel("Search providers").fill(customName);
-		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
+		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
+		yield* provider.getByLabel("Search sources").fill(customName);
+		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 		const name = frame.getByLabel("Name", { exact: true });
 		yield* name.waitFor({ state: "visible" });
 		expect(yield* name.inputValue()).toBe(customName);

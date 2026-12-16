@@ -49,17 +49,15 @@ const SECOND_EXTERNAL_ID = `saved-view-add-second-${SUITE_ID}`;
 const SECOND_RESULT_TITLE = `Saved View Result Two ${SUITE_ID}`;
 
 const IMPORT_TIMEOUT = 150_000;
-const MODAL_LABEL = "Add from a provider";
+const MODAL_LABEL = "Add to library";
 const PROVIDER_SLUG = `${ENTITY_SCHEMA_SLUG}.saved-view-add`;
 let email: string;
 let password: string;
 let viewUrl: string;
 let provider: InstalledTestProvider;
 
-const modalSearch = (page: Playwright.Page) => dialog(page).getByLabel("Search providers");
+const modalSearch = (page: Playwright.Page) => dialog(page).getByLabel("Search sources");
 const dialog = (page: Playwright.Page) => page.getByRole("dialog", { name: MODAL_LABEL });
-const providerChip = (page: Playwright.Page) =>
-	dialog(page).getByRole("radio", { name: PROVIDER_NAME });
 const runtimeOf = (page: Playwright.Page) => page.locator("iframe").contentFrame();
 const fab = (runtime: Playwright.FrameLocator) =>
 	runtime.getByRole("button", { name: "Add", exact: true }).filter({ hasNotText: "Add" });
@@ -124,6 +122,11 @@ beforeAll(() =>
 				detailsDelayMs: 1_500,
 				pluginSlug: PLUGIN_SLUG,
 				rootEntitySchemaSlug: ENTITY_SCHEMA_SLUG,
+				searchOptionsSchema: {
+					fields: {
+						region: { type: "string", description: "Search region", label: manifestText("Region") },
+					},
+				},
 				details: fakeProviderDetailsResult({
 					name: IMPORTED_NAME,
 					properties: { description: "Imported by the saved-view browser fixture." },
@@ -132,23 +135,6 @@ beforeAll(() =>
 					{ title: FIRST_RESULT_TITLE, externalId: FIRST_EXTERNAL_ID },
 					{ title: SECOND_RESULT_TITLE, externalId: SECOND_EXTERNAL_ID },
 				]),
-				entitySchemas: [
-					{
-						icon: "file",
-						eventSchemas: [],
-						slug: ENTITY_SCHEMA_SLUG,
-						name: manifestText("Saved View Add Record"),
-						propertiesSchema: {
-							fields: {
-								description: {
-									type: "string",
-									label: manifestText("Description"),
-									description: "Saved view add record description",
-								},
-							},
-						},
-					},
-				],
 				savedViews: [
 					buildPluginEntityBrowserSavedView({
 						slug: "items",
@@ -162,17 +148,30 @@ beforeAll(() =>
 							layouts: ["grid", "list"],
 							controls: { search: "search" },
 							summary: { image: null, subtitle: null },
-							addAction: {
-								type: "provider-search",
-								schema: { owner: { kind: "self" }, slug: makeEntitySchemaSlug(ENTITY_SCHEMA_SLUG) },
-								library: {
-									entryEvent: null,
-									librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
-									relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
+						},
+					}),
+				],
+				entitySchemas: [
+					{
+						icon: "file",
+						eventSchemas: [],
+						slug: ENTITY_SCHEMA_SLUG,
+						name: manifestText("Saved View Add Record"),
+						library: {
+							entryEvent: null,
+							librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
+							relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
+						},
+						propertiesSchema: {
+							fields: {
+								description: {
+									type: "string",
+									label: manifestText("Description"),
+									description: "Saved view add record description",
 								},
 							},
 						},
-					}),
+					},
 				],
 			});
 			viewUrl = `${getFrontendUrl()}${savedViewPath({
@@ -376,6 +375,42 @@ it.live("keeps source data visible when the provider has no translation", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
+it.live("chooses an item type from global search and keeps the query when switching types", () =>
+	Effect.gen(function* () {
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 800 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.goto(`${getFrontendUrl()}/home`);
+		yield* page.getByRole("link", { exact: true, name: "Books" }).first().waitFor();
+		yield* page.keyboard.press("ControlOrMeta+K");
+		const center = page.getByRole("dialog", { name: "Command center" });
+		const query = "roadside picnic";
+		yield* center.getByRole("combobox", { name: "Search commands" }).fill(query);
+		yield* center.getByRole("option", { name: `Find "${query}" to add` }).waitFor();
+		yield* page.keyboard.press("Enter");
+		const chooser = page.getByRole("dialog", { name: "What are you adding?" });
+		yield* chooser.getByRole("combobox").fill("Saved View Add Record");
+		yield* chooser.getByRole("option", { name: "Saved View Add Record" }).click();
+		yield* waitForInputValue(modalSearch(page), query);
+		yield* dialog(page).getByText(PROVIDER_NAME, { exact: true }).waitFor();
+		yield* dialog(page)
+			.getByRole("button", { name: /Advanced options/ })
+			.click();
+		yield* dialog(page)
+			.getByRole("textbox", { name: /Region/ })
+			.fill("North");
+		yield* dialog(page).getByRole("button", { name: "Apply" }).click();
+		yield* dialog(page)
+			.getByRole("button", { name: /Advanced options.*1/ })
+			.waitFor();
+		yield* dialog(page).getByRole("button", { name: "Saved View Add Record" }).click();
+		yield* chooser.getByRole("option", { exact: true, name: "Exercise" }).click();
+		yield* waitForInputValue(modalSearch(page), query);
+		yield* dialog(page).getByRole("button", { name: "Done" }).click();
+		yield* dialog(page).waitFor({ state: "hidden" });
+		expect(new URL(page.url()).pathname).toBe("/home");
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
 it.live("imports through the configured renderer provider search and refreshes membership", () =>
 	Effect.gen(function* () {
 		const browser = yield* Playwright.Browser;
@@ -391,12 +426,7 @@ it.live("imports through the configured renderer provider search and refreshes m
 		expect(new URL(page.url()).searchParams.get("keep")).toBe("1");
 		expect(new URL(page.url()).searchParams.get("layout")).toBe("grid");
 		expect(yield* frame.getAttribute("inert")).not.toBeNull();
-		yield* providerChip(page).waitForFunction(
-			(element) => element.getAttribute("aria-checked") === "true",
-			undefined,
-			{ timeout: 15_000 },
-		);
-
+		yield* dialog(page).getByText(PROVIDER_NAME, { exact: true }).waitFor();
 		yield* modalSearch(page).fill("result");
 		const addFirst = dialog(page).getByRole("button", { name: `Add ${FIRST_RESULT_TITLE}` });
 		yield* addFirst.waitFor({ state: "visible" });

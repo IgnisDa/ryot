@@ -159,10 +159,6 @@ describe.skipIf(!RUN_LIVE)("live fixture provider smoke (real external APIs)", (
 					entityAlias: "entity",
 					schemas: [{ slug: schema.id, owner: definitionOwner(pluginId) }],
 				},
-				addAction: {
-					type: "provider-search",
-					schema: { slug: schema.id, owner: definitionOwner(pluginId) },
-				},
 			});
 			expect(source.output.fields).toEqual<unknown>(
 				arrayContaining([
@@ -352,10 +348,6 @@ describe.skipIf(!RUN_LIVE)("live fixture provider smoke (real external APIs)", (
 				subject: {
 					entityAlias: "entity",
 					schemas: [{ slug: schema.id, owner: definitionOwner(pluginId) }],
-				},
-				addAction: {
-					type: "provider-search",
-					schema: { slug: schema.id, owner: definitionOwner(pluginId) },
 				},
 			});
 			expect(source.output.fields).toEqual<unknown>(

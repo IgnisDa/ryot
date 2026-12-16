@@ -17,7 +17,7 @@ const PIXEL_PNG = Buffer.from(
 	"base64",
 );
 
-it.live("creates a custom movie from the saved view's Create custom handoff", () =>
+it.live("creates a custom movie from the saved view's Create manually handoff", () =>
 	Effect.gen(function* () {
 		const { email, password } = yield* createAuthenticatedClient();
 		const movieName = `Custom movie ${yield* randomUuid}`;
@@ -33,9 +33,9 @@ it.live("creates a custom movie from the saved view's Create custom handoff", ()
 			.contentFrame()
 			.getByRole("button", { name: "Add", exact: true })
 			.click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
-		yield* provider.getByLabel("Search providers").fill(movieName);
-		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
+		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
+		yield* provider.getByLabel("Search sources").fill(movieName);
+		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
 		const form = editor.getByRole("form", { exact: true, name: "Movie" });
@@ -66,9 +66,9 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		);
 		const browser = page.locator("iframe").contentFrame();
 		yield* browser.getByRole("button", { name: "Add", exact: true }).click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
-		yield* provider.getByLabel("Search providers").fill(movieName);
-		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
+		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
+		yield* provider.getByLabel("Search sources").fill(movieName);
+		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
 		const form = editor.getByRole("form", { exact: true, name: "Movie" });
@@ -141,9 +141,9 @@ it.live("creates and edits a custom show without losing nested fields or image m
 			.contentFrame()
 			.getByRole("button", { exact: true, name: "Add" })
 			.click();
-		const provider = page.getByRole("dialog", { exact: true, name: "Add from a provider" });
-		yield* provider.getByLabel("Search providers").fill(showName);
-		yield* provider.getByRole("button", { exact: true, name: "Create custom" }).click();
+		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
+		yield* provider.getByLabel("Search sources").fill(showName);
+		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
 
 		const editor = mediaPluginFrame(page, { visible: true }).contentFrame();
 		const form = editor.getByRole("form", { exact: true, name: "Show" });

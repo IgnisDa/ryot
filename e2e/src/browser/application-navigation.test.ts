@@ -110,7 +110,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const record = phone.getByRole("link", { name: "Record in Movies" });
 		yield* record.waitFor();
 		yield* record.click();
-		yield* phone.getByRole("dialog", { exact: true, name: "Add from a provider" }).waitFor();
+		yield* phone.getByRole("dialog", { exact: true, name: "Add to library" }).waitFor();
 		expect((yield* client.call((api) => api.applications.arrangement())).active).toHaveLength(5);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
