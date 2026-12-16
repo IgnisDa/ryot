@@ -1,6 +1,6 @@
 import { type RyotQueryResult, type Text, useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { Button, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
 import { SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
@@ -38,6 +38,21 @@ export function MediaMarkdown(props: { readonly text: string }) {
 	);
 }
 
+export function MediaLoadError(props: { readonly message: Text; readonly onRetry: () => void }) {
+	const text = useMediaMessages();
+	return (
+		<EmptyState
+			tone="danger"
+			description={props.message}
+			action={
+				<Button variant="secondary" onClick={props.onRetry}>
+					{text("common.action.try-again")}
+				</Button>
+			}
+		/>
+	);
+}
+
 export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unknown> }) {
 	const text = useMediaMessages();
 	if (props.result.status !== "error" || props.result.data === undefined) {
@@ -67,7 +82,7 @@ export function MediaLabeledRows(props: {
 				<div key={row.key} className="flex flex-col">
 					<p className="font-medium text-label text-text">{row.title}</p>
 					{row.detail === undefined || row.detail === "" ? null : (
-						<p className="text-micro text-text-subtle">{row.detail}</p>
+						<p className="text-micro text-text-muted">{row.detail}</p>
 					)}
 				</div>
 			))}
@@ -104,27 +119,6 @@ export function MediaExternalLink(props: { readonly href: string; readonly label
 	);
 }
 
-export function MediaStatusMessage(props: {
-	readonly title: Text;
-	readonly onRetry?: () => void;
-	readonly detail?: Text | undefined;
-}) {
-	const text = useMediaMessages();
-	return (
-		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
-			<p className="text-center font-medium text-body text-text">{props.title}</p>
-			{props.detail === undefined ? null : (
-				<p className="max-w-xl text-center text-label text-text-muted">{props.detail}</p>
-			)}
-			{props.onRetry === undefined ? null : (
-				<Button variant="link" onClick={props.onRetry}>
-					{text("common.action.try-again")}
-				</Button>
-			)}
-		</div>
-	);
-}
-
 export function MediaFactRow(props: {
 	readonly compact: boolean;
 	readonly facts: readonly MediaSummaryFact[];
@@ -149,11 +143,7 @@ export function MediaFactRow(props: {
 					)}
 					{compact && (
 						<div className="flex w-5 items-center">
-							<AppIcon
-								size="lg"
-								name={fact.icon}
-								className={fact.iconClass ?? "text-text-subtle"}
-							/>
+							<AppIcon size="lg" name={fact.icon} className={fact.iconClass ?? "text-text-muted"} />
 						</div>
 					)}
 					<MediaFact label={fact.label} value={fact.value} suffix={fact.suffix} />

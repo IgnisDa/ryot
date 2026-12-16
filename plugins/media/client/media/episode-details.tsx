@@ -5,7 +5,7 @@ import {
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import { localDateOf, UTC } from "@ryot-io/plugin-kit/schema";
-import { Badge, Button, DetailHeader, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, DetailHeader, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -21,7 +21,7 @@ import { MediaEpisodeCreditsSection } from "./episode-credits";
 import type { MediaEpisodeLog, MediaEpisodeRender } from "./episodes";
 import {
 	type MediaEpisode,
-	mediaEpisodeMetadataLabel,
+	mediaEpisodeMetadataParts,
 	mediaEpisodeStateLabel,
 	mediaEpisodeSynopsis,
 } from "./episodes-state";
@@ -55,7 +55,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 	const stateMessage = mediaEpisodeStateLabel(episode.state, render.stateLabels);
 	const state = stateMessage === undefined ? undefined : copy.local(stateMessage);
 	const timeZone = useUserPreferences().data?.timeZone ?? UTC;
-	const metadata = mediaEpisodeMetadataLabel(copy, episode, timeZone);
+	const metadata = mediaEpisodeMetadataParts(copy, episode, timeZone);
 	const airingSource = episode.airingSourceUrl?.startsWith("https://www.tvmaze.com/episodes/")
 		? episode.airingSourceUrl
 		: undefined;
@@ -67,7 +67,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 			monogram={episode.name}
 			state={fieldSyncState(asset, episode)}
 			className={clsx(
-				"w-full overflow-hidden rounded-lg bg-bg shadow-card",
+				"w-full overflow-hidden rounded-sm bg-bg",
 				mediaAspectClass(render.aspect),
 				compact && render.aspect === "square" && "mx-auto max-w-80",
 			)}
@@ -97,13 +97,25 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 				}
 				status={
 					state === undefined ? undefined : (
-						<Badge variant={episode.state === "complete" ? "success" : "accent"}>{state}</Badge>
+						<span
+							className={clsx(
+								"flex items-center gap-1 text-label font-medium",
+								episode.state === "complete" ? "text-brand-text" : "text-text-muted",
+							)}
+						>
+							<AppIcon name={episode.state === "complete" ? "circle-check" : "play"} />
+							{state}
+						</span>
 					)
 				}
 				meta={
-					metadata === "" && airingSource === undefined ? undefined : (
+					metadata.length === 0 && airingSource === undefined ? undefined : (
 						<>
-							{metadata === "" ? null : <span className="tabular-nums">{metadata}</span>}
+							{metadata.map((part) => (
+								<span key={part} className="tabular-nums">
+									{part}
+								</span>
+							))}
 							{airingSource === undefined ? null : (
 								<MediaExternalLink href={airingSource} label={text("episode.airing-source")} />
 							)}

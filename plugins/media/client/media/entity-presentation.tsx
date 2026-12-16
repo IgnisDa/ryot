@@ -114,23 +114,25 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 };
 
 export function MediaTitleFacts(props: {
-	readonly status: string;
 	readonly compact: boolean;
 	readonly facts: readonly string[];
+	readonly status: string | undefined;
 	readonly detail: string | undefined;
 	readonly release: string | undefined;
 }) {
 	return (
 		<div className={clsx("flex min-w-0 flex-col", props.compact ? "gap-1" : "gap-1.5")}>
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-label text-text-muted">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-text-muted">
 				{props.release === undefined ? null : <span>{props.release}</span>}
 				{props.facts.map((fact) => (
 					<span key={fact}>{fact}</span>
 				))}
-				<span className="font-medium text-accent-text">{props.status}</span>
+				{props.status === undefined ? null : (
+					<span className="font-medium text-text">{props.status}</span>
+				)}
 			</div>
 			{props.detail === undefined ? null : (
-				<p className="font-ui text-label text-text-subtle">{props.detail}</p>
+				<p className="text-label text-text-muted">{props.detail}</p>
 			)}
 		</div>
 	);
@@ -179,7 +181,7 @@ function MediaPresentationTitle(props: {
 						isInMediaLibrary={props.isInMediaLibrary ?? false}
 						className={clsx(
 							"line-clamp-2 font-semibold",
-							props.layout === "grid" ? "font-display leading-5" : "text-body",
+							props.layout === "grid" ? "leading-5 font-semibold" : "text-body",
 						)}
 					/>
 				</PluginLink>
@@ -247,7 +249,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 				)}
 			>
 				{props.position === undefined ? null : (
-					<span className="text-right text-label font-medium text-text-subtle tabular-nums">
+					<span className="text-right text-label font-medium text-text-muted tabular-nums">
 						{props.position}
 					</span>
 				)}

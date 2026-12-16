@@ -77,9 +77,7 @@ export function PodcastEpisodesTab(props: {
 	const editable = summary?.isCustom === true;
 	return (
 		<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
-			{counts === undefined ? null : (
-				<p className="font-ui text-label text-text-subtle">{counts}</p>
-			)}
+			{counts === undefined ? null : <p className="text-label text-text-muted">{counts}</p>}
 			{summary?.isCustom === true ? (
 				<div className="flex">
 					<MediaChildCreateAction

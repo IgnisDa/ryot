@@ -1,44 +1,7 @@
-import { deviceTimeZone } from "@ryot-io/plugin-client-sdk/plugin";
-import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
+import { localDay } from "@ryot-io/plugin-client-sdk/react";
 import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
 
-const localDate = (value: string) => Date.parse(value);
-
-export const formatDateOnlyLabel = (formatters: Formatters, value: string) => {
-	const date = Date.parse(value);
-	return Number.isNaN(date)
-		? value
-		: formatters
-				.dateTime({ day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-				.format(date);
-};
-
-export const formatLocalDateKey = (value: string) => localDay(localDate(value));
-
-export const formatLocalDateTimeLabel = (formatters: Formatters, value: string) =>
-	formatters
-		.dateTime({
-			day: "numeric",
-			month: "short",
-			hour: "numeric",
-			weekday: "short",
-			minute: "2-digit",
-			timeZone: deviceTimeZone(),
-		})
-		.format(localDate(value));
-
-export const formatLocalMonthDayLabel = (formatters: Formatters, value: string) =>
-	formatters
-		.dateTime({ day: "numeric", month: "short", timeZone: deviceTimeZone() })
-		.format(localDate(value));
-
-export const formatLocalMonthLabel = (formatters: Formatters, value: string) =>
-	formatters
-		.dateTime({ month: "long", year: "numeric", timeZone: deviceTimeZone() })
-		.format(localDate(value));
-
-export const formatLocalYearLabel = (formatters: Formatters, value: string) =>
-	formatters.dateTime({ year: "numeric", timeZone: deviceTimeZone() }).format(localDate(value));
+export const formatLocalDateKey = (value: string) => localDay(Date.parse(value));
 
 export const localDayCount = (earliest: string, latest: string) =>
 	Math.abs(calendarDaysBetween(formatLocalDateKey(earliest), formatLocalDateKey(latest))) + 1;

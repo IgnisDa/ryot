@@ -132,12 +132,8 @@ const groupProgressLabel = (text: MediaText, progress: GroupProgress, verb: Acti
 				completed: progress.completedMemberCount,
 			});
 
-const groupProgressTone = (progress: GroupProgress): MediaStatusTone => {
-	if (progress.completedMemberCount === progress.memberCount) {
-		return "success";
-	}
-	return progress.completedMemberCount > 0 ? "accent" : "neutral";
-};
+const groupProgressTone = (progress: GroupProgress): MediaStatusTone =>
+	progress.completedMemberCount === progress.memberCount ? "success" : "neutral";
 
 const memberAssets = (items: readonly MediaSavedViewPresentationSubject[]) =>
 	collectManagedAssetLocators(items.map(({ image }) => image ?? undefined));
@@ -189,7 +185,7 @@ export const defineGroupMediaSchema = <
 		const { text } = copy;
 		const status = groupProgressLabel(text, summary, members.verb);
 		return {
-			chips: [],
+			tags: [],
 			identityDetail: undefined,
 			links: mediaSourceLinks(copy, summary),
 			facts: [mediaCountFact(text, summary.parts, members.unit, "layers-3")].filter(
@@ -302,7 +298,7 @@ export const defineGroupMediaSchema = <
 		const text = useMediaMessages();
 		const progress = groupProgressLabel(text, data, members.verb);
 		return (
-			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-ui text-label text-text-muted">
+			<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-text-muted">
 				{mediaCountLabels(text, data.parts, members.unit).map((fact) => (
 					<span key={fact}>{fact}</span>
 				))}

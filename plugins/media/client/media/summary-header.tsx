@@ -2,9 +2,8 @@ import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import {
 	AssetArtWell,
 	type Text,
-	useAssetUrl,
 	useDisplayText,
-	useT,
+	useFormatters,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
@@ -14,13 +13,12 @@ import {
 	SettleHighlight,
 	TranslationChip,
 } from "@ryot-io/plugin-ui-sdk/sync";
-import { ImageTintOverlay, useImageTint } from "@ryot-io/plugin-ui-sdk/tint";
 import clsx from "clsx";
 import { useState } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
-import { mediaMetadata, useMediaMessages } from "../messages";
+import { useMediaMessages } from "../messages";
 import { MediaLogActivityButton } from "./activity-log/button";
 import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
@@ -64,7 +62,7 @@ export function MediaSummarySkeleton(props: { readonly title: Text; readonly com
 		<div role="status" className={clsx("flex gap-8", props.compact && "flex-col gap-5")}>
 			<span className="sr-only">{props.title}</span>
 			<Skeleton
-				className={clsx("shrink-0 rounded-lg", props.compact ? "h-42 w-28" : "h-72 w-48")}
+				className={clsx("shrink-0 rounded-sm", props.compact ? "h-42 w-28" : "h-72 w-48")}
 			/>
 			{lines}
 		</div>
@@ -74,19 +72,14 @@ export function MediaSummarySkeleton(props: { readonly title: Text; readonly com
 export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const { media, detail, compact, artwork } = props;
 	const poster = mediaSummaryArtworkAsset(media);
-	const { onLoad, gradientStops } = useImageTint(useAssetUrl(poster));
 	const art = (
 		<AssetArtWell
 			asset={poster}
-			onLoad={onLoad}
 			loading="eager"
 			fit={artwork.fit}
 			monogram={media.name}
 			state={awaitsLocalizedArtwork(media) ? "pending" : fieldSyncState(poster, media)}
-			className={clsx(
-				"shadow-card",
-				mediaArtworkClass({ compact, layout: "grid", aspect: artwork.aspect }),
-			)}
+			className={mediaArtworkClass({ compact, layout: "grid", aspect: artwork.aspect })}
 			srcSet={
 				poster?.type === "remote" && poster.thumbnailUrl !== undefined
 					? `${poster.thumbnailUrl} 1x, ${poster.url} 2x`
@@ -97,67 +90,61 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
 	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
 	const { status } = detail.rail;
-	const t = useT();
 	const text = useMediaMessages();
-	const meta = mediaMetadata(t, [
-		detail.identityDetail,
-		...inlineFacts.map((fact) => `${fact.value}${fact.suffix ?? ""}`),
-	]);
+	const formatters = useFormatters();
+	const meta = [
+		...(detail.identityDetail === undefined ? [] : [detail.identityDetail]),
+		...inlineFacts.map((fact) => fact.value),
+	];
 	const display = useDisplayText();
 	return (
-		<div
-			className={clsx(
-				"relative isolate",
-				compact ? "-mx-4 -mt-4 px-4 pt-4 pb-1" : "-mx-8 -mt-8 px-8 pt-8 pb-2",
-			)}
-		>
-			<div className="absolute inset-0 -z-10 overflow-hidden">
-				<ImageTintOverlay direction="vertical" gradientStops={gradientStops} />
-			</div>
-			<SettleHighlight reason={props.settled} className="rounded-lg">
-				<DetailHeader
-					media={art}
-					compact={compact}
-					title={media.name}
-					status={status === undefined ? undefined : <MediaStatus status={status} />}
-					meta={meta === "" ? undefined : <span className="tabular-nums">{meta}</span>}
-					actions={
-						<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
-					}
-				>
-					{detail.chips.length === 0 ? null : (
-						<div className="flex flex-wrap gap-1.5">
-							{detail.chips.map((chip) => (
-								<Badge key={chip} variant="neutral">
-									{chip}
-								</Badge>
-							))}
-						</div>
-					)}
-					{labelledFacts.length === 0 ? null : (
-						<MediaFactRow compact={compact} facts={labelledFacts} />
-					)}
-					{detail.links.length > 0 ? (
-						<div className="flex flex-wrap gap-x-4 gap-y-2">
-							{detail.links.map((link) => (
-								<MediaExternalLink key={link.href} href={link.href} label={link.label} />
-							))}
-						</div>
-					) : null}
-					{detail.links.length === 0 && media.providerName !== null ? (
-						<p className="text-label text-text-muted">
-							{text("source.details-from", { provider: display(media.providerName) })}
-						</p>
-					) : null}
-					{media.description === null ? null : <MediaDescription text={media.description} />}
-					{isTitleProvisional(media) && (
-						<div className="flex items-start">
-							<TranslationChip />
-						</div>
-					)}
-				</DetailHeader>
-			</SettleHighlight>
-		</div>
+		<SettleHighlight reason={props.settled} className="rounded-lg">
+			<DetailHeader
+				media={art}
+				compact={compact}
+				title={media.name}
+				status={status === undefined ? undefined : <MediaStatus status={status} />}
+				actions={
+					<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
+				}
+				meta={
+					meta.length === 0
+						? undefined
+						: meta.map((part) => (
+								<span key={part} className="tabular-nums">
+									{part}
+								</span>
+							))
+				}
+			>
+				{detail.tags.length === 0 ? null : (
+					<p className="text-label text-text-muted">
+						{formatters.list({ type: "unit", style: "short" }).format(detail.tags)}
+					</p>
+				)}
+				{labelledFacts.length === 0 ? null : (
+					<MediaFactRow compact={compact} facts={labelledFacts} />
+				)}
+				{detail.links.length > 0 ? (
+					<div className="flex flex-wrap gap-x-4 gap-y-2">
+						{detail.links.map((link) => (
+							<MediaExternalLink key={link.href} href={link.href} label={link.label} />
+						))}
+					</div>
+				) : null}
+				{detail.links.length === 0 && media.providerName !== null ? (
+					<p className="text-label text-text-muted">
+						{text("source.details-from", { provider: display(media.providerName) })}
+					</p>
+				) : null}
+				{media.description === null ? null : <MediaDescription text={media.description} />}
+				{isTitleProvisional(media) && (
+					<div className="flex items-start">
+						<TranslationChip />
+					</div>
+				)}
+			</DetailHeader>
+		</SettleHighlight>
 	);
 }
 
@@ -187,7 +174,18 @@ function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig
 	const text = useMediaMessages();
 	return (
 		<>
-			<Badge variant={status.tone}>{status.label}</Badge>
+			{status.tone === "danger" || status.tone === "warning" ? (
+				<Badge variant={status.tone}>{status.label}</Badge>
+			) : (
+				<span
+					className={clsx(
+						"text-label font-medium",
+						status.tone === "success" ? "text-brand-text" : "text-text-muted",
+					)}
+				>
+					{status.label}
+				</span>
+			)}
 			{status.progress === undefined ? null : (
 				<>
 					<ProgressBar

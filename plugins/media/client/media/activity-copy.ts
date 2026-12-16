@@ -1,5 +1,5 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import type { ListStateProperties } from "../../shared/list-state";
@@ -13,7 +13,6 @@ import {
 } from "../messages";
 import type { ActivityVerb } from "./activity-log/state";
 import type { MediaActivityProgressRun } from "./activity-timeline";
-import { formatDateOnlyLabel } from "./date";
 
 export type MediaActivitySegment = "activity" | ActivityVerb;
 
@@ -144,8 +143,8 @@ const occurrenceDateLabel = ({ formatters }: MediaCopy, occurrence: MediaReviewO
 		return undefined;
 	}
 	return occurrence.calendarDate === null
-		? formatDateLabel(formatters, occurrence.occurredAt)
-		: formatDateOnlyLabel(formatters, occurrence.calendarDate);
+		? formatDate(formatters, "date", occurrence.occurredAt)
+		: formatCalendarDate(formatters, "date", occurrence.calendarDate);
 };
 
 const reviewKind = (occurrence: MediaReviewOccurrence) => {

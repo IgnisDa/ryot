@@ -118,7 +118,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 
 	return (
 		<section
-			className="flex min-w-0 flex-col gap-4 font-ui"
+			className="flex min-w-0 flex-col gap-4"
 			aria-label={text("analytics.summary.aria-label")}
 		>
 			<ReportText>
@@ -176,7 +176,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 									/>
 									{quantity.missing > 0 ? (
 										<ReportText>
-											<p className="text-micro text-text-subtle">
+											<p className="text-micro text-text-muted">
 												{text("analytics.summary.missing-amount", {
 													amount: formatMetric(quantity.missing, entryUnit),
 												})}
@@ -189,7 +189,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 					</div>
 					{model.unknownDate > 0 ? (
 						<ReportText>
-							<p className="text-micro text-text-subtle">
+							<p className="text-micro text-text-muted">
 								{text("analytics.summary.undated", {
 									amount: formatMetric(model.unknownDate, undatedUnit),
 								})}
@@ -203,56 +203,53 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 					title={text("analytics.summary.types-title")}
 					description={text("analytics.summary.types-description")}
 				>
-					<div className="min-w-0 overflow-x-auto">
-						<DataTable
-							data={types}
-							rowClassName="border-b border-border"
-							getRowId={(row) => row.source.mediaType}
-							headerCellClassName="py-2 pr-3 font-medium text-right"
-							headerClassName="text-text-muted border-b border-border"
-							aria-label={text("analytics.summary.types-table-label")}
-							cellClassName="py-2.5 pr-3 text-text tabular-nums text-right"
-							className="w-full min-w-[36rem] border-collapse text-left text-label"
-							columns={[
-								{
-									id: "type",
-									rowHeader: true,
-									header: text("property.type"),
-									cell: (row) => t(row.source.label),
-									headerClassName: "py-2 pr-3 font-medium text-left",
-									cellClassName: "py-2.5 pr-3 font-medium text-text",
-								},
-								{
-									id: "completed",
-									cell: (row) => formatNumber(row.titleCompletions),
-									header: text("analytics.summary.column-completed"),
-								},
-								{
-									id: "episodes",
-									header: measureLabel(text, "episodes"),
-									cell: (row) => formatNumber(row.episodeCompletions),
-								},
-								{
-									id: "days",
-									cell: (row) => formatNumber(row.activeDays),
-									header: text("analytics.summary.active-days"),
-								},
-								{
-									id: "time",
-									header: measureLabel(text, "minutes"),
-									cell: (row) =>
-										row.quantities.minutes.value === null
-											? "—"
-											: formatMetric(row.quantities.minutes.value, measureUnits.minutes),
-								},
-								{
-									id: "amounts",
-									header: text("analytics.summary.column-other-amounts"),
-									cell: (row) => typeAmounts(t, units, format, row) || "—",
-								},
-							]}
-						/>
-					</div>
+					<DataTable
+						data={types}
+						getRowId={(row) => row.source.mediaType}
+						aria-label={text("analytics.summary.types-table-label")}
+						columns={[
+							{
+								id: "type",
+								rowHeader: true,
+								cellClassName: "font-medium",
+								header: text("property.type"),
+								cell: (row) => t(row.source.label),
+							},
+							{
+								align: "end",
+								id: "completed",
+								cell: (row) => formatNumber(row.titleCompletions),
+								header: text("analytics.summary.column-completed"),
+							},
+							{
+								align: "end",
+								id: "episodes",
+								header: measureLabel(text, "episodes"),
+								cell: (row) => formatNumber(row.episodeCompletions),
+							},
+							{
+								id: "days",
+								align: "end",
+								cell: (row) => formatNumber(row.activeDays),
+								header: text("analytics.summary.active-days"),
+							},
+							{
+								id: "time",
+								align: "end",
+								header: measureLabel(text, "minutes"),
+								cell: (row) =>
+									row.quantities.minutes.value === null
+										? "—"
+										: formatMetric(row.quantities.minutes.value, measureUnits.minutes),
+							},
+							{
+								align: "end",
+								id: "amounts",
+								header: text("analytics.summary.column-other-amounts"),
+								cell: (row) => typeAmounts(t, units, format, row) || "—",
+							},
+						]}
+					/>
 				</ChartCard>
 			)}
 			<ChartCard title={text("activity.figure-reviews")}>
@@ -262,50 +259,45 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 					previous={previous?.reviews ?? null}
 				/>
 				{current.reviews.categories.length === 0 ? null : (
-					<div className="min-w-0 overflow-x-auto">
-						<DataTable
-							data={current.reviews.categories}
-							getRowId={(row) => row.mediaType}
-							rowClassName="border-b border-border"
-							headerCellClassName="py-2 pr-3 font-medium text-right"
-							headerClassName="text-text-muted border-b border-border"
-							aria-label={text("analytics.summary.reviews-table-label")}
-							cellClassName="py-2.5 pr-3 text-text tabular-nums text-right"
-							className="w-full min-w-[28rem] border-collapse text-left text-label"
-							columns={[
-								{
-									id: "category",
-									rowHeader: true,
-									cell: (row) => t(row.label),
-									header: text("analytics.table.category"),
-									headerClassName: "py-2 pr-3 font-medium text-left",
-									cellClassName: "py-2.5 pr-3 font-medium text-text",
-								},
-								{
-									id: "reviews",
-									header: text("activity.figure-reviews"),
-									cell: (row) => formatNumber(row.reviews),
-								},
-								{
-									id: "rated",
-									header: text("analytics.summary.rated"),
-									cell: (row) => formatNumber(row.rated ?? 0),
-								},
-								{
-									id: "average",
-									header: text("analytics.summary.average-rating"),
-									cell: (row) =>
-										row.averageRating == null || ratingScale === undefined
-											? "—"
-											: formatMetric(row.averageRating, ratingUnit(ratingScale)),
-								},
-							]}
-						/>
-					</div>
+					<DataTable
+						data={current.reviews.categories}
+						getRowId={(row) => row.mediaType}
+						aria-label={text("analytics.summary.reviews-table-label")}
+						columns={[
+							{
+								id: "category",
+								rowHeader: true,
+								cell: (row) => t(row.label),
+								cellClassName: "font-medium",
+								header: text("analytics.table.category"),
+							},
+							{
+								align: "end",
+								id: "reviews",
+								header: text("activity.figure-reviews"),
+								cell: (row) => formatNumber(row.reviews),
+							},
+							{
+								id: "rated",
+								align: "end",
+								header: text("analytics.summary.rated"),
+								cell: (row) => formatNumber(row.rated ?? 0),
+							},
+							{
+								align: "end",
+								id: "average",
+								header: text("analytics.summary.average-rating"),
+								cell: (row) =>
+									row.averageRating == null || ratingScale === undefined
+										? "—"
+										: formatMetric(row.averageRating, ratingUnit(ratingScale)),
+							},
+						]}
+					/>
 				)}
 				{props.summary.reporting.resolved.previous === null ? null : (
 					<ReportText>
-						<p className="text-micro text-text-subtle">
+						<p className="text-micro text-text-muted">
 							{text("analytics.summary.compares-with", {
 								period: periodCaption(props.summary.reporting.resolved.previous),
 							})}

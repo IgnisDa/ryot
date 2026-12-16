@@ -42,7 +42,7 @@ describe("media activity copy", () => {
 		expect<string>(label({ position: 5, unit: "episodes" })).toBe("E5");
 		expect<string>(label({ position: 10.5, unit: "chapters" })).toBe("Ch 10.5");
 		expect<string>(label({ position: 3, unit: "volumes" })).toBe("Vol 3");
-		expect<string>(label({ volume: 2, position: 12, unit: "chapters" })).toBe("Ch 12 · Vol 2");
+		expect<string>(label({ volume: 2, position: 12, unit: "chapters" })).toBe("Vol 2, Ch 12");
 		expect<string>(
 			mediaFlatActivityCopy(testMediaCopy, { verb: "read", kind: "manga" }).itemLabel({
 				position: 3,
@@ -64,7 +64,7 @@ describe("media activity copy", () => {
 					position: { volume: 0, position: 0, unit: "chapters" },
 				},
 			}),
-		).toBe("In progress · Ch 0 · Vol 0 · Repeated 2 times");
+		).toBe("In progress · Vol 0, Ch 0 · Repeated 2 times");
 	});
 
 	it("labels the AniList snapshot row", () => {

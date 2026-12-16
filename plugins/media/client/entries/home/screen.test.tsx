@@ -22,6 +22,7 @@ import {
 	mountRyotClient,
 	requestQueryNames,
 } from "../../../tests/client/test-support";
+import { AddTitleMenu } from "../../home/add-title";
 import { HomeBody } from "./screen";
 
 const libraryCount = (count: number) => ({ type: "aggregate", items: [{ count }] });
@@ -526,7 +527,7 @@ describe("home sections", () => {
 
 describe("first run", () => {
 	it.live(
-		"links to the import page and opens provider search for the chosen type",
+		"links to the import page",
 		() =>
 			Effect.gen(function* () {
 				const home = homeAdapter({ gate: 0 });
@@ -537,25 +538,33 @@ describe("first run", () => {
 
 				clickRyotElement(getByRole(view.container, "link", { name: "Import your history" }));
 				expect(home.navigations).toEqual([{ kind: "kernel-page", page: "import-data" }]);
-
-				clickRyotElement(getByRole(view.container, "button", { name: "Add a title" }));
-				clickRyotElement(getByRole(document.body, "menuitem", { name: "Comic book" }));
-				expect(home.entityPicks).toEqual([
-					{
-						schema: { slug: "comic-book", owner: { kind: "plugin", pluginId: "media-owner" } },
-						library: {
-							librarySchemaSlug: "media-library",
-							relationshipSlug: "in-media-library",
-							entryEvent: {
-								eventSchemaSlug: "backlog",
-								label: { namespace: "media-owner", key: "library.add-to-backlog" },
-							},
-						},
-					},
-				]);
-				expect(document.body.querySelector('[role="menu"]')).toBeNull();
 				view.unmount();
 			}),
 		testTimeout,
 	);
+});
+
+describe("add title", () => {
+	it("opens provider search for the chosen type", () => {
+		const home = homeAdapter({ gate: 0 });
+		const view = mountRyotClient(home.adapter, <AddTitleMenu variant="button" />);
+
+		clickRyotElement(getByRole(view.container, "button", { name: "Add a title" }));
+		clickRyotElement(getByRole(document.body, "menuitem", { name: "Comic book" }));
+		expect(home.entityPicks).toEqual([
+			{
+				schema: { slug: "comic-book", owner: { kind: "plugin", pluginId: "media-owner" } },
+				library: {
+					librarySchemaSlug: "media-library",
+					relationshipSlug: "in-media-library",
+					entryEvent: {
+						eventSchemaSlug: "backlog",
+						label: { namespace: "media-owner", key: "library.add-to-backlog" },
+					},
+				},
+			},
+		]);
+		expect(document.body.querySelector('[role="menu"]')).toBeNull();
+		view.unmount();
+	});
 });

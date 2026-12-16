@@ -1,7 +1,7 @@
 import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useLocalToday } from "@ryot-io/plugin-client-sdk/react";
 
 import { UpcomingSection } from "../../home/upcoming-rail";
-import { useLocalToday } from "../../home/use-local-today";
 import { useMediaMessages } from "../../messages";
 
 export default function MediaUpcomingSection() {

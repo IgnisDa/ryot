@@ -168,7 +168,7 @@ describe("monthly activity rows", () => {
 		const june = getByRole(container, "button", { name: /June 2026/ });
 		expect(july.getAttribute("aria-expanded")).toBe("true");
 		expect(june.getAttribute("aria-expanded")).toBe("false");
-		expect(june.textContent).toContain("5 logs · 5 days");
+		expect(june.textContent).toContain("5 logs over 5 days");
 		expect(queryByText(container, "Logged 2026-07-26")).not.toBeNull();
 		expect(queryByText(container, "Logged 2026-06-28")).toBeNull();
 

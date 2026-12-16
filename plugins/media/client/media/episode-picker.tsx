@@ -255,7 +255,7 @@ export function EpisodeList(props: {
 				renderOption={(option, selected) => ({
 					className: clsx(
 						"flex min-h-11 w-full items-center justify-between gap-3 border-t border-border px-3 text-left first:border-t-0",
-						selected ? "bg-accent-soft" : "hover:bg-hover",
+						selected ? "bg-brand-soft" : "hover:bg-hover",
 					),
 					content: (
 						<>
@@ -270,7 +270,7 @@ export function EpisodeList(props: {
 								)}
 							</span>
 							{option.state === undefined ? null : (
-								<span className="shrink-0 text-label text-text-subtle">{option.state}</span>
+								<span className="shrink-0 text-label text-text-muted">{option.state}</span>
 							)}
 						</>
 					),

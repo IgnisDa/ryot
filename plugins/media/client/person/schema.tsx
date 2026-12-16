@@ -1,10 +1,11 @@
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaSummaryOf } from "../../shared/media-recipes";
 import { personRecipes } from "../../shared/person-recipes";
 import { creatorCreditSections } from "../creator/credit-sections";
 import { defineCreatorMediaSchema } from "../media/creator-schema";
-import { completedYearsBetween, formatDateOnlyLabel, formatLocalDateKey } from "../media/date";
+import { completedYearsBetween, formatLocalDateKey } from "../media/date";
 import { mediaSourceLinks, type MediaSummaryFact } from "../media/summary-state";
 import type { MediaCopy } from "../messages";
 
@@ -14,7 +15,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A partial provider date such as `1969` stays as written rather than reading as 1 January. */
 const dateLabel = (formatters: Formatters, value: string) =>
-	ISO_DATE.test(value) ? formatDateOnlyLabel(formatters, value) : value;
+	ISO_DATE.test(value) ? formatCalendarDate(formatters, "date", value) : value;
 
 /** Biography facts; `today` is the viewer's local `YYYY-MM-DD` date for the living age. */
 export const personSummaryFacts = (

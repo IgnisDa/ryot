@@ -24,7 +24,7 @@ function Header(props: { readonly media: MediaEntitySummaryValue }) {
 			settled={undefined}
 			artwork={{ aspect: "poster" }}
 			detail={{
-				chips: [],
+				tags: [],
 				facts: [],
 				links: [],
 				identityDetail: undefined,

@@ -4,6 +4,7 @@ import {
 	type Text,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { EmptyState, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
@@ -26,7 +27,7 @@ import {
 	type MediaActivityTimeline,
 } from "./activity-timeline";
 import type { MediaCursorPage } from "./cursor-page-state";
-import { MediaRefreshStatus, MediaStatusMessage } from "./primitives";
+import { MediaLoadError, MediaRefreshStatus } from "./primitives";
 import { MediaReviewButton } from "./review";
 
 export type MediaActivityCopy = { readonly emptyDetail: Text; readonly recordLabel: string };
@@ -79,7 +80,7 @@ function MediaActivityFooter(props: { readonly partial: boolean; readonly histor
 	return (
 		<div className="flex flex-col items-start gap-2 border-t border-border pt-4">
 			{props.partial ? (
-				<p className="text-label text-text-subtle">{text("activity.partial")}</p>
+				<p className="text-label text-text-muted">{text("activity.partial")}</p>
 			) : null}
 			{props.history}
 		</div>
@@ -95,23 +96,23 @@ function MediaActivityEmpty(props: {
 }) {
 	const text = useMediaMessages();
 	return (
-		<div className="flex min-h-96 flex-col items-center justify-center gap-3 px-6">
-			<p className="text-center font-ui font-medium text-body text-text">
-				{text("activity.empty-title")}
-			</p>
-			<p className="max-w-xl text-center font-ui text-body text-text-muted">{props.detail}</p>
-			{props.action === "write-review" ? (
-				<MediaReviewButton link entityId={props.entityId} />
-			) : (
-				<MediaLogActivityButton
-					link
-					logger={props.action}
-					compact={props.compact}
-					entityId={props.entityId}
-					onOpenChange={props.onOpenChange}
-				/>
-			)}
-		</div>
+		<EmptyState
+			description={props.detail}
+			title={text("activity.empty-title")}
+			action={
+				props.action === "write-review" ? (
+					<MediaReviewButton link entityId={props.entityId} />
+				) : (
+					<MediaLogActivityButton
+						link
+						logger={props.action}
+						compact={props.compact}
+						entityId={props.entityId}
+						onOpenChange={props.onOpenChange}
+					/>
+				)
+			}
+		/>
 	);
 }
 
@@ -144,10 +145,10 @@ function MediaActivity<View>(props: {
 		);
 	}
 	if (state.status === "loading") {
-		return <MediaStatusMessage title={copy.text("activity.loading")} />;
+		return <StatusMessage tone="pending">{copy.text("activity.loading")}</StatusMessage>;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...mediaActivityError(copy.text)} onRetry={props.refresh} />;
+		return <MediaLoadError onRetry={props.refresh} message={mediaActivityError(copy.text).title} />;
 	}
 	return (
 		<MediaActivityActionsContext

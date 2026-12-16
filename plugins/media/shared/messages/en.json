@@ -16,8 +16,8 @@
 		"description": "{count} is the number of activity entries."
 	},
 	"activity.episode-name": {
-		"message": "{origin} · {name}",
-		"description": "An episode. {origin} is its short code such as S1 · E2 and {name} is the episode title."
+		"message": "{origin}: {name}",
+		"description": "An episode. {origin} is its short code such as S1 E2 and {name} is the episode title."
 	},
 	"activity.episode-progress": {
 		"message": "{percent, number, ::percent .##} through {episode}",
@@ -73,11 +73,11 @@
 	},
 	"activity.loading": "Loading activity…",
 	"activity.month-detail": {
-		"message": "{summary} · {days, plural, one {# day} other {# days}}",
+		"message": "{summary} over {days, plural, one {# day} other {# days}}",
 		"description": "{summary} describes the entries of one month and {days} is the number of days with activity."
 	},
 	"activity.month-summary": {
-		"message": "{span} · {count, plural, one {# episode} other {# episodes}}",
+		"message": "{count, plural, one {# episode} other {# episodes}} ({span})",
 		"description": "{span} is a range of episodes and {count} is how many were watched."
 	},
 	"activity.partial": "Only your most recent activity is shown here.",
@@ -86,7 +86,7 @@
 		"description": "Short position in media. E is episode, Ch is chapter and Vol is volume. {unit} is the unit and {position} is its number."
 	},
 	"activity.position-with-volume": {
-		"message": "{unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}} · Vol {volume, number}",
+		"message": "Vol {volume, number}, {unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
 		"description": "Short position in media with its volume. E is episode, Ch is chapter and Vol is volume."
 	},
 	"activity.progress-percent": {
@@ -151,7 +151,7 @@
 		"description": "Row about several episodes. {kind} is whether they were watched or played and {count} is how many."
 	},
 	"activity.row-with-position": {
-		"message": "{label} · {position}",
+		"message": "{label} at {position}",
 		"description": "{label} is the row label and {position} is a short position such as Ch 3."
 	},
 	"activity.run": {
@@ -163,8 +163,8 @@
 		"description": "{count} is the number of progress updates and {percent} is the progress before the first, formatted as a percentage."
 	},
 	"activity.segment-title": {
-		"message": "{kind, select, read {Read} play {Play} watch {Watch} listen {Listen} activity {Activity} other {Activity}} {number, number} · {date}",
-		"description": "Heading of one finished run. {kind} is the kind of activity, {number} counts the run and {date} is the date it finished."
+		"message": "{kind, select, read {Read} play {Play} watch {Watch} listen {Listen} activity {Activity} other {Activity}} {number, number}",
+		"description": "Heading of one finished run. {kind} is the kind of activity and {number} counts the run."
 	},
 	"activity.since-last": {
 		"message": "Since the last {kind, select, read {read} play {play} watch {watch} listen {listen} activity {activity} other {activity}}",
@@ -183,15 +183,15 @@
 	},
 	"analytics.charts.aria-label": "Media analytics charts",
 	"analytics.charts.consistency-aria-label": {
-		"message": "Daily activity entries · {period}",
+		"message": "Daily activity entries for {period}",
 		"description": "{period} is the reporting period."
 	},
 	"analytics.charts.consistency-clipped": {
-		"message": "All media types · {period} · last {count, plural, one {# day} other {# days}}",
+		"message": "All media types for {period}. Showing the last {count, plural, one {# day} other {# days}}.",
 		"description": "{period} is the reporting period and {count} is how many of its most recent days are shown."
 	},
 	"analytics.charts.consistency-period": {
-		"message": "All media types · {period}",
+		"message": "All media types for {period}",
 		"description": "{period} is the reporting period."
 	},
 	"analytics.charts.consistency-title": "Consistency",
@@ -223,10 +223,6 @@
 	"analytics.charts.metric-select": {
 		"message": "Show",
 		"description": "Label of the control that selects which measure a chart shows."
-	},
-	"analytics.charts.title-with-period": {
-		"message": "{label} · {period}",
-		"description": "Heading of a records view. {label} is what the records are, {period} is the reporting period."
 	},
 	"analytics.charts.trend-aria-label": {
 		"message": "{metric} by reporting period",
@@ -285,14 +281,6 @@
 	"analytics.records.column-date": "Date",
 	"analytics.records.column-event-type": "Activity",
 	"analytics.records.column-facts": "Details",
-	"analytics.records.context": {
-		"message": "Period: {period} · Time zone: {timeZone}",
-		"description": "{period} is the reporting period and {timeZone} is an IANA time zone identifier."
-	},
-	"analytics.records.context-filtered": {
-		"message": "Period: {period} · Time zone: {timeZone} · {filters}",
-		"description": "{period} is the reporting period, {timeZone} is an IANA time zone identifier and {filters} lists the active filters."
-	},
 	"analytics.records.date-unknown": "Marked unknown",
 	"analytics.records.empty": "No records in this period",
 	"analytics.records.fact-basis": "Length used for estimate",
@@ -325,7 +313,7 @@
 		"description": "Name of an amount contributed by a record. {unit} is the kind of amount."
 	},
 	"analytics.records.measure-detail": {
-		"message": "{recorded} recorded · {estimated} estimated",
+		"message": "{recorded} recorded, {estimated} estimated",
 		"description": "{recorded} and {estimated} are formatted amounts."
 	},
 	"analytics.records.none": "None recorded",
@@ -1028,10 +1016,9 @@
 		"message": "{caption} · +{count, number} more",
 		"description": "{caption} is a date label and {count} is the number of further releases of the same title."
 	},
-	"home.resume": { "message": "Resume", "description": "Verb; prompt to continue a title." },
 	"home.resume-since": {
-		"message": "Resume · {when}",
-		"description": "Prompt to continue a title. {when} is how long ago the user last had activity, such as 2 days ago."
+		"message": "Last active {when}",
+		"description": "When the user last had activity on a title. {when} is how long ago, such as 2 days ago."
 	},
 	"home.suggestions.empty": "Finish a title to get suggestions.",
 	"home.suggestions.title": "Because you finished",
@@ -1174,7 +1161,7 @@
 	"integration-provider.youtube-music.description": "Import listening history from YouTube Music",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
-		"message": "{codes} · specials never included",
+		"message": "{codes}. Specials aren't included.",
 		"description": "{codes} lists the earlier episodes, ending with how many more there are when they don't all fit."
 	},
 	"log.backfill-label": {
@@ -1286,7 +1273,7 @@
 		"description": "Hint under the position field. {verb} is what the user does with the media: read, play, watch or listen. {unit} is the unit of position."
 	},
 	"log.position.hint-percent": {
-		"message": "{percent, number, ::percent .##} complete · earlier {unit, select, episodes {episodes} chapters {chapters} volumes {volumes} other {episodes}} count as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
+		"message": "{percent, number, ::percent .##} complete. Earlier {unit, select, episodes {episodes} chapters {chapters} volumes {volumes} other {episodes}} count as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Hint under the position field. {percent} is how far through the media the position is, formatted as a percentage. {unit} is the unit of position. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"log.position.label": {
@@ -1671,7 +1658,6 @@
 	"property.anilist-export": "AniList export",
 	"property.anilist-export-hint": "AniList JSON export",
 	"property.anime-export": "Anime export",
-	"property.anime-export-hint": "MyAnimeList anime export",
 	"property.api-key": "API key",
 	"property.associated-name": "Associated name",
 	"property.association": "Association",
@@ -1687,12 +1673,12 @@
 	"property.chapters": "Chapters",
 	"property.character": "Character",
 	"property.collection": "Collection",
-	"property.collection-hint": "Ryot collection for imported list items",
-	"property.collection-hint-2": "Ryot collection for imported games",
+	"property.collection-hint": "Imported list items are added to this collection.",
+	"property.collection-hint-2": "Imported games are added to this collection.",
 	"property.collection-id": "Collection ID",
 	"property.collections": "Collections",
-	"property.collections-hint": "Collection IDs synchronized to Radarr",
-	"property.collections-hint-2": "Collection IDs synchronized to Sonarr",
+	"property.collections-hint": "Titles in these collections are added to Radarr.",
+	"property.collections-hint-2": "Titles in these collections are added to Sonarr.",
 	"property.compilation": "Compilation",
 	"property.completed-date": "Completed date",
 	"property.completion-extent": "How much you finished",
@@ -1732,14 +1718,11 @@
 	"property.fetched-at": "Fetched at",
 	"property.folded-title": "Matching title",
 	"property.founded-year": "Founded year",
-	"property.game-mode-ids": "Game mode IDs",
-	"property.game-mode-ids-hint": "IGDB game mode IDs",
+	"property.game-modes": "Game modes",
 	"property.game-type": "Game type",
-	"property.game-type-ids": "Game type IDs",
-	"property.game-type-ids-hint": "IGDB game type IDs",
+	"property.game-types": "Game types",
 	"property.gender": "Gender",
-	"property.genre-ids": "Genre IDs",
-	"property.genre-ids-hint": "IGDB genre IDs",
+	"property.genres": "Genres",
 	"property.giant-bomb-api-key": "Giant Bomb API key",
 	"property.goodreads-export": "Goodreads export",
 	"property.goodreads-export-hint": "Goodreads library export CSV",
@@ -1761,7 +1744,6 @@
 	"property.imdb-export": "IMDb export",
 	"property.imdb-export-hint": "IMDb watchlist or ratings export CSV",
 	"property.import-method": "Import method",
-	"property.import-method-hint": "How to import Trakt data",
 	"property.item": "Item",
 	"property.jellyfin-username-hint": "Only process playback for this Jellyfin user",
 	"property.kind": "Kind",
@@ -1775,7 +1757,6 @@
 	"property.main-and-extras-minutes": "Main + extras (minutes)",
 	"property.main-story-minutes": "Main story (minutes)",
 	"property.manga-export": "Manga export",
-	"property.manga-export-hint": "MyAnimeList manga export",
 	"property.media-history-file": "Media history file",
 	"property.media-history-file-hint": "Media history JSON document",
 	"property.metadata-property": "Metadata property",
@@ -1828,8 +1809,7 @@
 	"property.pass-raw-query": "Pass raw query",
 	"property.pass-raw-query-hint": "Pass the query to Google Books without adding a title qualifier",
 	"property.password": "Password",
-	"property.platform-ids": "Platform IDs",
-	"property.platform-ids-hint": "IGDB platform IDs",
+	"property.platforms": "Platforms",
 	"property.platform-releases": "Platform releases",
 	"property.plex-username-hint": "Only process playback for this Plex user",
 	"property.position": "Position",
@@ -1842,7 +1822,6 @@
 	"property.progress-update-threshold": "Progress update threshold",
 	"property.progress-update-threshold-hint": "Updates within this many hours count as one.",
 	"property.provider-kind": "Provider kind",
-	"property.provider-kind-hint": "Integration provider discriminator",
 	"property.provider-rating": "Provider rating",
 	"property.providers": "Providers",
 	"property.publish-date": "Publish date",
@@ -1855,8 +1834,7 @@
 	"property.recorded-amount": "Recorded amount",
 	"property.recorded-estimation-basis": "Length used for estimate",
 	"property.release-date": "Release date",
-	"property.release-date-region-ids": "Release date region IDs",
-	"property.release-date-region-ids-hint": "IGDB release date region IDs",
+	"property.release-regions": "Release regions",
 	"property.release-region": "Release region",
 	"property.repeat-count": "Repeat count",
 	"property.review-event-id": "Review ID",
@@ -1886,7 +1864,6 @@
 	"property.source-updated-at": "Source updated at",
 	"property.source-volume-context": "Imported volume",
 	"property.spotify-account": "Spotify account",
-	"property.spotify-account-hint": "Spotify account to read listening history from",
 	"property.spotify-client-id": "Spotify client ID",
 	"property.spotify-client-secret": "Spotify client secret",
 	"property.spotify-export": "Spotify export",
@@ -1904,8 +1881,7 @@
 	"property.sync-manga-hint": "Read manga lists from AniList",
 	"property.tag-id": "Tag ID",
 	"property.tag-ids": "Tag IDs",
-	"property.theme-ids": "Theme IDs",
-	"property.theme-ids-hint": "IGDB theme IDs",
+	"property.themes": "Themes",
 	"property.time-spent": "Time spent",
 	"property.time-to-beat": "Time to beat",
 	"property.timezone": "Time zone",
@@ -1929,7 +1905,7 @@
 	"property.upcoming-days-ahead": "Upcoming days ahead",
 	"property.upcoming-days-ahead-hint": "How many days ahead the home Upcoming rail looks.",
 	"property.username": "Username",
-	"property.username-hint": "Public Trakt profile slug",
+	"property.username-hint": "Your Trakt username. The profile must be public.",
 	"property.various-artists": "Various artists",
 	"property.viewing-country": "Viewing country",
 	"property.viewing-country-hint": "Filter Where to watch for movies and shows by this country.",
@@ -2227,7 +2203,7 @@
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
 	"rejection.activity.pages-and-percent": "Enter pages or a percent, not both.",
-	"rejection.activity.pages-conflict": "Pages require a book or comic book and cannot be combined with another progress amount.",
+	"rejection.activity.pages-conflict": "Pages require a book or comic book and can't be combined with another progress amount.",
 	"rejection.consumption.basis-invalid": "The length used to estimate progress doesn't fit this type.",
 	"rejection.consumption.basis-missing": "Missing the title length needed to estimate progress.",
 	"rejection.consumption.basis-required-for-completion": "Missing the title length needed to estimate progress.",
@@ -2461,10 +2437,6 @@
 	},
 	"show.group-empty": "No episodes yet.",
 	"show.group-label": "Episode group",
-	"show.meta": {
-		"message": "{first} · {second}",
-		"description": "Two facts about a season shown side by side. {first} is the release date and {second} is the episode progress."
-	},
 	"show.order-aired": "Aired order",
 	"show.order-empty-detail": "This order has no groups.",
 	"show.order-label": "Episode order",
@@ -2567,7 +2539,7 @@
 		"description": "Episode progress. {watched} is episodes watched and {aired} is episodes aired."
 	},
 	"summary.aired-complete-upcoming": {
-		"message": "{watched, number} of {aired, number} complete · {upcoming, number} upcoming",
+		"message": "{watched, number} of {aired, number} complete, {upcoming, number} upcoming",
 		"description": "Episode progress. {watched} of {aired} aired episodes are complete and {upcoming} more are upcoming."
 	},
 	"summary.error-load-title": "Couldn't load these details",
@@ -2578,7 +2550,6 @@
 	},
 	"summary.loading-title": "Loading details…",
 	"summary.more": { "message": "More", "description": "Button that expands a long description." },
-	"summary.more-genres": "More genres",
 	"summary.more-actions": {
 		"message": "More actions",
 		"description": "Label of the menu with more actions on a title."

@@ -11,7 +11,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
-import { ChipRadioGroup, LoadMoreButton, Select } from "@ryot-io/plugin-ui-sdk";
+import {
+	ChipRadioGroup,
+	EmptyState,
+	LoadMoreButton,
+	Select,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
@@ -40,7 +46,7 @@ import {
 	type MediaEpisodeRender,
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
-import { MediaProgressBar, MediaRefreshStatus, MediaStatusMessage } from "../media/primitives";
+import { MediaLoadError, MediaProgressBar, MediaRefreshStatus } from "../media/primitives";
 import { MediaChildReviewButton } from "../media/review";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import {
@@ -204,14 +210,6 @@ const showOrderEpisodePagesCopy = (text: MediaText): MediaEpisodePagesCopy => ({
 	error: mediaCursorPageError(text, "episodes"),
 });
 
-const metaLabel = (text: MediaText, parts: readonly (string | undefined)[]) => {
-	const [first, second] = parts.filter((part) => part !== undefined);
-	if (first === undefined) {
-		return "";
-	}
-	return second === undefined ? first : text("show.meta", { first, second });
-};
-
 export function ShowEpisodesTab(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
@@ -227,9 +225,7 @@ export function ShowEpisodesTab(props: {
 		key: showEpisodeOrderStorageKey(props.entityId),
 	});
 	if (storage.status === "loading") {
-		return (
-			<MediaStatusMessage title={text("episodes.loading")} detail={text("show.order-restoring")} />
-		);
+		return <StatusMessage tone="pending">{text("show.order-restoring")}</StatusMessage>;
 	}
 	return (
 		<ShowEpisodesWithOrder
@@ -304,8 +300,8 @@ function ShowOrderGroupHeader(props: {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-1">
-				<p className="font-display text-heading font-semibold text-text">{props.group.name}</p>
-				{meta === undefined ? null : <p className="font-ui text-label text-text-subtle">{meta}</p>}
+				<p className="text-heading font-semibold text-text">{props.group.name}</p>
+				{meta === undefined ? null : <p className="text-label text-text-muted">{meta}</p>}
 			</div>
 			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 		</div>
@@ -328,10 +324,7 @@ function ShowOrderBrowser(props: {
 	const group = order.groups[index];
 	if (group === undefined) {
 		return (
-			<MediaStatusMessage
-				title={text("show.empty-title")}
-				detail={text("show.order-empty-detail")}
-			/>
+			<EmptyState title={text("show.empty-title")} description={text("show.order-empty-detail")} />
 		);
 	}
 	return (
@@ -387,7 +380,7 @@ function ShowSeasonBrowser(props: {
 	const season = selectedShowSeason(props.seasons, props.selectedId);
 	return (
 		<ManagedAssetProvider assets={showSeasonsManagedAssets(props.seasons)}>
-			<p className="font-ui text-label text-text-muted">
+			<p className="text-label text-text-muted">
 				{text("show.season-count", { count: props.seasonTotal })}
 			</p>
 			{props.seasons.length === 1 ? null : (
@@ -441,16 +434,18 @@ function ShowEpisodes(props: {
 	const { state, order } = props;
 	const text = useMediaMessages();
 	if (state.status === "loading") {
-		return <MediaStatusMessage title={text("episodes.loading")} />;
+		return <StatusMessage tone="pending">{text("episodes.loading")}</StatusMessage>;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...showSeasonsError(text)} onRetry={props.refresh} />;
+		return <MediaLoadError onRetry={props.refresh} message={showSeasonsError(text).title} />;
 	}
 	if (state.status === "empty") {
 		return (
 			<div className={clsx("flex flex-col", props.compact ? "gap-5 pt-6" : "gap-6 pt-8")}>
-				<MediaStatusMessage title={text("show.empty-title")} />
-				{props.editable ? <ShowAddSeasonAction entityId={props.entityId} /> : null}
+				<EmptyState
+					title={text("show.empty-title")}
+					action={props.editable ? <ShowAddSeasonAction entityId={props.entityId} /> : undefined}
+				/>
 			</div>
 		);
 	}
@@ -529,7 +524,14 @@ function ShowEpisodesWithOrder(props: {
 		state.status === "ready" ? resolveShowEpisodeOrder(state.episodeOrders, storage.value) : null;
 	let pagination: ReactNode = null;
 	if (result.isError && result.errorOperation === "append") {
-		pagination = <MediaStatusMessage {...showSeasonsError(text)} onRetry={result.retry} />;
+		pagination = (
+			<StatusMessage
+				tone="error"
+				action={{ onClick: result.retry, label: text("common.action.try-again") }}
+			>
+				{showSeasonsError(text).title}
+			</StatusMessage>
+		);
 	} else if (result.hasNextPage) {
 		pagination = (
 			<LoadMoreButton
@@ -573,10 +575,10 @@ function ShowSeasonHeader(props: {
 	const release = showSeasonReleaseLabel(copy.formatters, season);
 	const percent = showCoverageCompletionPercent(season);
 	const description = showSeasonDescription(season);
-	const meta = metaLabel(text, [
+	const meta = [
 		release === undefined ? undefined : text("show.released", { date: release }),
 		showCoverageAiredLabel(text, season),
-	]);
+	].filter((part) => part !== undefined);
 	return (
 		<div className="flex flex-col gap-3">
 			<div className={clsx("flex items-start", props.compact ? "gap-3" : "gap-4")}>
@@ -587,11 +589,17 @@ function ShowSeasonHeader(props: {
 					className={clsx("aspect-2/3 shrink-0", props.compact ? "w-11" : "w-14")}
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<p className="font-display text-heading font-semibold text-text">
+					<p className="text-heading font-semibold text-text">
 						{showSeasonLabel(text, season)}
 						{isTitleProvisional(season) && <SyncPip className="ml-1.5" reason="translating" />}
 					</p>
-					{meta === "" ? null : <p className="font-ui text-label text-text-subtle">{meta}</p>}
+					{meta.length === 0 ? null : (
+						<p className="flex flex-wrap gap-x-3 text-label text-text-muted">
+							{meta.map((part) => (
+								<span key={part}>{part}</span>
+							))}
+						</p>
+					)}
 				</div>
 			</div>
 			<div className="flex flex-wrap gap-2">
@@ -618,9 +626,7 @@ function ShowSeasonHeader(props: {
 			</div>
 			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 			{description === undefined ? null : (
-				<p className="line-clamp-2 font-ui text-label text-text">
-					{markdownPlainText(description)}
-				</p>
+				<p className="line-clamp-2 text-label text-text">{markdownPlainText(description)}</p>
 			)}
 		</div>
 	);

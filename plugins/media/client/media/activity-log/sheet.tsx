@@ -16,7 +16,7 @@ import {
 	Dialog,
 	Field,
 	FieldMessage,
-	RadioGroup,
+	RadioList,
 	SegmentedControl,
 	StatusMessage,
 	Stepper,
@@ -24,7 +24,6 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
-import clsx from "clsx";
 import { type RefObject, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
@@ -430,6 +429,36 @@ export function WhenField(props: {
 	);
 }
 
+function StatusPicker(props: {
+	readonly draft: ActivityDraft;
+	readonly logger: MediaActivityLogger;
+	readonly context: MediaActivityLogContext;
+	readonly onChange: (patch: Partial<ActivityDraft>) => void;
+}) {
+	const text = useMediaMessages();
+	const note = activityStatusNote(text, props.logger, props.context);
+	return (
+		<div className="flex flex-col gap-2">
+			<RadioList
+				variant="card"
+				value={props.draft.status}
+				label={text("property.status")}
+				onChange={(status) => props.onChange({ status })}
+				options={activityStatusOptions(text, props.logger).map((option) => {
+					const current = option.value === props.context.state;
+					return {
+						disabled: current,
+						value: option.value,
+						label: option.label,
+						description: current ? text("log.status.current") : option.detail,
+					};
+				})}
+			/>
+			{note === undefined ? null : <p className="text-text-muted">{note}</p>}
+		</div>
+	);
+}
+
 function ActivityLogDialog(props: ActivityLogDialogProps) {
 	const { logger, context, entityId, initialEpisode } = props;
 	const [seasonNumber, setSeasonNumber] = useState(() =>
@@ -547,59 +576,6 @@ function useEarlierEpisodes(props: {
 		return { episodes, status: "ready" };
 	}, [isError, isPending, pages, retry]);
 	return enabled ? earlier : { status: "none" };
-}
-
-function StatusPicker(props: {
-	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
-	readonly context: MediaActivityLogContext;
-	readonly onChange: (patch: Partial<ActivityDraft>) => void;
-}) {
-	const text = useMediaMessages();
-	const note = activityStatusNote(text, props.logger, props.context);
-	return (
-		<div className="flex flex-col gap-2">
-			<RadioGroup
-				value={props.draft.status}
-				className="flex flex-col gap-2"
-				label={text("property.status")}
-				onChange={(status) => props.onChange({ status })}
-				options={activityStatusOptions(text, props.logger).map((option) => {
-					const current = option.value === props.context.state;
-					return Object.assign({}, option, {
-						disabled: current,
-						detail: current ? text("log.status.current") : option.detail,
-					});
-				})}
-				renderOption={(option, selected) => ({
-					className: clsx(
-						"flex w-full items-center gap-3 rounded-lg border px-3.5 py-3 text-left",
-						selected ? "border-accent-border bg-accent-soft" : "border-border bg-surface",
-
-						option.disabled && "opacity-60",
-					),
-					content: (
-						<>
-							<span
-								aria-hidden="true"
-								className={clsx(
-									"size-4 shrink-0 rounded-full bg-surface",
-									selected
-										? "border-[5px] border-accent-deep"
-										: "border-[1.5px] border-border-strong",
-								)}
-							/>
-							<span className="flex min-w-0 flex-col">
-								<span className="font-medium text-text">{option.label}</span>
-								<span className="text-label text-text-muted">{option.detail}</span>
-							</span>
-						</>
-					),
-				})}
-			/>
-			{note === undefined ? null : <p className="text-text-muted">{note}</p>}
-		</div>
-	);
 }
 
 function EpisodeStep(props: Body) {

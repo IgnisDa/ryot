@@ -11,7 +11,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { localDateOf, type ReportingCalendar } from "@ryot-io/plugin-kit/schema";
-import { countUnit, Skeleton, StatStrip, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	buttonClassName,
+	countUnit,
+	MetricGrid,
+	Skeleton,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { CalendarHeatmap, RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
 import clsx from "clsx";
 import { useEffect, useMemo } from "react";
@@ -70,18 +76,19 @@ function ActivityBody(props: {
 	const shareLabels = new Map(shares.map(({ key, share }) => [key, share]));
 	return (
 		<div className={clsx("flex flex-col", props.compact ? "gap-5" : "gap-7")}>
-			<StatStrip
+			<MetricGrid
+				variant="plain"
 				compact={props.compact}
-				stats={[
+				metrics={[
 					{
 						key: "finished",
 						label: text("log.when.finished"),
-						value: formatters.number().format(activity.figures.finished),
+						text: formatters.number().format(activity.figures.finished),
 					},
 					{
 						key: "hours",
 						label: text("home.activity.hours"),
-						value:
+						text:
 							activity.figures.minutesMissing > 0
 								? text("home.activity.hours-at-least", {
 										hours: Math.floor(activity.figures.minutes / 60),
@@ -91,12 +98,12 @@ function ActivityBody(props: {
 					{
 						key: "reviews",
 						label: text("activity.figure-reviews"),
-						value: formatters.number().format(activity.figures.reviews),
+						text: formatters.number().format(activity.figures.reviews),
 					},
 					{
 						key: "streak",
 						label: text("home.activity.day-streak"),
-						value: formatters.number().format(activityStreak(new Set(counts.keys()), window.end)),
+						text: formatters.number().format(activityStreak(new Set(counts.keys()), window.end)),
 					},
 				]}
 			/>
@@ -214,8 +221,8 @@ function AnalyticsLink() {
 	const text = useMediaMessages();
 	return (
 		<PluginLink
+			className={buttonClassName("link")}
 			to={{ kind: "saved-view", reference: { kind: "kernel", slug: "analytics" } }}
-			className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-body font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
 		>
 			{text("home.activity.analytics-link")}
 		</PluginLink>

@@ -16,7 +16,7 @@ import { MediaSummaryHeader } from "./summary-header";
 import type { MediaSummaryHeaderDetail } from "./summary-state";
 
 const headerDetail: MediaSummaryHeaderDetail = {
-	chips: [],
+	tags: [],
 	facts: [],
 	links: [],
 	identityDetail: undefined,

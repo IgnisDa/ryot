@@ -114,7 +114,7 @@ describe("manga schema", () => {
 			/>,
 		);
 
-		expect(container.textContent).toContain("Ch 45 · Vol 3");
+		expect(container.textContent).toContain("Vol 3, Ch 45");
 		expect(container.textContent).toContain("Ch 46.5");
 		expect(container.textContent).not.toContain("62% through");
 		expect(container.textContent).toContain("Chapters");

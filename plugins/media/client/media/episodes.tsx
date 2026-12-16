@@ -102,7 +102,7 @@ export function MediaEpisodePages<
 					<>
 						{nextUp === null ? null : (
 							<ManagedAssetProvider assets={mediaEpisodesManagedAssets([nextUp])}>
-								<MediaNextUpCard
+								<MediaNextUp
 									log={props.log}
 									render={render}
 									episode={nextUp}
@@ -153,7 +153,7 @@ function MediaEpisodeList<Episode extends MediaEpisode>(props: {
 	);
 }
 
-function MediaNextUpCard<Episode extends MediaEpisode>(props: {
+function MediaNextUp<Episode extends MediaEpisode>(props: {
 	readonly compact: boolean;
 	readonly episode: Episode;
 	readonly editable: boolean;
@@ -163,15 +163,10 @@ function MediaNextUpCard<Episode extends MediaEpisode>(props: {
 }) {
 	const { text, local } = useMediaCopy();
 	return (
-		<div
-			className={clsx(
-				"mb-2 rounded-lg border border-accent-border bg-accent-soft/40 pt-2.5 pb-0.5",
-				props.compact ? "px-3" : "px-4",
-			)}
-		>
-			<div className="flex items-center gap-2">
-				<p className="text-label font-semibold text-accent-text">{text("episodes.next-up")}</p>
-				<p className="text-micro text-text-subtle">
+		<div className="mb-2 border-b border-border">
+			<div className="flex items-baseline gap-2">
+				<p className="text-label font-semibold text-text-muted">{text("episodes.next-up")}</p>
+				<p className="text-label text-text-muted">
 					{local(props.render.originLabel(props.episode))}
 				</p>
 			</div>
@@ -232,7 +227,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<div className="flex items-baseline gap-2">
-						<span className="text-label font-medium text-text-subtle tabular-nums">
+						<span className="text-label font-medium text-text-muted tabular-nums">
 							{copy.local(render.numberLabel(episode))}
 						</span>
 						<span className="line-clamp-1 min-w-0 flex-1 text-body font-medium text-text group-hover:text-accent-text">
@@ -241,7 +236,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 						</span>
 					</div>
 					{meta === "" ? null : (
-						<span className="text-label text-text-subtle tabular-nums">{meta}</span>
+						<span className="text-label text-text-muted tabular-nums">{meta}</span>
 					)}
 					{synopsis === undefined || props.compact ? null : (
 						<span className="line-clamp-1 text-label text-text-muted">
@@ -253,7 +248,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 					<span
 						className={clsx(
 							"flex shrink-0 items-center gap-1 text-label font-medium",
-							watched ? "text-success" : "text-accent-text",
+							watched ? "text-brand-text" : "text-accent-text",
 						)}
 					>
 						<AppIcon name={watched ? "circle-check" : "play"} />

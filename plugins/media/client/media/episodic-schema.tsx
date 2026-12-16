@@ -149,7 +149,7 @@ type MediaEpisodicSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: EpisodicLifecycleState }) =>
-	mediaEpisodicLifecycleLabel(text, media.state);
+	media.state === "untracked" ? undefined : mediaEpisodicLifecycleLabel(text, media.state);
 
 const overviewIsEmpty = (overview: MediaOverviewRows & MediaUnlinkedCreatorsOverview) =>
 	mediaRelationsAreEmpty(overview, mediaUnlinkedCreators(overview));
@@ -423,7 +423,7 @@ function EpisodicEpisodeList(props: { readonly episodes: readonly MediaEpisodicW
 		<div className="flex flex-col gap-0.5">
 			{props.episodes.map((episode) => (
 				<div key={episode.id} className="flex gap-2">
-					<p className="w-14 text-micro text-text-subtle">{local(episode.origin)}</p>
+					<p className="w-14 text-micro text-text-muted">{local(episode.origin)}</p>
 					<p className="line-clamp-1 min-w-0 flex-1 text-label text-text-muted">{episode.name}</p>
 				</div>
 			))}

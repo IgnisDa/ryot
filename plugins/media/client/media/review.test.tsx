@@ -54,7 +54,7 @@ it.live(
 					artwork={{ aspect: "poster" }}
 					media={decodeFlatSummary(fixtureSummaryRecipe)}
 					detail={{
-						chips: [],
+						tags: [],
 						facts: [],
 						links: [],
 						identityDetail: undefined,

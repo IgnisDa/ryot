@@ -5,6 +5,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { useEffect } from "react";
 
 import type { EntitySyncFields } from "../../shared/entity-selections";
@@ -43,9 +44,7 @@ export function useMediaProviderRefresh(
 			? {}
 			: {
 					title: text("refresh.last-checked", {
-						time: formatters
-							.dateTime({ timeStyle: "short", dateStyle: "medium" })
-							.format(new Date(media.providerCheckedAt)),
+						time: formatDate(formatters, "dateTime", media.providerCheckedAt),
 					}),
 				}),
 	};

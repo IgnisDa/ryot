@@ -22,30 +22,19 @@ const label = (items: readonly { id: string; name: string }[], hasMore = false) 
 	);
 
 describe("media summary state", () => {
-	it("maps genre names to chips and marks a truncated genre list", () => {
+	it("maps genre names to tags", () => {
 		const detail = mediaSummaryHeaderDetail({
 			facts: () => [],
 			logActivity: mediaActivityLogger("show", { kind: "show", verb: "watch" }),
 		});
 
-		expect(detail(decodeShowSummary(), testMediaCopy).chips).toEqual(["Crime", "Drama"]);
-		expect(
-			detail(
-				decodeShowSummary({
-					genres: {
-						pageInfo: { limit: 100, hasMore: true },
-						items: [{ name: "Crime", id: "genre-crime" }],
-					},
-				}),
-				testMediaCopy,
-			).chips,
-		).toEqual(["Crime", "More genres"]);
+		expect(detail(decodeShowSummary(), testMediaCopy).tags).toEqual(["Crime", "Drama"]);
 	});
 
 	it("words episode progress over the aired set and drops empty parts", () => {
 		expect<string | undefined>(
 			mediaEpisodicAiredLabel(testMediaText, { aired: 10, watched: 10, upcoming: 3 }),
-		).toBe("10 of 10 complete · 3 upcoming");
+		).toBe("10 of 10 complete, 3 upcoming");
 		expect<string | undefined>(
 			mediaEpisodicAiredLabel(testMediaText, { aired: 10, watched: 4, upcoming: 0 }),
 		).toBe("4 of 10 complete");

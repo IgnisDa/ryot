@@ -201,11 +201,6 @@ export const hourlyModel = (hours: MediaAnalyticsHours, metric: MediaAnalyticsMe
 		),
 	}));
 
-export const consistencyModel = (trend: MediaAnalyticsTrend, calendar: ReportingCalendar) =>
-	trendBuckets(trend, trend.current, "activeObservations", calendar).map(
-		({ date, value, period }) => ({ date, value, period }),
-	);
-
 export const recordModel = (text: MediaText, row: MediaAnalyticsRecord) => ({
 	source: row,
 	manualMinutes: row.facts.timeSpent ?? null,

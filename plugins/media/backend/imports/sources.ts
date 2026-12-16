@@ -202,7 +202,6 @@ export const mediaImportSources = (
 						validation: { required: true },
 						description: "How to import Trakt data",
 						label: catalogMessage("property.import-method"),
-						hint: catalogMessage("property.import-method-hint"),
 						choices: {
 							kind: "static",
 							values: [
@@ -354,7 +353,6 @@ export const mediaImportSources = (
 						validation: { minLength: 1 },
 						description: "MyAnimeList anime export",
 						label: catalogMessage("property.anime-export"),
-						hint: catalogMessage("property.anime-export-hint"),
 						format: { kind: "upload", allowedFileExtensions: ["gz", "xml"] },
 					},
 					mangaUploadToken: {
@@ -363,7 +361,6 @@ export const mediaImportSources = (
 						validation: { minLength: 1 },
 						description: "MyAnimeList manga export",
 						label: catalogMessage("property.manga-export"),
-						hint: catalogMessage("property.manga-export-hint"),
 						format: { kind: "upload", allowedFileExtensions: ["gz", "xml"] },
 					},
 				},

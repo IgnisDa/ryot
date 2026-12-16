@@ -246,8 +246,8 @@ the user's linked titles and their episodes:
 ### Genres
 
 Root media links to `genre` entities through typed outgoing `<schema>-to-genre` relationships.
-Genres have no lifecycle, library membership, monitoring, artwork, or detail page. Summary chips
-read relationship targets; saved views filter by entity IDs with any/all/none and empty/not-empty
+Genres have no lifecycle, library membership, monitoring, artwork, or detail page. The summary's
+genre list reads relationship targets; saved views filter by entity IDs with any/all/none and empty/not-empty
 operators. Choice search uses existing visible links of the selected media type.
 
 All metadata providers use the local `genre.media-catalog` provider. Its identities use Unicode
@@ -573,7 +573,7 @@ composer, the select waits for that background log to settle and then chooses th
 unless the user chose already. `shared/review-link-recipes.ts` resolves links for a timeline in
 queries of at most 100 event IDs, paging the reviews that name them: review rows say what they are about in the schema's activity
 vocabulary ("About your watch on Nov 3, 2026"), and consumption rows a review names show a
-**Reviewed** badge that opens that review. Show and podcast watch days aggregate completions, so the
+**Reviewed** link that opens that review. Show and podcast watch days aggregate completions, so the
 activity recipe starts from the newest 100 reviews naming a watch-day completion and attaches each
 named completion to its watch day by day, episode and source; more such reviews mark the activity
 partial, deferring to History.

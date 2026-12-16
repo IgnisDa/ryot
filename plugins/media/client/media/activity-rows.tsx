@@ -1,33 +1,31 @@
 import { type Text, useDisplayText, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Badge,
 	Button,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
+	MetricGrid,
 	RatingValue,
-	StatStrip,
 	Timeline,
 	TimelineEntry,
 	TimelineGroup,
 	type TimelineMarker,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { type ReactNode, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaActivitySegment } from "./activity-copy";
 import { MediaActivityRowMenu } from "./activity-row-menu";
 import {
-	type MediaActivityCompletedWatch,
 	mediaActivityDateLabel,
 	type MediaActivityFigure,
 	type MediaActivityReviewRow,
 	type MediaActivityRowBase,
 	type MediaActivityTimeline,
 } from "./activity-timeline";
-import { formatLocalMonthLabel } from "./date";
 import {
-	MediaReviewedBadge,
+	MediaReviewedLink,
 	MediaReviewLinksScope,
 	MediaReviewOccurrenceNote,
 	useLinkedReview,
@@ -54,12 +52,13 @@ export function MediaActivitySummaryFigures(props: {
 }) {
 	const displayText = useDisplayText();
 	return (
-		<StatStrip
+		<MetricGrid
+			variant="plain"
 			compact={props.compact}
-			stats={props.figures.map((figure) => ({
+			metrics={props.figures.map((figure) => ({
 				key: figure.label,
-				value: figure.value,
-				detail: figure.detail,
+				text: figure.value,
+				hint: figure.detail,
 				label: displayText(figure.label),
 			}))}
 		/>
@@ -81,10 +80,10 @@ export function MediaActivityReviewDetail<Subject>(props: {
 	const { row } = props;
 	const scale = useUserPreferences().data?.ratingScale;
 	return (
-		<div className="flex flex-col gap-1 border-l-2 border-accent-border pl-2.5">
+		<div className="flex flex-col gap-1">
 			<MediaReviewOccurrenceNote event={row.event} />
 			{row.rating === undefined || scale === undefined ? null : (
-				<p className="text-micro font-medium text-accent-text">
+				<p className="text-label text-text">
 					<RatingValue scale={scale} rating={row.rating} />
 				</p>
 			)}
@@ -143,13 +142,9 @@ function MediaActivityEntry<Row extends MediaActivityRowBase>(props: {
 			meta={
 				hasMeta ? (
 					<>
-						{source === undefined ? null : (
-							<Badge size="sm" variant="outline">
-								{source}
-							</Badge>
-						)}
+						{source === undefined ? null : <span>{source}</span>}
 						{run === undefined ? null : <span>{run}</span>}
-						{review === undefined ? null : <MediaReviewedBadge review={review} />}
+						{review === undefined ? null : <MediaReviewedLink review={review} />}
 					</>
 				) : undefined
 			}
@@ -235,10 +230,11 @@ export function MediaActivityRows<Row extends MediaActivityRowBase>(props: {
 	);
 }
 
-function MediaActivityWatchSeparator(props: { readonly label: string }) {
+function MediaActivityWatchSeparator(props: { readonly label: string; readonly date?: string }) {
 	return (
 		<div className="flex items-center gap-2.5 pb-3.5">
 			<p className="text-label font-semibold text-text-muted">{props.label}</p>
+			{props.date === undefined ? null : <p className="text-label text-text-muted">{props.date}</p>}
 			<div className="h-px flex-1 bg-border" />
 		</div>
 	);
@@ -290,7 +286,7 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 	const label =
 		props.first.dateKey === "date-unknown"
 			? text("property.date-unknown")
-			: formatLocalMonthLabel(formatters, props.first.occurredAt);
+			: formatDate(formatters, "monthYear", props.first.occurredAt);
 	return (
 		<section aria-label={label}>
 			<Disclosure className="grid gap-3" defaultOpen={props.initiallyOpen}>
@@ -299,7 +295,7 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 					className="min-h-9 rounded-md px-1 hover:bg-hover pointer-coarse:min-h-11"
 				>
 					<span className="shrink-0 text-label font-semibold text-text">{label}</span>
-					<span className="min-w-0 flex-1 truncate text-right text-micro text-text-subtle">
+					<span className="min-w-0 flex-1 truncate text-right text-micro text-text-muted">
 						{monthDetail(text, props.rows, props.render)}
 					</span>
 				</DisclosureTrigger>
@@ -313,17 +309,15 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 	);
 }
 
-const segmentSeparatorLabel = <Row extends MediaActivityRowBase>(input: {
+const segmentSeparatorLabel = (input: {
 	readonly index: number;
 	readonly total: number;
 	readonly copy: MediaCopy;
 	readonly kind: MediaActivitySegment;
-	readonly segment: MediaActivityCompletedWatch<Row>;
 }) =>
 	input.copy.text("activity.segment-title", {
 		kind: input.kind,
 		number: input.total - input.index,
-		date: mediaActivityDateLabel(input.copy.text, input.copy.formatters, input.segment.completion),
 	});
 
 export function MediaActivityTimelineView<Row extends MediaActivityRowBase>(props: {
@@ -365,7 +359,8 @@ export function MediaActivityTimelineView<Row extends MediaActivityRowBase>(prop
 				{completed.map((segment, index) => (
 					<div key={segment.key}>
 						<MediaActivityWatchSeparator
-							label={segmentSeparatorLabel({ copy, kind, index, segment, total: completed.length })}
+							label={segmentSeparatorLabel({ copy, kind, index, total: completed.length })}
+							date={mediaActivityDateLabel(copy.text, copy.formatters, segment.completion)}
 						/>
 						<MediaActivityRows
 							render={render}

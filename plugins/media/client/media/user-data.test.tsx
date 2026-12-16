@@ -272,7 +272,7 @@ for (const [failure, error, message] of [
 		new OperationRejected({
 			rejection: { namespace: "kernel", key: "error.entity-user-data.identity-mismatch" },
 		}),
-		"These items do not match. Choose a destination with the same identity.",
+		"These items don't match. Choose a destination with the same identity.",
 	],
 	[
 		"a definite failure without asking for a retry",

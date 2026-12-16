@@ -53,7 +53,7 @@ export function MediaPartOfSections(props: {
 			action={
 				<PluginLink
 					to={{ kind: "entity", entityId: group.id }}
-					className="font-ui font-medium text-label text-accent-text"
+					className="font-medium text-label text-accent-text"
 				>
 					{local(props.actionLabel)}
 				</PluginLink>

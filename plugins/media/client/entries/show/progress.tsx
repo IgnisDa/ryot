@@ -1,3 +1,5 @@
+import { Card, ProgressBar } from "@ryot-io/plugin-ui-sdk";
+
 import { useMediaMessages } from "../../messages";
 
 type ShowProgressProps = {
@@ -12,20 +14,22 @@ const ShowProgress = ({ name, totalEpisodes, watchedEpisodes }: ShowProgressProp
 	const remaining = Math.max(0, totalEpisodes - boundedWatched);
 
 	return (
-		<section className="rounded-lg border border-border bg-surface p-4 text-text">
-			<h3 className="font-display text-heading">{name}</h3>
-			<p className="mt-1 text-body text-text-muted">
-				{remaining > 0
-					? text("show.progress-remaining", { remaining, watched: boundedWatched })
-					: text("show.progress-complete", { watched: boundedWatched })}
-			</p>
-			<progress
+		<Card className="grid gap-3">
+			<div className="grid gap-1">
+				<h3 className="text-heading font-semibold text-text">{name}</h3>
+				<p className="text-body text-text-muted">
+					{remaining > 0
+						? text("show.progress-remaining", { remaining, watched: boundedWatched })
+						: text("show.progress-complete", { watched: boundedWatched })}
+				</p>
+			</div>
+			<ProgressBar
+				tone="accent"
 				value={boundedWatched}
 				max={Math.max(1, totalEpisodes)}
-				className="mt-3 w-full accent-accent"
-				aria-label={text("show.progress-label", { name })}
+				label={text("show.progress-label", { name })}
 			/>
-		</section>
+		</Card>
 	);
 };
 

@@ -1,6 +1,6 @@
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
-import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatCalendarDate, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import { mediaPositionLabel } from "../media/activity-copy";
@@ -38,7 +38,7 @@ export const resumeLabel = (
 	today: string,
 ) => {
 	if (latestActivityAt === null) {
-		return text("home.resume");
+		return undefined;
 	}
 	return text("home.resume-since", {
 		when: formatDaysAgo(
@@ -63,13 +63,7 @@ export const airingDayCaption = (
 	if (days === 1) {
 		return text("home.tomorrow");
 	}
-	return formatters
-		.dateTime(
-			days > 1 && days < WEEK_DAYS
-				? { weekday: "long", timeZone: "UTC" }
-				: { month: "short", day: "numeric", timeZone: "UTC" },
-		)
-		.format(Date.parse(day));
+	return formatCalendarDate(formatters, days > 1 && days < WEEK_DAYS ? "weekday" : "dayMonth", day);
 };
 
 export const moreLabel = (text: MediaText, caption: string, more: number) =>

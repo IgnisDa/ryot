@@ -27,6 +27,7 @@ import {
 	resultsLayoutClasses,
 	SearchField,
 	Skeleton,
+	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
@@ -45,7 +46,7 @@ import {
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { mediaArtworkClass, mediaAspectClass } from "../../media/entity-presentation";
 import { MediaLibraryTitle } from "../../media/library-title";
-import { MediaRefreshStatus, MediaStatusMessage } from "../../media/primitives";
+import { MediaLoadError, MediaRefreshStatus } from "../../media/primitives";
 import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
 import { mediaAspectOf } from "../../schema-aspects";
 
@@ -103,9 +104,9 @@ export default function CollectionRecommendationsPage() {
 function Unavailable() {
 	const text = useMediaMessages();
 	return (
-		<MediaStatusMessage
+		<EmptyState
 			title={text("recommendations.unavailable-title")}
-			detail={text("recommendations.unavailable-detail")}
+			description={text("recommendations.unavailable-detail")}
 		/>
 	);
 }
@@ -126,6 +127,112 @@ function RecommendationsSkeleton() {
 				</div>
 			))}
 		</div>
+	);
+}
+
+function RecommendationCard(props: {
+	readonly compact: boolean;
+	readonly item: CollectionRecommendation;
+}) {
+	const { item } = props;
+	const text = useMediaMessages();
+	const schemaName = useEntitySchemaName();
+	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
+	const art = item.image ?? undefined;
+	const aspect = mediaAspectOf(item.schemaSlug);
+	const type = schemaName({ ownerPluginId: pluginId, entitySchemaSlug: item.schemaSlug });
+	const image = (
+		<AssetArtWell
+			asset={art}
+			monogram={item.name}
+			state={fieldSyncState(art, item)}
+			className={mediaArtworkClass({ aspect, layout: "grid", compact: props.compact })}
+		/>
+	);
+	return (
+		<PluginLink
+			to={{ kind: "entity", entityId: item.id }}
+			aria-label={text("common.open-named", { name: item.name })}
+			aria-description={item.isInMediaLibrary ? text("library.in-library") : undefined}
+			className={clsx(
+				"group flex min-w-0 flex-col rounded-md focus-visible:outline-2 focus-visible:outline-accent",
+				props.compact ? "gap-2.5" : "gap-3",
+			)}
+		>
+			{aspect === "poster" ? (
+				image
+			) : (
+				<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
+			)}
+			<span className="flex min-w-0 flex-col gap-1.5">
+				<MediaLibraryTitle
+					name={item.name}
+					isInMediaLibrary={item.isInMediaLibrary}
+					className="line-clamp-2 leading-5 font-semibold"
+				/>
+				<span className="line-clamp-1 text-label text-text-muted">
+					{item.suggestedBy > 1
+						? text("recommendations.suggested-by", { type, count: item.suggestedBy })
+						: type}
+				</span>
+			</span>
+		</PluginLink>
+	);
+}
+
+function CollectionRecommendationsScreen(props: { readonly collectionId: string }) {
+	const { collectionId } = props;
+	const { compact } = useRyotViewport();
+	const text = useMediaMessages();
+	const message = useMediaMessageBuilder();
+	const sources = useRyotQuery(sourcesQuery, collectionId);
+	const pro = useEntitlement("pro");
+	const collection = sources.data;
+	let body: ReactNode;
+	if (collection === null) {
+		body = <Unavailable />;
+	} else if (collection === undefined) {
+		body = sources.isError ? (
+			<MediaLoadError onRetry={sources.refetch} message={text("recommendations.error-title")} />
+		) : (
+			<RecommendationsSkeleton />
+		);
+	} else if (pro.granted) {
+		body = (
+			<Recommendations compact={compact} collection={collection} collectionId={collectionId} />
+		);
+	} else if (pro.data !== undefined) {
+		body = (
+			<EntitlementNotice
+				entitlement="pro"
+				icon={<AppIcon name="layers-3" />}
+				detail={text("recommendations.pro-required")}
+			/>
+		);
+	} else {
+		body = pro.isError ? (
+			<MediaLoadError onRetry={pro.refetch} message={text("recommendations.error-title")} />
+		) : (
+			<RecommendationsSkeleton />
+		);
+	}
+	return (
+		<PluginScreenFrame
+			titleIcon="layers-3"
+			title={message("collection-page.recommendations.label")}
+			meta={
+				collection ? (
+					<PluginLink
+						to={{ kind: "entity", entityId: collection.id }}
+						className="text-label text-text-muted hover:text-text"
+					>
+						{text("recommendations.from", { name: collection.name })}
+					</PluginLink>
+				) : undefined
+			}
+		>
+			<div className={clsx("@container flex flex-col", compact ? "gap-4" : "gap-5")}>{body}</div>
+		</PluginScreenFrame>
 	);
 }
 
@@ -151,17 +258,22 @@ function Recommendations(props: {
 	return (
 		<>
 			{sourceCount === 0 ? null : (
-				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<p className="font-ui text-label text-text-muted">
+				<div
+					className={clsx(
+						"flex gap-3",
+						props.compact ? "flex-col" : "flex-row items-center justify-between",
+					)}
+				>
+					<p className="text-label text-text-muted">
 						{text("recommendations.sources", { count: sourceCount })}
 					</p>
 					<SearchField
 						shortcut="/"
 						value={draft}
 						onChange={setDraft}
-						className="sm:w-72"
 						onSubmit={() => commit(draft)}
 						label={text("recommendations.search")}
+						className={clsx(!props.compact && "w-72")}
 					/>
 				</div>
 			)}
@@ -186,115 +298,6 @@ function Recommendations(props: {
 	);
 }
 
-function CollectionRecommendationsScreen(props: { readonly collectionId: string }) {
-	const { collectionId } = props;
-	const { compact } = useRyotViewport();
-	const text = useMediaMessages();
-	const message = useMediaMessageBuilder();
-	const sources = useRyotQuery(sourcesQuery, collectionId);
-	const pro = useEntitlement("pro");
-	const collection = sources.data;
-	let body: ReactNode;
-	if (collection === null) {
-		body = <Unavailable />;
-	} else if (collection === undefined) {
-		body = sources.isError ? (
-			<MediaStatusMessage onRetry={sources.refetch} title={text("recommendations.error-title")} />
-		) : (
-			<RecommendationsSkeleton />
-		);
-	} else if (pro.granted) {
-		body = (
-			<Recommendations compact={compact} collection={collection} collectionId={collectionId} />
-		);
-	} else if (pro.data !== undefined) {
-		body = (
-			<EntitlementNotice
-				entitlement="pro"
-				icon={<AppIcon name="layers-3" />}
-				detail={text("recommendations.pro-required")}
-			/>
-		);
-	} else {
-		body = pro.isError ? (
-			<MediaStatusMessage onRetry={pro.refetch} title={text("recommendations.error-title")} />
-		) : (
-			<RecommendationsSkeleton />
-		);
-	}
-	return (
-		<PluginScreenFrame
-			titleIcon="layers-3"
-			title={message("collection-page.recommendations.label")}
-			meta={
-				collection ? (
-					<PluginLink
-						to={{ kind: "entity", entityId: collection.id }}
-						className="font-ui text-label text-text-muted hover:text-text"
-					>
-						{text("recommendations.from", { name: collection.name })}
-					</PluginLink>
-				) : undefined
-			}
-		>
-			<div className={clsx("@container flex flex-col", compact ? "gap-4" : "gap-5")}>{body}</div>
-		</PluginScreenFrame>
-	);
-}
-
-function RecommendationCard(props: {
-	readonly compact: boolean;
-	readonly item: CollectionRecommendation;
-}) {
-	const { item } = props;
-	const text = useMediaMessages();
-	const schemaName = useEntitySchemaName();
-	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
-	const art = item.image ?? undefined;
-	const aspect = mediaAspectOf(item.schemaSlug);
-	const type = schemaName({ ownerPluginId: pluginId, entitySchemaSlug: item.schemaSlug });
-	const image = (
-		<AssetArtWell
-			asset={art}
-			monogram={item.name}
-			state={fieldSyncState(art, item)}
-			className={clsx(
-				"shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none",
-				mediaArtworkClass({ aspect, layout: "grid", compact: props.compact }),
-			)}
-		/>
-	);
-	return (
-		<PluginLink
-			to={{ kind: "entity", entityId: item.id }}
-			aria-label={text("common.open-named", { name: item.name })}
-			aria-description={item.isInMediaLibrary ? text("library.in-library") : undefined}
-			className={clsx(
-				"group flex min-w-0 flex-col rounded-md focus-visible:outline-2 focus-visible:outline-accent",
-				props.compact ? "gap-2.5" : "gap-3",
-			)}
-		>
-			{aspect === "poster" ? (
-				image
-			) : (
-				<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
-			)}
-			<span className="flex min-w-0 flex-col gap-1.5">
-				<MediaLibraryTitle
-					name={item.name}
-					isInMediaLibrary={item.isInMediaLibrary}
-					className="line-clamp-2 font-display leading-5 font-semibold"
-				/>
-				<span className="line-clamp-1 text-label text-text-muted">
-					{item.suggestedBy > 1
-						? text("recommendations.suggested-by", { type, count: item.suggestedBy })
-						: type}
-				</span>
-			</span>
-		</PluginLink>
-	);
-}
-
 function RecommendationResults(props: {
 	readonly compact: boolean;
 	readonly searchText: string;
@@ -312,9 +315,7 @@ function RecommendationResults(props: {
 		},
 	);
 	if (result.pages.length === 0 && result.isError) {
-		return (
-			<MediaStatusMessage onRetry={result.retry} title={text("recommendations.error-title")} />
-		);
+		return <MediaLoadError onRetry={result.retry} message={text("recommendations.error-title")} />;
 	}
 	if (result.pages.length === 0) {
 		return <RecommendationsSkeleton />;
@@ -357,10 +358,12 @@ function RecommendationResults(props: {
 				</ul>
 			</ManagedAssetProvider>
 			{result.errorOperation === "append" && result.isError ? (
-				<MediaStatusMessage
-					onRetry={result.retry}
-					title={text("recommendations.error-more-title")}
-				/>
+				<StatusMessage
+					tone="error"
+					action={{ onClick: result.retry, label: text("common.action.try-again") }}
+				>
+					{text("recommendations.error-more-title")}
+				</StatusMessage>
 			) : null}
 			{!result.hasNextPage || result.errorOperation === "append" ? null : (
 				<LoadMoreButton

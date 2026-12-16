@@ -1,4 +1,4 @@
-import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { animeRecipes } from "../../shared/anime-recipes";
 import type {
@@ -36,7 +36,7 @@ export const animeSummaryFacts = (
 			: {
 					icon: "clock",
 					label: text("fact.next-episode"),
-					value: formatDateLabel(formatters, next.airingAt),
+					value: formatDate(formatters, "date", next.airingAt),
 				},
 		mediaCountFact(text, anime.episodes, "episode", "tv"),
 	].filter((fact) => fact !== undefined);

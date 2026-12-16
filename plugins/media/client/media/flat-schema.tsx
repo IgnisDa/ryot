@@ -156,7 +156,7 @@ type MediaFlatSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycleState }) =>
-	mediaFlatLifecycleLabel(text, media.state);
+	media.state === "untracked" ? undefined : mediaFlatLifecycleLabel(text, media.state);
 
 const summaryProgress = (summary: FlatSummary) =>
 	summary.state === "in_progress" && summary.progressPercent !== null
@@ -277,9 +277,7 @@ export const defineFlatMediaSchema = <
 			}
 			if (row.type === "snapshot") {
 				const detail = descriptor.activityCopy(copy).snapshot.detail(row.extra);
-				return detail === undefined ? null : (
-					<p className="text-micro text-text-subtle">{detail}</p>
-				);
+				return detail === undefined ? null : <p className="text-micro text-text-muted">{detail}</p>;
 			}
 			return null;
 		},

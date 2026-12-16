@@ -303,12 +303,12 @@ describe("flat media detail screen", () => {
 		unmount();
 	});
 
-	it("labels every flat lifecycle state", () => {
-		expect<readonly string[]>(
+	it("labels every tracked flat lifecycle state", () => {
+		expect<readonly (string | undefined)[]>(
 			(["untracked", "backlog", "in_progress", "on_hold", "dropped", "complete"] as const).map(
 				(state) => fixtureSchema.lifecycleLabel(testMediaText, { state }),
 			),
-		).toEqual(["Not tracked", "Backlog", "In progress", "On hold", "Dropped", "Completed"]);
+		).toEqual([undefined, "Backlog", "In progress", "On hold", "Dropped", "Completed"]);
 	});
 
 	it("renders the status rail progress bar only while the item is in progress", () => {
@@ -878,8 +878,8 @@ describe("flat media activity tab", () => {
 			fixtureSchema.mapActivity(readyQueryResult(repeatedFlatActivity())),
 		);
 
-		expect(container.textContent).toContain("Watch 2 ·");
-		expect(container.textContent).toContain("Watch 1 ·");
+		expect(container.textContent).toContain("Watch 2");
+		expect(container.textContent).toContain("Watch 1");
 		expect(container.textContent).toContain("Finished the item");
 		unmount();
 	});

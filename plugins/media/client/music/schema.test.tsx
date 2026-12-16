@@ -103,7 +103,7 @@ describe("music schema", () => {
 
 		expect(container.querySelector('[aria-label="Listen record"]')).not.toBeNull();
 		expect(container.textContent).toContain("Listens");
-		expect(container.textContent).toContain("Listen 2 ·");
+		expect(container.textContent).toContain("Listen 2");
 		expect(container.textContent).toContain("Finished the track");
 		unmount();
 

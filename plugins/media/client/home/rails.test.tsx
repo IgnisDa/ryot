@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { type EntityWatch, RyotClientError } from "@ryot-io/plugin-client-sdk";
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
+import { useLocalToday } from "@ryot-io/plugin-client-sdk/react";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
@@ -45,7 +46,6 @@ import { ContinueRail } from "./continue-rail";
 import { SuggestionsRail } from "./suggestions-rail";
 import { TrendingRail } from "./trending-rail";
 import { UpcomingRail } from "./upcoming-rail";
-import { useLocalToday } from "./use-local-today";
 
 const noopAdapter = { query: () => Effect.succeed({}) };
 
@@ -192,11 +192,11 @@ describe("ContinueRail", () => {
 		expect(feature).toContain("S2 · E5");
 		expect(tileLines(view.container).slice(1)).toEqual([
 			["Open Frieren", "Frieren", "E12"],
-			["Open Hardcore History", "Hardcore History", "Resume · 2 days ago"],
-			["Open Berserk", "Berserk", "Ch 21 · Vol 3"],
+			["Open Hardcore History", "Hardcore History", "Last active 2 days ago"],
+			["Open Berserk", "Berserk", "Vol 3, Ch 21"],
 			["Open Vagabond", "Vagabond", "Ch 7"],
 			["Open Heat", "Heat", "42%"],
-			["Open The Rest Is History", "The Rest Is History", "The Fall of Rome", "E71"],
+			["Open The Rest Is History", "The Rest Is History", "E71", "The Fall of Rome"],
 		]);
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();
 		view.unmount();
@@ -638,7 +638,7 @@ describe("lazily queried rails", () => {
 	);
 
 	it.live(
-		"numbers trending titles by rank",
+		"lists trending titles in rank order",
 		() =>
 			Effect.gen(function* () {
 				const view = mountRyotClient(
@@ -656,9 +656,9 @@ describe("lazily queried rails", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(tileLines(view.container)).toEqual([
-							["Open Heat", "Heat", "1"],
-							["Open Severance", "Severance", "1"],
-							["Open Collateral", "Collateral", "2"],
+							["Open Heat", "Heat"],
+							["Open Severance", "Severance"],
+							["Open Collateral", "Collateral"],
 						]),
 					),
 				);

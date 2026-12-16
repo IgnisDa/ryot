@@ -220,7 +220,6 @@ export const mediaSourceIntegrationProviders = (
 					type: "string",
 					validation: { required: true },
 					label: catalogMessage("property.spotify-account"),
-					hint: catalogMessage("property.spotify-account-hint"),
 					format: { provider: "spotify", kind: "oauth-connection" },
 					description: "Spotify account to read listening history from",
 				},

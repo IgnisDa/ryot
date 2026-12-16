@@ -146,13 +146,13 @@ function MediaFacts(props: { readonly data: MediaPresentationData }) {
 				<span className="truncate text-label text-text-muted">{props.data.primary}</span>
 			)}
 			{props.data.secondary !== null && (
-				<span className="truncate text-label text-text-subtle">{props.data.secondary}</span>
+				<span className="truncate text-label text-text-muted">{props.data.secondary}</span>
 			)}
 			{props.data.rating !== null && scale !== undefined && (
 				<RatingValue
 					scale={scale}
 					rating={props.data.rating}
-					className="truncate text-label font-semibold text-accent-text"
+					className="truncate text-label font-semibold text-brand-text"
 				/>
 			)}
 		</div>

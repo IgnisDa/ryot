@@ -6,6 +6,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
+	calendarDayTotals,
 	type Reported,
 	REPORTING_BUCKET_LIMIT,
 	type ReportingPeriod,
@@ -33,7 +34,6 @@ import { type MediaText, useMediaMessages } from "../messages";
 import {
 	type AnalyticsDrillMediaType,
 	analyticsHourLabel,
-	consistencyModel,
 	hourlyModel,
 	measureLabel,
 	type MediaAnalyticsHours,
@@ -162,7 +162,7 @@ export function MediaAnalyticsCharts(props: SummaryChartsProps) {
 
 	return (
 		<section
-			className="flex min-w-0 flex-col gap-4 font-ui"
+			className="flex min-w-0 flex-col gap-4"
 			aria-label={text("analytics.charts.aria-label")}
 		>
 			<TrendRegion
@@ -226,11 +226,8 @@ function ConsistencyRegion(props: {
 			onDrill({
 				activeOnly: true,
 				periodCaption: periodCaption(day.period),
+				title: text("analytics.metric.activity-entries"),
 				selection: selectionForPeriod(data.reporting.selection, day.period),
-				title: text("analytics.charts.title-with-period", {
-					period: periodCaption(day.period),
-					label: text("analytics.metric.activity-entries"),
-				}),
 			});
 		},
 		[data, onDrill, periodCaption, text],
@@ -256,9 +253,14 @@ function ConsistencyRegion(props: {
 						onSelect={openDay}
 						compact={props.compact}
 						weekStart={loaded.reporting.resolved.weekStart}
-						days={consistencyModel(loaded, loaded.reporting.resolved)}
 						ariaLabel={text("analytics.charts.consistency-aria-label", {
 							period: periodCaption(loaded.current.period),
+						})}
+						days={calendarDayTotals(loaded.current.items, {
+							...loaded.reporting.resolved,
+							at: (row) => row.at,
+							period: loaded.current.period,
+							value: (row) => row.activeObservations,
 						})}
 					/>
 				)}
@@ -364,11 +366,8 @@ function TrendRegion(props: {
 			const caption = periodCaption(bucket.period);
 			onDrill({
 				periodCaption: caption,
+				title: metricLabel(text, metric),
 				selection: selectionForPeriod(data.reporting.selection, bucket.period),
-				title: text("analytics.charts.title-with-period", {
-					period: caption,
-					label: metricLabel(text, metric),
-				}),
 				...metricFilter(metric, mediaType),
 			});
 		},
@@ -385,7 +384,7 @@ function TrendRegion(props: {
 	return (
 		<ChartCard
 			title={text("analytics.charts.trend-title")}
-			actions={
+			controls={
 				<>
 					<Select
 						variant="compact"

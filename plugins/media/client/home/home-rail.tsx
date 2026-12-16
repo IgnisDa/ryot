@@ -6,9 +6,7 @@ import {
 	type RyotQueryResult,
 	type Text,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
-import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
@@ -38,14 +36,6 @@ export type HomeTile = {
 	readonly item: MediaSavedViewPresentationSubject;
 	readonly lines?: undefined | readonly (string | undefined)[];
 };
-
-export function HomeTileBadge(props: { readonly label: string }) {
-	return (
-		<Badge variant="neutral" className="absolute top-1.5 left-1.5">
-			{props.label}
-		</Badge>
-	);
-}
 
 function HomeRailEmpty(props: { readonly placement?: undefined | HomeRailPlacement }) {
 	return props.placement?.kind === "section" ? (
@@ -121,17 +111,18 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 		<PluginLink
 			to={{ kind: "entity", entityId: tile.item.id }}
 			aria-label={text("common.open-named", { name: tile.item.name })}
-			className="group flex items-center gap-4 rounded-lg bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
+			className="group flex items-center gap-4 rounded-lg border border-border-card bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
 		>
 			<div className="relative shrink-0">
 				<AssetArtWell
 					asset={art}
 					monogram={tile.item.name}
 					state={fieldSyncState(art, tile.item)}
-					className={clsx(
-						"shadow-sm",
-						mediaArtworkClass({ layout: "rail", aspect: tile.aspect, compact: props.compact }),
-					)}
+					className={mediaArtworkClass({
+						layout: "rail",
+						aspect: tile.aspect,
+						compact: props.compact,
+					})}
 				/>
 				{tile.overlay === undefined ? null : (
 					<div className="pointer-events-none absolute inset-0">{tile.overlay}</div>
@@ -141,7 +132,7 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 				<MediaLibraryTitle
 					name={tile.item.name}
 					isInMediaLibrary={tile.isInMediaLibrary ?? false}
-					className="line-clamp-2 text-title font-semibold group-hover:underline"
+					className="line-clamp-2 font-display text-title group-hover:underline"
 				/>
 				{(tile.lines ?? []).map((line) =>
 					line === undefined ? null : (

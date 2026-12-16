@@ -206,11 +206,14 @@ describe("Media analytics records drill", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByText("100+ records")).toBeDefined()),
 					);
-					expect(
-						screen.getByText(
-							"Period: Sep 1 – 7, 2026 · Time zone: America/New_York · Type: Book · Hour: 1 AM · With activity only",
-						),
-					).toBeDefined();
+					for (const part of [
+						"Sep 1 – 7, 2026",
+						"Type: Book",
+						"Hour: 1 AM",
+						"With activity only",
+					]) {
+						expect(screen.getByText(part)).toBeDefined();
+					}
 					const table = screen.getByRole("table", { name: "Media analytics records" });
 					const initialOrder = within(table)
 						.getAllByRole("row")
@@ -314,8 +317,8 @@ describe("Media analytics records drill", () => {
 					expect(within(itemRow).getByText("24 episodes")).toBeDefined();
 					expect(within(itemRow).getByText("Title completions:")).toBeDefined();
 					expect(within(itemRow).getByText("Episode completions:")).toBeDefined();
-					expect(within(itemRow).getByText("0.25 recorded · 1.75 estimated")).toBeDefined();
-					expect(within(itemRow).getByText("0 recorded · 0 estimated")).toBeDefined();
+					expect(within(itemRow).getByText("0.25 recorded, 1.75 estimated")).toBeDefined();
+					expect(within(itemRow).getByText("0 recorded, 0 estimated")).toBeDefined();
 					const dateRow = within(table).getByRole("row", { name: /Unknown date source/ });
 					expect(within(dateRow).getByText("Unknown date")).toBeDefined();
 					expect(within(dateRow).queryByText(/^Sep 4, 2026(?:,| at)\s10:00\sAM$/u)).toBeNull();

@@ -3,7 +3,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
-import { formatDateLabel } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import type {
@@ -12,12 +12,7 @@ import type {
 	mediaReviewEventSelection,
 } from "../../shared/media-recipes";
 import type { MediaText } from "../messages";
-import {
-	formatLocalDateKey,
-	formatLocalMonthDayLabel,
-	formatLocalYearLabel,
-	localDayCount,
-} from "./date";
+import { formatLocalDateKey, localDayCount } from "./date";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type NonEmpty<Value> = readonly [Value, ...Value[]];
@@ -449,7 +444,7 @@ export const mediaActivityDateLabel = (
 ) =>
 	row.dateUnknown === true
 		? text("property.date-unknown")
-		: (row.calendarDate ?? formatDateLabel(formatters, row.occurredAt));
+		: (row.calendarDate ?? formatDate(formatters, "date", row.occurredAt));
 
 export const mediaActivityTimeLabel = (
 	formatters: Formatters,
@@ -471,14 +466,14 @@ const spanRangeLabel = (
 	latest: string,
 ) => {
 	if (formatLocalDateKey(earliest) === formatLocalDateKey(latest)) {
-		return formatDateLabel(formatters, latest);
+		return formatDate(formatters, "date", latest);
 	}
 	return text("timeline.span-range", {
-		end: formatDateLabel(formatters, latest),
+		end: formatDate(formatters, "date", latest),
 		start:
-			formatLocalYearLabel(formatters, earliest) === formatLocalYearLabel(formatters, latest)
-				? formatLocalMonthDayLabel(formatters, earliest)
-				: formatDateLabel(formatters, earliest),
+			formatDate(formatters, "year", earliest) === formatDate(formatters, "year", latest)
+				? formatDate(formatters, "dayMonth", earliest)
+				: formatDate(formatters, "date", earliest),
 	});
 };
 
@@ -491,7 +486,7 @@ export const mediaActivitySpanLabel = (
 		return {
 			detail: undefined,
 			label: text("timeline.latest"),
-			value: formatDateLabel(formatters, span.latest),
+			value: formatDate(formatters, "date", span.latest),
 		};
 	}
 	const { days, latest, earliest } = span;

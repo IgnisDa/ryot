@@ -80,10 +80,10 @@ export const mediaSourceLinks = (
 		href !== null && /^https?:\/\//i.test(href) ? [{ href, label }] : [],
 	);
 
-export type MediaStatusTone = "accent" | "danger" | "neutral" | "success" | "warning";
+export type MediaStatusTone = "danger" | "neutral" | "success" | "warning";
 
 export type MediaSummaryHeaderDetail = {
-	readonly chips: readonly string[];
+	readonly tags: readonly string[];
 	readonly rail: MediaStatusRailConfig;
 	readonly links: readonly MediaSummaryLink[];
 	readonly facts: readonly MediaSummaryFact[];
@@ -161,7 +161,7 @@ export const mediaRatingFact = (
 				value,
 				icon: "star",
 				suffix: RATING_SUFFIX,
-				iconClass: "text-accent-text",
+				iconClass: "text-brand-text",
 				label:
 					media.providerName === null
 						? text("property.provider-rating")
@@ -213,7 +213,7 @@ const MEDIA_LIFECYCLE_TONES: Record<EpisodicLifecycleState, MediaStatusTone> = {
 	complete: "success",
 	untracked: "neutral",
 	caught_up: "success",
-	in_progress: "accent",
+	in_progress: "neutral",
 };
 
 const mediaProductionStatusFact = (
@@ -246,7 +246,7 @@ export const mediaCountFact = (
 				label: text("count.fact-label", { kind, count }),
 			};
 
-/** Episode progress over the aired set, e.g. "10 of 10 complete · 3 upcoming". */
+/** Episode progress over the aired set, e.g. "10 of 10 complete, 3 upcoming". */
 export const mediaEpisodicAiredLabel = (
 	text: MediaText,
 	counts: { readonly aired: number; readonly watched: number; readonly upcoming: number },
@@ -313,7 +313,7 @@ export const mediaCollectionsLabel = (
 		: text("collections.count", { count: items.length });
 };
 
-/** The media header: rating first and production status last around the descriptor's facts, genres as chips. */
+/** The media header: rating first and production status last around the descriptor's facts, genres as tags. */
 export const mediaSummaryHeaderDetail =
 	<Summary extends MediaSummaryValue & { readonly state: EpisodicLifecycleState }>(input: {
 		readonly logActivity: MediaActivityLogger;
@@ -324,10 +324,7 @@ export const mediaSummaryHeaderDetail =
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
 		links: [],
 		identityDetail: mediaReleaseLabel(summary),
-		chips: [
-			...summary.genres.items.map(({ name }) => name),
-			...(summary.genres.pageInfo.hasMore ? [copy.text("summary.more-genres")] : []),
-		],
+		tags: summary.genres.items.map(({ name }) => name),
 		facts: [
 			mediaRatingFact(copy, summary),
 			...input.facts(summary, copy),

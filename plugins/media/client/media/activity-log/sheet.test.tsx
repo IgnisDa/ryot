@@ -1147,7 +1147,7 @@ it.live(
 					),
 				);
 				expect(toggle.getAttribute("aria-checked")).toBe("true");
-				expect(getByText(dialog, "S1 · E8 and S1 · E9 · specials never included")).toBeDefined();
+				expect(getByText(dialog, "S1 · E8 and S1 · E9. Specials aren't included.")).toBeDefined();
 				press(dialog, "Mark 3 episodes watched");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
@@ -1456,7 +1456,7 @@ it.live(
 				clickRyotElement(radio(dialog, "S2 · E7"));
 				yield* eventually(() =>
 					expect(
-						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5, and 1 more · specials never included"),
+						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5, and 1 more. Specials aren't included."),
 					).toBeDefined(),
 				);
 				expect(getByRole(dialog, "button", { name: "Mark 5 episodes watched" })).toBeDefined();
@@ -1644,7 +1644,7 @@ it.live(
 						getByRole(dialog, "switch", { name: "Also mark 1 earlier unlistened episode" }),
 					).toBeDefined(),
 				);
-				expect(getByText(dialog, "E71 · specials never included")).toBeDefined();
+				expect(getByText(dialog, "E71. Specials aren't included.")).toBeDefined();
 				press(dialog, "Mark 2 episodes listened");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
@@ -1744,7 +1744,7 @@ it.live(
 					artwork={{ aspect: "poster" }}
 					media={decodeFlatSummary(fixtureSummaryRecipe)}
 					detail={{
-						chips: [],
+						tags: [],
 						facts: [],
 						links: [],
 						identityDetail: undefined,

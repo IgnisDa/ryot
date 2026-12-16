@@ -15,14 +15,14 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
+import { EmptyState, type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import { MediaOverview, type MediaOverviewRelationsRender } from "./overview";
 import { mapMediaOverview, type MediaOverviewState } from "./overview-state";
 import { MediaPopulationFailure, MediaTranslationFailure } from "./population-failure";
-import { MediaRefreshStatus, MediaStatusMessage } from "./primitives";
+import { MediaLoadError, MediaRefreshStatus } from "./primitives";
 import { MediaSummaryHeader, MediaSummarySkeleton } from "./summary-header";
 import {
 	type MediaEntitySummaryValue,
@@ -102,13 +102,14 @@ export function MediaDetailBody<
 		return <MediaSummarySkeleton title={loading.title} compact={props.compact} />;
 	}
 	if (state.status === "transport-error" || state.status === "malformed") {
-		return <MediaStatusMessage {...props.summaryError(copy.text)} onRetry={props.refresh} />;
+		return <MediaLoadError onRetry={props.refresh} message={props.summaryError(copy.text).title} />;
 	}
 	if (state.status === "unavailable") {
+		const unavailable = props.summaryUnavailable(copy.text, state.reason);
 		return (
 			<>
 				{props.summaryRefreshStatus}
-				<MediaStatusMessage {...props.summaryUnavailable(copy.text, state.reason)} />
+				<EmptyState title={unavailable.title} description={unavailable.detail} />
 			</>
 		);
 	}

@@ -161,7 +161,7 @@ function GalleryLightboxFooter(props: {
 						key={assetKey(dot)}
 						className={clsx(
 							"h-1 rounded-pill",
-							dotIndex === index ? "w-3.5 bg-accent" : "w-1 bg-border",
+							dotIndex === index ? "w-3.5 bg-brand" : "w-1 bg-border",
 						)}
 					/>
 				))}
@@ -182,7 +182,7 @@ function GalleryLightboxFooter(props: {
 								aria-label={text("gallery.go-to-image", { index: thumbIndex + 1 })}
 								className={clsx(
 									"w-16 shrink-0 rounded-sm",
-									thumbIndex === index ? "outline-2 outline-accent" : "opacity-45",
+									thumbIndex === index ? "outline-2 outline-brand" : "opacity-45",
 								)}
 							>
 								<AssetArtWell
@@ -301,7 +301,7 @@ function GalleryLightboxBody(props: {
 				style={{ paddingTop: props.compact ? props.safeAreaTop + 12 : undefined }}
 			>
 				<div className="flex items-center gap-3">
-					<span className="font-ui font-medium text-label text-text tabular-nums">
+					<span className="font-medium text-label text-text tabular-nums">
 						{text("gallery.counter", { index: index + 1, total: props.total })}
 					</span>
 				</div>
@@ -409,7 +409,7 @@ function GalleryView(
 				}
 				headerAside={
 					props.status === undefined && (
-						<span className="font-ui text-label text-text-muted">
+						<span className="text-label text-text-muted">
 							{text("gallery.count", { count: props.total })}
 						</span>
 					)

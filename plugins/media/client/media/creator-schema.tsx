@@ -34,7 +34,7 @@ import type {
 	MediaSummaryLink,
 } from "./summary-state";
 
-const ALIAS_CHIP_LIMIT = 4;
+const ALIAS_TAG_LIMIT = 4;
 
 type CreatorSummary = MediaEntitySummaryValue & {
 	readonly alternateNames: null | readonly string[];
@@ -96,7 +96,7 @@ export const defineCreatorMediaSchema = <
 		rail: { logActivity: undefined },
 		facts: descriptor.facts(summary, copy),
 		links: descriptor.links(copy, summary),
-		chips: (summary.alternateNames ?? []).slice(0, ALIAS_CHIP_LIMIT),
+		tags: (summary.alternateNames ?? []).slice(0, ALIAS_TAG_LIMIT),
 	});
 
 	const overviewIsEmpty = (overview: Overview) => mediaCreditRailsAreEmpty<Slug>(overview);

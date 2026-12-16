@@ -1,5 +1,5 @@
 import { useLocalMessage } from "@ryot-io/plugin-client-sdk/react";
-import clsx from "clsx";
+import { ProgressBar } from "@ryot-io/plugin-ui-sdk";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
@@ -28,21 +28,20 @@ function MediaEpisodicCoverageBar(props: { readonly row: MediaEpisodicCoverageRo
 	const { row } = props;
 	const text = useMediaMessages();
 	const local = useLocalMessage(PLUGIN_PACKAGE_ID);
+	const label = local(row.label);
+	const ratio = text("coverage.ratio", { watched: row.watched, total: row.total ?? 0 });
 	return (
 		<div className="flex h-4 items-center gap-3">
-			<p className="w-16 text-micro text-text-muted">{local(row.label)}</p>
-			<div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-pill bg-surface-2">
-				<div
-					style={{ width: `${row.percent ?? 0}%` }}
-					className={clsx(
-						"h-full rounded-pill",
-						row.watched === row.total ? "bg-success" : "bg-accent",
-					)}
-				/>
-			</div>
-			<p className="w-14 text-right text-micro text-text-subtle tabular-nums">
-				{text("coverage.ratio", { watched: row.watched, total: row.total ?? 0 })}
-			</p>
+			<p className="w-16 text-micro text-text-muted">{label}</p>
+			<ProgressBar
+				max={100}
+				label={label}
+				valueText={ratio}
+				value={row.percent ?? 0}
+				className="min-w-0 flex-1"
+				tone={row.watched === row.total ? "success" : "accent"}
+			/>
+			<p className="w-14 text-right text-micro text-text-muted tabular-nums">{ratio}</p>
 		</div>
 	);
 }

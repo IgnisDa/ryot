@@ -10,7 +10,7 @@ import {
 	usePluginUserSettings,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { Button, Shelf } from "@ryot-io/plugin-ui-sdk";
+import { Button, EmptyState, Shelf } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isEnrichmentActive } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useRef, useState } from "react";
@@ -41,7 +41,7 @@ import {
 	mediaUnlinkedCredits,
 	mediaUnlinkedRoleLabel,
 } from "./overview-state";
-import { MediaExternalLink, MediaOverviewSection, MediaStatusMessage } from "./primitives";
+import { MediaExternalLink, MediaOverviewSection } from "./primitives";
 import { mediaGalleryPreview, type MediaSummaryFields } from "./summary-state";
 import { mediaSyncCounts } from "./sync-counts";
 import {
@@ -97,7 +97,7 @@ export function MediaWatchProvidersSection(props: {
 			<div className="flex flex-col gap-5">
 				{props.groups.map((group) => (
 					<div key={group.offer} className="flex flex-col gap-2.5">
-						<p className="font-ui font-medium text-label text-text-subtle">
+						<p className="font-medium text-label text-text-muted">
 							{text("watch.offer", { offer: group.offer })}
 						</p>
 						<Shelf compact={props.compact} label={text("watch.offer", { offer: group.offer })}>
@@ -112,15 +112,13 @@ export function MediaWatchProvidersSection(props: {
 										className="aspect-square w-full"
 										asset={watchProviderAsset(provider)}
 									/>
-									<p className="line-clamp-2 text-center font-ui text-label text-text">
-										{provider.name}
-									</p>
+									<p className="line-clamp-2 text-center text-label text-text">{provider.name}</p>
 								</div>
 							))}
 						</Shelf>
 					</div>
 				))}
-				<p className="font-ui text-micro text-text-subtle">
+				<p className="text-micro text-text-muted">
 					{text("overview.availability", { region: regionLabel(formatters, props.region) })}
 				</p>
 			</div>
@@ -357,7 +355,7 @@ export function MediaOverview<Overview>(props: {
 		return (
 			<>
 				{props.refreshStatus}
-				<MediaStatusMessage title={props.empty.title} detail={props.empty.detail} />
+				<EmptyState title={props.empty.title} description={props.empty.detail} />
 			</>
 		);
 	}
@@ -431,20 +429,16 @@ export function MediaPeopleSection(props: {
 								<MediaLibraryTitle
 									name={person.name}
 									isInMediaLibrary={person.isInMediaLibrary}
-									className="line-clamp-2 text-center font-ui font-medium text-label"
+									className="line-clamp-2 text-center font-medium text-label"
 								/>
 								{roles === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-micro text-text-subtle">
-										{roles}
-									</p>
+									<p className="line-clamp-1 text-center text-micro text-text-muted">{roles}</p>
 								)}
 								{character === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-micro text-text-muted">
-										{character}
-									</p>
+									<p className="line-clamp-1 text-center text-micro text-text-muted">{character}</p>
 								)}
 								{departments === undefined ? null : (
-									<p className="line-clamp-1 text-center font-ui text-micro text-text-muted">
+									<p className="line-clamp-1 text-center text-micro text-text-muted">
 										{departments}
 									</p>
 								)}
@@ -465,10 +459,10 @@ export function MediaPeopleSection(props: {
 							className="aspect-square w-full"
 						/>
 						<div className="flex flex-col gap-1">
-							<p className="line-clamp-2 text-center font-ui font-medium text-label text-text">
+							<p className="line-clamp-2 text-center font-medium text-label text-text">
 								{creator.name}
 							</p>
-							<p className="line-clamp-1 text-center font-ui text-micro text-text-subtle">
+							<p className="line-clamp-1 text-center text-micro text-text-muted">
 								{mediaUnlinkedRoleLabel(text, creator)}
 							</p>
 						</div>
@@ -574,10 +568,10 @@ function MediaCompaniesSection(props: {
 								<MediaLibraryTitle
 									name={company.name}
 									isInMediaLibrary={company.isInMediaLibrary}
-									className="line-clamp-1 font-ui font-medium text-label"
+									className="line-clamp-1 font-medium text-label"
 								/>
 								{roles === undefined ? null : (
-									<p className="line-clamp-1 font-ui text-micro text-text-subtle">{roles}</p>
+									<p className="line-clamp-1 text-micro text-text-muted">{roles}</p>
 								)}
 							</div>
 						</PluginLink>
@@ -592,10 +586,8 @@ function MediaCompaniesSection(props: {
 							className="h-9 w-9 shrink-0"
 						/>
 						<div className="flex min-w-0 flex-1 flex-col">
-							<p className="line-clamp-1 font-ui font-medium text-label text-text">
-								{creator.name}
-							</p>
-							<p className="line-clamp-1 font-ui text-micro text-text-subtle">
+							<p className="line-clamp-1 font-medium text-label text-text">{creator.name}</p>
+							<p className="line-clamp-1 text-micro text-text-muted">
 								{mediaUnlinkedRoleLabel(text, creator)}
 							</p>
 						</div>

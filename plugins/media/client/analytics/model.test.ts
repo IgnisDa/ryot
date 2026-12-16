@@ -18,7 +18,6 @@ import {
 import { servedEventName, servedTypeName } from "../../tests/client/served-names";
 import { testMediaText } from "../../tests/client/test-text";
 import {
-	consistencyModel,
 	hourlyModel,
 	type MediaAnalyticsTrend,
 	quantityValue,
@@ -152,12 +151,6 @@ describe("Media analytics presentation model", () => {
 			{ value: 0, date: "2026-10-02" },
 		]);
 		expect(trendBuckets(current, current.current, "pages", calendar)[1]?.value).toBeNull();
-		expect(consistencyModel(current, calendar).map(({ date, value }) => ({ date, value }))).toEqual(
-			[
-				{ value: 3, date: "2026-10-01" },
-				{ value: 0, date: "2026-10-02" },
-			],
-		);
 	});
 	it("groups hours into a 24-hour grid without combining units", () => {
 		const hours = Result.getOrThrow(

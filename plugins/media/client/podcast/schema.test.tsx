@@ -97,7 +97,7 @@ describe("podcast schema", () => {
 			/>,
 		);
 
-		expect(container.textContent).toContain("183 of 400 complete · 3 upcoming");
+		expect(container.textContent).toContain("183 of 400 complete, 3 upcoming");
 		unmount();
 	});
 

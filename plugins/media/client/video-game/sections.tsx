@@ -1,5 +1,6 @@
 import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import type { ReactNode } from "react";
 
 import {
@@ -8,7 +9,6 @@ import {
 	type PlatformReleaseList,
 	type TimeToBeatValue,
 } from "../../shared/video-game";
-import { formatDateOnlyLabel } from "../media/date";
 import { MediaFactRow, MediaLabeledRows, MediaOverviewSection } from "../media/primitives";
 import type { MediaSummaryFact } from "../media/summary-state";
 import { type MediaCopy, useMediaCopy } from "../messages";
@@ -66,7 +66,9 @@ function VideoGamePlatformsSection(props: { readonly platformReleases: PlatformR
 				rows={releases.map((release) => {
 					const releaseDate = release.releaseDate ?? undefined;
 					const date =
-						releaseDate === undefined ? undefined : formatDateOnlyLabel(formatters, releaseDate);
+						releaseDate === undefined
+							? undefined
+							: formatCalendarDate(formatters, "date", releaseDate);
 					const region = release.releaseRegion ?? undefined;
 					const detail =
 						date !== undefined && region !== undefined

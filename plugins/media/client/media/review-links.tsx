@@ -1,5 +1,5 @@
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Badge } from "@ryot-io/plugin-ui-sdk";
+import { Button } from "@ryot-io/plugin-ui-sdk";
 import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 import type { MediaLinkedReview, MediaReviewLinks } from "../../shared/review-link-recipes";
@@ -65,7 +65,7 @@ export function MediaReviewOccurrenceNote(props: { readonly event: MediaActivity
 		return null;
 	}
 	return (
-		<p className="text-micro text-text-subtle">
+		<p className="text-micro text-text-muted">
 			{mediaReviewOccurrenceLabel(copy, links.segment, occurrence)}
 		</p>
 	);
@@ -89,7 +89,7 @@ export const useLinkedReview = (row: MediaActivityRowBase) => {
 };
 
 /** Marks a consumption row that a review names and opens that review. */
-export function MediaReviewedBadge(props: { readonly review: MediaLinkedReview }) {
+export function MediaReviewedLink(props: { readonly review: MediaLinkedReview }) {
 	const { review } = props;
 	const text = useMediaMessages();
 	const actions = useContext(MediaActivityActionsContext);
@@ -97,16 +97,9 @@ export function MediaReviewedBadge(props: { readonly review: MediaLinkedReview }
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	return (
 		<>
-			<button
-				type="button"
-				ref={triggerRef}
-				onClick={() => setOpen(true)}
-				className="rounded-pill focus-visible:outline-2 focus-visible:outline-accent"
-			>
-				<Badge size="sm" variant="accent">
-					{text("review.reviewed")}
-				</Badge>
-			</button>
+			<Button variant="link" ref={triggerRef} onClick={() => setOpen(true)}>
+				{text("review.reviewed")}
+			</Button>
 			{open ? (
 				<MediaReviewEditForm
 					record={review}

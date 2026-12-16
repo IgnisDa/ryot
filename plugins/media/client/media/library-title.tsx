@@ -14,7 +14,7 @@ export function MediaLibraryTitle(props: {
 			{props.isInMediaLibrary && (
 				<span
 					role="img"
-					className="mr-1 text-text-subtle"
+					className="mr-1 text-text-muted"
 					title={text("library.in-library")}
 					aria-label={text("library.in-library")}
 				>

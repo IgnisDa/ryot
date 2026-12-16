@@ -115,11 +115,8 @@ describe("creator detail screen", () => {
 		);
 		expect(text).toContain("E. Norton");
 		expect(text).toContain("Edward H. Norton");
-		expect(
-			Array.from(container.querySelectorAll("span")).filter(({ textContent }) =>
-				creatorSummaryRow.alternateNames.includes(textContent),
-			),
-		).toHaveLength(4);
+		expect(text).toContain("Ed Norton, Eddie, E. Norton, Edward H. Norton");
+		expect(text).not.toContain("Edward H. Norton, Norton");
 		unmount();
 	});
 

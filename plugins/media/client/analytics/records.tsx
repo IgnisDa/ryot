@@ -1,7 +1,7 @@
 import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
-	joinMetadata,
 	paginationItems,
+	useDisplayText,
 	useFormatters,
 	useReportedPages,
 	useT,
@@ -9,7 +9,6 @@ import {
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
-	Card,
 	Dialog,
 	type MetricFormat,
 	PagedReport,
@@ -17,11 +16,7 @@ import {
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-io/plugin-ui-sdk/charts";
-import {
-	DataTable,
-	type DataTableColumn,
-	dataTableHeaderCellClassName,
-} from "@ryot-io/plugin-ui-sdk/table";
+import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { gameCompletionExtentMessage } from "../../shared/video-game";
@@ -51,8 +46,8 @@ export function MediaAnalyticsRecords(props: {
 	readonly request: RecordsDrillRequest;
 }) {
 	const viewport = useRyotViewport();
-	const t = useT();
 	const text = useMediaMessages();
+	const displayText = useDisplayText();
 	const formatters = useFormatters();
 	const result = useReportedPages(mediaAnalyticsRecordsQuery, {
 		timeZone: props.input.timeZone,
@@ -80,11 +75,8 @@ export function MediaAnalyticsRecords(props: {
 					count: items.length,
 					more: result.hasNextPage ? "more" : "all",
 				});
-	const heading = text("analytics.charts.title-with-period", {
-		label: props.request.title,
-		period: props.request.periodCaption,
-	});
-	const filters = [
+	const context = [
+		props.request.periodCaption,
 		...(props.request.mediaType === undefined
 			? []
 			: [text("analytics.records.filter-type", { type: props.request.mediaType.label })]),
@@ -97,12 +89,11 @@ export function MediaAnalyticsRecords(props: {
 				]),
 		...(props.request.activeOnly === true ? [text("analytics.records.filter-active")] : []),
 	];
-	const timeZone = firstPage?.reporting.resolved.timeZone ?? text("common.status.loading");
 	return (
 		<Dialog
 			size="lg"
-			title={heading}
 			onClose={props.onClose}
+			title={displayText(props.request.title)}
 			safeAreaBottom={viewport.safeAreaBottom}
 			placement={viewport.compact ? "sheet" : "center"}
 			closeLabel={text("analytics.records.close-label")}
@@ -116,14 +107,10 @@ export function MediaAnalyticsRecords(props: {
 				className="flex min-w-0 flex-col gap-3"
 				aria-label={text("analytics.records.section-label", { title: props.request.title })}
 			>
-				<p className="text-label text-text-muted">
-					{filters.length === 0
-						? text("analytics.records.context", { timeZone, period: props.request.periodCaption })
-						: text("analytics.records.context-filtered", {
-								timeZone,
-								filters: joinMetadata(t, filters),
-								period: props.request.periodCaption,
-							})}
+				<p className="flex flex-wrap gap-x-3 text-label text-text-muted">
+					{context.map((part) => (
+						<span key={part}>{part}</span>
+					))}
 				</p>
 				<PagedReport
 					report={false}
@@ -228,9 +215,7 @@ const recordColumns = (
 ): DataTableColumn<RecordRow>[] => [
 	{
 		id: "name",
-		cellClassName: "px-3 py-2.5",
 		header: text("property.name"),
-		headerClassName: dataTableHeaderCellClassName,
 		cell: ({ source: row }) => (
 			<PluginLink
 				className="font-medium text-accent-text"
@@ -242,37 +227,32 @@ const recordColumns = (
 	},
 	{
 		id: "category",
+		cellClassName: "text-text-muted",
 		cell: ({ source: row }) => t(row.label),
 		header: text("analytics.table.category"),
-		cellClassName: "px-3 py-2.5 text-text-muted",
-		headerClassName: dataTableHeaderCellClassName,
 	},
 	{
 		id: "event-type",
+		cellClassName: "text-text-muted",
 		cell: ({ source: row }) => t(row.eventLabel),
-		cellClassName: "px-3 py-2.5 text-text-muted",
-		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-event-type"),
 	},
 	{
 		id: "date",
-		headerClassName: dataTableHeaderCellClassName,
 		header: text("analytics.records.column-date"),
-		cellClassName: "whitespace-nowrap px-3 py-2.5 text-text-muted",
+		cellClassName: "whitespace-nowrap text-text-muted",
 		cell: ({ source: row }) => <RecordDate row={row} timeZone={timeZone} />,
 	},
 	{
 		id: "facts",
-		headerClassName: dataTableHeaderCellClassName,
+		cellClassName: "min-w-55 text-text-muted",
 		header: text("analytics.records.column-facts"),
-		cellClassName: "min-w-55 px-3 py-2.5 text-text-muted",
 		cell: (modeled) => <SourceFacts modeled={modeled} row={modeled.source} />,
 	},
 	{
 		id: "contribution",
-		headerClassName: dataTableHeaderCellClassName,
+		cellClassName: "min-w-64 text-text-muted",
 		header: text("analytics.records.column-contribution"),
-		cellClassName: "min-w-64 px-3 py-2.5 text-text-muted",
 		cell: ({ source }) => <Contribution contribution={source.contribution} />,
 	},
 ];
@@ -281,16 +261,13 @@ function RecordTable(props: RecordTableProps) {
 	const t = useT();
 	const text = useMediaMessages();
 	return (
-		<Card padding="none" className="overflow-x-auto">
-			<DataTable
-				getRowId={({ source }) => source.id}
-				columns={recordColumns(props, t, text)}
-				rowClassName="border-t border-border align-top"
-				aria-label={text("analytics.records.table-label")}
-				data={props.items.map((row) => recordModel(text, row))}
-				className="w-full min-w-240 border-collapse text-label tabular-nums"
-			/>
-		</Card>
+		<DataTable
+			minWidth="xl"
+			getRowId={({ source }) => source.id}
+			columns={recordColumns(props, t, text)}
+			aria-label={text("analytics.records.table-label")}
+			data={props.items.map((row) => recordModel(text, row))}
+		/>
 	);
 }
 

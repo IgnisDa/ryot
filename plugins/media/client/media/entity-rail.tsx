@@ -45,7 +45,7 @@ export function MediaRailFrame(props: MediaSectionFrameProps & { readonly lead?:
 						<Skeleton
 							key={index}
 							className={clsx(
-								"rounded-lg",
+								"rounded-sm",
 								mediaArtworkClass({ layout: "rail", aspect: "poster", compact: props.compact }),
 							)}
 						/>
@@ -83,7 +83,7 @@ export function MediaSectionFrame(
 			) : null}
 			{status.kind === "error" ? (
 				<div role="alert" className="flex flex-col items-start gap-2">
-					<p className="font-ui text-label text-text-muted">{text("section.load-failed")}</p>
+					<p className="text-label text-text-muted">{text("section.load-failed")}</p>
 					<Button variant="link" onClick={status.retry}>
 						{text("common.action.try-again")}
 					</Button>
@@ -157,10 +157,11 @@ export function MediaEntityTile(props: {
 					asset={art}
 					monogram={item.name}
 					state={fieldSyncState(art, item)}
-					className={clsx(
-						"shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none",
-						mediaArtworkClass({ layout: "rail", aspect: props.aspect, compact: props.compact }),
-					)}
+					className={mediaArtworkClass({
+						layout: "rail",
+						aspect: props.aspect,
+						compact: props.compact,
+					})}
 				/>
 				{props.overlay === undefined ? null : (
 					<div className="pointer-events-none absolute inset-0">{props.overlay}</div>

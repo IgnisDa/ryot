@@ -317,7 +317,9 @@ describe("Media analytics charts UI", () => {
 					replyRequests(page, replied, { includeTrendRow: true });
 					yield* Effect.promise(() =>
 						waitFor(() =>
-							expect(screen.getByText(/All media types · .* · last 366 days/)).toBeDefined(),
+							expect(
+								screen.getByText(/All media types for .*\. Showing the last 366 days\./),
+							).toBeDefined(),
 						),
 					);
 					yield* openExactValues(0);

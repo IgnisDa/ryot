@@ -1,8 +1,8 @@
 import { useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import type { ReactNode } from "react";
 
 import type { AiringScheduleList } from "../../shared/anime";
-import { formatLocalDateTimeLabel } from "../media/date";
 import { MediaLabeledRows, MediaOverviewSection } from "../media/primitives";
 import { useMediaCopy } from "../messages";
 
@@ -28,7 +28,7 @@ export function AnimeAiringScheduleSection(props: { readonly schedule: AiringSch
 				rows={upcoming.map((entry) => ({
 					key: `${entry.episode}:${entry.airingAt}`,
 					title: text("log.episode-code", { episode: entry.episode }),
-					detail: displayText(formatLocalDateTimeLabel(formatters, entry.airingAt)),
+					detail: displayText(formatDate(formatters, "weekdayDateTime", entry.airingAt)),
 				}))}
 			/>
 		</MediaOverviewSection>

@@ -7,21 +7,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
-	Card,
 	type MetricFormat,
-	PagedReport,
 	ReportText,
 	Select,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
-import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
-import {
-	DataTable,
-	type DataTableColumn,
-	dataTableHeaderCellClassName,
-	dataTableNumericHeaderCellClassName,
-	metricColumn,
-} from "@ryot-io/plugin-ui-sdk/table";
+import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
+import { type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type MediaText, useMediaMessages } from "../messages";
@@ -40,8 +32,7 @@ type RankingRow = MediaAnalyticsRanking["items"][number];
 const rankedTitle = (row: Pick<RankingRow, "name">, text: MediaText) =>
 	row.name ?? text("summary.unavailable-title");
 
-type RankingTableProps = {
-	readonly items: readonly RankingRow[];
+type RankingDrill = {
 	readonly onDrill: (request: RecordsDrillRequest) => void;
 	readonly request: (
 		row: Pick<RankingRow, "name" | "label" | "entityId" | "mediaType">,
@@ -65,7 +56,7 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 	return (
 		<section
 			aria-label={text("analytics.rankings.aria-label")}
-			className={`flex min-w-0 flex-col font-ui ${viewport.compact ? "gap-3" : "gap-4"}`}
+			className={`flex min-w-0 flex-col ${viewport.compact ? "gap-3" : "gap-4"}`}
 		>
 			<header className="flex min-w-0 flex-wrap items-baseline justify-between gap-3">
 				<div>
@@ -90,7 +81,7 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 }
 
 const rankingColumns = (
-	{ request, onDrill }: RankingTableProps,
+	{ request, onDrill }: RankingDrill,
 	t: ReturnType<typeof useT>,
 	text: MediaText,
 	units: ReturnType<typeof useAnalyticsUnits>,
@@ -98,9 +89,7 @@ const rankingColumns = (
 ): DataTableColumn<RankingRow>[] => [
 	{
 		id: "name",
-		cellClassName: "px-3 py-2.5",
 		header: text("property.name"),
-		headerClassName: dataTableHeaderCellClassName,
 		cell: (row) => (
 			<PluginLink
 				className="font-medium text-accent-text"
@@ -113,9 +102,8 @@ const rankingColumns = (
 	{
 		id: "category",
 		cell: (row) => t(row.label),
+		cellClassName: "text-text-muted",
 		header: text("analytics.table.category"),
-		cellClassName: "px-3 py-2.5 text-text-muted",
-		headerClassName: dataTableHeaderCellClassName,
 	},
 	metricColumn(
 		format,
@@ -139,10 +127,9 @@ const rankingColumns = (
 		(row) => row.episodeCompletions,
 	),
 	{
+		align: "end",
 		id: "actions",
 		report: false,
-		cellClassName: "px-3 py-2.5 text-right",
-		headerClassName: dataTableNumericHeaderCellClassName,
 		header: <span className="sr-only">{text("analytics.rankings.actions")}</span>,
 		cell: (row) => {
 			const drill = request(row);
@@ -167,25 +154,6 @@ const rankingColumns = (
 	},
 ];
 
-function RankingTable(props: RankingTableProps) {
-	const t = useT();
-	const text = useMediaMessages();
-	const units = useAnalyticsUnits();
-	const format = useMetricFormat();
-	return (
-		<Card padding="none" className="overflow-x-auto">
-			<DataTable
-				data={props.items}
-				getRowId={(row) => row.entityId}
-				rowClassName="border-t border-border"
-				aria-label={text("analytics.rankings.table-label")}
-				columns={rankingColumns(props, t, text, units, format)}
-				className="w-full min-w-190 border-collapse text-label tabular-nums"
-			/>
-		</Card>
-	);
-}
-
 function RankingResults(props: {
 	readonly input: RankingsRecordsProps["input"];
 	readonly onDrill: RankingsRecordsProps["onDrill"];
@@ -195,8 +163,8 @@ function RankingResults(props: {
 	const t = useT();
 	const text = useMediaMessages();
 	const displayText = useDisplayText();
-	const { entryUnit } = useAnalyticsUnits();
-	const { formatMetric } = useMetricFormat();
+	const units = useAnalyticsUnits();
+	const format = useMetricFormat();
 	const result = useReportedPages(mediaAnalyticsRankingQuery, {
 		...props.input,
 		...(props.mediaType === undefined ? {} : { mediaType: props.mediaType.slug }),
@@ -211,17 +179,6 @@ function RankingResults(props: {
 		[result.pages],
 	);
 	const firstPage = result.pages[0];
-	const preview = useMemo(
-		() =>
-			rows
-				.slice(0, 10)
-				.map((row) => ({
-					key: row.entityId,
-					value: row.activeObservations ?? 0,
-					label: displayText(rankedTitle(row, text)),
-				})),
-		[displayText, rows, text],
-	);
 	const loadedCaption =
 		firstPage === undefined
 			? null
@@ -255,62 +212,56 @@ function RankingResults(props: {
 					periodCaption: periodCaption(firstPage.reporting.resolved.current),
 				};
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			<PagedReport
-				report
-				result={result}
-				caption={loadedCaption}
-				empty={rows.length === 0}
-				heading={
-					<h3 className="text-body font-semibold text-text">
-						{text("analytics.rankings.ranked-entities")}
-					</h3>
-				}
-				footer={
-					<div className="flex justify-end">
-						<Button
-							variant="secondary"
-							disabled={allRecordsRequest === null}
-							onClick={() => {
-								if (allRecordsRequest !== null) {
-									props.onDrill(allRecordsRequest);
-								}
-							}}
-						>
-							{text("analytics.rankings.all-records")}
-						</Button>
-					</div>
-				}
-				copy={{
-					refresh: text("common.action.refresh"),
-					empty: text("analytics.rankings.empty"),
-					tryAgain: text("common.action.try-again"),
-					loading: text("analytics.rankings.loading"),
-					showMore: text("analytics.rankings.show-more"),
-					refreshing: text("analytics.rankings.refreshing"),
-					loadFailed: text("analytics.rankings.load-failed"),
-					refreshFailed: text("analytics.rankings.refresh-failed"),
-					appendFailed: text("analytics.rankings.load-more-failed"),
-				}}
-			>
-				<section className="flex flex-col gap-2" aria-label={text("analytics.rankings.top-title")}>
-					<div className="flex items-baseline justify-between gap-3">
-						<h4 className="text-body font-semibold text-text">
-							{text("analytics.rankings.top-title")}
-						</h4>
-						<ReportText>
-							<span className="text-label text-text-muted">
-								{text("analytics.rankings.top-caption")}
-							</span>
-						</ReportText>
-					</div>
-					<RankedBarList
-						rows={preview}
-						formatValue={({ value }) => formatMetric(value, entryUnit)}
-					/>
-				</section>
-				<RankingTable items={rows} request={requestFor} onDrill={props.onDrill} />
-			</PagedReport>
-		</div>
+		<RankingReport
+			rows={rows}
+			result={result}
+			headingLevel={3}
+			caption={loadedCaption}
+			getRowId={(row) => row.entityId}
+			title={text("analytics.rankings.ranked-entities")}
+			table={{
+				label: text("analytics.rankings.table-label"),
+				columns: rankingColumns(
+					{ request: requestFor, onDrill: props.onDrill },
+					t,
+					text,
+					units,
+					format,
+				),
+			}}
+			preview={{
+				title: text("analytics.rankings.top-title"),
+				value: (row) => row.activeObservations ?? 0,
+				note: text("analytics.rankings.top-caption"),
+				label: (row) => displayText(rankedTitle(row, text)),
+				formatValue: (value) => format.formatMetric(value, units.entryUnit),
+			}}
+			footer={
+				<div className="flex justify-end">
+					<Button
+						variant="secondary"
+						disabled={allRecordsRequest === null}
+						onClick={() => {
+							if (allRecordsRequest !== null) {
+								props.onDrill(allRecordsRequest);
+							}
+						}}
+					>
+						{text("analytics.rankings.all-records")}
+					</Button>
+				</div>
+			}
+			copy={{
+				refresh: text("common.action.refresh"),
+				empty: text("analytics.rankings.empty"),
+				tryAgain: text("common.action.try-again"),
+				loading: text("analytics.rankings.loading"),
+				showMore: text("analytics.rankings.show-more"),
+				refreshing: text("analytics.rankings.refreshing"),
+				loadFailed: text("analytics.rankings.load-failed"),
+				refreshFailed: text("analytics.rankings.refresh-failed"),
+				appendFailed: text("analytics.rankings.load-more-failed"),
+			}}
+		/>
 	);
 }

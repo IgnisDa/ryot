@@ -5,7 +5,7 @@ import { trendingLatestMediaRecipe } from "../../shared/discovery-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";
-import { HomeRail, type HomeRailPlacement, HomeTileBadge } from "./home-rail";
+import { HomeRail, type HomeRailPlacement } from "./home-rail";
 import { createHomeSectionQuery } from "./section-query";
 
 const trendingQuery = createHomeSectionQuery(
@@ -37,7 +37,6 @@ export function TrendingRail(props: {
 					key: item.id,
 					aspect: mediaAspectOf(item.schemaSlug),
 					isInMediaLibrary: item.isInMediaLibrary,
-					overlay: <HomeTileBadge label={String(item.rank)} />,
 				}))
 			}
 		/>

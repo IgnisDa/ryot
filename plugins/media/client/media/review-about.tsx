@@ -144,7 +144,7 @@ export function ReviewAboutSelect(props: {
 				]}
 			/>
 			{props.completion === "pending" ? (
-				<p className="text-micro text-text-subtle">{copy.text("review.about-pending")}</p>
+				<p className="text-micro text-text-muted">{copy.text("review.about-pending")}</p>
 			) : null}
 		</div>
 	);

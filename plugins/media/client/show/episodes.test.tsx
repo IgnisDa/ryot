@@ -349,9 +349,8 @@ describe("show season browser", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.container.textContent).toContain("Season 1")),
 				);
-				expect(
-					textOf(view.container, "Released Mar 13, 2025 · 2 of 6 complete · 3 upcoming"),
-				).not.toBeUndefined();
+				expect(textOf(view.container, "Released Mar 13, 2025")).not.toBeUndefined();
+				expect(textOf(view.container, "2 of 6 complete, 3 upcoming")).not.toBeUndefined();
 				expect(view.container.textContent).toContain("The complete limited series.");
 				expect(view.container.textContent).toContain("Episode 1: The Arrest");
 				view.unmount();

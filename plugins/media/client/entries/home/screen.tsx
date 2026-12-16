@@ -1,5 +1,5 @@
 import { usePluginScreenSurface, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
-import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { createRyotQuery, useLocalToday, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { RefObject } from "react";
@@ -18,7 +18,6 @@ import { LazySection } from "../../home/lazy-section";
 import { SuggestionsRail } from "../../home/suggestions-rail";
 import { TrendingRail } from "../../home/trending-rail";
 import { UpcomingSection } from "../../home/upcoming-rail";
-import { useLocalToday } from "../../home/use-local-today";
 import { useMediaMessageBuilder, useMediaMessages } from "../../messages";
 
 const libraryCountQuery = createRyotQuery(({ client }) =>
@@ -57,7 +56,7 @@ export function HomeBody(props: {
 		return <HomeSkeleton />;
 	}
 	if (gate.data === 0) {
-		return <FirstRun compact={compact} />;
+		return <FirstRun />;
 	}
 	const processing = continuing.data?.processing ?? backlog.data?.processing;
 	return (
@@ -88,7 +87,7 @@ function HomeSkeleton() {
 					<Skeleton className="h-5 w-40" />
 					<div className="flex gap-4 overflow-hidden">
 						{Array.from({ length: 6 }, (_tile, tile) => (
-							<Skeleton key={tile} className="h-48 w-32 shrink-0 rounded-lg" />
+							<Skeleton key={tile} className="h-48 w-32 shrink-0 rounded-sm" />
 						))}
 					</div>
 				</div>

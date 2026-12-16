@@ -12,7 +12,7 @@ import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
 import { mediaAspectOf } from "../schema-aspects";
-import { HomeRail, type HomeRailPlacement, type HomeTile, HomeTileBadge } from "./home-rail";
+import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { episodePositionLabel, flatProgressLabel, resumeLabel } from "./labels";
 import { createHomeSectionQuery } from "./section-query";
 
@@ -75,11 +75,7 @@ const continueTile = (
 	if (nextUp === null) {
 		return { ...base, lines: [resumeLabel(text, formatters, entry.item.latestActivityAt, today)] };
 	}
-	return {
-		...base,
-		lines: [nextUp.name],
-		overlay: <HomeTileBadge label={episodePositionLabel(text, nextUp)} />,
-	};
+	return { ...base, lines: [episodePositionLabel(text, nextUp), nextUp.name] };
 };
 
 export function ContinueRail(props: {

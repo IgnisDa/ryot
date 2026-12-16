@@ -25,7 +25,6 @@ const kindSetting = (kind: string) => ({
 	validation: { required: true as const },
 	label: catalogMessage("property.provider-kind"),
 	description: "Integration provider discriminator",
-	hint: catalogMessage("property.provider-kind-hint"),
 	choices: { kind: "static" as const, values: [{ value: kind }] },
 });
 
