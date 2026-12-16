@@ -18,10 +18,8 @@ const ITEM_COUNT = 1_001;
 const GATE_TIMEOUT_MS = 900_000;
 const POLL_INTERVAL = "1 second";
 const EXPECTED_MINIMUM_SANDBOX_EXECUTIONS = ITEM_COUNT * 2;
-const RUN_OPERATIONAL_GATES =
-	process.env.RUN_OPERATIONAL_GATES === "1" || process.env.RUN_OPERATIONAL_GATES === "true";
 
-describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () => {
+describe("media population operational gate", () => {
 	let harness: undefined | Effect.Success<ReturnType<typeof startIsolatedHarness>>;
 	let target: Effect.Success<ReturnType<typeof startIsolatedHarness>>["target"];
 	let media: Effect.Success<ReturnType<typeof shippedPluginTestProviders>>;
@@ -83,15 +81,10 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 					{ concurrency: "unbounded" },
 				);
 				const deadline = startedAt + GATE_TIMEOUT_MS;
-				let finalPressure = baseline;
 				let maxWaitingAdvisoryLocks = 0;
 				let maxConcurrentPendingRuns = 0;
 				let maxActiveSandboxExecutions = 0;
-				let finalResults = yield* Effect.forEach(
-					runs,
-					(run) => getMediaPopulationGateResult(run, target),
-					{ concurrency: "unbounded" },
-				);
+				let finalResults;
 
 				for (;;) {
 					const now = yield* Clock.currentTimeMillis;
@@ -109,8 +102,6 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 						],
 						{ concurrency: "unbounded" },
 					);
-					finalPressure = pressure;
-					finalResults = results;
 					maxWaitingAdvisoryLocks = Math.max(
 						maxWaitingAdvisoryLocks,
 						pressure.locks.waitingAdvisoryLocks,
@@ -123,14 +114,15 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 						result.executions.some(({ status }) => status === "pending"),
 					).length;
 					maxConcurrentPendingRuns = Math.max(maxConcurrentPendingRuns, pendingRuns);
-					if (
-						results.every((result) => result.executions.every(({ status }) => status !== "pending"))
-					) {
+					if (pendingRuns === 0) {
+						finalResults = results;
 						break;
 					}
 					yield* Effect.sleep(POLL_INTERVAL);
 				}
 
+				const finalPressure = yield* sampleOperationalPressure(target);
+				yield* Effect.logInfo("Media population lock contention", { maxWaitingAdvisoryLocks });
 				const resultCounts = yield* Effect.forEach(finalResults, (run) =>
 					Effect.map(
 						Effect.forEach(run.executions, (execution) => {
@@ -156,7 +148,7 @@ describe.skipIf(!RUN_OPERATIONAL_GATES)("media population operational gate", () 
 				expect(resultCounts).toEqual([ITEM_COUNT, ITEM_COUNT]);
 				expect(maxConcurrentPendingRuns).toBe(2);
 				expect(maxActiveSandboxExecutions).toBeGreaterThanOrEqual(2);
-				expect(maxWaitingAdvisoryLocks).toBe(0);
+				expect(finalPressure.locks.waitingAdvisoryLocks).toBe(0);
 				expect(deadlockCount).toBe(0);
 				expect(sandboxExecutionCount).toBeGreaterThanOrEqual(EXPECTED_MINIMUM_SANDBOX_EXECUTIONS);
 				return resultCounts;

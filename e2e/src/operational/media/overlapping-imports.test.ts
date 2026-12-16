@@ -18,10 +18,8 @@ const CONCURRENCY_LEVELS = [5, 20] as const;
 const REPETITIONS = 3;
 const GATE_TIMEOUT_MS = 600_000;
 const POLL_INTERVAL = "100 millis";
-const RUN_OPERATIONAL_GATES =
-	process.env.RUN_OPERATIONAL_GATES === "1" || process.env.RUN_OPERATIONAL_GATES === "true";
 
-describe.skipIf(!RUN_OPERATIONAL_GATES)("media population overlap gate", () => {
+describe("media population overlap gate", () => {
 	let harness: undefined | Effect.Success<ReturnType<typeof startIsolatedHarness>>;
 	let target: Effect.Success<ReturnType<typeof startIsolatedHarness>>["target"];
 	let media: Effect.Success<ReturnType<typeof shippedPluginTestProviders>>;

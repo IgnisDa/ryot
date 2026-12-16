@@ -11,7 +11,6 @@ import { assertCompleted, requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { appendReport, percentile } from "~/support/perf";
 
-const RUN_IMPORT_PERF = process.env.RUN_IMPORT_PERF === "1";
 const OUT = String(process.env.IMPORT_PERF_OUT);
 const ROWS = Number(process.env.IMPORT_PERF_ROWS ?? "3201");
 const SAMPLES = Number(process.env.IMPORT_PERF_SAMPLES ?? "3");
@@ -122,7 +121,7 @@ const graphDocument = (graph: Effect.Success<ReturnType<typeof createDataJsonSch
 		],
 	}) satisfies DataJsonDocument;
 
-describe.skipIf(!RUN_IMPORT_PERF)("import throughput", () => {
+describe("import throughput", () => {
 	it.live(
 		"times a plugin source import",
 		() =>

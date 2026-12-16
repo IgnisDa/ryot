@@ -59,10 +59,22 @@ export default Effect.fn(function* (args: readonly string[]) {
 					throw new Error(`Server assembly failed with exit code ${assembly.exitCode}`);
 				}
 
+				const statementStats = args.some((file) =>
+					/\/perf\/(flow-probes|library-check|warm-writes)\.test\.ts$/.test(file),
+				);
 				const [apiPort, coreInfrastructure] = yield* Effect.all(
-					[reserveTestPort, startCoreTestInfrastructure({ bucketName: S3_BUCKET_NAME })],
+					[
+						reserveTestPort,
+						startCoreTestInfrastructure({ statementStats, bucketName: S3_BUCKET_NAME }),
+					],
 					{ concurrency: "unbounded" },
 				);
+				if (statementStats) {
+					const db = new Bun.SQL(coreInfrastructure.dbUrl);
+					yield* Effect.promise(() => db.unsafe("CREATE EXTENSION pg_stat_statements")).pipe(
+						Effect.ensuring(Effect.promise(() => db.close())),
+					);
+				}
 				const frontendUrl = `http://127.0.0.1:${apiPort}`;
 				const verifier = yield* startFakeHttpServerScoped(() =>
 					Response.json({ valid: true, expiry: "2030-01-01" }),

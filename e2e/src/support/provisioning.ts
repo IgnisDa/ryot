@@ -19,11 +19,13 @@ const S3_SECRET_KEY = "rustfsadmin";
 type CoreTestInfrastructure = { dbUrl: string; pgLogPath: string; s3Endpoint: string };
 
 export const startCoreTestInfrastructure = Effect.fn("startCoreTestInfrastructure")(
-	function* (input: { bucketName: string }) {
+	function* (input: { bucketName: string; statementStats?: boolean }) {
 		const [postgres, storage] = yield* Effect.all(
 			[
 				Effect.acquireRelease(
-					Effect.promise(() => startPostgresContainer({ label: "e2e" })),
+					Effect.promise(() =>
+						startPostgresContainer({ label: "e2e", statementStats: input.statementStats }),
+					),
 					(container) => Effect.promise(() => stopPostgresContainer(container)),
 				),
 				Effect.acquireRelease(

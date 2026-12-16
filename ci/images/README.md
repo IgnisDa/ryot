@@ -48,7 +48,7 @@ and `@ryot-io/plugin-build`, whose `oxlint` and `oxlint-tsgolint` binaries lint 
 image build runs `smoke-compiler-workers.js`, so a compiler worker or linter that cannot run fails
 it. Integration tests then run in three shards per architecture and e2e in
 eight amd64 shards, each in `ryot-ci` on the checkout, restoring the candidate's builds from the
-Turbo cache. Integration shard 1 also runs the sandbox launcher suite as root. The website's e2e
+Turbo cache. Each of the four operational tests also runs on a separate amd64 runner when e2e is selected. Integration shard 1 also runs the sandbox launcher suite as root. The website's e2e
 tests run in `ryot-ci` too. Kubernetes acceptance runs on the amd64 candidate archive.
 
 On pull requests, the Actions cache holds only what a later commit can reuse: Turbo task outputs,

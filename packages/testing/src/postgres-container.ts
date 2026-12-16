@@ -27,7 +27,9 @@ const withPlatform = <A, E>(effect: Effect.Effect<A, E, Path.Path | FileSystem.F
 const containerError = (message: string, cause: unknown) =>
 	new PostgresContainerError({ cause, message });
 
-export const startPostgresContainerEffect = (input: { label: string; maxConnections?: number }) =>
+type PostgresOptions = { label: string; maxConnections?: number; statementStats?: boolean };
+
+export const startPostgresContainerEffect = (input: PostgresOptions) =>
 	Effect.gen(function* () {
 		const path = yield* Path.Path;
 		const fs = yield* FileSystem.FileSystem;
@@ -46,6 +48,7 @@ export const startPostgresContainerEffect = (input: { label: string; maxConnecti
 					.withPassword("test_password")
 					.withCommand([
 						"postgres",
+						...(input.statementStats ? ["-c", "shared_preload_libraries=pg_stat_statements"] : []),
 						"-c",
 						`max_connections=${input.maxConnections ?? 400}`,
 						"-c",
@@ -99,7 +102,7 @@ export const stopPostgresContainerEffect = (started?: StartedPostgresContainer) 
 	});
 
 // The E2E fixture consumes the test infrastructure through a Promise API.
-export const startPostgresContainer = (input: { label: string; maxConnections?: number }) =>
+export const startPostgresContainer = (input: PostgresOptions) =>
 	Effect.runPromise(withPlatform(startPostgresContainerEffect(input)));
 export const stopPostgresContainer = (started?: StartedPostgresContainer) =>
 	Effect.runPromise(stopPostgresContainerEffect(started));

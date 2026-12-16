@@ -15,17 +15,19 @@ changes without running dependency scripts. Do not use `--only`: it removes thos
 from the cache key. The harness builds required artifacts without forwarding test filenames,
 so builds reuse their normal cache keys.
 
-The large media gates and live-provider smoke are discovered but opt-in. Never combine them with
-standard files. Turbo does not pass their opt-in variables to tasks, so run them through the package
-script:
+The runner discovers files within the selected suite. Use these commands from the repository root.
+A file argument restricts the command to that file. Without file arguments, it runs all files in the
+selected suite.
 
-```bash
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-operational-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/imports/media-population-overlap-gate.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/fitness/imports/checkpoint-recovery.test.ts'
-RUN_OPERATIONAL_GATES=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/integrations/checkpoint-scale.test.ts'
-RUN_LIVE_PROVIDER_TESTS=1 bun --cwd e2e run test:e2e 'src/api/plugins/media/smoke/providers-live-smoke.test.ts'
-```
+| Command                              | Test directories         | Execution                                                        |
+| ------------------------------------ | ------------------------ | ---------------------------------------------------------------- |
+| `bun run --cwd e2e test:e2e`         | `src/api`, `src/browser` | Standard API and browser shards                                  |
+| `bun run --cwd e2e test:operational` | `src/operational`        | A fresh harness per capacity or recovery test                    |
+| `bun run --cwd e2e test:live`        | `src/live`               | Real provider requests, no API credentials                       |
+| `bun run --cwd e2e test:perf`        | `src/perf`               | Independent benchmarks with reads and writes sharing one library |
+
+For example, to run just the concurrent imports test, use
+`bun run --cwd e2e test:operational src/operational/media/concurrent-imports.test.ts`.
 
 The capacity gate exercises production-size durable execution with a 15-minute budget. The overlap
 gate submits overlapping 5/20-import waves and requires completion without PostgreSQL deadlocks.
@@ -33,26 +35,43 @@ The checkpoint recovery gate imports 3,201 measurements and kills the API after 
 checkpoint. It verifies unique records after restart and records checkpoint and journal sizes.
 The sync gate collects 101 provider windows twice and verifies that unchanged progress retains its
 event identities. Run these gates separately to keep their timing and memory samples interpretable.
-Live smoke may require credentials and tests stable provider properties, not exact upstream copy.
+The live suite covers OpenLibrary, Apple Podcasts, AniList, Free Exercise DB and PokéAPI.
 
 ## CI
 
 CI runs e2e on the checkout inside the CI toolchain image through `ci/images/run.sh` (see
 [`ci/images`](../ci/images/README.md)), as UID/GID 1001 with the host Docker socket for the PostgreSQL
 and object-storage containers. It runs whenever Turbo reports this workspace affected, as eight
-parallel jobs that each run `test:e2e -- ALL` with `RYOT_TEST_SHARD`, so each job owns its backend
+parallel jobs that each run `test:e2e` with `RYOT_TEST_SHARD`, so each job owns its backend
 and an eighth of every file group. Each job first runs `build:artifacts` on the host network, which
 restores the harness's builds from the Turbo remote cache into the checkout. The test run then
 gets its own network namespace and reaches the test containers through the host gateway: on the
 host network, Chromium sees every interface a container start or stop adds or removes and aborts its
 in-flight requests with `ERR_NETWORK_CHANGED`. Without the remote cache there, the harness's build
-reuses the checkout's local cache. Opt-in gates skip themselves there. Each job points the
+reuses the checkout's local cache. Each job points the
 container's temp directory at a runner directory and sets `E2E_TRACE_DIRECTORY`, so every browser
 context records a Playwright trace that is kept only when its test fails. A failed job uploads the
 server and PostgreSQL logs and those traces as `e2e-output-<shard>`; open a trace with
 `bunx playwright show-trace <file>`. `test:e2e` declares `RYOT_VERSION`, so the harness builds
 artifacts under the same Turbo cache keys as the candidate image, and passes `TMPDIR` and
 `E2E_TRACE_DIRECTORY` through.
+
+The same validation plan starts four parallel [operational jobs](../.github/workflows/operational.yml).
+Each job runs one file on a separate runner. They feed the required validation result.
+The full-size import test logs peak advisory lock contention, checks for
+waiting locks after both imports complete and requires zero deadlocks.
+
+[Live providers](../.github/workflows/live-providers.yml) run daily at 01:17 UTC and
+[benchmarks](../.github/workflows/performance.yml) at 02:37 UTC. All three workflows support
+manual dispatch on a selected branch. Live and performance failures are independent of publication
+and PR validation.
+
+Benchmarks run in four jobs for provider latency, imports, flows and the library. Each uploads
+raw measurements for 30 days. The report compares milliseconds by label with the most recent
+successful scheduled run on the default branch. It flags increases of at least 20% and 10 ms for
+investigation. Timing changes alone never fail the job. Failed reads and missing write targets
+fail the benchmark report so an incomplete run cannot become the baseline. The comparison JSON
+is kept for 90 days. With no retained baseline, the workflow still reports current measurements.
 
 ## Harness
 
@@ -79,11 +98,27 @@ Provider fixtures install offline scripts through the real admin plugin endpoint
 
 The SSE catalog and live-updates fixtures validate transport headers/frames and support OAuth or API keys. The live-updates fixture asks for population through the populate endpoint, buffers `entity-updated` frames for later waits, and closes its stream with the test scope; the protocol is described in [`kernel/client/src/modules/entity-watches/README.md`](../kernel/client/src/modules/entity-watches/README.md).
 
-## Real-data probes
+## Performance probes
 
-`src/api/perf/library-check.test.ts` (`RUN_LIBRARY_CHECK=1`) times the reads behind the Media and
+The runner prints a temporary directory for each invocation's reports. Individual output paths
+can be overridden with `PROVIDER_PERF_OUT`, `IMPORT_PERF_OUT`, `FLOW_PROBE_OUT`,
+`LIBRARY_CHECK_OUT` and `WARM_WRITES_OUT`. The flow probe produces a JSON array. The other
+probes append newline-delimited JSON. Use fresh output paths for each comparison.
+
+The local harness enables PostgreSQL statement statistics for flow and library benchmarks.
+The [library fixture](src/perf/library.ts) creates one user with short and long show histories,
+completed movies, reviews, repeated music plays and workouts with different set counts. It seeds
+once before the selected library tests. Reads finish before writes begin. To run just those tests:
+
+```bash
+bun run --cwd e2e test:perf src/perf/library-check.test.ts src/perf/warm-writes.test.ts
+```
+
+### Library measurements
+
+`src/perf/library-check.test.ts` times the reads behind the Media and
 Fitness pages, entity detail and the plugin catalog for the user with the largest library and the
-user with the most workouts. `src/api/perf/warm-writes.test.ts` (`RUN_WARM_WRITES=1`) times review
+user with the most workouts. `src/perf/warm-writes.test.ts` times review
 deletes, progress logs, episode logs (including the largest show) and workout saves against the
 longest and shortest histories of the user with the most events, undoing each write after its
 sample. Both find their users and targets with discovery queries, run `3` warmup and `10` (reads) or
@@ -100,15 +135,15 @@ it against real data.
 
 They run against a server the harness did not start when `E2E_TARGET_URL` names its origin and
 `E2E_TARGET_CREDENTIALS` a JSON file `{ "adminAccessToken": "...", "databaseUrl": "..." }`; the test
-launcher then skips global setup and refuses files outside `src/api/perf`. The probes impersonate
+launcher then skips setup and seeding and accepts only the two library files. The probes impersonate
 users through the admin token and only read through `databaseUrl`, so give that role
 `pg_read_all_stats` and `pg_read_all_data` and nothing more; the server's database needs
 `pg_stat_statements`. Turbo does not pass these variables, so run the package script from `e2e`:
 
 ```bash
 E2E_TARGET_URL=http://127.0.0.1:18000 E2E_TARGET_CREDENTIALS=/path/to/credentials.json \
-  RUN_LIBRARY_CHECK=1 LIBRARY_CHECK_OUT=/tmp/reads.ndjson \
-  bun run test:e2e --timeout=3600000 'src/api/perf/library-check.test.ts'
+  LIBRARY_CHECK_OUT=/tmp/reads.ndjson \
+  bun run test:perf --timeout=3600000 'src/perf/library-check.test.ts'
 ```
 
 To measure a V1 backup, keep the data and the server on a Docker network created with `--internal`:
@@ -131,7 +166,7 @@ To measure a V1 backup, keep the data and the server on a Docker network created
    `Bun.serve` that appends each `/v1/traces` body to a file is enough. Server time per request is the
    root HTTP span's duration.
 
-`src/api/perf/imports.test.ts` (`RUN_IMPORT_PERF=1`) runs on the e2e harness, never against real
+`src/perf/imports.test.ts` runs on the e2e harness, never against real
 data: it creates users and imports generated records. It times a Fitness OpenScale CSV import (a
 plugin source) and two `data-json` documents, one of events on one entity and one of entities each
 with a relationship and an event, from run creation to completion. It appends one line per import

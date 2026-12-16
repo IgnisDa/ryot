@@ -9,7 +9,6 @@ import { assertPresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { appendReport, percentile } from "~/support/perf";
 
-const RUN_PROVIDER_PERF = process.env.RUN_PROVIDER_PERF === "1";
 const OUT = String(process.env.PROVIDER_PERF_OUT);
 const WARM_CALLS = Number(process.env.PROVIDER_PERF_CALLS ?? "25");
 const BUDGET_MS = 120_000;
@@ -55,7 +54,7 @@ const measure = <E, R>(
 		});
 	});
 
-describe.skipIf(!RUN_PROVIDER_PERF)("provider call latency", () => {
+describe("provider call latency", () => {
 	it.live(
 		"times a local media provider search, cold and warm",
 		() =>

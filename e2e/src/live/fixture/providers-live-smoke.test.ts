@@ -31,9 +31,6 @@ import {
 } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 
-const RUN_LIVE =
-	process.env.RUN_LIVE_PROVIDER_TESTS === "1" || process.env.RUN_LIVE_PROVIDER_TESTS === "true";
-
 const PROVIDER_SLUG = "pokemon.pokeapi";
 const SAVED_VIEW_SLUG = "all-pokemon";
 const MOVE_PROVIDER_SLUG = "move.pokeapi";
@@ -66,7 +63,7 @@ const installFixture = (label: string) =>
 		return { client, pluginSlug, pluginId: installation.pluginId };
 	});
 
-describe.skipIf(!RUN_LIVE)("live fixture provider smoke (real external APIs)", () => {
+describe("live fixture provider smoke (real external APIs)", () => {
 	it.live("searches PokeAPI with advanced options and imports a real Pokemon", () =>
 		Effect.gen(function* () {
 			const { client, pluginId } = yield* installFixture("pokeapi");

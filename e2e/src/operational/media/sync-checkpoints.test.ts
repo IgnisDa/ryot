@@ -19,9 +19,8 @@ import { describe, expect, it } from "~/support/effect-test";
 
 const ITEM_COUNT = 101;
 const BUDGET_MS = 900_000;
-const RUN_OPERATIONAL_GATES = process.env.RUN_OPERATIONAL_GATES === "1";
 
-describe.skipIf(!RUN_OPERATIONAL_GATES)("Media sync checkpoints at scale", () => {
+describe("Media sync checkpoints at scale", () => {
 	it.live(
 		"collects multiple windows and leaves unchanged progress unduplicated on the next sync",
 		() =>

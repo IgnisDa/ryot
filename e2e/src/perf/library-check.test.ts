@@ -66,7 +66,6 @@ import {
 } from "~/support/perf";
 
 const LIBRARY_CHECK_WRITES = process.env.LIBRARY_CHECK_WRITES === "1";
-const RUN_LIBRARY_CHECK = process.env.RUN_LIBRARY_CHECK === "1";
 const OUT = String(process.env.LIBRARY_CHECK_OUT);
 const WARMUP = Number(process.env.LIBRARY_CHECK_WARMUP ?? "3");
 const SAMPLES = Number(process.env.LIBRARY_CHECK_SAMPLES ?? "10");
@@ -529,7 +528,7 @@ const LIFTER = `
 	where e.entity_schema_slug = 'workout' and u.disabled_at is null
 	group by 1 order by 2 desc limit 1`;
 
-describe.skipIf(!RUN_LIBRARY_CHECK)("library check", () => {
+describe("library check", () => {
 	it.live("times real reads on a restored library", () =>
 		Effect.gen(function* () {
 			const db = yield* perfDatabase;

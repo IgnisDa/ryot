@@ -3,10 +3,13 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"test:e2e": "bun ./test.ts e2e",
+		"test:live": "bun ./test.ts live",
+		"test:perf": "bun ./test.ts perf",
 		"build:artifacts": "bun ./build.ts",
-		"test:e2e": "bun ./test.ts",
-		"check": "bun --check && bun fmt . --check && oxlint .",
-		"fix": "bun fmt . --write && oxlint . --fix"
+		"fix": "bun fmt . --write && oxlint . --fix",
+		"test:operational": "bun ./test.ts operational",
+		"check": "bun --check && bun fmt . --check && oxlint ."
 	},
 	"devDependencies": {
 		"@aws-sdk/client-s3": "3.1188.0",

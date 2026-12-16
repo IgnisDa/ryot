@@ -4,6 +4,7 @@ import { flatByLifecycleStateRecipe } from "@ryot-io/media-plugin/shared/lifecyc
 import { entityReadRecipe } from "@ryot-io/ryotql-recipes/scripts";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Duration, Effect, FileSystem, Schema } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { createAuthenticatedClient } from "~/fixtures/kernel";
 import { createCollection } from "~/fixtures/kernel/collections";
@@ -46,7 +47,6 @@ import {
 import { describe, it } from "~/support/effect-test";
 import { nowIso } from "~/support/time";
 
-const RUN_FLOW_PROBES = process.env.RUN_FLOW_PROBES === "1";
 const FLOW_PROBE_OUT = process.env.FLOW_PROBE_OUT;
 const FLOW_PROBE_FOCUS = Number(process.env.FLOW_PROBE_FOCUS ?? "0");
 const SETTLE_WINDOW_MS = 1500;
@@ -72,16 +72,11 @@ type Snapshot = {
 	queries: ReadonlyMap<string, { n: number; text: string }>;
 };
 
-const sql = RUN_FLOW_PROBES
-	? new Bun.SQL(String(process.env.E2E_DATABASE_URL), { max: 1 })
-	: undefined;
+const sql = new Bun.SQL(String(process.env.E2E_DATABASE_URL), { max: 1 });
 const serverPid = Number(process.env.E2E_SERVER_PID);
 
 const query = <S extends Schema.Top>(schema: S, run: (client: Bun.SQL) => Promise<unknown>) =>
 	Effect.gen(function* () {
-		if (sql === undefined) {
-			return yield* Effect.die("flow probes are disabled");
-		}
 		const rows = yield* Effect.promise(() => run(sql));
 		return yield* Schema.decodeUnknownEffect(schema)(rows).pipe(Effect.orDie);
 	});
@@ -89,17 +84,34 @@ const query = <S extends Schema.Top>(schema: S, run: (client: Bun.SQL) => Promis
 const processTreeTicks = Effect.gen(function* () {
 	const fs = yield* FileSystem.FileSystem;
 	const stats = new Map<number, { ppid: number; ticks: number }>();
-	for (const name of yield* fs.readDirectory("/proc").pipe(Effect.orDie)) {
-		if (!/^\d+$/.test(name)) {
-			continue;
+	if (process.platform === "darwin") {
+		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+		const rows = yield* spawner
+			.lines(ChildProcess.make("ps", ["-axo", "pid=,ppid=,time="]))
+			.pipe(Effect.orDie);
+		for (const row of rows) {
+			const [pid, ppid, time] = row.trim().split(/\s+/);
+			if (!time) {
+				continue;
+			}
+			const seconds = time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+			stats.set(Number(pid), { ppid: Number(ppid), ticks: Math.round(seconds * 100) });
 		}
-		const raw = yield* fs.readFileString(`/proc/${name}/stat`).pipe(Effect.orElseSucceed(() => ""));
-		if (raw === "") {
-			continue;
+	} else {
+		for (const name of yield* fs.readDirectory("/proc").pipe(Effect.orDie)) {
+			if (!/^\d+$/.test(name)) {
+				continue;
+			}
+			const raw = yield* fs
+				.readFileString(`/proc/${name}/stat`)
+				.pipe(Effect.orElseSucceed(() => ""));
+			if (raw === "") {
+				continue;
+			}
+			const fields = raw.slice(raw.lastIndexOf(")") + 2).split(" ");
+			const ticks = [11, 12, 13, 14].reduce((sum, index) => sum + Number(fields[index]), 0);
+			stats.set(Number(name), { ticks, ppid: Number(fields[1]) });
 		}
-		const fields = raw.slice(raw.lastIndexOf(")") + 2).split(" ");
-		const ticks = [11, 12, 13, 14].reduce((sum, index) => sum + Number(fields[index]), 0);
-		stats.set(Number(name), { ticks, ppid: Number(fields[1]) });
 	}
 	let total = 0;
 	for (const [pid, stat] of stats) {
@@ -137,7 +149,7 @@ const snapshot = Effect.gen(function* () {
 			client`select 'workflow:' || workflow_name as key, count(*)::float8 as n from workflow_execution group by 1
 				union all select 'payload-bytes:' || workflow_name, sum(octet_length(payload::text))::float8 from workflow_execution group by 1
 				union all select 'step-bytes:' || kind || ':' || regexp_replace(name, '[0-9A-Za-z_]*[0-9][0-9A-Za-z_]*', 'N', 'g'), sum(octet_length(coalesce(exit::text, '')))::float8 from workflow_step group by 1
-				union all select 'hook:' || hook_slug, count(*)::float8 from script_run group by 1
+				union all select 'hook:' || hook_slug, count(*)::float8 from script_run where hook_slug is not null group by 1
 				union all select 'script:' || coalesce(e.parent_workflow_name, 'root') || ':' || coalesce(s.slug, 'unknown'), count(*)::float8
 					from workflow_execution e left join sandbox_script s on s.id = e.payload->>'scriptId'
 					where e.workflow_name = 'ScriptExecutionWorkflow' group by 1
@@ -287,7 +299,7 @@ const repeat = <A, E, R>(name: string, times: number, flow: () => Effect.Effect<
 const day = (value: number, time: string) =>
 	`2026-06-${String(value).padStart(2, "0")}T${time}.000Z`;
 
-describe.skipIf(!RUN_FLOW_PROBES)("flow probes", () => {
+describe("flow probes", () => {
 	it.live(
 		"measures per-flow cost on an otherwise idle server",
 		() =>

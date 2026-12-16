@@ -19,7 +19,6 @@ import {
 
 const ROW_COUNT = 3_201;
 const BUDGET_MS = 900_000;
-const RUN_OPERATIONAL_GATES = process.env.RUN_OPERATIONAL_GATES === "1";
 const Sample = Schema.Struct({
 	steps: Schema.Int,
 	obsoleteSteps: Schema.Int,
@@ -28,7 +27,7 @@ const Sample = Schema.Struct({
 	applicationCompleted: Schema.Int,
 });
 
-describe.skipIf(!RUN_OPERATIONAL_GATES)("Fitness import checkpoint recovery at scale", () => {
+describe("Fitness import checkpoint recovery at scale", () => {
 	it.live(
 		"resumes after a process kill without repeating committed measurements",
 		() =>

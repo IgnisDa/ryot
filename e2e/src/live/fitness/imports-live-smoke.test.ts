@@ -5,10 +5,7 @@ import { createAuthenticatedClient } from "~/fixtures/kernel";
 import { runHevyImportFixture } from "~/fixtures/plugins/fitness";
 import { describe, expect, it } from "~/support/effect-test";
 
-const RUN_LIVE =
-	process.env.RUN_LIVE_PROVIDER_TESTS === "1" || process.env.RUN_LIVE_PROVIDER_TESTS === "true";
-
-describe.skipIf(!RUN_LIVE)("live fitness import smoke (real external APIs)", () => {
+describe("live fitness import smoke (real external APIs)", () => {
 	it.live("imports a Hevy workout with Free Exercise DB resolution", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();

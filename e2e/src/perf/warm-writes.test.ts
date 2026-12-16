@@ -37,7 +37,6 @@ import {
 	statementCalls,
 } from "~/support/perf";
 
-const RUN_WARM_WRITES = process.env.RUN_WARM_WRITES === "1";
 const OUT = String(process.env.WARM_WRITES_OUT);
 const WARMUP = Number(process.env.WARM_WRITES_WARMUP ?? "3");
 const SAMPLES = Number(process.env.WARM_WRITES_SAMPLES ?? "20");
@@ -465,7 +464,7 @@ const measure = Effect.fn("measure")(function* (
 	});
 });
 
-describe.skipIf(!RUN_WARM_WRITES)("warm writes", () => {
+describe("warm writes", () => {
 	it.live("times writes against a restored library's longest and shortest histories", () =>
 		Effect.gen(function* () {
 			const db = yield* perfDatabase;

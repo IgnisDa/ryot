@@ -46,6 +46,12 @@ jobs:
           bash ci/images/run.sh --sandbox
           bun turbo run $INTEGRATION_TASKS --concurrency=1 $INTEGRATION_FILTERS
 
+  operational:
+    if: inputs.run-e2e
+    uses: ./.github/workflows/operational.yml
+    with:
+      build-version: ${{ inputs.build-version }}
+
   e2e:
     if: inputs.run-e2e
     strategy:
@@ -71,7 +77,7 @@ jobs:
           ISOLATED_NETWORK: "true"
           TEST_OUTPUT_DIR: ${{ runner.temp }}/e2e-output
           E2E_TRACE_DIRECTORY: ${{ runner.temp }}/e2e-output/ryot-e2e-traces
-        run: bash ci/images/run.sh --sandbox bun turbo --filter=@ryot-io/e2e test:e2e -- ALL
+        run: bash ci/images/run.sh --sandbox bun turbo --filter=@ryot-io/e2e test:e2e
       - name: Upload the server logs and failed-test traces
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
