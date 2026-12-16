@@ -25,7 +25,7 @@ export const HeroSection = () => (
 					height={1912}
 					fetchPriority="high"
 					src="/screenshots/home.jpg"
-					alt="Home, with a book and a show to continue, pinned trackers, the last seven days at a glance and the next workout"
+					alt="Home, with a book, shows, an anime and a game to continue, pinned trackers, measurement shortcuts and the next workout"
 				/>
 			</figure>
 		</div>
