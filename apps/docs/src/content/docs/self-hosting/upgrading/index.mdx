@@ -46,7 +46,7 @@ Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and 
 
 </Steps>
 
-After the upgrade, anyone on the server can open **Settings → What's new** to read the release
+After the upgrade, anyone on the server can open **Settings**, then **What's new**, to read the release
 notes for the version it runs, including what to do **After upgrading**.
 
 Run only one Ryot server against your database at a time. Stop the old one before you start the
@@ -254,7 +254,7 @@ works.
 Some watches and reviews name an episode or season that `v10` never stored for a show or podcast.
 Instead of skipping them, Ryot adds a **Media history (JSON)** import for each affected person when
 it first starts. The import fetches those titles again from their provider and adds the history it
-can place. Each person can follow it under **Settings → Import data**, where its report lists
+can place. Each person can follow it in **Settings**, under **Import data**, where its report lists
 anything the provider does not know either.
 
 Configure your Media providers, such as `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN`, before the
@@ -270,7 +270,7 @@ Everyone is signed out after the upgrade.
 - They now sign in with an email address instead of a username. If a username was already an
   email address, that is the new login. Otherwise, the login becomes the username followed by
   `@ryot.local`, such as `jane@ryot.local`.
-- Old passwords no longer work. Open **Instance Admin → Users**, choose **Generate reset link** for
+- Old passwords no longer work. Open **Instance Admin**, then **Users**, choose **Generate reset link** for
   each person, and send them the link so they can choose a new password. The same page shows each
   person's new login email.
 
@@ -316,13 +316,13 @@ in your Monitoring collection, podcasts, shows not from TMDB, and cast and crew 
 again as you browse, so right after the upgrade some may briefly show only their title.
 Recommendations are not carried over and come back when an item is refreshed.
 
-**Your upgrade report.** Each person can open **Settings → Upgrade report** to see where each
+**Your upgrade report.** Each person can open **Settings**, then **Upgrade report**, to see where each
 record from before the upgrade ended up: **Transferred**, **Pending**, **Needs attention** or
 **Omitted**. Each record that needs attention says what to do, and Home shows a notice until
 they're reviewed.
 
-**Ratings.** Your review scale carries over as the **Rating scale** under **Settings →
-Preferences**: out of 100, out of 10, 5 stars, or a 3-point smiley. Changing it only changes how
+**Ratings.** Your review scale carries over as the **Rating scale** in **Settings**, under
+**Preferences**: out of 100, out of 10, 5 stars, or a 3-point smiley. Changing it only changes how
 ratings are shown and entered; your saved ratings stay the same.
 
 **Background processing.** After the upgrade, Ryot works through your media history and workouts

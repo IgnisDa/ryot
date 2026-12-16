@@ -5,42 +5,41 @@ description: Browse, search, filter and sort lists of items.
 
 import { Steps } from "@astrojs/starlight/components";
 
-A **view** is a list of items you can open from the sidebar, such as **Movies**, **Books**
-or **Workouts**. Every view has its own search, filters, sorting and layout.
+A **view** is a list of items you open from the sidebar, such as **Movies**, **Books** or
+**Workouts**. Each view has its own search, filters, sorting and layout.
 
-## Where views come from
+Plugins add most views. Every account also has these:
 
-- **Plugin views** include Books, Movies, Workouts and Measurements. Choose which
-  ones appear in the sidebar with [Edit navigation](/concepts/sidebar#edit-navigation).
-- **Built-in views** are available to every account.
-  - **All collections** lists your [collections](/concepts/collections).
-  - **Calendar** shows dates from all your plugins. See [Calendar](/concepts/calendar).
-  - **Analytics** shows charts of your activity. See [Analytics](/concepts/analytics).
+- **All collections** lists your [collections](/concepts/collections).
+- **Calendar** shows dates from all your plugins. See [Calendar](/concepts/calendar).
+- **Analytics** shows charts of your activity. See [Analytics](/concepts/analytics).
+
+To choose which views appear in the sidebar, use
+[Edit navigation](/concepts/sidebar#edit-navigation).
 
 ## Browse a view
 
-Most item views have the same controls at the top:
+Most views have these controls at the top:
 
-- **Search this view**: type to narrow the list down. Select **Exit search** to go back.
-- **Filters**: select **Add filter** to show only items that match rules you choose, based on
-  the fields the view offers. Choose **Match all** or **Match any** when you have more than one rule.
-  Select **Clear filters** to start over. Filtering by date and using more than one rule need
-  [Ryot Pro](/self-hosting/pro-key).
+- **Search this view**: type to narrow the list. Select **Exit search** to go back.
+- **Filters**: select **Add filter** to show only items that match your rules. With more than one
+  rule, choose **Match all** or **Match any**. Select **Clear filters** to start over. Filtering by
+  date, and using more than one rule, need [Ryot Pro](/self-hosting/pro-key).
 - **Sort by**: change the order, and switch between ascending and descending.
-- **View as**: switch between **Grid view**, **List view** and **Table view**, where the view
-  offers them. Ryot remembers your choice for each view on this device.
+- **View as**: switch between **Grid view**, **List view** and **Table view**, where offered. Ryot
+  remembers your choice for each view on this device.
 
-Filters, sorting and search only change what you see right now. They do not change the view
-itself, and they reset when you open it again from the sidebar.
+Search, filters and sorting only change what you see right now. They reset when you open the view
+again from the sidebar.
 
-Scroll down and select **Load more results** to see more items.
+Scroll down and select **Load more results** to see more.
 
 ## Add items from a view
 
-Views for items that come from providers have an **Add** button at the top (a round **+** button
-on phones, or press <kbd>A</kbd> on a computer). It opens the **Add from a provider** window for
-that kind of item. When you search a view and find nothing, select **Search online for "…"** to
-look up the same text online. See [Add items](/concepts/adding-items).
+Many views have an **Add** button at the top. On a phone it's a round **+** button, and on a
+computer you can press <kbd>A</kbd>. It opens the **Add from a provider** window. If you search a
+view and find nothing, select **Search online for "…"** to look for the same text online. See
+[Add items](/concepts/adding-items).
 
 ## Work with several items at once
 
@@ -48,22 +47,20 @@ look up the same text online. See [Add items](/concepts/adding-items).
 
 1. Select **Select** at the top of the view.
 2. Tick the items you want, or select **Select all matching** to pick every item that matches your
-   current search and filters.
+   search and filters.
 3. Select **Add to collection** and choose a collection.
 
 </Steps>
 
-Select **Clear** to cancel the selection.
+Select **Clear** to cancel.
 
-To reorder or hide views in the sidebar, see [Edit navigation](/concepts/sidebar#edit-navigation).
-
-## Troubleshooting
+## If something goes wrong
 
 **"Saved view not found"**
-The view belongs to a plugin that is no longer installed on your account.
+The view came from a plugin that's no longer on your account.
 
 **"No items in this view match the current filters."**
-Select **Clear filters**, or remove the rule that hides the items you expect.
+Select **Clear filters**, or remove the rule that hides what you expect.
 
 **A view I hid is missing.**
-Use [Edit navigation](/concepts/sidebar#edit-navigation) to add the page again.
+Add it back with [Edit navigation](/concepts/sidebar#edit-navigation).

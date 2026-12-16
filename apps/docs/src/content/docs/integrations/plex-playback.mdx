@@ -5,53 +5,55 @@ description: Record the movies and episodes you watch on Plex in Ryot as you wat
 
 import { Steps } from "@astrojs/starlight/components";
 
-Plex playback records what you watch on your Plex server while you watch it. Plex sends Ryot a message
-when you start, pause, resume or stop a movie or episode, and Ryot updates your progress. When Plex
-marks something as watched, Ryot records it as finished.
+Plex playback records what you watch on your Plex server while you watch it. Plex tells Ryot when
+you start, pause, resume or stop a movie or episode, and Ryot updates your progress. When Plex marks
+something watched, Ryot records it as finished.
 
-This only covers what you watch from now on. To bring over your past watches, use the
-[Plex import](/importing/plex). To import which titles you own, use [Plex library](/integrations/plex-library).
+This covers what you watch from now on. To bring over what you watched before, use the
+[Plex import](/importing/plex). To bring in which titles you own, use
+[Plex library](/integrations/plex-library).
 
 ## Before you start
 
-- Plex webhooks need an active Plex Pass on the Plex account that owns the server.
-- Your Ryot server needs a TMDB access token. See
+- The Plex account that owns the Plex server needs an active Plex Pass.
+- Plex must have identified your movies and shows. Ryot can't record anything Plex doesn't
+  recognize.
+- Your server administrator needs to have set up TMDB. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
-- Plex must have matched your movies and shows to TMDB, TVDB or IMDb. Unmatched items can't be
-  recorded.
 
 ## Set it up
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex playback**.
-2. Optional: under **Username**, enter your Plex username to record only your own plays. Leave it
-   empty to record everyone who watches on this server.
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Plex playback**.
+2. To record only your own plays, enter your Plex username under **Username**. Leave it empty to
+   record everyone who watches on the Plex server.
 3. Select **Continue**, then **Connect**.
-4. Open the new integration from the list and copy its **Webhook URL**.
-5. In Plex, open **Settings → Webhooks**, select **Add Webhook**, paste the URL and save.
+4. Open the new integration and copy its **Webhook URL**.
+5. In Plex, open **Settings**, then **Webhooks**. Select **Add Webhook**, paste the URL and save.
 
 </Steps>
 
-## What gets synced
+## What comes across
 
 | In Plex                               | In Ryot                                    |
 | ------------------------------------- | ------------------------------------------ |
 | Starting, pausing, resuming, stopping | Your progress through the movie or episode |
-| Plex marks it watched (scrobble)      | Finished                                   |
+| Plex marks it watched                 | Finished                                   |
 
-Ryot finds the show for each episode on TMDB by itself, so the show does not need to be in your
-library first. The **Minimum progress** and **Maximum progress** settings decide when progress is
-too small to keep and when it counts as finished; see
-[Common settings](/integrations/overview#common-settings).
+The show doesn't need to be in your library first.
+[Minimum progress and Maximum progress](/integrations/overview#common-settings) decide when progress
+is too small to keep and when it counts as finished.
 
-## Troubleshooting
+## If something goes wrong
 
-**Plays from other people show up.** Fill in **Username**. It must exactly match the name Plex sends
-for your account, which is usually your Plex username.
+**Plays from other people show up.**
+Fill in **Username**. It must match your Plex username exactly.
 
-**Nothing arrives.** Check that the webhook is saved in Plex under the account that owns the server,
-and that the Plex server can reach your Ryot address.
+**Nothing arrives.**
+Check that the webhook is saved in Plex under the account that owns the Plex server, and that Plex
+can reach your Ryot address.
 
-**Runs fail with a lookup error.** Plex has not matched that item, or it matched it to an ID Ryot
-can't find on TMDB. Fix the match in Plex.
+**Runs fail with a lookup error.**
+Plex hasn't identified that item correctly. Fix the match in Plex.

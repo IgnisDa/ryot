@@ -6,19 +6,19 @@ sidebar:
   order: 1
 ---
 
-The Media plugin keeps a record of everything you watch, read, play and listen to. Add a title once,
-log each time you finish it or make progress, rate it, and Ryot builds your history, stats and a
-list of what is coming up next.
+The Media plugin keeps a record of everything you watch, read, play and listen to. Add a title
+once, then log each time you finish it or make progress, and rate it. Ryot builds your history and
+stats, and shows you what's coming up next.
 
-Media ships with Ryot. Choose which of its pages appear in the sidebar with
+Media comes with Ryot. Choose which of its pages appear in the sidebar with
 [Edit navigation](/concepts/sidebar#edit-navigation).
 
 ## What you can track
 
-Each kind of title has its own view, such as **Movies** or **Podcasts**, and its own way of logging
+Each kind of title has its own page, such as **Movies** or **Podcasts**, and its own way of logging
 progress.
 
-| Type         | Search providers                     | Log progress as           | Grouped into      |
+| Type         | Search in                            | Log progress as           | Grouped into      |
 | ------------ | ------------------------------------ | ------------------------- | ----------------- |
 | Movie        | TMDB, TVDB                           | Minutes or percent        | Movie series      |
 | Show         | TMDB, TVDB                           | Episodes                  | –                 |
@@ -32,51 +32,49 @@ progress.
 | Music        | MusicBrainz, Spotify, YouTube Music  | Percent                   | Music albums      |
 | Visual novel | VNDB                                 | Percent                   | –                 |
 
-Media also keeps pages for the **people** and **companies** credited on your titles, such as
-actors, authors, studios and publishers. See [People, companies and groups](/media/people-and-groups).
+Media also has pages for the **people** and **companies** behind your titles, such as actors,
+authors, studios and publishers. See [People, companies and groups](/media/people-and-groups).
 
 ## Where the details come from
 
-Titles come from online databases called **providers**. When you add a title, Ryot copies its
-description, artwork, cast, genres, episodes and recommendations so you do not have to type them.
-Shows also get episode air times from [TVmaze](https://www.tvmaze.com), and movies and shows list
-where you can stream or buy them, using data from JustWatch.
+When you add a title, Ryot looks it up in an online database and fills in its description,
+artwork, cast, genres, episodes and recommendations for you. Shows also get episode air times from
+[TVmaze](https://www.tvmaze.com), and movies and shows list where you can stream or buy them, using
+data from JustWatch.
 
-Some providers work without setup. Others need a key that the person running your server adds; see
-[Metadata providers](/self-hosting/providers).
-
-If no provider has what you want, you can [create a custom title](/media/custom-media).
+Some databases work right away. Others need a key that your server administrator adds; see
+[Metadata providers](/self-hosting/providers). If no database has what you want, you can
+[create your own title](/media/custom-media).
 
 ## The Media home page
 
-To open it, select **Edit navigation**, open **More pages** and add **Media**. The page collects what
+To open it, select **Edit navigation**, open **More pages** and add **Media**. It shows what
 matters right now:
 
-- **Continue**: titles you are part-way through, with the next episode or your current progress.
-- **Upcoming**: new episodes and releases for titles you are watching or following.
+- **Continue**: titles you're part way through, with the next episode or your progress.
+- **Upcoming**: new episodes and releases for titles you're watching or following.
 - **From your backlog**: titles you saved for later.
-- **Because you finished**: suggestions based on the last title you completed. This needs
+- **Because you finished**: suggestions based on the last title you finished. Needs
   [Pro](/self-hosting/pro-key).
-- **Trending movies & shows**: movies and shows trending on TMDB, refreshed once a day.
-- **Your activity**: your streak, hours and a year-long activity chart, with a link to
+- **Trending movies & shows**: movies and shows that are popular right now, updated daily.
+- **Your activity**: your streak, hours and a year of activity, with a link to
   [Analytics](/concepts/analytics).
 
-Use **Add a title** at the top to search for something new. **Continue**, **Upcoming**, **Because you
+Use **Add a title** at the top to find something new. **Continue**, **Upcoming**, **Because you
 finished** and **Trending movies & shows** also appear on [Home](/concepts/home).
 
 ## Bring your history
 
-Ryot can [import](/importing/overview) your history from
-services such as Trakt, IMDb, Goodreads, MyAnimeList and Netflix, and
-[integrations](/integrations/overview) such as Plex, Jellyfin and Audiobookshelf keep logging for
-you as you watch and listen.
+You can [import](/importing/overview) your history from services such as Trakt, IMDb, Goodreads,
+MyAnimeList and Netflix. [Integrations](/integrations/overview) with apps such as Plex, Jellyfin and
+Audiobookshelf keep logging for you as you watch and listen.
 
 ## Learn more
 
 - [Track progress](/media/tracking): add titles, mark them finished, log progress and episodes.
-- [Fix your history](/media/history-correction): edit or delete activity records.
+- [Fix your history](/media/history-correction): edit or delete what you logged.
 - [Rate and review](/media/reviews): rate and review titles, seasons and episodes.
 - [Your library](/media/library): statuses, owned copies, removing titles and Media settings.
 - [People and groups](/media/people-and-groups): cast and crew, studios and series.
 - [Releases and monitoring](/media/monitoring): hear about new episodes, releases and credits.
-- [Custom media](/media/custom-media): create titles that no provider has.
+- [Custom media](/media/custom-media): create titles no database has.

@@ -3,60 +3,46 @@ title: Calendar
 description: See upcoming episodes, releases and your past workouts on one calendar.
 ---
 
-import { Steps } from "@astrojs/starlight/components";
-
-The **Calendar** brings dates from all your plugins together: new episodes of shows you follow,
+The **Calendar** puts the dates you care about in one place: new episodes of shows you follow,
 releases of titles in your library and the workouts you finished. Open **Calendar** from the
 sidebar. If it isn't there, add it with [Edit navigation](/concepts/sidebar#edit-navigation).
 
-## What appears on the calendar
+## What's on the calendar
 
-Each plugin adds one or more **sources**. The plugins that ship with Ryot add these:
+| Source               | Plugin  | Shows                                                                  |
+| -------------------- | ------- | ---------------------------------------------------------------------- |
+| **Show episodes**    | Media   | Episodes of shows in your library, by air date                         |
+| **Anime airings**    | Media   | Episodes of anime in your library                                      |
+| **Podcast episodes** | Media   | Episodes of podcasts in your library                                   |
+| **Releases**         | Media   | Release dates of movies, books, games and other titles in your library |
+| **Workouts**         | Fitness | Workouts you logged, with the number of exercises                      |
 
-| Source               | Plugin  | Shows                                                                   |
-| -------------------- | ------- | ----------------------------------------------------------------------- |
-| **Show episodes**    | Media   | Episodes of shows in your library, by air date.                         |
-| **Anime airings**    | Media   | Episodes of anime in your library.                                      |
-| **Podcast episodes** | Media   | Episodes of podcasts in your library.                                   |
-| **Releases**         | Media   | Release dates of movies, books, games and other titles in your library. |
-| **Workouts**         | Fitness | Workouts you logged, with the number of exercises.                      |
+Only things in your library appear. To see a show's episodes, add the show to your library first.
 
-Only items in your library appear. To see a show's episodes, add the show to your library first.
+To choose what appears, open **Sources** at the top and turn each one on or off. Your choice
+applies on every device.
 
-## Month and agenda
+## Agenda and month
 
 Use the switch at the top to choose a layout:
 
-- **Agenda** lists every day that has something on it, in order. This is the default.
-- **Month** shows a classic month grid. When a day has too many entries, select **+N more** to
-  see them all.
+- **Agenda** lists every day that has something on it. This is the default.
+- **Month** shows a month grid. When a day is full, select **+N more** to see the rest.
 
-Use the arrows to move to the previous or next month, and **Today** to jump back.
+Use the arrows to move between months, and **Today** to jump back.
 
-Dates follow the **Reporting time zone** and **First day of the week** in
+Days and weeks follow your **Reporting time zone** and **First day of the week** in
 [Preferences](/concepts/preferences).
 
-## Show or hide sources
-
-<Steps>
-
-1. Open **Sources** at the top of the calendar.
-2. Turn a source on or off.
-
-</Steps>
-
-Hidden sources are saved to your account, so they stay hidden on every device.
-
-## Troubleshooting
+## If something goes wrong
 
 **"No installed plugin adds calendar sources yet."**
-None of the plugins on your account add dates to the calendar. Check that Media or Fitness isn't paused in
-**Settings → Plugins**.
+Check that Media or Fitness isn't paused. Open **Settings**, then **Plugins**.
 
 **A show's new episodes are missing.**
-Check that the show is in your library and that its details are current. Media can keep a title's
-details up to date for you when you monitor it; see [Monitoring](/media/monitoring).
+Check that the show is in your library. To keep its episodes up to date, monitor it; see
+[Monitoring](/media/monitoring).
 
 **"Showing the first … items from …"**
-That source has more entries in this month than the calendar can load, so only the first ones
-are shown.
+That source has more dates this month than the calendar can show at once, so you see the first
+ones.

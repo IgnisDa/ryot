@@ -7,24 +7,23 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-The Media history format lets you add watch history and reviews for titles that Ryot can look up
-with a metadata provider, such as TMDB movies and shows. Use it when another tool can write this
-format, when you write a small script to convert data from an app Ryot does not support, or to add
-history by hand.
+Media history is a simple file format for adding watch history and reviews to Ryot. Use it if
+another tool can write it, if you write a small script to move your data from an app Ryot doesn't
+import from, or to add history by hand.
 
 ## Before you start
 
-- Ryot fetches each title from its provider during the import, so that provider must be set up on
-  your server. For TMDB titles, that is the TMDB access token; see
+- You need the ID of each title on the site Ryot looks it up on, such as the number in a TMDB
+  address.
+- That site must be set up on your server. For TMDB, see
   [Movies and shows](/self-hosting/providers/movies-and-shows).
-- You need the provider's ID for each title, such as the number in a TMDB address.
 
 ## Import a file
 
 <Steps>
 
 1. Save your history as a `.json` file in the [format below](#format).
-2. In Ryot, open **Settings → Import data**, select **Start an import** and choose
+2. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
    **Media history (JSON)**.
 3. Upload the file under **Media history file**, select **Continue**, then **Start import**.
 
@@ -99,10 +98,9 @@ Common `properties` are:
 
 ## What happens on import
 
-- Each event is checked like history you record in Ryot. An event that does not fit is listed in the
-  import report, and the rest of the title still imports.
-- An event whose episode or season is not in the title's episode list is listed in the import report.
-  It is not moved to another episode.
+- An event that doesn't fit is listed in the import report, and the rest of the title still
+  imports.
+- An event for an episode or season the title doesn't have is listed in the import report.
 - Importing the same file again adds the same history again.
 
 For anything beyond media history, such as other apps' records or relationships, use the general

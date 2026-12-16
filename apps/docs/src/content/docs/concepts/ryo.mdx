@@ -9,102 +9,97 @@ sidebar:
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-Ryo is the assistant built into Ryot. Ask it questions about your data ("Which books did I finish
-this year?"), have it make changes for you, or let it build a plugin. Ryo never changes anything
-without asking you first.
+Ryo is the assistant built into Ryot. Ask it about your data ("Which books did I finish this
+year?"), have it make changes for you, or let it build a plugin. Ryo never changes anything without
+asking you first.
 
-Sending messages to Ryo needs [Ryot Pro](/self-hosting/pro-key). Without Pro you can still read your
-existing conversations.
+Chatting with Ryo needs [Ryot Pro](/self-hosting/pro-key). Without Pro, you can still read your
+past conversations.
 
 ## Open Ryo
 
 - Choose **Ask Ryo** in the sidebar, or press <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd>
   on a Mac).
-- Or open the command center with <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac),
-  type your question and choose **Ask Ryo**.
+- Or open [search](/concepts/search), type your question and choose **Ask Ryo**.
 
-Ryo opens beside the page you are on (as a sheet on phones), so you never lose your place. Its face
-shows what it is doing: ready, thinking, working, done, or something went wrong.
+Ryo opens beside the page you're on, so you don't lose your place. On a phone, it slides up from
+the bottom.
 
 ## Connect an AI provider
 
-Ryo runs on an AI model from a provider you choose. If your server administrator has set up a default
-provider, you can start chatting straight away. Otherwise, or to use your own:
+Ryo needs an AI service to think with. If your server administrator set one up for everyone, you
+can start chatting right away. Otherwise, or to use your own:
 
 <Steps>
 
-1. Open **Settings → Ryo**.
-2. Choose your provider's **API**: **OpenAI-compatible** for most providers, including a model
-   running on your own computer, or **Anthropic** for Claude.
-3. Enter your provider's **Base URL**, **Model** name and **API key**. For Anthropic, the base URL is
-   `https://api.anthropic.com`.
-4. Optionally set the model's **Context window (tokens)** and **Maximum output (tokens)**, and turn
-   on **Model accepts images** if it does.
+1. Open **Settings**, then **Ryo**.
+2. Under **API**, choose **Anthropic** for Claude, or **OpenAI-compatible** for most other services,
+   including a model running on your own computer.
+3. Enter the **Base URL**, **Model** name and **API key** from your AI service. For Anthropic, the
+   base URL is `https://api.anthropic.com`.
+4. If your service tells you its limits, fill in **Context window (tokens)** and
+   **Maximum output (tokens)**. Turn on **Model accepts images** if the model can read pictures.
 5. Choose **Save provider**.
 
 </Steps>
 
-Your own provider replaces the server default. Your provider may charge you for usage.
+Your AI service may charge you for what you use.
 
-- To keep your saved key while changing other settings, leave **API key** empty.
-- To go back to the server default, choose **Remove my provider**. This deletes your provider and
-  its key.
-- To use your own provider without a key, remove it and add it again without one.
-- API keys are never shown again after you save them.
+- To change other settings but keep your saved key, leave **API key** empty.
+- To go back to the server's setup, choose **Remove my provider**. This deletes your settings and
+  key.
+- Your key is never shown again after you save it.
 
-Administrators can set up the server default with the `SERVER_ASSISTANT_*` settings in
+Server administrators can set up a provider for everyone; see
 [Configuration](/self-hosting/configuration).
 
 ## Chat with Ryo
 
 <Steps>
 
-1. Choose **New chat**, then type what you want or pick one of the suggestions from your installed
-   plugins.
+1. Choose **New chat**, then type what you want or pick a suggestion.
 2. Press <kbd>Enter</kbd> to send. Use <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line.
-3. Watch Ryo work. Each reply shows the steps it took; select the list to see every step again.
+3. Each reply lists the steps Ryo took. Select the list to see them all.
 4. Choose **Stop** to end a reply early.
 
 </Steps>
 
-You can keep typing while Ryo works. Your message is sent when it finishes the current step.
+You can keep typing while Ryo works. Your message is sent when it finishes its current step.
 
-Sometimes Ryo needs more information and asks you a question. Pick an answer, or type your own, then
-choose **Send answers**.
+If Ryo needs more information, it asks you a question. Pick an answer or type your own, then choose
+**Send answers**.
 
 Your first message names the conversation. Use the conversation's menu to **Rename** or delete it.
-Choose **All conversations** to browse them full screen, where you can see which ones are working,
-need your approval or failed. Deleting a conversation does not delete plugins it built.
+Choose **All conversations** to see them all, including which ones are working, need your approval
+or failed. Deleting a conversation doesn't delete plugins Ryo built in it.
 
 ## Approve changes
 
-Before Ryo changes your data or switches on a plugin that can do something new, it stops and asks.
-The request says what it wants to do, which plugin will do it, and the values it will use. It also warns you when a change may remove
-data. Choose **Show raw input** to see the exact request.
+Before Ryo changes your data, or turns on a plugin that can do something new, it stops and asks.
+The request says what Ryo wants to do and warns you if data could be removed.
 
-Choose **Approve** to go ahead or **Decline** to refuse. While Ryo is waiting, the message box is
-replaced by a reminder, and a notice appears if you are elsewhere in Ryot. A change to your data that
-you have not answered after 24 hours is declined for you.
+Choose **Approve** to go ahead or **Decline** to refuse. If you don't answer a request to change
+your data within 24 hours, it's declined for you.
 
 ## Build a plugin with Ryo
 
-Ryo can build you a private [plugin](/plugins/overview), from a single screen such as a dashboard of
-your recent activity to a new kind of item to track.
+Ryo can build you a private [plugin](/plugins/overview), from a single screen, such as a dashboard
+of your recent activity, to a new kind of thing to track.
 
 <Steps>
 
 1. Ask Ryo to build something and describe what it should show or track.
-2. Ryo writes and tries the plugin as a draft without asking. When the plugin has a main screen,
-   choose **Open preview** to try it in the conversation, then **Open full screen** if you want more
-   room. Previews can't change your data.
-3. Ask for changes until you are happy.
-4. Ryo switches the plugin on. If the plugin can do anything it couldn't before, or changes your
-   saved data, Ryo asks you to approve it first.
+2. Ryo writes the plugin and tries it out. When it has a screen to show, choose **Open preview** to
+   try it in the conversation, or **Open full screen** for more room. A preview can't change your
+   data.
+3. Ask for changes until you're happy.
+4. Ryo turns the plugin on. If the plugin can do anything new, or changes your saved data, Ryo asks
+   you to approve it first.
 
 </Steps>
 
-Find the plugin in **Settings → Plugins**, and add its pages to the sidebar with
-[Edit navigation](/concepts/sidebar#edit-navigation). For how Ryo works with plugin drafts, see
+Find the plugin in **Settings**, under **Plugins**, and add its pages to the sidebar with
+[Edit navigation](/concepts/sidebar#edit-navigation). For more about how Ryo builds plugins, see
 [Build plugins with an agent](/plugins/authoring/with-agents).
 
 ### Show Ryo a preview
@@ -113,38 +108,33 @@ When something in a preview looks wrong, show Ryo what you see:
 
 <Steps>
 
-1. In the preview, choose **Capture**. On a computer, the preview in the conversation lets you pick
-   **Phone** or **Full width** first to capture that layout.
-2. Optionally add a **Note**, then choose **Send to Ryo**. From a preview in the conversation, the
-   capture joins that conversation. From the full-screen preview, it starts a new one.
+1. In the preview, choose **Capture**. On a computer, you can first pick **Phone** or
+   **Full width** to capture that layout.
+2. If you like, add a **Note**, then choose **Send to Ryo**.
 
 </Steps>
 
-**Send to Ryo** appears only when your provider's model accepts images (**Model accepts images** in
-**Settings → Ryo**). Ryo sees only the newest capture in a conversation as an image; earlier ones
-are described in words. Capturing a layout again replaces its earlier capture, and the conversation
-then shows that the earlier capture is no longer available.
+**Send to Ryo** only appears if you turned on **Model accepts images** in your AI settings. A capture
+from the conversation's preview joins that conversation. A capture from the full-screen preview
+starts a new one.
 
-With such a model, Ryo can also look at a draft's latest capture on its own, and asks you to capture
-the preview when it needs a newer one.
-
-## Troubleshooting
+## If something goes wrong
 
 **Ryo says to set up a provider.**
-No provider is configured for you or the server. Add one in **Settings → Ryo**.
+Neither you nor your server has an AI service set up. Add one in **Settings**, under **Ryo**.
 
 **"Your provider is unavailable."**
-Check the base URL, model name and API key in **Settings → Ryo**. For a model running on your own
-network, the server administrator must allow its address with `SERVER_EGRESS_ALLOWED_NETWORKS`.
+Check the base URL, model name and API key in your Ryo settings. If the model runs on your own
+network, your server administrator must allow its address; see
+[Private network access](/self-hosting/configuration#private-network-access).
 
 **"This conversation is too long to continue."**
-Start a new chat. Ryo summarizes older messages as a conversation grows, but every conversation has a
-limit.
+Start a new chat.
 
 **A request changed before I could decide.**
 Refresh the conversation, then approve or decline again.
 
 <Aside>
-  In the shared demo, you can chat with Ryo, but you can't approve changes, build plugins or change
-  provider settings.
+  In the demo, you can chat with Ryo, but you can't approve changes, build plugins or change AI
+  settings.
 </Aside>

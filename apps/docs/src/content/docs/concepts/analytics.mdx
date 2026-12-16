@@ -5,59 +5,49 @@ description: Charts and tables of your activity over any period, with comparison
 
 import { Badge } from "@astrojs/starlight/components";
 
-**Analytics** turns your activity into charts: how much you watched, read and played, or how often
+**Analytics** turns your history into charts: how much you watched, read and played, or how often
 and how hard you trained. Open **Analytics** from the sidebar. If it isn't there, add it with
 [Edit navigation](/concepts/sidebar#edit-navigation).
 
-## Sections
-
-Each plugin adds its own section. Use the tabs at the top to switch between **Media** and **Fitness**.
-Each section offers its own charts, and some offer extra tabs such as Fitness **Rankings**.
-
-Some charts can switch between **Chart** and **Table**, and some let you select a bar or point to
-see the records behind it.
+Use the tabs at the top to switch between **Media** and **Fitness**. Some sections have more tabs,
+such as **Rankings** in Fitness. Some charts can switch between **Chart** and **Table**, and some
+let you select a bar or point to see what's behind it.
 
 ## Choose a date range
 
-Use the controls at the top of the page:
+Use the controls at the top:
 
-- **Range**: the period to look at. The default is **Last 30 days**.
-- **Compare**: **Previous period** shows how the range compares with the period before it.
-  Choose **Off** to hide the comparison.
-- **Group by**: **Auto**, **Day**, **Week**, **Month** or **Year**. When a range is too long for the
-  chosen grouping, Ryot groups by a larger unit and tells you so.
+- **Range**: the period to look at. It starts at **Last 30 days**.
+- **Compare**: **Previous period** compares the range with the one before it. Choose **Off** to hide
+  the comparison.
+- **Group by**: **Auto**, **Day**, **Week**, **Month** or **Year**. If the range is too long for
+  your choice, Ryot uses a bigger unit and tells you.
 
-These ranges are available to everyone:
+Everyone can use **Last 7 days**, **Last 30 days**, **This week** and **Previous week**.
 
-- **Last 7 days** and **Last 30 days**
-- **This week** and **Previous week**
-
-These need Pro <Badge text="Pro" />:
+These ranges need Pro <Badge text="Pro" />:
 
 - **Last 90 days** and **Last 365 days**
 - **This month**, **Previous month**, **This year** and **Previous year**
 - **All time**
-- **Custom dates**, where you pick a **Start date** and **End date** and select **Apply dates**
+- **Custom dates**: pick a **Start date** and **End date**, then select **Apply dates**
 
-## Time zone and weeks
-
-Analytics uses your **Reporting time zone** to decide which day an activity belongs to, and your
-**First day of the week** for weekly ranges. The time zone is shown under the controls. Select
-**Change** to open [Preferences](/concepts/preferences).
+Your **Reporting time zone** decides which day something counts towards, and **First day of the
+week** decides where weeks start. Select **Change** under the controls to open
+[Preferences](/concepts/preferences).
 
 ## Save a report as an image <Badge text="Pro" />
 
-Select **Save image** to save the current report as a picture you can share. If Ryot says the
-report is too large, select fewer rows or a smaller report first.
+Select **Save image** to save the report as a picture you can share. If Ryot says the report is too
+large, show fewer rows or pick a smaller report first.
 
-## Troubleshooting
+## If something goes wrong
 
 **"No analytics available"**
-None of the plugins on your account report analytics. Check that Media or Fitness isn't paused in
-**Settings → Plugins**.
+Check that Media or Fitness isn't paused. Open **Settings**, then **Plugins**.
 
-**A range option or Save image is grayed out.**
+**A range or Save image is grayed out.**
 It needs Pro. See [Ryot Pro](/self-hosting/pro-key).
 
-**Numbers look shifted by a day.**
+**Numbers look a day off.**
 Check your **Reporting time zone** in [Preferences](/concepts/preferences).

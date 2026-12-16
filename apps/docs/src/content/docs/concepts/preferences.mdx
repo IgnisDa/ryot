@@ -3,57 +3,53 @@ title: Preferences
 description: Choose the theme, languages, rating scale, time zone and first day of the week.
 ---
 
-Preferences decide how Ryot looks and how it counts days and ratings. Open them from
-**Settings → Preferences**. Each plugin can also have its own settings under
-**Settings → Plugin preferences**.
+Preferences decide how Ryot looks and how it counts days and ratings. Open **Settings**, then
+**Preferences**.
 
 ## Appearance
 
-Choose **Light**, **Dark** or **System** to follow your device. This setting applies to the device
-you are on, so your phone and computer can use different themes. It takes effect right away.
+Choose **Light**, **Dark** or **System** to match your device. This applies only to the device
+you're on, so your phone and computer can look different.
 
 ## Language
 
-- **Interface language**: The language of menus, messages and dates. **Use device language** follows the language of your
-  browser or phone.
-
-- **Content language**: The language Ryot asks providers for when it fetches titles and descriptions. **Default**
-  uses whatever the provider gives. If your language is not in the list, choose **Other language…**
-  and enter its code, for example `sv` or `yue`. Not every provider has every language.
+- **Interface language** is the language of menus, messages and dates. **Use device language**
+  follows your browser or phone.
+- **Content language** is the language Ryot asks for when it looks up titles and descriptions.
+  **Default** uses whatever the provider offers. If your language isn't listed, choose
+  **Other language…** and enter its code, such as `sv` for Swedish. Not every provider has every
+  language.
 
 ## Formats and reporting
 
-These settings apply to your whole account, on every device.
+These apply to your whole account, on every device.
 
-- **First day of the week**: Where weeks start in reports and on the [calendar](/concepts/calendar). **Language default**
-  follows your interface language.
+- **First day of the week** is where weeks start in reports and on the
+  [calendar](/concepts/calendar). **Language default** follows your interface language.
+- **Rating scale** is how you see and give ratings: **Out of 100**, **Out of 10**, **5 stars** or
+  **3-point smiley**. Changing it doesn't change ratings you already gave.
+- **Reporting time zone** decides which day something happened on, for
+  [analytics](/concepts/analytics), the [calendar](/concepts/calendar) and the counts on
+  [Home](/concepts/home). Enter a name such as `America/New_York` or `Europe/Berlin`. It doesn't
+  change when you travel, so set it to where you usually live.
 
-- **Rating scale**: How you see and give ratings: **Out of 100**, **Out of 10**, **5 stars** or **3-point smiley**.
-  Changing it only changes how ratings are shown and entered. Ratings you already gave stay the
-  same.
-
-- **Reporting time zone**: The time zone Ryot uses to decide which day something happened on, for
-  [analytics](/concepts/analytics), the [calendar](/concepts/calendar) and the counts on [Home](/concepts/home). Enter a
-  time zone name such as `America/New_York` or `Europe/Berlin`. It does not change when you travel,
-  so set it to where you usually live.
-
-Select **Save changes** when you are done.
+Select **Save changes** when you're done.
 
 ## Plugin settings
 
-**Settings → Plugin preferences** lists every plugin that has settings of its own. Open one, change
-what you need and save. Select **Reset to defaults** to undo all your changes for that plugin.
+Some plugins have their own settings. Open **Settings**, then **Plugin preferences**, and choose a
+plugin. Select **Reset to defaults** to undo all your changes for that plugin.
 
-To turn off a plugin you don't use, open **Settings → Plugins**, select it and choose **Pause**. To
-remove only its pages, use [Edit navigation](/concepts/sidebar#edit-navigation).
+To turn off a plugin you don't use, open **Settings**, then **Plugins**, select it and choose
+**Pause**. To remove only its pages from the sidebar, use
+[Edit navigation](/concepts/sidebar#edit-navigation).
 
-## Troubleshooting
+## If something goes wrong
 
 **"Enter a time zone such as America/New_York."**
-Use a name from the
+Use a name from this
 [list of time zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as
-`Asia/Kolkata`, not an abbreviation such as `IST`.
+`Asia/Kolkata`, not a short form such as `IST`.
 
 **Titles are still in the old language.**
-Ryot fetches translations from the provider when it can. Some providers do not offer your
-language, in which case Ryot shows the provider's own text.
+Some providers don't offer your language. Ryot then shows the provider's own text.

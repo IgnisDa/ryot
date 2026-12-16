@@ -7,126 +7,116 @@ sidebar:
 
 import { Aside, Badge, Steps } from "@astrojs/starlight/components";
 
-Your account settings are split across two pages: **Settings → Account** for your profile, sign-in
-and session, and **Settings → Access** for the apps and scripts that can reach your data.
+Open **Settings**, then **Account**, for your profile, sign-in and session. Open **Settings**, then
+**Access**, to see the apps that can reach your data.
 
 ## Your profile
 
-In **Settings → Account → Profile**:
+Under **Profile** in **Account**:
 
-- **Name**: how your name appears in Ryot. Edit it and save.
-- **New avatar**: generates a new picture for your account.
-
-Your email address and account ID are shown here too.
+- **Name** is how your name appears in Ryot. Edit it and save.
+- **New avatar** gives you a new picture.
 
 ## Sign in with a passkey
 
-A passkey lets you sign in with your fingerprint, face or device screen lock instead of your
-password. Passkeys are saved by your device or password manager, such as iCloud Keychain, Google
-Password Manager, 1Password or Bitwarden.
+A passkey lets you sign in with your fingerprint, face or screen lock instead of your password. Your
+device or password manager keeps it, such as iCloud Keychain, Google Password Manager, 1Password or
+Bitwarden.
 
 <Steps>
 
-1. Open **Settings → Account** and select **Manage** next to **Passkeys**.
-2. Sign in again with your password, your sign-on provider or an existing passkey.
+1. In **Account**, select **Manage** next to **Passkeys**.
+2. Sign in again to confirm it's you.
 3. Select **Add a passkey** and follow your device's prompts.
 4. Select **Done**.
 
 </Steps>
 
-The next time you sign in, select **Sign in with a passkey**, or choose your passkey from the
-suggestions in the email field. Signing in with a passkey skips the two-factor code, because your
-device already checks that it is you.
+Next time, select **Sign in with a passkey** on the sign-in page, or pick your passkey when you tap
+the email field. A passkey skips the two-factor code, because your device already checked it's you.
 
-From **Manage** you can also rename a passkey or delete one you no longer use. You need to sign in
-again after 5 minutes on that page.
+Under **Manage** you can also rename or delete a passkey. After 5 minutes on that page, you'll need
+to sign in again.
 
-Passkeys are an extra way to sign in: your password keeps working. They are not available when
-your server only allows single sign-on, or when you open Ryot at an IP address or over plain HTTP
-at an address other than `localhost`.
+Your password keeps working alongside passkeys. Passkeys aren't available if your server only
+allows single sign-on, or if you open Ryot at an IP address or without `https://` (except at
+`localhost`).
 
 ## Turn on two-factor authentication
 
-Two-factor authentication asks for a code from an authenticator app, such as 1Password, Google
-Authenticator or Aegis, each time you sign in with your password.
+With two-factor authentication, Ryot asks for a code from an authenticator app, such as 1Password,
+Google Authenticator or Aegis, each time you sign in with your password.
 
 <Steps>
 
-1. Open **Settings → Account** and select **Manage** next to **Two-factor authentication**.
-2. Select **Set up authenticator app**. You may be asked to sign in again first.
-3. Scan the QR code with your authenticator app. If you can't scan it, enter the **Setup key**
-   instead. On a phone, **Open in authenticator app** adds it directly.
-4. Enter the 6-digit code your app shows and select **Turn on two-factor authentication**.
+1. In **Account**, select **Manage** next to **Two-factor authentication**.
+2. Select **Set up authenticator app**. You may need to sign in again first.
+3. Scan the QR code with your authenticator app. If you can't scan it, type in the **Setup key**
+   instead. On a phone, **Open in authenticator app** adds it for you.
+4. Enter the 6-digit code from your app and select **Turn on two-factor authentication**.
 5. Save the **Backup codes** somewhere safe, such as a password manager. Each code works once, and
-   Ryot does not show them again.
+   Ryot won't show them again.
 
 </Steps>
 
-The next time you sign in, Ryot asks for a code after your password. If you lose your phone,
-select **Use a backup code** on that screen.
+If you lose your phone, select **Use a backup code** when Ryot asks for a code.
 
-To get new backup codes, select **Manage** and then **Generate new backup codes**. Your old codes stop
-working. To turn two-factor authentication off, select **Manage** and then
-**Turn off two-factor authentication**.
+To get new backup codes, select **Manage**, then **Generate new backup codes**. Your old codes stop
+working. To turn it off, select **Manage**, then **Turn off two-factor authentication**.
 
-On the mobile apps, **Manage** for passkeys and two-factor authentication opens the same page in
-your browser.
-
-If your server only allows single sign-on, two-factor authentication in Ryot is not available. Use
-the two-factor settings of your sign-on provider instead.
+If your server only allows single sign-on, use the two-factor settings of your sign-on service
+instead.
 
 ## Sign out
 
-Select **Sign out** under **Session** in **Settings → Account**. On the mobile apps, signing out is
-also how you connect to a different server.
+In **Account**, select **Sign out** under **Session**. In the mobile apps, signing out is also how
+you switch to a different server.
 
 ## Forgot your password
 
-There is no self-service password reset. Ask the person who runs your Ryot server to create a reset
-link for you. They can do this in **Settings → Administration → Instance Admin → Users** with
-**Generate reset link**. Open the link, choose a new password of at least 8 characters and sign in.
+Ask your server administrator for a reset link. They can make one in **Instance Admin**, under
+**Users**, with **Generate reset link**. Open the link, choose a new password of at least 8
+characters and sign in.
 
-Resetting your password signs you out everywhere, deletes your passkeys and API keys, and
-disconnects apps you approved. Add your passkeys and create API keys again afterwards.
+Resetting your password signs you out everywhere. It also deletes your passkeys and API keys and
+disconnects the apps you approved, so set those up again afterwards.
 
 ## Apps and API keys
 
-**Settings → Access** lists everything that can reach your account besides you.
+**Access** lists everything besides you that can reach your account.
 
 ### Connected apps <Badge text="Pro" />
 
-AI assistants and other apps you approve on Ryot's sign-in page appear here, with when they were
-connected and last used. Select **Revoke access** to disconnect one. It loses access within
-15 minutes. See [MCP](/concepts/mcp) to connect an assistant.
+AI assistants and other apps you approved appear here, with when they connected and when they were
+last used. Select **Revoke access** to disconnect one. It loses access within 15 minutes. To connect
+an assistant, see [MCP](/concepts/mcp).
 
 ### API keys
 
-API keys let scripts, automations and other apps use your account.
+An API key lets a script, automation or other app use your account.
 
 <Steps>
 
 1. Select **Create key**.
 2. Give the key a **Name**, such as "Home server".
 3. Choose an **Expiration**: **30 days**, **90 days**, **1 year** or **Never**.
-4. Choose its **Access** level: **Read only**, **Ask before each change** (the default) or
-   **Allow changes without asking**. See [access levels](/concepts/mcp#choose-an-access-level).
-5. Select **Create key** and copy the key. This is the only time Ryot shows it.
+4. Choose its **Access**: **Read only**, **Ask before each change** or **Allow changes without
+   asking**. See [access levels](/concepts/mcp#choose-an-access-level).
+5. Select **Create key** and copy the key. Ryot shows it only once.
 
 </Steps>
-
-Send the key in an `X-Api-Key` header with each request. Running custom queries with an API key
-needs Pro.
 
 Select **Revoke** next to a key to stop it working right away. This can't be undone.
 
 <Aside type="caution">
-  Anyone with a key can use it with the access you chose. If a key leaks, revoke it and create a new
-  one.
+  Anyone who has a key can use it. If a key leaks, revoke it and create a new one.
 </Aside>
+
+Apps send the key in an `X-Api-Key` header. Running custom queries with a key needs Pro.
 
 ## Back up or leave
 
-- To download a copy of your data, use **Settings → Backups**. See
+- To download a copy of your data, open **Settings**, then **Backups**. See
   [Backups](/self-hosting/backups).
-- To delete your account, ask the person who runs your server. They can delete it from
-  **Instance Admin → Users**.
+- To delete your account, ask your server administrator. They can delete it in **Instance Admin**,
+  under **Users**.

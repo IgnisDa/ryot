@@ -6,18 +6,15 @@ sidebar:
   label: Data import (JSON)
 ---
 
-**Data import** is Ryot's own, general-purpose import format. One JSON document can add entities
-(things you track), relationships between them and events (things that happened to them), for any
-plugin installed on your server. It is built into Ryot, so it works without a plugin's importer. Use it
-to bring data from a service Ryot has no importer for, or to feed Ryot from your own scripts.
+**Data import** is a file format for bringing any kind of record into Ryot, from any plugin on
+your server. Use it for a service Ryot can't import from, or to send data to Ryot from your own
+scripts. It's meant for people who are comfortable writing JSON. For movie and show history, the
+simpler [Media history](/importing/media-history) format is usually enough.
 
-You can send a document in two ways:
+You can send a file in two ways:
 
-- [Upload it](#upload-a-file) once from **Settings → Import data**.
+- [Upload it](#upload-a-file) once from **Settings**, under **Import data**.
 - [Send it to a webhook](#send-a-webhook) from a script, as often as you like.
-
-This page is a technical reference. For movie and show history, the simpler
-[Media history](/importing/media-history) format may be enough.
 
 ## The document
 
@@ -44,7 +41,7 @@ Entity schemas, relationship schemas and providers are named by an `owner` and a
 ```
 
 - For schemas that come with a plugin, the owner is `{ "kind": "plugin", "pluginId": "…" }`.
-  Plugin IDs are different on every server. Find yours in **Settings → Plugins**: open the plugin
+  Plugin IDs are different on every server. Find yours in **Settings**, under **Plugins**: open the plugin
   and look under **Technical details** for **Plugin ID**.
 - For schemas built into Ryot itself, the owner is `{ "kind": "kernel" }`.
 
@@ -163,7 +160,8 @@ an entity reference and `details.creditRelationship` as a relationship reference
 ## Upload a file
 
 1. Save your document as a `.json` file.
-2. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Data import**.
+2. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Data import**.
 3. Upload the file under **JSON file**.
 4. Optional: fill in **Retry key** (see [Retry safely](#retry-safely)).
 5. Select **Continue**, then **Start import**.
@@ -173,7 +171,7 @@ records twice.
 
 ## Send a webhook
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
    **Data webhook**. Finish the steps to create it.
 2. Open the new integration from the list and copy its **Webhook URL**. Keep it private: anyone with
    the URL can add data to your account.
@@ -190,7 +188,7 @@ curl --fail \
 ```
 
 Each request starts an import, which you can follow under the integration's **Recent runs** or in
-**Settings → Import data**.
+**Import data** in **Settings**.
 
 ## Retry safely
 

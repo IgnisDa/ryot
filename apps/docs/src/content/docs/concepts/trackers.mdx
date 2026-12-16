@@ -9,36 +9,35 @@ import { Steps } from "@astrojs/starlight/components";
 
 A **tracker** keeps a list of things you follow and a record of each time something happens. A
 places journal, for example, lists the restaurants you visit (its **items**) and records each
-visit (its **entries**) with the dishes you ordered, a rating and a photo. Plugins add trackers too,
-such as Movies or Workouts. You can create your own for anything else.
+visit (its **entries**) with the dishes you ordered, a rating and a photo. Plugins add trackers
+such as Movies or Workouts, and you can create your own for anything else.
 
 ## Find your trackers
 
 Select **Edit navigation** in the sidebar, then **Manage trackers**, to open the **Trackers** page.
-It lists the trackers in your navigation, then the ones you hid and the ones you archived. Use
-**Search trackers** to find one by name.
+It lists the trackers in your sidebar, then the ones you hid or archived. Use **Search trackers**
+to find one by name.
 
 Each tracker has **Record** to add an entry, and a menu with:
 
 - **Pin to Home** or **Remove from Home**. See [Home](/concepts/home).
 - **Edit**, for trackers you created.
-- **Hide**, to take the tracker out of navigation and search. Its imports keep running. Choose
-  **Show** under **Hidden** to bring it back.
+- **Hide**, to take the tracker out of the sidebar and search. Choose **Show** under **Hidden** to
+  bring it back.
 
 ## Create a tracker
 
 <Steps>
 
-1. On the **Trackers** page, select **New tracker**. You can also select **Edit navigation**, then
-   **New tracker** and **Create a tracker**.
+1. On the **Trackers** page, select **New tracker**.
 2. Enter a **Name**, such as "Places".
-3. Under **Items**, keep **New items**, or choose **Items from another tracker** to follow the same
-   things in two trackers. Each tracker keeps its own entries.
+3. Under **Items**, keep **New items**. To follow the same things in two trackers, choose
+   **Items from another tracker**. Each tracker keeps its own entries.
 4. Enter an **Item name** for one thing you follow, such as "Place", and an **Entry name** for one
    record, such as "Visit".
 5. Under **Fields**, choose **Add field** for each question you want to answer, and pick its
    **Type**.
-6. Choose **Review tracker** to check what you'll fill in, then **Create tracker**.
+6. Choose **Review tracker** to check the form, then **Create tracker**.
 
 </Steps>
 
@@ -61,25 +60,20 @@ creates anything.
 | **Photos**          | Up to eight photos. Only you can see them.                                   |
 | **Links**           | Entries from your other trackers, such as the visits and books from one trip |
 
-A field keeps its type once it's saved. To record something else, add a new field. Archiving a
-field or a choice keeps the answers it already has and stops asking it on new entries.
+You can't change a field's type once it's saved. To record something different, add a new field.
+Archiving a field or a choice keeps its old answers and stops asking it on new entries.
 
-In a **Rated list**, mark each row **Favorite**, **Again** or **Not again** as well as rating it. If
-an earlier entry wrote the rows as text, choose **Use rows from** that field to turn each line into
-a row.
+Some fields have extra options:
 
-For a **Location**, tap the map, enter the **Latitude** and **Longitude**, or choose
-**Use my location**. Ryot never looks a location up with another service.
-
-For **Links**, enter dates under **From** and **To** to see entries from those dates, then choose the
-ones to link.
-
-### More options
-
-- **Show previous answer** shows your last answer for one field when you add another entry for the
-  same item, such as what you ordered last time.
-- **Filter** lets you show only the entries answered yes to a **Yes or no** field.
-- **Map** shows entries that have a location on a map. Entries without one stay in the list.
+- In a **Rated list**, you can also mark each row **Favorite**, **Again** or **Not again**. If you
+  wrote the rows as text in an earlier entry, choose **Use rows from** to turn each line into a
+  row.
+- For a **Location**, tap the map, enter the **Latitude** and **Longitude**, or choose
+  **Use my location**. Ryot never sends your location to another service.
+- For **Links**, enter dates under **From** and **To** to find entries from those days, then choose
+  the ones to link.
+- **Show previous answer** shows your last answer when you record the same item again, such as
+  what you ordered last time.
 
 ## Record an entry
 
@@ -87,23 +81,23 @@ ones to link.
 
 1. Choose **Record** on the **Trackers** page, **Log** on the tracker's page, or the tracker on
    [Home](/concepts/home).
-2. Pick an item, or type a new name and choose **Add** to create it.
+2. Pick an item, or type a new name and choose **Add**.
 3. Check **When**, and answer the questions.
 4. Choose **Log**.
 
 </Steps>
 
-When you're offline, Ryot keeps the entry on your device and sends it when you're back online.
+If you're offline, Ryot keeps the entry on your device and saves it when you're back online.
 
 ## Browse a tracker
 
-A tracker's page shows its entries two ways. Use **Show** to switch:
+Use **Show** on a tracker's page to switch between:
 
-- **Items** lists everything you follow. Search by name, and choose an item to see all its
-  entries. From an item you can **Rename** it, or **Merge** it into another item when you have two
-  names for the same thing. Merging moves every entry to the other item.
-- **History** lists every entry, newest first. With a **Filter**, you can show only the entries
-  answered yes. With **Map** turned on, you can see the entries on a map.
+- **Items**: everything you follow. Choose an item to see all its entries. From there you can
+  **Rename** it, or **Merge** it into another item if you have two names for the same thing. Merging
+  moves every entry to the other item.
+- **History**: every entry, newest first. Use **Filter** to show only entries answered yes to a
+  **Yes or no** field, or turn on **Map** to see entries with a location on a map.
 
 [Search](/concepts/search) finds your trackers' items and answers too. If you remember ordering
 ramen, search for "ramen" to open the visit where you wrote it down.
@@ -114,7 +108,7 @@ ramen, search for "ramen" to open the visit where you wrote it down.
 
 1. Open the tracker and choose **History**.
 2. Choose the entry, change your answers and choose **Save changes**.
-3. To remove it, choose **Delete**, then confirm. A deleted entry can't be brought back.
+3. To remove it, choose **Delete**, then confirm. You can't bring back a deleted entry.
 
 </Steps>
 
@@ -123,26 +117,30 @@ If the entry changed on another device while you were editing, choose **Keep lat
 
 ## Change what a form asks
 
-Open a tracker you created, select **Edit**, then **Customize form** to reorder questions, hide one, require an
-answer or prefill a value. To ask a question only sometimes, put a yes or no or one-choice question
-before it and choose **Ask only when**. Select **New shortcut** to make a quicker variation, such as
-"Quick" with the optional questions hidden. Choose **All questions** while recording to see the full
-form. Your existing entries stay the same.
+Open a tracker you created, select **Edit**, then **Customize form**. There you can reorder
+questions, hide one, make one required or fill in a starting value.
+
+- To ask a question only sometimes, put a yes or no or one-choice question before it and choose
+  **Ask only when**.
+- Select **New shortcut** to make a quicker version of the form, such as "Quick" with the optional
+  questions hidden. Choose **All questions** while recording to see the full form.
+
+Your existing entries stay the same.
 
 ## Edit or archive a tracker
 
-Open the tracker and select **Edit**. Make your changes, choose **Review changes** to see exactly
-what changes, then choose **Save changes**.
+Open the tracker and select **Edit**. Make your changes, choose **Review changes** to see what will
+change, then choose **Save changes**.
 
-To stop using a tracker, open its editor, choose **Archive**, then confirm with **Archive tracker**.
-Its pages leave navigation, and its entries stay in your history. To bring it back, open it under
-**Archived** on the **Trackers** page, select **Edit**, choose **Restore**, then **Restore tracker**.
+To stop using a tracker, open its editor, choose **Archive**, then **Archive tracker**. It leaves
+your sidebar, and its entries stay in your history. To bring it back, open it under **Archived** on
+the **Trackers** page, select **Edit**, choose **Restore**, then **Restore tracker**.
 
 ## Export entries
 
-On the tracker's page, choose **Export entries** to download every item and entry, with answers
-and dates, as a file for your own records. Photos are listed but not included. To keep the photo
-files, make an [account backup](/self-hosting/backups#account-backups).
+On the tracker's page, choose **Export entries** to download every item and entry, with your
+answers and dates. Photos are listed but not included. To keep your photos too, make an
+[account backup](/self-hosting/backups#account-backups).
 
 ## Share answers with Ryo or an app
 
@@ -160,12 +158,12 @@ unless you share them.
 
 </Steps>
 
-Choose **Stop sharing** in the same window to take the access back. Editing the entry also stops
+To take the access back, choose **Stop sharing** in the same window. Editing the entry also stops
 sharing it.
 
-## Let an agent help design a tracker
+## Let Ryo help design a tracker
 
-**Design access** lets Ryo or one API key see a tracker's fields and choices, so it can suggest
+**Design access** lets Ryo or an API key see a tracker's fields and choices, so it can suggest
 changes. It never sees your entries.
 
 <Steps>
@@ -176,25 +174,23 @@ changes. It never sees your entries.
 
 </Steps>
 
-Any change to the tracker ends the access, unless the agent made the change itself. Choose
-**Revoke access** to end it yourself.
+The access ends when you change the tracker yourself, or when you choose **Revoke access**.
 
 ## Share a tracker as a file
 
-You can send a tracker's design to someone else, so they can track the same things. The file holds
-the names of the tracker, its fields and its choices. Your entries, forms and settings stay with
-you.
+You can send a tracker's design to someone so they can track the same things. The file holds the
+names of the tracker, its fields and its choices. Your entries and settings stay with you.
 
 <Steps>
 
 1. Open [Apps](/concepts/apps) and choose **Share tracker**.
 2. Choose the **Tracker**.
-3. Optionally turn on **Include an example** and write a made-up entry that shows how to use it.
+3. If you like, turn on **Include an example** and write a made-up entry that shows how to use it.
 4. Choose **Download** and send the file.
 
 </Steps>
 
-After you change the tracker, share it again. People who imported it can then update their copy.
+If you change the tracker later, share it again. People who imported it can then update their copy.
 
 ## Import a tracker
 

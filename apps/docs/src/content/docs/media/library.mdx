@@ -8,37 +8,36 @@ sidebar:
 
 import { Badge, Steps } from "@astrojs/starlight/components";
 
-Your Media library holds every title you have chosen to track. It is private to your account and
-feeds your views, Home, calendar and stats.
+Your Media library holds every title you've chosen to track. Only you can see it, and it feeds your
+pages, Home, calendar and stats.
 
-## What is in your library
+## What's in your library
 
-A title joins your library when you add it, log activity for it, import or sync it, record an owned
-copy, or start monitoring it. Its page then shows **In your library** under the title.
+A title joins your library when you add it, log something for it, import it, record a copy you own,
+or start monitoring it. Its page then shows **In your library** under the title.
 
-Titles you only come across, such as a recommendation or a movie in an actor's credits, are not in
-your library until you add them. Anywhere Ryot lists titles, the ones already in your library are
-tinted and have a small check mark.
+Titles you only come across, such as a recommendation or a movie in an actor's credits, aren't in
+your library until you add them. Wherever Ryot lists titles, the ones in your library have a small
+check mark.
 
 ## Find titles
 
-Each type has a view: **Movies**, **Shows**, **Books** and so on, plus views for series and
-franchises, **All people** and **All companies**. Use search, filters and
-sorting to narrow them down. Useful Media filters include:
+Each type has a page, such as **Movies**, **Shows** or **Books**, plus pages for series and
+franchises, **All people** and **All companies**. Useful filters include:
 
-- **Status**: such as **Backlog**, **In progress**, **On hold** or **Completed**.
+- **Status**, such as **Backlog**, **In progress**, **On hold** or **Completed**.
 - **Your rating**, **Times completed** and **Last completed**.
-- **Date added to library** and **Activity** (your most recent activity).
+- **Date added to library** and **Activity** (when you last did something with it).
 - **Monitored** and **Owned**.
-- **Genres**, **Source** (a provider, or **Custom**) and **Publish year**.
+- **Genres**, **Source** and **Publish year**.
 
 See [Views](/concepts/views) for how search, filters and layouts work, and
-[Collections](/concepts/collections) to build your own lists, such as comfort movies.
+[Collections](/concepts/collections) to make your own lists, such as comfort movies.
 
 ### Collection recommendations <Badge text="Pro" />
 
 A collection of movies, shows, books or other titles has a **Recommendations** page that suggests
-titles based on what is already in it. See [Collections](/concepts/collections).
+more titles like the ones in it. See [Collections](/concepts/collections).
 
 ## Track owned copies
 
@@ -54,72 +53,65 @@ Record the DVDs, Blu-rays, digital purchases and other copies you own.
 
 </Steps>
 
-A title with at least one copy counts as **Owned** in filters. Removing the last copy clears that,
-but keeps the title in your library with its history.
+A title with at least one copy counts as **Owned** in filters. Removing the last copy keeps the
+title in your library with its history.
 
-Some integrations, such as [Plex library](/integrations/plex-library),
+Some integrations can record copies for you: [Plex library](/integrations/plex-library),
 [Jellyfin library](/integrations/jellyfin-library), [Emby library](/integrations/emby-library),
-[Komga](/integrations/komga) and [Audiobookshelf](/integrations/audiobookshelf), can record copies
-for you. Those copies are
-marked **Synced** and are managed by the integration, so you can't edit them by hand.
+[Komga](/integrations/komga) and [Audiobookshelf](/integrations/audiobookshelf). Those copies are
+marked **Synced**, and the integration keeps them up to date, so you can't edit them yourself.
 
-## See what is coming up
+## See what's coming up
 
-- The **Upcoming** section on the Media home page lists new episodes of shows and podcasts you are
-  watching or have caught up on, upcoming anime episodes, and release dates of titles you
+- **Upcoming** on the Media home page lists new episodes of shows and podcasts you're watching or
+  caught up on, upcoming anime episodes, and release dates of titles you
   [monitor](/media/monitoring).
-- The [Calendar](/concepts/calendar) shows **Show episodes**, **Podcast episodes**, **Anime
-  airings** and **Releases** for titles in your library.
+- The [Calendar](/concepts/calendar) shows episodes and release dates for titles in your library.
 
-Titles without a known date do not appear in either. To get a one-time reminder about a title, choose
-**Reminders** from its data menu; see [Reminders](/concepts/reminders).
+Titles without a known date don't appear. For a one-time reminder about a title, choose
+**Reminders** from its menu; see [Reminders](/concepts/reminders).
 
 ## Remove a title or merge duplicates
 
-Open the title and use its data menu:
+Open the title and use its menu:
 
-- **Delete your data…** deletes everything you recorded for the title: history, reviews, owned
-  copies and monitoring, and removes it from your collections, including its seasons and episodes. The
-  title's details stay in Ryot. This can't be undone.
-- **Merge my data into…** moves your history, reviews, owned copies, monitoring and collection
-  memberships to another title of the same type, for example when you logged the same movie twice
-  under two providers. Episodes are matched by season and episode number. If some episodes can't
-  be matched, nothing is merged; refresh both titles and try again.
+- **Delete your data…** deletes everything you recorded for the title, its seasons and episodes:
+  history, reviews, owned copies and monitoring. It also takes the title out of your collections.
+  The title's details stay in Ryot. You can't undo this.
+- **Merge my data into…** moves everything you recorded to another title of the same type, such as
+  when you added the same movie twice from two different sources. Episodes are paired by season and
+  episode number. If some can't be paired, nothing is merged.
 
 An import or integration can add a removed title back the next time it runs.
 
 ## Media settings
 
-Open **Settings → Plugin preferences** and choose **Media** to change:
+Open **Settings**, then **Plugin preferences**, and choose **Media**:
 
-| Setting                                          | What it does                                                                                                           |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| **Show NSFW content**                            | Lets providers include adult titles and details in their results. Off by default.                                      |
-| **Upcoming days ahead**                          | How far ahead the **Upcoming** section looks, from 1 to 365 days. Default: 14.                                         |
-| **One upcoming entry per title**                 | Shows only the next episode or release of each title in **Upcoming**. On by default.                                   |
-| **Viewing country**                              | Which country's services appear under **Where to watch** on movies and shows. Default: **Automatic (browser region)**. |
-| **Book sources**, **Movie sources** and the rest | One list per type of the places Ryot suggests when you log activity.                                                   |
-| **Video game stores and formats**                | The stores and formats suggested for games.                                                                            |
-| **Video game platforms**                         | The platforms suggested for games.                                                                                     |
+| Setting                                          | What it does                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| **Show NSFW content**                            | Includes adult titles in search results. Off by default.                                           |
+| **Upcoming days ahead**                          | How far ahead **Upcoming** looks, from 1 to 365 days. Default: 14.                                 |
+| **One upcoming entry per title**                 | Shows only the next episode or release of each title in **Upcoming**. On by default.               |
+| **Viewing country**                              | Which country's services appear under **Where to watch**. Default: **Automatic (browser region)**. |
+| **Book sources**, **Movie sources** and the rest | The places Ryot suggests when you log something, one list for each type.                           |
+| **Video game stores and formats**                | The stores and formats suggested for games.                                                        |
+| **Video game platforms**                         | The platforms suggested for games.                                                                 |
 
 Ryot also adds new places to these lists when you type them while logging.
 
-## Languages
+Titles and descriptions appear in your language when there's a translation. Change your language
+in [Preferences](/concepts/preferences).
 
-Titles and descriptions appear in your language when the provider has a translation. If a
-translation fails, Ryot shows the original text. Change your language in
-[Preferences](/concepts/preferences).
-
-## Troubleshooting
+## If something goes wrong
 
 **"Where to watch" is missing.**
-It only appears for movies and shows, and only when the provider lists services for your
-**Viewing country**. Pick a country in Media settings if the automatic choice is wrong.
+It only appears for movies and shows, and only when there are services for your
+**Viewing country**. Pick your country in Media settings if the automatic choice is wrong.
 
 **A title I removed came back.**
-An import or integration added it again. Turn off that integration, or remove the title from the
-other service, then remove it here.
+An import or integration added it again. Pause that integration, or remove the title from the other
+app, then remove it here.
 
 **"Some episodes or seasons don't match. Refresh both titles and try again."**
-A merge couldn't pair up every episode. Open both titles, select **Refresh details**, and try
-again.
+Open both titles, select **Refresh details**, and try the merge again.

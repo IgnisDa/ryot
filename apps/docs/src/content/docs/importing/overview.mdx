@@ -8,92 +8,72 @@ sidebar:
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-An import copies your history from another app into Ryot in one go: what you watched, read,
-played or lifted, plus ratings, reviews and lists where the other app exports them. Use it once,
+An import copies your history from another app into Ryot in one go: what you watched, read, played
+or lifted, plus ratings, reviews and lists if the other app includes them. You usually do it once,
 when you move to Ryot. To keep Ryot up to date from now on, set up an
 [integration](/integrations/overview) instead.
 
-## What an import does
+## Before you import
 
-- **It only adds.** An import never edits or deletes anything already in your library. It adds
-  history, reviews, collections and statuses next to what is there.
-- **It runs on your server.** Files you upload go to your own Ryot server, are read once and are
-  deleted when the import finishes. You can close Ryot while it runs; it also carries on after a
-  server restart.
-- **It matches items for you.** Ryot looks up each movie, book or game with a metadata provider,
-  such as TMDB for movies and shows. Items it can't match are listed in the import report so you
-  can add them by hand.
-- **Settings changes apply to new imports.** If your server administrator changes a setting, start
-  a new import to use it.
+- **An import only adds.** It never changes or deletes anything already in Ryot.
+- **Ryot finds each title for you.** It looks up every movie, book or game online. Anything it can't
+  find is listed in the import report, so you can add it yourself.
+- **You can close Ryot while it runs.** Files you upload are deleted once the import finishes.
 
-## Is it safe to run again?
+Importing the same thing twice adds it twice. Ryot doesn't check what you imported before.
 
-Usually not. Ryot does not check whether you imported the same history before.
-
-| You do this                                   | What happens                                           |
-| --------------------------------------------- | ------------------------------------------------------ |
-| Import the same file twice                    | Plays, reads and reviews are added a second time.      |
-| Import a period an integration already synced | That period is recorded twice.                         |
-| Re-run an import that failed or was cancelled | Whatever the first run already added is added again.   |
-| Cancel an import                              | Safe. Work stops; what was already added stays.        |
-| Delete an import report                       | Safe. Only the report goes; your library is untouched. |
+| You do this                                             | What happens                                      |
+| ------------------------------------------------------- | ------------------------------------------------- |
+| Import the same file twice                              | Everything is added a second time.                |
+| Import dates an integration already brought in          | Those dates are recorded twice.                   |
+| Run an import again after it failed or you cancelled it | What the first try added is added again.          |
+| Cancel an import                                        | Safe. It stops, and what was already added stays. |
+| Delete an import report                                 | Safe. Only the report goes; your library stays.   |
 
 <Aside type="caution" title="Back up first">
-  An import can't be undone in one click. Before a large import, make a
-  [backup](/self-hosting/backups) so you can roll back if the result is not what you expected.
+  You can't undo an import in one step. Before a big import, make a [backup](/self-hosting/backups)
+  so you can go back if the result isn't what you expected.
 </Aside>
 
 ## Start an import
 
 <Steps>
 
-1. Open **Settings → Import data** and select **Start an import**.
-2. Under **Choose a service**, pick the app you are coming from. Type in **Search services** to
-   filter the list.
-3. Under **Provide the details**, upload your export file or enter your server details. Open
-   **Where do I find this file?** and then **Open the export guide** to jump to that service's
-   page in these docs.
+1. Open **Settings**, then **Import data**, and select **Start an import**.
+2. Under **Choose a service**, pick the app you're coming from. Use **Search services** to find it.
+3. Under **Provide the details**, upload your export file or enter your account details. For help,
+   open **Where do I find this file?**, then **Open the export guide**.
 4. Select **Continue**, check the summary under **Review and start**, then select **Start import**.
 
 </Steps>
 
-The import appears at the top of **Import data** while it runs. Select it to follow its progress.
+The import appears at the top of **Import data** while it runs. Select it to follow along.
 
-### "Setup required"
-
-Some services need something set up on your server first. Ryot then shows the service with a
-message such as "Set tmdbAccessToken on your server.", and **Start import** stays disabled until it
-is fixed. Every media import needs a TMDB access token; a few need more. The page for each service
-lists what it needs, and [Configuration](/self-hosting/configuration) explains how to set it. After
-the administrator has set it and restarted Ryot, select **Check setup again**.
+Some services need your server administrator to set something up first. Ryot then shows a message
+under the service, and you can't start the import yet. Each service's page lists what it needs. Once
+it's set up, select **Check setup again**.
 
 ## Read the import report
 
-Open an import from **Settings → Import data** to see its report.
+Open an import from **Import data** to see its report.
 
-- **While it runs**, the report shows the current step (**Reading input**, **Finding matches**,
-  **Adding records** and so on) and how many records it has handled. A progress bar appears only
-  when Ryot knows the total.
-- **When it finishes**, the status reads **Completed**, **Completed with issues**, **Failed** or
-  **Cancelled**. Below it, each kind of record (for example workouts or media) has a count of what
-  was **added**, **updated**, **unchanged**, **skipped** or **failed**. "Nothing was added or
-  updated" means the import ran but saved nothing.
-- **Record issues** lists each record that failed or produced a warning, with the item's name and
-  the reason, such as "Couldn't find a match for this record."
-- **Download issues** saves the full list of issues, including why the import stopped. The file
-  does not contain your uploaded data or any credentials.
-- **Technical details** shows each step and its last activity. It helps when you ask for support.
-
-Finding a match or loading details from a provider does not mean an item was saved. Only the
-**added** and **updated** counts are in your library.
+- **While it runs**, the report shows what it's doing, such as **Finding matches** or
+  **Adding records**, and how far it has got.
+- **When it's done**, it shows **Completed**, **Completed with issues**, **Failed** or
+  **Cancelled**, and counts what was **added**, **updated**, **unchanged**, **skipped** or
+  **failed**. Only what was added or updated is in your library.
+- **Record issues** lists each thing that didn't come across, with the reason, such as "Couldn't
+  find a match for this record."
+- **Download issues** saves that list as a file. It doesn't include your uploaded data or
+  passwords.
+- **Technical details** helps if you ask for support.
 
 ### Cancel or delete an import
 
 Open the import and select **Import actions**:
 
-- **Cancel import** stops a queued or running import. Type the phrase Ryot shows to confirm. The
-  status shows **Cancelling** for a moment while Ryot tidies up. Items already added stay in your
-  library, and the report keeps its counts so far.
+- **Cancel import** stops an import that's waiting or running. Type the phrase Ryot shows to
+  confirm. What was already added stays in your library.
 - **Delete record** removes a finished report. Everything the import added stays in your library.
 
 ## Choose your source
@@ -105,7 +85,7 @@ Open the import and select **Import actions**:
 | [Trakt](/importing/trakt)               | History, ratings, watchlist, lists and your Trakt collection.       |
 | [IMDb](/importing/imdb)                 | Your watchlist or ratings list.                                     |
 | [Netflix](/importing/netflix)           | Viewing activity, ratings and My List.                              |
-| [Plex](/importing/plex)                 | Movies and episodes you have watched on your Plex server.           |
+| [Plex](/importing/plex)                 | Movies and episodes you've watched on your Plex server.             |
 | [Jellyfin](/importing/jellyfin)         | Watched movies and episodes, and favorites.                         |
 | [Movary](/importing/movary)             | Movie history, ratings and watchlist.                               |
 | [Watcharr](/importing/watcharr)         | Movies, shows, episode history and reviews.                         |
@@ -129,9 +109,9 @@ Open the import and select **Import actions**:
 
 ### Music
 
-| Service                       | What comes across                                              |
-| ----------------------------- | -------------------------------------------------------------- |
-| [Spotify](/importing/spotify) | Every song you finished, from your extended streaming history. |
+| Service                       | What comes across                                      |
+| ----------------------------- | ------------------------------------------------------ |
+| [Spotify](/importing/spotify) | Every song you listened to the end, from your history. |
 
 ### Video games
 
@@ -150,25 +130,26 @@ Open the import and select **Import actions**:
 
 ### Ryot's own formats
 
-| Format                                           | What it is                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------ |
-| [Media history (JSON)](/importing/media-history) | Watch history and reviews you write yourself or in a script. |
-| [Data import (JSON)](/importing/data-json)       | Ryot's general format for any plugin's records.              |
-| [Community importers](/importing/community)      | Tools other Ryot users built for more services.              |
+| Format                                           | What it is                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------- |
+| [Media history (JSON)](/importing/media-history) | A simple file of watch history and reviews you write yourself. |
+| [Data import (JSON)](/importing/data-json)       | A file format for bringing in any kind of record.              |
+| [Community importers](/importing/community)      | Tools other Ryot users built for more services.                |
 
-## Troubleshooting
+## If something goes wrong
 
-**Many items failed with "Couldn't find a match for this record."** Ryot couldn't find the item
-with the metadata provider. Check that your server has that provider set up (see
-[Metadata providers](/self-hosting/providers)), then add the missing items by hand.
-Re-running the whole import would duplicate everything that did succeed.
+**Many items say "Couldn't find a match for this record."**
+Ryot couldn't find them online. Check that your server has the right database set up (see
+[Metadata providers](/self-hosting/providers)), then add the missing items yourself. Running the
+whole import again would add everything else twice.
 
-**The import is slow.** Ryot fetches details for every new title from its provider, and providers
-limit how fast Ryot may ask. Large libraries can take a long time. You can close Ryot; the import
-keeps going.
+**The import is slow.**
+Ryot looks up every new title online, and those sites limit how fast it can ask. Big libraries can
+take a long time. You can close Ryot; the import keeps going.
 
-**"That file is not a format this service can read."** You picked a file of the wrong type. Each
-upload field lists what it accepts, such as "Accepts .csv".
+**"That file is not a format this service can read."**
+You picked the wrong file. The upload field says which kind it accepts, such as "Accepts .csv".
 
-**The service I use is not listed.** Check [community importers](/importing/community), or convert
-your data into the [Media history](/importing/media-history) format.
+**The service I use isn't listed.**
+Check [community importers](/importing/community), or convert your data into the
+[Media history](/importing/media-history) format.

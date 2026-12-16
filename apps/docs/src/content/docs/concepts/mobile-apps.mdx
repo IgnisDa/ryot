@@ -5,15 +5,14 @@ description: The iPhone and Android apps are coming soon. Use the web app on you
 
 import { Aside } from "@astrojs/starlight/components";
 
-The iPhone and Android apps are coming soon and are not in the app stores yet. Until then, open Ryot
-in your phone's browser. The web app adapts to small screens and works the same way as on a
-computer.
+The iPhone and Android apps are coming soon and aren't in the app stores yet. Until then, open Ryot
+in your phone's browser. It fits small screens and works the same way as on a computer.
 
 The apps will run on iPhone (iOS 15 or later) and Android, and will connect to Ryot Cloud or to your
 own server.
 
 <Aside type="caution" title="Your server will need HTTPS">
-  iPhone and Android block plain `http://` connections, so the apps won't be able to connect to a
-  server that is only available over HTTP, such as `http://192.168.1.20:8000`. If you self-host, put
-  your server behind HTTPS. See [Deployment](/self-hosting/deployment).
+  Phones block connections to addresses that start with `http://`, such as
+  `http://192.168.1.20:8000`, so the apps won't connect to them. If you run your own server, give it
+  an `https://` address. See [Deployment](/self-hosting/deployment).
 </Aside>

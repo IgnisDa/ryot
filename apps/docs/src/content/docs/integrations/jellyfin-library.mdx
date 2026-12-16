@@ -7,18 +7,17 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Jellyfin library has Ryot check your Jellyfin server regularly and record every movie and episode
-on it as an owned copy in Ryot, with details such as resolution, HDR and audio format. It does not
-record what you watch; use [Jellyfin playback](/integrations/jellyfin-playback) for that.
+Ryot checks your Jellyfin server every few minutes and records every movie and episode on it as a
+copy you own, with details such as resolution, HDR and audio format. It doesn't record what you
+watch; use [Jellyfin playback](/integrations/jellyfin-playback) for that.
 
 ## Before you start
 
-- You need your Jellyfin server's address, reachable from your Ryot server.
-- You need a Jellyfin API key. An administrator can create one in the Jellyfin dashboard under
-  **API Keys**.
+- You need your Jellyfin address and a Jellyfin API key. A Jellyfin administrator can create one in
+  the Jellyfin dashboard under **API Keys**.
 - You need the ID of the Jellyfin user whose libraries Ryot should read. In the Jellyfin dashboard,
-  open **Users** and select the user; the ID is the `userId` value in the page address.
-- Your Ryot server needs a TMDB access token. See
+  open **Users** and select the user. The ID is the `userId` part of the page address.
+- Your server administrator needs to have set up TMDB. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 
 <PrivateServerAccess server="Jellyfin" />
@@ -27,7 +26,7 @@ record what you watch; use [Jellyfin playback](/integrations/jellyfin-playback) 
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
    **Jellyfin library**.
 2. Enter the Jellyfin address under **Base URL**, the user ID under **Server user ID** and the key
    under **API key**.
@@ -35,16 +34,14 @@ record what you watch; use [Jellyfin playback](/integrations/jellyfin-playback) 
 
 </Steps>
 
-## What gets synced
+## What comes across
 
-Every movie and episode the user can see becomes an owned copy of that title in Ryot, one per file
-version, with its technical details. Ryot treats Jellyfin as the source of truth: when a file is
-removed from Jellyfin, its owned copy is removed from Ryot after the next check that reads your
-whole library. Items Ryot can't match don't hold this up. If a check can't read part of the library
-or can't save a copy, your owned copies stay as they are.
+Every movie and episode that user can see becomes an owned copy in Ryot, with its details. If a file
+has more than one version, each version is its own copy. When you remove a file from Jellyfin, Ryot
+removes its copy too.
 
-## Troubleshooting
+## If something goes wrong
 
-**"Couldn't read this entry."** Jellyfin has no TMDB, TVDB or IMDb match for the item, the episode
-has no season and episode number, or the item has no media file. Use
-**Identify** in Jellyfin to fix it.
+**"Couldn't read this entry."**
+Jellyfin doesn't know what the item is, an episode has no season or episode number, or the item has
+no file. Use **Identify** in Jellyfin to fix it.

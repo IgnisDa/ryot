@@ -3,22 +3,21 @@ title: Telemetry
 description: What anonymous usage analytics Ryot collects and how to turn them off.
 ---
 
-The official Ryot image reports anonymous usage analytics to a self-hosted
-[Umami](https://umami.is) instance run by the Ryot project. Usage analytics help decide what to
-improve. They never include your name, email address or the things you track.
+Ryot sends anonymous information about how it's used to the Ryot project, which helps decide what
+to improve. It never includes your name, email address or the things you track. The project
+collects it with its own copy of [Umami](https://umami.is), an open-source analytics tool.
 
 ## What is collected
 
 While you are signed in, the Ryot app sends:
 
-- **Page views:** the kind of screen you open, such as `/settings/backups`. Identifiers in the
-  address are replaced, so a title page is reported as `/e/$entityId`, never with the title's ID.
+- **Page views:** the kind of screen you open, such as `/settings/backups`. A title's page is
+  reported as a title page, never as the title itself.
 - **A few actions:** creating a backup, starting an import, and creating or updating an
   integration. Imports and integrations include the name of the service, such as `trakt`.
-- **Basic device details:** screen size, language, and the browser and operating system Umami
-  reads from the request.
-- **An opaque account ID**, so visits from your phone and computer count as one person. It can't
-  be turned back into your name or email address.
+- **Basic device details:** screen size, language, browser and operating system.
+- **A random account number**, so visits from your phone and computer count as one person. It
+  can't be turned back into your name or email address.
 
 Nothing is sent before you sign in. The [source code](https://github.com/IgnisDa/ryot/tree/main/kernel/client/src/modules/analytics)
 shows exactly what is sent.
@@ -31,11 +30,11 @@ Set this variable on the `ryot` service and restart Ryot:
 DISABLE_TELEMETRY=true
 ```
 
-Ryot then stops giving the app any analytics settings, so nothing is reported.
+Nothing is sent after that.
 
-## Use your own Umami instance
+## Use your own Umami
 
-To send analytics to your own Umami instance instead, set:
+To send this information to your own copy of Umami instead, set:
 
 | Variable                    | Value                                  |
 | --------------------------- | -------------------------------------- |

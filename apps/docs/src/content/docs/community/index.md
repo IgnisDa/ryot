@@ -5,12 +5,11 @@ sidebar:
   order: 1
 ---
 
-Ryot is built in the open, and there are a few places to get help or talk to other people who use
-it.
+Here's where to get help, report a problem or talk to other people who use Ryot.
 
 ## Ask a question
 
-Join the [Ryot Discord server](https://discord.gg/D9XTg2a7R8). It is the quickest way to get help
+Join the [Ryot Discord server](https://discord.gg/D9XTg2a7R8). It's the quickest way to get help
 with setup and to talk with other people who use Ryot.
 
 You can also start a thread in
@@ -22,11 +21,11 @@ others might search for later.
 Open an issue on [GitHub](https://github.com/ignisda/ryot/issues). To get it fixed quickly,
 include:
 
-- Your Ryot version. You can find it under **Settings → Administration**.
+- Your Ryot version. You can find it in **Settings**, under **Administration**.
 - How you run Ryot, for example Docker Compose or Kubernetes.
 - What you did, what you expected, and what happened instead.
-- Any errors from the server logs. A server admin can download them from
-  **Instance Admin → Server logs**.
+- Any errors from the server logs. Your server administrator can download them in
+  **Instance Admin**, under **Server logs**.
 
 Remove passwords, API keys and other private details before you post logs.
 

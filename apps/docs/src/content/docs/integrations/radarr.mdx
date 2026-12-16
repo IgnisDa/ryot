@@ -7,30 +7,29 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-The Radarr integration sends a movie to [Radarr](https://radarr.video) whenever you add it to one of
-the Ryot collections you choose. Radarr adds the movie as monitored and starts searching for it
-straight away. Use it, for example, with a "To download" collection.
+Whenever you add a movie to a collection you choose, such as "To download", Ryot sends it to
+[Radarr](https://radarr.video). Radarr adds the movie and starts looking for it right away.
 
 ## Before you start
 
-You need these values from Radarr:
+You need these from Radarr:
 
-- **API key:** in Radarr, open **Settings → General**.
+- **API key:** in Radarr, open **Settings**, then **General**.
 - **Profile ID:** the number of the quality profile to use.
-- **Root folder path:** the folder Radarr should save the movie in, such as `/movies`.
+- **Root folder path:** the folder Radarr should save movies in, such as `/movies`.
 - **Tag IDs** (optional): the numbers of any tags to add.
 
-Radarr shows names, not IDs, for profiles and tags. To find the numbers, open your browser's
-developer tools on the **Network** tab and visit these Radarr pages:
+Radarr shows names, not numbers, for profiles and tags. To find the numbers, open your browser's
+developer tools on the **Network** tab, then open these pages in Radarr:
 
-| Value            | Radarr page                     | Look in the response to |
-| ---------------- | ------------------------------- | ----------------------- |
-| Profile ID       | **Settings → Profiles**         | `qualityProfile`        |
-| Root folder path | **Settings → Media Management** | `rootFolder`            |
-| Tag IDs          | **Settings → Tags**             | `tag`                   |
+| Value            | Radarr page                             | Look in the response to |
+| ---------------- | --------------------------------------- | ----------------------- |
+| Profile ID       | **Settings**, then **Profiles**         | `qualityProfile`        |
+| Root folder path | **Settings**, then **Media Management** | `rootFolder`            |
+| Tag IDs          | **Settings**, then **Tags**             | `tag`                   |
 
 You also need the ID of each Ryot collection that should send movies to Radarr. Open the collection
-in Ryot: its ID is the last part of the page address, after `/e/`.
+in Ryot. Its ID is the last part of the page address, after `/e/`.
 
 <PrivateServerAccess server="Radarr" />
 
@@ -38,24 +37,24 @@ in Ryot: its ID is the last part of the page address, after `/e/`.
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Radarr**.
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Radarr**.
 2. Enter Radarr's address under **Base URL**, then the **API key**, **Profile ID** and
    **Root folder path**.
 3. Under **Collections**, select **Add item** and paste a collection ID. Repeat for each collection.
-4. Optional: add your **Tag IDs** the same way.
+4. If you like, add **Tag IDs** the same way.
 5. Select **Continue**, then **Connect**.
 
 </Steps>
 
-## What gets synced
+## What it does
 
-- Only movies from TMDB are sent. Adding any other kind of item to the collection does nothing.
-- Movies that were already in the collection before you set this up are not sent. Only new additions
-  are.
-- Removing a movie from the collection does not remove it from Radarr.
+- Only movies you added from TMDB are sent. Anything else in the collection is ignored.
+- Only movies you add from now on are sent, not ones already in the collection.
+- Removing a movie from the collection doesn't remove it from Radarr.
 
-## Troubleshooting
+## If something goes wrong
 
-**A movie did not appear in Radarr.** Check that you added it to one of the listed collections and
-that it came from TMDB. Ryot tries each movie once; if Radarr couldn't be reached at that moment,
-add the movie in Radarr by hand.
+**A movie didn't appear in Radarr.**
+Check that you added it to one of the chosen collections and that it came from TMDB. Ryot tries only
+once, so if Radarr couldn't be reached at the time, add the movie in Radarr yourself.

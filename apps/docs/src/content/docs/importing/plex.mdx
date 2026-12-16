@@ -9,22 +9,19 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Bring over what you have already watched on your Plex server. Ryot reads every movie and show
-library and records each watched movie and episode, dated to the last time you watched it. Earlier
-rewatches are not in Plex's data, so only the most recent watch comes across. Unwatched items are
-not imported.
+Bring over what you've already watched on your Plex server: every movie and episode you watched,
+dated to the last time you watched it. Plex doesn't keep earlier rewatches, so only the latest one
+comes across. Anything you haven't watched doesn't come across.
 
-To record what you watch from now on, set up [Plex playback](/integrations/plex-playback). To
-import which titles you own, use [Plex library](/integrations/plex-library).
+To record what you watch from now on, set up [Plex playback](/integrations/plex-playback). To bring
+in which titles you own, use [Plex library](/integrations/plex-library).
 
 ## Before you start
 
-- You need your Plex server's address, such as `http://192.168.1.10:32400`, reachable from your Ryot
-  server.
-- You need a Plex token. Follow
-  [Plexopedia's guide](https://www.plexopedia.com/plex-media-server/general/plex-token/#getcurrentusertoken)
-  to find yours.
-- Your Ryot server needs a TMDB access token. See
+- You need your Plex address, such as `http://192.168.1.10:32400`.
+- You need a Plex token. [Plexopedia's guide](https://www.plexopedia.com/plex-media-server/general/plex-token/#getcurrentusertoken)
+  shows how to find yours.
+- Your server administrator needs to have set up TMDB. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 
 <PrivateServerAccess server="Plex" />
@@ -33,17 +30,19 @@ import which titles you own, use [Plex library](/integrations/plex-library).
 
 <Steps>
 
-1. In Ryot, open **Settings → Import data**, select **Start an import** and choose **Plex**.
+1. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose **Plex**.
 2. Enter your Plex address under **Server URL** and your token under **API key**.
-3. If your server uses a self-signed certificate, turn on **Allow insecure connections**.
+3. If your Plex server uses a self-signed certificate, turn on **Allow insecure connections**.
 4. Select **Continue**, then **Start import**.
 
 </Steps>
 
-## Troubleshooting
+## If something goes wrong
 
-**"This entry has no ID Ryot can match to a title."** Plex has not matched that item. Use **Match**
-or **Fix Match** on it in Plex, then add it in Ryot by hand.
+**"This entry has no ID Ryot can match to a title."**
+Plex doesn't know what that item is. Use **Match** or **Fix Match** on it in Plex, then add it in
+Ryot yourself.
 
-**"Source unavailable".** Ryot couldn't reach your Plex server. Check that the address works from
-the machine running Ryot and that the token is current.
+**"Source unavailable"**
+Ryot couldn't reach Plex. Check that the address works from where Ryot runs, and that your token is
+still valid.

@@ -8,16 +8,16 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-Every exercise has its own page with your full history: how your numbers have moved, your personal
-bests, recent sessions and your own notes on form and setup.
+Every exercise has its own page with your full history: how your numbers have changed, your
+personal bests, recent workouts and your own notes on form and setup.
 
-## Your exercise library
+## Your exercises
 
-**Exercises** lists the exercises in your library. An exercise joins your library the first
-time you add it to a workout or pick it from a provider, and when you create one yourself.
+**Exercises** lists the exercises in your library. An exercise joins your library the first time
+you add it to a workout, add it from search, or create it yourself.
 
-Use **Add** at the top of the view to find more in Free Exercise DB. Filters let you narrow the list
-by muscle, equipment, kind, level, force, mechanic, **Times performed** or **Last done**.
+Use **Add** at the top to find more exercises. Filters narrow the list by muscle, equipment, kind,
+level and more, including **Times performed** and **Last done**.
 
 Each exercise has a **kind** that decides what you record for each set:
 
@@ -32,20 +32,21 @@ Each exercise has a **kind** that decides what you record for each set:
 
 ## An exercise's page
 
-- **Muscles worked**, marked **Primary**, **Secondary** or **Stabilizer**, and the equipment it uses.
-- **How to perform**: step-by-step instructions, with images where available.
+- **Muscles worked**, marked **Primary**, **Secondary** or **Stabilizer**, and the equipment it
+  uses.
+- **How to perform**: step-by-step instructions, with pictures where available.
 - **Your history**: monthly charts of your volume, reps, best set, estimated one-rep max and more,
   over 1 year, 3 years or all time. **Best weight by rep count** shows your heaviest set for each
   number of reps.
 - **Personal bests** and **Recent sessions**.
-- **Your notes**, plus read-only notes you wrote on this exercise's sets **From your workouts**.
+- **Your notes**, plus notes you wrote on this exercise's sets **From your workouts**.
 
-If a workout is in progress, **Add to current workout** adds the exercise to it.
+If a workout is going, **Add to current workout** adds the exercise to it.
 
 ## Personal bests
 
-Ryot finds your personal bests automatically from every set you have logged. Depending on the
-exercise's kind, these include:
+Ryot finds your personal bests from every set you've logged. Depending on the exercise, these
+include:
 
 - **Heaviest weight**
 - **Est. 1RM**
@@ -55,9 +56,8 @@ exercise's kind, these include:
 - **Longest distance**
 - **Fastest speed**
 
-A set that beats your previous best is marked with a record on the workout's page and listed under
-**Recent personal bests** on the Fitness home page. When you edit or delete an old workout, Ryot
-recalculates your personal bests.
+A new personal best is marked on the workout's page and listed under **Recent personal bests** on
+the Fitness home page. If you edit or delete an old workout, Ryot updates your personal bests.
 
 ## Keep notes on an exercise
 
@@ -70,14 +70,14 @@ recalculates your personal bests.
 
 </Steps>
 
-Notes are private to you. Edit or delete them from the note's menu.
+Only you can see your notes. Edit or delete them from the note's menu.
 
 ## Set per-exercise defaults
 
-Choose **Preferences** from **More exercise actions** to set this exercise's units (for example
-pounds instead of kilograms, or miles instead of kilometers) and its rest times for each set type.
-Leave a field blank to use your [Fitness settings](/fitness/settings); 0 turns rest off. These
-defaults apply to every future workout with this exercise.
+Choose **Preferences** from **More exercise actions** to set this exercise's units, such as pounds
+instead of kilograms, and its rest times for each kind of set. Leave a field blank to use your
+[Fitness settings](/fitness/settings), or enter 0 for no rest. These apply to every future workout
+with this exercise.
 
 ## Create a custom exercise
 
@@ -85,24 +85,23 @@ defaults apply to every future workout with this exercise.
 
 1. Open **Exercises** and select **Add**, or select **Add exercises** in a workout.
 2. Select **Create custom**.
-3. Enter a **Name** and choose its **Kind**. The kind can't be changed later.
-4. Optionally add instructions, level, force and mechanic, the muscles it targets (and whether each
-   is primary, secondary or a stabilizer), and the equipment it uses. If a muscle or piece of
-   equipment is missing, you can create your own from the same picker.
+3. Enter a **Name** and choose its **Kind**. You can't change the kind later.
+4. If you like, add instructions, level, force and mechanic, the muscles it works and the
+   equipment it uses. If a muscle or piece of equipment is missing, you can add your own from the
+   same list.
 5. Save.
 
 </Steps>
 
-Custom exercises show **Created by you** and have an **Edit** button. Exercises from Free Exercise DB
-can't be edited, but **Duplicate** in **More exercise actions** makes an editable copy with the same
-details.
+Your own exercises show **Created by you** and have an **Edit** button. You can't edit the
+exercises Ryot finds for you, but **Duplicate** in **More exercise actions** makes a copy you can
+edit.
 
-Changing an exercise's muscles or equipment does not rewrite your past workouts: each workout keeps
-the muscles that were set when you did it.
+Changing an exercise's muscles or equipment doesn't change your past workouts.
 
 ## Merge two exercises
 
-If you have logged the same movement under two exercises, merge them.
+If you've logged the same movement under two exercises, merge them.
 
 <Steps>
 
@@ -113,16 +112,16 @@ If you have logged the same movement under two exercises, merge them.
 
 </Steps>
 
-Your history, notes and collection memberships move to the exercise you kept, your templates are
-updated to use it, and the other exercise is removed from your library. Only your own data moves.
+Your history, notes and collections move to the exercise you kept, your templates switch to it, and
+the other exercise leaves your library.
 
-You can't merge an exercise that is in a workout or template you are currently editing. Finish or
-discard it first.
+You can't merge an exercise that's in a workout or template you're editing. Finish or discard it
+first.
 
-## Troubleshooting
+## If something goes wrong
 
 **"This exercise isn't in your library, so it wasn't added."**
-Add the exercise to your library from its page or the picker first, then add it to the workout.
+Add the exercise to your library from its page first, then add it to the workout.
 
 **"Couldn't finish merging. Try again."**
 A template that uses the exercise may have changed at the same time. Try the merge again.

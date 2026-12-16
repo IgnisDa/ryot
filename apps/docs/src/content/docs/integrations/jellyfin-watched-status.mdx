@@ -10,14 +10,12 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Jellyfin watched status keeps Jellyfin's "played" marks in step with Ryot. When you mark a movie or a whole
-show as finished in Ryot, Ryot marks the same movie or series as played for your Jellyfin user. This
+When you finish a movie or a whole show in Ryot, Ryot marks it played in Jellyfin for you. This
 integration needs [Ryot Pro](/self-hosting/pro-key).
 
 ## Before you start
 
-- You need your Jellyfin server's address, reachable from your Ryot server.
-- You need the username and password of your Jellyfin user.
+You need your Jellyfin address, and the username and password of your Jellyfin user.
 
 <PrivateServerAccess server="Jellyfin" />
 
@@ -25,25 +23,24 @@ integration needs [Ryot Pro](/self-hosting/pro-key).
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
    **Jellyfin watched status**.
 2. Enter the Jellyfin address under **Base URL**, then your **Username** and **Password**. Leave
-   **Password** empty if your user has none.
+   **Password** empty if your user doesn't have one.
 3. Select **Continue**, then **Connect**.
 
 </Steps>
 
-## What gets synced
+## What it does
 
-- Finishing a movie in Ryot marks it as played in Jellyfin.
-- Finishing a whole show in Ryot marks the series as played in Jellyfin. Finishing a single episode
-  does not.
-- Ryot searches Jellyfin for the title and picks the result with the same TMDB ID. If none matches,
-  it picks the result with exactly the same name.
-- Nothing is sent back the other way. To record what you watch in Jellyfin, use
+- Finishing a movie in Ryot marks it played in Jellyfin.
+- Finishing a whole show in Ryot marks the show played in Jellyfin. Finishing one episode doesn't.
+- Ryot finds the same title in Jellyfin by its TMDB ID, or else by its exact name.
+- Nothing comes back the other way. To record what you watch in Jellyfin, use
   [Jellyfin playback](/integrations/jellyfin-playback).
 
-## Troubleshooting
+## If something goes wrong
 
-**An item was not marked in Jellyfin.** Jellyfin may not have the item, or it has a different TMDB
-ID or title. Ryot tries each change once; mark the item in Jellyfin by hand.
+**An item wasn't marked in Jellyfin.**
+Jellyfin may not have it, or knows it by a different name. Ryot tries only once, so mark it in
+Jellyfin yourself.

@@ -5,18 +5,17 @@ description: Set up separate versions of Ryot for different places, such as a gy
 
 import { Steps } from "@astrojs/starlight/components";
 
-An **app** is a separate setup of Ryot with its own navigation, Home, theme and first screen. All
-your apps share the same account and the same data. You might keep your everyday app on your
-phone, a gym app on a tablet that opens straight to a session timer, and a read-only photo frame
-that shows your latest photos.
+An **app** is a separate setup of Ryot with its own sidebar, Home, theme and first screen. All your
+apps use the same account and the same data. You might keep your everyday app on your phone, a gym
+app on a tablet that opens straight to a timer, and a photo frame that shows your latest photos.
 
 Every account starts with one app, the default app.
 
 ## Open and switch apps
 
-Once you have more than one app, its name appears at the top of the sidebar. Select it and choose
-another app to switch, or choose **Manage apps** to open the **Apps** page. With only one app, open
-the Apps page by going to `/applications` on your Ryot address.
+Once you have more than one app, its name appears at the top of the sidebar. Select it to switch to
+another app, or choose **Manage apps** to open the **Apps** page. While you have only one app, open
+the Apps page by adding `/applications` to the end of your Ryot address.
 
 Each app has its own link. Opening the link switches to that app on that device.
 
@@ -26,7 +25,7 @@ Each app has its own link. Opening the link switches to that app on that device.
 
 1. On the **Apps** page, choose **New app**.
 2. Enter a **Name**.
-3. Under **Start from**, choose what the app begins with:
+3. Under **Start from**, choose:
    - **Nothing**: an empty app. Open it and ask [Ryo](/concepts/ryo) on Home to set it up.
    - **A tracker**: an app built around one of your trackers.
    - **Another app**: a copy of another app's pages and layout.
@@ -34,20 +33,19 @@ Each app has its own link. Opening the link switches to that app on that device.
 
 </Steps>
 
-You can also create an app by [importing a tracker](/concepts/trackers#import-a-tracker) into
-**A new app**.
+[Importing a tracker](/concepts/trackers#import-a-tracker) into **A new app** also creates an app.
 
 ## Change an app
 
-Select the edit button next to an app to change it:
+Select the edit button next to an app:
 
-- **Opens on**: what the app shows first. **Home** is the usual [Home](/concepts/home). **Session**
-  opens a timer with **Start**, **Pause** and **Finish**, for a workout or a practice session.
-  **Photos** shows a photo journal of the photos in your entries, newest first.
-- **Theme**: **Light**, **Dark** or **System**, or **Use my appearance setting** to follow
+- **Opens on** is what the app shows first. **Home** is the usual [Home](/concepts/home).
+  **Session** opens a timer with **Start**, **Pause** and **Finish**, for a workout or a practice
+  session. **Photos** shows the photos from your entries, newest first.
+- **Theme** is **Light**, **Dark** or **System**, or **Use my appearance setting** to follow
   [Preferences](/concepts/preferences#appearance).
-- **Read-only**: records can't be added or changed in this app. Use it for a shared screen, such as
-  a photo frame. Change records from your default app instead. The default app can't be read-only.
+- **Read-only** stops anyone adding or changing records in this app. Use it for a shared screen,
+  such as a photo frame. The default app can't be read-only.
 
 Choose **Save** when you're done. To remove an app, choose **Delete app**. Your records stay in the
 default app.
@@ -63,6 +61,6 @@ The icon opens that app directly.
 
 ## Share and import trackers
 
-The **Apps** page also has **Share tracker**, to send a tracker's design to someone else as a file,
-and **Import tracker**, to add a tracker someone sent you. See
+The **Apps** page also has **Share tracker** and **Import tracker**, to send a tracker's design to
+someone as a file or add one someone sent you. See
 [Share a tracker as a file](/concepts/trackers#share-a-tracker-as-a-file).

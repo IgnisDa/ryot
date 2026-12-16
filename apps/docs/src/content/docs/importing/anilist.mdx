@@ -7,22 +7,20 @@ sidebar:
 
 import { Aside, Steps } from "@astrojs/starlight/components";
 
-Bring over your AniList anime and manga lists in one go: each entry's status, how far you got
-(episodes, or chapters and volumes), your score and notes, your written reviews, your favorites and
-your custom lists. AniList does not include a watch history in the download, so Ryot records where
-you are now, not each episode you watched along the way.
+Bring over your AniList anime and manga lists: each entry's status, how far you got, your score and
+notes, your reviews, your favorites and your custom lists. AniList's download doesn't include when
+you watched each episode, so Ryot records where you are now, not each step along the way.
 
 <Aside type="tip">
-  Want Ryot to follow your AniList list from now on? Set up the [AniList
-  integration](/integrations/anilist) as well. It keeps your current progress in step but does not
-  bring over scores, notes or custom lists, so run this import first.
+  To keep Ryot in step with AniList from now on, also set up the [AniList
+  integration](/integrations/anilist). It doesn't bring over scores, notes or custom lists, so run
+  this import first.
 </Aside>
 
 ## Before you start
 
-- You need the GDPR data download from AniList (a `.json` file).
-- You need to know the time zone your AniList account uses, so dates come across correctly.
-- Your Ryot server needs a TMDB access token, like every media import. See
+- Find out which time zone your AniList account uses, so dates come across correctly.
+- Your server administrator needs to have set up TMDB, which every media import uses. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 
 ## Import your lists
@@ -30,23 +28,23 @@ you are now, not each episode you watched along the way.
 <Steps>
 
 1. Sign in to AniList and open your [account settings](https://anilist.co/settings/account).
-2. Under **GDPR Data Download**, select **Download** and save the `.json` file.
-3. In Ryot, open **Settings → Import data**, select **Start an import** and choose **AniList**.
+2. Under **GDPR Data Download**, select **Download** and save the file.
+3. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **AniList**.
 4. Upload the file under **AniList export** and pick your **Time zone**.
 5. Select **Continue**, then **Start import**.
 
 </Steps>
 
-## What gets imported
+## What comes across
 
 | In AniList                                             | In Ryot                                           |
 | ------------------------------------------------------ | ------------------------------------------------- |
-| Episode, chapter and volume progress                   | Your current position in each anime or manga      |
+| Episode, chapter and volume progress                   | How far you are in each anime or manga            |
 | Watching/Reading, Completed, Planning, Paused, Dropped | In progress, Completed, Backlog, On hold, Dropped |
-| Score and notes                                        | A review; scores are already out of 100           |
+| Score and notes                                        | A review                                          |
 | Written reviews                                        | Reviews, with the summary above the text          |
 | Favorites                                              | A **Favorite** collection                         |
-| Custom lists                                           | Collections with the same name, created if needed |
+| Custom lists                                           | Collections with the same names                   |
 
-Completed entries get a completion with an unknown date, because the download does not say when you
-finished.
+Completed entries come across without a finish date, because AniList doesn't include it.

@@ -5,7 +5,8 @@ description: Requirements for running Ryot and how to deploy it on Kubernetes, F
 
 import { Steps, TabItem, Tabs } from "@astrojs/starlight/components";
 
-Most people run Ryot with [Docker Compose](/getting-started/installation).
+Most people run Ryot with [Docker Compose](/getting-started/installation). Below is what Ryot needs
+to run, and how to run it on other platforms.
 
 ## Requirements
 
@@ -15,46 +16,40 @@ Most people run Ryot with [Docker Compose](/getting-started/installation).
 | Database         | PostgreSQL 15 or later.                                                                                                |
 | Security         | Linux seccomp and, by default, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).              |
 | Storage          | A persistent volume at `/home/ryot/storage`, or S3-compatible storage. See [File storage](/self-hosting/file-storage). |
-| Processes        | Exactly one Ryot server per database. A second server fails to start while the first is running.                       |
+| Processes        | Only one Ryot server for each database. A second one won't start while the first is running.                           |
 
 ### CPU and memory
 
-The Helm chart asks Kubernetes for half a CPU core and 1 GiB of memory for Ryot, which is a good
-starting point for a personal server. These are reservations, not limits: none of the supplied
-deployments cap Ryot's CPU, memory or number of processes. Leave room for PostgreSQL and anything
-else running on the same machine.
+Half a CPU core and 1 GB of memory is a good start for a personal server. Leave room for
+PostgreSQL and anything else on the same machine. None of the supplied setups put a cap on Ryot's
+CPU or memory.
 
-Plugins run in separate, locked-down processes, and Ryot sizes their memory from what it can see:
-the container's memory limit if it has one, otherwise the machine's memory. By default, plugins
-share the smaller of 1,536 MiB and half of that memory. You can set a different amount with
-`SANDBOX_MEMORY_BUDGET_MIB`, up to half of the visible memory. A plugin that uses too much memory
-fails only its own task. This budget only covers plugins, not Ryot as a whole. Each person's
-private plugins run in processes of their own, which start when first needed and stop after a
-minute without use.
+Plugins, including Media and Fitness, run in their own locked-down area, with a share of memory.
+That share is half of the memory Ryot can see (the container's limit, or else the machine's), up to
+1,536 MB. To change it, set `SANDBOX_MEMORY_BUDGET_MIB`, up to half of the memory Ryot can see. If a
+plugin runs out of memory, only that one task fails.
 
-The budget decides how many plugin tasks run at once. With the default budget:
+More memory lets Ryot do more plugin work at once:
 
-| Visible memory | Plugin tasks at once |
-| -------------- | -------------------- |
-| 2 to 2.5 GiB   | 1                    |
-| 3 GiB or more  | 2                    |
+| Memory Ryot can see | Plugin tasks at once |
+| ------------------- | -------------------- |
+| 2 to 2.5 GB         | 1                    |
+| 3 GB or more        | 2                    |
 
-Ryot runs one plugin task for every 599 MiB of the budget after the first 256 MiB. When there are
-two or more, background work such as imports queues instead of taking the last free one.
+Ryot runs one more plugin task for every 599 MB of the share after the first 256 MB.
 
 ### PostgreSQL memory
 
-PostgreSQL's defaults assume a machine with several gigabytes of memory. In a small database
-container they make it plan around cache that is not there, which can lead to slow queries. If you
-limit the database container's memory, size PostgreSQL to that limit. These are starting points,
-not measured optima.
+You only need this if you limit the database container's memory. PostgreSQL assumes it has several
+gigabytes to work with, so in a small container it can get slow. Tune it to the container's limit,
+starting from these values:
 
 | Container memory | `shared_buffers` | `effective_cache_size` | `maintenance_work_mem` | `work_mem` |
 | ---------------- | ---------------- | ---------------------- | ---------------------- | ---------- |
-| 512 MiB          | 128MB            | 256MB                  | 32MB                   | 4MB        |
-| 768 MiB          | 192MB            | 384MB                  | 48MB                   | 4MB        |
-| 1 GiB            | 256MB            | 512MB                  | 64MB                   | 4MB        |
-| 2 GiB            | 512MB            | 1GB                    | 128MB                  | 8MB        |
+| 512 MB           | 128MB            | 256MB                  | 32MB                   | 4MB        |
+| 768 MB           | 192MB            | 384MB                  | 48MB                   | 4MB        |
+| 1 GB             | 256MB            | 512MB                  | 64MB                   | 4MB        |
+| 2 GB             | 512MB            | 1GB                    | 128MB                  | 8MB        |
 
 - `shared_buffers` is about 25% of the container's memory. The default is 128MB.
 - `effective_cache_size` tells the planner how much data the operating system can cache. Use 50% to
@@ -72,7 +67,7 @@ Ryot already turns off `jit` and sets the time zone to UTC on its own connection
 them in PostgreSQL.
 
 Pass the settings to `postgres` in the database service of your Docker Compose file. This example
-is for a 768 MiB container:
+is for a 768 MB container:
 
 ```yaml title="docker-compose.yml"
 services:
@@ -98,8 +93,9 @@ then run `docker compose up -d` to recreate the database container with the new 
 
 ### Plugin runtime requirements
 
-Ryot requires seccomp and uses Landlock as a second layer of protection. By default, the server
-stops if either protection fails.
+Ryot runs plugins in a locked-down area so they can't reach the rest of your server. It uses two
+Linux security features for this: seccomp, which it requires, and Landlock, a second layer of
+protection. Most Linux hosts have both. By default, Ryot stops if either one doesn't work.
 
 If your Linux kernel was built without Landlock, you can set
 `SANDBOX_ALLOW_MISSING_LANDLOCK=true` on the Ryot server and recreate the container. Use this only
@@ -120,7 +116,8 @@ Keep the following image settings in place.
 
 ## Reverse proxies
 
-Most people put Ryot behind a reverse proxy that handles HTTPS. Whatever proxy you use:
+A reverse proxy, such as Caddy or nginx, gives Ryot an `https://` address. Whichever proxy you
+use:
 
 - Set `FRONTEND_URL` to the public address people open in their browser.
 - Pass the original `Host` header through, and set `X-Forwarded-Proto` to the protocol the
@@ -129,7 +126,7 @@ Most people put Ryot behind a reverse proxy that handles HTTPS. Whatever proxy y
   Sign-in and shared-link rate limits use it. Requests without a usable address share one limit.
 - Pass `/api/auth/*` and the `Authorization` header through unchanged, and never cache sign-in or
   token responses.
-- Allow large request bodies. Restoring a backup uploads a file of up to 1,088 MiB.
+- Allow large uploads. Restoring a backup uploads a file of up to about 1.1 GB.
 
 <Tabs syncKey="proxy">
 <TabItem label="Caddy">
@@ -166,8 +163,8 @@ server {
 ## Logs
 
 Ryot always writes logs to `/home/ryot/logs/ryot.log` inside the container. The file is rotated
-daily or when it reaches 10 MB, and older files are compressed. You can download current and
-older log files from **Instance Admin → Server logs** at `<FRONTEND_URL>/instance-admin`.
+daily or when it reaches 10 MB, and older files are compressed. You can download them in
+**Instance Admin**, under **Server logs**.
 
 - To keep logs when the container is replaced, mount a volume at `/home/ryot/logs`. Do not put
   logs in the storage volume.
@@ -198,7 +195,7 @@ helm install ryot oci://ghcr.io/ignisda/charts/ryot \
 
 Things to know:
 
-- The chart creates an 8 GiB volume for uploads at `/home/ryot/storage`. To use S3 instead, set
+- The chart creates an 8 GB volume for uploads at `/home/ryot/storage`. To use S3 instead, set
   `persistence.enabled=false` and pass the `FILE_STORAGE_S3_*` variables through `secretEnv`.
 - Put provider credentials such as `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN` in `secretEnv` or
   `secretEnvFrom`, not `config.extraEnv`, which is stored in plain text.

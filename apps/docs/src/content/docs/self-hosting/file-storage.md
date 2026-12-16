@@ -1,11 +1,12 @@
 ---
-title: File Storage
+title: File storage
 description: Choose where Ryot keeps uploaded images, videos and backups, on a local volume or in S3-compatible storage.
 ---
 
-Ryot stores the files you upload, such as images, videos and backup archives. You can keep them on
-a local volume or in S3-compatible object storage like Amazon S3, Cloudflare R2 or MinIO. Ryot
-picks S3 automatically when its settings are complete, and a local volume otherwise.
+Ryot keeps the files people upload, such as images, videos and backups. You can keep them on a
+Docker volume on your server, or in cloud storage that works like Amazon S3, such as Amazon S3
+itself, Cloudflare R2 or MinIO. Ryot uses S3 storage once all its settings are filled in, and the
+volume otherwise.
 
 ## Two kinds of files
 
@@ -14,8 +15,8 @@ picks S3 automatically when its settings are complete, and a local volume otherw
 | Permanent | `/home/ryot/storage`, or your S3 bucket when S3 is configured. | Keep it on a persistent volume or in S3, and back it up.      |
 | Temporary | `/home/ryot/work`, always on local disk.                       | Do not persist it. Give it enough free space for big imports. |
 
-Temporary files are uploads waiting to be processed, imports, backups being built or restored, and
-plugin working files. Ryot cleans them up on its own.
+Temporary files are things Ryot is still working on, such as imports and backups. Ryot cleans them
+up on its own.
 
 ## Keep files on a local volume
 
@@ -55,8 +56,8 @@ Set these variables to store permanent files in a bucket:
 | `FILE_STORAGE_S3_SECRET_ACCESS_KEY` | The matching secret key.                                  |
 | `FILE_STORAGE_S3_REGION`            | Optional. The bucket's region, if your provider uses one. |
 
-All four required values must be set. If any is missing, Ryot quietly uses local storage for
-permanent files instead, so check your settings if files appear in `/home/ryot/storage`.
+Set all four required values. If one is missing, Ryot quietly uses the local volume instead, so
+check your settings if files show up in `/home/ryot/storage`.
 
 With S3 configured, you no longer need the `/home/ryot/storage` volume. Temporary files still use
 `/home/ryot/work`.
@@ -73,34 +74,28 @@ FILE_STORAGE_S3_SECRET_ACCESS_KEY=your-secret-access-key
 FILE_STORAGE_S3_REGION=auto
 ```
 
-Uploads always pass through Ryot, which writes them to the bucket. The bucket needs no CORS rule
-for uploads.
+Uploads always go through Ryot, so the bucket needs no extra rules for them.
 
 ## Upload limits
 
-- Each uploaded file can be up to 50 MiB.
-- A `.zip` file being uploaded for processing, such as a backup you are restoring, can be up to
-  1,088 MiB.
-- An upload must start within 15 minutes of Ryot accepting it.
-- Uploaded files waiting to be processed are kept for 15 minutes, or for up to 24 hours once
-  processing starts.
-- Abandoned uploads and temporary files are cleaned up on Ryot's frequent schedule, every 5
-  minutes by default.
+- Each uploaded file can be up to 50 MB.
+- A ZIP file for Ryot to read, such as a backup you're restoring, can be up to 1,088 MB.
+- Unfinished uploads and temporary files are cleaned up every few minutes.
 
 ## Per-user storage quota
 
-Each user can keep up to 10 GiB of permanent files by default. The quota counts stored files and
-permanent uploads still in progress. Set `FILE_STORAGE_USER_QUOTA_MIB` to change it, or to `0` to
-remove the limit. An upload that would go over the quota is rejected before any bytes are sent.
+Each person can keep up to 10 GB of files by default. Set `FILE_STORAGE_USER_QUOTA_MIB` to change
+this, in MB, or to `0` for no limit. An upload that would go over the limit is refused.
 
-Temporary files, such as imports and backups being restored, have a separate limit of 2,176 MiB per
-user. It covers files that are uploading, waiting to be processed or being processed, and frees up
-as Ryot finishes with them. Each user can also have at most 20 uploads open at once.
+Files Ryot is still working on, such as imports and backups being restored, have a separate limit of
+2,176 MB per person, which frees up as Ryot finishes with them. Each person can have up to 20
+uploads going at once.
 
-## Troubleshooting
+## If something goes wrong
 
-**Uploads fail behind a reverse proxy.** Raise the proxy's request size limit. See
-[Reverse proxies](/self-hosting/deployment#reverse-proxies).
+**Uploads fail behind a reverse proxy.**
+Raise the proxy's upload size limit. See [Reverse proxies](/self-hosting/deployment#reverse-proxies).
 
-**Images disappeared after an update.** The container was replaced without a persistent volume at
+**Images disappeared after an update.**
+The container was replaced without a persistent volume at
 `/home/ryot/storage`. Restore the files from your backup and add the volume.

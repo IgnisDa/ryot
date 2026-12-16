@@ -6,13 +6,13 @@ description: What Ryot Pro adds to a self-hosted server, how to activate it with
 import { Aside, Steps } from "@astrojs/starlight/components";
 import { proFeatureGroups } from "@ryot-io/product-facts/pro";
 
-Ryot Pro adds extra features to your self-hosted server. You buy a Pro key, add it to your
-server's configuration, and every account on that server gets the Pro features. Without a key,
-your server runs the free Community edition. Both use the same data, so you can switch at any time.
+Ryot Pro adds extra features to your own server. Buy a Pro key, add it to your server's settings,
+and everyone on that server gets the Pro features. Without a key, your server runs the free
+Community edition. Both use the same data, so you can switch at any time.
 
 ## What Pro adds
 
-When Pro is not active, Ryot marks these features and explains that they need Ryot Pro.
+Without Pro, Ryot marks these features as needing Ryot Pro.
 
 {proFeatureGroups.map((group) => (
 
@@ -61,40 +61,37 @@ When Pro is not active, Ryot marks these features and explains that they need Ry
 
 3. Restart Ryot.
 
-4. Check that Pro is active. A small sparkle icon appears on your avatar at the bottom of the sidebar
-   (in the menu on phones). You can also open `<FRONTEND_URL>/api/system/config`: it lists
-   `"pro"` under `entitlements` when your key is accepted.
+4. Check that Pro is on. A small sparkle appears on your avatar at the bottom of the sidebar (in
+   the menu on phones).
 
 </Steps>
 
 ## How verification works
 
-The first time Ryot needs to know whether Pro is active, it checks your key with the Ryot verification service at
-`https://ryot.io/api/pro-key/verify`. The result is remembered for one hour, then checked again.
-Restarting Ryot clears the remembered result.
+Ryot checks your key with `https://ryot.io` when it first needs to, then again every hour.
+Restarting Ryot checks it again right away.
 
-If the key can't be confirmed, your server falls back to the Community edition. Nothing is
-deleted, and Pro features come back as soon as a check succeeds.
+If the key can't be confirmed, your server switches to the Community edition. Nothing is deleted,
+and Pro features come back as soon as a check succeeds.
 
-| Situation                                      | What happens                                   |
-| ---------------------------------------------- | ---------------------------------------------- |
-| No `SERVER_PRO_KEY` set                        | Community edition.                             |
-| Key is not valid                               | Community edition.                             |
-| Subscription has expired                       | Community edition, with a warning in the logs. |
-| Verification service unreachable or slow       | Community edition, with a warning in the logs. |
-| Verification service sends an unreadable reply | Community edition, with a warning in the logs. |
+| Situation                               | What happens                                   |
+| --------------------------------------- | ---------------------------------------------- |
+| No `SERVER_PRO_KEY` set                 | Community edition.                             |
+| Key is not valid                        | Community edition.                             |
+| Subscription has expired                | Community edition, with a warning in the logs. |
+| `ryot.io` can't be reached, or is slow  | Community edition, with a warning in the logs. |
+| `ryot.io` sends a reply Ryot can't read | Community edition, with a warning in the logs. |
 
-Because results are remembered for an hour, Pro features can keep working for up to an hour after
-a subscription ends. In the same way, after a failed check, Pro can stay off for up to an hour
-unless you restart Ryot.
+Because Ryot checks once an hour, Pro can keep working for up to an hour after a subscription ends.
+After a failed check, Pro can stay off for up to an hour unless you restart Ryot.
 
 ### What happens to your data without Pro
 
-Data you created with Pro features stays in your account. You can still see it, but changes that
-need Pro are refused until Pro is active again. For example, Pro integrations stop syncing, and
-editing a workout template tells you the change requires Ryot Pro.
+Everything people made with Pro features stays. They can still see it, but can't make changes that
+need Pro until Pro is back. For example, Pro integrations stop, and editing a workout template says
+it needs Ryot Pro.
 
-## Troubleshooting
+## If something goes wrong
 
 <Steps>
 
@@ -104,14 +101,15 @@ editing a workout template tells you the change requires Ryot Pro.
    [Upgrading](/self-hosting/upgrading#7-make-a-new-pro-key).
 3. Check that your server can reach `https://ryot.io` over HTTPS.
 4. Restart Ryot to check the key again right away, for example after renewing.
-5. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and look at the log file. You can
-   download it from **Instance Admin → Server logs**. Debug logs say whether the key verified or
-   is no longer valid.
+5. To check that Pro is on, open `<FRONTEND_URL>/api/system/config`. It lists `"pro"` under
+   `entitlements` when your key is accepted.
+6. For more detail, set `SERVER_LOG_LEVEL=debug`, restart, and download the log file in
+   **Instance Admin**, under **Server logs**. It says whether the key was accepted.
 
 </Steps>
 
 ## Privacy
 
-To check your key, Ryot sends only the key itself to Ryot's verification service. Keys bought
-before Ryot `v11` are checked with the licensing provider Unkey until they stop working. No account
-data or usage information is sent.
+To check your key, Ryot sends only the key itself. Keys bought before Ryot `v11` are checked with
+Unkey, a licensing service, until they stop working. No account data or usage information is
+sent.

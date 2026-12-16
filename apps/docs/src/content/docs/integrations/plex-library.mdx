@@ -7,22 +7,21 @@ import { Steps } from "@astrojs/starlight/components";
 
 import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
 
-Plex library has Ryot check your Plex server regularly. On each check it records the movies and
-episodes you have watched, dated to the last time you watched them. With **Sync owned copies**
-turned on, it also keeps a list of the movies and episodes on your server as owned copies in Ryot,
-with details such as resolution and audio format.
+Ryot checks your Plex server every few minutes and records the movies and episodes you've watched,
+dated to the last time you watched them. With **Sync owned copies** on, it also records every movie
+and episode on your server as a copy you own, with details such as resolution and audio format.
 
-For live progress while you watch, use [Plex playback](/integrations/plex-playback) as well.
+To record your progress while you watch, also set up [Plex playback](/integrations/plex-playback).
 
 ## Before you start
 
-- You need your Plex server's address, reachable from your Ryot server.
-- You need a Plex token. For the account that owns the server, use a
+- You need your Plex address.
+- You need a Plex token. For the account that owns the Plex server, use a
   [device token](https://www.plexopedia.com/plex-media-server/general/plex-token/#devicetoken). For
   any other account, a
   [user token](https://www.plexopedia.com/plex-media-server/general/plex-token/#getcurrentusertoken)
   is enough.
-- Your Ryot server needs a TMDB access token. See
+- Your server administrator needs to have set up TMDB. See
   [Movies and shows](/self-hosting/providers/movies-and-shows).
 
 <PrivateServerAccess server="Plex" />
@@ -31,33 +30,32 @@ For live progress while you watch, use [Plex playback](/integrations/plex-playba
 
 <Steps>
 
-1. In Ryot, open **Settings → Integrations**, select **Connect a service** and choose **Plex library**.
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Plex library**.
 2. Enter your Plex address under **Base URL** and your token under **Token**.
-3. Turn on **Sync owned copies** if you want Ryot to track what is on your server.
+3. Turn on **Sync owned copies** if you want Ryot to keep track of what's on your Plex server.
 4. Select **Continue**, then **Connect**.
 
 </Steps>
 
-The first check runs within a few minutes. To run it straight away, select **Sync all** on
-**Settings → Integrations**.
+The first check runs within a few minutes. To run it now, select **Sync all** on the
+**Integrations** page.
 
-## What gets synced
+## What comes across
 
-| In Plex                                              | In Ryot                                            |
-| ---------------------------------------------------- | -------------------------------------------------- |
-| A watched movie                                      | A completed watch, on the date you last watched it |
-| A watched episode                                    | That episode marked watched                        |
-| Every movie and episode (with **Sync owned copies**) | An owned copy, with its video and audio details    |
+| In Plex                                              | In Ryot                                         |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| A watched movie                                      | A finished watch, on the date you last watched  |
+| A watched episode                                    | That episode marked watched                     |
+| Every movie and episode (with **Sync owned copies**) | An owned copy, with its video and audio details |
 
-With **Sync owned copies** on, Ryot treats your Plex server as the source of truth: when a file is
-removed from Plex, its owned copy is removed from Ryot after the next check that reads your whole
-library. Items Ryot can't match don't hold this up. If a check can't read part of the library or
-can't save a copy, your owned copies stay as they are, so a temporary problem never wipes them.
+With **Sync owned copies** on, removing a file from Plex also removes its copy from Ryot. If Plex
+can't be reached for a while, your copies stay as they are.
 
-## Troubleshooting
+## If something goes wrong
 
-**"This entry has no ID Ryot can match to a title."** Plex has not matched that item. Use **Match**
-or **Fix Match** on it in Plex.
+**"This entry has no ID Ryot can match to a title."**
+Plex doesn't know what that item is. Use **Match** or **Fix Match** on it in Plex.
 
-**Runs fail with "Source unavailable".** Ryot couldn't reach Plex. Check the address and that the
-token is still valid.
+**Runs fail with "Source unavailable"**
+Ryot couldn't reach Plex. Check the address, and that your token is still valid.

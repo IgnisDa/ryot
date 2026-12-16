@@ -6,16 +6,16 @@ sidebar:
   order: 0
 ---
 
-The Media plugin gets titles, artwork, cast and episodes from online databases called **providers**.
-Many work without setup. Others ask you to register for a free API key first, which you add to your
-server once and everyone on it can then use.
+Ryot fills in titles, artwork, cast and episodes from online databases, called **providers**. Many
+work right away. Others need a free key first. You add the key to your server once, and everyone on
+it can use that provider.
 
-These pages are for the person who runs the Ryot server. If someone else runs yours, ask them to
-add the providers you need.
+These pages are for server administrators. If someone else runs your server, ask them to add the
+providers you need.
 
-## What works without setup
+## What works right away
 
-These need no credentials:
+These need no key:
 
 | Provider                          | Used for                    |
 | --------------------------------- | --------------------------- |
@@ -29,7 +29,7 @@ These need no credentials:
 | TVmaze                            | Air times for show episodes |
 | Free Exercise DB (Fitness plugin) | Exercises                   |
 
-## What needs credentials
+## What needs a key
 
 | Provider     | Adds                                                                                      | Guide                                                        |
 | ------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -53,8 +53,8 @@ AniList app. Its guide covers the setup.
 
 ## How to add credentials
 
-Each guide ends with one or two environment variables. Add them to the `ryot` service, then restart
-Ryot:
+Each guide ends with one or two settings. Add them to the `ryot` service in your Docker Compose
+file, then restart Ryot:
 
 ```yaml title="docker-compose.yml" ins={4-5}
 services:
@@ -64,15 +64,13 @@ services:
       - RYOT_PLUGIN__RYOT__MEDIA__TVDB_API_KEY=your-key
 ```
 
-Every Media variable starts with `RYOT_PLUGIN__RYOT__MEDIA__`. The full list is in
-[Configuration](/self-hosting/configuration). Keys and secrets are hidden wherever Ryot shows its
-configuration.
+Every Media setting starts with `RYOT_PLUGIN__RYOT__MEDIA__`. The full list is in
+[Configuration](/self-hosting/configuration).
 
 ## What people see when a provider is missing
 
-The provider still appears in the search window, but searching it shows "TMDB isn't configured on
-this server" (with that provider's name) and names the setting an administrator needs to add. Other
-providers for the same type keep working.
+The provider still appears when people add something, but searching it shows "TMDB isn't
+configured on this server" (with that provider's name) and the setting you need to add. Other
+providers keep working.
 
-Titles that were already added from that provider stay in everyone's library, but can't be
-refreshed until the credentials are back.
+Titles already added from that provider stay, but can't be updated until the key is back.
