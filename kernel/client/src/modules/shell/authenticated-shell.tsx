@@ -107,7 +107,7 @@ export function AuthenticatedShell(props: {
 	});
 	const assistantPanel = useAssistantPanel({ pathname, compact: !isDesktop });
 	const triggerRef = useRef<HTMLElement>(null);
-	const { scope, theme, server, runtime, backInterceptors } = useRouteContext({
+	const { scope, theme, server, runtime, hostServices, backInterceptors } = useRouteContext({
 		from: "/_authenticated",
 	});
 	const setupChanges = useSetupChangeEntries(runtime.runSync(SetupChanges));
@@ -412,10 +412,9 @@ export function AuthenticatedShell(props: {
 				<AddTrackerDialog compact={!isDesktop} onClose={() => setAddingTracker(false)} />
 			)}
 			<CommandCenter
-				scope={scope}
+				{...hostServices}
 				open={searchOpen}
 				catalog={catalog}
-				runtime={runtime}
 				onClose={() => setSearchOpen(false)}
 				onNavigate={(href) => void navigate({ href })}
 				onAsk={(text) => {
