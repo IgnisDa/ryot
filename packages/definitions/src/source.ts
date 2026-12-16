@@ -11,7 +11,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/manifest-text";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
-	type AuthoredEntitySchemaReference,
 	type DeclaredEntitySchemaReference,
 	resolveDeclaredOwner,
 	resolveSelfOwner,
@@ -23,7 +22,6 @@ import { mapRowSourceQueryReferences } from "@ryot-io/contract/modules/ryotql/ro
 import {
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredResultsTableSavedViewSettings,
-	mapEntityBrowserAddActionSchema,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -83,35 +81,15 @@ export const materializeSavedView = (
 		if (Result.isFailure(decoded)) {
 			throw invalidSettings();
 		}
-		const resolveSchema = ({ slug, owner }: AuthoredEntitySchemaReference) => ({
-			slug,
-			owner: resolveSelfOwner(pluginId)(owner),
-		});
 		const resolveSubjectSchema = ({ slug, owner }: DeclaredEntitySchemaReference) => ({
 			slug,
 			owner: resolveDeclaredOwner(pluginId)(owner),
 		});
-		const { subject, addAction, tableColumns } = decoded.success;
+		const { subject, tableColumns } = decoded.success;
 		settings = {
 			...decoded.success,
 			tableColumns: tableColumns === null ? null : stampColumns(tableColumns),
 			subject: { ...subject, schemas: Arr.map(subject.schemas, resolveSubjectSchema) },
-			addAction:
-				addAction?.type === "provider-search"
-					? {
-							...mapEntityBrowserAddActionSchema(addAction, resolveSchema),
-							library: {
-								...addAction.library,
-								entryEvent:
-									addAction.library.entryEvent === null
-										? null
-										: {
-												...addAction.library.entryEvent,
-												label: stampNamespace(pluginId, addAction.library.entryEvent.label),
-											},
-							},
-						}
-					: addAction,
 		};
 	} else {
 		const decoded = Schema.decodeUnknownResult(AuthoredResultsTableSavedViewSettings)(
@@ -245,7 +223,21 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 				}))
 			: [],
 	),
-	entitySchemas: manifest.entitySchemas.map(({ browse, ...definition }) => ({
+	entitySchemas: manifest.entitySchemas.map(({ browse, library, ...definition }) => ({
+		...(library
+			? {
+					library: {
+						...library,
+						entryEvent:
+							library.entryEvent === null
+								? null
+								: {
+										...library.entryEvent,
+										label: stampNamespace(pluginId, library.entryEvent.label),
+									},
+					},
+				}
+			: {}),
 		...definition,
 		pluginId,
 		...(browse

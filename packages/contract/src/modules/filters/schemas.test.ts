@@ -99,7 +99,6 @@ describe("filter schemas", () => {
 		expect(decodes(ResultsTableSavedViewSettings, { ...table, filterFields: [field] })).toBe(false);
 		const browser = {
 			pageSize: 10,
-			addAction: null,
 			layouts: ["grid"],
 			tableColumns: null,
 			sourceName: "rows",

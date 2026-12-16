@@ -11,8 +11,8 @@ revisions. View names are messages stamped with their owner's namespace.
 
 Entity-browser and collection-browser settings declare a `subject`: the entity table alias the
 source exposes and one or more owner-qualified entity schemas. Validation requires the alias to
-resolve to an `entity` table in the source query, unique subject schemas, and any provider-search
-`addAction` schema to be one of them.
+resolve to an `entity` table in the source query and subject schemas to be unique. For a single
+subject, page preparation resolves its library or creation route from the owning plugin.
 
 Renderer settings declare `controls: { search?, filter?, sort? }`. Search names a declared string
 parameter; filter and sort enable the document's controls. Field definitions live in the authored

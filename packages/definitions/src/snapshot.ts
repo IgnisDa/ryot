@@ -1,3 +1,4 @@
+import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import {
 	PluginEventGroup,
@@ -84,6 +85,7 @@ const EntitySchemaDefinition = Schema.Struct({
 	browse: Schema.optional(EntitySchemaBrowse),
 	refreshIntervalDays: Schema.optional(Schema.Int),
 	eventSchemas: Schema.Array(EventSchemaDefinition),
+	library: Schema.optional(ProviderLibraryMembership),
 	mergeIdentityProperties: Schema.Array(Schema.String),
 	userState: Schema.optional(PluginEntityUserStatePolicy),
 	occursAtProperties: Schema.optional(Schema.Array(Schema.String)),

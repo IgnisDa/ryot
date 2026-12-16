@@ -139,7 +139,6 @@ const browse = [
 
 const settings = {
 	pageSize: 10,
-	addAction: null,
 
 	layouts: ["grid"],
 	tableColumns: null,

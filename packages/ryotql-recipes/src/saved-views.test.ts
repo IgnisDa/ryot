@@ -18,7 +18,6 @@ import { rowsResponse } from "./test-utils";
 
 const settings: EntityBrowserSavedViewSettings = {
 	pageSize: 20,
-	addAction: null,
 	sourceName: "items",
 	defaultLayout: "grid",
 	layouts: ["grid", "list"],

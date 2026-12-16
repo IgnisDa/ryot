@@ -165,7 +165,6 @@ const bottleBrowserView = (settings: Readonly<Record<string, JsonValue>>): Saved
 		}),
 		settings: {
 			pageSize: 20,
-			addAction: null,
 			layouts: ["grid"],
 			tableColumns: null,
 			sourceName: "source",

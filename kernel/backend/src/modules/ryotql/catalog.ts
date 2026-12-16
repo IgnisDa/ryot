@@ -864,6 +864,7 @@ const entitySchema: TableBinding<"entitySchema"> = {
 		icon: column("icon"),
 		editor: column("editor"),
 		browse: column("browse"),
+		library: column("library"),
 		userState: column("user_state"),
 		mergeIdentityProperties: textArrayField("merge_identity_properties"),
 	},

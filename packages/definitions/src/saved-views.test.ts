@@ -6,7 +6,7 @@ import type {
 	ResultsTableSavedViewSettings,
 	SavedViewRenderer,
 } from "@ryot-io/contract/modules/saved-views/schemas";
-import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	and,
 	column,
@@ -86,18 +86,6 @@ const browserSettings = {
 			},
 		],
 	},
-	addAction: {
-		type: "provider-search",
-		library: {
-			entryEvent: null,
-			librarySchemaSlug: "fixture-library",
-			relationshipSlug: "in-fixture-library",
-		},
-		schema: {
-			slug: EntitySchemaSlug.make("unit"),
-			owner: { kind: "plugin", pluginId: PluginId.make("plugin-a-id") },
-		},
-	},
 } satisfies EntityBrowserSavedViewSettings;
 
 const entityBrowser = { kind: "kernel", name: "entity-browser" } as const;
@@ -133,21 +121,6 @@ it("rejects summary fields that the source does not project", () => {
 	);
 });
 
-it("rejects a provider add action schema outside the subject", () => {
-	expect(
-		browserIssue({
-			...browserSettings,
-			addAction: {
-				...browserSettings.addAction,
-				schema: {
-					...browserSettings.addAction.schema,
-					owner: { kind: "plugin", pluginId: PluginId.make("other-plugin-id") },
-				},
-			},
-		}),
-	).toEqual(incompatible("Entity-browser addAction schema must be one of the subject schemas"));
-});
-
 it("rejects a subject alias that is not an entity table in the source", () => {
 	const issue = incompatible(
 		"Entity-browser subject alias 'missing' must be an entity table in the source query",
@@ -181,20 +154,6 @@ it("rejects duplicate subject schemas", () => {
 			},
 		}),
 	).toEqual(incompatible("Entity-browser subject schemas must not contain duplicates"));
-});
-
-it("does not apply entity provenance validation to plugin-route add actions", () => {
-	expect(
-		browserIssue({
-			...browserSettings,
-			addAction: {
-				type: "plugin-route",
-				path: "/items/item-1",
-				search: { tab: "history" },
-				packageId: PluginPackageId.make("test/target"),
-			},
-		}),
-	).toBeUndefined();
 });
 
 const resultsTable = { kind: "kernel", name: "results-table" } as const;

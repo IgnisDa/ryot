@@ -12,7 +12,6 @@ import {
 
 const browserSettings = {
 	pageSize: 25,
-	addAction: null,
 	layouts: ["grid"],
 	tableColumns: null,
 	defaultLayout: "grid",
@@ -86,15 +85,6 @@ describe("saved-view schemas", () => {
 						entityAlias: "entity",
 						schemas: [{ slug: "record", owner: { kind: "plugin", pluginId: "plugin-a" } }],
 					},
-					addAction: {
-						type: "provider-search",
-						schema: { slug: "record", owner: { kind: "plugin", pluginId: "plugin-a" } },
-						library: {
-							entryEvent: null,
-							librarySchemaSlug: "fixture-library",
-							relationshipSlug: "in-fixture-library",
-						},
-					},
 				});
 				const resultsInput = {
 					pageSize: 50,
@@ -107,7 +97,7 @@ describe("saved-view schemas", () => {
 				const { pageSize: _pageSize, ...withoutPageSize } = resultsInput;
 
 				expect(browser.layouts).toEqual(["grid", "table"]);
-				expect(browser.addAction).toMatchObject({ type: "provider-search" });
+
 				expect(results.rowKeyFields).toEqual(["eventId", "sequence"]);
 				expect(results.pageSize).toBe(50);
 				expect(

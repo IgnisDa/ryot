@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "4f06897b-80c4-4e77-bc7c-6813108e8ad6",
+	"id": "c99cbc3e-9cb6-4a4e-b687-c3476d0fc0ef",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -11378,6 +11378,19 @@
 			"typeSchema": null,
 			"notNull": true,
 			"dimensions": 1,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_entity_schema",
+			"name": "library",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
 			"default": null,
 			"generated": null,
 			"identity": null,

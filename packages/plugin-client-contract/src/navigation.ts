@@ -1,6 +1,7 @@
 import {
 	ClientPageCodeContributor,
 	PluginDraftClientPageTarget,
+	PreparedClientPageViewIdentity,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
@@ -12,7 +13,6 @@ import {
 } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
-import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
 export const KERNEL_SHORTCUTS = { assistant: "Mod+J", commandCenter: "Mod+K" } as const;
@@ -94,16 +94,12 @@ export const ClientPageOperationTarget = strictStruct({
 
 export type ClientPageOperationTarget = Schema.Schema.Type<typeof ClientPageOperationTarget>;
 
-export const ClientPageViewIdentity = strictStruct({ name: DisplayText, icon: Schema.String });
-
-export type ClientPageViewIdentity = Schema.Schema.Type<typeof ClientPageViewIdentity>;
-
 export const ClientPageContext = strictStruct({
 	target: ClientPageTarget,
 	renderer: ClientPageRenderer,
 	dataSources: Schema.NullOr(RyotQLDocument),
-	view: Schema.NullOr(ClientPageViewIdentity),
 	settings: Schema.Record(Schema.String, JsonValue),
+	view: Schema.NullOr(PreparedClientPageViewIdentity),
 	contributors: Schema.Array(ClientPageCodeContributor),
 	route: strictStruct({ params: Schema.Record(Schema.String, Schema.String) }),
 });

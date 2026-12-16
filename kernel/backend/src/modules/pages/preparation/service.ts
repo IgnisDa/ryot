@@ -6,13 +6,20 @@ import {
 	type ClientRendererDefinition,
 	type PreparedClientPage,
 } from "@ryot-io/contract/modules/pages/schemas";
-import { builtinSavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
+import {
+	builtinSavedViewReference,
+	definitionKey,
+} from "@ryot-io/contract/modules/plugins/references";
+import {
+	EntityBrowserSavedViewSettings,
+	type SavedViewRenderer,
+} from "@ryot-io/contract/modules/saved-views/schemas";
 import { type PluginPackageId, SavedViewId, type UserId } from "@ryot-io/contract/schema/brands";
 import { kernelHomeRenderer } from "@ryot-io/kernel-renderers";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 
+import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
 import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
@@ -48,6 +55,7 @@ export class PagesService extends Context.Service<PagesService>()(
 	"@ryot-io/kernel-backend/modules/pages/preparation/service/PagesService",
 	{
 		make: Effect.gen(function* () {
+			const definitions = yield* DefinitionRepository;
 			const entities = yield* EntitiesRepository;
 			const savedViews = yield* SavedViewsRepository;
 			const compositions = yield* ClientPageCompositionService;
@@ -323,6 +331,25 @@ export class PagesService extends Context.Service<PagesService>()(
 				}
 				if (selection.kind === "saved-view") {
 					const { prepared, renderer } = selection;
+					const settings = prepared.view.settings;
+					const subject =
+						renderer.kind === "kernel" &&
+						Schema.is(EntityBrowserSavedViewSettings)(settings) &&
+						settings.subject.schemas.length === 1
+							? settings.subject.schemas[0]
+							: undefined;
+					const owner = subject?.owner;
+					const plugin =
+						owner?.kind === "plugin"
+							? available.find((candidate) => candidate.id === owner.pluginId)
+							: undefined;
+					const library =
+						subject && owner?.kind === "plugin"
+							? (yield* definitions.findUserEntitySchemas(user.id, [
+									{ owner, slug: subject.slug },
+								]))[definitionKey("entity", owner, subject.slug)]?.library
+							: undefined;
+					const path = subject && plugin?.manifest.client?.entities?.[subject.slug]?.createRoute;
 					const base = {
 						savedViewId: prepared.viewId,
 						viewRevision: prepared.view.revision,
@@ -370,7 +397,12 @@ export class PagesService extends Context.Service<PagesService>()(
 							contributors: base.contributors,
 							settings: prepared.view.settings,
 							dataSources: prepared.view.dataSources,
-							view: { name: prepared.view.name, icon: prepared.view.icon },
+							view: {
+								name: prepared.view.name,
+								icon: prepared.view.icon,
+								...(library ? { library } : {}),
+								...(!library && path ? { createRoute: { path, packageId: plugin.packageId } } : {}),
+							},
 						},
 					};
 				}

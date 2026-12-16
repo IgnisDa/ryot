@@ -122,7 +122,6 @@ const collectionParameters = parameters({
 });
 const collectionSettings = {
 	pageSize: 20,
-	addAction: null,
 	defaultLayout: "grid",
 	sourceName: "savedView",
 	controls: { search: "searchText" },

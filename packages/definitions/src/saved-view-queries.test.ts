@@ -10,7 +10,6 @@ import { deriveSavedViewQueries } from "./saved-view-queries";
 const renderer = { kind: "kernel", name: "entity-browser" } as const;
 const settings = {
 	pageSize: 20,
-	addAction: null,
 	layouts: ["grid"],
 	tableColumns: null,
 	sourceName: "items",

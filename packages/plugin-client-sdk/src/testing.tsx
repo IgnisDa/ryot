@@ -349,7 +349,7 @@ export const savedViewPageContext = (options: {
 	readonly rendererName: string;
 	readonly dataSources: RyotQLDocument;
 	readonly settings: Record<string, JsonValue>;
-	readonly view?: undefined | { readonly name: string; readonly icon: string };
+	readonly view?: undefined | ClientPageContext["view"];
 }): ClientPageContext =>
 	ClientPageContext.make({
 		contributors: [],

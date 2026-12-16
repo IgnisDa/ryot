@@ -20,6 +20,7 @@ import {
 	AutomationRetryPolicy,
 	AutomationSource,
 } from "../automations/lifecycle";
+import { AuthoredProviderLibraryMembership } from "../entity-providers/schemas";
 import { FOLD_LIMITS } from "../events/folds";
 import { authoredBrowseFieldTexts, AuthoredEntitySchemaBrowse } from "../filters/browse";
 import { relationshipEnds } from "../relationships/orientation";
@@ -619,6 +620,7 @@ const PluginEntitySchemaFields = {
 	eventSchemas: Schema.Array(PluginEventSchema),
 	browse: Schema.optional(AuthoredEntitySchemaBrowse),
 	userState: Schema.optional(PluginEntityUserStatePolicy),
+	library: Schema.optional(AuthoredProviderLibraryMembership),
 	occursAtProperties: Schema.optional(Schema.Array(Schema.String)),
 	mergeIdentityProperties: Schema.optional(Schema.Array(Schema.String)),
 	refreshIntervalDays: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
@@ -1536,6 +1538,9 @@ const hasValidClientManifestReferences = (
 	if (manifest.client !== undefined && Object.keys(clientExports).length === 0) {
 		return false;
 	}
+	const libraries = new Set(
+		manifest.entitySchemas.filter((schema) => schema.library).map((schema) => schema.slug),
+	);
 	const entitySchemaSlugs = new Set(manifest.entitySchemas.map(({ slug }) => slug));
 	for (const [view, tracker] of Object.entries(manifest.client?.trackers ?? {})) {
 		const page = manifest.savedViews.find(({ slug }) => slug === view);
@@ -1545,7 +1550,9 @@ const hasValidClientManifestReferences = (
 				(page.renderer.kind !== "kernel" ||
 					page.renderer.name !== "entity-browser" ||
 					!Schema.is(AuthoredEntityBrowserSavedViewSettings)(page.settings) ||
-					page.settings.addAction?.type !== "provider-search")) ||
+					page.settings.subject.schemas.length !== 1 ||
+					page.settings.subject.schemas[0].owner.kind !== "self" ||
+					!libraries.has(page.settings.subject.schemas[0].slug))) ||
 			(tracker.capturePath !== undefined &&
 				(tracker.providerSearch ||
 					!tracker.capturePath.startsWith("/") ||
@@ -1735,6 +1742,11 @@ const hasValidLocalDeclarations = (
 			));
 	return (
 		manifest.entitySchemas.every(hasValidEditor) &&
+		manifest.entitySchemas.every(
+			({ library, eventSchemas }) =>
+				!library?.entryEvent ||
+				eventSchemas.some((event) => event.slug === library.entryEvent?.eventSchemaSlug),
+		) &&
 		manifest.entitySchemas.every(({ eventSchemas }) => uniqueSlugs(eventSchemas)) &&
 		manifest.relationshipSchemas.every(
 			({ sourceEntitySchemaSlug, targetEntitySchemaSlug }) =>
@@ -2151,6 +2163,14 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 	...schemaTexts("userSettingsSchema", manifest.userSettingsSchema),
 	{ path: "metadata.description", text: manifest.metadata.description },
 	...manifest.entitySchemas.flatMap((entitySchema) => [
+		...(entitySchema.library?.entryEvent
+			? [
+					{
+						text: entitySchema.library.entryEvent.label,
+						path: `entitySchemas.${entitySchema.slug}.library.entryEvent.label`,
+					},
+				]
+			: []),
 		{ text: entitySchema.name, path: `entitySchemas.${entitySchema.slug}.name` },
 		...schemaTexts(
 			`entitySchemas.${entitySchema.slug}.propertiesSchema`,

@@ -1,20 +1,14 @@
 import { DisplayText } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-import { PluginPackageId, SavedViewId } from "../../schema/brands";
+import { SavedViewId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { AssetLocator } from "../assets/schemas";
-import {
-	AuthoredProviderLibraryMembership,
-	ProviderLibraryMembership,
-} from "../entity-providers/schemas";
 import { Filter } from "../filters/schemas";
 import { ManifestText } from "../plugins/manifest-text";
 import {
-	AuthoredEntitySchemaReference,
 	DeclaredEntitySchemaReference,
-	EntitySchemaReference,
 	ResolvedEntitySchemaReference,
 	SavedViewReference,
 } from "../plugins/references";
@@ -98,58 +92,6 @@ export type SavedViewRenderer = typeof SavedViewRenderer.Type;
 export const EntityBrowserLayout = Schema.Literals(["grid", "list", "table"]);
 export type EntityBrowserLayout = typeof EntityBrowserLayout.Type;
 
-const EntityBrowserProviderSearchAddAction = strictStruct({
-	schema: EntitySchemaReference,
-	library: ProviderLibraryMembership,
-	type: Schema.Literal("provider-search"),
-});
-
-const AuthoredEntityBrowserProviderSearchAddAction = strictStruct({
-	schema: AuthoredEntitySchemaReference,
-	type: Schema.Literal("provider-search"),
-	library: AuthoredProviderLibraryMembership,
-});
-
-export const EntityBrowserPluginRouteAddAction = strictStruct({
-	packageId: PluginPackageId,
-	type: Schema.Literal("plugin-route"),
-	search: Schema.Record(Schema.String, Schema.String),
-	path: Schema.NonEmptyString.pipe(
-		Schema.check(
-			Schema.makeFilter(
-				(value) =>
-					value.startsWith("/") &&
-					!value.startsWith("//") &&
-					!value.includes("?") &&
-					!value.includes("#"),
-			),
-		),
-	),
-});
-
-const EntityBrowserAddAction = Schema.Union([
-	EntityBrowserProviderSearchAddAction,
-	EntityBrowserPluginRouteAddAction,
-]);
-type EntityBrowserAddAction = typeof EntityBrowserAddAction.Type;
-
-export const AuthoredEntityBrowserAddAction = Schema.Union([
-	AuthoredEntityBrowserProviderSearchAddAction,
-	EntityBrowserPluginRouteAddAction,
-]);
-export type AuthoredEntityBrowserAddAction = typeof AuthoredEntityBrowserAddAction.Type;
-
-export const mapEntityBrowserAddActionSchema = <Schema, Mapped, Library>(
-	action:
-		| null
-		| typeof EntityBrowserPluginRouteAddAction.Type
-		| { readonly schema: Schema; readonly library: Library; readonly type: "provider-search" },
-	mapSchema: (schema: Schema) => Mapped,
-) =>
-	action === null || action.type === "plugin-route"
-		? action
-		: { ...action, schema: mapSchema(action.schema) };
-
 const SavedViewPageSize = Schema.Int.pipe(Schema.check(Schema.isGreaterThan(0)));
 
 export const SavedViewSubject = strictStruct({
@@ -181,7 +123,6 @@ export const EntityBrowserSavedViewSettings = strictStruct({
 	summary: EntityBrowserSummary,
 	sourceName: Schema.NonEmptyString,
 	defaultLayout: EntityBrowserLayout,
-	addAction: Schema.NullOr(EntityBrowserAddAction),
 	layouts: Schema.NonEmptyArray(EntityBrowserLayout),
 	tableColumns: Schema.NullOr(Schema.NonEmptyArray(SavedViewTableColumn)),
 	controls: Schema.optionalKey(
@@ -197,7 +138,6 @@ export type EntityBrowserSavedViewSettings = typeof EntityBrowserSavedViewSettin
 export const AuthoredEntityBrowserSavedViewSettings = strictStruct({
 	...EntityBrowserSavedViewSettings.fields,
 	subject: AuthoredSavedViewSubject,
-	addAction: Schema.NullOr(AuthoredEntityBrowserAddAction),
 	tableColumns: Schema.NullOr(Schema.NonEmptyArray(AuthoredSavedViewTableColumn)),
 });
 export type AuthoredEntityBrowserSavedViewSettings =
@@ -234,19 +174,10 @@ export const authoredSavedViewTexts = (view: {
 		return [];
 	}
 	if (Schema.is(AuthoredEntityBrowserSavedViewSettings)(view.settings)) {
-		const entryEvent =
-			view.settings.addAction?.type === "provider-search"
-				? view.settings.addAction.library.entryEvent
-				: null;
-		return [
-			...(entryEvent === null
-				? []
-				: [{ text: entryEvent.label, path: "settings.addAction.library.entryEvent.label" }]),
-			...(view.settings.tableColumns ?? []).map(({ field, label }) => ({
-				text: label,
-				path: `settings.tableColumns.${field}.label`,
-			})),
-		];
+		return (view.settings.tableColumns ?? []).map(({ field, label }) => ({
+			text: label,
+			path: `settings.tableColumns.${field}.label`,
+		}));
 	}
 	return Schema.is(AuthoredResultsTableSavedViewSettings)(view.settings)
 		? view.settings.columns.map(({ field, label }) => ({

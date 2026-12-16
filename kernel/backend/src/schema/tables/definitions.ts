@@ -1,3 +1,4 @@
+import type { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
 import type { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
@@ -77,6 +78,7 @@ export const definitionEntitySchema = snakeCase.table(
 		browse: jsonb().$type<EntitySchemaBrowse>(),
 		editor: jsonb().$type<PluginEntityEditor>(),
 		mergeIdentityProperties: text().array().notNull(),
+		library: jsonb().$type<ProviderLibraryMembership>(),
 		userState: jsonb().$type<PluginEntityUserStatePolicy>(),
 		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		pluginRevisionId: text().references(() => pluginRevision.id, { onDelete: "cascade" }),

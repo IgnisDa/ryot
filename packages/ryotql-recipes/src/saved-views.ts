@@ -4,7 +4,10 @@ import {
 	EntityPresentationPayload,
 } from "@ryot-io/contract/modules/entities/presentation";
 import { EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
-import { SavedViewClientPageTarget } from "@ryot-io/contract/modules/pages/schemas";
+import {
+	PreparedClientPageViewIdentity,
+	SavedViewClientPageTarget,
+} from "@ryot-io/contract/modules/pages/schemas";
 import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import {
 	type FieldSelection,
@@ -110,12 +113,11 @@ export type EntityBrowserResultItem = typeof EntityBrowserResultItem.Type;
 
 export type EntityBrowserResult = SavedViewResult<EntityBrowserResultItem>;
 
-const SavedViewPageIdentity = Schema.Struct({ name: DisplayText, icon: Schema.String });
 export const EntityBrowserPageInput = Schema.Struct({
 	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
 	settings: EntityBrowserSavedViewSettings,
-	view: Schema.NullOr(SavedViewPageIdentity),
+	view: Schema.NullOr(PreparedClientPageViewIdentity),
 });
 export const unusedFieldKey = (fields: readonly FieldSelection[], base: string) => {
 	const keys = new Set(fields.map(({ key }) => key));
@@ -150,7 +152,7 @@ export const ResultsTablePageInput = Schema.Struct({
 	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
 	settings: ResultsTableSavedViewSettings,
-	view: Schema.NullOr(SavedViewPageIdentity),
+	view: Schema.NullOr(PreparedClientPageViewIdentity),
 });
 
 export type ResultsTableResult = SavedViewResult<ResultsTableResultItem>;

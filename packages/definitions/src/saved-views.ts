@@ -124,14 +124,6 @@ const entityBrowserIssue = (settingsInput: Settings, dataSources: null | RyotQLD
 	if (new Set(subjectKeys).size !== subjectKeys.length) {
 		return incompatible("Entity-browser subject schemas must not contain duplicates");
 	}
-	if (
-		settings.addAction?.type === "provider-search" &&
-		!subjectKeys.includes(
-			definitionKey("entity", settings.addAction.schema.owner, settings.addAction.schema.slug),
-		)
-	) {
-		return incompatible("Entity-browser addAction schema must be one of the subject schemas");
-	}
 	const unprojected = unprojectedField(query, entityBrowserConfiguredFields(settings));
 	if (unprojected !== undefined) {
 		return incompatible(

@@ -4,7 +4,6 @@ import type { AuthoredEntityBrowserSavedViewSettings } from "@ryot-io/contract/m
 import {
 	EntitySchemaSlug,
 	PluginId,
-	PluginPackageId,
 	RelationshipSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
@@ -16,7 +15,6 @@ import { revisionDefinitions } from "./source";
 
 const browserSettings = {
 	pageSize: 20,
-	addAction: null,
 	layouts: ["grid"],
 	tableColumns: null,
 	defaultLayout: "grid",
@@ -120,18 +118,7 @@ it("materializes self expressions uniformly and binds only typed renderer settin
 		slug: "bottles",
 		name: { key: "test.bottles" },
 		renderer: { kind: "kernel", name: "entity-browser" } as const,
-		settings: {
-			...browserSettings,
-			addAction: {
-				type: "provider-search",
-				schema: { owner: { kind: "self" }, slug: EntitySchemaSlug.make("bottle") },
-				library: {
-					librarySchemaSlug: "fixture-library",
-					relationshipSlug: "in-fixture-library",
-					entryEvent: { eventSchemaSlug: "planned", label: { key: "test.plan" } },
-				},
-			},
-		} satisfies AuthoredEntityBrowserSavedViewSettings,
+		settings: { ...browserSettings } satisfies AuthoredEntityBrowserSavedViewSettings,
 	};
 	const views = revisionDefinitions("plugin-a", {
 		...fixtureManifest(),
@@ -153,55 +140,16 @@ it("materializes self expressions uniformly and binds only typed renderer settin
 			expr: { type: "pluginId", reference: { kind: "local", pluginId: "plugin-a" } },
 		});
 	}
-	const browserAction = browserView.settings.addAction;
 	expect(views[0]?.settings).toEqual(savedView.settings);
 	expect(views[0]?.renderer).toEqual({
 		kind: "plugin",
 		pluginId: "plugin-a",
 		exportName: "summary",
 	});
-	expect(views[1]?.settings["addAction"]).toEqual({
-		type: "provider-search",
-		schema: { slug: "bottle", owner: { kind: "plugin", pluginId: "plugin-a" } },
-		library: {
-			librarySchemaSlug: "fixture-library",
-			relationshipSlug: "in-fixture-library",
-			entryEvent: {
-				eventSchemaSlug: "planned",
-				label: { key: "test.plan", namespace: "plugin-a" },
-			},
-		},
-	});
 	expect(views[1]?.settings["subject"]).toEqual({
 		entityAlias: "entity",
 		schemas: [{ slug: "bottle", owner: { kind: "plugin", pluginId: "plugin-a" } }],
 	});
-	expect(browserAction.schema.owner).toEqual({ kind: "self" });
-});
-
-it("keeps plugin-route add actions portable while materializing saved views", () => {
-	const addAction = {
-		path: "/items/item-1",
-		search: { tab: "history" },
-		type: "plugin-route" as const,
-		packageId: PluginPackageId.make("target/package"),
-	};
-	const browserView = {
-		icon: "box",
-		sortOrder: 0,
-		slug: "bottles",
-		name: { key: "test.bottles" },
-		settings: { ...browserSettings, addAction },
-		renderer: { kind: "kernel", name: "entity-browser" } as const,
-		dataSources: document({ savedView: rows(table("entity", "entity"), { fields: [] }) }),
-	};
-	const view = revisionDefinitions("plugin-a", {
-		...fixtureManifest(),
-		client,
-		savedViews: [browserView],
-	}).savedViews[0];
-	assert(view);
-	expect(view.settings["addAction"]).toEqual(addAction);
 });
 
 it("stamps saved-view data source parameter text with the plugin namespace", () => {

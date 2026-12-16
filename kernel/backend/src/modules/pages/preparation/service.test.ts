@@ -21,6 +21,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref, Schema } from "effect";
 
+import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { ClientArtifactGrantService } from "#modules/pages/bundles/grant-service";
 import { ImageClientArtifacts } from "#modules/pages/bundles/image-artifacts";
@@ -253,6 +254,7 @@ const recordingDependenciesLayer = Layer.effectContext(
 const pagesLayer = PagesService.layer.pipe(
 	Layer.provideMerge(
 		Layer.mergeAll(
+			Layer.mock(DefinitionRepository)({ findUserEntitySchemas: () => Effect.succeed({}) }),
 			Layer.mock(DatabaseSession)({}),
 			Layer.succeed(
 				EntitiesRepository,

@@ -336,6 +336,7 @@ CREATE TABLE "definition_entity_schema" (
 	"browse" jsonb,
 	"editor" jsonb,
 	"merge_identity_properties" text[] NOT NULL,
+	"library" jsonb,
 	"user_state" jsonb,
 	"properties_schema" jsonb NOT NULL,
 	"plugin_revision_id" text,

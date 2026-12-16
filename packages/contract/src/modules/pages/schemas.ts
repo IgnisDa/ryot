@@ -12,6 +12,7 @@ import {
 import { JsonValue } from "../../schema/json";
 import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
+import { ProviderLibraryMembership } from "../entity-providers/schemas";
 import { PluginDraftIdentity } from "../plugins/drafts";
 import { ClientSectionSlot, PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
@@ -355,7 +356,14 @@ const PreparedClientPageIdentity = Schema.Union([
 	}),
 ]);
 
-const PreparedClientPageViewIdentity = strictStruct({ name: DisplayText, icon: Schema.String });
+export const PreparedClientPageViewIdentity = strictStruct({
+	name: DisplayText,
+	icon: Schema.String,
+	library: Schema.optionalKey(ProviderLibraryMembership),
+	createRoute: Schema.optionalKey(
+		strictStruct({ path: Schema.String, packageId: PluginPackageId }),
+	),
+});
 
 const PreparedClientPageContext = strictStruct({
 	target: PreparedClientPageTarget,
