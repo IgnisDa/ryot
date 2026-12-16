@@ -34,7 +34,7 @@ it.live(
 				"/v/p/ryot/fitness/all-workout-templates",
 				frontendUrl,
 			);
-			yield* frame.getByRole("button", { name: "Add", exact: true }).click();
+			yield* frame.locator('button[aria-keyshortcuts="A"]').filter({ hasText: /^Add$/ }).click();
 			yield* renameDraft(frame, "Template details", name);
 			yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
 			const picker = overlay(frame, "Add exercises");
