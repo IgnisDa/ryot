@@ -143,7 +143,7 @@ websiteTest((test) => {
 					expect(response.status).toBe(200);
 					return yield* readProKey(website.inbox, email, ProKeyRegeneratedEmail.subject);
 				});
-				const legacyPrompt = "Make a new key after you upgrade your server to Ryot v11.";
+				const legacyPrompt = "Make a new key after you update your server to Ryot v11.";
 				expect(yield* accountPage()).not.toContain(legacyPrompt);
 
 				const replacement = yield* regenerate();
