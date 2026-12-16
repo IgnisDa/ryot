@@ -1,7 +1,7 @@
 import type { HistoryRow, Journal } from "@ryot-io/contract/modules/applications/history";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useFormatters, useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { MetricGrid } from "@ryot-io/plugin-ui-sdk";
 import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
@@ -103,6 +103,8 @@ function Moment(props: { readonly row: HistoryRow }) {
 	const formatters = useFormatters();
 	const t = useT();
 	const { row } = props;
+	const richText = useRichText(kernelMessage);
+	const time = formatHistoryTime(formatters, row);
 	const details = historyDetails(row).slice(0, MAX_DETAILS);
 	const photos = row.photoIds ?? [];
 	return (
@@ -115,9 +117,13 @@ function Moment(props: { readonly row: HistoryRow }) {
 						{historyTitle(t, row)}
 					</HomeLink>
 				)}
-				<p className="flex flex-wrap gap-x-3 gap-y-0.5 text-label text-text-muted">
-					<span>{formatDisplayText(t, row.label)}</span>
-					{formatHistoryTime(formatters, row)}
+				<p className="text-label text-text-muted">
+					{time === null
+						? formatDisplayText(t, row.label)
+						: richText("common.format.metadata", {
+								rest: time,
+								first: formatDisplayText(t, row.label),
+							})}
 				</p>
 			</div>
 			{details.length === 0 ? null : (
