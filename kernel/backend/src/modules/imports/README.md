@@ -75,8 +75,9 @@ The transaction that records an item's result also records,
 under the run's projection lock its `importItem` lock takes, the outcome and issue of each event the
 commit did not write: `skipped` with the policy's `policy-rejected` reason, or `unsuccessful` with
 `event-policy-failed` for a policy execution error and `database-commit-failed` otherwise. A
-coalesced event's outcome is recorded the same way after its commit. A record or run that fails
-otherwise records its operations `unsuccessful` with its failure stage's code, and a generic record
+coalesced event's outcome is recorded the same way after its commit. A record its policies refuse
+records its operations `unsuccessful` with the policy's `policy-rejected` reason. A record or run that
+fails otherwise records its operations `unsuccessful` with its failure stage's code, and a generic record
 with a failure records each intent that has neither a result nor an outcome `unsuccessful` with its
 first failure's code, in one activity that reads the record's results and outcomes as sets.
 

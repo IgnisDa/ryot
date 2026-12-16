@@ -1,4 +1,5 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
 import {
 	CreateEventsResponse,
 	type EventCreateFailureReason,
@@ -134,12 +135,21 @@ type ImportEventOutcomes = {
 	readonly events: ReadonlyArray<undefined | IngestionOperation>;
 };
 
-const eventFailureReason = (reason: EventCreateFailureReason): IngestionReason => ({
+const stageReason = (stage: ImportRunFailureStage): IngestionReason => ({
 	key: null,
-	code: failureReasonByStage[
-		reason.code === "policy-execution-failed" ? "event_policy" : "database_commit"
-	].code,
+	code: failureReasonByStage[stage].code,
 });
+
+const eventFailureReason = (reason: EventCreateFailureReason): IngestionReason =>
+	stageReason(reason.code === "policy-execution-failed" ? "event_policy" : "database_commit");
+
+/** A record its policies refused carries their reason; any other failure, its stage's code. */
+const itemFailureReason = (error: unknown): IngestionReason => {
+	if (error instanceof PolicyRejected && error.reason.code === "policy-rejected") {
+		return error.reason;
+	}
+	return stageReason(error instanceof GenericImportProviderError ? error.stage : "database_commit");
+};
 
 /**
  * Records the outcome and issue of every event create that was skipped by a policy or failed; an event
@@ -795,7 +805,32 @@ const genericItemChanges = Effect.fnUntraced(function* (
 						})),
 					),
 				});
+	const relationships = yield* Effect.forEach(item.relationships, (relationship) =>
+		Effect.gen(function* () {
+			return {
+				mode: relationship.propertiesMode ?? "replace",
+				write: {
+					source: yield* entity(relationship.sourceAlias),
+					target: yield* entity(relationship.targetAlias),
+					itemIdentity: identity(relationship.operationId),
+					properties: yield* withRunKeys(relationship.properties, schemaOf(relationship)),
+					...(relationship.key === undefined ? {} : { key: relationship.key }),
+					relationshipSchemaSlug: relationship.relationshipSchemaSlug,
+				},
+			};
+		}),
+	);
 	return {
+		relationships: {
+			events: memberships.relationships.events,
+			ensures: relationships.flatMap(({ mode, write }) => (mode === "keep" ? [write] : [])),
+			upserts: [
+				...relationships.flatMap(({ mode, write }) =>
+					mode === "keep" ? [] : [{ ...write, propertiesMode: mode }],
+				),
+				...memberships.relationships.upserts,
+			],
+		},
 		events: {
 			changes: yield* Effect.forEach(
 				item.events.filter((event) => event.coalescing === undefined),
@@ -815,25 +850,6 @@ const genericItemChanges = Effect.fnUntraced(function* (
 						});
 					}),
 			),
-		},
-		relationships: {
-			events: memberships.relationships.events,
-			upserts: [
-				...(yield* Effect.forEach(item.relationships, (relationship) =>
-					Effect.gen(function* () {
-						return {
-							source: yield* entity(relationship.sourceAlias),
-							target: yield* entity(relationship.targetAlias),
-							itemIdentity: identity(relationship.operationId),
-							propertiesMode: relationship.propertiesMode ?? "replace",
-							properties: yield* withRunKeys(relationship.properties, schemaOf(relationship)),
-							...(relationship.key === undefined ? {} : { key: relationship.key }),
-							relationshipSchemaSlug: relationship.relationshipSchemaSlug,
-						} as const;
-					}),
-				)),
-				...memberships.relationships.upserts,
-			],
 		},
 		entities: {
 			references: item.entities.flatMap((intent) => {
@@ -960,9 +976,9 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 			}
 		}
 		const committed = yield* makeActivity({
-			error: ImportRunError,
 			success: ImportItemCommitted,
 			name: `commit-generic-import-item-${index}`,
+			error: Schema.Union([ImportRunError, PolicyRejected]),
 			execute: Effect.gen(function* () {
 				const declared = (operationId: string) =>
 					genericImportOperationIdentity(command.causation.importRunId, item, operationId);
@@ -1004,7 +1020,11 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 						}),
 					},
 				);
-			}).pipe(Effect.mapError(toWorkflowError)),
+			}).pipe(
+				Effect.mapError((cause) =>
+					cause instanceof PolicyRejected ? cause : toWorkflowError(cause),
+				),
+			),
 		});
 		const entityIds = new Map(
 			committed.entities.map(({ entityId, itemIdentity }) => [itemIdentity, entityId]),
@@ -1022,13 +1042,7 @@ const writeGenericItem = Effect.fn("imports.writeGenericItem")(function* (
 	return yield* writeItem().pipe(
 		Effect.catch((error) =>
 			Effect.logWarning("Generic import item failed", error).pipe(
-				Effect.as({
-					_tag: "failed" as const,
-					stage:
-						error instanceof GenericImportProviderError
-							? error.stage
-							: ("database_commit" as const),
-				}),
+				Effect.as({ _tag: "failed" as const, reason: itemFailureReason(error) }),
 			),
 		),
 	);
@@ -1286,8 +1300,8 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 			inputFingerprint: payload.inputFingerprint,
 			events: events.map(({ operationId }) => operationOf(operationId)),
 		});
-		const unsuccessful = (code: string, operationIds: Iterable<string>) => ({
-			code,
+		const unsuccessful = (reason: IngestionReason, operationIds: Iterable<string>) => ({
+			reason,
 			failed: [...operationIds].flatMap((operationId) => operationOf(operationId) ?? []),
 		});
 		/**
@@ -1321,8 +1335,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 										scope,
 										candidates.map((operation) => operation.operationId),
 									);
-									for (const { code, failed } of failures) {
-										const reason = { code, key: null };
+									for (const { reason, failed } of failures) {
 										for (const operation of failed) {
 											if (
 												committed.has(operation.itemIdentity) ||
@@ -1346,7 +1359,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 							)
 							.pipe(Effect.mapError(toWorkflowError)),
 					});
-		const unresolvedCode = failureReasonByStage.input_transformation.code;
+		const unresolved = stageReason("input_transformation");
 		for (let position = 0; position < chunk.items.length;) {
 			const run = yield* repository.getIngestionRunControl(scope);
 			if (run?.status !== "running") {
@@ -1361,7 +1374,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					break;
 				}
 				events.push(resolved.item);
-				failures.push(unsuccessful(unresolvedCode, resolved.unresolved));
+				failures.push(unsuccessful(unresolved, resolved.unresolved));
 				position++;
 			}
 			if (events.length > 0) {
@@ -1382,7 +1395,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					if (item.events.length === 0) {
 						continue;
 					}
-					let failureCode: null | string = failureReasonByStage.database_commit.code;
+					let failureReason: null | IngestionReason = stageReason("database_commit");
 					if (written?._tag === "Success" && !written.success.rejected.includes(eventsPosition)) {
 						const start = offset;
 						offset += item.events.length;
@@ -1390,11 +1403,10 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 							(outcome) =>
 								outcome.status === "failed" && outcome.index >= start && outcome.index < offset,
 						);
-						failureCode =
-							failed?.status === "failed" ? eventFailureReason(failed.reason).code : null;
+						failureReason = failed?.status === "failed" ? eventFailureReason(failed.reason) : null;
 					}
-					if (failureCode !== null) {
-						failures.push(unsuccessful(failureCode, itemOperationIds(item)));
+					if (failureReason !== null) {
+						failures.push(unsuccessful(failureReason, itemOperationIds(item)));
 					}
 				}
 				yield* recordUnsuccessful(index, failures);
@@ -1414,14 +1426,14 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 				);
 			const written = resolved._tag === "resolved" && !partialGroup ? resolved.item : item;
 			if (resolved._tag === "resolved" && !partialGroup) {
-				failures.push(unsuccessful(unresolvedCode, resolved.unresolved));
+				failures.push(unsuccessful(unresolved, resolved.unresolved));
 			}
 			let outcome:
 				| null
 				| Effect.Success<ReturnType<typeof writeGenericItem>>
-				| { readonly _tag: "failed"; readonly stage: ImportRunFailureStage } = null;
+				| { readonly _tag: "failed"; readonly reason: IngestionReason } = null;
 			if (resolved._tag === "refused" || partialGroup) {
-				outcome = { _tag: "failed", stage: "input_transformation" };
+				outcome = { _tag: "failed", reason: unresolved };
 			} else if (
 				genericImportItemIntents(written).length > 0 ||
 				genericImportItemIntents(item).length === 0
@@ -1438,8 +1450,8 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					runKeys,
 				);
 			}
-			let failureCode: null | string =
-				outcome?._tag === "failed" ? failureReasonByStage[outcome.stage].code : null;
+			let failureReason: null | IngestionReason =
+				outcome?._tag === "failed" ? outcome.reason : null;
 			if (outcome?._tag === "ready") {
 				const { aliases, committed } = outcome;
 				for (const { alias, runKey, operationId, entitySchemaSlug } of written.entities) {
@@ -1466,7 +1478,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 						? aliases.get(reference)
 						: runKeyEntity(runKeys, reference.runKey)?.entityId;
 				const failure = committed.events.failure;
-				failureCode ??= failure ? eventFailureReason(failure.reason).code : null;
+				failureReason ??= failure ? eventFailureReason(failure.reason) : null;
 				const relationships = new Set(
 					committed.relationships.map(({ itemIdentity }) => itemIdentity),
 				);
@@ -1476,7 +1488,7 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					) {
 						continue;
 					}
-					failureCode ??= "membership-event-failed";
+					failureReason ??= { key: null, code: "membership-event-failed" };
 					const operation = operationOf(operationId);
 					if (operation) {
 						yield* record(operation, "unsuccessful", {
@@ -1539,8 +1551,8 @@ export const runGenericImportChunk = Effect.fn("runGenericImportChunk")(
 					}
 				}
 			}
-			if (failureCode !== null) {
-				failures.push(unsuccessful(failureCode, itemOperationIds(written)));
+			if (failureReason !== null) {
+				failures.push(unsuccessful(failureReason, itemOperationIds(written)));
 			}
 			yield* recordUnsuccessful(index, failures);
 		}

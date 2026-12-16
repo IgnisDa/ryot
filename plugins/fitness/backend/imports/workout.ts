@@ -28,7 +28,7 @@ export const toWorkoutWriteItem = (workout: WorkoutImportItem): GenericImportWri
 		relationships: workout.exercises.map((_exercise, index) => ({
 			properties: {},
 			targetAlias: "fitness-library",
-			propertiesMode: "merge" as const,
+			propertiesMode: "keep" as const,
 			sourceAlias: `exercise-${index}`,
 			relationshipSchemaSlug: "in-fitness-library",
 			operationId: operationId("exercise-membership", index),

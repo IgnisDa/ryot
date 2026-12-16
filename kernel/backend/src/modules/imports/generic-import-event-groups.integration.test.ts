@@ -3,11 +3,13 @@ import { expect } from "bun:test";
 import { BunCrypto } from "@effect/platform-bun";
 import type { DbError } from "@ryot-io/contract/errors";
 import type { IngestionIssue, IngestionOutcome } from "@ryot-io/contract/modules/imports/ingestion";
+import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,
 	EntitySchemaSlug,
 	ImportRunId,
+	SandboxScriptId,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
@@ -20,7 +22,7 @@ import { stableStringify } from "@ryot-io/ts-utils/json";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { layer } from "@voila.dev/effect-bun-test";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { Workflow } from "effect/workflow";
 import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine";
 
@@ -29,6 +31,7 @@ import {
 	managedAssetProperty,
 } from "#lib/domain/managed-asset-writes.test-support";
 import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
+import { LifecyclePolicies } from "#modules/automations/lifecycle/policies";
 import { kernelWriter } from "#modules/changes/changes";
 import { CommitConflict } from "#modules/changes/conflict";
 import { ChangeSets } from "#modules/changes/service";
@@ -844,6 +847,73 @@ layer(
 							.where(eq(tables.entity.entitySchemaPluginId, fixture.installed.pluginId)),
 					)).filter((row) => row.entitySchemaSlug === "session"),
 				).toHaveLength(0);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"records a refused record's operations with its policy's reason",
+		() =>
+			Effect.gen(function* () {
+				const fixture = yield* recordFixture(1);
+				const plugin = fixture.command.writeContext.pluginRevision;
+				assert(plugin);
+				const hook = yield* Schema.decodeEffect(PluginBeforeHook)({
+					slug: "guard",
+					name: "Guard",
+					stage: "before",
+					scriptSlug: "guard",
+					targets: [
+						{
+							resource: "entity",
+							operation: "create",
+							owner: { kind: "self" },
+							entitySchemaSlug: "session",
+						},
+					],
+				});
+				const changeSets = yield* ChangeSets.make.pipe(
+					Effect.provideService(
+						LifecyclePolicies,
+						LifecyclePolicies.of({
+							run: ({ request: { items } }) =>
+								Effect.succeed({
+									items: items.map(({ itemIdentity }) => ({
+										itemIdentity,
+										decision: { action: "reject", reason: { key: "test.declined" } },
+									})),
+								}),
+							match: () =>
+								Effect.succeed([
+									{
+										hook,
+										position: 0,
+										pluginId: plugin.id,
+										executionUserId: fixture.userId,
+										plugin: {
+											revisionId: plugin.revisionId,
+											configRevisionId: plugin.configRevisionId,
+										},
+										script: {
+											slug: "guard",
+											contentHash: "hash",
+											id: SandboxScriptId.make("guard"),
+										},
+									},
+								]),
+						}),
+					),
+				);
+				yield* fixture.apply.pipe(Effect.provideService(ChangeSets, changeSets));
+				expect(
+					[...fixture.outcomes.values()].map(({ reason, result }) => [reason, result]),
+				).toEqual(
+					Array.from({ length: 3 }, () => [
+						{ code: "policy-rejected", message: { key: "test.declined", namespace: plugin.id } },
+						"unsuccessful",
+					]),
+				);
+				expect(yield* fixture.committed).toEqual([]);
 			}),
 		testTimeout,
 	);

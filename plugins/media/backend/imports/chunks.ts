@@ -154,7 +154,7 @@ export const createMediaImportChunk = (
 				{
 					properties: {},
 					sourceAlias: "media",
-					propertiesMode: "merge",
+					propertiesMode: "keep",
 					targetAlias: "media-library",
 					relationshipSchemaSlug: "in-media-library",
 					operationId: mediaLibraryMembershipOperationId(group.itemIndex),
