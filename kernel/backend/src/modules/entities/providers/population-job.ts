@@ -555,7 +555,7 @@ const synchronizeRelatedGroup = Effect.fn("synchronizeRelatedGroup")(function* (
 	firstPage: RelatedPage,
 ) {
 	const kept = new Set<EntityId>();
-	const completed = yield* consumeProviderInventory({
+	const coverage = yield* consumeProviderInventory({
 		pageLabel: "Related entity pages",
 		firstPage: Effect.succeed(firstPage),
 		name: run.group.relationshipSchemaSlug,
@@ -581,12 +581,9 @@ const synchronizeRelatedGroup = Effect.fn("synchronizeRelatedGroup")(function* (
 				return true;
 			}),
 	});
-	if (!completed) {
-		return "superseded" as const;
-	}
-	return run.group.synchronization === "authoritative"
+	return coverage === "complete" && run.group.synchronization === "authoritative"
 		? yield* sweepRelatedGroup(payload, definitions, run, kept)
-		: ("complete" as const);
+		: coverage;
 });
 
 const synchronizeRelatedGroups = Effect.fn("synchronizeRelatedGroups")(function* (
@@ -614,12 +611,16 @@ const synchronizeRelatedGroups = Effect.fn("synchronizeRelatedGroups")(function*
 	if (outcomes.some((outcome) => Result.isSuccess(outcome) && outcome.success === "superseded")) {
 		return yield* supersededPopulation();
 	}
+	let complete = true;
 	for (const outcome of outcomes) {
 		if (Result.isFailure(outcome)) {
 			return yield* outcome.failure;
 		}
+		complete &&= outcome.success === "complete";
 	}
-	yield* stampRelatedPopulatedAt(payload, target.entityId, target.generation);
+	if (complete) {
+		yield* stampRelatedPopulatedAt(payload, target.entityId, target.generation);
+	}
 	return yield* publishPrimaryEntity(payload, target.entityId, "enrichment-updated");
 });
 

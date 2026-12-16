@@ -507,37 +507,39 @@ layer(
 	);
 
 	test.effect(
-		"rejects source-limited groups without sweeping or stamping while siblings finish",
+		"adds source-limited credits while siblings finish and leaves related data incomplete",
 		() =>
 			Effect.gen(function* () {
 				const h = yield* harness("source-limited-group");
 				const anchor = yield* seedRoot(h);
-				const priorCredits = yield* h.credits(anchor);
-				const priorRoot = yield* h.root;
-				assert(priorRoot);
 				const reason = "the source does not expose the complete inventory";
 				const details = rootDetails([
-					group([related("unwritten")], { coverage: { reason, status: "source-limited" } }),
+					group([related("discovered"), related("keep", "new")], {
+						synchronization: "additive",
+						coverage: { reason, status: "source-limited" },
+					}),
 					group([related("sibling-first")], {
 						relationshipSchemaSlug: "references",
 						coverage: { status: "more", continuation: "sibling" },
 					}),
 				]);
-				const error = yield* h
-					.populate("refresh-source-limited", "refresh", details, () =>
-						page([related("sibling-last")], { status: "complete" }),
-					)
-					.pipe(Effect.catchTag("DbError", Effect.die), Effect.flip);
-
-				expect(error.kind).toBe("invalid-output");
-				expect(error.message).toBe(`Provider inventory credits is source-limited: ${reason}`);
-				expect(yield* h.credits(anchor)).toEqual(priorCredits);
+				yield* h.populate(
+					"refresh-source-limited",
+					"refresh",
+					{ ...details, properties: { title: "Updated" } },
+					() => page([related("sibling-last")], { status: "complete" }),
+				);
+				expect(yield* h.credits(anchor)).toEqual([
+					{ role: { role: "maker" }, externalId: "discovered" },
+					{ externalId: "keep", role: { role: "old" } },
+					{ externalId: "stale", role: { role: "maker" } },
+				]);
 				expect(
 					(yield* h.credits(anchor, "references")).map(({ externalId }) => externalId),
 				).toEqual(["sibling-first", "sibling-last"]);
 				const currentRoot = yield* h.root;
 				assert(currentRoot);
-				expect(currentRoot.properties).toEqual(priorRoot.properties);
+				expect(currentRoot.properties).toEqual({ title: "Updated" });
 				expect((yield* h.status(anchor.id))?.relatedPopulatedAt).toBeNull();
 				expect((yield* h.relatedRuns).map(({ continuation }) => continuation)).toEqual(["sibling"]);
 			}),
@@ -656,6 +658,30 @@ layer(
 	);
 
 	test.effect(
+		"distinguishes an empty limited inventory from a complete empty inventory on the next ensure",
+		() =>
+			Effect.gen(function* () {
+				const h = yield* harness("limited-empty");
+				const anchor = yield* seedRoot(h);
+				const prior = yield* h.credits(anchor);
+				yield* h.populate(
+					"limited",
+					"refresh",
+					rootDetails([
+						group([], { coverage: { status: "source-limited", reason: "No catalog access" } }),
+					]),
+				);
+				expect(yield* h.credits(anchor)).toEqual(prior);
+				expect((yield* h.status(anchor.id))?.relatedPopulatedAt).toBeNull();
+
+				yield* h.populate("complete", "ensure", rootDetails([group([])]));
+				expect(yield* h.credits(anchor)).toEqual([]);
+				expect((yield* h.status(anchor.id))?.relatedPopulatedAt).not.toBeNull();
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"keeps prior rows and earlier pages when a later page is source-limited",
 		() =>
 			Effect.gen(function* () {
@@ -665,26 +691,18 @@ layer(
 					group([related("first")], { coverage: { status: "more", continuation: { page: 2 } } }),
 				]);
 				const reason = "the provider stopped before the final page";
-				const error = yield* h
-					.populate("refresh", "refresh", details, () =>
-						page([related("limited-page")], { reason, status: "source-limited" }),
-					)
-					.pipe(Effect.catchTag("DbError", Effect.die), Effect.flip);
-
-				expect(error.kind).toBe("invalid-output");
-				expect(error.message).toBe(`Provider inventory credits is source-limited: ${reason}`);
-				expect((yield* h.credits(anchor)).map(({ externalId }) => externalId)).toEqual([
-					"first",
-					"keep",
-					"stale",
+				yield* h.populate("refresh", "refresh", details, () =>
+					page([related("limited-page"), related("keep", "new")], {
+						reason,
+						status: "source-limited",
+					}),
+				);
+				expect(yield* h.credits(anchor)).toEqual([
+					{ externalId: "first", role: { role: "maker" } },
+					{ externalId: "keep", role: { role: "new" } },
+					{ role: { role: "maker" }, externalId: "limited-page" },
+					{ externalId: "stale", role: { role: "maker" } },
 				]);
-				expect(yield* h.credits(anchor)).toContainEqual({
-					externalId: "keep",
-					role: { role: "old" },
-				});
-				expect(
-					(yield* h.credits(anchor)).some(({ externalId }) => externalId === "limited-page"),
-				).toBe(false);
 				expect(yield* h.relatedRuns).toHaveLength(1);
 				expect((yield* h.status(anchor.id))?.relatedPopulatedAt).toBeNull();
 			}),

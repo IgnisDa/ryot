@@ -23,17 +23,17 @@ export const consumeProviderInventory = Effect.fnUntraced(function* <
 	let page = yield* input.firstPage;
 	for (let index = 0; ; index += 1) {
 		const coverage = page.coverage;
+		if (!(yield* input.write(page, index))) {
+			return "superseded" as const;
+		}
 		if (coverage.status === "source-limited") {
-			return yield* new SandboxRunError({
-				kind: "invalid-output",
-				message: `Provider inventory ${input.name} is source-limited: ${coverage.reason}`,
+			yield* Effect.logDebug("Provider inventory is incomplete", {
+				name: input.name,
+				reason: coverage.reason,
 			});
 		}
-		if (!(yield* input.write(page, index))) {
-			return false;
-		}
-		if (coverage.status === "complete") {
-			return true;
+		if (coverage.status !== "more") {
+			return coverage.status;
 		}
 		if (index + 1 >= PROVIDER_INVENTORY_MAX_PAGES) {
 			return yield* new SandboxRunError({

@@ -76,9 +76,11 @@ const sandbox = Layer.unwrap(
 							},
 							{ coverage: next, assets: [fixtureArtwork("discard", "de")] },
 							{
-								assets: [],
+								assets: [fixtureArtwork("limited", "fr")],
 								coverage: { reason: "Incomplete fixture", status: "source-limited" as const },
 							},
+							{ coverage: next, assets: [fixtureArtwork("failed", "de")] },
+							{ assets: [], coverage: next },
 							{ coverage: complete, assets: [fixtureArtwork("four", "en")] },
 						];
 						return { logs: [], error: null, value: responses[call], status: "completed" as const };
@@ -122,20 +124,21 @@ layer(services)((test) => {
 							entitySchemaPluginId: installed.pluginId,
 						}),
 				);
-				const visible = session
-					.run((db) =>
-						db
-							.select({ id: entityProviderAsset.sourceId })
-							.from(entityProviderAsset)
-							.where(
-								and(
-									eq(entityProviderAsset.entityId, entityId),
-									eq(entityProviderAsset.published, true),
-								),
-							)
-							.orderBy(asc(entityProviderAsset.position)),
-					)
-					.pipe(Effect.map((rows) => rows.map(({ id }) => id)));
+				const storedIds = (published: boolean) =>
+					session
+						.run((db) =>
+							db
+								.select({ id: entityProviderAsset.sourceId })
+								.from(entityProviderAsset)
+								.where(
+									and(
+										eq(entityProviderAsset.entityId, entityId),
+										eq(entityProviderAsset.published, published),
+									),
+								)
+								.orderBy(asc(entityProviderAsset.position)),
+						)
+						.pipe(Effect.map((rows) => rows.map(({ id }) => id)));
 				const admit = (cause: string, assets?: readonly ProviderAsset[]) =>
 					session.transaction(
 						admission.saveDetails({
@@ -165,23 +168,29 @@ layer(services)((test) => {
 				});
 
 				yield* admit("import", [fixtureArtwork("two", "ja")]);
-				expect(yield* visible).toEqual(["two"]);
+				expect(yield* storedIds(true)).toEqual(["two"]);
 				yield* run();
-				expect(yield* visible).toEqual(["two", "one", "three", "four"]);
+				expect(yield* storedIds(true)).toEqual(["two", "one", "three", "four"]);
+
+				yield* admit("limited-refresh");
+				yield* run();
+				expect(yield* storedIds(false)).toEqual([]);
+				expect(yield* storedIds(true)).toEqual(["two", "one", "three", "four"]);
 
 				yield* admit("failed-refresh");
 				assertExitFails(
 					yield* Effect.exit(run()),
 					new SandboxRunError({
 						kind: "invalid-output",
-						message: "Provider inventory assets is source-limited: Incomplete fixture",
+						message: "Provider asset pages repeated a continuation without completing",
 					}),
 				);
-				expect(yield* visible).toEqual(["two", "one", "three", "four"]);
+				expect(yield* storedIds(false)).toEqual([]);
+				expect(yield* storedIds(true)).toEqual(["two", "one", "three", "four"]);
 
 				yield* admit("successful-refresh");
 				yield* run();
-				expect(yield* visible).toEqual(["four"]);
+				expect(yield* storedIds(true)).toEqual(["four"]);
 			}),
 		testTimeout,
 	);

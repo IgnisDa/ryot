@@ -144,7 +144,7 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 	if (!target || target.providerId === null || target.externalId === null) {
 		return yield* Effect.void;
 	}
-	const started = yield* session.transaction(
+	const clearStaging = session.transaction(
 		Effect.gen(function* () {
 			if (!(yield* ownsRequest)) {
 				return false;
@@ -153,7 +153,7 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 			return true;
 		}),
 	);
-	if (!started) {
+	if (!(yield* clearStaging)) {
 		return yield* Effect.void;
 	}
 
@@ -201,7 +201,7 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 		});
 
 	let position = 0;
-	const completed = yield* consumeProviderInventory({
+	const coverage = yield* consumeProviderInventory({
 		name: "assets",
 		nextPage: fetchPage,
 		firstPage: fetchPage(null, 0),
@@ -219,22 +219,16 @@ const synchronizeAssets = Effect.fnUntraced(function* (
 			),
 	}).pipe(
 		Effect.onError(() =>
-			session
-				.transaction(
-					Effect.gen(function* () {
-						if (yield* ownsRequest) {
-							yield* repository.clearUnpublished(entityId);
-						}
-					}),
-				)
-				.pipe(
-					Effect.catchCause((cause) =>
-						Effect.logWarning("Provider asset staging cleanup failed", cause),
-					),
+			clearStaging.pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("Provider asset staging cleanup failed", cause),
 				),
+			),
 		),
 	);
-	if (completed) {
+	if (coverage === "source-limited") {
+		yield* clearStaging;
+	} else if (coverage === "complete") {
 		yield* session.transaction(
 			Effect.gen(function* () {
 				if (yield* ownsRequest) {
