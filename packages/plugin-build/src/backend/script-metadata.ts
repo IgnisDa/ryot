@@ -86,6 +86,7 @@ export const declaredScriptMetadata = (script: PluginScript): PluginScriptMetada
 		capabilities: script.capabilities,
 		providerOperations: script.providerOperations,
 		requiredPluginConfigKeys: script.requiredPluginConfigKeys,
+		...(script.httpOrigins ? { httpOrigins: script.httpOrigins } : {}),
 		...(script.assetInputs ? { assetInputs: script.assetInputs } : {}),
 		...(script.relatedInputs ? { relatedInputs: script.relatedInputs } : {}),
 		...(script.translationInputs ? { translationInputs: script.translationInputs } : {}),

@@ -137,7 +137,16 @@ export class ScriptHttpOrigins extends Context.Service<ScriptHttpOrigins>()(
 				origin: string,
 			) {
 				const network = yield* sandbox.getNetworkAccess(revision.revisionId);
-				if (network.origins.some((declared) => httpOriginAllows(declared, origin))) {
+				const { metadata } = input.principal;
+				const providerOrigins =
+					metadata.kind === "provider" && metadata.slug !== undefined
+						? (network.scriptOrigins[metadata.slug] ?? [])
+						: [];
+				if (
+					[...network.origins, ...providerOrigins].some((declared) =>
+						httpOriginAllows(declared, origin),
+					)
+				) {
 					return true;
 				}
 				const execution = input.workflowExecutionId ?? input.executionId;

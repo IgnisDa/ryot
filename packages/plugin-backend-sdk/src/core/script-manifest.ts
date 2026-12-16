@@ -46,6 +46,7 @@ export const sandboxManifestSchema = Schema.Union([
 		searchOptionsSchema: Schema.optional(propertySchema),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
+		httpOrigins: Schema.optional(Schema.Array(Schema.String)),
 		providerOperations: Schema.Array(PluginProviderOperation),
 	}),
 	strictStruct({ ...sandboxManifestBaseFields, kind: Schema.Literal("fold") }),

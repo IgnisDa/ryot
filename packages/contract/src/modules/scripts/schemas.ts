@@ -108,6 +108,7 @@ export const SandboxScriptManifest = Schema.Union([
 		assetInputs: Schema.optional(ProviderEntityInputs),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
+		httpOrigins: Schema.optional(Schema.Array(Schema.String)),
 		providerOperations: Schema.Array(PluginProviderOperation),
 		searchOptionsSchema: Schema.optional(Schema.toType(AuthoredPropertySchema)),
 	}),

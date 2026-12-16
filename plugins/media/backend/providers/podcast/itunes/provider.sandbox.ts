@@ -7,6 +7,7 @@ import { details, search, translate } from "./shared";
 export default defineProvider({
 	slug: "podcast.itunes",
 	entitySchema: "podcast",
+	httpOrigins: ["https://*"],
 	name: catalogMessage("provider.itunes.name"),
 	information: { source: "itunes", canonicalLanguage: "en" },
 	operations: { search, translate, details: withProviderArtwork(details) },

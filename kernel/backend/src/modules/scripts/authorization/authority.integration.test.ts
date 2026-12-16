@@ -250,6 +250,7 @@ describe("sandbox execution authority", () => {
 						packageId: pluginPackage.manifest.metadata.packageId,
 						network: {
 							origins: [],
+							scriptOrigins: {},
 							serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
 						},
 						scriptKinds: Object.fromEntries(

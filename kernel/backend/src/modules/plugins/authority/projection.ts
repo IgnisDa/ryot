@@ -112,10 +112,10 @@ export const pluginAuthority = (
 	const signals = new Map(manifest.signalSchemas.map(({ slug, name }) => [slug, name]));
 	const importSources = new Map(manifest.importSources.map(({ slug, name }) => [slug, name]));
 	const integrations = new Map(manifest.integrationProviders.map(({ slug, name }) => [slug, name]));
-	const { origins, serverUrlFields } = pluginNetworkAccess(manifest);
+	const { origins, scriptOrigins, serverUrlFields } = pluginNetworkAccess(manifest);
 
 	return {
-		origins: sortedUnique(origins),
+		origins: sortedUnique([...origins, ...Object.values(scriptOrigins).flat()]),
 		operations: bySlug(manifest.operations.map(({ slug, auth, title }) => ({ slug, auth, title }))),
 		capabilities: canonicalItems(
 			scripts.flatMap(({ metadata }) =>

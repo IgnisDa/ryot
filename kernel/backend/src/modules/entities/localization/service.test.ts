@@ -161,6 +161,7 @@ const makeServiceLayer = (
 				userBootstrapScriptSlugs: execution.principal.pluginRevision.userBootstrapScriptSlugs,
 				network: {
 					origins: [],
+					scriptOrigins: {},
 					serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
 				},
 			};

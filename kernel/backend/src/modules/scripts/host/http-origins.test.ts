@@ -36,6 +36,7 @@ const userId = UserId.make("user-1");
 const revision = makeUserPluginRevision({ ownerId: userId, slug: "plugin-1", compiledHashes: {} });
 
 const network: PluginNetworkAccess = {
+	scriptOrigins: { "plugin-1.feeds": ["https://*"] },
 	origins: ["https://api.example.com", "https://*.cdn.example.com"],
 	serverUrlFields: {
 		config: ["server"],
@@ -173,6 +174,25 @@ layer(originsLayer({ providers: queriedProviders, config: { server: " https://co
 );
 
 layer(originsLayer({}))((test) => {
+	test.effect(
+		"allows a provider's own origins only to that provider's runs",
+		() =>
+			Effect.gen(function* () {
+				const feeds = makeUserRunInput({
+					principal: {
+						pluginRevision: revision,
+						scriptSlug: "plugin-1.feeds.details",
+						metadata: { kind: "provider", runtimeImports: [], slug: "plugin-1.feeds" },
+					},
+				});
+				expect(yield* permit("https://feeds.example.org/show.xml", feeds)).toBe("allowed");
+				expect(yield* permit("https://feeds.example.org/show.xml")).toMatchObject({
+					data: { code: "origin-not-declared", origin: "https://feeds.example.org" },
+				});
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"refuses other origins with an error that names the origin",
 		() =>
@@ -333,6 +353,7 @@ layer(
 		active: true,
 		config: { server: "https://config.lan" },
 		activeNetwork: {
+			scriptOrigins: {},
 			origins: ["https://api.example.com"],
 			serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
 		},

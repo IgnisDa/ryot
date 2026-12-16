@@ -911,6 +911,8 @@ export const PluginScript = Schema.Union([
 	strictStruct({
 		...PluginScriptFields,
 		kind: Schema.Literal("provider"),
+		/** Origins only this provider's runs call, besides the plugin's `httpOrigins`. */
+		httpOrigins: Schema.optional(PluginHttpOrigins),
 		assetInputs: Schema.optional(ProviderEntityInputs),
 		relatedInputs: Schema.optional(ProviderRelatedInputs),
 		translationInputs: Schema.optional(ProviderEntityInputs),
@@ -2060,6 +2062,8 @@ const ServerUrlFieldKeys = Schema.Array(Schema.String);
  */
 export const PluginNetworkAccess = Schema.Struct({
 	origins: Schema.Array(Schema.String),
+	/** Origins only the runs of the provider each key names call. */
+	scriptOrigins: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 	serverUrlFields: Schema.Struct({
 		config: ServerUrlFieldKeys,
 		importSources: Schema.Record(Schema.String, ServerUrlFieldKeys),
@@ -2082,10 +2086,17 @@ const serverUrlFieldsBySlug = (
 export const pluginNetworkAccess = (
 	manifest: Pick<
 		PluginManifest,
-		"httpOrigins" | "configSchema" | "importSources" | "integrationProviders"
+		"scripts" | "httpOrigins" | "configSchema" | "importSources" | "integrationProviders"
 	>,
 ): PluginNetworkAccess => ({
 	origins: manifest.httpOrigins ?? [],
+	scriptOrigins: Object.fromEntries(
+		manifest.scripts.flatMap((script) =>
+			script.kind === "provider" && script.httpOrigins !== undefined
+				? [[script.slug, script.httpOrigins]]
+				: [],
+		),
+	),
 	serverUrlFields: {
 		config: serverUrlFieldKeys(manifest.configSchema),
 		importSources: serverUrlFieldsBySlug(

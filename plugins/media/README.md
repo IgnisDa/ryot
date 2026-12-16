@@ -689,10 +689,12 @@ sorted artifacts and continuation before advancing; application never refetches 
 The run guard covers collection through terminal settlement; independent sink deliveries remain
 admitted while waiting for it.
 
-The manifest's `httpOrigins` is `https://*`: iTunes reads each podcast's complete episode list
-from its own feed, and feeds live on any host. Settings that hold the person's own server
+The manifest's `httpOrigins` lists every provider and service API the scripts call. The iTunes
+podcast provider alone declares `https://*`, because it reads each podcast's complete episode list
+from the podcast's own feed, which lives on any host. Settings that hold the person's own server
 (Jellyfin, Emby, Plex, Komga, Audiobookshelf, Radarr, Sonarr, and the server-backed imports) use the
-`server-url` format (`serverUrlSetting`), which lets scripts call that server over plain HTTP too.
+`server-url` format (`serverUrlSetting`), which lets scripts call that server; a new provider or a
+new endpoint on another host needs its origin listed.
 
 Scheduled runs require readiness before admission. Accepted webhooks may wait for setup under the
 fixed deadline documented by [imports](../../kernel/backend/src/modules/imports/README.md).

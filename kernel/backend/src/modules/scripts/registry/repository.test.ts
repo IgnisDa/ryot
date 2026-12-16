@@ -69,15 +69,16 @@ const sandboxAuthority = {
 	userBootstrapScriptSlugs: ["plugin.script"],
 	workflowScripts: { "plugin-workflow": "plugin.workflow" },
 	scriptKinds: { "plugin.job": "workflow", "plugin.script": "operation" },
-	network: {
-		origins: [],
-		serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
-	},
 	schemaScope: {
 		eventSchemas: [],
 		entitySchemaSlugs: [],
 		signalSchemaSlugs: [],
 		relationshipSchemaSlugs: [],
+	},
+	network: {
+		origins: [],
+		scriptOrigins: {},
+		serverUrlFields: { config: [], importSources: {}, integrationProviders: {} },
 	},
 } satisfies PluginSandboxAuthority;
 

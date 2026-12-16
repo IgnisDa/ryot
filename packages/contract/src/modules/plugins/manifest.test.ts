@@ -1224,10 +1224,18 @@ describe("definePlugin", () => {
 						settings: { baseUrl: serverField },
 					}),
 				);
+				const provider = decoded.scripts.find((script) => script.kind === "provider");
+				assert(provider?.kind === "provider");
+				const feeds = { ...provider, httpOrigins: ["https://*"] };
 				expect(
-					pluginNetworkAccess({ ...decoded, httpOrigins: ["https://api.example.com"] }),
+					pluginNetworkAccess({
+						...decoded,
+						httpOrigins: ["https://api.example.com"],
+						scripts: [...decoded.scripts.filter((script) => script !== provider), feeds],
+					}),
 				).toEqual({
 					origins: ["https://api.example.com"],
+					scriptOrigins: { [provider.slug]: ["https://*"] },
 					serverUrlFields: {
 						config: ["server"],
 						importSources: { "import.test": ["apiUrl"] },

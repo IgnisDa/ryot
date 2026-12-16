@@ -373,6 +373,8 @@ httpOrigins: ["https://api.themoviedb.org", "https://archive.org", "https://*.us
 - `https://*` allows every HTTPS host. Use it only when a source hands the plugin addresses on
   hosts nobody can list ahead, such as podcast feeds; people approving the plugin see it as "Any
   website". Private network addresses stay blocked unless the server administrator allows them.
+- A provider can declare `httpOrigins` in `defineProvider` for origins only its own runs call, such
+  as `https://*` for a provider that follows feed addresses. They are reviewed with the plugin's.
 - A host may start with a `*.` label, which stands for exactly one label: `https://*.us.archive.org`
   allows `https://ia800.us.archive.org` but not `https://us.archive.org` or
   `https://a.b.us.archive.org`. The rest must be a domain under a registrable name, so

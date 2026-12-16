@@ -186,6 +186,7 @@ const readLiteralProperty = (
 };
 
 const providerManifestProperties = [
+	"httpOrigins",
 	"assetInputs",
 	"relatedInputs",
 	"translationInputs",
