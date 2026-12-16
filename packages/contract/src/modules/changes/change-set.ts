@@ -20,6 +20,7 @@ export const CHANGE_SET_LIMITS = {
 	globalEntities: 500,
 	entityDataChanges: 20,
 	expectedEventIds: 500,
+	populationRequests: 100,
 	relationshipChanges: 500,
 	globalRelationshipGroups: 50,
 	globalRelationshipsTotal: 1_000,
@@ -72,6 +73,8 @@ const distinctBy = <Item>(key: (item: Item) => string) =>
 export const ChangeSet = strictStruct({
 	settings: Schema.optional(properties),
 	entity: Schema.optional(ChangeSetEntity),
+	/** The plugin's entities whose full provider details the kernel fetches after the commit, when it has none. */
+	populationRequests: Schema.optional(atMost(EntityId, CHANGE_SET_LIMITS.populationRequests)),
 	notifications: Schema.optional(atMost(TrustedLocalMessage, CHANGE_SET_LIMITS.notifications)),
 	folds: Schema.optional(
 		strictStruct({ ...FoldRequest.fields, scope: Schema.Literals(["user", "all-users"]) }),
@@ -233,6 +236,7 @@ export const ChangeSetSummaryPart = Schema.Literals([
 	"notifications",
 	"settings",
 	"folds",
+	"populationRequests",
 ]);
 export type ChangeSetSummaryPart = typeof ChangeSetSummaryPart.Type;
 

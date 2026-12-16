@@ -19,7 +19,7 @@ it("links imported exercises to the fitness library without media membership", (
 	expect(item.relationships).toEqual([
 		{
 			properties: {},
-			propertiesMode: "keep",
+			propertiesMode: "merge",
 			sourceAlias: "exercise-0",
 			targetAlias: "fitness-library",
 			relationshipSchemaSlug: "in-fitness-library",

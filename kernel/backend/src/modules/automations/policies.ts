@@ -162,22 +162,24 @@ export const LifecyclePoliciesLive = Layer.effect(
 					selected.flatMap(({ request: item }) =>
 						item.resource === "event"
 							? [item.draft.entityId, item.draft.sessionEntityId].flatMap((id) =>
-									id === null || request.references[id] ? [] : [id],
+									id === null ? [] : [id],
 								)
 							: [],
 					),
 				),
 			];
-			const loaded =
+			const stored =
 				referenceIds.length === 0 || policy.executionUserId === null
 					? new Map<EntityId, AutomationEntityDraft>()
 					: yield* automationEntityDrafts(policy.executionUserId, referenceIds).pipe(
 							Effect.provideContext(services),
 						);
 			const drafts: Readonly<Record<string, AutomationEntityDraft>> = {
+				...Object.fromEntries(stored),
 				...request.references,
-				...Object.fromEntries(loaded),
 			};
+			const created = (id: EntityId) =>
+				policy.executionUserId !== null && request.references[id] !== undefined && !stored.has(id);
 			const items: Array<AutomationPolicyBatchInput["items"][number]> = [];
 			const references: Record<string, typeof AutomationPolicyReference.Type> = {};
 			for (const item of selected) {
@@ -194,6 +196,7 @@ export const LifecyclePoliciesLive = Layer.effect(
 						const reference = id === null ? undefined : drafts[id];
 						if (reference && id !== null) {
 							references[id] = {
+								created: created(id),
 								entitySchemaSlug: reference.entitySchemaSlug,
 								entitySchemaPluginId: reference.entitySchemaPluginId,
 								properties: {

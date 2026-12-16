@@ -205,8 +205,7 @@ export const genericImportRelationshipIntentSchema = strictStruct({
 	runKey: Schema.optional(Schema.NonEmptyString),
 	sourceAlias: genericImportEntityReferenceSchema,
 	targetAlias: genericImportEntityReferenceSchema,
-	/** `keep` creates the relationship when it is absent and leaves an existing one unchanged. */
-	propertiesMode: Schema.optional(Schema.Literals(["merge", "replace", "keep"])),
+	propertiesMode: Schema.optional(Schema.Literals(["merge", "replace"])),
 });
 
 export const genericImportWriteItemSchema = strictStruct({

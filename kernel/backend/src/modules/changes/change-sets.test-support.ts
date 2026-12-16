@@ -194,6 +194,7 @@ const partialChangeSets = (
 			present.signals ?? Layer.mock(SignalEmissionService)({}),
 			Layer.mock(NotificationsService)({}),
 			Layer.mock(FoldMarks)({}),
+			Layer.mock(JobQueue)({}),
 			Layer.mock(SandboxRepository)({}),
 		),
 	).pipe(

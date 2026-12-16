@@ -95,6 +95,7 @@ export type Changes = {
 	readonly settings?: ChangeSet["settings"];
 	readonly notifications?: ChangeSet["notifications"];
 	readonly entity?: undefined | EntityWrite<ChangeSetEntity>;
+	readonly populationRequests?: ChangeSet["populationRequests"];
 	readonly globalEntities?: undefined | ReadonlyArray<GlobalEntityUpsert>;
 	readonly globalRelationships?: undefined | ReadonlyArray<GlobalRelationshipGroup>;
 	readonly signals?: undefined | ReadonlyArray<UnknownProperties<Part<"signals">[number]>>;
@@ -495,6 +496,15 @@ export const changesParts: ReadonlyArray<ChangesPart> = [
 			entities: signals.flatMap(({ subjectEntityId }) =>
 				subjectEntityId === undefined ? [] : [[subjectEntityId] as const],
 			),
+		}),
+	},
+	{
+		user: true,
+		script: true,
+		part: "populationRequests",
+		present: ({ populationRequests }) => nonEmpty(populationRequests),
+		references: ({ populationRequests = [] }) => ({
+			entities: populationRequests.map((entityId) => [entityId] as const),
 		}),
 	},
 	{ part: "triggers", present: ({ triggers }) => nonEmpty(triggers) },

@@ -408,7 +408,6 @@ const entity: TableBinding<"entity"> = {
 		populationStatus: entityPopulationStatus,
 		translationStatus: entityTranslationStatus,
 		entitySchemaSlug: column("entity_schema_slug"),
-		relatedPopulatedAt: column("related_populated_at"),
 		relatedPopulationStatus: entityRelatedPopulationStatus,
 		entitySchemaPluginId: column("entity_schema_plugin_id"),
 		collectionOrderRevision: column("collection_order_revision"),

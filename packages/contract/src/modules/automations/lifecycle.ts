@@ -663,6 +663,8 @@ export const AutomationInput = strictStruct({
 export type AutomationInput = typeof AutomationInput.Type;
 export const AutomationPolicyReference = strictStruct({
 	properties,
+	/** The change creates the entity, so nothing related to it is stored yet. */
+	created: Schema.Boolean,
 	entitySchemaSlug: EntitySchemaSlug,
 	entitySchemaPluginId: Schema.NullOr(PluginId),
 });

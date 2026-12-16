@@ -38,6 +38,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
+import { DeclaredLifecycleWorkProvidedLive } from "#modules/entities/layer";
 import { EntitiesRepository } from "#modules/entities/repository";
 import { EntitiesService } from "#modules/entities/service";
 import { recordingDatabaseLayer } from "#modules/entities/statement-recording.test-support";
@@ -390,6 +391,8 @@ export const persistPrepared = (...prepared: ReadonlyArray<PreparedUserRelations
 export const relationshipDatabaseLayer = (
 	options: {
 		readonly holdLocks?: RegExp;
+		/** Derives plugin memberships from writes, as the server does, instead of deriving nothing. */
+		readonly derivesMemberships?: boolean;
 		readonly activateSchemaOnWrite?: boolean;
 		readonly omitSchemaBeforeWrite?: boolean;
 		readonly mutableRelationshipSchema?: boolean;
@@ -516,7 +519,13 @@ export const relationshipDatabaseLayer = (
 			const ownerDependencies = Layer.mergeAll(
 				EntitiesRepository.layer,
 				DomainWriteChecksLive,
-				LifecyclePlannerServiceLive.pipe(Layer.provide(noLifecycleWorkLayer)),
+				LifecyclePlannerServiceLive.pipe(
+					Layer.provide(
+						options.derivesMemberships === true
+							? DeclaredLifecycleWorkProvidedLive
+							: noLifecycleWorkLayer,
+					),
+				),
 				decidedPoliciesLayer(options.decidePolicy),
 			).pipe(Layer.provideMerge(runtime));
 			const eventsRepository = EventsRepository.layer;

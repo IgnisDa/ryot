@@ -107,8 +107,14 @@ class AtomicWriteObservation extends Context.Service<
 	{ readonly staged: Effect.Effect<null | StagedWrites> }
 >()("@ryot-io/kernel-backend/modules/changes/service.integration.test/AtomicWriteObservation") {}
 
-const testLayer = (failAfterEvents: boolean, failNotificationAdmission = false) => {
-	const live = EventSchemaReader.layer.pipe(Layer.provideMerge(relationshipDatabaseLayer()));
+const testLayer = (
+	failAfterEvents: boolean,
+	failNotificationAdmission = false,
+	derivesMemberships = false,
+) => {
+	const live = EventSchemaReader.layer.pipe(
+		Layer.provideMerge(relationshipDatabaseLayer({ derivesMemberships })),
+	);
 	const mutations = Layer.unwrap(
 		Effect.gen(function* () {
 			const staged = yield* Ref.make<null | StagedWrites>(null);
@@ -351,7 +357,7 @@ const guardedPackage = (
 		batchFrequency,
 	);
 
-layer(testLayer(false))((test) => {
+layer(testLayer(false, false, true))((test) => {
 	test.effect(
 		"gives event policies the root entity as its entity policies transformed it",
 		() =>
@@ -406,6 +412,118 @@ layer(testLayer(false))((test) => {
 							.where(eq(tables.event.entityId, entityId)),
 					),
 				).toEqual([{ properties: { value: "Transformed" } }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"leaves a membership the change set links itself to that link instead of conflicting with it",
+		() =>
+			Effect.gen(function* () {
+				const source = revisionPackage("atomic", "fixture", "record");
+				const record = source.manifest.entitySchemas[0];
+				assert(record);
+				const input = yield* fixture({
+					...source,
+					manifest: {
+						...source.manifest,
+						entitySchemas: [...source.manifest.entitySchemas, { ...record, slug: "shelf" }],
+						userBootstrap: [
+							{
+								slug: "shelf",
+								description: "Creates the shelf",
+								entities: [{ name: "Shelf", properties: {}, entitySchemaSlug: "shelf" }],
+							},
+						],
+						relationshipSchemas: [
+							...source.manifest.relationshipSchemas,
+							{
+								slug: "on-shelf",
+								name: { key: "test.link" },
+								targetEntitySchemaSlug: "shelf",
+								propertiesSchema: { fields: {} },
+								sourceEntitySchemaSlug: "record",
+							},
+						],
+						memberships: [
+							{
+								slug: "shelf",
+								targetEntitySchemaSlug: "shelf",
+								relationshipSchemaSlug: "on-shelf",
+								memberEntitySchemaSlugs: ["record"],
+								join: {
+									events: false,
+									providerImport: false,
+									entityCreate: ["record"],
+									kernelCollectionAdd: false,
+								},
+							},
+						],
+					},
+				});
+				const [shelf] = yield* (yield* EntitiesRepository).insertMany([
+					{
+						userId,
+						name: "Shelf",
+						scope: "user",
+						properties: {},
+						populatedAt: null,
+						id: EntityId.make(yield* randomUuid),
+						entitySchemaPluginId: input.pluginId,
+						entitySchemaSlug: EntitySchemaSlug.make("shelf"),
+					},
+				]);
+				assert(shelf);
+				const { entityId } = yield* commitUserCommand({
+					command: input.command,
+					input: {
+						...input.input,
+						relationships: {
+							upserts: [
+								{
+									properties: {},
+									propertiesMode: "merge",
+									source: { kind: "root" },
+									relationshipSchemaSlug: "on-shelf",
+									target: { kind: "existing", entityId: shelf.id },
+								},
+							],
+						},
+					},
+				});
+				expect(
+					yield* input.session.run((db) =>
+						db
+							.select({ target: tables.relationship.targetEntityId })
+							.from(tables.relationship)
+							.where(eq(tables.relationship.sourceEntityId, entityId)),
+					),
+				).toEqual([{ target: shelf.id }]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"queues the plugin's population requests in the commit that names them",
+		() =>
+			Effect.gen(function* () {
+				const input = yield* fixture();
+				const target = input.input.relationships.upserts[0]?.target;
+				assert(target?.kind === "existing");
+				yield* commitUserCommand({
+					command: input.command,
+					input: { ...input.input, populationRequests: [target.entityId] },
+				});
+				expect(
+					yield* input.session.run((db) =>
+						db
+							.select({ payload: tables.job.payload })
+							.from(tables.job)
+							.where(eq(tables.job.kind, "entity-population-requests")),
+					),
+				).toEqual([
+					{ payload: { userId, pluginId: input.pluginId, entityIds: [target.entityId] } },
+				]);
 			}),
 		testTimeout,
 	);

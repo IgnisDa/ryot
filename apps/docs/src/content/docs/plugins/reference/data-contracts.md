@@ -293,6 +293,7 @@ Every part names the writing plugin's own schemas by slug, each declared by its 
 | `globalEntities`      | Provider-owned global entities by external ID                                                                                                                                         | System executions of a system plugin's provider                            |
 | `globalRelationships` | Groups with a `self` selector (one entity schema's self relationships) or `anchored` one; existing or upserted endpoints                                                              | System executions of a system plugin                                       |
 | `folds`               | Requests that the plugin's folds of entities, its own or another owner's, fold them again with no change, for the execution user (`user`) or every user who folded them (`all-users`) | User executions; `all-users` from a system execution needs a system plugin |
+| `populationRequests`  | The plugin's provider-backed entities whose full provider details, related data included, the kernel fetches in the background after the commit, when it has none yet                 | User executions and user automation runs                                   |
 
 - A `{ kind: "root" }` reference requires `entity`.
 - User entities never carry provenance, global scope, ownership or `populatedAt`.

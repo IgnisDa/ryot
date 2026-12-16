@@ -111,5 +111,6 @@ export const changeSetSummary = (
 	add("notifications", undefined, changes.notifications?.length ?? 0);
 	add("settings", undefined, Object.keys(changes.settings ?? {}).length);
 	add("folds", undefined, changes.folds?.entityIds.length ?? 0);
+	add("populationRequests", undefined, changes.populationRequests?.length ?? 0);
 	return { status: "valid", counts: [...counts.values()] };
 };

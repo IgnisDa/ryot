@@ -18,6 +18,7 @@ import { ProviderAssetAdmission, ProviderAssetJobLive } from "./asset-sync";
 import { EntityEnrichmentService } from "./enrichment";
 import { EntityImportWorkflowOperationsLive } from "./operations-workflow";
 import { EntityPopulationJobLive } from "./population-job";
+import { PopulationRequestJobLive } from "./population-request-job";
 import { EntityPopulationTriggerLive } from "./population-trigger-live";
 import { ProviderEntitySearchService } from "./search-service";
 import { EntityImportService } from "./service";
@@ -100,4 +101,14 @@ export const EntityPopulationJobProvidedLive = EntityPopulationJobLive.pipe(
 			EnrichmentRequests.layer,
 		),
 	),
+);
+
+export const PopulationRequestJobProvidedLive = PopulationRequestJobLive.pipe(
+	Layer.provide(
+		EntityPopulationTriggerLive.pipe(
+			Layer.provide(Layer.merge(ScriptExecutionServiceLive, DomainWriteChecksLive)),
+			Layer.provide(EnrichmentRequests.layer),
+		),
+	),
+	Layer.provide(Layer.merge(EntitiesRepositoryLive, PluginRuntimeResolverLive)),
 );

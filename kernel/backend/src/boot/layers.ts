@@ -66,6 +66,7 @@ import {
 	EntityImportWorkflowOperationsProvidedLive,
 	EntityPopulationJobProvidedLive,
 	EntityPopulationLive,
+	PopulationRequestJobProvidedLive,
 	ProviderAssetJobProvidedLive,
 	ProviderEntitySearchServiceLive,
 } from "#modules/entities/providers/layer";
@@ -403,6 +404,7 @@ const RuntimeJobsLive = JobWorkerLive.pipe(
 			FoldJobsLive.pipe(Layer.provide(Layer.merge(EventMutationsLive, Folds.layer))),
 			ScriptRunJobLive,
 			EntityPopulationJobProvidedLive,
+			PopulationRequestJobProvidedLive,
 			ProviderAssetJobProvidedLive,
 			EntityImportJobLive.pipe(
 				Layer.provide(

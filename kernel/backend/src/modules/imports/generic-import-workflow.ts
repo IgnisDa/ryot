@@ -805,32 +805,7 @@ const genericItemChanges = Effect.fnUntraced(function* (
 						})),
 					),
 				});
-	const relationships = yield* Effect.forEach(item.relationships, (relationship) =>
-		Effect.gen(function* () {
-			return {
-				mode: relationship.propertiesMode ?? "replace",
-				write: {
-					source: yield* entity(relationship.sourceAlias),
-					target: yield* entity(relationship.targetAlias),
-					itemIdentity: identity(relationship.operationId),
-					properties: yield* withRunKeys(relationship.properties, schemaOf(relationship)),
-					...(relationship.key === undefined ? {} : { key: relationship.key }),
-					relationshipSchemaSlug: relationship.relationshipSchemaSlug,
-				},
-			};
-		}),
-	);
 	return {
-		relationships: {
-			events: memberships.relationships.events,
-			ensures: relationships.flatMap(({ mode, write }) => (mode === "keep" ? [write] : [])),
-			upserts: [
-				...relationships.flatMap(({ mode, write }) =>
-					mode === "keep" ? [] : [{ ...write, propertiesMode: mode }],
-				),
-				...memberships.relationships.upserts,
-			],
-		},
 		events: {
 			changes: yield* Effect.forEach(
 				item.events.filter((event) => event.coalescing === undefined),
@@ -850,6 +825,25 @@ const genericItemChanges = Effect.fnUntraced(function* (
 						});
 					}),
 			),
+		},
+		relationships: {
+			events: memberships.relationships.events,
+			upserts: [
+				...(yield* Effect.forEach(item.relationships, (relationship) =>
+					Effect.gen(function* () {
+						return {
+							source: yield* entity(relationship.sourceAlias),
+							target: yield* entity(relationship.targetAlias),
+							itemIdentity: identity(relationship.operationId),
+							propertiesMode: relationship.propertiesMode ?? "replace",
+							properties: yield* withRunKeys(relationship.properties, schemaOf(relationship)),
+							...(relationship.key === undefined ? {} : { key: relationship.key }),
+							relationshipSchemaSlug: relationship.relationshipSchemaSlug,
+						} as const;
+					}),
+				)),
+				...memberships.relationships.upserts,
+			],
 		},
 		entities: {
 			references: item.entities.flatMap((intent) => {

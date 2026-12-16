@@ -723,6 +723,25 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				return new Map(rows.map((row) => [EntityId.make(row.id), toListedEntity(row)]));
 			});
 
+			/** The user's visible entities among `entityIds` whose related data was never populated. */
+			const findRelatedUnpopulatedForUser = Effect.fn(
+				"EntitiesRepository.findRelatedUnpopulatedForUser",
+			)(function* (input: { userId: UserId; entityIds: ReadonlyArray<EntityId> }) {
+				const rows = yield* session.run((db) =>
+					db
+						.select({ ...entitySelection, userId: schema.entity.userId })
+						.from(schema.entity)
+						.where(
+							and(
+								inArray(schema.entity.id, [...new Set(input.entityIds)]),
+								entityVisibleToUserClause(input.userId),
+								isNull(schema.entity.relatedPopulatedAt),
+							),
+						),
+				);
+				return rows.map((row) => ({ owned: row.userId !== null, entity: toListedEntity(row) }));
+			});
+
 			const getClientPageEntityForUser = Effect.fn("EntitiesRepository.getClientPageEntityForUser")(
 				function* (input: { userId: UserId; entityId: EntityId }) {
 					const [row] = yield* session.run((db) =>
@@ -1231,6 +1250,7 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				lockUserEntityEnsureScopes,
 				getEntityMergeScopeForUser,
 				lockProviderEntityMutations,
+				findRelatedUnpopulatedForUser,
 				findUserEntityWithoutProvenance,
 				holdsRelatedPopulationGeneration,
 				lockGlobalEntityProvenanceScopes,

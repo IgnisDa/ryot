@@ -114,9 +114,6 @@ replaced by the ID of the entity or relationship that key names before the item 
   properties name a key no earlier item committed, fails with `input-transformation-failed`.
 - An `existingOnly` entity intent with a `providerResolution` fails its item with
   `provider-resolution-failed` when the provider finds no entity.
-- A relationship intent's `propertiesMode` is `replace` by default, or `merge`. `keep` creates the
-  relationship only when it is absent, so it suits a membership the plugin's declared memberships may
-  already add in the same commit.
 - An item its policies refuse records its intents `unsuccessful` with the policy's reason.
 - An item may name `owner`, the owner of the definitions it writes; a plugin's items may only name
   the plugin itself. A failure may name the `recordId` its issue is attributed to.

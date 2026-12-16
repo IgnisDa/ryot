@@ -11,11 +11,13 @@ import definition from "./workout-set-policy.sandbox";
 const now = "2026-06-02T10:00:00.000Z";
 const references = {
 	workout: {
+		created: false,
 		entitySchemaSlug: "workout",
 		properties: { startedAt: now },
 		entitySchemaPluginId: "fitness",
 	},
 	exercise: {
+		created: false,
 		entitySchemaSlug: "exercise",
 		entitySchemaPluginId: "fitness",
 		properties: { kind: "reps_and_weight" },

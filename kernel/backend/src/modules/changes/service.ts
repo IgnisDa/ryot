@@ -64,6 +64,7 @@ import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionReadUnavailable } from "#modules/definitions/read-context";
 import { FoldMarks } from "#modules/derived-values/marks";
 import type { PreparedEntityCreate } from "#modules/entities/prepared-entity-create";
+import { PopulationRequestJob } from "#modules/entities/providers/population-request-job";
 import { EntitiesRepository } from "#modules/entities/repository";
 import {
 	acceptEntityPolicies,
@@ -110,6 +111,7 @@ import {
 	PluginUserSettingsPatchError,
 	PluginUserSettingsWriter,
 } from "#modules/plugins/preferences/user-settings-writer";
+import { declareExplicitRelationships } from "#modules/relationships/explicit-writes";
 import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
 import {
 	acceptRelationshipPolicies,
@@ -130,6 +132,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import type { PropertyRetirement } from "#platform/db/property-retirement";
 import { DatabaseSession } from "#platform/db/session";
 import { WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
+import { JobQueue } from "#platform/jobs/queue";
 
 import {
 	authorizeChangeSet,
@@ -713,6 +716,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const signals = yield* SignalEmissionService;
 			const notifications = yield* NotificationsService;
 			const folds = yield* FoldMarks;
+			const jobs = yield* JobQueue;
 			const scripts = yield* SandboxRepository;
 			const catalog = yield* DefinitionCatalog;
 			const keys = yield* IdempotencyKeys.make;
@@ -1479,6 +1483,12 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						}
 					}
 				}
+				declareExplicitRelationships(
+					transaction,
+					prepared.relationships.flatMap(({ prepared: write }) =>
+						write === null || write.mutation.mode === "delete" ? [] : [write.mutation.input],
+					),
+				);
 				const saved = yield* persistSaves(prepared, transaction, acceptEntity);
 				if (!sources) {
 					return {
@@ -2022,6 +2032,16 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							},
 							transaction,
 						);
+					}
+					const requested = input.populationRequests ?? [];
+					if (requested.length > 0 && pluginId !== null && writer.scopeUserId !== null) {
+						yield* jobs
+							.enqueue(PopulationRequestJob, {
+								pluginId,
+								entityIds: requested,
+								userId: writer.scopeUserId,
+							})
+							.pipe(Effect.catchTag("SchemaError", Effect.die));
 					}
 					const result: CommitResult = {
 						...written,

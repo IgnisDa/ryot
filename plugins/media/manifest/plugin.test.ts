@@ -15,8 +15,9 @@ import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect, FileSystem, Schema } from "effect";
 
 import googleBooksProvider from "../backend/providers/book/google-books/provider.sandbox";
+import itunesProvider from "../backend/providers/podcast/itunes/provider.sandbox";
 import igdbProvider from "../backend/providers/video-game/igdb/provider.sandbox";
-import refreshTargetsDefinition from "../backend/workflows/media-refresh-targets.sandbox";
+import monitoringTargetsDefinition from "../backend/workflows/media-monitoring-targets.sandbox";
 import { consumptionRollup } from "../shared/consumption-rollup";
 import {
 	isMediaChildEntitySchemaSlug,
@@ -35,7 +36,7 @@ import { declaredManifest } from "../tests/declared-manifest";
 import { mediaPlugin } from "./plugin";
 import { mediaSavedViews } from "./saved-views";
 
-const refreshTargetsManifest = refreshTargetsDefinition.manifest;
+const monitoringTargetsManifest = monitoringTargetsDefinition.manifest;
 
 layer(BunFileSystem.layer)((test) => {
 	test.effect(
@@ -698,7 +699,8 @@ it.effect(
 					),
 				).toBe(true);
 			}
-			expect(pluginNetworkAccess(declaredManifest).serverUrlFields).toEqual({
+			expect(itunesProvider.manifest.httpOrigins).toEqual(["https://*"]);
+			expect(pluginNetworkAccess({ ...declaredManifest, scripts: [] }).serverUrlFields).toEqual({
 				config: [],
 				importSources: {
 					plex: ["apiUrl"],
@@ -840,12 +842,6 @@ it.effect(
 					schedule: { tier: "infrequent" },
 					description: "Refresh global media trending rankings",
 				},
-				{
-					slug: "media-suggestion-sources",
-					schedule: { tier: "infrequent" },
-					scriptSlug: "media-suggestion-sources-sweep",
-					description: "Fetch full details of finished media so suggestions have recommendations",
-				},
 			]);
 			expect(declaredManifest.workflows).toContainEqual({
 				slug: "media-trending",
@@ -855,14 +851,10 @@ it.effect(
 				slug: "media-monitoring-sweep",
 				scriptSlug: "media-monitoring-sweep",
 			});
-			expect(declaredManifest.workflows).toContainEqual({
-				slug: "media-suggestion-sources-sweep",
-				scriptSlug: "media-suggestion-sources-sweep",
-			});
 
-			expect(refreshTargetsManifest).toMatchObject({
+			expect(monitoringTargetsManifest).toMatchObject({
 				kind: "operation",
-				slug: "media-refresh-targets",
+				slug: "media-monitoring-targets",
 			});
 			expect(
 				yield* Effect.forEach(mediaPlugin.savedViews, ({ slug, settings }) =>

@@ -14,7 +14,11 @@ const { manifest } = definition;
 
 const now = "2026-10-01T10:00:00.000Z";
 const properties = { targets: [], equipment: [], exerciseOrder: 0, exerciseKind: "reps" };
-const input = (operation: "create" | "update", changes: Record<string, unknown> = {}) => {
+const input = (
+	operation: "create" | "update",
+	changes: Record<string, unknown> = {},
+	exerciseCreated = false,
+) => {
 	const draft = {
 		occurredAt: now,
 		entityId: "exercise",
@@ -40,18 +44,6 @@ const input = (operation: "create" | "update", changes: Record<string, unknown> 
 				rootExecutionId: "execution",
 				initiator: { id: "user", kind: "user" },
 			},
-			references: {
-				workout: {
-					entitySchemaSlug: "workout",
-					properties: { startedAt: now },
-					entitySchemaPluginId: "fitness",
-				},
-				exercise: {
-					entitySchemaSlug: "exercise",
-					properties: { kind: "reps" },
-					entitySchemaPluginId: "fitness",
-				},
-			},
 			payload: {
 				draft,
 				operation,
@@ -63,6 +55,20 @@ const input = (operation: "create" | "update", changes: Record<string, unknown> 
 							before: { ...draft, properties, createdAt: now, updatedAt: now, id: "occurrence" },
 						}
 					: {}),
+			},
+			references: {
+				workout: {
+					created: false,
+					entitySchemaSlug: "workout",
+					properties: { startedAt: now },
+					entitySchemaPluginId: "fitness",
+				},
+				exercise: {
+					created: exerciseCreated,
+					entitySchemaSlug: "exercise",
+					properties: { kind: "reps" },
+					entitySchemaPluginId: "fitness",
+				},
 			},
 		},
 	}).pipe(
@@ -205,26 +211,25 @@ it.effect(
 	testTimeout,
 );
 
+const emptyTaxonomy = defineSandboxTestHost(manifest, {
+	executeRyotql: (document) =>
+		Effect.succeed({
+			data: Object.fromEntries(
+				Object.keys(bindTestRequest(document).queries).map((key) => [
+					key,
+					{ items: [], type: "rows", pageInfo: { limit: 100, hasMore: false, nextCursor: null } },
+				]),
+			),
+		}),
+});
+
 it.effect(
 	"freezes no links for an exercise the same change creates",
 	() =>
 		Effect.gen(function* () {
-			const unstored = defineSandboxTestHost(manifest, {
-				executeRyotql: (document) =>
-					Effect.succeed({
-						data: Object.fromEntries(
-							Object.keys(bindTestRequest(document).queries).map((key) => [
-								key,
-								{
-									items: [],
-									type: "rows",
-									pageInfo: { limit: 100, hasMore: false, nextCursor: null },
-								},
-							]),
-						),
-					}),
-			});
-			expect((yield* definition.run(yield* input("create"), unstored)).items[0]?.decision).toEqual({
+			expect(
+				(yield* definition.run(yield* input("create", {}, true), emptyTaxonomy)).items[0]?.decision,
+			).toEqual({
 				action: "transform",
 				patch: {
 					resource: "event",
@@ -233,6 +238,17 @@ it.effect(
 					},
 				},
 			});
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"rejects a stored exercise whose taxonomy it cannot read",
+	() =>
+		Effect.gen(function* () {
+			expect(
+				(yield* definition.run(yield* input("create"), emptyTaxonomy)).items[0]?.decision,
+			).toMatchObject({ action: "reject" });
 		}),
 	testTimeout,
 );

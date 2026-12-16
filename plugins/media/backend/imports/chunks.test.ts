@@ -242,7 +242,7 @@ it("emits library membership and ownership as a generic relationship mutation", 
 			{
 				properties: {},
 				sourceAlias: "media",
-				propertiesMode: "keep",
+				propertiesMode: "merge",
 				targetAlias: "media-library",
 				relationshipSchemaSlug: "in-media-library",
 			},
@@ -269,7 +269,7 @@ it("emits membership without ownership properties for unowned media", () => {
 		{
 			properties: {},
 			sourceAlias: "media",
-			propertiesMode: "keep",
+			propertiesMode: "merge",
 			targetAlias: "media-library",
 			relationshipSchemaSlug: "in-media-library",
 			operationId: '["media",0,"library-membership"]',

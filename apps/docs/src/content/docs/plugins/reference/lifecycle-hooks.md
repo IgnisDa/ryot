@@ -180,6 +180,10 @@ projected request snapshots:
 }
 ```
 
+`references` maps each event's entity and session entity to its schema, the properties the
+projection names and `created`. Policies run before the change is written, so a RyotQL read finds
+nothing related to an entity the change creates; `created` is `true` for those.
+
 A policy call has no run or trigger, so its metadata carries no `runId` or `triggerId`.
 `executionUserId` is the user the run acts for (the actor), or null for a global write; see
 [Automation input](#automation-input).

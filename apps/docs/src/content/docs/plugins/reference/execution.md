@@ -113,7 +113,8 @@ its relationship schemas, without a hook.
 | `kernelCollectionAdd` | It is added to a kernel collection   |
 
 The kernel writes the relationship in the same transaction as the source write. Hooks still see those
-writes.
+writes. When the same change set writes that relationship itself, the change set's write stands and
+the kernel adds nothing.
 
 ## Folds
 

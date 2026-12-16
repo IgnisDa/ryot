@@ -22,6 +22,7 @@ import { Context, DateTime, Effect, Layer } from "effect";
 import { lifecycleTrigger } from "#modules/automations/lifecycle/command";
 import { EventSchemaReader } from "#modules/definitions/event-schemas";
 import { EventsRepository } from "#modules/events/repository";
+import { isExplicitRelationship } from "#modules/relationships/explicit-writes";
 import { snapshot as relationshipSnapshot } from "#modules/relationships/mutation-support";
 import { RelationshipsRepository } from "#modules/relationships/repository";
 import { DatabaseSession } from "#platform/db/session";
@@ -366,6 +367,9 @@ export class PluginMembershipWrites extends Context.Service<PluginMembershipWrit
 								membership.relationshipSchemaSlug,
 							),
 						};
+						if (isExplicitRelationship(transaction, identity)) {
+							continue;
+						}
 						yield* relationships.lockRelationshipMutations([identity]);
 						const saved = yield* relationships.createRelationship(transaction, {
 							...identity,

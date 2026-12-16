@@ -30,12 +30,7 @@ import { findMediaEntitySchema, mediaFixtureInstallation } from "./entity-schema
 const CRON_TRIGGER_ATTEMPTS = 3;
 const CRON_TRIGGER_RETRY_DELAY = Duration.millis(5_000);
 
-/** Triggers a Media cron until it runs, then waits for it to repopulate the entity. */
-export const triggerCronAndWaitForEntity = (
-	auth: { client: Client },
-	entityId: string,
-	cronSlug: "media-monitoring" | "media-suggestion-sources" = "media-monitoring",
-) =>
+export const triggerCronAndWaitForEntity = (auth: { client: Client }, entityId: string) =>
 	Effect.gen(function* () {
 		const previousPopulatedAt = (yield* getEntity(auth.client, entityId)).populatedAt;
 		const pluginId = (yield* mediaFixtureInstallation(auth.client.target)).id;
@@ -43,7 +38,7 @@ export const triggerCronAndWaitForEntity = (
 		let refreshed = false;
 		for (let attempt = 1; attempt <= CRON_TRIGGER_ATTEMPTS; attempt += 1) {
 			const cron = yield* getApiClient(auth.client.target).adminCall((c) =>
-				c.testSupport.triggerPluginCron({ payload: { pluginId, cronSlug } }),
+				c.testSupport.triggerPluginCron({ payload: { pluginId, cronSlug: "media-monitoring" } }),
 			);
 			lastCron = cron;
 			if (cron.status === "executed") {
@@ -61,10 +56,10 @@ export const triggerCronAndWaitForEntity = (
 		}
 		assertCondition(
 			refreshed,
-			`Media cron ${cronSlug} failed after ${CRON_TRIGGER_ATTEMPTS} attempts: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(lastCron)}`,
+			`Media monitoring cron failed after ${CRON_TRIGGER_ATTEMPTS} attempts: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(lastCron)}`,
 		);
 		yield* pollUntil(
-			`media cron ${cronSlug} entity refresh`,
+			"media monitoring entity refresh",
 			getEntity(auth.client, entityId).pipe(
 				Effect.map((entity) =>
 					entity.populatedAt !== previousPopulatedAt ? entity.populatedAt : null,
