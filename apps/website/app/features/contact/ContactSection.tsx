@@ -14,8 +14,7 @@ export const ContactSection = () => (
 			Open a support ticket
 		</Link>
 		<p className="small">
-			Or ask in <a href={discordUrl}>Discord</a>, or open an issue on <a href={githubUrl}>GitHub</a>
-			.
+			Or ask in <a href={discordUrl}>Discord</a> or on <a href={githubUrl}>GitHub</a>.
 		</p>
 	</aside>
 );

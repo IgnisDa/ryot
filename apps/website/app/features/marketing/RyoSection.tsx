@@ -14,9 +14,9 @@ export const RyoSection = () => (
 					before it changes anything.
 				</p>
 				<p className="small">
-					Ryo uses the AI model you choose, including one running on your own computer. You can also
-					connect another AI app and choose whether it can only read, must ask first, or can make
-					changes.
+					You choose the AI behind Ryo, even one that runs on your own computer. You can also
+					connect AI apps you already use, such as Claude or ChatGPT, and decide whether they can
+					only read, must ask first or can make changes.
 				</p>
 			</div>
 			<figure className="convo" aria-label="A conversation with Ryo">

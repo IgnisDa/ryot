@@ -21,12 +21,16 @@ const integrationList = formattersFor("en-US")
 
 export const proFeatureGroups: readonly ProFeatureGroup[] = [
 	{
-		title: "Assistant and automation",
+		title: "Ryo and other apps",
 		features: [
 			["Chatting with ", { name: "Ryo", docsPath: "/concepts/ryo" }, ", the built-in assistant"],
-			["Connecting AI apps over ", { name: "MCP", docsPath: "/concepts/mcp" }],
 			[
-				"Running custom queries with ",
+				"Connecting ",
+				{ name: "AI apps", docsPath: "/concepts/mcp" },
+				" you already use, such as Claude or ChatGPT",
+			],
+			[
+				"Asking your own questions of your data from scripts, using ",
 				{ name: "API keys", docsPath: "/self-hosting/authentication#api-keys" },
 			],
 		],
@@ -35,9 +39,9 @@ export const proFeatureGroups: readonly ProFeatureGroup[] = [
 		title: "Customizing",
 		features: [
 			[
-				"Installing and updating ",
-				{ name: "private plugins", docsPath: "/plugins/installing" },
-				", and having ",
+				"Installing extra ",
+				{ name: "plugins", docsPath: "/plugins/installing" },
+				" and having ",
 				{ name: "Ryo", docsPath: "/concepts/ryo#build-a-plugin-with-ryo" },
 				" build them",
 			],
@@ -50,11 +54,12 @@ export const proFeatureGroups: readonly ProFeatureGroup[] = [
 			[
 				"Filtering a ",
 				{ name: "view", docsPath: "/concepts/views#browse-a-view" },
-				" by date, and combining more than one filter rule",
+				" by date, or by more than one rule at once",
 			],
 			[
+				"Longer and custom date ranges in ",
 				{ name: "Analytics", docsPath: "/concepts/analytics#choose-a-date-range" },
-				" ranges other than the last 7 or 30 days and this or the previous week, and ",
+				", and saving a report with ",
 				{ control: "Save image" },
 			],
 		],
@@ -62,9 +67,9 @@ export const proFeatureGroups: readonly ProFeatureGroup[] = [
 	{
 		title: "Media",
 		features: [
-			["Integrations: ", ...integrationList],
+			["Tracking automatically from ", ...integrationList],
 			["Recommendations based on a collection or on what you finished last"],
-			["Notifications when something has been in progress or on hold for a while without activity"],
+			["Notifications about things left in progress or on hold for a while"],
 		],
 	},
 	{

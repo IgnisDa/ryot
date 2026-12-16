@@ -129,8 +129,8 @@ const ProKey = (props: { email: string; isLegacy: boolean }) => {
 			<p>Your key was emailed to you. Make a new one if the old key was shared or lost.</p>
 			{props.isLegacy ? (
 				<p>
-					<b>Make a new key after you upgrade your server to Ryot v11.</b> Keys made before v11 stop
-					working three months after its release.
+					<b>Make a new key after you update your server to Ryot v11.</b> Older keys stop working
+					three months after v11 comes out.
 				</p>
 			) : null}
 			{isConfirming ? (

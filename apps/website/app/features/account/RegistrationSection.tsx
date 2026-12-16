@@ -176,8 +176,8 @@ export const RegistrationSection = (props: RegistrationSectionProps) => (
 					<div className="copy">
 						<h2>Start your free trial</h2>
 						<p className="lede">
-							Sign in with an email code or Google, then choose a Cloud plan or a self-hosted key.
-							Cancel any time.
+							Sign in with an email code or Google, then choose Ryot Cloud or a Pro key for your own
+							server. Cancel any time.
 						</p>
 					</div>
 				)}

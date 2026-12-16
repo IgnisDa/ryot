@@ -42,8 +42,7 @@ export const HostingSection = () => (
 				<div>
 					<h3>On your server</h3>
 					<p className="muted">
-						Run it with Docker on amd64 or arm64, with PostgreSQL 15 or later. Add a Pro key
-						whenever you want the extras.
+						Run it free with Docker. Add a Pro key whenever you want the extras.
 					</p>
 					<pre tabIndex={0} role="region" className="code" aria-label="docker-compose.yml">
 						{composeFile}

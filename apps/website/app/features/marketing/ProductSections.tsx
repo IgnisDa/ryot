@@ -1,7 +1,6 @@
 import { mediaSearchSources } from "@ryot-io/product-facts/sources";
 
 import { ProTag } from "~/components/ProTag";
-import { formatList } from "~/lib/general";
 
 const pluginSource = `export default definePlugin({
   metadata: {
@@ -44,13 +43,13 @@ export const MediaSection = () => (
 			<div className="copy">
 				<h2>Movies, shows, books, games and music</h2>
 				<p>
-					Add a title from {mediaSearchSources.length} sources, including{" "}
-					{formatList(mediaSearchSources.slice(0, 8))}. Ryot remembers where you are in every show
-					and book, lists what airs next and tells you on release day.
+					Find a title among {mediaSearchSources.length} sources and add it to your library. Ryot
+					remembers where you are in every show and book, lists what airs next and tells you on
+					release day.
 				</p>
 				<p className="small">
-					Anime, manga, comics, audiobooks, podcasts and visual novels too. Rate out of 100, out of
-					10, in stars or with faces. When no source has a title, add it yourself.
+					Anime, manga, comics, audiobooks, podcasts and visual novels too. Can’t find something?
+					Add it yourself. Rate out of 100, out of 10, in stars or with faces.
 				</p>
 			</div>
 		</div>
@@ -67,13 +66,13 @@ export const FitnessSection = () => (
 			<div className="copy">
 				<h2>Workouts, exercises and measurements</h2>
 				<p>
-					Log sets as you train, with a timer between them, then repeat a session or start from a
-					template. Ryot marks personal bests as they happen and shows which muscles you haven't
+					Log sets as you train, with a rest timer between them, then repeat a session or start from
+					a template. Ryot marks personal bests as they happen and shows which muscles you haven't
 					trained lately.
 				</p>
 				<p className="small">
-					More than 800 exercises are included, and you can add your own. Body measurements use the
-					metrics you choose.
+					More than 800 exercises are included, and you can add your own. Log body measurements too,
+					and choose which ones you track.
 				</p>
 			</div>
 		</div>
@@ -112,13 +111,13 @@ export const LibrarySection = () => (
 			<div className="copy">
 				<h2>One calendar for everything with a date</h2>
 				<p>
-					New episodes, release days and the workouts you finished share one calendar. Put anything
-					with anything in a collection and give it fields of your own, and see your activity over
-					time in Analytics.
+					New episodes, release days and the workouts you finished share one calendar. Make your own
+					lists, such as comfort movies or leg day exercises, and see your activity over time in
+					Analytics.
 				</p>
 				<p className="small">
-					Every list has its own search, filters and sorting. Choose the pages in your navigation
-					and their order.
+					Search, filter and sort any list. Choose which pages appear in your menu, and in what
+					order.
 				</p>
 			</div>
 		</div>
@@ -130,19 +129,23 @@ export const PluginsSection = () => (
 		<div className="wrap build">
 			<div className="copy">
 				<h2>
-					Change Ryot with code <ProTag />
+					Add new features with plugins <ProTag />
 				</h2>
 				<p>
-					Media and Fitness are plugins. A plugin adds a new kind of thing with its own fields,
-					screens, imports and search sources, and gets collections, the calendar and Ryo along with
-					it.
+					Plugins teach Ryot new tricks, from a dashboard of your recent activity to a whole new
+					hobby with its own search and screens. Media and Fitness are plugins too.
 				</p>
 				<p className="small">
-					Write one in TypeScript with the Ryot CLI and install it, or ask Ryo to build one and
-					preview it first.
+					Describe what you want and Ryo builds it, and you can try it before you switch it on. If
+					you write code, you can build your own.
 				</p>
 			</div>
-			<pre tabIndex={0} role="region" className="code" aria-label="An abridged plugin">
+			<pre
+				tabIndex={0}
+				role="region"
+				className="code"
+				aria-label="Part of a plugin for board games"
+			>
 				{pluginSource}
 			</pre>
 		</div>

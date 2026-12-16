@@ -8,8 +8,9 @@ export const HeroSection = () => (
 			<div className="hero-copy">
 				<h1>Keep track of everything you watch, read, play and lift.</h1>
 				<p className="lede">
-					Pick up a book where you left off, find your next episode or repeat last week’s workout.
-					Keep your history on your own server or let us host it.
+					Movies, shows, books, workouts and anything else you follow, all in one place. Pick up
+					where you left off, and ask Ryo, your assistant, about anything you’ve logged. We can host
+					it for you, or you can run it yourself.
 				</p>
 				<div className="ctas">
 					<Link to={startUrl} className="btn btn-primary">

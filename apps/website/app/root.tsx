@@ -157,7 +157,7 @@ function SiteFooter(props: { copyrightYear?: number }) {
 						))}
 					</div>
 					<div>
-						<h2>Run it</h2>
+						<h2>Get started</h2>
 						<a href={docsUrl}>Documentation</a>
 						<a href={installGuideUrl}>Install guide</a>
 						<a href={demoUrl}>Demo</a>
