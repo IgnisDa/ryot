@@ -19,7 +19,11 @@ const ProKeyRegeneratedEmail = (props: ProKeyRegeneratedEmailProps) => (
 			Your previous key no longer works. Your new key is <strong>{props.proKey}</strong>.
 		</Text>
 		<Text>
-			Activate it using the <Link href={proKeyGuideLink}>Pro key guide</Link>.
+			Activate it using the{" "}
+			<Link href={proKeyGuideLink} className="text-link underline">
+				Pro key guide
+			</Link>
+			.
 		</Text>
 	</Layout>
 );

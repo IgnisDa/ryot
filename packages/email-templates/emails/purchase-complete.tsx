@@ -39,19 +39,27 @@ const PurchaseCompleteEmail = (props: PurchaseCompleteEmailProps) => {
 				{props.details.kind === "self_hosted" ? (
 					<>
 						Your key is <strong>{props.details.key}</strong>. Activate it using the{" "}
-						<Link href={proKeyGuideLink}>Pro key guide</Link>.
+						<Link href={proKeyGuideLink} className="text-link underline">
+							Pro key guide
+						</Link>
+						.
 					</>
 				) : (
 					<>
-						Your account is ready at <Link href={applicationLink}>{applicationLink}</Link>
+						Your account is ready at{" "}
+						<Link href={applicationLink} className="text-link underline">
+							{applicationLink}
+						</Link>
 						{props.details.auth.provider === "google" ? (
 							`. Sign in with Google using ${props.details.auth.email}.`
 						) : (
 							<>
 								{" "}
 								with the username <strong>{props.details.auth.username}</strong>.{" "}
-								<Link href={props.details.auth.passwordChangeUrl}>Set your password</Link>, then
-								sign in.
+								<Link className="text-link underline" href={props.details.auth.passwordChangeUrl}>
+									Set your password
+								</Link>
+								, then sign in.
 							</>
 						)}
 					</>

@@ -1,3 +1,5 @@
+import type { Message } from "@ryot-io/i18n/message";
+
 export enum ExtensionStatus {
 	Idle = "idle",
 	LookupFailed = "lookup_failed",
@@ -7,6 +9,6 @@ export enum ExtensionStatus {
 }
 
 export interface FormState {
-	error?: string;
+	error?: Message;
 	status: "idle" | "submitted" | "submitting";
 }

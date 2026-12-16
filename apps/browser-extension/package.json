@@ -7,28 +7,34 @@
 		"postinstall": "wxt prepare",
 		"build-chrome": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b chrome",
 		"build-firefox": "RYOT_VERSION=${RYOT_VERSION:-$(git describe --tags --long --always --match 'v[0-9]*' --abbrev=12 --dirty)} wxt zip -b firefox",
+		"messages": "bun run tooling/build-messages.ts",
 		"build": "bun run build-chrome && bun run build-firefox",
 		"check": "wxt prepare && bun --check && bun fmt . --check && oxlint .",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
+		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
 		"@ryot-io/media-plugin": "workspace:*",
 		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"@tailwindcss/vite": "4.3.5",
 		"effect": "4.2.1",
-		"lucide-react": "1.89.0",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"tailwindcss": "4.3.5",
 		"ts-pattern": "5.9.2"
 	},
 	"devDependencies": {
+		"@effect/platform-bun": "4.2.1",
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
 		"@wxt-dev/auto-icons": "2.0.0",
 		"@wxt-dev/module-react": "1.2.2",
+		"bun-types": "1.4.5",
 		"vite-tsconfig-paths": "6.1.1",
 		"wxt": "0.21.5"
 	}

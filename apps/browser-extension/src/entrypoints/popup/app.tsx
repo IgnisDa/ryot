@@ -1,6 +1,19 @@
 import type { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import {
+	Button,
+	Field,
+	IconButton,
+	Notice,
+	Row,
+	RowGroup,
+	StatusMessage,
+	SwitchRow,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
-import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { match } from "ts-pattern";
 
@@ -9,26 +22,44 @@ import logo from "~/assets/icon.png";
 
 import { STORAGE_KEYS } from "../../lib/constants";
 import { ExtensionStatus, type FormState } from "../../lib/extension-types";
+import { extensionMessage } from "../../lib/i18n";
 import { logger } from "../../lib/logger";
 import { sendExtensionMessage } from "../../lib/messages";
 import { fromPlatform, run } from "../../lib/platform";
 
-const getStatusMessage = (status: ExtensionStatus, title: null | string): string =>
+const statusMessage = (status: ExtensionStatus, title: null | string): Message =>
 	match(status)
-		.with(ExtensionStatus.Idle, () => "Play a video on a streaming site to track it.")
-		.with(
-			ExtensionStatus.VideoDetected,
-			ExtensionStatus.LookupInProgress,
-			() => "Finding this video in Ryot…",
+		.with(ExtensionStatus.Idle, () => extensionMessage("status.idle"))
+		.with(ExtensionStatus.VideoDetected, ExtensionStatus.LookupInProgress, () =>
+			extensionMessage("status.looking-up"),
 		)
 		.with(ExtensionStatus.TrackingActive, () =>
-			title ? `Tracking “${title}”` : "Tracking this video",
+			title
+				? extensionMessage("status.tracking-title", { title })
+				: extensionMessage("status.tracking"),
 		)
-		.with(
-			ExtensionStatus.LookupFailed,
-			() => "Couldn't find this video in Ryot, so it isn't being tracked.",
-		)
+		.with(ExtensionStatus.LookupFailed, () => extensionMessage("status.lookup-failed"))
 		.exhaustive();
+
+const statusTone = (status: ExtensionStatus) =>
+	match(status)
+		.with(ExtensionStatus.LookupFailed, () => "error" as const)
+		.with(ExtensionStatus.TrackingActive, () => "success" as const)
+		.otherwise(() => "pending" as const);
+
+const urlError = (value: string): Message | undefined => {
+	if (!value.trim()) {
+		return undefined;
+	}
+	try {
+		const { protocol } = new URL(value);
+		return protocol === "http:" || protocol === "https:"
+			? undefined
+			: extensionMessage("setup.url.unsupported-protocol");
+	} catch {
+		return extensionMessage("setup.url.invalid");
+	}
+};
 
 const compatible: ClientCompatibility = { code: "compatible" };
 
@@ -45,20 +76,18 @@ const loadCompatibility = (onResult: (compatibility: ClientCompatibility) => voi
 
 const UpdateRequired = (props: {
 	compatibility: Exclude<ClientCompatibility, { code: "compatible" }>;
-}) => (
-	<div role="alert" className="p-3 rounded-md bg-red-50 text-red-800">
-		<h2 className="text-sm font-semibold mb-1">
-			{props.compatibility.code === "client-update-required"
-				? "Extension update needed"
-				: "Server update needed"}
-		</h2>
-		<p className="text-sm">
-			{props.compatibility.code === "client-update-required"
-				? "Your Ryot server needs a newer version of this extension. Install the latest one from Ryot's releases on GitHub."
-				: `This extension needs a server running Ryot ${props.compatibility.release} or later. Ask your server administrator to update it.`}
-		</p>
-	</div>
-);
+}) => {
+	const t = useT();
+	return props.compatibility.code === "client-update-required" ? (
+		<Notice tone="danger" title={t(extensionMessage("update.client.title"))}>
+			{t(extensionMessage("update.client.description"))}
+		</Notice>
+	) : (
+		<Notice tone="danger" title={t(extensionMessage("update.server.title"))}>
+			{t(extensionMessage("update.server.description", { release: props.compatibility.release }))}
+		</Notice>
+	);
+};
 
 const App = () => {
 	const [currentPage, setCurrentPage] = useState<"main" | "settings">("main");
@@ -69,24 +98,12 @@ const App = () => {
 	const [debugMode, setDebugMode] = useState(false);
 	const [compatibility, setCompatibility] = useState<null | ClientCompatibility>(null);
 
-	const validateUrl = (urlString: string) => {
-		if (!urlString.trim()) {
-			setFormState((prev) => ({ ...prev, error: undefined }));
-			return false;
-		}
+	const t = useT();
 
-		try {
-			const parsedUrl = new URL(urlString);
-			if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-				setFormState((prev) => ({ ...prev, error: "URL must start with http:// or https://" }));
-				return false;
-			}
-			setFormState((prev) => ({ ...prev, error: undefined }));
-			return true;
-		} catch {
-			setFormState((prev) => ({ ...prev, error: "Enter a valid URL." }));
-			return false;
-		}
+	const validateUrl = (urlString: string) => {
+		const error = urlError(urlString);
+		setFormState((prev) => ({ ...prev, error }));
+		return urlString.trim() !== "" && error === undefined;
 	};
 
 	useEffect(() => {
@@ -192,133 +209,95 @@ const App = () => {
 
 	if (currentPage === "settings") {
 		return (
-			<div className="w-75 p-5 font-sans">
-				<div className="flex items-center justify-between mb-5">
-					<button
-						type="button"
+			<main className="grid w-75 gap-4 p-4">
+				<header className="flex items-center gap-2">
+					<IconButton
 						onClick={() => setCurrentPage("main")}
-						className="text-sm font-medium underline underline-offset-4"
+						label={t(extensionMessage("popup.back"))}
 					>
-						Back
-					</button>
-					<h1 className="text-xl font-semibold text-gray-800">Settings</h1>
-					<div className="w-10" />
-				</div>
-				<div className="space-y-4">
-					<div className="border-t border-gray-200 pt-4">
-						<div className="flex items-center gap-3">
-							<input
-								type="checkbox"
-								id="debug-mode"
-								checked={debugMode}
-								className="w-4 h-4 accent-orange-700"
-								onChange={(e) => handleDebugModeChange(e.target.checked)}
-							/>
-							<label htmlFor="debug-mode" className="text-sm text-gray-700">
-								Log details to the browser console
-							</label>
-						</div>
-					</div>
-					<div className="border-t border-gray-200 pt-4">
-						<h3 className="font-medium text-gray-800 mb-2">Reset extension</h3>
-						<p className="text-sm text-gray-600 mb-3">
-							Removes all of the extension's data from this browser, including your integration URL
-							and settings.
-						</p>
-						<button
-							type="button"
-							onClick={() => handleClear()}
-							className="w-full py-2.5 px-4 bg-red-700 text-white border-none rounded-md text-sm font-medium cursor-pointer hover:bg-red-800"
-						>
-							Clear all data
-						</button>
-					</div>
-				</div>
-			</div>
+						<AppIcon name="chevron-left" />
+					</IconButton>
+					<h1 className="text-heading font-semibold">{t(extensionMessage("popup.settings"))}</h1>
+				</header>
+				<RowGroup>
+					<SwitchRow
+						checked={debugMode}
+						onChange={handleDebugModeChange}
+						title={t(extensionMessage("settings.debug.title"))}
+						description={t(extensionMessage("settings.debug.description"))}
+					/>
+					<Row
+						title={t(extensionMessage("settings.reset.title"))}
+						description={t(extensionMessage("settings.reset.description"))}
+						trailing={
+							<Button size="sm" variant="dangerGhost" onClick={() => handleClear()}>
+								{t(extensionMessage("settings.reset.action"))}
+							</Button>
+						}
+					/>
+				</RowGroup>
+			</main>
 		);
 	}
 
 	return (
-		<div className="w-75 p-5 font-sans">
-			<div className="flex items-center justify-between mb-5">
+		<main className="grid w-75 gap-4 p-4">
+			<header className="flex items-center justify-between gap-3">
 				<div className="flex items-center gap-2">
-					<img alt="" src={logo} className="w-8 h-8" />
-					<h1 className="text-2xl font-semibold text-gray-800">Ryot</h1>
+					<span
+						aria-hidden="true"
+						className="size-8 bg-brand"
+						style={{ mask: `url("${logo}") center / contain no-repeat` }}
+					/>
+					<h1 className="text-heading font-semibold">{t(extensionMessage("popup.title"))}</h1>
 				</div>
-				<button
-					type="button"
-					title="Settings"
-					aria-label="Settings"
+				<IconButton
 					onClick={() => setCurrentPage("settings")}
-					className="p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-md transition-colors"
+					label={t(extensionMessage("popup.settings"))}
 				>
-					<Settings size={18} />
-				</button>
-			</div>
-			<form className="flex flex-col gap-3" onSubmit={(e) => handleSubmit(e)}>
-				{formState.status !== "submitted" && (
-					<>
-						<label htmlFor="url-input" className="text-sm font-medium text-gray-600 mb-1">
-							Integration URL
-						</label>
-						<input
-							type="text"
-							value={url}
-							id="url-input"
-							aria-invalid={formState.error ? true : undefined}
-							aria-describedby={formState.error ? "url-error" : "url-help"}
-							onChange={(e) => {
-								const newUrl = e.target.value;
-								setUrl(newUrl);
-								validateUrl(newUrl);
-							}}
-							className={`w-full py-2.5 px-3 border-2 rounded-md text-sm transition-colors box-border ${formState.error ? "border-red-500 focus:border-red-500" : "border-gray-500"}`}
-						/>
-						{formState.error ? (
-							<p role="alert" id="url-error" className="text-red-700 text-xs mt-1">
-								{formState.error}
-							</p>
-						) : (
-							<p id="url-help" className="text-xs text-gray-700">
-								In Ryot, open Settings → Integrations and copy the browser extension URL.
-							</p>
+					<AppIcon name="settings" />
+				</IconButton>
+			</header>
+			{formState.status !== "submitted" && (
+				<form className="grid gap-3" onSubmit={(e) => handleSubmit(e)}>
+					<Field
+						hint={t(extensionMessage("setup.url.hint"))}
+						error={formState.error && t(formState.error)}
+						label={t(extensionMessage("setup.url.label"))}
+					>
+						{(control) => (
+							<TextField
+								{...control}
+								type="text"
+								value={url}
+								className="w-full"
+								onChange={(e) => {
+									const newUrl = e.target.value;
+									setUrl(newUrl);
+									validateUrl(newUrl);
+								}}
+							/>
 						)}
-					</>
-				)}
-				<div className="flex gap-2 mt-2">
-					{formState.status !== "submitted" && (
-						<button
-							type="submit"
-							disabled={formState.status === "submitting" || !url.trim() || !!formState.error}
-							className="flex-2 py-2.5 px-4 bg-ryot text-ryot-ink border-none rounded-md text-sm font-semibold cursor-pointer hover:brightness-95 disabled:bg-gray-200 disabled:cursor-not-allowed"
-						>
-							{formState.status === "submitting" ? "Saving…" : "Save URL"}
-						</button>
-					)}
-					{formState.status === "submitted" &&
-						compatibility !== null &&
-						compatibility.code !== "compatible" && (
-							<div className="w-full">
-								<UpdateRequired compatibility={compatibility} />
-							</div>
-						)}
-					{formState.status === "submitted" && compatibility?.code === "compatible" && (
-						<div className="w-full">
-							<p
-								role="status"
-								className={
-									extensionStatus === ExtensionStatus.LookupFailed
-										? "text-sm text-red-800"
-										: "text-sm text-gray-800"
-								}
-							>
-								{getStatusMessage(extensionStatus ?? ExtensionStatus.Idle, currentVideoTitle)}
-							</p>
-						</div>
-					)}
-				</div>
-			</form>
-		</div>
+					</Field>
+					<Button
+						width="full"
+						type="submit"
+						loading={formState.status === "submitting"}
+						disabled={!url.trim() || formState.error !== undefined}
+					>
+						{t(extensionMessage("setup.save"))}
+					</Button>
+				</form>
+			)}
+			{formState.status === "submitted" &&
+				compatibility !== null &&
+				compatibility.code !== "compatible" && <UpdateRequired compatibility={compatibility} />}
+			{formState.status === "submitted" && compatibility?.code === "compatible" && (
+				<StatusMessage tone={statusTone(extensionStatus ?? ExtensionStatus.Idle)}>
+					{t(statusMessage(extensionStatus ?? ExtensionStatus.Idle, currentVideoTitle))}
+				</StatusMessage>
+			)}
+		</main>
 	);
 };
 

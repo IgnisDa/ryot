@@ -16,7 +16,7 @@ const toLines = (message?: string) =>
 const TicketNotificationEmail = (props: TicketNotificationEmailProps) => (
 	<Layout lang="en" dir="ltr" previewText={props.intro} headingText={props.headingText}>
 		<Text>{props.intro}</Text>
-		<Section className="rounded-lg bg-[#f4f5f7] px-4">
+		<Section className="rounded-lg bg-page px-4">
 			<Text>
 				{toLines(props.message).map((line) => (
 					<Fragment key={line.id}>
@@ -29,14 +29,12 @@ const TicketNotificationEmail = (props: TicketNotificationEmailProps) => (
 		<Section className="pt-6">
 			<Button
 				href={props.ticketUrl}
-				className="rounded-md bg-[#18181b] px-5 py-3 text-sm text-white"
+				className="rounded-md bg-ember px-5 py-3 text-sm font-semibold text-ember-ink"
 			>
-				View and reply on ryot.io
+				Reply on ryot.io
 			</Button>
 		</Section>
-		<Text className="text-xs text-[#8a8f98]">
-			Reply on ryot.io. Replies to this email aren't read.
-		</Text>
+		<Text className="text-xs text-muted">Replies to this email aren't read.</Text>
 	</Layout>
 );
 
