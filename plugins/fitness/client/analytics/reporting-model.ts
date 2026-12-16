@@ -3,6 +3,7 @@ import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import {
 	calendarBuckets,
+	calendarDayTotals,
 	type PluginIdentityReference,
 	type ReportingCalendar,
 	type ReportingExecution,
@@ -230,14 +231,15 @@ export const measurementTrendModel = (
 };
 
 export const consistencyModel = (
-	text: FitnessText,
 	trend: AnalyticsTrend & { readonly clipped?: boolean },
 	calendar: ReportingCalendar,
 ) => ({
 	period: trend.period,
 	clipped: trend.clipped ?? false,
-	days: trendBuckets(text, trend, calendar, 0).map(({ value, period }) => ({
-		value,
-		date: period.startDate,
-	})),
+	days: calendarDayTotals(trend.points, {
+		...calendar,
+		period: trend.period,
+		at: (point) => point.at,
+		value: (point) => point.value,
+	}),
 });

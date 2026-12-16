@@ -16,7 +16,14 @@ import {
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
-import { Button, IconButton, ReorderableList, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	EmptyState,
+	IconButton,
+	LoadMoreButton,
+	ReorderableList,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	collectionArguments,
@@ -133,20 +140,26 @@ export const CollectionOrder = ({
 				</StatusMessage>
 			)}
 			{result.isError && (
-				<StatusMessage tone="error">
-					{t(kernelMessage("renderer.collection-order.load-failed"))}{" "}
-					<Button onClick={reload}>{t(kernelMessage("sdk.browser.reload-collection"))}</Button>
+				<StatusMessage
+					tone="error"
+					action={{ onClick: reload, label: t(kernelMessage("sdk.browser.reload-collection")) }}
+				>
+					{t(kernelMessage("renderer.collection-order.load-failed"))}
 				</StatusMessage>
 			)}
 			{result.isPending && (
-				<p role="status">{t(kernelMessage("renderer.collection-order.loading"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("renderer.collection-order.loading"))}
+				</StatusMessage>
 			)}
 			{move.isPending && (
-				<p role="status">{t(kernelMessage("renderer.collection-order.saving"))}</p>
+				<StatusMessage tone="pending">
+					{t(kernelMessage("renderer.collection-order.saving"))}
+				</StatusMessage>
 			)}
 			<fieldset
 				disabled={busy}
-				className="m-0 min-w-0 overflow-hidden rounded-lg border border-border bg-raised p-0"
+				className="m-0 min-w-0 overflow-hidden rounded-lg border border-border-card bg-surface p-0"
 			>
 				<legend className="sr-only">{t(kernelMessage("renderer.collection-order.label"))}</legend>
 				<ReorderableList
@@ -178,12 +191,12 @@ export const CollectionOrder = ({
 					renderItem={({ item, index, handle, isDragging }) => (
 						<div
 							className={clsx(
-								"group flex h-15 items-center gap-2 border-b border-border bg-raised pr-2 pl-1 [li:last-child>&]:border-b-0",
-								isDragging ? "rounded-md" : "hover:bg-hover",
+								"group flex h-15 items-center gap-2 border-b border-border pr-2 pl-1 [li:last-child>&]:border-b-0",
+								isDragging ? "rounded-md bg-raised" : "bg-surface hover:bg-hover",
 							)}
 						>
 							{handle}
-							<span className="w-7 shrink-0 text-right text-label text-text-subtle tabular-nums">
+							<span className="w-7 shrink-0 text-right text-label text-text-muted tabular-nums">
 								{index + 1}
 							</span>
 							<div className="grid min-w-0 flex-1 gap-0.5 pl-2">
@@ -212,16 +225,16 @@ export const CollectionOrder = ({
 				/>
 			</fieldset>
 			{result.hasNextPage && (
-				<Button disabled={busy} onClick={result.fetchNextPage}>
-					{t(
-						kernelMessage(
-							result.isFetchingNextPage ? "common.status.loading-more" : "common.action.load-more",
-						),
-					)}
-				</Button>
+				<LoadMoreButton
+					disabled={busy}
+					className="self-center"
+					onClick={result.fetchNextPage}
+					isFetchingNextPage={result.isFetchingNextPage}
+					label={t(kernelMessage("common.action.load-more"))}
+				/>
 			)}
 			{!result.isPending && items.length === 0 && !result.isError && (
-				<p>{t(kernelMessage("renderer.collection-detail.empty"))}</p>
+				<EmptyState description={t(kernelMessage("renderer.collection-detail.empty"))} />
 			)}
 		</PluginScreenFrame>
 	);

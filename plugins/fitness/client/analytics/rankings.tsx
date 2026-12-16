@@ -6,21 +6,12 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
-	Card,
 	type MetricFormat,
-	PagedReport,
-	ReportText,
 	SegmentedControl,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
-import { RankedBarList } from "@ryot-io/plugin-ui-sdk/charts";
-import {
-	DataTable,
-	type DataTableColumn,
-	dataTableHeaderCellClassName,
-	dataTableNumericHeaderCellClassName,
-	metricColumn,
-} from "@ryot-io/plugin-ui-sdk/table";
+import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
+import { type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";
@@ -44,10 +35,9 @@ const rankingKindOptions = (text: FitnessText) =>
 		},
 	] as const;
 
-type RankingTableProps = {
+type RankingDrill = {
 	readonly kind: RankingKind;
 	readonly periodCaption: string;
-	readonly items: readonly AnalyticsRankingRow[];
 	readonly selection: undefined | AnalyticsScope["selection"];
 	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
 };
@@ -62,7 +52,7 @@ export function AnalyticsRankings(props: {
 	return (
 		<section
 			aria-label={text("client.analytics.rankings.label")}
-			className={`flex min-w-0 flex-col font-ui ${props.compact ? "gap-3" : "gap-4"}`}
+			className={`flex min-w-0 flex-col ${props.compact ? "gap-3" : "gap-4"}`}
 		>
 			<SegmentedControl
 				fill
@@ -82,18 +72,12 @@ export function AnalyticsRankings(props: {
 }
 
 const rankingColumns = (
-	{ kind, selection, onOpenWorkouts, periodCaption: caption }: RankingTableProps,
+	{ kind, selection, onOpenWorkouts, periodCaption: caption }: RankingDrill,
 	format: MetricFormat,
 	text: FitnessText,
 	units: ReturnType<typeof useCountUnits>,
 ): DataTableColumn<AnalyticsRankingRow>[] => [
-	{
-		id: "name",
-		cell: (row) => row.name,
-		header: text("table-column.name"),
-		cellClassName: "px-3 py-2.5 text-text",
-		headerClassName: dataTableHeaderCellClassName,
-	},
+	{ id: "name", cell: (row) => row.name, header: text("table-column.name") },
 	...(kind === "targets"
 		? [
 				metricColumn<AnalyticsRankingRow>(
@@ -127,10 +111,9 @@ const rankingColumns = (
 		(row) => row.workouts,
 	),
 	{
+		align: "end",
 		id: "actions",
 		report: false,
-		cellClassName: "px-3 py-2.5 text-right",
-		headerClassName: dataTableNumericHeaderCellClassName,
 		header: <span className="sr-only">{text("client.measurements.column-actions")}</span>,
 		cell: (row) => (
 			<Button
@@ -155,24 +138,6 @@ const rankingColumns = (
 	},
 ];
 
-function RankingTable(props: RankingTableProps) {
-	const text = useFitnessMessages();
-	const units = useCountUnits();
-	const format = useMetricFormat();
-	return (
-		<Card padding="none" className="overflow-x-auto">
-			<DataTable
-				data={props.items}
-				getRowId={(row) => row.id}
-				rowClassName="border-t border-border"
-				columns={rankingColumns(props, format, text, units)}
-				className="w-full min-w-190 border-collapse text-label tabular-nums"
-				aria-label={text("client.analytics.rankings.table-label", { kind: props.kind })}
-			/>
-		</Card>
-	);
-}
-
 function RankingKindResults(props: {
 	readonly kind: RankingKind;
 	readonly scope: AnalyticsScope;
@@ -182,7 +147,7 @@ function RankingKindResults(props: {
 	const text = useFitnessMessages();
 	const units = useCountUnits();
 	const periodCaption = usePeriodCaption();
-	const { formatMetric } = useMetricFormat();
+	const format = useMetricFormat();
 	const { kind, scope } = props;
 	const result = useReportedPages(analyticsRankingQuery, { ...scope, kind });
 	const items = useMemo(
@@ -195,14 +160,7 @@ function RankingKindResults(props: {
 		[result.pages],
 	);
 	const firstPage = result.pages[0];
-	const preview = useMemo(
-		() =>
-			items.slice(0, 10).flatMap((row) => {
-				const value = kind === "targets" ? row.weightedSets : row.sets;
-				return value === null ? [] : [{ value, key: row.id, label: displayText(row.name) }];
-			}),
-		[displayText, items, kind],
-	);
+	const previewUnit = kind === "targets" ? units("weighted_set") : units("set");
 	const previewLabel =
 		kind === "targets"
 			? text("client.analytics.rankings.preview-weighted")
@@ -218,63 +176,48 @@ function RankingKindResults(props: {
 				);
 
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			<PagedReport
-				report
-				result={result}
-				caption={caption}
-				empty={items.length === 0}
-				heading={
-					<h2 className="text-heading font-semibold text-text">
-						{text("client.analytics.rankings.heading", { kind })}
-					</h2>
-				}
-				copy={{
-					refresh: text("common.action.refresh"),
-					tryAgain: text("common.action.try-again"),
-					loading: text("client.analytics.rankings.loading"),
-					refreshing: text("client.analytics.rankings.refreshing"),
-					empty: text("client.analytics.rankings.empty", { kind }),
-					showMore: text("client.analytics.rankings.show-more", { kind }),
-					loadFailed: text("client.analytics.rankings.load-failed", { kind }),
-					appendFailed: text("client.analytics.rankings.append-failed", { kind }),
-					refreshFailed: text("client.analytics.rankings.refresh-failed", { kind }),
-				}}
-			>
-				<section aria-label={previewLabel} className="flex flex-col gap-2">
-					<div className="flex items-baseline justify-between gap-3">
-						<h3 className="text-body font-semibold text-text">{previewLabel}</h3>
-						<ReportText>
-							<span className="text-label text-text-muted">
-								{text("client.analytics.rankings.preview-note")}
-							</span>
-						</ReportText>
-					</div>
-					{preview.length === 0 ? (
-						<ReportText>
-							<p className="text-label text-text-muted">
-								{text("client.analytics.rankings.preview-empty", {
-									measure: kind === "targets" ? "weighted" : "recorded",
-								})}
-							</p>
-						</ReportText>
-					) : (
-						<RankedBarList
-							rows={preview}
-							formatValue={(row) =>
-								formatMetric(row.value, kind === "targets" ? units("weighted_set") : units("set"))
-							}
-						/>
-					)}
-				</section>
-				<RankingTable
-					kind={kind}
-					items={items}
-					onOpenWorkouts={props.onOpenWorkouts}
-					selection={firstPage?.reporting.selection}
-					periodCaption={periodCaption(firstPage?.reporting.resolved.current ?? null)}
-				/>
-			</PagedReport>
-		</div>
+		<RankingReport
+			rows={items}
+			result={result}
+			headingLevel={2}
+			caption={caption}
+			getRowId={(row) => row.id}
+			title={text("client.analytics.rankings.heading", { kind })}
+			table={{
+				label: text("client.analytics.rankings.table-label", { kind }),
+				columns: rankingColumns(
+					{
+						kind,
+						onOpenWorkouts: props.onOpenWorkouts,
+						selection: firstPage?.reporting.selection,
+						periodCaption: periodCaption(firstPage?.reporting.resolved.current ?? null),
+					},
+					format,
+					text,
+					units,
+				),
+			}}
+			preview={{
+				title: previewLabel,
+				label: (row) => displayText(row.name),
+				note: text("client.analytics.rankings.preview-note"),
+				formatValue: (value) => format.formatMetric(value, previewUnit),
+				value: (row) => (kind === "targets" ? row.weightedSets : row.sets),
+				empty: text("client.analytics.rankings.preview-empty", {
+					measure: kind === "targets" ? "weighted" : "recorded",
+				}),
+			}}
+			copy={{
+				refresh: text("common.action.refresh"),
+				tryAgain: text("common.action.try-again"),
+				loading: text("client.analytics.rankings.loading"),
+				refreshing: text("client.analytics.rankings.refreshing"),
+				empty: text("client.analytics.rankings.empty", { kind }),
+				showMore: text("client.analytics.rankings.show-more", { kind }),
+				loadFailed: text("client.analytics.rankings.load-failed", { kind }),
+				appendFailed: text("client.analytics.rankings.append-failed", { kind }),
+				refreshFailed: text("client.analytics.rankings.refresh-failed", { kind }),
+			}}
+		/>
 	);
 }

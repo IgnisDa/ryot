@@ -132,7 +132,7 @@ describe("measurement averages", () => {
 		expect(smooth[1]?.smoothing).toBe(3);
 		expect(
 			measurementTrendModel(testFitnessText, data, null, utc, true).current[1]?.detail,
-		).toBe<unknown>("Average of 3 readings · 3-point smoothing");
+		).toBe<unknown>("Average of 3 readings, smoothed over 3 points");
 	});
 	it("labels seven-point smoothing for long continuous known runs", () => {
 		const data = measurement(
@@ -163,7 +163,6 @@ describe("measurement averages", () => {
 describe("workout consistency", () => {
 	it("fills every day of the period with zero for days without workouts", () => {
 		const model = consistencyModel(
-			testFitnessText,
 			trend({ period: customPeriod("2023-09-03", "2024-03-02", input.timeZone) }),
 			{ weekStart: 1, timeZone: input.timeZone },
 		);
@@ -171,12 +170,8 @@ describe("workout consistency", () => {
 		expect(model.days[0]?.value).toBe(0);
 	});
 	it("places recorded workouts on their local day", () => {
-		const model = consistencyModel(
-			testFitnessText,
-			trend({ points: [point("2024-02-29T00:00:00Z", 2)] }),
-			utc,
-		);
-		expect(model.days).toEqual([
+		const model = consistencyModel(trend({ points: [point("2024-02-29T00:00:00Z", 2)] }), utc);
+		expect(model.days.map(({ date, value }) => ({ date, value }))).toEqual([
 			{ value: 0, date: "2024-02-28" },
 			{ value: 2, date: "2024-02-29" },
 			{ value: 0, date: "2024-03-01" },

@@ -1,5 +1,5 @@
 import { type Text, useFormatters } from "@ryot-io/plugin-client-sdk/react";
-import { formatClock, StatStrip } from "@ryot-io/plugin-ui-sdk";
+import { formatClock, MetricGrid } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { includedWorkoutOccurrences } from "../../shared/workout-editor-transformations";
@@ -95,9 +95,10 @@ export function EditorStats(props: {
 					: []),
 			];
 	return (
-		<StatStrip
+		<MetricGrid
+			variant="plain"
 			compact={props.compact}
-			stats={stats.map(({ label, value }) => ({ label, value, key: label }))}
+			metrics={stats.map(({ label, value }) => ({ label, key: label, text: value }))}
 		/>
 	);
 }

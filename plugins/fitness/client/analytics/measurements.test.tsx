@@ -366,7 +366,7 @@ describe("Fitness analytics measurements", () => {
 					fireEvent.click(screen.getByRole("checkbox", { name: "Smooth line" }));
 					expect(screen.getByText(/Smooths short-term swings/)).toBeDefined();
 					fireEvent.click(screen.getByRole("radio", { name: "Table" }));
-					yield* Effect.promise(() => screen.findByText(/raw average 2 custom-u/));
+					yield* Effect.promise(() => screen.findByText(/Raw average: 2 custom-u/));
 					const readingsTable = screen.getByRole("table", { name: /Measurement readings in/ });
 					expect(within(readingsTable).getByText("12.75 custom-u")).toBeDefined();
 					expect(within(readingsTable).queryByText("entry-plain-text")).toBeNull();

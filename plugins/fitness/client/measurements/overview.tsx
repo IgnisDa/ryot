@@ -1,25 +1,18 @@
 import { useDisplayText, useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Badge, Card, Select } from "@ryot-io/plugin-ui-sdk";
+import { ChartCard, Select } from "@ryot-io/plugin-ui-sdk";
 import { Sparkline, TimeSeriesChart } from "@ryot-io/plugin-ui-sdk/charts";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { useMemo } from "react";
 
 import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
 import type { MetricRow } from "../../shared/measurement-metrics";
-import { sectionHeadingClass } from "../exercise/styles";
 import { type FitnessText, useFitnessMessages } from "../messages";
-import {
-	formatChange,
-	formatDay,
-	formatValue,
-	isStale,
-	nameWithUnit,
-	type RangeKey,
-} from "./model";
+import { formatChange, formatValue, isStale, nameWithUnit, type RangeKey } from "./model";
 
 function LastLogged(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly latestAt: null | string;
 }) {
@@ -29,16 +22,15 @@ function LastLogged(props: {
 	if (latestAt === null) {
 		return null;
 	}
-	if (isStale(latestAt, now)) {
-		return (
-			<Badge size="sm" variant="neutral">
-				{text("client.measurements.last-date", {
-					date: formatDay(formatters, latestAt, timeZone, true),
-				})}
-			</Badge>
-		);
-	}
-	return <span className="whitespace-nowrap">{formatDay(formatters, latestAt, timeZone)}</span>;
+	return (
+		<span className="whitespace-nowrap">
+			{isStale(latestAt, now)
+				? text("client.measurements.last-date", {
+						date: formatDate(formatters, "date", latestAt, timeZone),
+					})
+				: formatDate(formatters, "dayMonth", latestAt, timeZone)}
+		</span>
+	);
 }
 
 const pinHint = (text: FitnessText, pinnedCount: number) => {
@@ -52,7 +44,7 @@ const pinHint = (text: FitnessText, pinnedCount: number) => {
 };
 
 export function MetricTiles(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly range: RangeKey;
 	readonly timeZone: TimeZone;
 	readonly selectedId: null | string;
@@ -66,7 +58,7 @@ export function MetricTiles(props: {
 		<div
 			role="group"
 			aria-label={text("client.measurements.pinned-metrics")}
-			className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3 font-ui"
+			className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3"
 		>
 			{rows.map(({ trend, change, summary, readingCount }) => {
 				const { id, name, unit, latestAt, latestValue } = summary;
@@ -85,16 +77,14 @@ export function MetricTiles(props: {
 						aria-pressed={id === selectedId}
 						className={clsx(
 							"grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-0.5 rounded-lg border px-4 py-3.5 text-left",
-							id === selectedId
-								? "border-accent-border bg-accent-soft ring-1 ring-accent-border"
-								: "border-border-card bg-surface",
+							id === selectedId ? "border-brand bg-brand-soft" : "border-border-card bg-surface",
 						)}
 					>
 						<span className="col-span-2 flex justify-between gap-2 text-label text-text-muted">
 							<span className="truncate">{name}</span>
 							<LastLogged now={now} latestAt={latestAt} timeZone={timeZone} />
 						</span>
-						<span className="text-metric font-semibold text-text tabular-nums">
+						<span className="font-display text-metric text-text tabular-nums">
 							{latestValue === null ? "—" : formatValue(formatters, text, latestValue, unit)}
 						</span>
 						<span className="row-span-2 col-start-2 row-start-2">
@@ -109,7 +99,7 @@ export function MetricTiles(props: {
 				);
 			})}
 			{rows.length >= MEASUREMENT_PIN_LIMIT ? null : (
-				<p className="flex min-h-27 items-center justify-center rounded-xl border border-dashed border-border px-4 py-3.5 text-center text-label text-text-muted">
+				<p className="flex min-h-27 items-center justify-center rounded-lg border border-dashed border-border px-4 py-3.5 text-center text-label text-text-muted">
 					{pinHint(text, rows.length)}
 				</p>
 			)}
@@ -117,8 +107,8 @@ export function MetricTiles(props: {
 	);
 }
 
-export function ChartCard(props: {
-	readonly now: Date;
+export function MeasurementChart(props: {
+	readonly now: number;
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
@@ -157,19 +147,17 @@ export function ChartCard(props: {
 	);
 	return (
 		<section aria-label={text("client.measurements.chart-label")}>
-			<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
-				<header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-					<h2 className={sectionHeadingClass}>
-						{nameWithUnit(text, name, unit)}
-						{compare === null ? null : (
-							<span className="font-ui text-body font-medium text-text-muted">
-								{" "}
-								{text("client.measurements.versus", {
-									name: nameWithUnit(text, compare.summary.name, compare.summary.unit),
-								})}
-							</span>
-						)}
-					</h2>
+			<ChartCard
+				headingLevel={2}
+				title={displayText(nameWithUnit(text, name, unit))}
+				description={
+					compare === null
+						? undefined
+						: text("client.measurements.versus", {
+								name: nameWithUnit(text, compare.summary.name, compare.summary.unit),
+							})
+				}
+				controls={
 					<div className="flex items-center gap-2 text-label text-text-muted">
 						<span>{text("client.measurements.compare-with")}</span>
 						<Select
@@ -185,27 +173,29 @@ export function ChartCard(props: {
 							]}
 						/>
 					</div>
-				</header>
+				}
+			>
 				{selected.averages.length === 0 ? (
-					<p className="py-16 text-center text-body text-text-muted">
-						{text("client.measurements.chart-empty", { name, range })}
+					<div className="flex flex-col gap-1 py-16 text-center text-body text-text-muted">
+						<p>{text("client.measurements.chart-empty", { name, range })}</p>
 						{latestAt === null ? null : (
-							<>
-								{" "}
+							<p>
 								{text("client.measurements.chart-empty-last", {
-									date: formatDay(formatters, latestAt, timeZone, true),
+									date: formatDate(formatters, "date", latestAt, timeZone),
 								})}
-							</>
+							</p>
 						)}
-					</p>
+					</div>
 				) : (
 					<>
-						<p className="text-label text-text-muted">
-							{text("client.measurements.chart-note")}
+						<div className="text-label text-text-muted">
+							<p>{text("client.measurements.chart-note")}</p>
 							{compare === null ? null : (
-								<> {text("client.measurements.chart-right-axis", { name: compare.summary.name })}</>
+								<p>
+									{text("client.measurements.chart-right-axis", { name: compare.summary.name })}
+								</p>
 							)}
-						</p>
+						</div>
 						<TimeSeriesChart
 							range={window}
 							compact={compact}
@@ -216,7 +206,7 @@ export function ChartCard(props: {
 						/>
 					</>
 				)}
-			</Card>
+			</ChartCard>
 		</section>
 	);
 }

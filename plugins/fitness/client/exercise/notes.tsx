@@ -77,7 +77,7 @@ export function NotesSection(props: {
 	return (
 		<Card padding="lg">
 			<section
-				className="flex min-w-0 flex-col gap-4 font-ui"
+				className="flex min-w-0 flex-col gap-4"
 				aria-label={text("client.exercise.notes.title")}
 			>
 				<h2 className={sectionHeadingClass}>{text("client.exercise.notes.title")}</h2>

@@ -2,7 +2,15 @@ import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Badge, Card, formatDuration, RowGroup, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import {
+	Card,
+	ChartCard,
+	formatDuration,
+	MetricGrid,
+	Notice,
+	RowGroup,
+	SegmentedControl,
+} from "@ryot-io/plugin-ui-sdk";
 import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { useState } from "react";
@@ -20,7 +28,6 @@ import {
 	formatShortDate,
 	formatUnitValue,
 	formatWeightedVolume,
-	joinMeta,
 } from "../workout/format";
 import {
 	bestWeightByReps,
@@ -39,7 +46,7 @@ import {
 	type SeriesRange,
 	seriesRanges,
 } from "./details-model";
-import { cardContentClass, cardHeadingClass, sectionHeadingClass } from "./styles";
+import { sectionHeadingClass } from "./styles";
 
 type Session = ExerciseDetails["sessions"][number];
 
@@ -77,29 +84,16 @@ function StatTiles(props: {
 		props.details.months,
 	);
 	return (
-		<div
-			className={clsx(
-				"grid gap-px overflow-hidden rounded-lg border border-border-card bg-border",
-				props.compact ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
-			)}
-		>
-			{tiles.map((tile) => (
-				<div key={tile.label} className="flex flex-col gap-1 bg-surface p-4 font-ui">
-					<span className="text-label text-text-muted">{tile.label}</span>
-					<span
-						className={clsx(
-							"font-semibold text-text tabular-nums",
-							props.compact ? "text-heading" : "text-metric",
-						)}
-					>
-						{tile.value}
-					</span>
-					{tile.detail === null || props.compact ? null : (
-						<span className="text-label text-text-muted">{tile.detail}</span>
-					)}
-				</div>
-			))}
-		</div>
+		<MetricGrid
+			variant="tiles"
+			compact={props.compact}
+			metrics={tiles.map((tile) => ({
+				key: tile.label,
+				text: tile.value,
+				label: tile.label,
+				hint: props.compact ? undefined : (tile.detail ?? undefined),
+			}))}
+		/>
 	);
 }
 
@@ -163,7 +157,7 @@ function MonthChart(props: { readonly metric: Metric; readonly points: readonly 
 }
 
 function ProgressChart(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly details: ExerciseDetails;
 	readonly kind: ExerciseRecord["kind"];
@@ -193,15 +187,11 @@ function ProgressChart(props: {
 					value: formatMetric(formatters, text, peak.value, metric.unit),
 				});
 	return (
-		<Card className={cardContentClass}>
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="flex flex-col gap-1">
-					<h3 className={cardHeadingClass}>
-						{text("client.exercise.metric.title", { metric: metric.key })}
-					</h3>
-					<span className="text-label text-text-muted">{peakLabel}</span>
-				</div>
-				<div className="flex flex-wrap gap-2">
+		<ChartCard
+			description={peakLabel}
+			title={text("client.exercise.metric.title", { metric: metric.key })}
+			controls={
+				<>
 					{metrics.length > 1 ? (
 						<SegmentedControl
 							value={metric.key}
@@ -232,10 +222,11 @@ function ProgressChart(props: {
 							),
 						}))}
 					/>
-				</div>
-			</div>
+				</>
+			}
+		>
 			<MonthChart metric={metric} points={points} />
-		</Card>
+		</ChartCard>
 	);
 }
 
@@ -273,7 +264,7 @@ export function RecentSessions(props: {
 			<h2 id="exercise-sessions" className={sectionHeadingClass}>
 				{text("client.exercise.history.recent-sessions")}
 			</h2>
-			<RowGroup role="list" className="font-ui">
+			<RowGroup role="list">
 				{props.details.sessions.map((session) => (
 					<div
 						role="listitem"
@@ -297,7 +288,7 @@ export function RecentSessions(props: {
 							</span>
 						</div>
 						<ul
-							className="flex flex-wrap gap-2"
+							className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums"
 							aria-label={text("client.exercise.history.sets-in", { name: session.name })}
 						>
 							{session.sets.items.map((set) => (
@@ -312,7 +303,7 @@ export function RecentSessions(props: {
 }
 
 export function HistorySection(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
 	readonly details: ExerciseDetails;
@@ -320,7 +311,6 @@ export function HistorySection(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
-	const t = useT();
 	const { now, compact, details, exercise, timeZone } = props;
 	const { totals } = details;
 	if (totals.sets === 0) {
@@ -329,9 +319,7 @@ export function HistorySection(props: {
 				<h2 id="exercise-history" className={sectionHeadingClass}>
 					{text("client.exercise.history.title")}
 				</h2>
-				<Card className="font-ui text-body text-text-muted">
-					{text("client.exercise.history.empty")}
-				</Card>
+				<Card className="text-body text-text-muted">{text("client.exercise.history.empty")}</Card>
 			</section>
 		);
 	}
@@ -341,43 +329,46 @@ export function HistorySection(props: {
 	const lastDate = totals.lastAt === null ? null : formatShortDate(formatters, totals.lastAt, null);
 	return (
 		<section className="flex flex-col gap-4" aria-labelledby="exercise-history">
-			<div className="flex flex-wrap items-baseline justify-between gap-2 font-ui">
+			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 id="exercise-history" className={sectionHeadingClass}>
 					{text("client.exercise.history.title")}
 				</h2>
-				<span className="text-body text-text-muted">
-					{joinMeta(t, [
-						since === null ? null : text("client.exercise.history.since", { date: since }),
-						days === null
-							? null
-							: text("client.exercise.history.last-trained", {
-									ago: formatDaysAgo(formatters, days),
-								}),
-					])}
+				<span className="flex flex-wrap gap-x-3 text-body text-text-muted">
+					{since === null ? null : (
+						<span>{text("client.exercise.history.since", { date: since })}</span>
+					)}
+					{days === null ? null : (
+						<span>
+							{text("client.exercise.history.last-trained", {
+								ago: formatDaysAgo(formatters, days),
+							})}
+						</span>
+					)}
 				</span>
 			</div>
 			{lapsed ? (
-				<p
-					role="status"
-					className="rounded-lg border border-accent-border bg-accent-soft p-4 font-ui text-body text-text"
+				<Notice
+					tone="info"
+					title={
+						days === null
+							? undefined
+							: text("client.exercise.history.last-done", { ago: formatDaysAgo(formatters, days) })
+					}
 				>
-					<strong>
-						{days === null
-							? null
-							: text("client.exercise.history.last-done", { ago: formatDaysAgo(formatters, days) })}
-					</strong>
-					{lastDate === null ? null : (
-						<> {text("client.exercise.history.last-session", { date: lastDate })}</>
-					)}
-				</p>
+					{lastDate === null
+						? null
+						: text("client.exercise.history.last-session", { date: lastDate })}
+				</Notice>
 			) : null}
 			<ProcessingNote />
 			<StatTiles compact={compact} details={details} kind={exercise.kind} />
-			<div className={clsx("grid gap-4", !compact && "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
+			<div className={clsx("grid gap-4", !compact && "grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
 				<ProgressChart now={now} details={details} timeZone={timeZone} kind={exercise.kind} />
 				<PersonalBests rows={details.personalBests} />
 			</div>
-			{exercise.kind === "reps_and_weight" ? <BestWeightByReps details={details} /> : null}
+			{exercise.kind === "reps_and_weight" ? (
+				<BestWeightByReps compact={compact} details={details} />
+			) : null}
 		</section>
 	);
 }
@@ -389,18 +380,18 @@ function SessionSet(props: { readonly set: Session["sets"]["items"][number] }) {
 	const { set } = props;
 	const lot = setLots[set.setLot ?? "normal"];
 	return (
-		<li data-set-lot={set.setLot ?? "normal"}>
-			<Badge variant={lot.badge} className="tabular-nums">
-				{formatSetMain(t, formatters, text, set.exerciseKind, set)}
-				{lot.tag === undefined ? null : (
-					<span className="font-semibold">{setLotLabel(text, set.setLot ?? "normal")}</span>
-				)}
-			</Badge>
+		<li data-set-lot={set.setLot ?? "normal"} className="flex gap-1.5 text-label text-text">
+			{formatSetMain(t, formatters, text, set.exerciseKind, set)}
+			{lot.tag === undefined ? null : (
+				<span className={clsx("font-semibold", lot.tone)}>
+					{setLotLabel(text, set.setLot ?? "normal")}
+				</span>
+			)}
 		</li>
 	);
 }
 
-function BestWeightByReps(props: { readonly details: ExerciseDetails }) {
+function BestWeightByReps(props: { readonly compact: boolean; readonly details: ExerciseDetails }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const rows = bestWeightByReps(props.details.totals);
@@ -408,26 +399,20 @@ function BestWeightByReps(props: { readonly details: ExerciseDetails }) {
 		return null;
 	}
 	return (
-		<Card className={cardContentClass}>
-			<div className="flex flex-col gap-1">
-				<h3 className={cardHeadingClass}>{text("client.exercise.history.best-weight")}</h3>
-				<span className="text-label text-text-muted">
-					{text("client.exercise.history.best-weight-note")}
-				</span>
-			</div>
-			<dl className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-x-4 gap-y-3">
-				{rows.map(({ reps, weight }) => (
-					<div key={reps} className="flex flex-col-reverse gap-0.5">
-						<dt className="text-label text-text-muted">
-							{text("client.format.reps", { count: reps })}
-						</dt>
-						<dd className="text-body font-semibold text-text tabular-nums">
-							{formatMeasure(formatters, text, weight, "weight")}
-						</dd>
-					</div>
-				))}
-			</dl>
-		</Card>
+		<ChartCard
+			title={text("client.exercise.history.best-weight")}
+			description={text("client.exercise.history.best-weight-note")}
+		>
+			<MetricGrid
+				variant="plain"
+				compact={props.compact}
+				metrics={rows.map(({ reps, weight }) => ({
+					key: String(reps),
+					label: text("client.format.reps", { count: reps }),
+					text: formatMeasure(formatters, text, weight, "weight"),
+				}))}
+			/>
+		</ChartCard>
 	);
 }
 
@@ -442,8 +427,7 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 		return null;
 	}
 	return (
-		<Card className={cardContentClass}>
-			<h3 className={cardHeadingClass}>{text("client.exercise.history.personal-bests")}</h3>
+		<ChartCard title={text("client.exercise.history.personal-bests")}>
 			<ul className="flex flex-col divide-y divide-border">
 				{entries.map(({ entry, value }) => (
 					<li key={entry.type} className="flex items-baseline justify-between gap-4 py-2">
@@ -463,6 +447,6 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 					</li>
 				))}
 			</ul>
-		</Card>
+		</ChartCard>
 	);
 }

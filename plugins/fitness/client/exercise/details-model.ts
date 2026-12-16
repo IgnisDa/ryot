@@ -1,4 +1,4 @@
-import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import type { Formatters, Text } from "@ryot-io/plugin-client-sdk/react";
 import { calendarDaysBetween, localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
@@ -151,7 +151,7 @@ export type MonthPoint = {
 	readonly value: null | number;
 };
 
-const monthIndexOf = (date: Date, timeZone: TimeZone) => {
+const monthIndexOf = (date: Date | number, timeZone: TimeZone) => {
 	const local = localDateOf(date, timeZone);
 	return Number(local.slice(0, 4)) * 12 + Number(local.slice(5, 7)) - 1;
 };
@@ -164,7 +164,7 @@ const monthLabel = (formatters: Formatters, index: number) =>
 export const buildMonthSeries = (
 	formatters: Formatters,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly metric: Metric;
 		readonly timeZone: TimeZone;
 		readonly range: SeriesRange;
@@ -200,7 +200,7 @@ export const peakPoint = (points: readonly MonthPoint[]) =>
 		null,
 	);
 
-type StatTile = { readonly label: string; readonly value: string; readonly detail: null | string };
+type StatTile = { readonly label: Text; readonly value: string; readonly detail: null | string };
 
 const oneDecimalValue = (value: number) => Math.round(value * 10) / 10;
 
@@ -365,14 +365,14 @@ export const bestWeightByReps = (totals: Totals) => {
 };
 
 /** Calendar days from `value` to `now` in `timeZone`, never negative. */
-export const daysSince = (value: null | string, now: Date, timeZone: TimeZone) => {
+export const daysSince = (value: null | string, now: number, timeZone: TimeZone) => {
 	const date = parseDate(value);
 	return date === null
 		? null
 		: Math.max(0, calendarDaysBetween(localDateOf(date, timeZone), localDateOf(now, timeZone)));
 };
 
-export const isLapsed = (lastAt: null | string, now: Date, timeZone: TimeZone) => {
+export const isLapsed = (lastAt: null | string, now: number, timeZone: TimeZone) => {
 	const days = daysSince(lastAt, now, timeZone);
 	return days !== null && days > 365;
 };

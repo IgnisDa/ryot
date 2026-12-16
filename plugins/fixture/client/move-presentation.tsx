@@ -5,9 +5,8 @@ import {
 	type EntityReference,
 	PluginLink,
 } from "@ryot-io/plugin-client-sdk/plugin";
-import { useMessages } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useMessages } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
-import { Badge } from "@ryot-io/plugin-ui-sdk";
 import { isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 
@@ -81,6 +80,7 @@ function MovePresentation(props: {
 	readonly reference: EntityReference;
 }) {
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
+	const formatters = useFormatters();
 	return (
 		<article
 			data-layout={props.layout}
@@ -109,10 +109,17 @@ function MovePresentation(props: {
 					<span className="truncate text-label text-text-muted">{props.data.damageClass}</span>
 				)}
 				{props.data.generation !== null && (
-					<span className="truncate text-label text-text-subtle">{props.data.generation}</span>
+					<span className="truncate text-label text-text-muted">{props.data.generation}</span>
 				)}
 			</div>
-			{props.data.power !== null && <Badge>{props.data.power}</Badge>}
+			{props.data.power !== null && (
+				<span className="grid shrink-0 justify-items-end">
+					<span className="text-micro text-text-muted">{text("property.power")}</span>
+					<span className="font-semibold text-text tabular-nums">
+						{formatters.number().format(props.data.power)}
+					</span>
+				</span>
+			)}
 		</article>
 	);
 }

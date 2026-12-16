@@ -3,6 +3,7 @@ import {
 	Badge,
 	Button,
 	Card,
+	ChipButton,
 	formatClock,
 	IconButton,
 	MotionSwap,
@@ -10,7 +11,6 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import { useEffect, useState } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { type FitnessText, useFitnessMessages } from "../messages";
@@ -32,26 +32,8 @@ type Countdown = NonNullable<WorkoutEditorDraft["restCountdown"]>;
 
 type NextSet = { readonly name: string; readonly setId: string; readonly number: number };
 
-export const useEditorNow = (running: boolean) => {
-	const schedule = useRyotSchedule();
-	const [now, setNow] = useState(() => schedule.now());
-	useEffect(() => {
-		if (!running) {
-			return undefined;
-		}
-		let cancel = () => {};
-		const tick = () => {
-			setNow(schedule.now());
-			cancel = schedule.after(1000, tick);
-		};
-		tick();
-		return () => cancel();
-	}, [running, schedule]);
-	return now;
-};
-
 const timeClass = (dock: boolean) =>
-	clsx("font-semibold tabular-nums", dock ? "text-metric" : "text-timer");
+	clsx("font-display tabular-nums", dock ? "text-metric" : "text-timer");
 
 type TimerProps = {
 	readonly now: number;
@@ -197,7 +179,7 @@ function CountdownBlock(props: {
 						>
 							{formatClock(remaining)}
 						</span>
-						<span className="text-body font-medium text-text-subtle">
+						<span className="text-body font-medium text-text-muted">
 							{" "}
 							{text("client.timers.of-total", { total: formatClock(total) })}
 						</span>
@@ -356,7 +338,7 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 				</div>
 				<p
 					role="timer"
-					className="text-timer font-semibold tabular-nums"
+					className="font-display text-timer tabular-nums"
 					aria-label={text("client.workout.active-duration")}
 				>
 					{formatClock(activeDurationSeconds(draft, props.now) ?? 0)}
@@ -417,19 +399,18 @@ export function DockTimers(
 		<MotionSwap stateKey="idle">
 			<div className="flex items-center gap-2">
 				{running || stopwatch > 0 ? (
-					<button
-						type="button"
+					<ChipButton
+						className="tabular-nums"
 						disabled={props.disabled}
+						icon={<AppIcon name={running ? "pause" : "timer"} />}
 						onClick={() => props.onChange((draft) => toggleStopwatch(draft, schedule.now()).draft)}
 						aria-label={text("client.timers.stopwatch-toggle", {
 							time: formatClock(stopwatch),
 							action: running ? "pause" : "resume",
 						})}
-						className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-label font-medium tabular-nums pointer-coarse:h-10"
 					>
-						<AppIcon size="sm" name={running ? "pause" : "timer"} />
 						{formatClock(stopwatch)}
-					</button>
+					</ChipButton>
 				) : null}
 				{props.nextSet === undefined ? (
 					<p className="min-w-0 flex-1 text-body font-semibold">{text("client.timers.all-done")}</p>

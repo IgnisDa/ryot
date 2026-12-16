@@ -355,7 +355,7 @@ describe("DST workout time corrections", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(
-							screen.getByText("This local date and time does not exist. Choose another time."),
+							screen.getByText("This local date and time doesn't exist. Choose another time."),
 						).toBeTruthy(),
 					),
 				);

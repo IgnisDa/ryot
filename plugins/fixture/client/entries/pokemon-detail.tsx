@@ -1,7 +1,7 @@
 import { type EntityRendererProps, usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import { useMessages, useRyotQuery, useStampedMessages } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -41,20 +41,18 @@ export const PokemonDetailBody = ({ state }: { readonly state: PokemonDetailStat
 
 	const pokemon = state.data.pokemon;
 	return (
-		<div className="flex w-full max-w-xl flex-col gap-4 text-text">
+		<Card className="flex w-full max-w-xl flex-col gap-4 text-text">
 			<PokemonTypes name={pokemon.name} types={pokemon.types ?? []} />
-			<dl className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface p-4">
+			<dl className="grid grid-cols-[auto_1fr] gap-x-4 text-body">
 				<dt className="text-text-muted">{text("pokemon-detail.pokedex-number")}</dt>
 				<dd>{pokemon.pokedexNumber ?? text("common.status.unknown")}</dd>
 			</dl>
-			<div className="rounded-lg border border-border bg-surface p-4">
-				<PokemonDetails
-					height={pokemon.height}
-					weight={pokemon.weight}
-					abilities={pokemon.abilities}
-				/>
-			</div>
-		</div>
+			<PokemonDetails
+				height={pokemon.height}
+				weight={pokemon.weight}
+				abilities={pokemon.abilities}
+			/>
+		</Card>
 	);
 };
 

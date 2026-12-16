@@ -6,6 +6,7 @@ import {
 	PreferencesGate,
 	type RyotQueryResult,
 	useFormatters,
+	useNow,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
@@ -55,7 +56,7 @@ export default function ExerciseDetailsPage() {
 }
 
 export function ExerciseDetailsView(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
 	readonly ratingScale: RatingScale;
@@ -101,7 +102,7 @@ export function ExerciseDetailsView(props: {
 				/>
 				{performed ? <RecentSessions compact={compact} details={details} /> : null}
 				{performed ? (
-					<div className={clsx("grid gap-5", !compact && "lg:grid-cols-2 lg:items-start")}>
+					<div className={clsx("grid gap-5", !compact && "grid-cols-2 items-start")}>
 						{instructions}
 						{notes}
 					</div>
@@ -143,7 +144,7 @@ function ExerciseDetailsBody(props: {
 }) {
 	const text = useFitnessMessages();
 	const { result, compact, timeZone } = props;
-	const [now] = useState(() => new Date());
+	const now = useNow(60_000);
 	const details = result.data;
 	if (details?.exercise !== undefined && details.exercise !== null) {
 		return (
@@ -159,7 +160,7 @@ function ExerciseDetailsBody(props: {
 	}
 	if (result.isError) {
 		return (
-			<div className="flex flex-col items-start gap-3 font-ui">
+			<div className="flex flex-col items-start gap-3">
 				<StatusMessage tone="error">{text("client.exercise.load-failed")}</StatusMessage>
 				<Button variant="secondary" onClick={result.refetch}>
 					{text("common.action.try-again")}
@@ -168,7 +169,7 @@ function ExerciseDetailsBody(props: {
 		);
 	}
 	return (
-		<StatusMessage tone="pending" className="font-ui">
+		<StatusMessage tone="pending">
 			{details === undefined ? text("client.exercise.loading") : text("client.exercise.missing")}
 		</StatusMessage>
 	);

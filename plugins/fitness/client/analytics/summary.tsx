@@ -1,5 +1,5 @@
 import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
-import { type Compared, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { type Compared, type Text, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	type Metric,
 	metricDelta,
@@ -84,7 +84,7 @@ function SummaryContent({
 	const context: MetricUnitContext = { text, units };
 	const metric = (
 		key: MetricKey,
-		extra: Pick<Metric, "hint" | "atLeast"> = {},
+		extra: { readonly atLeast?: boolean; readonly hint?: Text | undefined } = {},
 	): Metric & { readonly unknown: boolean } => {
 		const value = current[key];
 		const display = metricDisplay(context, key, value, preferences);
@@ -134,7 +134,7 @@ function SummaryContent({
 
 	return (
 		<section
-			className="flex min-w-0 flex-col gap-3 font-ui"
+			className="flex min-w-0 flex-col gap-3"
 			aria-label={text("client.analytics.summary.label")}
 		>
 			<ReportText>
@@ -154,10 +154,10 @@ function SummaryContent({
 				comparisonLabel={text("client.analytics.summary.comparison-tiles")}
 			/>
 			<MetricGrid
-				variant="panel"
+				variant="tiles"
 				compact={compact}
 				metrics={secondary}
-				comparisonLabel={text("client.analytics.summary.comparison-panel")}
+				comparisonLabel={text("client.analytics.summary.comparison-tiles")}
 			/>
 		</section>
 	);

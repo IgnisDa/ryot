@@ -7,7 +7,16 @@ import {
 	useRyot,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Card, DetailHeader, formatDuration } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	ChartCard,
+	DetailHeader,
+	formatDuration,
+	type Metric,
+	MetricGrid,
+} from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -29,7 +38,6 @@ import {
 } from "./details-model";
 import {
 	displayUnit,
-	formatLongDate,
 	formatNumber,
 	formatShortDate,
 	formatSignedMeasure,
@@ -37,13 +45,7 @@ import {
 	joinMeta,
 } from "./format";
 
-type Stat = {
-	readonly label: Text;
-	readonly value: string;
-	readonly unit?: string | undefined;
-	readonly detail?: null | string | undefined;
-	readonly tone?: "accent" | "success" | undefined;
-};
+type Stat = { readonly label: Text; readonly value: string; readonly unit?: string | undefined };
 
 export function WorkoutHeader(props: {
 	readonly compact: boolean;
@@ -52,11 +54,11 @@ export function WorkoutHeader(props: {
 }) {
 	const formatters = useFormatters();
 	const { workout } = props;
-	const date = formatLongDate(formatters, workout.startedAt);
+	const date =
+		workout.startedAt === null ? null : formatDate(formatters, "fullDate", workout.startedAt);
 	const time = formatTimeRange(formatters, workout.startedAt, workout.endedAt);
 	return (
 		<DetailHeader
-			className="font-ui"
 			title={workout.name}
 			compact={props.compact}
 			actions={
@@ -186,6 +188,11 @@ const displayedStat = (
 	display: { readonly unit: string; readonly value: number; readonly weightedVolume: boolean },
 ) => ({ unit: displayUnit(text, display), value: formatNumber(formatters, display.value) });
 
+const statText = (text: FitnessText, stat: Stat) =>
+	stat.unit === undefined
+		? stat.value
+		: text("common.unit.value", { unit: stat.unit, value: stat.value });
+
 const summaryStats = (
 	formatters: Formatters,
 	text: FitnessText,
@@ -195,22 +202,30 @@ const summaryStats = (
 	energyUnit: EnergyUnit,
 ) => {
 	const preferences = { energyUnit, unitSystem: imperial ? "imperial" : "metric" } as const;
-	const headline: ReadonlyArray<Stat | null> = [
+	const headline: ReadonlyArray<null | Metric> = [
 		{
+			key: "active-duration",
 			label: text("client.workout.active-duration"),
-			value:
+			text:
 				workout.activeDuration === null
 					? text("client.editor.stat.unknown")
 					: formatDuration(formatters, workout.activeDuration),
 		},
 		summary.volume !== null && summary.volume > 0
 			? {
+					key: "volume",
 					label: text("property.volume"),
-					...displayedStat(formatters, text, displayMeasure("volume", summary.volume, preferences)),
-					tone: summary.volumeDelta !== null && summary.volumeDelta > 0 ? "success" : undefined,
-					detail:
+					text: statText(text, {
+						label: text("property.volume"),
+						...displayedStat(
+							formatters,
+							text,
+							displayMeasure("volume", summary.volume, preferences),
+						),
+					}),
+					hint:
 						summary.volumeDelta === null
-							? null
+							? undefined
 							: text("client.workout.vs-previous", {
 									change: formatSignedMeasure(
 										formatters,
@@ -223,16 +238,17 @@ const summaryStats = (
 				}
 			: null,
 		{
+			key: "sets",
 			label: text("property.sets"),
-			value: formatNumber(formatters, summary.sets),
-			detail: countLabel(text, "exercise", summary.exercises),
+			text: formatNumber(formatters, summary.sets),
+			hint: countLabel(text, "exercise", summary.exercises),
 		},
 		summary.records !== null && summary.records > 0
 			? {
-					tone: "accent",
+					key: "awards",
 					label: text("client.workouts.summary.awards"),
-					value: formatNumber(formatters, summary.records),
-					detail: text("client.workout.across-sets", { count: summary.recordSets ?? 0 }),
+					text: formatNumber(formatters, summary.records),
+					hint: text("client.workout.across-sets", { count: summary.recordSets ?? 0 }),
 				}
 			: null,
 	];
@@ -288,51 +304,13 @@ export function WorkoutSummaryRow(props: {
 	);
 	return (
 		<section className="flex flex-col gap-3" aria-label={text("client.workouts.summary.label")}>
-			<dl
-				className={clsx(
-					"grid gap-px overflow-hidden rounded-lg border border-border-card bg-border",
-					props.compact ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
-				)}
-			>
-				{stats.headline.map((stat) => (
-					<div key={stat.label} className="flex flex-col gap-1 bg-surface p-4 font-ui">
-						<dt className="text-label text-text-muted">{stat.label}</dt>
-						<dd
-							className={clsx(
-								"font-semibold text-text tabular-nums",
-								props.compact ? "text-heading" : "text-metric",
-							)}
-						>
-							{stat.value}
-							{stat.unit === undefined ? null : (
-								<span className="ml-1 text-label font-medium text-text-muted">{stat.unit}</span>
-							)}
-						</dd>
-						{stat.detail === undefined || stat.detail === null || props.compact ? null : (
-							<dd
-								className={clsx(
-									"text-label",
-									stat.tone === "success" && "text-success",
-									stat.tone === "accent" && "text-accent-text",
-									stat.tone === undefined && "text-text-muted",
-								)}
-							>
-								{stat.detail}
-							</dd>
-						)}
-					</div>
-				))}
-			</dl>
+			<MetricGrid variant="tiles" compact={props.compact} metrics={stats.headline} />
 			{stats.details.length === 0 ? null : (
-				<dl className="flex flex-wrap gap-x-6 gap-y-1 font-ui text-label">
+				<dl className="flex flex-wrap gap-x-6 gap-y-1 text-label">
 					{stats.details.map((stat) => (
 						<div key={stat.label} className="flex gap-1.5">
 							<dt className="text-text-muted">{stat.label}</dt>
-							<dd className="font-medium text-text tabular-nums">
-								{stat.unit === undefined
-									? stat.value
-									: text("common.unit.value", { unit: stat.unit, value: stat.value })}
-							</dd>
+							<dd className="font-medium text-text tabular-nums">{statText(text, stat)}</dd>
 						</div>
 					))}
 				</dl>
@@ -353,7 +331,7 @@ export function WorkoutComment(props: { readonly comment: null | string }) {
 	if (props.comment === null || props.comment.trim() === "") {
 		return null;
 	}
-	return <Card className="font-ui text-body whitespace-pre-wrap text-text">{props.comment}</Card>;
+	return <Card className="text-body whitespace-pre-wrap text-text">{props.comment}</Card>;
 }
 
 export function WorkoutSession(props: {
@@ -390,15 +368,13 @@ function SessionTimeline(props: { readonly timeline: WorkoutTimeline }) {
 	const formatters = useFormatters();
 	const { timeline } = props;
 	return (
-		<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
-			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 className="text-body font-semibold text-text">{text("client.workout.session-flow")}</h2>
-				<span className="text-label text-text-muted">
-					{text("client.workout.rest-total", {
-						duration: formatDuration(formatters, timeline.restSeconds),
-					})}
-				</span>
-			</div>
+		<ChartCard
+			headingLevel={2}
+			title={text("client.workout.session-flow")}
+			description={text("client.workout.rest-total", {
+				duration: formatDuration(formatters, timeline.restSeconds),
+			})}
+		>
 			<ol className="flex h-10 gap-0.75" aria-label={text("client.workout.exercises-over-time")}>
 				{timeline.segments.map((segment, index) => (
 					<li
@@ -417,7 +393,7 @@ function SessionTimeline(props: { readonly timeline: WorkoutTimeline }) {
 					</li>
 				))}
 			</ol>
-		</Card>
+		</ChartCard>
 	);
 }
 
@@ -429,13 +405,11 @@ function MusclesWorked(props: {
 	const text = useFitnessMessages();
 	const most = props.muscles[0]?.sets ?? 1;
 	return (
-		<Card padding="lg" className="flex min-w-0 flex-col gap-3 font-ui">
-			<div className="flex items-baseline justify-between">
-				<h2 className="text-body font-semibold text-text">
-					{text("client.exercise.muscles-worked")}
-				</h2>
-				<span className="text-label text-text-muted">{text("client.workout.weighted-sets")}</span>
-			</div>
+		<ChartCard
+			headingLevel={2}
+			title={text("client.exercise.muscles-worked")}
+			description={text("client.workout.weighted-sets")}
+		>
 			<ul className="grid gap-2">
 				{props.muscles.map((muscle) => (
 					<li
@@ -463,6 +437,6 @@ function MusclesWorked(props: {
 					)}
 				</p>
 			)}
-		</Card>
+		</ChartCard>
 	);
 }

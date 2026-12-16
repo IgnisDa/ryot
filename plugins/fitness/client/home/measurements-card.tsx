@@ -38,7 +38,7 @@ export function LogMeasurementButton(props: {
 	);
 }
 
-export function MeasurementsCard(props: { readonly now: Date; readonly timeZone: TimeZone }) {
+export function MeasurementsCard(props: { readonly now: number; readonly timeZone: TimeZone }) {
 	const text = useFitnessMessages();
 	const { now, timeZone } = props;
 	const logger = useMeasurementLogger();
@@ -69,7 +69,7 @@ export function MeasurementsCard(props: { readonly now: Date; readonly timeZone:
 }
 
 function PinnedTiles(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly pinned: readonly MeasurementSummary[];
 	readonly summaries: readonly MeasurementSummary[];

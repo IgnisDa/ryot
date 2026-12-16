@@ -26,7 +26,7 @@ export function ProcessingNote() {
 		return null;
 	}
 	return (
-		<span role="status" className="font-ui text-text-muted">
+		<span role="status" className="text-text-muted">
 			{processing.failed ? text("client.processing.failed") : text("client.processing.pending")}
 		</span>
 	);

@@ -8,6 +8,7 @@ import {
 	REPORTING_BUCKET_LIMIT,
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
+import { dateFormat } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
@@ -37,7 +38,7 @@ export const measurementSelection = (range: RangeKey) => {
 	};
 };
 
-export const measurementPeriod = (range: RangeKey, now: Date, timeZone: TimeZone) => {
+export const measurementPeriod = (range: RangeKey, now: number, timeZone: TimeZone) => {
 	const days = rangeDays(range);
 	if (days === null) {
 		return null;
@@ -48,7 +49,7 @@ export const measurementPeriod = (range: RangeKey, now: Date, timeZone: TimeZone
 
 export const seriesWindow = (
 	range: RangeKey,
-	now: Date,
+	now: number,
 	summaries: readonly Pick<MeasurementSummary, "firstAt">[],
 	timeZone: TimeZone,
 ) => {
@@ -56,7 +57,7 @@ export const seriesWindow = (
 	if (period !== null) {
 		return { endAt: period.endAt, bucket: "day" as const, startAt: period.startAt };
 	}
-	const end = DateTime.fromDateUnsafe(now);
+	const end = DateTime.makeUnsafe(now);
 	const firstTimes = summaries.flatMap(({ firstAt }) =>
 		firstAt === null ? [] : [DateTime.makeUnsafe(firstAt)],
 	);
@@ -85,9 +86,9 @@ export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
 		.slice(0, MEASUREMENT_PIN_LIMIT)
 		.map(({ summary }) => summary);
 
-export const isStale = (latestAt: string, now: Date) =>
+export const isStale = (latestAt: string, now: number) =>
 	DateTime.isGreaterThan(
-		DateTime.fromDateUnsafe(now),
+		DateTime.makeUnsafe(now),
 		DateTime.addDuration(DateTime.makeUnsafe(latestAt), STALE_AFTER),
 	);
 
@@ -119,29 +120,6 @@ export const formatChange = (
 	}
 	return `${change > 0 ? "+" : "−"}${formatValue(formatters, text, Math.abs(change), unit)}`;
 };
-
-const dateFormat = (formatters: Formatters, timeZone: TimeZone, withYear: boolean) =>
-	formatters.dateTime({
-		timeZone,
-		day: "numeric",
-		month: "short",
-		...(withYear ? { year: "numeric" } : {}),
-	});
-
-export const formatDay = (
-	formatters: Formatters,
-	iso: string,
-	timeZone: TimeZone,
-	withYear = false,
-) => dateFormat(formatters, timeZone, withYear).format(Date.parse(iso));
-
-export const formatTime = (formatters: Formatters, iso: string, timeZone: TimeZone) =>
-	formatters
-		.dateTime({ timeZone, hour12: false, hour: "2-digit", minute: "2-digit" })
-		.format(Date.parse(iso));
-
-const monthFormat = (formatters: Formatters, timeZone: TimeZone) =>
-	formatters.dateTime({ timeZone, month: "long", year: "numeric" });
 
 export type ReadingValue = {
 	readonly id: string;
@@ -192,7 +170,7 @@ export const groupByMonth = (
 	groups: readonly ReadingGroup[],
 	timeZone: TimeZone,
 ): readonly MonthSection[] => {
-	const format = monthFormat(formatters, timeZone);
+	const format = dateFormat(formatters, "monthYear", timeZone);
 	const sections: { label: string; groups: ReadingGroup[] }[] = [];
 	for (const group of groups) {
 		const label = format.format(Date.parse(group.occurredAt));

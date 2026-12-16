@@ -1,4 +1,5 @@
 import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 export const maxDateMillis = 8.64e15;
 
@@ -8,6 +9,4 @@ export const isoAt = (millis: number) =>
 	Number.isFinite(millis) && Math.abs(millis) <= maxDateMillis ? toIso(millis) : undefined;
 
 export const clockTime = (formatters: Formatters, iso: string | undefined) =>
-	iso === undefined
-		? undefined
-		: formatters.dateTime({ hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+	iso === undefined ? undefined : formatDate(formatters, "time", iso);

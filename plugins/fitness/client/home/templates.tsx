@@ -9,9 +9,9 @@ import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { useFitnessMessages } from "../messages";
 import { buildTemplateCards } from "./model";
 import { homeTemplatesQuery } from "./queries";
-import { Chips, HomeSection, QueryBody, SavedViewLink } from "./section";
+import { HomeSection, MuscleList, QueryBody, SavedViewLink } from "./section";
 
-export function TemplatesSection(props: { readonly now: Date; readonly timeZone: TimeZone }) {
+export function TemplatesSection(props: { readonly now: number; readonly timeZone: TimeZone }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const t = useT();
@@ -40,7 +40,7 @@ export function TemplatesSection(props: { readonly now: Date; readonly timeZone:
 									<span className="shrink-0 text-label text-text-muted">{template.last}</span>
 								</div>
 								<span className="text-label text-text-muted">{template.meta}</span>
-								<Chips names={template.chips} more={template.moreChips} />
+								<MuscleList names={template.muscles} more={template.moreMuscles} />
 								<PluginLink
 									to={fitnessRoute(`/templates/${encodeURIComponent(template.id)}/start`)}
 									aria-label={text("client.home.template-start-label", { name: template.name })}

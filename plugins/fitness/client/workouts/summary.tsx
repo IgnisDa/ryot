@@ -1,9 +1,11 @@
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Card,
 	metricDeltaDisplay,
+	MetricGrid,
 	SegmentedControl,
 	StatusMessage,
 	useMetricFormat,
@@ -15,7 +17,6 @@ import type { WorkoutSummary } from "../../shared/workout-list-recipes";
 import { useFitnessMessages } from "../messages";
 import { ProcessingNote } from "../workout-processing";
 import { buildHeatmap, buildSummaryTiles, type PeriodKey } from "./model";
-import { toneClasses } from "./styles";
 
 const levelClasses = [
 	"bg-chart-seq-0",
@@ -28,7 +29,7 @@ const levelClasses = [
 const headingClass = "text-label font-semibold text-text-muted";
 
 export function WorkoutSummarySection(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly isError: boolean;
 	readonly imperial: boolean;
 	readonly period: PeriodKey;
@@ -43,6 +44,7 @@ export function WorkoutSummarySection(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const format = useMetricFormat();
+	const { compact } = useRyotViewport();
 	const { period, summary } = props;
 	let content = (
 		<StatusMessage tone="pending">{text("client.workouts.summary.loading")}</StatusMessage>
@@ -60,18 +62,20 @@ export function WorkoutSummarySection(props: {
 	if (summary !== undefined) {
 		content = (
 			<div className="flex flex-wrap gap-4">
-				<div className="grid min-w-0 flex-[999_1_560px] grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-					{buildSummaryTiles(t, formatters, text, summary, period, props.imperial, (delta) =>
-						metricDeltaDisplay(t, format, delta),
-					).map((tile) => (
-						<Card key={tile.label} className="flex min-w-0 flex-col gap-1.5">
-							<span className="text-label text-text-muted">{tile.label}</span>
-							<span className="text-metric font-semibold text-text tabular-nums">{tile.value}</span>
-							<span className={clsx("text-label tabular-nums", toneClasses[tile.tone])}>
-								{tile.detail}
-							</span>
-						</Card>
-					))}
+				<div className="min-w-0 flex-[999_1_560px]">
+					<MetricGrid
+						variant="tiles"
+						compact={compact}
+						metrics={buildSummaryTiles(
+							t,
+							formatters,
+							text,
+							summary,
+							period,
+							props.imperial,
+							(delta) => metricDeltaDisplay(t, format, delta).text,
+						)}
+					/>
 				</div>
 				<Heatmap
 					now={props.now}
@@ -83,7 +87,7 @@ export function WorkoutSummarySection(props: {
 	}
 	return (
 		<section
-			className="flex min-w-0 flex-col gap-3 font-ui"
+			className="flex min-w-0 flex-col gap-3"
 			aria-label={text("client.workouts.summary.label")}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,7 +106,7 @@ export function WorkoutSummarySection(props: {
 }
 
 function Heatmap(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly summary: WorkoutSummary;
 	readonly calendar: ReportingCalendar;
 }) {
@@ -133,7 +137,7 @@ function Heatmap(props: {
 								<span
 									key={cell.key}
 									className={clsx(
-										"size-2.75 rounded-[2px]",
+										"size-2.75 rounded-sm",
 										cell.level === null ? "bg-transparent" : levelClasses[cell.level],
 									)}
 								/>
@@ -141,7 +145,7 @@ function Heatmap(props: {
 						</div>
 					))}
 				</div>
-				<div aria-hidden="true" className="flex gap-0.75 text-micro text-text-subtle">
+				<div aria-hidden="true" className="flex gap-0.75 text-micro text-text-muted">
 					{weeks.map(({ key, month }) => (
 						<span key={key} className="w-2.75 shrink-0 whitespace-nowrap">
 							{month}
@@ -149,11 +153,11 @@ function Heatmap(props: {
 					))}
 				</div>
 			</div>
-			<div className="flex items-center justify-end gap-2 text-micro text-text-subtle">
+			<div className="flex items-center justify-end gap-2 text-micro text-text-muted">
 				<span className="flex items-center gap-0.75">
 					{text("client.workouts.summary.less")}
 					{levelClasses.map((level) => (
-						<span key={level} className={clsx("size-2.25 rounded-[2px]", level)} />
+						<span key={level} className={clsx("size-2.25 rounded-sm", level)} />
 					))}
 					{text("client.workouts.summary.more")}
 				</span>

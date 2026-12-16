@@ -12,8 +12,8 @@
 		"description": "Accessible name of the button that logs one item now. {name} is the item's name."
 	},
 	"home.last-logged": {
-		"message": "Last logged {at, date, medium}",
-		"description": "Shown under an item in the list. {at} is when the item was last logged."
+		"message": "Last logged {date}",
+		"description": "Shown under an item in the list. {date} is the formatted date the item was last logged."
 	},
 	"home.never-logged": "Not logged yet"
 }

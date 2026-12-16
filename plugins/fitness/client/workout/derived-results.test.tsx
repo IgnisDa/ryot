@@ -27,7 +27,7 @@ import { WorkoutSummarySection } from "../workouts/summary";
 
 afterEach(disposePluginBridges);
 
-const now = new Date("2026-10-12T12:00:00.000Z");
+const now = Date.parse("2026-10-12T12:00:00.000Z");
 
 const mountProcessing = (children: ReactNode) => {
 	const page = mountPluginPage(() => <WorkoutProcessing>{children}</WorkoutProcessing>, {

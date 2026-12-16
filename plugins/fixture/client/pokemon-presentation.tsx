@@ -102,19 +102,19 @@ const PokemonExpandedDetails = ({
 	return (
 		<div className="grid gap-2">
 			<Button
-				type="button"
+				size="sm"
 				variant="secondary"
 				aria-expanded={expanded}
 				aria-controls={detailsId}
+				className="justify-self-start"
 				onClick={() => setExpanded((value) => !value)}
-				className="justify-self-start px-3 py-1.5 text-body"
 			>
 				{expanded
 					? text("pokemon-presentation.hide-details")
 					: text("pokemon-presentation.show-details")}
 			</Button>
 			{expanded && (
-				<div id={detailsId} className="rounded-lg bg-surface-2 p-3 text-text">
+				<div id={detailsId} className="text-text">
 					<PokemonDetails height={data.height} weight={data.weight} abilities={data.abilities} />
 				</div>
 			)}
@@ -145,7 +145,7 @@ export const PokemonCard = ({
 				/>
 				<span className="flex min-w-0 items-baseline gap-1.5">
 					<PluginLink to={{ kind: "entity", entityId: reference.entityId }}>
-						<span className="font-display text-heading font-semibold text-text">{data.name}</span>
+						<span className="text-heading font-semibold text-text">{data.name}</span>
 					</PluginLink>
 					{isTitleProvisional(reference) && <SyncPip reason="translating" />}
 				</span>

@@ -15,11 +15,11 @@ import { it } from "@voila.dev/effect-bun-test";
 import { buildMetricRows } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import { fitnessCatalogs, fitnessSavedViewPage } from "../../tests/client/test-text";
-import { ChartCard, MetricTiles } from "./overview";
+import { MeasurementChart, MetricTiles } from "./overview";
 
 afterEach(disposePluginBridges);
 
-const now = new Date("2026-01-05T12:00:00.000Z");
+const now = Date.parse("2026-01-05T12:00:00.000Z");
 const summary: MeasurementSummary = {
 	id: "custom",
 	key: "custom",
@@ -55,7 +55,7 @@ function Overview() {
 				selectedId={summary.id}
 				timeZone={TimeZone.make("UTC")}
 			/>
-			<ChartCard
+			<MeasurementChart
 				now={now}
 				range="1M"
 				others={[]}

@@ -1,17 +1,13 @@
 import type { WorkoutSetLot } from "../shared/workout-set";
 import type { FitnessText } from "./messages";
 
-type SetLotPresentation = {
-	readonly tag: string | undefined;
-	readonly tone: string | undefined;
-	readonly badge: "danger" | "neutral" | "outline";
-};
+type SetLotPresentation = { readonly tag: string | undefined; readonly tone: string | undefined };
 
 export const setLots: Record<WorkoutSetLot, SetLotPresentation> = {
-	drop: { tag: "D", badge: "neutral", tone: "text-info" },
-	failure: { tag: "F", badge: "danger", tone: "text-danger" },
-	normal: { tag: undefined, tone: undefined, badge: "neutral" },
-	warm_up: { tag: "W", badge: "outline", tone: "text-warning" },
+	drop: { tag: "D", tone: "text-info" },
+	failure: { tag: "F", tone: "text-danger" },
+	normal: { tag: undefined, tone: undefined },
+	warm_up: { tag: "W", tone: "text-warning" },
 };
 
 export const setLotLabel = (text: FitnessText, lot: WorkoutSetLot) =>

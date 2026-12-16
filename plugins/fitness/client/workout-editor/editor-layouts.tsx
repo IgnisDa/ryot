@@ -145,7 +145,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 	const formatters = useFormatters();
 	const { draft, onOverlay } = props;
 	return (
-		<div ref={editorRoot} className="grid gap-4 pb-44 font-ui">
+		<div ref={editorRoot} className="grid gap-4 pb-44">
 			<header className="grid gap-3">
 				<h1 className="text-heading font-semibold text-balance">
 					<button
@@ -179,7 +179,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 			{props.notices}
 			{props.cards}
 			<Button
-				className="w-full"
+				width="full"
 				variant="secondary"
 				disabled={props.locked}
 				onClick={() => onOverlay("picker")}
@@ -187,7 +187,7 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 				<AppIcon name="plus" />
 				{text("client.editor.add-exercises")}
 			</Button>
-			<p className="text-center text-label text-text-subtle">
+			<p className="text-center text-label text-text-muted">
 				{props.live ? text("client.editor.footnote-live") : null}
 				{props.historical ? text("client.editor.footnote-historical") : null}
 				{props.template ? text("client.editor.footnote-template") : null}
@@ -239,14 +239,14 @@ export function WideEditor({
 	return (
 		<div
 			ref={editorRoot}
-			className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)_20rem] items-start gap-7 pb-16 font-ui"
+			className="mx-auto grid w-full max-w-[72rem] grid-cols-[minmax(0,1fr)_20rem] items-start gap-7 pb-16"
 		>
 			<div className="grid min-w-0 gap-4">
 				<header className="grid gap-3.5">
 					<div className="flex items-start gap-3">
 						<div className="min-w-0 flex-1">
 							<p className="text-label font-semibold text-accent-text">{eyebrow}</p>
-							<h1 className="mt-1 font-display text-title font-semibold text-balance [overflow-wrap:anywhere]">
+							<h1 className="mt-1 font-display text-title text-balance [overflow-wrap:anywhere]">
 								{props.title}
 							</h1>
 						</div>
@@ -318,7 +318,7 @@ export function WideEditor({
 							icon="sliders-horizontal"
 							onClick={() => onOverlay("preferences")}
 							label={text("client.editor.preferences")}
-							trailing={<AppIcon name="chevron-right" className="text-text-subtle" />}
+							trailing={<AppIcon name="chevron-right" className="text-text-muted" />}
 						/>
 					) : null}
 				</RowGroup>
@@ -329,7 +329,7 @@ export function WideEditor({
 				) : null}
 				<Button
 					size="lg"
-					className="w-full"
+					width="full"
 					disabled={props.saveBlocked}
 					onClick={() => onOverlay("finish")}
 				>

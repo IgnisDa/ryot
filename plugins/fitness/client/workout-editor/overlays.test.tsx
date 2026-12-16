@@ -267,7 +267,7 @@ describe("workout editor overlays", () => {
 				expect(screen.getByText("Not started")).toBeTruthy();
 				expect(screen.getByText("In progress")).toBeTruthy();
 				expect(screen.getByText("Complete")).toBeTruthy();
-				expect(screen.getByText("Row").closest("[class~='bg-accent-soft']")).not.toBeNull();
+				expect(screen.getByText("Row").closest("[class~='bg-brand-soft']")).not.toBeNull();
 				void act(() =>
 					fireEvent.keyDown(screen.getByRole("button", { name: "Reorder Squat" }), {
 						key: "ArrowDown",

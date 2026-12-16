@@ -3,6 +3,7 @@ import {
 	PreferencesGate,
 	type RyotQueryResult,
 	useFormatters,
+	useNow,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -32,11 +33,10 @@ import {
 	type seriesWindow,
 } from "../../measurements/model";
 import { pinMetricMutation } from "../../measurements/mutations";
-import { ChartCard, MetricTiles } from "../../measurements/overview";
+import { MeasurementChart, MetricTiles } from "../../measurements/overview";
 import { seriesQuery, summaryQuery } from "../../measurements/queries";
 import { ReadingLog } from "../../measurements/reading-log";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
-import { usePageNow } from "../../use-page-now";
 
 export default function MeasurementsPage() {
 	return (
@@ -47,7 +47,7 @@ export default function MeasurementsPage() {
 }
 
 function MeasurementsBody(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
@@ -57,22 +57,19 @@ function MeasurementsBody(props: {
 	const { result } = props;
 	if (result.data === undefined) {
 		return result.isError ? (
-			<div className="flex flex-col items-start gap-3 font-ui">
+			<div className="flex flex-col items-start gap-3">
 				<StatusMessage tone="error">{text("client.measurements.load-failed")}</StatusMessage>
 				<Button variant="secondary" onClick={result.refetch}>
 					{text("common.action.try-again")}
 				</Button>
 			</div>
 		) : (
-			<StatusMessage tone="pending" className="font-ui">
-				{text("client.measurements.loading")}
-			</StatusMessage>
+			<StatusMessage tone="pending">{text("client.measurements.loading")}</StatusMessage>
 		);
 	}
 	if (result.data.length === 0) {
 		return (
 			<EmptyState
-				className="font-ui"
 				title={text("client.measurements.empty-title")}
 				description={text("client.measurements.empty-description")}
 			/>
@@ -82,7 +79,7 @@ function MeasurementsBody(props: {
 }
 
 function MeasurementsContent(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
@@ -99,9 +96,7 @@ function MeasurementsContent(props: {
 	});
 	useEntitlementRecheck(result.error);
 	let trends = (
-		<StatusMessage tone="pending" className="font-ui">
-			{text("client.measurements.loading-trends")}
-		</StatusMessage>
+		<StatusMessage tone="pending">{text("client.measurements.loading-trends")}</StatusMessage>
 	);
 	if (result.data !== undefined) {
 		trends = (
@@ -117,7 +112,7 @@ function MeasurementsContent(props: {
 		);
 	} else if (result.isError) {
 		trends = (
-			<div className="flex flex-col items-start gap-3 font-ui">
+			<div className="flex flex-col items-start gap-3">
 				<StatusMessage tone="error">{text("client.measurements.trends-failed")}</StatusMessage>
 				<Button variant="secondary" onClick={result.refetch}>
 					{text("common.action.try-again")}
@@ -142,7 +137,7 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 	const message = useFitnessMessageBuilder();
 	const { view } = usePageContext();
 	const { compact } = useRyotViewport();
-	const now = usePageNow();
+	const now = useNow(60_000);
 	const { range, select, options } = useEntitledRange({
 		free: "1M",
 		preferred: "1Y",
@@ -169,7 +164,6 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 			/>
 			<Button
 				ref={logTrigger}
-				className="min-h-9 px-3.5 py-1.5"
 				onClick={() => openDialog("log")}
 				disabled={result.data === undefined || result.data.length === 0}
 			>
@@ -178,7 +172,6 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 			<Button
 				variant="secondary"
 				ref={addMetricTrigger}
-				className="min-h-9 px-3 py-1.5"
 				aria-disabled={result.isFetching}
 				onClick={() => openDialog("add-metric")}
 				disabled={result.data === undefined || result.isError}
@@ -211,7 +204,7 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 }
 
 function MeasurementsView(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
@@ -264,7 +257,7 @@ function MeasurementsView(props: {
 				selectedId={selected?.summary.id ?? null}
 			/>
 			{selected === undefined ? null : (
-				<ChartCard
+				<MeasurementChart
 					now={now}
 					range={range}
 					window={window}

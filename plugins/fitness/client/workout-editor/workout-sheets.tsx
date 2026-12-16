@@ -1,13 +1,14 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
+	Badge,
 	Button,
 	Field,
 	formatClock,
+	MetricGrid,
 	Notice,
 	RowGroup,
 	SegmentedControl,
-	StatStrip,
 	SwitchRow,
 	TextArea,
 	TextField,
@@ -80,12 +81,12 @@ export function WorkoutPreferencesSheet(props: {
 					props.pro ? (
 						text("client.wsheets.ask-rest-description")
 					) : (
-						<>
-							<span className="rounded-sm bg-accent-soft px-1 text-micro font-bold text-accent-text">
+						<span className="flex flex-wrap items-center gap-x-1.5">
+							<Badge size="sm" variant="accent">
 								{text("client.wsheets.pro")}
-							</span>{" "}
+							</Badge>
 							{text("client.wsheets.ask-rest-description")}
-						</>
+						</span>
 					),
 					!props.pro && !props.preferences.promptForRestTimer,
 				)}
@@ -252,17 +253,18 @@ export function FinishReview(props: {
 						})}
 					</p>
 				) : (
-					<StatStrip
+					<MetricGrid
+						variant="plain"
 						compact={false}
-						stats={[
+						metrics={[
 							{
 								key: "included",
-								value: included,
+								text: formatters.number().format(included),
 								label: historical ? text("client.wsheets.included") : text("client.wsheets.saved"),
 							},
 							{
 								key: "omitted",
-								value: omitted,
+								text: formatters.number().format(omitted),
 								tone: omitted > 0 ? "warning" : undefined,
 								label: historical
 									? text("client.wsheets.excluded")
@@ -271,7 +273,7 @@ export function FinishReview(props: {
 							{
 								key: "active",
 								label: text("client.wsheets.active-time"),
-								value:
+								text:
 									active === undefined ? text("client.editor.stat.unknown") : formatClock(active),
 							},
 						]}

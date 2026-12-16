@@ -21,8 +21,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { Button, FileButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import clsx from "clsx";
+import { Button, Card, FileButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 
 import "../styles.css";
@@ -160,7 +159,7 @@ export const Home = () => {
 					className="flex flex-col items-center gap-3"
 					aria-labelledby="fixture-binary-assets-title"
 				>
-					<h2 id="fixture-binary-assets-title" className="font-display text-heading">
+					<h2 id="fixture-binary-assets-title" className="text-heading font-semibold">
 						{text("home.binary-assets.title")}
 					</h2>
 					<div className="flex items-center gap-2">
@@ -185,31 +184,22 @@ export const Home = () => {
 				<Button variant="secondary" onClick={() => setShouldCrash(true)}>
 					{text("home.crash")}
 				</Button>
-				<section
-					aria-labelledby="fixture-theme-title"
-					className={clsx("w-full max-w-md", "rounded-lg border border-border bg-surface p-4")}
-				>
-					<h2 id="fixture-theme-title" className="font-display text-heading text-accent-text">
+				<Card role="region" className="w-full max-w-md" aria-labelledby="fixture-theme-title">
+					<h2 id="fixture-theme-title" className="text-heading font-semibold">
 						{text("home.theme.title")}
 					</h2>
 					<p role="status" aria-live="polite" className="text-body text-text-muted">
-						{text("home.theme.resolved-mode")}{" "}
-						<strong className="text-accent-text">
-							{text("home.theme.mode", { mode: theme.resolvedMode })}
-						</strong>
+						{text("home.theme.resolved-mode", { mode: theme.resolvedMode })}
 					</p>
 					<StatusMessage tone="success" className="mt-2">
 						{text("home.theme.synchronized")}
 					</StatusMessage>
-					<div className="mt-3 rounded-md border border-accent bg-accent-soft p-3 text-body text-text">
-						{text("home.theme.accent-sample")}
-					</div>
-				</section>
+				</Card>
 				<section
 					aria-labelledby="fixture-catalog-title"
 					className="flex flex-col items-center gap-2"
 				>
-					<h2 id="fixture-catalog-title" className="font-display text-heading">
+					<h2 id="fixture-catalog-title" className="text-heading font-semibold">
 						{text("home.catalog.title")}
 					</h2>
 					<StatusMessage id="fixture-catalog-status" tone={catalogTones[catalog.status]}>
@@ -227,7 +217,7 @@ export const Home = () => {
 					aria-labelledby="fixture-greeting-title"
 					className="flex flex-col items-center gap-2"
 				>
-					<h2 id="fixture-greeting-title" className="font-display text-heading">
+					<h2 id="fixture-greeting-title" className="text-heading font-semibold">
 						{text("home.greeting.title")}
 					</h2>
 					{requested === null ? null : <ServerGreeting name={requested} />}
@@ -240,7 +230,7 @@ export const Home = () => {
 					aria-labelledby="fixture-upload-title"
 					className="flex flex-col items-center gap-3"
 				>
-					<h2 id="fixture-upload-title" className="font-display text-heading">
+					<h2 id="fixture-upload-title" className="text-heading font-semibold">
 						{text("home.upload.title")}
 					</h2>
 					<StatusMessage tone={uploadTones[upload.status]}>{uploadMessage}</StatusMessage>
@@ -259,7 +249,7 @@ export const Home = () => {
 					className="flex flex-col items-center gap-3"
 					aria-labelledby="fixture-permanent-upload-title"
 				>
-					<h2 id="fixture-permanent-upload-title" className="font-display text-heading">
+					<h2 id="fixture-permanent-upload-title" className="text-heading font-semibold">
 						{text("home.permanent-upload.title")}
 					</h2>
 					<StatusMessage tone={uploadTones[permanentUpload.status]}>

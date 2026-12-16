@@ -184,9 +184,8 @@ describe("Fitness analytics workout drill", () => {
 					expect(within(table).queryByRole("columnheader", { name: "Sets" })).toBeNull();
 					expect(within(table).queryByRole("columnheader", { name: "Volume" })).toBeNull();
 					expect(within(table).queryByRole("columnheader", { name: /personal best/i })).toBeNull();
-					expect(
-						screen.getByRole("heading", { name: "Upper back · Sep 1 – 3, 2026" }),
-					).toBeDefined();
+					expect(screen.getByRole("heading", { name: "Upper back" })).toBeDefined();
+					expect(screen.getByText("Sep 1 – 3, 2026")).toBeDefined();
 					expect(screen.getByText("2 workouts")).toBeDefined();
 				} finally {
 					page.dispose();

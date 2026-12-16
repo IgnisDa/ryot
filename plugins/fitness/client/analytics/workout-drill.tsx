@@ -2,12 +2,12 @@ import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	paginationItems,
+	useDisplayText,
 	useFormatters,
 	useReportedPages,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
-	Card,
 	Dialog,
 	durationUnit,
 	type MetricFormat,
@@ -15,12 +15,7 @@ import {
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { formatReportingDateTime } from "@ryot-io/plugin-ui-sdk/charts";
-import {
-	DataTable,
-	type DataTableColumn,
-	dataTableHeaderCellClassName,
-	metricColumn,
-} from "@ryot-io/plugin-ui-sdk/table";
+import { DataTable, type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
 import { type FitnessText, useFitnessMessages } from "../messages";
@@ -48,6 +43,7 @@ export function AnalyticsWorkoutDrill(props: {
 	readonly preferences: AnalyticsDisplayPreferences;
 }) {
 	const text = useFitnessMessages();
+	const displayText = useDisplayText();
 	const viewport = useRyotViewport();
 	const result = useReportedPages(analyticsWorkoutsQuery, {
 		...props.scope,
@@ -73,17 +69,13 @@ export function AnalyticsWorkoutDrill(props: {
 						: "client.analytics.drill.loaded",
 					{ count: items.length },
 				);
-	const title = text("client.analytics.drill.title", {
-		title: props.request.title,
-		period: props.request.periodCaption,
-	});
-
 	return (
 		<Dialog
 			size="md"
-			title={title}
 			onClose={props.onClose}
+			title={displayText(props.request.title)}
 			safeAreaBottom={viewport.safeAreaBottom}
+			description={props.request.periodCaption}
 			placement={props.compact ? "sheet" : "center"}
 			closeLabel={text("client.analytics.drill.close", { title: props.request.title })}
 		>
@@ -125,8 +117,6 @@ const workoutColumns = (
 ): DataTableColumn<DrillWorkout>[] => [
 	{
 		id: "workout",
-		cellClassName: "px-3 py-2.5",
-		headerClassName: dataTableHeaderCellClassName,
 		header: text("client.workouts.column-workout"),
 		cell: (workout) => (
 			<PluginLink
@@ -139,9 +129,8 @@ const workoutColumns = (
 	},
 	{
 		id: "started",
+		cellClassName: "text-text-muted",
 		header: text("browse.field.started"),
-		cellClassName: "px-3 py-2.5 text-text-muted",
-		headerClassName: dataTableHeaderCellClassName,
 		cell: (workout) => (
 			<time dateTime={workout.startedAt}>
 				{formatReportingDateTime(formatters, workout.startedAt, timeZone)}
@@ -165,15 +154,12 @@ function WorkoutTable(props: {
 	const format = useMetricFormat();
 	const formatters = useFormatters();
 	return (
-		<Card padding="none" className="overflow-x-auto">
-			<DataTable
-				data={props.items}
-				getRowId={(workout) => workout.id}
-				rowClassName="border-t border-border"
-				aria-label={text("client.analytics.drill.table-label")}
-				columns={workoutColumns(format, formatters, text, props.timeZone)}
-				className="w-full min-w-125 border-collapse text-label tabular-nums"
-			/>
-		</Card>
+		<DataTable
+			minWidth="md"
+			data={props.items}
+			getRowId={(workout) => workout.id}
+			aria-label={text("client.analytics.drill.table-label")}
+			columns={workoutColumns(format, formatters, text, props.timeZone)}
+		/>
 	);
 }

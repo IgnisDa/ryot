@@ -3,6 +3,7 @@ import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import {
 	Button,
 	Card,
+	Chip,
 	Field,
 	MenuButton,
 	MultiSelect,
@@ -10,7 +11,6 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import type { RefObject } from "react";
 
 import {
@@ -28,11 +28,6 @@ import {
 	sortLabel,
 	sortOrder,
 } from "./picker-model";
-
-const chip =
-	"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border border-border-emphasis bg-surface px-3 text-label font-medium whitespace-nowrap hover:bg-hover pointer-coarse:h-10";
-
-const chevron = <AppIcon size="xs" name="chevron-down" />;
 
 type FilterOption = { readonly id: string; readonly name: string };
 
@@ -123,6 +118,9 @@ export function PickerToolbar({
 				className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 [scrollbar-width:none]"
 			>
 				<MenuButton
+					trigger="chip"
+					value={sortLabel(text, props.sort)}
+					icon={<AppIcon name="arrow-up-down" />}
 					label={text("client.picker.sort-label")}
 					items={sortOrder.map((value) => ({
 						key: value,
@@ -130,13 +128,6 @@ export function PickerToolbar({
 						label: sortLabel(text, value),
 						onSelect: () => props.onSort(value),
 					}))}
-					triggerElement={
-						<button type="button" className={chip} aria-label={text("client.picker.sort-label")}>
-							<AppIcon size="sm" name="arrow-up-down" />
-							{sortLabel(text, props.sort)}
-							{chevron}
-						</button>
-					}
 				/>
 				{props.replacementKind === undefined ? (
 					<MultiSelect
@@ -147,9 +138,7 @@ export function PickerToolbar({
 						choices={exerciseKinds.map((value) => ({ value, label: labels.kind(value) }))}
 					/>
 				) : (
-					<span className={clsx(chip, "border-accent-border bg-accent-soft text-accent-text")}>
-						{labels.kind(props.replacementKind)}
-					</span>
+					<Chip checked label={labels.kind(props.replacementKind)} />
 				)}
 				<MultiSelect
 					variant="chip"
@@ -195,22 +184,11 @@ export function PickerToolbar({
 				/>
 				{props.replacementKind === undefined ? (
 					<MenuButton
+						trigger="chip"
+						icon={<AppIcon name="layers-3" />}
 						label={text("client.presets.title")}
-						triggerElement={
-							<button
-								type="button"
-								aria-label={text("client.presets.title")}
-								className={clsx(
-									chip,
-									appliedPreset !== undefined &&
-										"border-accent-border bg-accent-soft text-accent-text",
-								)}
-							>
-								<AppIcon size="sm" name="layers-3" />
-								{appliedPreset?.name ?? text("client.presets.title")}
-								{chevron}
-							</button>
-						}
+						active={appliedPreset !== undefined}
+						value={appliedPreset === undefined ? undefined : displayText(appliedPreset.name)}
 						items={[
 							...props.presets.map(({ id, name }) => ({
 								key: id,

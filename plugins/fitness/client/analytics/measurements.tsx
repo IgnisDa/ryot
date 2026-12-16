@@ -260,55 +260,51 @@ function ReadingsTable(props: {
 			</div>
 			<QueryStatus query={query} onRetry={query.retry} />
 			{firstPage !== undefined ? (
-				<div className="overflow-x-auto rounded-md border border-border">
-					<DataTable
-						data={readings}
-						getRowId={(reading) => reading.id}
-						rowClassName="border-t border-border"
-						cellClassName="px-3 py-2 break-words tabular-nums"
-						headerCellClassName="px-3 py-2 font-medium text-text-muted"
-						className="w-full min-w-120 border-collapse text-left text-label"
-						aria-label={text("client.analytics.measurements.readings-table-label", {
-							timeZone: firstPage.reporting.resolved.timeZone,
-						})}
-						bodyEndRows={
-							readings.length === 0
-								? [
-										{
-											id: "empty",
-											cellClassName: "px-3 py-4 text-center text-text-muted",
-											content: text("client.analytics.measurements.readings-empty"),
-										},
-									]
-								: []
-						}
-						columns={[
-							{
-								id: "date",
-								rowHeader: true,
-								cellClassName: "px-3 py-2 font-normal text-text",
-								header: text("client.measurements.composer.date-time"),
-								cell: (reading) =>
-									formatReportingDateTime(
-										formatters,
-										reading.occurredAt,
-										firstPage.reporting.resolved.timeZone,
-									),
-							},
-							{
-								id: "value",
-								header: text("client.analytics.measurements.column-value"),
-								cell: (reading) => formatValue(formatters, text, reading.value, reading.unit),
-							},
-							{
-								id: "comment",
-								header: text("property.comment"),
-								cell: (reading) =>
-									reading.comment === null || reading.comment.trim() === "" ? "—" : reading.comment,
-							},
-						]}
-					/>
-				</div>
+				<DataTable
+					minWidth="md"
+					data={readings}
+					getRowId={(reading) => reading.id}
+					aria-label={text("client.analytics.measurements.readings-table-label", {
+						timeZone: firstPage.reporting.resolved.timeZone,
+					})}
+					bodyEndRows={
+						readings.length === 0
+							? [
+									{
+										id: "empty",
+										cellClassName: "px-3 py-4 text-center text-text-muted",
+										content: text("client.analytics.measurements.readings-empty"),
+									},
+								]
+							: []
+					}
+					columns={[
+						{
+							id: "date",
+							rowHeader: true,
+							cellClassName: "font-normal",
+							header: text("client.measurements.composer.date-time"),
+							cell: (reading) =>
+								formatReportingDateTime(
+									formatters,
+									reading.occurredAt,
+									firstPage.reporting.resolved.timeZone,
+								),
+						},
+						{
+							id: "value",
+							header: text("client.analytics.measurements.column-value"),
+							cell: (reading) => formatValue(formatters, text, reading.value, reading.unit),
+						},
+						{
+							id: "comment",
+							cellClassName: "break-words",
+							header: text("property.comment"),
+							cell: (reading) =>
+								reading.comment === null || reading.comment.trim() === "" ? "—" : reading.comment,
+						},
+					]}
+				/>
 			) : null}
 			{query.hasNextPage && !query.isError ? (
 				<LoadMoreButton
@@ -408,8 +404,9 @@ function MetricPicker(props: {
 						{metrics.map((item) => (
 							<li key={item.id}>
 								<Button
+									width="full"
 									variant="ghost"
-									className="w-full justify-start py-3 text-left"
+									className="justify-start text-left"
 									onClick={() => props.onSelect({ id: item.id, name: item.name, unit: item.unit })}
 								>
 									<span className="flex min-w-0 flex-col items-start">

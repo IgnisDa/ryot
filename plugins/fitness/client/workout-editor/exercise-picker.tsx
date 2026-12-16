@@ -459,7 +459,7 @@ function ExerciseOption(props: {
 			role={props.replacing ? "radio" : "checkbox"}
 			className={clsx(
 				"flex min-h-16 w-full items-center gap-3 border-b border-border px-1 py-2 text-left hover:bg-hover disabled:opacity-50",
-				props.selected && "bg-accent-soft",
+				props.selected && "bg-brand-soft",
 			)}
 		>
 			<AssetArtWell
@@ -478,7 +478,7 @@ function ExerciseOption(props: {
 				className={clsx(
 					"grid size-5.5 shrink-0 place-items-center border-[1.5px]",
 					props.replacing ? "rounded-full" : "rounded-sm",
-					props.selected ? "border-accent-deep bg-accent text-accent-ink" : "border-border-strong",
+					props.selected ? "border-brand bg-brand text-surface" : "border-border-strong",
 				)}
 			>
 				{props.selected ? <AppIcon size="sm" name="check" /> : null}

@@ -30,6 +30,7 @@ import {
 } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
+	ChipButton,
 	EmptyState,
 	type GroupColor,
 	groupColors,
@@ -323,6 +324,60 @@ function AgendaRow({
 	);
 }
 
+function SourceChips({
+	counts,
+	colors,
+	sources,
+	pending,
+	onToggle,
+}: {
+	readonly sources: readonly Source[];
+	readonly pending: ReadonlySet<string>;
+	readonly onToggle: (source: Source) => void;
+	readonly counts: ReadonlyMap<string, number>;
+	readonly colors: ReadonlyMap<string, GroupColor>;
+}) {
+	const t = useT();
+	const hidden = sources.filter(({ isHidden }) => isHidden).length;
+	return (
+		<section className="mb-5 grid gap-2" aria-label={t(kernelMessage("renderer.calendar.sources"))}>
+			<div className="flex flex-wrap gap-2">
+				{sources.map((source) => {
+					const color = colors.get(source.sourceKey) ?? "blue";
+					return (
+						<ChipButton
+							key={source.sourceKey}
+							pressed={!source.isHidden}
+							onClick={() => onToggle(source)}
+							disabled={pending.has(source.sourceKey)}
+							icon={
+								<span
+									className="size-2.5 rounded-pill border-2"
+									style={{
+										borderColor: groupColorVariable(color),
+										background: source.isHidden ? "transparent" : groupColorVariable(color),
+									}}
+								/>
+							}
+						>
+							{source.label}
+							{source.pluginLabel === null ? null : (
+								<span className="text-text-muted">{source.pluginLabel}</span>
+							)}
+							<span className="tabular-nums">
+								{source.isHidden ? "–" : (counts.get(source.sourceKey) ?? 0)}
+							</span>
+						</ChipButton>
+					);
+				})}
+			</div>
+			<p className="text-label text-text-muted">
+				{t(kernelMessage("renderer.calendar.sources-summary", { hidden }))}
+			</p>
+		</section>
+	);
+}
+
 function SourceFeed({
 	source,
 	window,
@@ -377,64 +432,6 @@ function SourceFeed({
 	}, [data, isError, isPending, onState, refetch, source.sourceKey, windowKey]);
 	useEffect(() => () => onState(source.sourceKey, undefined), [onState, source.sourceKey]);
 	return null;
-}
-
-function SourceChips({
-	counts,
-	colors,
-	sources,
-	pending,
-	onToggle,
-}: {
-	readonly sources: readonly Source[];
-	readonly pending: ReadonlySet<string>;
-	readonly onToggle: (source: Source) => void;
-	readonly counts: ReadonlyMap<string, number>;
-	readonly colors: ReadonlyMap<string, GroupColor>;
-}) {
-	const t = useT();
-	const hidden = sources.filter(({ isHidden }) => isHidden).length;
-	return (
-		<section className="mb-5 grid gap-2" aria-label={t(kernelMessage("renderer.calendar.sources"))}>
-			<div className="flex flex-wrap gap-2">
-				{sources.map((source) => {
-					const color = colors.get(source.sourceKey) ?? "blue";
-					return (
-						<button
-							type="button"
-							key={source.sourceKey}
-							aria-pressed={!source.isHidden}
-							onClick={() => onToggle(source)}
-							disabled={pending.has(source.sourceKey)}
-							className={clsx(
-								"flex h-8.5 items-center gap-2 rounded-pill border border-border pr-3 pl-2.5 text-label hover:border-border-emphasis disabled:opacity-60",
-								source.isHidden ? "text-text-muted" : "bg-surface text-text",
-							)}
-						>
-							<span
-								aria-hidden="true"
-								className="size-2.5 rounded-pill border-2"
-								style={{
-									borderColor: groupColorVariable(color),
-									background: source.isHidden ? "transparent" : groupColorVariable(color),
-								}}
-							/>
-							<span className={clsx("font-medium", source.isHidden && "line-through")}>
-								{source.label}
-							</span>
-							<span className="text-label text-text-muted">{source.pluginLabel ?? ""}</span>
-							<span className="grid h-5 min-w-5 place-items-center rounded-pill bg-surface-2 px-1.5 text-label text-text-muted tabular-nums">
-								{source.isHidden ? "–" : (counts.get(source.sourceKey) ?? 0)}
-							</span>
-						</button>
-					);
-				})}
-			</div>
-			<p className="text-label text-text-muted">
-				{t(kernelMessage("renderer.calendar.sources-summary", { hidden }))}
-			</p>
-		</section>
-	);
 }
 
 function Agenda({
@@ -494,9 +491,9 @@ function Agenda({
 						>
 							<span
 								className={clsx(
-									"font-display leading-none font-semibold",
-									compact ? "text-heading" : "text-title",
-									past ? "text-text-subtle" : "text-text",
+									"font-display leading-none",
+									compact ? "text-metric" : "text-title",
+									past ? "text-text-muted" : "text-text",
 								)}
 							>
 								{date.getUTCDate()}
@@ -506,13 +503,13 @@ function Agenda({
 									{labels.weekday(date, compact ? "long" : "short")}
 								</span>
 								{day === today && (
-									<span className="rounded-pill bg-accent px-1.5 text-micro font-semibold text-accent-ink">
+									<span className="text-label font-semibold text-brand-text">
 										{t(kernelMessage("renderer.calendar.today"))}
 									</span>
 								)}
 							</span>
 						</h2>
-						<ul className="overflow-hidden rounded-lg border border-border bg-surface">
+						<ul className="overflow-hidden rounded-lg border border-border-card bg-surface">
 							{entries.map((entry) => (
 								<AgendaRow
 									past={past}
@@ -563,8 +560,8 @@ function MonthGrid({
 		<span
 			className={clsx(
 				"grid h-6 min-w-6 place-items-center self-start rounded-pill px-1 text-label",
-				day === today && "bg-accent font-semibold text-accent-ink",
-				day !== today && (inMonth ? "text-text" : "text-text-subtle"),
+				day === today && "bg-brand font-semibold text-bg",
+				day !== today && (inMonth ? "text-text" : "text-text-muted"),
 			)}
 		>
 			{date.getUTCDate()}
@@ -928,11 +925,14 @@ function Calendar({
 		);
 	} else if (sourcesResult.isError && sourcesResult.data === undefined) {
 		content = (
-			<StatusMessage tone="error">
-				{t(kernelMessage("renderer.calendar.sources-unavailable"))}{" "}
-				<Button variant="ghost" onClick={sourcesResult.refetch}>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
+			<StatusMessage
+				tone="error"
+				action={{
+					onClick: sourcesResult.refetch,
+					label: t(kernelMessage("common.action.try-again")),
+				}}
+			>
+				{t(kernelMessage("renderer.calendar.sources-unavailable"))}
 			</StatusMessage>
 		);
 	} else if (sources.length === 0) {
@@ -1023,7 +1023,7 @@ function Calendar({
 							{hiddenCount > 0 && (
 								<span
 									aria-hidden="true"
-									className="absolute top-0.5 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-accent px-1 text-micro font-semibold text-accent-ink"
+									className="absolute top-0.5 right-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-brand px-1 text-micro font-semibold text-bg"
 								>
 									{hiddenCount}
 								</span>

@@ -29,7 +29,7 @@ export const prepareWorkoutPresentations: EntityPresentationPrepare<WorkoutCard>
 			references.map((reference) => source.decode(sources.get(reference.entityId))),
 		);
 		const cards = buildWorkoutCards(formatters, {
-			now: new Date(context.now),
+			now: context.now,
 			timeZone: context.timeZone,
 			weekStart: context.weekStart,
 			imperial: settings.unitSystem === "imperial",

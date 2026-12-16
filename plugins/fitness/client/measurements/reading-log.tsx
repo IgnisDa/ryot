@@ -1,4 +1,5 @@
 import {
+	type Formatters,
 	paginationItems,
 	useBackgroundSubmission,
 	useFormatters,
@@ -8,20 +9,18 @@ import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
-	Card,
 	DestructiveConfirmation,
 	LoadMoreButton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
-import clsx from "clsx";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { Fragment, type RefObject, useMemo, useRef, useState } from "react";
 
 import { sectionHeadingClass } from "../exercise/styles";
-import { useFitnessMessages } from "../messages";
+import { type FitnessText, useFitnessMessages } from "../messages";
 import { formatNumber } from "../workout/format";
 import {
-	formatDay,
-	formatTime,
 	formatValue,
 	groupByMonth,
 	groupReadings,
@@ -36,7 +35,6 @@ import {
 } from "./mutations";
 import { readingsQuery } from "./queries";
 import { MeasurementDialog } from "./reading-composer";
-import { tableHeaderClass } from "./styles";
 
 type LogMetric = { readonly id: string; readonly name: string; readonly unit: null | string };
 
@@ -73,7 +71,7 @@ export function ReadingLog(props: {
 	);
 	return (
 		<section
-			className="flex min-w-0 flex-col gap-2.5 font-ui"
+			className="flex min-w-0 flex-col gap-2.5"
 			aria-label={text("client.measurements.log-heading")}
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -145,17 +143,20 @@ function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
 	const formatters = useFormatters();
 	const { reading } = props;
 	if (reading === undefined) {
-		return <td className="px-3 py-2 text-right text-border-strong">—</td>;
+		return <td className="px-3 py-2.5 text-right text-text-muted">—</td>;
 	}
 	const difference = reading.previous === null ? null : reading.value - reading.previous;
 	return (
-		<td className="px-3 py-2 text-right tabular-nums">
+		<td className="px-3 py-2.5 text-right">
 			{formatNumber(formatters, reading.value)}
 			{difference === null ? null : (
-				<span className="block text-micro text-text-subtle">
+				<span className="block text-micro text-text-muted">
 					{formatNumber(formatters, Math.abs(difference)) === "0"
 						? text("client.measurements.no-change")
-						: `${difference > 0 ? "▲" : "▼"} ${formatNumber(formatters, Math.abs(difference))}`}
+						: text("client.measurements.change", {
+								direction: difference > 0 ? "up" : "down",
+								amount: formatNumber(formatters, Math.abs(difference)),
+							})}
 				</span>
 			)}
 		</td>
@@ -222,6 +223,17 @@ function EditMeasurementDialog(props: {
 	);
 }
 
+const formatTakenAt = (
+	text: FitnessText,
+	formatters: Formatters,
+	occurredAt: string,
+	timeZone: TimeZone,
+) =>
+	text("client.measurements.taken-at", {
+		time: formatDate(formatters, "time", occurredAt, timeZone),
+		day: formatDate(formatters, "dayMonth", occurredAt, timeZone),
+	});
+
 function ReadingActions(props: {
 	readonly timeZone: TimeZone;
 	readonly group: ReadingGroup;
@@ -234,12 +246,9 @@ function ReadingActions(props: {
 	const deleteTrigger = useRef<HTMLButtonElement>(null);
 	const [editing, setEditing] = useState(false);
 	const [confirming, setConfirming] = useState(false);
-	const takenAt = text("client.measurements.taken-at", {
-		day: formatDay(formatters, group.occurredAt, timeZone),
-		time: formatTime(formatters, group.occurredAt, timeZone),
-	});
+	const takenAt = formatTakenAt(text, formatters, group.occurredAt, timeZone);
 	return (
-		<td className="px-3 py-2 text-right whitespace-nowrap">
+		<td className="px-3 py-2.5 text-right whitespace-nowrap">
 			<Button
 				size="sm"
 				className="mr-1"
@@ -300,112 +309,99 @@ function ReadingLogTable(props: {
 			return next;
 		});
 	return (
-		<Card padding="none" className="overflow-x-auto">
-			<table className="w-full min-w-150 border-collapse text-body">
-				<thead>
-					<tr>
-						<th scope="col" className={tableHeaderClass}>
-							{text("client.workouts.column-date")}
-						</th>
-						{columns.map(({ id, name, unit }) => (
-							<th key={id} scope="col" className={clsx(tableHeaderClass, "text-right")}>
-								{unit === null || unit === ""
-									? name
-									: text("client.measurements.name-with-unit", { name, unit })}
-							</th>
-						))}
-						<th scope="col" className={tableHeaderClass}>
-							{text("client.measurements.column-other")}
-						</th>
-						<th scope="col" className={tableHeaderClass}>
-							{text("property.note")}
-						</th>
-						<th scope="col" className={tableHeaderClass}>
-							<span className="sr-only">{text("client.measurements.column-actions")}</span>
+		<DataTable
+			minWidth="md"
+			data={sections}
+			getRowId={(section) => section.label}
+			columns={[
+				{ id: "date", header: text("client.workouts.column-date") },
+				...columns.map(({ id, name, unit }) => ({
+					id,
+					align: "end" as const,
+					header:
+						unit === null || unit === ""
+							? name
+							: text("client.measurements.name-with-unit", { name, unit }),
+				})),
+				{ id: "other", header: text("client.measurements.column-other") },
+				{ id: "note", header: text("property.note") },
+				{
+					id: "actions",
+					header: <span className="sr-only">{text("client.measurements.column-actions")}</span>,
+				},
+			]}
+			renderRow={(section) => (
+				<>
+					<tr className="border-t border-border">
+						<th
+							colSpan={span}
+							scope="colgroup"
+							className="bg-bg px-3 py-2 text-left text-body font-semibold text-text"
+						>
+							{section.label}
+							<span className="ml-2 text-label font-normal text-text-muted">
+								{text("client.measurements.reading-count", { count: section.groups.length })}
+							</span>
 						</th>
 					</tr>
-				</thead>
-				<tbody>
-					{sections.map((section) => (
-						<Fragment key={section.label}>
-							<tr>
-								<th
-									colSpan={span}
-									scope="colgroup"
-									className="bg-bg px-3 py-1.75 text-left font-display text-body font-semibold text-text"
-								>
-									{section.label}
-									<span className="ml-2 font-ui text-label font-normal text-text-muted">
-										{text("client.measurements.reading-count", { count: section.groups.length })}
-									</span>
-								</th>
-							</tr>
-							{section.groups.map((group) => {
-								const others = metrics.filter(
-									({ id }) => !columnIds.has(id) && group.values.has(id),
-								);
-								const open = expanded.has(group.id);
-								return (
-									<Fragment key={group.id}>
-										<tr className="border-t border-border">
-											<td className="px-3 py-2 whitespace-nowrap">
-												{formatDay(formatters, group.occurredAt, timeZone)}{" "}
-												<span className="text-label text-text-muted tabular-nums">
-													{formatTime(formatters, group.occurredAt, timeZone)}
-												</span>
-											</td>
-											{columns.map(({ id }) => (
-												<ValueCell key={id} reading={group.values.get(id)} />
-											))}
-											<td className="px-3 py-2">
-												{others.length === 0 ? (
-													<span className="text-text-subtle">—</span>
-												) : (
-													<button
-														type="button"
-														aria-expanded={open}
-														onClick={() => toggle(group.id)}
-														className="rounded-md border border-border px-2 py-0.5 text-label whitespace-nowrap text-text-muted"
-													>
-														{open
-															? text("client.measurements.hide")
-															: text("client.format.more-count", { count: others.length })}
-													</button>
-												)}
-											</td>
-											<td className="px-3 py-2">{group.comment}</td>
-											<ReadingActions group={group} metrics={metrics} timeZone={timeZone} />
-										</tr>
-										{open ? (
-											<tr>
-												<td />
-												<td colSpan={span - 1} className="px-3 pb-2">
-													<ul className="flex flex-wrap gap-1.5">
-														{others.map(({ id, name, unit }) => (
-															<li
-																key={id}
-																className="rounded-md bg-surface-2 px-2.25 py-0.75 text-label tabular-nums"
-															>
-																<span className="mr-1.25 text-text-muted">{name}</span>
-																{formatValue(
-																	formatters,
-																	text,
-																	group.values.get(id)?.value ?? 0,
-																	unit,
-																)}
-															</li>
-														))}
-													</ul>
-												</td>
-											</tr>
-										) : null}
-									</Fragment>
-								);
-							})}
-						</Fragment>
-					))}
-				</tbody>
-			</table>
-		</Card>
+					{section.groups.map((group) => {
+						const others = metrics.filter(({ id }) => !columnIds.has(id) && group.values.has(id));
+						const open = expanded.has(group.id);
+						return (
+							<Fragment key={group.id}>
+								<tr className="border-t border-border">
+									<td className="px-3 py-2.5 whitespace-nowrap">
+										{formatTakenAt(text, formatters, group.occurredAt, timeZone)}
+									</td>
+									{columns.map(({ id }) => (
+										<ValueCell key={id} reading={group.values.get(id)} />
+									))}
+									<td className="px-3 py-2.5">
+										{others.length === 0 ? (
+											<span className="text-text-muted">—</span>
+										) : (
+											<Button
+												size="sm"
+												variant="ghost"
+												aria-expanded={open}
+												onClick={() => toggle(group.id)}
+											>
+												{open
+													? text("client.measurements.hide")
+													: text("client.format.more-count", { count: others.length })}
+											</Button>
+										)}
+									</td>
+									<td className="px-3 py-2.5">{group.comment}</td>
+									<ReadingActions group={group} metrics={metrics} timeZone={timeZone} />
+								</tr>
+								{open ? (
+									<tr>
+										<td />
+										<td colSpan={span - 1} className="px-3 pb-2.5">
+											<dl className="flex flex-wrap gap-x-4 gap-y-1">
+												{others.map(({ id, name, unit }) => (
+													<div key={id} className="flex gap-1.5">
+														<dt className="text-text-muted">{name}</dt>
+														<dd>
+															{formatValue(
+																formatters,
+																text,
+																group.values.get(id)?.value ?? 0,
+																unit,
+															)}
+														</dd>
+													</div>
+												))}
+											</dl>
+										</td>
+									</tr>
+								) : null}
+							</Fragment>
+						);
+					})}
+				</>
+			)}
+		/>
 	);
 }

@@ -12,11 +12,10 @@ import {
 	buildTemplateCards,
 	buildWeekProgress,
 	draftBanner,
-	formatHomeDate,
 	lastWorkoutPhrase,
 } from "./model";
 
-const now = new Date("2026-10-21T12:00:00.000Z");
+const now = Date.parse("2026-10-21T12:00:00.000Z");
 
 const totals = { volume: 0, workouts: 0, personalBests: 0, timedWorkouts: 0, activeDuration: 0 };
 const day = (at: string, workouts: number) => ({ ...totals, at, workouts });
@@ -197,10 +196,10 @@ describe("buildTemplateCards", () => {
 		expect(cards.map(({ id }) => id)).toEqual<unknown>(["never", "legs"]);
 		expect(cards[0]).toMatchObject({ last: "Never done", meta: "2 exercises" });
 		expect(cards[1]).toMatchObject({
-			moreChips: 0,
+			moreMuscles: 0,
 			last: "Last done 6 days ago",
 			meta: "2 exercises · last took 1h 21m",
-			chips: ["Quadriceps", "Shoulders", "Glutes"],
+			muscles: ["Quadriceps", "Shoulders", "Glutes"],
 		});
 	});
 });
@@ -265,8 +264,7 @@ describe("draftBanner", () => {
 });
 
 describe("header copy", () => {
-	it("formats the local date and the age of the last workout", () => {
-		expect(formatHomeDate(testFormatters, now, TimeZone.make("UTC"))).toBe("Wednesday, October 21");
+	it("phrases the age of the last workout", () => {
 		expect(
 			lastWorkoutPhrase(
 				testFormatters,

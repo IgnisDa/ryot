@@ -9,6 +9,7 @@ import {
 	ManagedAssetProvider,
 	type Text,
 	useDisplayText,
+	useNow,
 	useRyotQuery,
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -37,7 +38,6 @@ import { ExerciseCard } from "./exercise-card";
 import type { WorkoutMediaTarget } from "./media-state";
 import { editorExercisesQuery } from "./queries";
 import { useEditorScroll } from "./scroll";
-import { useEditorNow } from "./session-timers";
 import { occurrenceSegments, SupersetGroup } from "./superset-group";
 import { resetStopwatch, stopwatchSeconds, toggleStopwatch, toggleWorkoutPause } from "./timers";
 import { type SavedEntityId, useEditorActions } from "./use-editor-actions";
@@ -67,7 +67,8 @@ export function WorkoutEditorScreen(props: {
 	const detailsTriggerRef = useRef<HTMLButtonElement>(null);
 	const editorDraft = snapshot.status === "ready" ? snapshot.draft : undefined;
 	const measurement = useMeasurementLogger();
-	const now = useEditorNow(
+	const now = useNow(
+		1000,
 		isActive && editorDraft?.mode.kind === "live" && editorDraft.endedAt === undefined,
 	);
 	const exercises = useRyotQuery(editorExercisesQuery, {
@@ -445,7 +446,7 @@ export function WorkoutEditorScreen(props: {
 				/>
 			) : null}
 			{ready ? null : (
-				<div ref={editorRoot} className="mx-auto grid w-full max-w-3xl gap-4 pb-16 font-ui">
+				<div ref={editorRoot} className="mx-auto grid w-full max-w-3xl gap-4 pb-16">
 					{notices}
 					{states}
 				</div>

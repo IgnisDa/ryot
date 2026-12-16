@@ -27,6 +27,7 @@ import {
 	Skeleton,
 	usePrefersReducedMotion,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -234,9 +235,7 @@ function HistorySession(props: {
 				<div className="min-w-0 flex-1">
 					<h3 className="font-semibold [overflow-wrap:anywhere]">{props.session.name}</h3>
 					<p className="text-label text-text-muted">
-						{formatters
-							.dateTime({ timeStyle: "short", dateStyle: "medium" })
-							.format(new Date(props.session.startedAt))}
+						{formatDate(formatters, "dateTime", props.session.startedAt)}
 					</p>
 				</div>
 				<Button
@@ -369,7 +368,7 @@ export function ReorderOverlay(
 								ref={item.clientId === props.initialOccurrenceId ? initialOccurrenceRef : undefined}
 								className={clsx(
 									"flex h-14 items-center gap-3 border-b border-border",
-									item.clientId === props.initialOccurrenceId && "rounded-md bg-accent-soft",
+									item.clientId === props.initialOccurrenceId && "rounded-md bg-brand-soft",
 								)}
 							>
 								{handle}
@@ -384,7 +383,7 @@ export function ReorderOverlay(
 									<span className="inline-flex shrink-0 items-center gap-1.5 text-label font-semibold text-text-muted">
 										<span
 											aria-hidden="true"
-											className="size-2.5 rounded-[3px]"
+											className="size-2.5 rounded-sm"
 											style={{ backgroundColor: supersetColorVariable(group.color) }}
 										/>
 										{groups.get(group.clientId)}
@@ -509,6 +508,7 @@ export function BulkDeleteOverlay(
 
 export function SupersetOverlay(props: DraftOverlayProps) {
 	const text = useFitnessMessages();
+	const formatters = useFormatters();
 	const initialOccurrenceId = props.initialOccurrenceId;
 	const initialGroup =
 		initialOccurrenceId === undefined ? undefined : supersetOf(props.draft, initialOccurrenceId);
@@ -522,12 +522,13 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 	const [deleting, setDeleting] = useState<string>();
 	const groups = supersetNames(text, props.draft);
 	const memberNames = (occurrenceIds: readonly string[]) =>
-		occurrenceIds
-			.map((id) => {
+		formatters.list({ type: "conjunction" }).format(
+			occurrenceIds.flatMap((id) => {
 				const occurrence = props.draft.occurrences.find(({ clientId }) => clientId === id);
-				return occurrence === undefined ? "" : props.names.get(occurrence.exerciseId);
-			})
-			.join(" + ");
+				const name = occurrence === undefined ? undefined : props.names.get(occurrence.exerciseId);
+				return name === undefined ? [] : [name];
+			}),
+		);
 	return (
 		<EditorSheet
 			onClose={props.onClose}
@@ -574,7 +575,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 									<div key={group.clientId} className="flex items-center gap-2.5 px-3 py-2.5">
 										<span
 											aria-hidden="true"
-											className="size-2.5 shrink-0 rounded-[3px]"
+											className="size-2.5 shrink-0 rounded-sm"
 											style={{ backgroundColor: supersetColorVariable(group.color) }}
 										/>
 										<div className="min-w-0 flex-1 text-body">
@@ -637,7 +638,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 											{props.names.get(occurrence.exerciseId) ??
 												text("client.overlays.exercise-unavailable")}
 											{other === undefined ? null : (
-												<span className="ml-2 text-text-subtle">
+												<span className="ml-2 text-text-muted">
 													{text("client.supersets.in", { name: groups.get(other.clientId) ?? "" })}
 												</span>
 											)}
@@ -670,7 +671,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 										style={{ backgroundColor: supersetColorVariable(option.value, { soft: true }) }}
 									>
 										<span
-											className="size-4.5 rounded-[5px]"
+											className="size-4.5 rounded-sm"
 											style={{ backgroundColor: supersetColorVariable(option.value) }}
 										/>
 									</span>

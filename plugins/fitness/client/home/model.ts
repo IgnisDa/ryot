@@ -5,14 +5,14 @@ import {
 	startOfCalendarUnit,
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
-import { formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatDate, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { countMuscleSets } from "../../shared/fitness-metrics";
 import type { HomePersonalBest, HomeTemplate, MuscleActivity } from "../../shared/home-recipes";
 import type { WorkoutExerciseTargets, WorkoutSummary } from "../../shared/workout-list-recipes";
 import type { ActiveEditorDraft } from "../exercise/active-draft";
 import { daysSince, personalBestTitle } from "../exercise/details-model";
-import { formatDay, formatValue } from "../measurements/model";
+import { formatValue } from "../measurements/model";
 import type { FitnessText } from "../messages";
 import { type FitnessT, formatSetMain, joinMeta, parseDate } from "../workout/format";
 import {
@@ -24,17 +24,14 @@ import {
 } from "../workouts/model";
 
 const WEEKS_SHOWN = 8;
-const TEMPLATE_CHIPS = 3;
+const TEMPLATE_MUSCLES = 3;
 export const RECENT_DAYS = 30;
-
-export const formatHomeDate = (formatters: Formatters, now: Date, timeZone: TimeZone) =>
-	formatters.dateTime({ timeZone, month: "long", day: "numeric", weekday: "long" }).format(now);
 
 export const lastWorkoutPhrase = (
 	formatters: Formatters,
 	text: FitnessText,
 	startedAt: null | string,
-	now: Date,
+	now: number,
 	timeZone: TimeZone,
 ) => {
 	const days = daysSince(startedAt, now, timeZone);
@@ -47,7 +44,7 @@ export const buildWeekProgress = (
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly summary: WorkoutSummary;
 		readonly goal: number | undefined;
 		readonly calendar: ReportingCalendar;
@@ -104,7 +101,7 @@ const bandOf = (days: null | number): MuscleBand => {
 export const buildMuscleTiles = (
 	text: FitnessText,
 	activity: readonly MuscleActivity[],
-	now: Date,
+	now: number,
 	timeZone: TimeZone,
 ) =>
 	activity.map(({ id, name, weeklySets, lastTrainedAt }) => {
@@ -127,7 +124,7 @@ export const buildTemplateCards = (
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly timeZone: TimeZone;
 		readonly templates: readonly HomeTemplate[];
 		readonly targets: readonly WorkoutExerciseTargets[];
@@ -145,8 +142,8 @@ export const buildTemplateCards = (
 		return {
 			id: template.id,
 			name: template.name,
-			chips: muscles.slice(0, TEMPLATE_CHIPS),
-			moreChips: Math.max(0, muscles.length - TEMPLATE_CHIPS),
+			muscles: muscles.slice(0, TEMPLATE_MUSCLES),
+			moreMuscles: Math.max(0, muscles.length - TEMPLATE_MUSCLES),
 			last:
 				days === null
 					? text("client.home.never-done")
@@ -166,7 +163,7 @@ export const buildPersonalBests = (
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly imperial: boolean;
 		readonly timeZone: TimeZone;
 		readonly items: readonly HomePersonalBest[];
@@ -203,7 +200,7 @@ export const draftBanner = (
 	formatters: Formatters,
 	text: FitnessText,
 	draft: ActiveEditorDraft,
-	now: Date,
+	now: number,
 	timeZone: TimeZone,
 ) => {
 	const sets = text("client.home.draft-sets-confirmed", {
@@ -220,9 +217,7 @@ export const draftBanner = (
 	}
 	if (draft.mode.kind === "live") {
 		const minutes =
-			started === null
-				? null
-				: Math.max(0, Math.floor((now.getTime() - started.getTime()) / 60_000));
+			started === null ? null : Math.max(0, Math.floor((now - started.getTime()) / 60_000));
 		return {
 			title: text("client.home.draft-live-title"),
 			resumeLabel: text("client.home.draft-live-resume"),
@@ -230,9 +225,7 @@ export const draftBanner = (
 				started === null
 					? null
 					: text("client.home.draft-started", {
-							time: formatters
-								.dateTime({ timeZone, hour: "numeric", minute: "2-digit" })
-								.format(started),
+							time: formatDate(formatters, "time", started.getTime(), timeZone),
 						}),
 				minutes === null ? null : text("client.home.draft-elapsed", { minutes }),
 				sets,
@@ -287,7 +280,7 @@ export const loggedPhrase = (
 	formatters: Formatters,
 	text: FitnessText,
 	latestAt: null | string,
-	now: Date,
+	now: number,
 	timeZone: TimeZone,
 ) => {
 	if (latestAt === null) {
@@ -298,7 +291,7 @@ export const loggedPhrase = (
 		when:
 			days !== null && days <= RECENT_DAYS
 				? formatDaysAgo(formatters, days)
-				: formatDay(formatters, latestAt, timeZone, true),
+				: formatDate(formatters, "date", latestAt, timeZone),
 	});
 };
 

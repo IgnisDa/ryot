@@ -14,6 +14,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
@@ -26,7 +27,6 @@ import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { requiresMissingEntitlement } from "../../../tests/client/entitlement-gate";
 import { fitnessCatalogs } from "../../../tests/client/test-text";
 import { MeasurementDialogs, useMeasurementLogger } from "../../measurements/measurement-logger";
-import { formatDay, formatTime } from "../../measurements/model";
 import { ReadingLog } from "../../measurements/reading-log";
 import MeasurementsPage from "./screen";
 
@@ -877,7 +877,7 @@ describe("measurements page", () => {
 					readingsPage: () => storedReadings,
 				});
 				const body = within(document.body);
-				const rowLabel = `Delete measurement from ${formatDay(testFormatters, readingsAt, TimeZone.make("UTC"))} ${formatTime(testFormatters, readingsAt, TimeZone.make("UTC"))}`;
+				const rowLabel = `Delete measurement from ${formatDate(testFormatters, "dayMonth", readingsAt, TimeZone.make("UTC"))} ${formatDate(testFormatters, "time", readingsAt, TimeZone.make("UTC"))}`;
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerPending();

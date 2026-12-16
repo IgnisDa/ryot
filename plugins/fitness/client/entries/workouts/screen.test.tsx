@@ -294,9 +294,7 @@ describe("all workouts page", () => {
 					expect(card.textContent).toContain("Repeated from");
 					expect(card.textContent).toContain("↑ 25% volume");
 					expect(card.textContent).toContain("100 kg × 5");
-					expect(within(card).getByRole("list", { name: "Muscles" }).textContent).toBe(
-						"QuadricepsGlutes",
-					);
+					expect(card.textContent).toContain("Quadriceps and Glutes");
 					expect(body.getByRole("region", { name: "Summary" }).textContent).toContain("Workouts");
 				});
 			}),
@@ -430,6 +428,7 @@ describe("all workouts page", () => {
 						"ExerciseSetsBest set",
 						"Back Squat1100 kg × 5",
 						"Leg Press1100 kg × 5",
+						"Repeated from Dec 8↑ 25% volume",
 					]),
 				);
 			}),

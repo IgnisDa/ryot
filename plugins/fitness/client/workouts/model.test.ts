@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 
 import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-io/plugin-kit/schema";
-import { metricDeltaDisplay, metricFormat } from "@ryot-io/plugin-ui-sdk";
 import { stringMatching } from "@ryot-io/testing/matchers";
 
 import type { WorkoutListItem, WorkoutSummary } from "../../shared/workout-list-recipes";
@@ -19,14 +18,12 @@ import {
 	summaryWindows,
 } from "./model";
 
-const now = new Date("2026-10-18T12:00:00.000Z");
-
-const testFormat = metricFormat(testKernelText, testFormatters);
+const now = Date.parse("2026-10-18T12:00:00.000Z");
 
 it("uses reporting-calendar boundaries across daylight-saving changes", () => {
 	const windows = summaryWindows(
 		"7D",
-		new Date("2026-11-01T18:00:00.000Z"),
+		Date.parse("2026-11-01T18:00:00.000Z"),
 		TimeZone.make("America/New_York"),
 	);
 	expect(windows.current).toMatchObject({
@@ -114,12 +111,12 @@ describe("buildWorkoutCards", () => {
 		expect(repeated?.comparison).toMatchObject({ kind: "repeated", change: { percent: 25 } });
 		expect(label(repeated)).toBe<unknown>("Repeated from Oct 7");
 		expect(fromTemplate?.comparison).toMatchObject({ kind: "template", change: { percent: 25 } });
-		expect(label(fromTemplate)).toBe<unknown>("Legs B · last Oct 7");
+		expect(label(fromTemplate)).toBe<unknown>("Compared with Legs B on Oct 7");
 		expect(firstTemplate?.comparison).toMatchObject({
 			kind: "template",
 			change: { kind: "unavailable" },
 		});
-		expect(label(firstTemplate)).toBe<unknown>("Legs B · first session");
+		expect(label(firstTemplate)).toBe<unknown>("First Legs B session");
 		expect(empty?.comparison).toEqual({ kind: "none" });
 	});
 
@@ -255,7 +252,7 @@ describe("buildHeatmap", () => {
 					trained("2026-10-14T00:00:00.000Z"),
 				],
 			}),
-			new Date("2026-10-15T12:00:00.000Z"),
+			Date.parse("2026-10-15T12:00:00.000Z"),
 			{ weekStart: 1, timeZone: TimeZone.make("UTC") },
 		);
 		expect(heatmap.streak).toBe(3);
@@ -279,20 +276,17 @@ const tiles = (overrides: Partial<WorkoutSummary> = {}) =>
 		summary(overrides),
 		"1M",
 		false,
-		(delta) => metricDeltaDisplay(testKernelText, testFormat, delta),
+		(delta) => (delta.kind === "change" ? `${Math.round(delta.percent)}%` : delta.kind),
 	);
 
 describe("buildSummaryTiles", () => {
 	it("compares volume with the previous period", () => {
-		expect(tiles()[2]).toEqual({
-			tone: "success",
+		expect(tiles()[2]).toMatchObject({
+			key: "volume",
 			label: "Volume",
-			value: "1.1K kg × reps",
-			detail: "↑ 10% vs previous 30 days",
+			text: "1.1K kg × reps",
+			hint: "10% vs previous 30 days",
 		});
-		expect(tiles({ previous: totals(0, 0) })[2]).toMatchObject({
-			tone: "info",
-			detail: "New vs previous 30 days",
-		});
+		expect(tiles({ previous: totals(0, 0) })[2]).toMatchObject({ hint: "new vs previous 30 days" });
 	});
 });

@@ -1,6 +1,6 @@
 import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Array, DateTime, Effect } from "@ryot-io/plugin-kit/effect";
+import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 import { type PaginationError, readAllPages, reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 
@@ -57,12 +57,7 @@ export const seriesQuery = createRyotQuery<
 	MeasurementSeriesResult
 >(({ input, client, schedule }) =>
 	Effect.suspend(() => {
-		const window = seriesWindow(
-			input.range,
-			DateTime.toDateUtc(DateTime.makeUnsafe(schedule.now())),
-			input.firstReadings,
-			input.timeZone,
-		);
+		const window = seriesWindow(input.range, schedule.now(), input.firstReadings, input.timeZone);
 		return Effect.map(
 			Effect.forEach(
 				Array.chunksOf(input.metricIds, MEASUREMENT_SERIES_BATCH_SIZE),

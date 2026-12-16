@@ -124,7 +124,7 @@ describe("SetSheet", () => {
 				const confirmation = screen.getByRole("alertdialog", { name: "Remove completed set?" });
 				expect(
 					within(confirmation).getByText(
-						"This completed set will be removed. This action cannot be undone.",
+						"This completed set will be removed. This can't be undone.",
 					),
 				).toBeTruthy();
 				click(within(confirmation).getByRole("button", { name: "Cancel" }));

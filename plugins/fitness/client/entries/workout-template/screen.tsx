@@ -11,7 +11,14 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
-import { Button, Card, DetailHeader, formatClock, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Card,
+	DetailHeader,
+	formatClock,
+	MetricGrid,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { Fragment, useState } from "react";
 
@@ -131,6 +138,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const message = useFitnessMessageBuilder();
+	const formatters = useFormatters();
 	const client = useRyot();
 	const { compact } = useRyotViewport();
 	const source = useRyotQuery(templateQuery, props.entityId);
@@ -202,7 +210,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 			<ManagedAssetProvider
 				assets={collectManagedAssetLocators(exercises.map((exercise) => exercise.images?.[0]))}
 			>
-				<div className="mx-auto flex w-full max-w-5xl flex-col gap-6 font-ui">
+				<div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
 					<DetailHeader
 						compact={compact}
 						title={entity.name}
@@ -243,26 +251,23 @@ function TemplateDetails(props: { readonly entityId: string }) {
 							</>
 						}
 					/>
-					<section
-						aria-label={text("client.workouts.summary.label")}
-						className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border-card bg-border"
-					>
-						{[
-							{ value: plan.exercises.length, label: text("property.exercises") },
-							{ value: plannedSets, label: text("client.editor.stat.planned-sets") },
-						].map((stat) => (
-							<div key={stat.label} className="flex flex-col gap-1 bg-surface p-4">
-								<span className="text-label text-text-muted">{stat.label}</span>
-								<span
-									className={clsx(
-										"font-semibold text-text tabular-nums",
-										compact ? "text-heading" : "text-metric",
-									)}
-								>
-									{stat.value}
-								</span>
-							</div>
-						))}
+					<section aria-label={text("client.workouts.summary.label")}>
+						<MetricGrid
+							variant="tiles"
+							compact={compact}
+							metrics={[
+								{
+									key: "exercises",
+									label: text("property.exercises"),
+									text: formatters.number().format(plan.exercises.length),
+								},
+								{
+									key: "planned-sets",
+									text: formatters.number().format(plannedSets),
+									label: text("client.editor.stat.planned-sets"),
+								},
+							]}
+						/>
 					</section>
 					{plan.comment ? (
 						<Card className="text-body whitespace-pre-wrap text-text">{plan.comment}</Card>
@@ -277,7 +282,7 @@ function TemplateDetails(props: { readonly entityId: string }) {
 						aria-label={text("client.template.planned-exercises")}
 					>
 						<div className="flex items-baseline justify-between">
-							<h2 className="font-display text-heading text-text">{text("property.exercises")}</h2>
+							<h2 className="text-heading font-semibold text-text">{text("property.exercises")}</h2>
 							<span className="text-body text-text-muted">
 								{text("client.template.totals", {
 									sets: plannedSets,

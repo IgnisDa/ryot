@@ -33,8 +33,8 @@ function Welcome() {
 	const text = useFitnessMessages();
 	return (
 		<Card padding="lg">
-			<section aria-labelledby="welcome-heading" className="flex max-w-xl flex-col gap-3 font-ui">
-				<h2 id="welcome-heading" className="font-display text-heading text-text">
+			<section aria-labelledby="welcome-heading" className="flex max-w-xl flex-col gap-3">
+				<h2 id="welcome-heading" className="text-heading font-semibold text-text">
 					{text("client.home.welcome-title")}
 				</h2>
 				<p className="text-body text-text-muted">{text("client.home.welcome-body")}</p>
@@ -62,12 +62,6 @@ function BringHistory() {
 			<div className="flex flex-col divide-y divide-border">
 				{importSources.map((source) => (
 					<div key={source} className="flex items-center gap-3 py-2.5">
-						<span
-							aria-hidden="true"
-							className="flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-text-muted"
-						>
-							<AppIcon name="upload" />
-						</span>
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span className="text-body font-medium text-text">
 								{text("client.home.import-label", { source })}

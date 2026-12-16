@@ -1,6 +1,7 @@
-import { useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
+import { useDisplayText, useFormatters, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
+	ChipRadioGroup,
 	clockFormat,
 	DestructiveConfirmation,
 	Disclosure,
@@ -8,13 +9,11 @@ import {
 	DisclosureTrigger,
 	Field,
 	formatClock,
-	RadioGroup,
 	SegmentedControl,
 	Stepper,
 	TextArea,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import { useState } from "react";
 
 import type {
@@ -45,12 +44,13 @@ export function SetSheet(props: {
 	readonly onChange: (transform: (set: WorkoutEditorSet) => WorkoutEditorSet) => void;
 }) {
 	const text = useFitnessMessages();
+	const displayText = useDisplayText();
 	const formatters = useFormatters();
 	const t = useT();
 	const { set, onChange } = props;
 	const rpeOptions = rpeValues.map((value) => ({
 		value: String(value),
-		label: text("client.template.rpe", { rpe: value }),
+		label: displayText(formatters.number().format(value)),
 	}));
 	const [deleteConfirmationSetId, setDeleteConfirmationSetId] = useState<string>();
 	const index = props.occurrence.sets.findIndex(({ clientId }) => clientId === set.clientId);
@@ -157,8 +157,10 @@ export function SetSheet(props: {
 				<Disclosure className="grid gap-1.5">
 					<div className="flex items-center gap-2">
 						<span className="text-label font-medium">
-							{text("client.template.rpe-label")}{" "}
-							<span className="font-normal text-text-subtle">{text("client.sheet.optional")}</span>
+							{text("client.template.rpe-label")}
+							<span className="font-normal text-text-muted">
+								{text("client.sheet.optional-suffix")}
+							</span>
 						</span>
 						<span className="flex-1" />
 						{set.rpe === undefined || set.rpe === "" ? null : (
@@ -176,21 +178,12 @@ export function SetSheet(props: {
 							{text("client.sheet.what-is-rpe")}
 						</DisclosureTrigger>
 					</div>
-					<RadioGroup
+					<ChipRadioGroup
+						overflow="wrap"
 						value={set.rpe}
 						options={rpeOptions}
-						className="grid grid-cols-6 gap-1.5"
 						label={text("client.template.rpe-label")}
 						onChange={(rpe) => onChange((item) => ({ ...item, rpe }))}
-						renderOption={(option, selected) => ({
-							content: option.value,
-							className: clsx(
-								"h-9 rounded-md border font-semibold tabular-nums transition-colors duration-100 motion-reduce:transition-none pointer-coarse:h-11",
-								selected
-									? "border-accent bg-accent text-accent-ink"
-									: "border-border-emphasis bg-surface text-text hover:bg-hover",
-							),
-						})}
 					/>
 					<DisclosurePanel>
 						<p className="text-label text-text-muted">{text("client.sheet.rpe-help")}</p>

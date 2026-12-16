@@ -62,7 +62,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 				draft,
 				names,
 			);
-			expect(content.detail).toBe("Next: Bench Press · Set 1 · 80 kg · 8 reps");
+			expect(content.detail).toBe("Next: Bench Press, set 1, 80 kg · 8 reps");
 			expect(content.primary).toEqual({ kind: "elapsed", label: "Active", startedAt: startTime });
 			expect(content.metrics).toEqual([{ value: "0/1", label: "Sets" }]);
 			expect(JSON.stringify(content)).not.toContain("private");
@@ -80,7 +80,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 			expect(
 				workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, imperial, names)
 					.detail,
-			).toBe("Next: Bench Press · Set 1 · 175 lb · 8 reps");
+			).toBe("Next: Bench Press, set 1, 175 lb · 8 reps");
 		});
 
 		it("preserves independent workout and countdown pauses without per-second publications", () => {
@@ -102,7 +102,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 				deadline: countdown.deadline,
 			});
 			expect(content.secondary).toEqual({ seconds: 90, label: "Active", kind: "duration" });
-			expect(content.status).toBe("Resting · workout paused");
+			expect(content.status).toBe("Resting, workout paused");
 			expect(content.staleAt).toBe(countdown.deadline);
 			expect(content.staleMessage).toBe("Rest complete");
 			const paused = workoutIosActivityContent(
@@ -166,7 +166,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 			expect(
 				workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, base, names)
 					.status,
-			).toBe("Set completed · Rest for 1:00?");
+			).toBe("Set completed. Rest for 1:00?");
 			const working = workoutIosActivityContent(
 				testKernelText,
 				testFormatters,
@@ -207,7 +207,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 			expect(
 				workoutIosActivityContent(testKernelText, testFormatters, testFitnessText, advanced, names)
 					.detail,
-			).toContain("Set 1");
+			).toContain("set 1");
 			expect(advanced.activeOccurrenceId).toBe(second.clientId);
 			const unsaved = workoutIosActivityContent(
 				testKernelText,

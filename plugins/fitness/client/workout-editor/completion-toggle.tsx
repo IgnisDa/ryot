@@ -58,7 +58,7 @@ export function CompletionToggle({
 				variant === "complete" &&
 					(pressed
 						? "border-success bg-success text-surface"
-						: "border-border-emphasis text-text-subtle hover:border-success hover:text-success"),
+						: "border-border-emphasis text-text-muted hover:border-success hover:text-success"),
 				className,
 			)}
 		>

@@ -4,10 +4,9 @@ import {
 	useFormatters,
 	useHostScreen,
 	useRyot,
-	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import { Badge, Button, Card, DetailHeader, RadioGroup } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, DetailHeader, RadioGroup } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useState } from "react";
 
@@ -16,7 +15,6 @@ import { fitnessRoute } from "../../shared/workout-editor-routes";
 import { HeaderActionsMenu } from "../header-actions-menu";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
 import { ExerciseDefaultsSheet } from "../workout-editor/preferences";
-import { joinMeta } from "../workout/format";
 import { type ActiveEditorDraft, addToDraftLabel } from "./active-draft";
 import {
 	exerciseFacts,
@@ -37,7 +35,7 @@ export function ExerciseOverview(props: {
 			aria-label={text("client.exercise.overview.label")}
 			className={clsx(
 				"grid gap-5",
-				!props.compact && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start",
+				!props.compact && "grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start",
 			)}
 		>
 			<ExerciseImages compact={props.compact} exercise={props.exercise} />
@@ -54,22 +52,20 @@ export function ExerciseHeader(props: {
 }) {
 	const text = useFitnessMessages();
 	const labels = useExerciseLabels();
-	const t = useT();
 	const { compact, exercise } = props;
-	const meta = joinMeta(t, [
+	const meta = [
 		exercise.kind === null ? null : labels.kind(exercise.kind),
 		exercise.mechanic === null ? null : labels.mechanic(exercise.mechanic),
 		exercise.force === null ? null : labels.force(exercise.force),
 		exercise.level === null ? null : labels.level(exercise.level),
 		...exercise.equipment.items.map((item) => item.name),
 		isCustomExercise(exercise) ? text("client.exercise.created-by-you") : null,
-	]);
+	].filter((fact) => fact !== null);
 	return (
 		<DetailHeader
 			compact={compact}
-			className="font-ui"
 			title={exercise.name}
-			meta={meta === "" ? undefined : <span>{meta}</span>}
+			meta={meta.length === 0 ? undefined : meta.map((fact) => <span key={fact}>{fact}</span>)}
 			actions={
 				<ExerciseActions
 					compact={compact}
@@ -84,6 +80,7 @@ export function ExerciseHeader(props: {
 
 export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 	const text = useFitnessMessages();
+	const formatters = useFormatters();
 	const steps = props.exercise.instructions ?? [];
 	if (steps.length === 0 && !isCustomExercise(props.exercise)) {
 		return null;
@@ -91,7 +88,7 @@ export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 	return (
 		<Card padding="lg">
 			<section
-				className="flex min-w-0 flex-col gap-3 font-ui"
+				className="flex min-w-0 flex-col gap-3"
 				aria-label={text("client.exercise.instructions.title")}
 			>
 				<h2 className={sectionHeadingClass}>{text("client.exercise.instructions.title")}</h2>
@@ -103,9 +100,9 @@ export function Instructions(props: { readonly exercise: ExerciseRecord }) {
 							<li key={step} className="flex gap-3 text-body text-text">
 								<span
 									aria-hidden="true"
-									className="grid size-6 shrink-0 place-items-center rounded-pill bg-accent-soft text-label font-semibold text-accent-text"
+									className="w-5 shrink-0 text-right font-semibold text-text-muted tabular-nums"
 								>
-									{index + 1}
+									{formatters.number().format(index + 1)}
 								</span>
 								<p>{step}</p>
 							</li>
@@ -144,7 +141,7 @@ function ExerciseImages(props: { readonly compact: boolean; readonly exercise: E
 					renderOption={(option, checked) => ({
 						className: clsx(
 							"overflow-hidden rounded-lg border-2",
-							checked ? "border-accent" : "border-border",
+							checked ? "border-brand" : "border-border",
 						),
 						content: (
 							<AssetArtWell
@@ -174,10 +171,7 @@ function MusclesCard(props: { readonly exercise: ExerciseRecord }) {
 	}
 	return (
 		<Card padding="lg">
-			<aside
-				aria-label={text("client.editor.details")}
-				className="flex min-w-0 flex-col gap-3 font-ui"
-			>
+			<aside className="flex min-w-0 flex-col gap-3" aria-label={text("client.editor.details")}>
 				{groups.length === 0 && !custom ? null : (
 					<h2 className={cardHeadingClass}>{text("client.exercise.muscles-worked")}</h2>
 				)}
@@ -185,17 +179,13 @@ function MusclesCard(props: { readonly exercise: ExerciseRecord }) {
 					<p className="text-body text-text-muted">{text("client.exercise.no-muscles")}</p>
 				) : null}
 				{groups.map((group) => (
-					<div key={group.label ?? "all"} className="flex flex-col gap-2">
+					<div key={group.label ?? "all"} className="flex flex-col gap-0.5">
 						{group.label === null ? null : (
 							<span className="text-label font-semibold text-text-muted">{group.label}</span>
 						)}
-						<ul className="flex flex-wrap gap-2">
-							{group.names.map((name) => (
-								<li key={name}>
-									<Badge variant={group.primary ? "accent" : "neutral"}>{name}</Badge>
-								</li>
-							))}
-						</ul>
+						<p className={clsx("text-body text-text", group.primary && "font-medium")}>
+							{formatters.list({ type: "conjunction" }).format(group.names)}
+						</p>
 					</div>
 				))}
 				{facts.length === 0 ? null : (

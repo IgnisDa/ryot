@@ -1,5 +1,6 @@
 import { type Formatters, joinMetadata, type useT } from "@ryot-io/plugin-client-sdk/react";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { dateFormat, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { displayMeasure } from "../../shared/workout-units";
@@ -192,15 +193,6 @@ export const parseDate = (value: null | string) => {
 	return Number.isFinite(date.getTime()) ? date : null;
 };
 
-export const formatLongDate = (formatters: Formatters, value: null | string) => {
-	const date = parseDate(value);
-	return date === null
-		? null
-		: formatters
-				.dateTime({ month: "long", day: "numeric", year: "numeric", weekday: "long" })
-				.format(date);
-};
-
 export const formatTimeRange = (
 	formatters: Formatters,
 	startedAt: null | string,
@@ -211,21 +203,17 @@ export const formatTimeRange = (
 	if (start === null) {
 		return null;
 	}
-	const time = formatters.dateTime({ hour: "numeric", minute: "2-digit" });
+	const time = dateFormat(formatters, "time");
 	return end === null ? time.format(start) : time.formatRange(start, end);
 };
 
+/** A day, with its year only when it differs from `reference`'s. */
 export const formatShortDate = (
 	formatters: Formatters,
 	value: string,
 	reference: null | string,
 ) => {
 	const date = parseDate(value);
-	if (date === null) {
-		return value;
-	}
-	const sameYear = parseDate(reference)?.getFullYear() === date.getFullYear();
-	return formatters
-		.dateTime({ day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) })
-		.format(date);
+	const sameYear = date !== null && parseDate(reference)?.getFullYear() === date.getFullYear();
+	return formatDate(formatters, sameYear ? "dayMonth" : "date", value);
 };

@@ -11,7 +11,7 @@ import {
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { Button, Modal, RadioGroup, StatusMessage, useValueChange } from "@ryot-io/plugin-ui-sdk";
+import { Button, Modal, RadioList, StatusMessage, useValueChange } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
@@ -109,7 +109,7 @@ export const PokemonPicker = () => {
 	return (
 		<>
 			<section className="flex flex-col gap-2" aria-labelledby="pokemon-picker-heading">
-				<h2 id="pokemon-picker-heading" className="font-display text-heading text-text">
+				<h2 id="pokemon-picker-heading" className="text-heading font-semibold text-text">
 					{text("pokemon-picker.title")}
 				</h2>
 				{pokemon.status === "pending" ? (
@@ -138,9 +138,9 @@ export const PokemonPicker = () => {
 					onClose={close}
 					backEnabled={false}
 					labelledBy="pokemon-picker-title"
-					className="m-auto flex max-h-[calc(100%-2rem)] w-[min(32rem,calc(100%-2rem))] flex-col overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-xl"
+					className="m-auto flex max-h-[calc(100%-2rem)] w-[min(32rem,calc(100%-2rem))] flex-col overflow-y-auto rounded-xl border border-border bg-surface p-5 shadow-overlay"
 				>
-					<h2 id="pokemon-picker-title" className="font-display text-heading text-text">
+					<h2 id="pokemon-picker-title" className="text-heading font-semibold text-text">
 						{reviewing ? text("pokemon-picker.review-title") : text("pokemon-picker.choose-title")}
 					</h2>
 					<p className="mt-1 text-body text-text-muted">
@@ -209,21 +209,15 @@ export const PokemonPicker = () => {
 								</StatusMessage>
 							) : null}
 							{choices.data && choices.data.length > 0 ? (
-								<RadioGroup
+								<RadioList
+									variant="card"
 									value={collectionId}
 									onChange={setCollectionId}
-									className="flex flex-col gap-2"
 									label={text("pokemon-picker.collection-label")}
 									options={choices.data.map((choice) => ({
-										id: choice.id,
 										value: choice.id,
-										name: choice.name,
 										label: displayText(choice.name),
 									}))}
-									renderOption={(choice, selected) => ({
-										content: choice.label,
-										className: `min-h-11 rounded-lg border px-3 py-2 text-left ${selected ? "border-accent bg-accent-soft text-text" : "border-border text-text"}`,
-									})}
 								/>
 							) : null}
 							<div className="flex justify-end gap-2">

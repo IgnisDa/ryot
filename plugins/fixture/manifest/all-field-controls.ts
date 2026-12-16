@@ -28,43 +28,24 @@ export const allFieldControlsSchema = {
 				type: "integer",
 				description: "Enter a whole number.",
 				label: catalogMessage("property.integer"),
-				hint: catalogMessage("property.integer-hint"),
 			},
 			decimal: {
 				position: 5,
 				type: "number",
 				description: "Enter a decimal number.",
 				label: catalogMessage("property.decimal"),
-				hint: catalogMessage("property.decimal-hint"),
 			},
 			enabled: {
 				position: 7,
 				type: "boolean",
 				label: catalogMessage("property.enabled"),
 				description: "Turn this option on or off.",
-				hint: catalogMessage("property.enabled-hint"),
-			},
-			asset: {
-				...managedAssetItemSchema,
-				position: 16,
-				label: catalogMessage("property.asset"),
-				hint: catalogMessage("property.asset-hint"),
-				description: "Upload a single image or video.",
 			},
 			datetime: {
 				position: 9,
 				type: "datetime",
 				description: "Choose a date and time.",
 				label: catalogMessage("property.date-and-time"),
-				hint: catalogMessage("property.date-and-time-hint"),
-			},
-			email: {
-				position: 3,
-				type: "string",
-				format: { kind: "email" },
-				description: "Enter an email address.",
-				label: catalogMessage("property.email"),
-				hint: catalogMessage("property.email-hint"),
 			},
 			website: {
 				position: 2,
@@ -72,15 +53,13 @@ export const allFieldControlsSchema = {
 				format: { kind: "url" },
 				description: "Enter a website URL.",
 				label: catalogMessage("property.website"),
-				hint: catalogMessage("property.website-hint"),
 			},
-			timezone: {
-				position: 4,
+			email: {
+				position: 3,
 				type: "string",
-				format: { kind: "timezone" },
-				description: "Choose a timezone.",
-				label: catalogMessage("property.timezone"),
-				hint: catalogMessage("property.timezone-hint"),
+				format: { kind: "email" },
+				description: "Enter an email address.",
+				label: catalogMessage("property.email"),
 			},
 			secretText: {
 				position: 1,
@@ -88,7 +67,20 @@ export const allFieldControlsSchema = {
 				type: "string",
 				description: "Enter a private text value.",
 				label: catalogMessage("property.secret-text"),
-				hint: catalogMessage("property.secret-text-hint"),
+			},
+			timezone: {
+				position: 4,
+				type: "string",
+				format: { kind: "timezone" },
+				description: "Choose a timezone.",
+				label: catalogMessage("property.timezone"),
+			},
+			asset: {
+				...managedAssetItemSchema,
+				position: 16,
+				label: catalogMessage("property.asset"),
+				hint: catalogMessage("property.asset-hint"),
+				description: "Upload a single image or video.",
 			},
 			assets: {
 				position: 17,
@@ -103,7 +95,6 @@ export const allFieldControlsSchema = {
 				type: "array",
 				label: catalogMessage("property.tags"),
 				description: "Add a list of text tags.",
-				hint: catalogMessage("property.tags-hint"),
 				items: {
 					type: "string",
 					description: "A text list item",
@@ -115,7 +106,6 @@ export const allFieldControlsSchema = {
 				position: 10,
 				description: "Choose one option.",
 				label: catalogMessage("property.choice"),
-				hint: catalogMessage("property.choice-hint"),
 				choices: {
 					kind: "static",
 					values: [
@@ -138,11 +128,28 @@ export const allFieldControlsSchema = {
 					],
 				},
 			},
+			details: {
+				position: 13,
+				type: "object",
+				description: "Enter structured details.",
+				label: catalogMessage("property.details"),
+				properties: {
+					note: {
+						type: "string",
+						description: "Enter a detail note.",
+						label: catalogMessage("property.note"),
+					},
+					quantity: {
+						type: "integer",
+						label: catalogMessage("property.quantity"),
+						description: "Enter a whole-number quantity.",
+					},
+				},
+			},
 			chipChoice: {
 				type: "enum",
 				position: 15,
 				label: catalogMessage("property.chip-choice"),
-				hint: catalogMessage("property.chip-choice-hint"),
 				description: "Choose one option from a chip group.",
 				choices: {
 					kind: "static",
@@ -154,37 +161,15 @@ export const allFieldControlsSchema = {
 					],
 				},
 			},
-			details: {
-				position: 13,
-				type: "object",
-				description: "Enter structured details.",
-				label: catalogMessage("property.details"),
-				hint: catalogMessage("property.details-hint"),
-				properties: {
-					note: {
-						type: "string",
-						description: "Enter a detail note.",
-						label: catalogMessage("property.note"),
-					},
-					quantity: {
-						type: "integer",
-						label: catalogMessage("property.quantity"),
-						description: "Enter a whole-number quantity.",
-						hint: catalogMessage("property.quantity-hint"),
-					},
-				},
-			},
 			entries: {
 				position: 14,
 				type: "array",
 				label: catalogMessage("property.entries"),
-				hint: catalogMessage("property.entries-hint"),
 				description: "Add a list of structured entries.",
 				items: {
 					type: "object",
 					description: "A structured list item.",
 					label: catalogMessage("property.entry"),
-					hint: catalogMessage("property.entry-hint"),
 					properties: {
 						label: {
 							type: "string",
@@ -194,7 +179,6 @@ export const allFieldControlsSchema = {
 						checked: {
 							type: "boolean",
 							label: catalogMessage("property.checked"),
-							hint: catalogMessage("property.checked-hint"),
 							description: "Mark this entry as checked or unchecked.",
 						},
 					},

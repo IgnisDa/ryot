@@ -108,7 +108,7 @@ function ExerciseInstructions(props: { readonly exercise: undefined | EditorExer
 					))}
 				</ol>
 			) : (
-				<p className="text-body text-text-subtle">{text("client.instructions.none")}</p>
+				<p className="text-body text-text-muted">{text("client.instructions.none")}</p>
 			)}
 		</div>
 	);

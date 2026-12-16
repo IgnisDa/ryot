@@ -94,8 +94,8 @@ export function WorkoutDetailsView(props: {
 					label={displayText(workout.name)}
 				/>
 				<section className="flex flex-col gap-4" aria-label={text("property.exercises")}>
-					<div className="flex items-baseline justify-between font-ui">
-						<h2 className="font-display text-heading text-text">{text("property.exercises")}</h2>
+					<div className="flex items-baseline justify-between">
+						<h2 className="text-heading font-semibold text-text">{text("property.exercises")}</h2>
 						<span className="text-body text-text-muted">
 							{text("client.template.totals", {
 								sets: view.summary.sets,
@@ -157,7 +157,7 @@ function WorkoutDetailsBody(props: {
 	}
 	if (result.isError) {
 		return (
-			<div className="flex flex-col items-start gap-3 font-ui">
+			<div className="flex flex-col items-start gap-3">
 				<StatusMessage tone="error">{text("client.workout.load-failed")}</StatusMessage>
 				<Button variant="secondary" onClick={result.refetch}>
 					{text("common.action.try-again")}
@@ -166,7 +166,7 @@ function WorkoutDetailsBody(props: {
 		);
 	}
 	return (
-		<StatusMessage tone="pending" className="font-ui">
+		<StatusMessage tone="pending">
 			{workout === null ? text("client.workout.missing") : text("client.workout.loading")}
 		</StatusMessage>
 	);

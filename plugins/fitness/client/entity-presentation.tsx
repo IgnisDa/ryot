@@ -18,6 +18,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import {
 	EntityArtWell,
 	entityArtworkClassName,
@@ -33,7 +34,7 @@ import {
 	fitnessPresentationSource,
 	type FitnessPresentationSourceData,
 } from "../shared/entity-presentations";
-import { formatDay, formatValue } from "./measurements/model";
+import { formatValue } from "./measurements/model";
 import { useFitnessMessages } from "./messages";
 
 type FitnessPresentationViewData = {
@@ -85,7 +86,7 @@ const buildFitnessPresentations = (
 							typeof source.presentationLatestAt === "string"
 								? {
 										value: source.presentationLatestValue,
-										day: formatDay(formatters, source.presentationLatestAt, timeZone),
+										day: formatDate(formatters, "dayMonth", source.presentationLatestAt, timeZone),
 									}
 								: null,
 					},
@@ -215,7 +216,7 @@ function FitnessFacts(props: {
 			<span className="truncate text-label text-text-muted">{schemaName(props.reference)}</span>
 			{primary !== null && <span className="truncate text-label text-text-muted">{primary}</span>}
 			{props.data.secondary !== null && (
-				<span className="truncate text-label text-text-subtle">{props.data.secondary}</span>
+				<span className="truncate text-label text-text-muted">{props.data.secondary}</span>
 			)}
 			{props.data.callout !== null && (
 				<span className="truncate text-label font-semibold text-accent-text">

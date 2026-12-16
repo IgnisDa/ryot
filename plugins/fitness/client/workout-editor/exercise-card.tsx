@@ -341,7 +341,7 @@ export function ExerciseCard(props: {
 						</Collapse>
 						<span className="flex-1" />
 						{normalRest.kind === "resolved" ? (
-							<span className="pr-2 text-label text-text-subtle tabular-nums">
+							<span className="pr-2 text-label text-text-muted tabular-nums">
 								{text("client.card.rest", { time: formatClock(normalRest.seconds) })}
 							</span>
 						) : null}

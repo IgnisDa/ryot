@@ -244,7 +244,7 @@ describe("Fitness analytics summary UI", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(metricText("Energy")).toBe(
-								"Energy≥8.37kJNew+8.37 kJ vs previous1 of 2 workouts with energy",
+								"Energy≥8.37kJNew+8.37 kJ vs previous period1 of 2 workouts with energy",
 							),
 						),
 					);
@@ -258,10 +258,10 @@ describe("Fitness analytics summary UI", () => {
 						"Active time≥1m 31sNew+1m 31s vs previous period1 of 2 workouts timed",
 					);
 					expect(metricText("Personal bests")).toBe(
-						"Personal bests3personal bestsNew+3 personal bests vs previous",
+						"Personal bests3personal bestsNew+3 personal bests vs previous period",
 					);
 					expect(metricText("Sets with personal bests")).toBe(
-						"Sets with personal bests2sets↑ 100%+1 set vs previous",
+						"Sets with personal bests2sets↑ 100%+1 set vs previous period",
 					);
 				} finally {
 					page.dispose();

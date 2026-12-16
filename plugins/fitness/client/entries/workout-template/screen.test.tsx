@@ -215,7 +215,7 @@ it.live(
 				"1220.46 lbPlanned rest 0:00 · RPE 8“Slow descent”",
 				"WMeasurements not specified",
 			]);
-			expect(screen.getByRole("button", { name: "Edit template · Pro" })).toBeTruthy();
+			expect(screen.getByRole("button", { name: "Edit template (Pro)" })).toBeTruthy();
 			expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
 			expect(page.clientMessages().filter(({ type }) => type === "device-request")).toEqual([]);
 			act(() => {
@@ -292,7 +292,7 @@ it.live.each([
 			]);
 			expect(
 				screen.getByRole("button", {
-					name: input.proAvailable ? "Edit template" : "Edit template · Pro",
+					name: input.proAvailable ? "Edit template" : "Edit template (Pro)",
 				}),
 			).toBeTruthy();
 		}),

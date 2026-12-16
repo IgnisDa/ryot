@@ -1,6 +1,7 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import { Button, MotionList, Notice } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
@@ -131,25 +132,21 @@ export function EditorNotices(props: {
 					icon={<AppIcon name="calendar" />}
 					title={text("client.notices.historical-title")}
 				>
-					{draft.startedAt === undefined
-						? null
-						: `${
-								draft.endedAt === undefined
-									? text("client.notices.historical-when", {
-											start: clockTime(formatters, draft.startedAt) ?? "",
-											date: formatters
-												.dateTime({ dateStyle: "short" })
-												.format(new Date(draft.startedAt)),
-										})
-									: text("client.notices.historical-when-range", {
-											end: clockTime(formatters, draft.endedAt) ?? "",
-											start: clockTime(formatters, draft.startedAt) ?? "",
-											date: formatters
-												.dateTime({ dateStyle: "short" })
-												.format(new Date(draft.startedAt)),
-										})
-							} `}
-					{text("client.notices.historical-body")}
+					{draft.startedAt === undefined ? null : (
+						<p>
+							{draft.endedAt === undefined
+								? text("client.notices.historical-when", {
+										start: clockTime(formatters, draft.startedAt) ?? "",
+										date: formatDate(formatters, "date", draft.startedAt),
+									})
+								: text("client.notices.historical-when-range", {
+										end: clockTime(formatters, draft.endedAt) ?? "",
+										start: clockTime(formatters, draft.startedAt) ?? "",
+										date: formatDate(formatters, "date", draft.startedAt),
+									})}
+						</p>
+					)}
+					<p>{text("client.notices.historical-body")}</p>
 				</Notice>
 			) : null}
 			{ready && props.paused ? (

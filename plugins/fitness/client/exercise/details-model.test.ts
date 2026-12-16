@@ -74,7 +74,7 @@ describe("exercise details model", () => {
 		const input = {
 			metric,
 			timeZone: TimeZone.make("UTC"),
-			now: new Date("2026-10-12T00:00:00.000Z"),
+			now: Date.parse("2026-10-12T00:00:00.000Z"),
 			months: [month("2023-01-01T00:00:00.000Z", 60), month("2026-08-01T00:00:00.000Z", 80)],
 		};
 
@@ -97,7 +97,7 @@ describe("exercise details model", () => {
 		const [point] = buildMonthSeries(testFormatters, {
 			metric,
 			range: "all",
-			now: new Date("2026-06-15T00:00:00.000Z"),
+			now: Date.parse("2026-06-15T00:00:00.000Z"),
 			timeZone: TimeZone.make("Pacific/Auckland"),
 			months: [month("2026-05-31T12:00:00.000Z", 90)],
 		});

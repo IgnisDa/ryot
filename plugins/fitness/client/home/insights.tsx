@@ -23,7 +23,7 @@ const bandClasses: Readonly<Record<MuscleBand, string>> = {
 	recent: "bg-chart-seq-5 text-accent-ink",
 };
 
-export function MusclesSection(props: { readonly now: Date; readonly timeZone: TimeZone }) {
+export function MusclesSection(props: { readonly now: number; readonly timeZone: TimeZone }) {
 	const text = useFitnessMessages();
 	const { now, timeZone } = props;
 	const result = useRyotQuery(muscleActivityQuery, { timeZone });
@@ -33,7 +33,7 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 			title={text("browse.field.muscles")}
 			hint={text("client.home.muscles-hint")}
 			link={
-				<span aria-hidden="true" className="flex items-center gap-1.5 text-micro text-text-subtle">
+				<span aria-hidden="true" className="flex items-center gap-1.5 text-micro text-text-muted">
 					{text("client.home.muscles-longer-ago")}
 					{muscleBands.map((band) => (
 						<span key={band} className={clsx("size-3 rounded-xs", bandClasses[band])} />
@@ -60,7 +60,7 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 								</div>
 							))}
 						</div>
-						<p className="text-label text-text-subtle">{text("client.home.muscles-note")}</p>
+						<p className="text-label text-text-muted">{text("client.home.muscles-note")}</p>
 					</>
 				)}
 			</QueryBody>
@@ -69,7 +69,7 @@ export function MusclesSection(props: { readonly now: Date; readonly timeZone: T
 }
 
 export function PersonalBestsSection(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly imperial: boolean;
 	readonly timeZone: TimeZone;
 }) {

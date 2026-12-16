@@ -291,12 +291,12 @@ describe("Fitness analytics workout charts", () => {
 					yield* Effect.promise(() =>
 						waitFor(() =>
 							expect(
-								screen.getByText(/^Workout starts per day · .* · last 366 days$/),
+								screen.getByText(/^Workout starts per day: .*\. Showing the last 366 days\.$/),
 							).toBeDefined(),
 						),
 					);
 					expect(
-						screen.getByRole("img", { name: /^Workout starts · Dec 31, 2025 – Dec 31, 2026$/ }),
+						screen.getByRole("img", { name: /^Workout starts: Dec 31, 2025 – Dec 31, 2026$/ }),
 					).toBeDefined();
 					expect(page.queryRequests("workoutTrend")).toHaveLength(2);
 				} finally {

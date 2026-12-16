@@ -2,9 +2,10 @@ import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type RyotQueryResult,
 	type Text,
+	useFormatters,
 	usePluginIdentity,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, buttonClassName, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, buttonClassName, Card, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { ReactNode } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -47,26 +48,24 @@ export function HomeSection(props: {
 	readonly children: ReactNode;
 }) {
 	return (
-		<section aria-labelledby={props.id} className="flex min-w-0 flex-col gap-3 font-ui">
+		<section aria-labelledby={props.id} className="flex min-w-0 flex-col gap-3">
 			<SectionHeader id={props.id} hint={props.hint} link={props.link} title={props.title} />
 			{props.children}
 		</section>
 	);
 }
 
-export function Chips(props: { readonly more: number; readonly names: readonly string[] }) {
+export function MuscleList(props: { readonly more: number; readonly names: readonly string[] }) {
 	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const names =
+		props.more > 0
+			? [...props.names, text("client.format.more-count", { count: props.more })]
+			: props.names;
 	return (
-		<div className="flex flex-wrap gap-1.5">
-			{props.names.map((name) => (
-				<Badge key={name} variant="neutral">
-					{name}
-				</Badge>
-			))}
-			{props.more > 0 ? (
-				<Badge variant="neutral">{text("client.format.more-count", { count: props.more })}</Badge>
-			) : null}
-		</div>
+		<p className="text-label text-text-muted">
+			{formatters.list({ type: "conjunction" }).format(names)}
+		</p>
 	);
 }
 
@@ -80,7 +79,7 @@ export function HomeCard(props: {
 }) {
 	return (
 		<Card className={props.className}>
-			<section aria-label={props.label} className="flex min-w-0 flex-col gap-3 font-ui">
+			<section aria-label={props.label} className="flex min-w-0 flex-col gap-3">
 				<SectionHeader hint={props.hint} link={props.link} title={props.title} />
 				{props.children}
 			</section>

@@ -1,7 +1,7 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters, useRyot, useRyotQuery, useT } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
+import { Button, buttonClassName, Card, MetricGrid } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 
@@ -10,14 +10,13 @@ import type { WorkoutSummary } from "../../shared/workout-list-recipes";
 import type { ActiveEditorDraft } from "../exercise/active-draft";
 import { useFitnessMessages } from "../messages";
 import { workoutEditorContextQuery } from "../workout-editor/context-query";
-import { joinMeta } from "../workout/format";
-import { cardVolume, countLabel, describeDuration, type WorkoutCard } from "../workouts/model";
+import { type WorkoutCard, workoutMetrics } from "../workouts/model";
 import { workoutSummaryQuery } from "../workouts/queries";
 import { buildWeekProgress, draftBanner } from "./model";
-import { Chips, goalPreferencesTarget, HomeCard, QueryBody } from "./section";
+import { goalPreferencesTarget, HomeCard, MuscleList, QueryBody } from "./section";
 
 export function ResumeBanner(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly draft: ActiveEditorDraft;
 }) {
@@ -27,9 +26,10 @@ export function ResumeBanner(props: {
 	const client = useRyot();
 	const banner = draftBanner(t, formatters, text, props.draft, props.now, props.timeZone);
 	return (
-		<section
+		<Card
+			role="region"
 			aria-label={banner.title}
-			className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-border bg-accent-soft p-4 font-ui"
+			className="flex flex-wrap items-center justify-between gap-3"
 		>
 			<div className="min-w-0">
 				<p className="text-label text-text-muted">{banner.title}</p>
@@ -40,12 +40,12 @@ export function ResumeBanner(props: {
 				<AppIcon name={props.draft.unsaved ? "chevron-right" : "play"} />
 				{banner.resumeLabel}
 			</Button>
-		</section>
+		</Card>
 	);
 }
 
 export function WeekGoalSection(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly hasLiveDraft: boolean;
 	readonly weekStart: ReportingCalendar["weekStart"];
@@ -87,10 +87,7 @@ export function WeekGoalSection(props: {
 export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
-	const t = useT();
 	const { card } = props;
-	const duration =
-		card.duration === null ? null : describeDuration(formatters, text, card.duration);
 	return (
 		<HomeCard
 			title={text("client.home.last-workout-title")}
@@ -103,19 +100,19 @@ export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 		>
 			<div className="flex flex-col gap-0.5">
 				<span className="text-heading font-semibold text-text">{card.name}</span>
-				<span className="text-label text-text-muted">{joinMeta(t, [card.day, card.time])}</span>
+				<span className="flex flex-wrap gap-x-3 text-label text-text-muted tabular-nums">
+					<span>{card.day}</span>
+					<span>{card.time}</span>
+				</span>
 			</div>
-			<dl className="grid grid-cols-3 gap-3 text-text tabular-nums">
-				<Stat value={duration?.value ?? "—"} label={duration?.label ?? text("property.duration")} />
-				<Stat label={text("property.volume")} value={cardVolume(formatters, text, card) ?? "—"} />
-				<Stat
-					value={String(card.sets)}
-					label={text("client.workouts.sets-exercises", {
-						exercises: countLabel(text, "exercise", card.exercises),
-					})}
-				/>
-			</dl>
-			{card.muscles.length === 0 ? null : <Chips names={card.muscles} more={card.moreMuscles} />}
+			<MetricGrid
+				compact={false}
+				variant="plain"
+				metrics={workoutMetrics(text, formatters, card)}
+			/>
+			{card.muscles.length === 0 ? null : (
+				<MuscleList names={card.muscles} more={card.moreMuscles} />
+			)}
 			<div className="flex flex-wrap gap-2">
 				<PluginLink
 					className={buttonClassName("secondary")}
@@ -135,15 +132,6 @@ export function LastWorkoutCard(props: { readonly card: WorkoutCard }) {
 	);
 }
 
-function Stat(props: { readonly value: string; readonly label: string }) {
-	return (
-		<div className="flex min-w-0 flex-col-reverse gap-0.5">
-			<dt className="text-label text-text-muted">{props.label}</dt>
-			<dd className="truncate text-body font-semibold">{props.value}</dd>
-		</div>
-	);
-}
-
 function SetGoalCard() {
 	const text = useFitnessMessages();
 	return (
@@ -160,7 +148,7 @@ function SetGoalCard() {
 }
 
 function WeekGoalCard(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly goal: number;
 	readonly hasLiveDraft: boolean;
 	readonly summary: WorkoutSummary;
@@ -181,7 +169,7 @@ function WeekGoalCard(props: {
 			}
 		>
 			<p className="flex items-baseline gap-2">
-				<span className="text-display leading-none font-semibold text-text tabular-nums">
+				<span className="font-display text-display leading-none text-text tabular-nums">
 					{week.done}
 				</span>
 				<span className="text-label text-text-muted">{text("client.home.of-goal", { goal })}</span>
@@ -201,7 +189,7 @@ function WeekGoalCard(props: {
 						/>
 						<span
 							className={clsx(
-								"text-micro text-text-subtle",
+								"text-micro text-text-muted",
 								day.isToday && "font-semibold text-text",
 							)}
 						>
@@ -233,7 +221,7 @@ function WeekGoalCard(props: {
 						<span
 							key={key}
 							style={{ height: `${Math.max(4, (count / week.peak) * 40)}px` }}
-							className={clsx("w-2 rounded-xs", metGoal ? "bg-accent" : "bg-surface-3")}
+							className={clsx("w-2 rounded-xs", metGoal ? "bg-brand" : "bg-surface-3")}
 						/>
 					))}
 				</div>

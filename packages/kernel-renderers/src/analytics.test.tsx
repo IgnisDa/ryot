@@ -63,7 +63,7 @@ const pageSearchUpdates = (page: ReturnType<typeof mountPluginPage>) =>
 
 const periodCaptions = () => {
 	const controls = screen.getByRole("region", { name: "Analytics controls" });
-	return within(controls).getByText(/^· times in /).parentElement?.textContent;
+	return within(controls).getByText(/^Times in /).parentElement?.textContent;
 };
 
 const RangeSection = ({ selection }: AnalyticsSectionProps) => (
@@ -165,7 +165,7 @@ it.effect(
 			yield* Effect.promise(() =>
 				waitFor(() => {
 					expect(attempts).toBe(1);
-					expect(screen.getByText("· times in UTC")).toBeDefined();
+					expect(screen.getByText("Times in UTC.")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
 			);
@@ -179,7 +179,7 @@ it.effect(
 					expect(attempts).toBe(2);
 					const alert = screen.getByRole("alert");
 					expect(alert.textContent).toContain("Couldn't refresh. Showing the last loaded values.");
-					expect(screen.getByText("· times in UTC")).toBeDefined();
+					expect(screen.getByText("Times in UTC.")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
 			);
@@ -199,7 +199,7 @@ it.effect(
 				waitFor(() => {
 					expect(attempts).toBe(3);
 					expect(screen.queryByRole("alert")).toBeNull();
-					expect(screen.getByText("· times in Asia/Kolkata")).toBeDefined();
+					expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / Asia/Kolkata")).toBeDefined();
 				}),
 			);
@@ -354,7 +354,7 @@ it.effect(
 			page.navigate(routeLocation("/v/k/analytics"));
 			yield* Effect.promise(() => answerPreferences(page));
 			yield* Effect.promise(() => screen.findByText("No analytics available"));
-			expect(screen.getByText("· times in Asia/Kolkata")).toBeDefined();
+			expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
 			expect(screen.getAllByRole("heading", { level: 1, name: "Analytics" })).toHaveLength(1);
 		}),
 	testTimeout,
@@ -404,7 +404,7 @@ it.effect(
 					expect(screen.getByRole("combobox", { name: "Range: Last 90 days" })).toBeDefined();
 					expect(screen.getByRole("combobox", { name: "Compare: Previous period" })).toBeDefined();
 					expect(screen.getByRole("combobox", { name: "Group by: Week" })).toBeDefined();
-					expect(screen.getByText("· times in Asia/Kolkata")).toBeDefined();
+					expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
 				}),
 			);
 
@@ -442,7 +442,7 @@ it.effect(
 					expect(
 						screen.getByRole("combobox", { name: "Compare: Off" }).getAttribute("disabled"),
 					).not.toBeNull();
-					expect(screen.queryByText(/compared with/)).toBeNull();
+					expect(screen.queryByText(/Compared with/)).toBeNull();
 					expect(
 						screen.getByRole("combobox", { name: "Group by: Year" }).getAttribute("disabled"),
 					).not.toBeNull();

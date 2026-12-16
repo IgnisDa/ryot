@@ -144,10 +144,6 @@
 	},
 	"client.analytics.drill.show-more": "Show more workouts",
 	"client.analytics.drill.table-label": "Contributing workouts",
-	"client.analytics.drill.title": {
-		"message": "{title} · {period}",
-		"description": "Dialog title. {title} names what the workouts contribute to and {period} is the reporting period caption."
-	},
 	"client.analytics.measurements.bucket-averages": {
 		"message": "{name} averages",
 		"description": "Chart label. {name} is the measurement metric's name."
@@ -161,7 +157,7 @@
 	"client.analytics.measurements.metrics-empty-title": "No measurement metrics",
 	"client.analytics.measurements.metrics-load-failed": "Couldn't load metrics",
 	"client.analytics.measurements.metrics-more-failed": "Couldn't load more metrics",
-	"client.analytics.measurements.mixed-units-body": "This metric has readings in different units. The chart is hidden because those values cannot share one axis. Exact readings remain available below.",
+	"client.analytics.measurements.mixed-units-body": "This metric has readings in different units. The chart is hidden because those values can't share one axis. Exact readings remain available below.",
 	"client.analytics.measurements.mixed-units-title": "Mixed units",
 	"client.analytics.measurements.picker-close": "Close metric picker",
 	"client.analytics.measurements.picker-title": "Choose measurement metric",
@@ -224,7 +220,6 @@
 		"message": "{current}; compared with {previous}",
 		"description": "Reporting period caption. {current} and {previous} are formatted period captions."
 	},
-	"client.analytics.summary.comparison-panel": "vs previous",
 	"client.analytics.summary.comparison-tiles": "vs previous period",
 	"client.analytics.summary.coverage": {
 		"message": "{known, number} of {total, plural, one {# workout} other {# workouts}} {qualifier, select, energy {with energy} timed {timed} other {timed}}",
@@ -238,7 +233,7 @@
 		"description": "Chart bucket detail. {count} is how many readings the average covers."
 	},
 	"client.analytics.trend.detail-average-smoothed": {
-		"message": "Average of {count, plural, one {# reading} other {# readings}} · {points, number}-point smoothing",
+		"message": "Average of {count, plural, one {# reading} other {# readings}}, smoothed over {points, number} points",
 		"description": "Chart bucket detail. {count} is how many readings the average covers and {points} is the smoothing window size."
 	},
 	"client.analytics.trend.detail-no-readings": "No readings",
@@ -248,27 +243,27 @@
 		"description": "Chart bucket detail. {known} is how many workouts have a value and {total} is how many workouts are in the bucket."
 	},
 	"client.analytics.trend.detail-partial-processing": {
-		"message": "{known, number} of {total, plural, one {# workout} other {# workouts}} · {processing, select, failed {May be incomplete} pending {Updating…} other {Updating…}}",
+		"message": "{known, number} of {total, plural, one {# workout} other {# workouts}}, {processing, select, failed {may be incomplete} pending {still updating} other {still updating}}",
 		"description": "Chart bucket detail. {known} is how many workouts have a value, {total} is how many workouts are in the bucket and {processing} is whether the totals are still updating or failed."
 	},
 	"client.analytics.trend.detail-processing": "{processing, select, failed {May be incomplete} pending {Updating…} other {Updating…}}",
 	"client.analytics.trend.detail-raw-average": {
-		"message": "{detail} · raw average {value}",
+		"message": "{detail}. Raw average: {value}",
 		"description": "Chart bucket detail. {detail} is the bucket's existing detail text and {value} is the unsmoothed average with its unit."
 	},
 	"client.analytics.workouts.bucket-title": "Workouts in this period",
 	"client.analytics.workouts.consistency": "Consistency",
 	"client.analytics.workouts.consistency-description": "Workout starts per day",
 	"client.analytics.workouts.consistency-description-clipped": {
-		"message": "Workout starts per day · {period} · last {days, plural, one {# day} other {# days}}",
+		"message": "Workout starts per day: {period}. Showing the last {days, plural, one {# day} other {# days}}.",
 		"description": "Chart description when the period is cut to its most recent days. {period} is the reporting period caption and {days} is how many days are shown."
 	},
 	"client.analytics.workouts.consistency-description-period": {
-		"message": "Workout starts per day · {period}",
+		"message": "Workout starts per day: {period}",
 		"description": "Chart description. {period} is the reporting period caption."
 	},
 	"client.analytics.workouts.consistency-label": {
-		"message": "Workout starts · {period}",
+		"message": "Workout starts: {period}",
 		"description": "Chart label. {period} is the reporting period caption."
 	},
 	"client.analytics.workouts.start-times": "Start times",
@@ -337,7 +332,7 @@
 	"client.card.sets": "{count, plural, one {# set} other {# sets}}",
 	"client.delete.action": "{kind, select, template {Delete template} workout {Delete workout} other {Delete item}}",
 	"client.delete.description": {
-		"message": "{kind, select, template {Permanently delete “{name}”? This cannot be undone. Workouts started from this template and its exercises will stay.} workout {Permanently delete “{name}” and its sets? This cannot be undone. Exercises, templates, other workouts, and separately logged measurements will stay.} other {Permanently delete “{name}”? This cannot be undone.}}",
+		"message": "{kind, select, template {Permanently delete “{name}”? This can't be undone. Workouts started from this template and its exercises will stay.} workout {Permanently delete “{name}” and its sets? This can't be undone. Exercises, templates, other workouts, and separately logged measurements will stay.} other {Permanently delete “{name}”? This can't be undone.}}",
 		"description": "Confirmation text. {kind} is whether a template or a workout is deleted and {name} is its name."
 	},
 	"client.delete.not-deleted": "Nothing was deleted.",
@@ -445,13 +440,13 @@
 		"description": "{date} is the date of the last session."
 	},
 	"client.exercise.history.last-trained": {
-		"message": "last done {ago}",
+		"message": "Last done {ago}",
 		"description": "{ago} is how long ago the exercise was last done, such as \"3 days ago\"."
 	},
 	"client.exercise.history.no-data": "No data yet",
 	"client.exercise.history.no-results": "No results in this range.",
 	"client.exercise.history.peak": {
-		"message": "{value} peak · {label}",
+		"message": "Peak of {value} in {label}",
 		"description": "Chart peak caption. {value} is the formatted peak value and {label} is the month it was reached."
 	},
 	"client.exercise.history.personal-bests": "Personal bests",
@@ -578,7 +573,7 @@
 		"description": "Button label. {index} is the set's position."
 	},
 	"client.grid.execution": {
-		"message": "{state, select, running {Running} paused {Paused} other {Running}} · {time} left",
+		"message": "{state, select, running {{time} left} paused {Paused, {time} left} other {{time} left}}",
 		"description": "Timed set status. {state} says whether the timer runs or is paused and {time} is the time left."
 	},
 	"client.grid.field": "{field, select, reps {reps} weight {weight} distance {distance} duration {duration} other {value}}",
@@ -664,10 +659,6 @@
 	"client.history.sets-failed": "Couldn't load these sets.",
 	"client.history.title": "History",
 	"client.home.analytics": "Analytics",
-	"client.home.date-meta": {
-		"message": "{date} · {phrase}",
-		"description": "Line under the Fitness home title. {date} is today's date; {phrase} says when the last workout was."
-	},
 	"client.home.draft-edit-resume": "Resume editing",
 	"client.home.draft-editing-template": "Editing template",
 	"client.home.draft-editing-workout": "Editing workout",
@@ -697,7 +688,7 @@
 	},
 	"client.home.history-hint": "Imports add to your history and can't be undone. Importing the same file twice creates duplicates.",
 	"client.home.history-title": "Bring your history",
-	"client.home.import-description": "{source, select, hevy {Workouts from a Hevy CSV export} strong {Workouts from a Strong CSV export} openscale {Measurements from an OpenScale CSV export} other {Data from a CSV export}}",
+	"client.home.import-description": "{source, select, hevy {Workouts} strong {Workouts} openscale {Body measurements} other {Data}}",
 	"client.home.import-label": {
 		"message": "{source, select, hevy {Hevy export} strong {Strong export} openscale {OpenScale export} other {Export}}",
 		"description": "Import source names (Hevy, Strong, OpenScale) are product names and are not translated."
@@ -733,7 +724,7 @@
 	},
 	"client.home.muscle-never": "Never",
 	"client.home.muscle-no-sets": "No sets this week",
-	"client.home.muscles-hint": "Days since last trained · sets in the last 7 days",
+	"client.home.muscles-hint": "Days since last trained and sets in the last 7 days",
 	"client.home.muscles-longer-ago": "Longer ago",
 	"client.home.muscles-note": "From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
 	"client.home.muscles-recent": "Recent",
@@ -747,7 +738,7 @@
 	"client.home.pinned-all": "All",
 	"client.home.pinned-empty": "Add a metric to start tracking weight, body fat, or anything else.",
 	"client.home.pinned-measurements": "Pinned measurements",
-	"client.home.pinned-none-pinned": "Star up to 3 metrics on All measurements to pin them here.",
+	"client.home.pinned-none-pinned": "Star up to 3 metrics on Measurements to pin them here.",
 	"client.home.pr-detail": {
 		"message": "{records} · {when}",
 		"description": "Second line of a recent personal best row. {records} lists the personal-best types; {when} is the date."
@@ -806,22 +797,22 @@
 	"client.instructions.notes-label": "Notes for this workout",
 	"client.live.all-completed": "All sets completed",
 	"client.live.next": {
-		"message": "Next: {exercise} · Set {set, number}",
+		"message": "Next: {exercise}, set {set, number}",
 		"description": "Live Activity detail. {exercise} is the exercise's name and {set} is the set's position."
 	},
 	"client.live.next-with": {
-		"message": "Next: {exercise} · Set {set, number} · {measurements}",
+		"message": "Next: {exercise}, set {set, number}, {measurements}",
 		"description": "Live Activity detail. {exercise} is the exercise's name, {set} is the set's position and {measurements} lists the planned values."
 	},
 	"client.live.no-exercises": "No exercises added",
 	"client.live.rest-prompt": {
-		"message": "Set completed · Rest for {time}?",
+		"message": "Set completed. Rest for {time}?",
 		"description": "Live Activity status. {time} is the rest duration as minutes and seconds."
 	},
 	"client.live.resting": "Resting",
 	"client.live.set-timer-complete": "Set timer complete",
 	"client.live.status": {
-		"message": "{heading}{timer, select, paused { · timer paused} running {} other {}}{workout, select, paused { · workout paused} running {} other {}}",
+		"message": "{heading}{timer, select, paused {, timer paused} running {} other {}}{workout, select, paused {, workout paused} running {} other {}}",
 		"description": "Live Activity status. {heading} is Working or Resting, {timer} says whether the countdown is paused and {workout} says whether the workout clock is paused."
 	},
 	"client.live.unsaved": "Workout not saved yet",
@@ -838,6 +829,10 @@
 		"description": "{unit} is the unit symbol fixed for imported metrics, such as kg."
 	},
 	"client.measurements.all-metrics": "All metrics",
+	"client.measurements.change": {
+		"message": "{direction, select, up {▲ {amount}} down {▼ {amount}} other {{amount}}}",
+		"description": "How much a reading changed from the one before. {direction} is up or down and {amount} is the size of the change."
+	},
 	"client.measurements.chart-empty": {
 		"message": "{range, select, All {No {name} readings in your history.} 1M {No {name} readings in the last 30 days.} 3M {No {name} readings in the last 3 months.} 1Y {No {name} readings in the last 12 months.} other {No {name} readings in your history.}}",
 		"description": "Empty chart message. {name} is the metric's name and {range} is the selected time range."
@@ -1050,7 +1045,7 @@
 	"client.notices.uploading-title": "Uploading attachment…",
 	"client.notices.workout-saved": "Workout saved",
 	"client.overlays.delete-exercise": "Remove exercise",
-	"client.overlays.delete-exercise-description": "This removes the exercise and all its sets from this draft. This cannot be undone.",
+	"client.overlays.delete-exercise-description": "This removes the exercise and all its sets from this draft. This can't be undone.",
 	"client.overlays.delete-exercise-title": "Remove exercise with completed sets?",
 	"client.overlays.discard-changes": "Discard changes",
 	"client.overlays.discard-changes-title": "Discard changes?",
@@ -1062,7 +1057,7 @@
 	"client.overlays.exercise-unavailable": "Unavailable exercise",
 	"client.overlays.existing-close": "Resume workout in progress",
 	"client.overlays.existing-description": {
-		"message": "{name} · {done, number} of {total, plural, one {# set} other {# sets}} done. Resume it, or discard it to start the requested workout.{pending, select, yes { Finish the pending save before starting another workout.} no {} other {}}",
+		"message": "{name} has {done, number} of {total, plural, one {# set} other {# sets}} done. Resume it, or discard it to start the requested workout.{pending, select, yes { Finish the pending save before starting another workout.} no {} other {}}",
 		"description": "{name} is the draft's name, {done} is how many sets are done and {total} is how many sets the draft has. {pending} is yes while a save is still pending, which adds a note that it must finish first."
 	},
 	"client.overlays.existing-title": "You have a workout in progress",
@@ -1071,7 +1066,7 @@
 	"client.overlays.keep-logging": "Keep logging",
 	"client.overlays.pro-title": "Templates require Ryot Pro",
 	"client.overlays.reload-confirm": "Discard changes and reload",
-	"client.overlays.reload-description": "Your unsaved changes will be discarded. The newer saved record will not be overwritten.",
+	"client.overlays.reload-description": "Your unsaved changes will be discarded. The newer saved record won't be overwritten.",
 	"client.overlays.reload-title": "Reload the saved version?",
 	"client.overlays.resume-draft": "Resume draft",
 	"client.overlays.return": "Return to editor",
@@ -1182,12 +1177,15 @@
 		"message": "Copy previous ({summary})",
 		"description": "Button label. {summary} is the previous set's values."
 	},
-	"client.sheet.delete-description": "This completed set will be removed. This action cannot be undone.",
+	"client.sheet.delete-description": "This completed set will be removed. This can't be undone.",
 	"client.sheet.delete-set": "Remove set",
 	"client.sheet.delete-title": "Remove completed set?",
 	"client.sheet.note": "Set note",
 	"client.sheet.note-pro": "Adding set notes requires Ryot Pro.",
-	"client.sheet.optional": "(optional)",
+	"client.sheet.optional-suffix": {
+		"message": " (optional)",
+		"description": "Shown right after a field label; keep the leading space if the language separates words with spaces."
+	},
 	"client.sheet.remove-note": "Remove existing note",
 	"client.sheet.rest-custom": "Custom for this set. 0:00 turns rest off.",
 	"client.sheet.rest-default": {
@@ -1205,7 +1203,7 @@
 	},
 	"client.superset.fallback": "Superset",
 	"client.superset.group-note": {
-		"message": "Alternate · {count, plural, one {# exercise} other {# exercises}}",
+		"message": "Alternate between {count, plural, one {# exercise} other {# exercises}}",
 		"description": "{count} is how many exercises the superset holds."
 	},
 	"client.superset.name": {
@@ -1249,7 +1247,7 @@
 	"client.supersets.save": "Save superset",
 	"client.template.blocked": "This template contains unavailable exercises or invalid data. Restore the missing exercises before starting or editing it.",
 	"client.template.delete": "Delete template",
-	"client.template.edit": "{pro, select, yes {Edit template} no {Edit template · Pro} other {Edit template · Pro}}",
+	"client.template.edit": "{pro, select, yes {Edit template} no {Edit template (Pro)} other {Edit template (Pro)}}",
 	"client.template.exercise-unavailable": "Exercise unavailable",
 	"client.template.load-failed": "Couldn't load this template. It may have been deleted.",
 	"client.template.loading": "Loading template…",
@@ -1272,7 +1270,7 @@
 	"client.template.rpe-label": "RPE",
 	"client.template.title": "Workout template",
 	"client.template.totals": {
-		"message": "{exercises, plural, one {# exercise} other {# exercises}} · {sets, plural, one {# set} other {# sets}}",
+		"message": "{exercises, plural, one {# exercise} other {# exercises}} with {sets, plural, one {# set} other {# sets}}",
 		"description": "{exercises} is how many exercises the template plans and {sets} is how many sets."
 	},
 	"client.timers.active": "Active",
@@ -1282,7 +1280,7 @@
 	"client.timers.execution-remaining": "Set time remaining",
 	"client.timers.minus-15": "−15s",
 	"client.timers.next-set": {
-		"message": "{name} · set {number, number}",
+		"message": "{name}, set {number, number}",
 		"description": "The next set to do. {name} is the exercise's name and {number} is the set's position."
 	},
 	"client.timers.of-total": {
@@ -1303,7 +1301,7 @@
 	"client.timers.rest-remaining": "Rest remaining",
 	"client.timers.resting": "{state, select, running {Resting} paused {Rest paused} other {Resting}}",
 	"client.timers.resting-next": {
-		"message": "{state, select, running {Resting} paused {Rest paused} other {Resting}} · next {next}",
+		"message": "{state, select, running {Resting before {next}} paused {Rest paused before {next}} other {Resting before {next}}}",
 		"description": "Rest heading. {state} says whether the timer runs or is paused and {next} names the next set."
 	},
 	"client.timers.resume": "Resume",
@@ -1326,7 +1324,7 @@
 	"client.timers.toggle": "{action, select, resume {Resume} pause {Pause} other {Pause}} {subject, select, rest {rest} set_timer {set timer} other {timer}}",
 	"client.timers.up-next": "Up next",
 	"client.timers.working": {
-		"message": "{state, select, running {Working} paused {Paused} other {Working}} · {name}",
+		"message": "{state, select, running {Working on {name}} paused {{name} paused} other {Working on {name}}}",
 		"description": "Timed set heading. {state} says whether the timer runs or is paused and {name} is the exercise's name."
 	},
 	"client.workout.across-sets": {
@@ -1339,7 +1337,7 @@
 	"client.workout.column-performed": "Performed",
 	"client.workout.column-records": "Personal bests",
 	"client.workout.column-set": "Set",
-	"client.workout.create-template": "{pro, select, yes {Create template} no {Create template · Pro} other {Create template · Pro}}",
+	"client.workout.create-template": "{pro, select, yes {Create template} no {Create template (Pro)} other {Create template (Pro)}}",
 	"client.workout.delete": "Delete workout",
 	"client.workout.elapsed-duration": "Elapsed duration",
 	"client.workout.energy": "Energy",
@@ -1353,7 +1351,7 @@
 		"description": "Link to a related workout. {kind} says whether it is the workout this one repeats or its template and {name} is that workout's name."
 	},
 	"client.workout.linked-dated": {
-		"message": "{kind, select, repeated {Repeated from {name}} template {Template: {name}} other {Template: {name}}} · {date}",
+		"message": "{kind, select, repeated {Repeated from {name} on {date}} template {From template {name} on {date}} other {From template {name} on {date}}}",
 		"description": "Link to a related workout with its date. {kind} says whether it is the workout this one repeats or its template, {name} is its name and {date} is its date."
 	},
 	"client.workout.load-failed": "Couldn't load this workout.",
@@ -1373,7 +1371,7 @@
 		"description": "{duration} is the formatted total planned rest."
 	},
 	"client.workout.segment-title": {
-		"message": "{label} · {duration}",
+		"message": "{label} for {duration}",
 		"description": "Timeline segment tooltip. {label} is the exercise or superset name and {duration} is its formatted length."
 	},
 	"client.workout.session": "Session",
@@ -1423,7 +1421,7 @@
 		"description": "{count} is how many exercises are not listed."
 	},
 	"client.workouts.no-comparison": "no comparison",
-	"client.workouts.nothing-to-compare": "Started empty · nothing to compare",
+	"client.workouts.nothing-to-compare": "Started empty, so there's nothing to compare",
 	"client.workouts.period": "{period, select, 7D {Last 7 days} 1M {Last 30 days} 3M {Last 90 days} 1Y {Last 12 months} other {Last 30 days}}",
 	"client.workouts.period-short": "{period, select, 7D {7D} 1M {1M} 3M {3M} 1Y {1Y} other {1M}}",
 	"client.workouts.pr": "PR",
@@ -1435,7 +1433,7 @@
 	},
 	"client.workouts.sets-caption": "sets",
 	"client.workouts.sets-exercises": {
-		"message": "Sets · {exercises}",
+		"message": "Sets across {exercises}",
 		"description": "Stat label. {exercises} is the counted exercises, such as \"3 exercises\"."
 	},
 	"client.workouts.start": "Start workout",
@@ -1445,7 +1443,7 @@
 		"description": "{average} is the formatted average duration."
 	},
 	"client.workouts.summary.average-partial": {
-		"message": "avg {average} · {timed, number} of {workouts, number} timed",
+		"message": "avg {average}, {timed, number} of {workouts, number} timed",
 		"description": "{average} is the formatted average duration, {timed} is how many workouts have a duration and {workouts} is all workouts."
 	},
 	"client.workouts.summary.awards": "Personal bests",
@@ -1455,7 +1453,7 @@
 	},
 	"client.workouts.summary.awards-none": "None in this period",
 	"client.workouts.summary.consistency": {
-		"message": "Consistency · {weeks, plural, one {# week} other {# weeks}}",
+		"message": "Consistency over {weeks, plural, one {# week} other {# weeks}}",
 		"description": "{weeks} is how many weeks the heatmap shows."
 	},
 	"client.workouts.summary.failed": "Couldn't load your training summary.",
@@ -1482,11 +1480,11 @@
 		"description": "{change} is the formatted percentage change and {days} is the length of the compared period."
 	},
 	"client.workouts.template-first": {
-		"message": "{name} · first session",
+		"message": "First {name} session",
 		"description": "{name} is the workout template's name."
 	},
 	"client.workouts.template-last": {
-		"message": "{name} · last {day}",
+		"message": "Compared with {name} on {day}",
 		"description": "{name} is the workout template's name and {day} is the date of its previous session."
 	},
 	"client.workouts.this-week": "This week",
@@ -1503,7 +1501,7 @@
 	"client.wsheets.ask-rest": "Ask before resting",
 	"client.wsheets.ask-rest-description": "Confirm before each rest timer starts",
 	"client.wsheets.attachments-body": {
-		"message": "Attachments on exercises with no included sets will not be saved: {names}.",
+		"message": "Attachments on exercises with no included sets won't be saved: {names}.",
 		"description": "{names} is the list of exercise names."
 	},
 	"client.wsheets.attachments-title": "Some attachments won't be saved",
@@ -1617,7 +1615,7 @@
 	"property.display-units": "Display units",
 	"property.distance": "Distance",
 	"property.drop-set-rest": "Drop set rest",
-	"property.drop-set-rest-hint": "Default drop set rest in seconds; zero disables rest",
+	"property.drop-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.duration": "Duration",
 	"property.duration-unit": "Duration unit",
 	"property.ended-at": "Ended at",
@@ -1630,7 +1628,7 @@
 	"property.exercise-order": "Exercise order",
 	"property.exercises": "Exercises",
 	"property.failure-set-rest": "Failure set rest",
-	"property.failure-set-rest-hint": "Default failure set rest in seconds; zero disables rest",
+	"property.failure-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.force": "Force",
 	"property.hevy-export": "Hevy export",
 	"property.hevy-export-hint": "Hevy workout export CSV",
@@ -1641,9 +1639,9 @@
 	"property.level": "Level",
 	"property.mechanic": "Mechanic",
 	"property.mute-sounds": "Mute sounds",
-	"property.mute-sounds-hint": "Mute workout action and timer sounds",
+	"property.mute-sounds-hint": "Workout actions and timers",
 	"property.normal-set-rest": "Normal set rest",
-	"property.normal-set-rest-hint": "Default normal set rest in seconds; zero disables rest",
+	"property.normal-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.note": "Note",
 	"property.notes": "Notes",
 	"property.one-rm": "Est. 1RM",
@@ -1678,7 +1676,7 @@
 	"property.value": "Value",
 	"property.volume": "Volume",
 	"property.warm-up-set-rest": "Warm-up set rest",
-	"property.warm-up-set-rest-hint": "Default warm-up set rest in seconds; zero disables rest",
+	"property.warm-up-set-rest-hint": "In seconds. 0 turns rest off.",
 	"property.weekly-workout-goal": "Weekly workout goal",
 	"property.weekly-workout-goal-hint": "Workouts you aim to complete each week; Home tracks progress",
 	"property.weight": "Weight",

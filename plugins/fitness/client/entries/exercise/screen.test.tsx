@@ -49,7 +49,7 @@ const renderDetails = (details: ReturnType<typeof exerciseDetails>, storedDraft:
 				details={details}
 				ratingScale="five"
 				timeZone={TimeZone.make("UTC")}
-				now={new Date("2026-10-12T00:00:00.000Z")}
+				now={Date.parse("2026-10-12T00:00:00.000Z")}
 				exercise={details.exercise ?? exerciseRecord()}
 			/>
 		),
@@ -607,7 +607,7 @@ const mountCustomExercise = () => {
 				ratingScale="hundred"
 				timeZone={TimeZone.make("UTC")}
 				details={exerciseDetails({ exercise })}
-				now={new Date("2026-10-12T00:00:00.000Z")}
+				now={Date.parse("2026-10-12T00:00:00.000Z")}
 			/>
 		),
 		{

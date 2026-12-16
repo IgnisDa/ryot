@@ -2,12 +2,14 @@ import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	PreferencesGate,
 	useFormatters,
+	useNow,
 	useRyot,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { ReportingCalendar } from "@ryot-io/plugin-kit/schema";
 import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useMemo } from "react";
@@ -18,12 +20,11 @@ import { FirstRun } from "../../home/first-run";
 import { MusclesSection, PersonalBestsSection } from "../../home/insights";
 import { LastWorkoutCard, ResumeBanner, WeekGoalSection } from "../../home/launchpad";
 import { MeasurementsCard } from "../../home/measurements-card";
-import { formatHomeDate, lastWorkoutPhrase } from "../../home/model";
+import { lastWorkoutPhrase } from "../../home/model";
 import { latestWorkoutQuery } from "../../home/queries";
 import { QueryBody } from "../../home/section";
 import { TemplatesSection } from "../../home/templates";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
-import { usePageNow } from "../../use-page-now";
 import { workoutEditorContextQuery } from "../../workout-editor/context-query";
 import { WorkoutProcessing } from "../../workout-processing";
 import { buildWorkoutCards } from "../../workouts/model";
@@ -45,7 +46,7 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 	const draft = useActiveEditorDraft();
 	const latest = useRyotQuery(latestWorkoutQuery);
 	const context = useRyotQuery(workoutEditorContextQuery);
-	const now = usePageNow();
+	const now = useNow(60_000);
 	const imperial = context.data?.settings.unitSystem === "imperial";
 	const cards = useMemo(
 		() =>
@@ -84,18 +85,14 @@ function FitnessHomeBody({ timeZone, weekStart }: ReportingCalendar) {
 				title={message("client.home.title")}
 				actions={compact ? undefined : controls}
 				meta={
-					<p className="pb-2 text-label text-text-muted">
-						{phrase === null
-							? formatHomeDate(formatters, now, timeZone)
-							: text("client.home.date-meta", {
-									phrase,
-									date: formatHomeDate(formatters, now, timeZone),
-								})}
+					<p className="flex flex-wrap gap-x-3 pb-2 text-label text-text-muted">
+						<span>{formatDate(formatters, "weekdayDate", now, timeZone)}</span>
+						{phrase === null ? null : <span>{phrase}</span>}
 					</p>
 				}
 			>
 				{compact ? controls : null}
-				<div className="flex min-w-0 flex-col gap-6 font-ui">
+				<div className="flex min-w-0 flex-col gap-6">
 					{draft === undefined ? null : (
 						<ResumeBanner now={now} draft={draft} timeZone={timeZone} />
 					)}

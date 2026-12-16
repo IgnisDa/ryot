@@ -8,13 +8,8 @@ import {
 	startOfCalendarUnit,
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
-import {
-	formatDuration,
-	type MetricDelta,
-	metricDelta,
-	type metricDeltaDisplay,
-	type MetricDeltaTone,
-} from "@ryot-io/plugin-ui-sdk";
+import { formatDuration, type Metric, type MetricDelta, metricDelta } from "@ryot-io/plugin-ui-sdk";
+import { dateFormat } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { elapsedWorkoutSeconds } from "../../shared/fitness-metrics";
 import type {
@@ -56,7 +51,7 @@ export const periodRange = (key: PeriodKey) => ({
 	days: periodOf(key).days,
 });
 
-export const summaryWindows = (period: PeriodKey, now: Date, timeZone: TimeZone) => {
+export const summaryWindows = (period: PeriodKey, now: number, timeZone: TimeZone) => {
 	const today = localDateOf(now, timeZone);
 	const days = periodOf(period).days;
 	const window = (endOffset: number, length: number) =>
@@ -124,11 +119,7 @@ export const countLabel = (
 	count: number,
 ) => text("common.count", { noun, count });
 
-export type Tone = "record" | MetricDeltaTone;
-
 type ListSet = WorkoutListItem["sets"][number];
-
-type DescribeDelta = (delta: MetricDelta) => ReturnType<typeof metricDeltaDisplay>;
 
 const setRank = (set: ListSet) => [
 	set.oneRm ?? -1,
@@ -233,10 +224,38 @@ export const describeDuration = (
 
 export type WorkoutCard = ReturnType<typeof buildWorkoutCards>[number];
 
+export const workoutMetrics = (
+	text: FitnessText,
+	formatters: Formatters,
+	card: WorkoutCard,
+): readonly Metric[] => {
+	const duration =
+		card.duration === null ? null : describeDuration(formatters, text, card.duration);
+	return [
+		{
+			key: "duration",
+			text: duration?.value ?? "—",
+			label: duration?.label ?? text("property.duration"),
+		},
+		{
+			key: "volume",
+			label: text("property.volume"),
+			text: cardVolume(formatters, text, card) ?? "—",
+		},
+		{
+			key: "sets",
+			text: formatNumber(formatters, card.sets),
+			label: text("client.workouts.sets-exercises", {
+				exercises: countLabel(text, "exercise", card.exercises),
+			}),
+		},
+	];
+};
+
 export const buildWorkoutCards = (
 	formatters: Formatters,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly imperial: boolean;
 		readonly timeZone: TimeZone;
 		readonly items: readonly WorkoutListItem[];
@@ -257,7 +276,7 @@ export const buildWorkoutCards = (
 		});
 	const currentYearDay = dayFormat(true);
 	const otherYearDay = dayFormat(false);
-	const timeFormat = formatters.dateTime({ timeZone, hour: "numeric", minute: "2-digit" });
+	const timeFormat = dateFormat(formatters, "time", timeZone);
 	const weekdayFormat = formatters.dateTime({ timeZone, weekday: "short" });
 	const startFields = (started: Date | null) => {
 		if (started === null) {
@@ -266,8 +285,8 @@ export const buildWorkoutCards = (
 		const key = localDateOf(started, timeZone);
 		return {
 			time: timeFormat.format(started),
+			weekday: weekdayFormat.format(started),
 			dayOfMonth: String(Number(key.slice(8))),
-			weekday: weekdayFormat.format(started).toUpperCase(),
 			week: startOfCalendarUnit(localDateOf(started, timeZone), "week", weekStart),
 			day: (key.startsWith(currentYear) ? currentYearDay : otherYearDay).format(started),
 		};
@@ -332,7 +351,7 @@ export const groupByWeek = (
 	formatters: Formatters,
 	text: FitnessText,
 	input: {
-		readonly now: Date;
+		readonly now: number;
 		readonly imperial: boolean;
 		readonly timeZone: TimeZone;
 		readonly cards: readonly WorkoutCard[];
@@ -409,22 +428,16 @@ export const buildSummaryTiles = (
 	summary: WorkoutSummary,
 	period: PeriodKey,
 	imperial: boolean,
-	describeDelta: DescribeDelta,
-): readonly {
-	readonly tone: Tone;
-	readonly label: string;
-	readonly value: string;
-	readonly detail: string;
-}[] => {
+	describeDelta: (delta: MetricDelta) => string,
+): readonly Metric[] => {
 	const { current, previous } = summary;
 	const volume = current.volume;
 	const awards = current.personalBests;
 	const latestRecord = summary.latestRecord;
 	const weeks = periodOf(period).days / 7;
-	const volumeChange = describeDelta(metricDelta(volume, previous.volume));
 	const volumeDetail = text("client.workouts.summary.volume-change", {
-		change: volumeChange.text,
 		days: periodOf(period).days,
+		change: describeDelta(metricDelta(volume, previous.volume)),
 	});
 	const awardDetail =
 		latestRecord === null
@@ -442,33 +455,33 @@ export const buildSummaryTiles = (
 				});
 	return [
 		{
-			tone: "neutral",
+			key: "workouts",
 			label: text("client.workouts.title"),
-			value: formatNumber(formatters, current.workouts),
-			detail: text("client.workouts.summary.per-week", {
+			text: formatNumber(formatters, current.workouts),
+			hint: text("client.workouts.summary.per-week", {
 				count: Math.round((current.workouts / weeks) * 10) / 10,
 			}),
 		},
 		{
-			tone: "neutral",
+			key: "active-duration",
+			hint: activeDurationDetail(formatters, text, current),
 			label: text("client.workouts.summary.active-duration"),
-			detail: activeDurationDetail(formatters, text, current),
-			value:
+			text:
 				current.activeDuration === null
 					? text("client.editor.stat.unknown")
 					: formatDuration(formatters, current.activeDuration),
 		},
 		{
-			detail: volumeDetail,
+			key: "volume",
+			hint: volumeDetail,
 			label: text("property.volume"),
-			tone: volumeChange.tone ?? "neutral",
-			value: formatVolume(formatters, text, volume, imperial, true),
+			text: formatVolume(formatters, text, volume, imperial, true),
 		},
 		{
-			detail: awardDetail,
-			value: formatNumber(formatters, awards),
+			key: "awards",
+			hint: awardDetail,
+			text: formatNumber(formatters, awards),
 			label: text("client.workouts.summary.awards"),
-			tone: latestRecord === null ? "neutral" : "record",
 		},
 	];
 };
@@ -476,7 +489,7 @@ export const buildSummaryTiles = (
 export const buildHeatmap = (
 	formatters: Formatters,
 	summary: WorkoutSummary,
-	now: Date,
+	now: number,
 	{ timeZone, weekStart }: ReportingCalendar,
 ) => {
 	const days = new Map(summary.days.map((day) => [localDateOf(day.at, timeZone), day]));

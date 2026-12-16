@@ -1040,7 +1040,7 @@ describe("collection detail", () => {
 				const second = yield* request(page, "members", 1);
 				replyMembers(page, second.requestId, { members: [{ ...itemMember, entityId: "item-2" }] });
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("End of Items")),
+					waitFor(() => expect(page.container?.textContent).toContain("All 2 items in Items")),
 				);
 				expect(page.queryRequests("collection")).toHaveLength(1);
 				expect(page.queryRequests("aggregate")).toHaveLength(1);

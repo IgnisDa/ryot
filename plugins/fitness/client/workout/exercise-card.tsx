@@ -47,7 +47,7 @@ function RecordBadges(props: { readonly set: WorkoutSet }) {
 	return (
 		<span className="flex flex-wrap gap-1">
 			{(props.set.personalBests ?? []).map((record) => (
-				<Badge size="sm" key={record} variant="accent" className="font-ui">
+				<Badge size="sm" key={record} variant="success">
 					{personalBestLabel(text, record)}
 				</Badge>
 			))}
@@ -122,7 +122,7 @@ function RecordStatusNote(props: { readonly card: ExerciseCard }) {
 		return null;
 	}
 	return (
-		<p role="status" className="px-4 pb-2 font-ui text-label text-text-muted">
+		<p role="status" className="px-4 pb-2 text-label text-text-muted">
 			{props.card.recordStatus === "failed"
 				? text("client.workout.records-failed")
 				: text("client.workout.records-updating")}
@@ -157,19 +157,19 @@ function ExerciseCardView(props: {
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<div className="flex min-w-0 items-center gap-2">
 						{card.supersetTag === null ? null : (
-							<span className="shrink-0 font-ui text-label font-semibold text-text-muted">
+							<span className="shrink-0 text-label font-semibold text-text-muted">
 								{card.supersetTag}
 							</span>
 						)}
 						<PluginLink className="min-w-0" to={{ kind: "entity", entityId: card.exercise.id }}>
-							<h3 className="font-ui text-body font-semibold text-text">{card.exercise.name}</h3>
+							<h3 className="text-body font-semibold text-text">{card.exercise.name}</h3>
 						</PluginLink>
 					</div>
 					{meta === "" || card.recordStatus !== "ready" ? null : (
-						<p className="font-ui text-label text-text-muted">{meta}</p>
+						<p className="text-label text-text-muted">{meta}</p>
 					)}
 				</div>
-				<div className="flex shrink-0 flex-col items-end gap-0.5 text-right font-ui">
+				<div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
 					{card.kind === "reps_and_weight" && card.total === null ? (
 						<span className="text-body text-text-muted">{text("client.editor.stat.unknown")}</span>
 					) : null}
@@ -220,7 +220,7 @@ function ExerciseCardView(props: {
 			{card.notes.map((note) => (
 				<p
 					key={note}
-					className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 font-ui text-body text-text-muted"
+					className="mx-4 mb-3 rounded-md bg-surface-2 px-3 py-2 text-body text-text-muted"
 				>
 					{note}
 				</p>
@@ -253,11 +253,7 @@ function SetTable(props: {
 		card.kind === "reps_and_weight" && card.sets.some((set) => set.recordStatus === "ready");
 	const columns = compact ? "grid-cols-[2rem_minmax(0,1fr)_auto]" : wideColumns(showOneRm, showRpe);
 	return (
-		<div
-			role="table"
-			className="font-ui"
-			aria-label={text("client.workout.sets-for", { name: card.exercise.name })}
-		>
+		<div role="table" aria-label={text("client.workout.sets-for", { name: card.exercise.name })}>
 			{compact ? null : (
 				<div
 					role="row"
@@ -295,7 +291,6 @@ function SetTable(props: {
 						className={clsx(
 							"grid items-center gap-x-2 gap-y-0.5 border-t border-border px-4 py-2.5 text-body",
 							columns,
-							hasRecords && "bg-accent-soft/40",
 						)}
 					>
 						<span

@@ -318,7 +318,7 @@ describe("results table", () => {
 					"Note",
 					"Occurred",
 				]);
-				expect(page.container?.textContent).toContain("End of Entry Log");
+				expect(page.container?.textContent).toContain("The only item in Entry Log");
 			}),
 		testTimeout,
 	);

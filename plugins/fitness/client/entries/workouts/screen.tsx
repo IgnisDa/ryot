@@ -9,6 +9,7 @@ import {
 	PreferencesGate,
 	useDisplayText,
 	useFormatters,
+	useNow,
 	useRyot,
 	useRyotQuery,
 	useT,
@@ -21,7 +22,6 @@ import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { DisplayPreferences } from "../../display-preferences";
 import { useEntitledRange, useEntitlementRecheck } from "../../entitled-range";
 import { useFitnessMessages } from "../../messages";
-import { usePageNow } from "../../use-page-now";
 import { WorkoutProcessing } from "../../workout-processing";
 import { workoutFilterFields } from "../../workouts/filters";
 import {
@@ -54,7 +54,7 @@ export default function WorkoutsPage() {
 }
 
 function WorkoutResults(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly timeZone: TimeZone;
 	readonly weekStart: ReportingCalendar["weekStart"];
 	readonly results: BrowserResultsInput<WorkoutPage>;
@@ -66,7 +66,7 @@ function WorkoutResults(props: {
 	);
 }
 
-function SummaryLoader(props: ReportingCalendar & { readonly now: Date }) {
+function SummaryLoader(props: ReportingCalendar & { readonly now: number }) {
 	const text = useFitnessMessages();
 	const {
 		select,
@@ -100,7 +100,7 @@ function SummaryLoader(props: ReportingCalendar & { readonly now: Date }) {
 }
 
 function WorkoutCards(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly imperial: boolean;
 	readonly timeZone: TimeZone;
 	readonly weekStart: ReportingCalendar["weekStart"];
@@ -140,7 +140,7 @@ function WorkoutCards(props: {
 }
 
 function WeekResults(props: {
-	readonly now: Date;
+	readonly now: number;
 	readonly imperial: boolean;
 	readonly timeZone: TimeZone;
 	readonly layout: "grid" | "list";
@@ -181,7 +181,7 @@ function WorkoutsBody({ timeZone, weekStart }: ReportingCalendar) {
 	const text = useFitnessMessages();
 	const { view } = usePageContext();
 	const displayText = useDisplayText();
-	const now = usePageNow();
+	const now = useNow(60_000);
 	const filterFields = useMemo(
 		() => workoutFilterFields(text, ryot.pluginIdentity(PLUGIN_PACKAGE_ID)),
 		[ryot, text],

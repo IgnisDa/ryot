@@ -16,8 +16,9 @@ const FullBleed = () => {
 	return (
 		<main className="min-h-full w-full bg-bg text-text">
 			<div
+				data-surface="pine"
 				style={{ paddingTop: safeAreaTop }}
-				className="flex flex-col items-center gap-2 bg-accent-soft px-4 pb-6"
+				className="flex flex-col items-center gap-2 px-4 pb-6"
 			>
 				<p data-testid="fixture-safe-area" className="pt-4 text-body text-text-muted">
 					{text("full-bleed.safe-area-inset", { inset: safeAreaTop })}

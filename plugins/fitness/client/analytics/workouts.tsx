@@ -62,7 +62,7 @@ export function AnalyticsWorkouts({
 }) {
 	const [metric, setMetric] = useState<AnalyticsMetric>("workouts");
 	return (
-		<div className="flex min-w-0 flex-col gap-6 font-ui">
+		<div className="flex min-w-0 flex-col gap-6">
 			<TrendRegion
 				input={scope}
 				metric={metric}
@@ -126,7 +126,7 @@ function TrendRegion(props: {
 		<ChartCard
 			title={text("client.analytics.workouts.trend")}
 			description={text("client.analytics.workouts.trend-description")}
-			actions={
+			controls={
 				<Select
 					variant="compact"
 					value={props.metric}
@@ -159,7 +159,7 @@ function ConsistencyRegion(props: { readonly compact: boolean; readonly input: A
 	const model =
 		result.data === undefined
 			? null
-			: consistencyModel(text, result.data, result.data.reporting.resolved);
+			: consistencyModel(result.data, result.data.reporting.resolved);
 	let description = text("client.analytics.workouts.consistency-description");
 	if (model !== null) {
 		description = model.clipped

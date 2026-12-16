@@ -146,7 +146,7 @@ describe("Pokemon detail page", () => {
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => {
-						expect(ready.container?.textContent).toContain("Bulbasaur");
+						expect(ready.container?.textContent).toContain("Grass and Poison");
 						expect(ready.container?.textContent).toContain("Overgrow");
 						expect(ready.container?.textContent).toContain("7 dm");
 					}),

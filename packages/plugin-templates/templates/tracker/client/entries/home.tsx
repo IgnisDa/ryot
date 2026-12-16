@@ -4,6 +4,7 @@ import {
 	createRyotQuery,
 	formatError,
 	paginationItems,
+	useFormatters,
 	useMessages,
 	useRyotInfiniteQuery,
 	useRyotMutation,
@@ -21,6 +22,7 @@ import {
 	Row,
 	RowGroup,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { type ItemsPage, itemsRecipe } from "../../shared/items-recipe";
 import { LogItemInput, LogItemOutput } from "../../shared/log-item";
@@ -112,13 +114,14 @@ function ItemRow(props: {
 	};
 }) {
 	const t = useT();
+	const formatters = useFormatters();
 	const log = useRyotMutation(logItem);
 	const text = useMessages(PLUGIN_PACKAGE_ID, catalogMessage);
 	const { item } = props;
 	const logged =
 		item.lastLoggedAt === null
 			? text("home.never-logged")
-			: text("home.last-logged", { at: new Date(item.lastLoggedAt) });
+			: text("home.last-logged", { date: formatDate(formatters, "date", item.lastLoggedAt) });
 	return (
 		<Row
 			description={log.error === null ? logged : formatError(t, log.error)}

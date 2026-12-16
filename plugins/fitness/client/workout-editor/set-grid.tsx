@@ -228,7 +228,7 @@ export function SetGrid(props: {
 										type="button"
 										onClick={() => props.onCopyPrevious(set)}
 										disabled={props.disabled || summary === undefined}
-										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-label text-text-subtle tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
+										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-label text-text-muted tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
 										aria-label={
 											summary === undefined
 												? text("client.grid.copy-previous-values", { index: number })
@@ -275,7 +275,7 @@ export function SetGrid(props: {
 										aria-label={text("client.grid.rpe-label", { index: number })}
 										className={clsx(
 											"h-8 rounded-sm text-label font-semibold tabular-nums hover:bg-hover",
-											set.rpe === undefined || set.rpe === "" ? "text-text-subtle" : "text-text",
+											set.rpe === undefined || set.rpe === "" ? "text-text-muted" : "text-text",
 										)}
 									>
 										{set.rpe === undefined || set.rpe === ""
@@ -368,7 +368,7 @@ export function SetGrid(props: {
 									className={clsx(
 										"flex h-5.5 w-full items-center gap-2 pr-1.5 pl-10 text-label font-medium tabular-nums before:h-px before:flex-1 after:h-px after:flex-1",
 										rest === undefined
-											? "text-text-subtle before:bg-border after:bg-border"
+											? "text-text-muted before:bg-border after:bg-border"
 											: "text-accent-text before:bg-accent after:bg-border",
 									)}
 								>
