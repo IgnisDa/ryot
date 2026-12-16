@@ -121,14 +121,9 @@ export const MediaMonitoringTargetsActivityOutput = Schema.Struct({
 export const MediaMonitoringSweepWorkflowInput = Schema.Struct({});
 
 export const MediaMonitoringSweepWorkflowOutput = Schema.Struct({
-	batchCount: Schema.Number.pipe(
-		Schema.check(Schema.isInt()),
-		Schema.check(Schema.isGreaterThanOrEqualTo(0)),
-	),
-	targetCount: Schema.Number.pipe(
-		Schema.check(Schema.isInt()),
-		Schema.check(Schema.isGreaterThanOrEqualTo(0)),
-	),
+	batchCount: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+	failedCount: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+	targetCount: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
 });
 
 export const MediaTrendingProviderOutput = Schema.Union([

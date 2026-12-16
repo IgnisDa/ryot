@@ -479,7 +479,8 @@ these queries, but monitoring changes, ownership changes, and custom saves are p
 
 The monitoring cron pages the live target query in stable entity-ID order and retains each target-page
 result as durable workflow activity evidence before refreshing bounded provider batches with
-deterministic child IDs. It does not build a global in-memory snapshot or deduplicate across the sweep;
+deterministic child IDs. Individual refresh failures count toward `failedCount` across all pages.
+Other targets continue, and `targetCount` includes failed targets. It does not build a global in-memory snapshot or deduplicate across the sweep;
 user-owned fields are not exposed by the global query.
 
 Provider-backed root detail screens offer **Refresh details** in the header's More menu, shown as

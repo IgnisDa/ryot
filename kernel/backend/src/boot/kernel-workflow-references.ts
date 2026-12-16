@@ -25,7 +25,7 @@ import { genericImportKernelInputSchema } from "@ryot-io/plugin-backend-sdk/impo
 import { SandboxExecutionAuthority } from "@ryot-io/sandbox/host/authority";
 import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
-import { DateTime, Effect, Exit, Layer, Schema } from "effect";
+import { DateTime, Effect, Exit, Layer, Result, Schema } from "effect";
 
 import { principalLifecycleCommand } from "#modules/automations/lifecycle/command";
 import type { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -57,6 +57,7 @@ const PROVIDER_ENTITY_POPULATION_CONCURRENCY = 4;
 
 const ProviderEntityPopulationReferenceInput = Schema.Struct({
 	mode: Schema.Literals(["ensure", "refresh"]),
+	reportFailures: Schema.optional(Schema.Boolean),
 	items: Schema.Array(
 		Schema.Struct({
 			externalId: Schema.String,
@@ -291,8 +292,14 @@ export const KernelWorkflowReferencesLive = Layer.effect(
 							},
 							{ concurrency: PROVIDER_ENTITY_POPULATION_CONCURRENCY },
 						);
-						const results = yield* Effect.forEach(exits, (exit) =>
+						const outcomes = yield* Effect.forEach(exits, (exit) =>
 							Exit.match(exit, { onSuccess: Effect.succeed, onFailure: Effect.failCause }),
+						);
+						if (decoded.reportFailures) {
+							return { failedCount: outcomes.filter(Result.isFailure).length };
+						}
+						const results = yield* Effect.forEach(outcomes, (outcome) =>
+							Effect.fromResult(outcome),
 						);
 						return yield* Schema.decodeUnknownEffect(JsonValue)(results).pipe(
 							Effect.mapError(

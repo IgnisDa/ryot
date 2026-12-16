@@ -87,5 +87,5 @@ export const awaitEntityPopulation = Effect.fn("awaitEntityPopulation")(function
 			),
 			Effect.mapError((error) => toSandboxRunError(error, "infrastructure")),
 		),
-	});
+	}).pipe(Effect.result);
 });

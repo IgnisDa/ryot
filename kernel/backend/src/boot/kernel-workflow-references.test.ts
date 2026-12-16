@@ -801,6 +801,28 @@ layer(
 		),
 	),
 )((test) => {
+	const items = Array.from({ length: 5 }, (_, index) => ({
+		entitySchemaSlug: "record",
+		externalId: `record-${index}`,
+		providerId: "provider-record-catalog",
+	}));
+	test.effect(
+		"counts settled item failures without aborting a reporting batch",
+		() =>
+			Effect.gen(function* () {
+				const result = yield* (yield* KernelWorkflowReferences).execute(
+					KERNEL_PROVIDER_ENTITY_POPULATION_WORKFLOW,
+					{ items, mode: "refresh", reportFailures: true },
+					"background",
+					"reporting-batch",
+					"parent-execution",
+					yield* populationAuthority({ type: "system" }),
+				);
+				expect(result).toEqual({ failedCount: 2 });
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"awaits every provider population exit and reports failures in input order",
 		() =>
@@ -809,14 +831,7 @@ layer(
 				const exit = yield* Effect.exit(
 					references.execute(
 						KERNEL_PROVIDER_ENTITY_POPULATION_WORKFLOW,
-						{
-							mode: "refresh",
-							items: Array.from({ length: 5 }, (_, index) => ({
-								entitySchemaSlug: "record",
-								externalId: `record-${index}`,
-								providerId: "provider-record-catalog",
-							})),
-						},
+						{ items, mode: "refresh" },
 						"interactive",
 						"population-reference",
 						"parent-execution",
@@ -824,7 +839,11 @@ layer(
 					),
 				);
 
-				expect(yield* (yield* RecordedWorkflowDispatches).executionIds).toHaveLength(5);
+				expect(
+					(yield* (yield* RecordedWorkflowDispatches).executionIds).filter((id) =>
+						id.startsWith("population-reference-item-"),
+					),
+				).toHaveLength(5);
 				assertExitFails(
 					exit,
 					new SandboxRunError({ kind: "script-failure", message: "Provider population failed" }),

@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 
 import { driveWorkflowReplay } from "@ryot-io/plugin-backend-sdk/testing";
 import type { WorkflowReplayEnvelope } from "@ryot-io/plugin-backend-sdk/workflow/protocol";
+import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -22,6 +23,7 @@ type ActivityRequest = Extract<DurableRequest, { readonly kind: "activity" }>;
 
 const RefreshInput = Schema.Struct({
 	mode: Schema.Literal("refresh"),
+	reportFailures: Schema.Literal(true),
 	items: Schema.Array(
 		Schema.Struct({
 			externalId: Schema.String,
@@ -32,7 +34,7 @@ const RefreshInput = Schema.Struct({
 });
 
 it.live(
-	"refreshes each live target page before fetching the next and counts bounded batches",
+	"keeps refreshing later pages and counts failed targets across checkpoints",
 	() =>
 		Effect.gen(function* () {
 			const pages = [
@@ -41,7 +43,7 @@ it.live(
 				Array.from({ length: 5 }, (_, index) => target(index + 200)),
 			];
 			const requests: DurableRequest[] = [];
-			const result = yield* driveWorkflowReplay(workflow.run, {}, (request) => {
+			const result = yield* driveWorkflowReplay(workflow.run, {}, (request): JsonValue => {
 				requests.push(request);
 				if (request.kind === "activity") {
 					const pageIndex = Number(request.name.slice("targets-".length));
@@ -50,10 +52,10 @@ it.live(
 						nextCursor: pageIndex < pages.length - 1 ? `cursor-${pageIndex}` : null,
 					};
 				}
-				return [];
+				return { failedCount: request.name === "refresh-0" ? 1 : 0 };
 			});
 			assert(result.state === "completed");
-			expect(result.output).toEqual({ batchCount: 3, targetCount: 205 });
+			expect(result.output).toEqual({ batchCount: 3, failedCount: 1, targetCount: 205 });
 			const activities = requests.filter(
 				(request): request is ActivityRequest => request.kind === "activity",
 			);
@@ -105,16 +107,16 @@ it.live(
 				nextCursor: null,
 			}));
 			assert(empty.state === "completed");
-			expect(empty.output).toEqual({ batchCount: 0, targetCount: 0 });
+			expect(empty.output).toEqual({ batchCount: 0, failedCount: 0, targetCount: 0 });
 			expect(empty.requests.map(({ kind, name }) => `${kind}:${name}`)).toEqual([
 				"activity:targets-0",
 			]);
 
-			const invalid = yield* driveWorkflowReplay(workflow.run, {}, (request) =>
-				request.kind === "activity" ? { nextCursor: "", items: [target(0)] } : [],
+			const invalid = yield* driveWorkflowReplay(workflow.run, {}, (request): JsonValue =>
+				request.kind === "activity" ? { nextCursor: "", items: [target(0)] } : { failedCount: 0 },
 			);
 			assert(invalid.state === "completed");
-			expect(invalid.output).toEqual({ batchCount: 1, targetCount: 1 });
+			expect(invalid.output).toEqual({ batchCount: 1, failedCount: 0, targetCount: 1 });
 			expect(invalid.requests.map(({ kind, name }) => `${kind}:${name}`)).toEqual([
 				"activity:targets-0",
 				"child:refresh-0",

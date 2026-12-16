@@ -397,4 +397,15 @@ describe("media monitoring infrequent refresh", () => {
 				);
 			}),
 	);
+
+	it.live("reports a failed refresh while updating other monitored titles", () =>
+		Effect.gen(function* () {
+			const owner = yield* createAuthenticatedClient(target);
+			yield* enableMediaMonitoring(owner.client, cronEntityId);
+			yield* enableMediaMonitoring(owner.client, discoveryEntityId);
+			yield* media.update(provider.providerSlug, { detailsFailure: "Provider unavailable" });
+			const result = yield* triggerCronAndWaitForEntity(owner, discoveryEntityId);
+			expect(result).toMatchObject({ failedCount: 1 });
+		}),
+	);
 });

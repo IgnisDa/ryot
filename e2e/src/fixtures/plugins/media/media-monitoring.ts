@@ -15,7 +15,7 @@ import {
 	measure,
 	table,
 } from "@ryot-io/ryotql";
-import { Duration, Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import type { Client } from "~/fixtures/kernel/auth";
 import { getApiClient } from "~/fixtures/kernel/contract-client";
@@ -27,37 +27,14 @@ import { assertCondition } from "~/support/assertions";
 
 import { findMediaEntitySchema, mediaFixtureInstallation } from "./entity-schemas";
 
-const CRON_TRIGGER_ATTEMPTS = 3;
-const CRON_TRIGGER_RETRY_DELAY = Duration.millis(5_000);
-
 export const triggerCronAndWaitForEntity = (auth: { client: Client }, entityId: string) =>
 	Effect.gen(function* () {
 		const previousPopulatedAt = (yield* getEntity(auth.client, entityId)).populatedAt;
 		const pluginId = (yield* mediaFixtureInstallation(auth.client.target)).id;
-		let lastCron: unknown;
-		let refreshed = false;
-		for (let attempt = 1; attempt <= CRON_TRIGGER_ATTEMPTS; attempt += 1) {
-			const cron = yield* getApiClient(auth.client.target).adminCall((c) =>
-				c.testSupport.triggerPluginCron({ payload: { pluginId, cronSlug: "media-monitoring" } }),
-			);
-			lastCron = cron;
-			if (cron.status === "executed") {
-				refreshed = true;
-				break;
-			}
-			const currentPopulatedAt = (yield* getEntity(auth.client, entityId)).populatedAt;
-			if (currentPopulatedAt !== previousPopulatedAt) {
-				refreshed = true;
-				break;
-			}
-			if (attempt < CRON_TRIGGER_ATTEMPTS) {
-				yield* Effect.sleep(CRON_TRIGGER_RETRY_DELAY);
-			}
-		}
-		assertCondition(
-			refreshed,
-			`Media monitoring cron failed after ${CRON_TRIGGER_ATTEMPTS} attempts: ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(lastCron)}`,
+		const cron = yield* getApiClient(auth.client.target).adminCall((c) =>
+			c.testSupport.triggerPluginCron({ payload: { pluginId, cronSlug: "media-monitoring" } }),
 		);
+		assertCondition(cron.status === "executed", "Media monitoring cron failed");
 		yield* pollUntil(
 			"media monitoring entity refresh",
 			getEntity(auth.client, entityId).pipe(
@@ -66,6 +43,7 @@ export const triggerCronAndWaitForEntity = (auth: { client: Client }, entityId: 
 				),
 			),
 		);
+		return cron.result;
 	});
 
 export const getMediaMonitoringStatus = (client: Client, entityId: string) =>
