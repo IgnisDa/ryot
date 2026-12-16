@@ -659,11 +659,7 @@ describe("schema form state", () => {
 
 		expect(describeSchemaFormFields(labelled, t).fields).toMatchObject([
 			{ key: "plain", label: "Plain", hint: undefined },
-			{
-				key: "rating",
-				label: "Rating",
-				hint: "Your personal rating from 0 (lowest) to 100 (highest)",
-			},
+			{ key: "rating", label: "Rating", hint: "From 0 (lowest) to 100 (highest)." },
 		]);
 	});
 

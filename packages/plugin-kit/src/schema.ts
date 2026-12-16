@@ -75,6 +75,7 @@ export {
 	ReportingRange,
 	calendarPeriod,
 	calendarBuckets,
+	calendarDayTotals,
 	ReportingGrouping,
 	ReportingSelection,
 	selectionForPeriod,

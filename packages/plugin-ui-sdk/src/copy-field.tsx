@@ -95,7 +95,7 @@ export function CopyField(props: {
 						readOnly
 						value={props.value}
 						onFocus={(event) => event.currentTarget.select()}
-						className="h-8 min-w-0 flex-1 truncate bg-transparent px-2.5 font-mono text-base text-text focus-visible:outline-none pointer-coarse:h-10 pointer-fine:text-body"
+						className="h-8 min-w-0 flex-1 truncate bg-transparent px-2.5 font-mono text-body text-text focus-visible:outline-none pointer-coarse:h-10"
 					/>
 				)}
 				<Button size="sm" onClick={copy} variant="ghost" className="shrink-0">

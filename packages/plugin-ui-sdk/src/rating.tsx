@@ -166,7 +166,7 @@ export function RatingInput(props: {
 										option.value.endsWith(".5") ? "" : "-translate-x-1/2",
 										selected !== undefined && Number(option.value) <= Number(selected)
 											? "text-accent"
-											: "text-text-subtle",
+											: "text-text-muted",
 									)}
 								>
 									★
@@ -213,7 +213,7 @@ function Stars(props: { readonly stars: number }) {
 	return Array.from({ length: 5 }, (_, index) => {
 		const fill = starFills[Math.min(Math.max(props.stars - index, 0), 1) * 2] ?? "empty";
 		return (
-			<span key={index} data-fill={fill} className="relative inline-block text-text-subtle">
+			<span key={index} data-fill={fill} className="relative inline-block text-text-muted">
 				★
 				{fill === "empty" ? null : (
 					<span

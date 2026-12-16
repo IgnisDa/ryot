@@ -335,7 +335,7 @@ describe("EntityEditor", () => {
 						adapterFor(saves.save, { canEdit: false }),
 					),
 				);
-				yield* Effect.promise(() => view.findByText("This item cannot be edited here."));
+				yield* Effect.promise(() => view.findByText("This item can't be edited here."));
 				expect(view.queryByRole("button", { name: "Save" })).toBeNull();
 				expect(saves.requests).toEqual([]);
 			}),
@@ -471,7 +471,7 @@ describe("EntityEditor", () => {
 					adapterFor(saves.save, { editor: null }),
 				);
 				const alert = yield* Effect.promise(() => within(container).findByRole("alert"));
-				expect(alert.textContent).toBe("This item cannot be edited here.");
+				expect(alert.textContent).toBe("This item can't be edited here.");
 				expect(saves.requests).toEqual([]);
 			}),
 		testTimeout,

@@ -73,7 +73,7 @@ export function SearchField({
 				}}
 				className={clsx(
 					fieldHeight[density],
-					"w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-base text-text outline-none placeholder:text-text-subtle hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25 pointer-fine:text-body",
+					"w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-body text-text outline-none placeholder:text-text-muted hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25",
 				)}
 			/>
 			{value === "" && shortcut !== undefined && (

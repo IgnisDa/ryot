@@ -38,14 +38,14 @@ describe("Button", () => {
 	});
 
 	it("keeps caller classes alongside the variant it defaults to", () => {
-		render(<Button className="w-full">Continue</Button>);
+		render(<Button className="self-start">Continue</Button>);
 		const fallback = screen.getByRole("button", { name: "Continue" });
 
 		render(<Button variant="primary">Explicit</Button>);
 		const explicit = screen.getByRole("button", { name: "Explicit" });
 
-		expect(fallback.classList.contains("w-full")).toBe(true);
-		expect(fallback.className).toBe(`${explicit.className} w-full`);
+		expect(fallback.classList.contains("self-start")).toBe(true);
+		expect(fallback.className).toBe(`${explicit.className} self-start`);
 	});
 
 	it("reports its pressed state to assistive technology through the switch variant", () => {

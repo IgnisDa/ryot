@@ -14,22 +14,31 @@ import {
 	useMetricFormat,
 } from "./metric-format";
 import { reportText, useReportBlock } from "./report";
-import { Card } from "./surface";
 
 export type MetricDeltaTone = "info" | "danger" | "neutral" | "success";
 
-export type Metric = {
+export type Metric = MetricFigure & {
 	readonly key: string;
 	readonly label: Text;
-	readonly unit: MetricUnit;
 	/** Small supporting context, such as coverage of the recorded total. */
 	readonly hint?: ReactNode;
-	/** The value is a known subtotal of a larger unknown total. */
-	readonly atLeast?: boolean;
-	readonly value: null | number;
-	/** Omit when the reporting selection has no comparison period. */
-	readonly delta?: undefined | MetricDelta;
+	/** `warning` marks a figure that needs attention. */
+	readonly tone?: "warning" | undefined;
 };
+
+type MetricFigure =
+	| {
+			/** A figure the caller formats, such as a fraction or a clock. */
+			readonly text: string;
+	  }
+	| {
+			readonly unit: MetricUnit;
+			/** The value is a known subtotal of a larger unknown total. */
+			readonly atLeast?: boolean;
+			readonly value: null | number;
+			/** Omit when the reporting selection has no comparison period. */
+			readonly delta?: undefined | MetricDelta;
+	  };
 
 const formatPercent = (format: MetricFormat, percent: number) =>
 	format.formatMetric(
@@ -37,55 +46,36 @@ const formatPercent = (format: MetricFormat, percent: number) =>
 		percentUnit,
 	);
 
-export function ChartCard(props: {
-	readonly title: Text;
-	readonly className?: string;
-	readonly actions?: ReactNode;
-	readonly children: ReactNode;
-	readonly description?: ReactNode;
-}) {
-	const report = useReportBlock(() => ({
-		kind: "text",
-		title: props.title,
-		lines: props.description === undefined ? [] : [reportText(props.description)],
-	}));
-	return (
-		<div ref={report} className="contents">
-			<Card className={clsx("flex min-w-0 flex-col gap-4", props.className)}>
-				<header className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-					<div className="min-w-0">
-						<h3 className="text-body font-semibold text-text">{props.title}</h3>
-						{props.description === undefined ? null : (
-							<p className="text-label text-text-muted">{props.description}</p>
-						)}
-					</div>
-					{props.actions === undefined ? null : (
-						<div className="flex min-w-0 flex-wrap items-center gap-2">{props.actions}</div>
-					)}
-				</header>
-				{props.children}
-			</Card>
-		</div>
-	);
-}
-
 /**
- * Labelled figures with an optional change badge. `tiles` group headline figures in a
- * strip; `panel` shares one surface in a denser grid; `plain` adds no surface.
+ * Labelled figures with an optional change badge. `tiles` divides them on one surface;
+ * `plain` adds no surface, for figures inside another surface or beside other content.
  */
 export function MetricGrid(props: {
 	readonly compact: boolean;
-	readonly className?: string;
 	/** Trailing context for change badges, such as "vs previous period". */
 	readonly comparisonLabel?: Text;
 	readonly metrics: readonly Metric[];
-	readonly variant: "tiles" | "panel" | "plain";
+	readonly variant: "tiles" | "plain";
 }) {
 	const t = useT();
 	const format = useMetricFormat();
 	const report = useReportBlock(() => ({
 		kind: "text",
 		lines: props.metrics.map((metric) => {
+			if ("text" in metric) {
+				return [
+					t(
+						kernelMessage("ui.metric.report-figure", {
+							bound: "exact",
+							value: metric.text,
+							label: metric.label,
+						}),
+					),
+					reportText(metric.hint),
+				]
+					.filter(Boolean)
+					.join(" ");
+			}
 			const delta =
 				metric.delta === undefined
 					? undefined
@@ -110,51 +100,49 @@ export function MetricGrid(props: {
 				.join(" ");
 		}),
 	}));
-	const primary = props.variant === "tiles";
-	const items = props.metrics.map((metric) => {
-		const body = (
-			<>
-				<dt className="truncate text-label text-text-muted">{metric.label}</dt>
-				<dd className="min-w-0">
-					<MetricFigure metric={metric} primary={primary} />
-				</dd>
-				{metric.delta === undefined ? null : (
-					<dd className="min-w-0">
-						<DeltaBadge
-							unit={metric.unit}
-							delta={metric.delta}
-							comparisonLabel={props.comparisonLabel}
-						/>
-					</dd>
-				)}
-				{metric.hint === undefined ? null : (
-					<dd className="text-micro text-text-subtle">{metric.hint}</dd>
-				)}
-			</>
-		);
-		return (
-			<div key={metric.key} className="flex min-w-0 flex-col gap-1">
-				{body}
-			</div>
-		);
-	});
-	const columns = props.compact ? "grid-cols-2" : "grid-cols-4";
+	const tiles = props.variant === "tiles";
 	const grid = (
 		<dl
 			className={clsx(
-				"grid min-w-0 gap-x-6 gap-y-5",
-				columns,
-				primary && "border-y border-border py-4",
-				props.variant !== "panel" && props.className,
+				"grid min-w-0",
+				props.compact ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]",
+				tiles ? "-mr-px -mb-px" : "gap-x-6 gap-y-4",
 			)}
 		>
-			{items}
+			{props.metrics.map((metric) => (
+				<div
+					key={metric.key}
+					className={clsx(
+						"flex min-w-0 flex-col gap-1",
+						tiles && "border-r border-b border-border p-4",
+					)}
+				>
+					<dt className="truncate text-label text-text-muted">{metric.label}</dt>
+					<dd className="min-w-0">
+						<MetricFigureValue metric={metric} />
+					</dd>
+					{"text" in metric || metric.delta === undefined ? null : (
+						<dd className="min-w-0">
+							<DeltaBadge
+								unit={metric.unit}
+								delta={metric.delta}
+								comparisonLabel={props.comparisonLabel}
+							/>
+						</dd>
+					)}
+					{metric.hint === undefined ? null : (
+						<dd className="text-micro text-text-muted">{metric.hint}</dd>
+					)}
+				</div>
+			))}
 		</dl>
 	);
 	return (
 		<div ref={report} className="contents">
-			{props.variant === "panel" ? (
-				<Card className={clsx("min-w-0", props.className)}>{grid}</Card>
+			{tiles ? (
+				<div className="min-w-0 overflow-hidden rounded-lg border border-border-card bg-surface">
+					{grid}
+				</div>
 			) : (
 				grid
 			)}
@@ -162,21 +150,25 @@ export function MetricGrid(props: {
 	);
 }
 
-function MetricFigure(props: { readonly metric: Metric; readonly primary: boolean }) {
-	const parts = useMetricFormat().metricParts(props.metric.value, props.metric.unit);
+const figureClassName = (metric: Metric) =>
+	clsx(
+		"truncate font-display text-metric tabular-nums",
+		metric.tone === "warning" ? "text-warning" : "text-text",
+	);
+
+function MetricFigureValue(props: { readonly metric: Metric }) {
+	const format = useMetricFormat();
+	const { metric } = props;
+	if ("text" in metric) {
+		return <span className={clsx("block", figureClassName(metric))}>{metric.text}</span>;
+	}
+	const parts = format.metricParts(metric.value, metric.unit);
 	return (
 		<span className="flex min-w-0 items-baseline gap-1">
-			{props.metric.atLeast === true && parts.value !== "—" ? (
+			{metric.atLeast === true && parts.value !== "—" ? (
 				<span className="text-label text-text-muted">≥</span>
 			) : null}
-			<span
-				className={clsx(
-					"truncate font-semibold text-text tabular-nums",
-					props.primary ? "text-metric" : "text-body",
-				)}
-			>
-				{parts.value}
-			</span>
+			<span className={figureClassName(metric)}>{parts.value}</span>
 			{parts.unit === "" ? null : (
 				<span className="shrink-0 text-label text-text-muted">{parts.unit}</span>
 			)}
@@ -252,7 +244,7 @@ function DeltaBadge(props: {
 }) {
 	const { text, tone, comparison } = deltaDisplay(useT(), useMetricFormat(), props);
 	if (tone === null) {
-		return <span className="text-micro text-text-subtle">{text}</span>;
+		return <span className="text-micro text-text-muted">{text}</span>;
 	}
 	return (
 		<span className="inline-flex min-w-0 items-center gap-1.5">
@@ -260,7 +252,7 @@ function DeltaBadge(props: {
 				{text}
 			</Badge>
 			{comparison === undefined ? null : (
-				<span className="truncate text-micro text-text-subtle">{comparison}</span>
+				<span className="truncate text-micro text-text-muted">{comparison}</span>
 			)}
 		</span>
 	);

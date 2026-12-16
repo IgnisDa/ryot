@@ -20,7 +20,7 @@ export function ShortcutHint({
 		<kbd
 			aria-hidden="true"
 			className={clsx(
-				"inline-flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded border border-border-emphasis px-1.5 font-ui text-micro font-medium whitespace-nowrap text-text-subtle",
+				"inline-flex h-5 min-w-5 shrink-0 items-center justify-center gap-1 rounded border border-border-emphasis px-1.5 font-ui text-micro font-medium whitespace-nowrap text-text-muted",
 				className,
 			)}
 		>

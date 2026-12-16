@@ -118,12 +118,20 @@ const useElementWidth = () => {
 	return [setElement, width] as const;
 };
 
-export type CalendarHeatmapLevel = (typeof LEVELS)[number];
-
 /** One calendar day: `date` is `YYYY-MM-DD`; `null` is an unknown amount, not zero. */
 export type CalendarHeatmapDay = { readonly date: string; readonly value: null | number };
 
-export type CalendarHeatmapProps<Day extends CalendarHeatmapDay> = {
+type CalendarHeatmapLevel = (typeof LEVELS)[number];
+
+type CalendarCell<Day> = {
+	readonly day: Day;
+	readonly date: string;
+	readonly week: number;
+	readonly weekday: number;
+	readonly level: CalendarHeatmapLevel;
+};
+
+type CalendarHeatmapProps<Day extends CalendarHeatmapDay> = {
 	/** Accessible chart name. */
 	readonly ariaLabel: Text;
 	/** Smaller cells for touch layouts. */
@@ -135,14 +143,6 @@ export type CalendarHeatmapProps<Day extends CalendarHeatmapDay> = {
 	/** Every day to show, in any order. Missing dates and null values render as gaps. */
 	readonly days: ReadonlyArray<Day>;
 	readonly onSelect?: undefined | ((day: Day) => void);
-};
-
-type CalendarCell<Day> = {
-	readonly day: Day;
-	readonly date: string;
-	readonly week: number;
-	readonly weekday: number;
-	readonly level: CalendarHeatmapLevel;
 };
 
 const calendarParts = (date: string) => DateTime.toParts(DateTime.makeUnsafe(date));
@@ -260,27 +260,14 @@ const tooltipValue = (
 /** A timestamped value; `null` marks a line break, not a known zero. */
 export type TimeSeriesPoint = { readonly at: string; readonly value: null | number };
 
-/** One ranked row; `key` must be unique and stable. */
-export type RankedBarListRow = {
-	readonly key: string;
-	readonly label: Text;
-	readonly value: number;
-};
+type SeriesRow = { readonly ms: number; readonly value: null | number };
 
-export type RankedBarListProps = {
-	readonly rows: ReadonlyArray<RankedBarListRow>;
-	/** Text shown beside each bar, such as a percentage or count. */
-	readonly formatValue: (row: RankedBarListRow) => string;
-};
-
-export type SparklineProps = {
+type SparklineProps = {
 	readonly ariaLabel: Text;
 	/** `accent` draws in the chart accent color, `muted` in a neutral. */
 	readonly tone: "muted" | "accent";
 	readonly points: ReadonlyArray<TimeSeriesPoint>;
 };
-
-type SeriesRow = { readonly ms: number; readonly value: null | number };
 
 type CoverageSegment = {
 	readonly key: string;
@@ -289,39 +276,6 @@ type CoverageSegment = {
 	/** `solid` for the primary share, `soft` for a secondary share, `empty` for what is missing. */
 	readonly tone: "soft" | "solid" | "empty";
 };
-
-/** Rows sorted by descending value, each with a single-hue bar scaled to the largest value. */
-export function RankedBarList({ rows, formatValue }: RankedBarListProps) {
-	const t = useT();
-	const ranked = [...rows].sort((left, right) => right.value - left.value);
-	const report = useReportBlock(() => ({
-		kind: "text",
-		lines: ranked.map((row) =>
-			t(kernelMessage("ui.field-value", { label: row.label, value: formatValue(row) })),
-		),
-	}));
-	const max = Math.max(0, ...ranked.map(({ value }) => value));
-	return (
-		<div ref={report} className="contents">
-			<ol className="flex flex-col gap-3">
-				{ranked.map((row) => (
-					<li key={row.key} className="flex flex-col gap-1">
-						<div className="flex items-baseline justify-between gap-3 text-body">
-							<span className="min-w-0 truncate text-text">{row.label}</span>
-							<span className="shrink-0 text-text-muted tabular-nums">{formatValue(row)}</span>
-						</div>
-						<div aria-hidden="true" className="h-2 overflow-hidden rounded-pill bg-chart-seq-0">
-							<div
-								className="h-full rounded-pill bg-chart-accent"
-								style={{ width: `${max > 0 ? (Math.max(0, row.value) / max) * 100 : 0}%` }}
-							/>
-						</div>
-					</li>
-				))}
-			</ol>
-		</div>
-	);
-}
 
 const coverageTones = {
 	soft: "bg-chart-seq-2",
@@ -380,7 +334,7 @@ export function CoverageBar(props: {
 							) : null,
 						)}
 			</div>
-			<ul aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 text-micro text-text-subtle">
+			<ul aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 text-micro text-text-muted">
 				{props.segments.map((segment) => (
 					<li key={segment.key} className="inline-flex items-center gap-1">
 						<span className={clsx("size-2 rounded-xs", coverageTones[segment.tone])} />
@@ -730,23 +684,6 @@ export type PeriodTrendPoint = ReportingChartValue & {
 	readonly at: string;
 };
 
-export type HourlyHistogramBucket = ReportingChartValue & {
-	/** Local reporting hour, 0–23, already aggregated in timeZone. */
-	readonly hour: number;
-};
-
-export type ReportingChartValue = {
-	readonly value: null | number;
-	/** Quantity coverage, estimate provenance, or other domain-owned context. */
-	readonly detail?: Text | undefined;
-};
-
-export type HourlyHistogramProps<Bucket extends HourlyHistogramBucket> = ReportingChartProps & {
-	/** Omitted hours are missing, not zero. Supply explicit zeros for known empty hours. */
-	readonly buckets: ReadonlyArray<Bucket>;
-	readonly onSelect?: undefined | ((bucket: Bucket) => void);
-};
-
 export type PeriodTrendChartProps<Point extends PeriodTrendPoint> = ReportingChartProps & {
 	readonly label: Text;
 	/** Bars suit per-bucket totals; lines suit levels such as averages. Defaults to bars. */
@@ -766,6 +703,11 @@ type ExactRow = {
 	readonly cells: ReadonlyArray<null | ExactCell>;
 };
 
+type HourlyHistogramBucket = ReportingChartValue & {
+	/** Local reporting hour, 0–23, already aggregated in timeZone. */
+	readonly hour: number;
+};
+
 type ExactCell = {
 	readonly label: Text;
 	readonly value: string;
@@ -778,6 +720,18 @@ type PeriodChartRow<Point> = {
 	readonly index: number;
 	readonly value: null | number;
 	readonly period: "current" | "previous";
+};
+
+type ReportingChartValue = {
+	readonly value: null | number;
+	/** Quantity coverage, estimate provenance, or other domain-owned context. */
+	readonly detail?: Text | undefined;
+};
+
+type HourlyHistogramProps<Bucket extends HourlyHistogramBucket> = ReportingChartProps & {
+	/** Omitted hours are missing, not zero. Supply explicit zeros for known empty hours. */
+	readonly buckets: ReadonlyArray<Bucket>;
+	readonly onSelect?: undefined | ((bucket: Bucket) => void);
 };
 
 type ReportingChartProps = {
@@ -1274,7 +1228,7 @@ function ChartEmpty(props: { readonly message: Text; readonly compact: boolean }
 function ExactValue({ entry }: { readonly entry: null | ExactCell }) {
 	const t = useT();
 	if (entry === null) {
-		return <span className="text-text-subtle">—</span>;
+		return <span className="text-text-muted">—</span>;
 	}
 	return (
 		<span className="flex flex-col items-end">
@@ -1293,7 +1247,7 @@ function ExactValue({ entry }: { readonly entry: null | ExactCell }) {
 				entry.value
 			)}
 			{entry.detail === undefined || entry.detail === "" ? null : (
-				<span className="text-micro text-text-subtle">{entry.detail}</span>
+				<span className="text-micro text-text-muted">{entry.detail}</span>
 			)}
 		</span>
 	);
@@ -1380,19 +1334,12 @@ const exactColumns = (
 	period: string,
 	headers: ReadonlyArray<string>,
 ): ReadonlyArray<DataTableColumn<ExactRow>> => [
-	{
-		id: "period",
-		header: period,
-		cell: (row) => row.period,
-		headerClassName: "px-3 py-2 font-medium",
-		cellClassName: "px-3 py-2 align-middle text-text",
-	},
+	{ id: "period", header: period, cell: (row) => row.period },
 	...headers.map((header, index) => ({
 		header,
 		id: `value-${index}`,
-		headerClassName: "px-3 py-2 text-right font-medium",
+		align: "end" as const,
 		cell: (row: ExactRow) => <ExactValue entry={row.cells[index] ?? null} />,
-		cellClassName: "px-3 py-2 text-right align-middle text-text tabular-nums",
 	})),
 ];
 
@@ -1403,17 +1350,13 @@ function ExactValuesTable(props: {
 }) {
 	const t = useT();
 	return (
-		<div className="max-h-80 overflow-y-auto rounded-md border border-border">
-			<DataTable
-				data={props.rows}
-				getRowId={(row) => row.key}
-				rowClassName="border-t border-border"
-				className="w-full border-collapse text-left text-label"
-				headerClassName="sticky top-0 bg-surface-2 text-text-muted"
-				columns={exactColumns(t(kernelMessage("ui.chart.period")), props.headers)}
-				aria-label={t(kernelMessage("ui.chart.exact-values", { chart: props.ariaLabel }))}
-			/>
-		</div>
+		<DataTable
+			bounded
+			data={props.rows}
+			getRowId={(row) => row.key}
+			columns={exactColumns(t(kernelMessage("ui.chart.period")), props.headers)}
+			aria-label={t(kernelMessage("ui.chart.exact-values", { chart: props.ariaLabel }))}
+		/>
 	);
 }
 
@@ -1591,3 +1534,6 @@ function ReportChart(props: { readonly title: Text; readonly children: ReactNode
 		</div>
 	);
 }
+
+export { RankingReport } from "./ranking-report";
+export { RankedBarList } from "./ranked-bar-list";

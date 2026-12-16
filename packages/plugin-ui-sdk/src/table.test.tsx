@@ -5,6 +5,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 
 import { render } from "./i18n.test-support";
+import { Card } from "./surface";
 import { DataTable, type DataTableColumn, displayValueText } from "./table";
 
 describe("displayValueText", () => {
@@ -36,44 +37,51 @@ const columns: ReadonlyArray<DataTableColumn<Person>> = [
 	},
 ];
 
+const frame = () => screen.getByRole("table", { name: "People" }).parentElement;
+
 describe("DataTable", () => {
-	it("renders semantic configured columns with static classes and stable row ids", () => {
+	it("renders semantic columns with added classes, trailing figures and stable row ids", () => {
 		const first = { id: "first", name: "First" };
 		const second = { id: "second", name: "Second" };
+		const figures: ReadonlyArray<DataTableColumn<Person>> = [
+			...columns,
+			{ id: "count", align: "end", header: "Count", cell: ({ name }) => name.length },
+		];
 		const { rerender } = render(
-			<DataTable
-				columns={columns}
-				className="table"
-				data={[first, second]}
-				rowClassName="body-row"
-				getRowId={({ id }) => id}
-				headerClassName="table-head"
-			/>,
+			<DataTable columns={figures} data={[first, second]} getRowId={({ id }) => id} />,
 		);
 
 		const table = screen.getByRole("table");
 		const firstRow = within(table).getByText("First").closest("tr");
-		expect(table.classList.contains("table")).toBe(true);
 		expect(within(table).getByRole("columnheader", { name: "Name" }).getAttribute("scope")).toBe(
 			"col",
 		);
 		expect(within(table).getAllByRole("row")).toHaveLength(3);
 		expect(within(table).getByText("First").classList.contains("body-cell")).toBe(true);
-		expect(within(table).getByRole("columnheader").classList.contains("header-cell")).toBe(true);
-		expect(table.querySelector("thead")?.classList.contains("table-head")).toBe(true);
-		expect(firstRow?.classList.contains("body-row")).toBe(true);
-
-		rerender(
-			<DataTable
-				columns={columns}
-				className="table"
-				data={[second, first]}
-				rowClassName="body-row"
-				getRowId={({ id }) => id}
-				headerClassName="table-head"
-			/>,
+		expect(
+			within(table).getByRole("columnheader", { name: "Name" }).classList.contains("header-cell"),
+		).toBe(true);
+		expect(within(table).getByRole("columnheader", { name: "Count" }).className).toContain(
+			"text-right",
 		);
+		expect(within(table).getAllByText("5")[0]?.className).toContain("text-right");
+
+		rerender(<DataTable columns={figures} data={[second, first]} getRowId={({ id }) => id} />);
 		expect(within(table).getByText("First").closest("tr")).toBe(firstRow);
+	});
+
+	it("frames itself as a surface except inside a card", () => {
+		const data = [{ id: "first", name: "First" }];
+		const { rerender } = render(
+			<DataTable data={data} columns={columns} aria-label="People" getRowId={({ id }) => id} />,
+		);
+		expect(frame()?.className).toContain("border-border-card");
+		rerender(
+			<Card>
+				<DataTable data={data} columns={columns} aria-label="People" getRowId={({ id }) => id} />
+			</Card>,
+		);
+		expect(frame()?.className).not.toContain("border-border-card");
 	});
 
 	it("supports custom row rendering and structured body-end status rows", () => {
@@ -90,7 +98,6 @@ describe("DataTable", () => {
 				bodyEndRows={[
 					{
 						id: "loading",
-						rowClassName: "status-row",
 						cellClassName: "status-cell",
 						content: <p role="status">Loading more...</p>,
 					},
@@ -101,7 +108,6 @@ describe("DataTable", () => {
 		expect(screen.getByText("First custom").closest("tr")?.dataset.rowId).toBe("first");
 		const status = screen.getByRole("status");
 		expect(status.textContent).toBe("Loading more...");
-		expect(status.closest("tr")?.classList.contains("status-row")).toBe(true);
 		expect(status.closest("td")?.classList.contains("status-cell")).toBe(true);
 		expect(status.closest("td")?.getAttribute("colspan")).toBe("1");
 	});
@@ -148,7 +154,9 @@ describe("DataTable", () => {
 		expect(table.getAttribute("aria-describedby")).toBe("people-description");
 		expect(table.tabIndex).toBe(0);
 		const headers = within(table).getAllByRole("columnheader");
-		expect(headers.map((header) => [header.textContent, header.className])).toEqual([
+		expect(
+			headers.map((header) => [header.textContent, header.className.split(" ").at(-1)]),
+		).toEqual([
 			["Sort name", "action-header"],
 			["Name", "header-cell"],
 			["Empty", "empty-header"],
@@ -157,7 +165,7 @@ describe("DataTable", () => {
 		expect(
 			within(table)
 				.getAllByRole("cell")
-				.map((cell) => [cell.textContent, cell.className]),
+				.map((cell) => [cell.textContent, cell.className.split(" ").at(-1)]),
 		).toEqual([
 			["Open First", "action-cell"],
 			["First", "body-cell"],

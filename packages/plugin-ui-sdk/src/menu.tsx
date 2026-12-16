@@ -1,11 +1,10 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import type { Text } from "@ryot-io/i18n/text";
-import type { HotkeyChord } from "@tanstack/react-hotkeys";
 import clsx from "clsx";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { AppIcon } from "./icon";
-import { ShortcutScopeContext, useOverlayScope, useShortcut } from "./shortcut";
+import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type MenuItem = {
 	readonly key: string;
@@ -22,42 +21,25 @@ export type MenuItem = {
 
 export function Menu(props: {
 	readonly label: Text;
-	readonly open?: boolean;
-	readonly className?: string;
 	readonly trigger: ReactElement;
-	readonly shortcut?: HotkeyChord;
 	readonly note?: Text | undefined;
-	readonly align?: "end" | "start";
-	readonly focusSelected?: boolean;
-	readonly matchTriggerWidth?: boolean;
-	readonly onSelectAfterClose?: boolean;
 	readonly items: ReadonlyArray<MenuItem>;
-	readonly onOpenChange?: (open: boolean) => void;
+	readonly align?: "end" | "start" | undefined;
+	readonly matchTriggerWidth?: boolean | undefined;
 }) {
-	const [internalOpen, setInternalOpen] = useState(false);
-	const open = props.open ?? internalOpen;
-	const onOpenChange = props.onOpenChange ?? setInternalOpen;
+	const [open, setOpen] = useState(false);
 	const actions = useRef<BaseMenu.Root.Actions>(null);
-	const selectedItem = useRef<HTMLElement>(null);
-	const pendingSelection = useRef<null | (() => void)>(null);
 	const overlay = useOverlayScope(open, () => actions.current?.close());
-	const focusSelected = () => selectedItem.current?.focus();
 	const checkedKey = props.items.find((item) => item.checked === true)?.key;
 	const items = props.items.map((item) => {
 		const itemProps = {
 			label: item.label,
 			title: item.title,
+			onClick: item.onSelect,
 			disabled: item.disabled,
 			"aria-label": item.accessibleLabel,
-			onClick: () => {
-				if (props.onSelectAfterClose === true) {
-					pendingSelection.current = item.onSelect;
-				} else {
-					item.onSelect();
-				}
-			},
 			className: clsx(
-				"flex min-h-8 w-full cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11",
+				"flex min-h-8 w-full cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body outline-none data-highlighted:bg-hover data-disabled:text-text-muted pointer-coarse:min-h-11",
 				item.destructive === true ? "text-danger" : "text-text",
 			),
 			children: item.content ?? (
@@ -67,7 +49,7 @@ export function Menu(props: {
 					)}
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
 					{item.checked === true && (
-						<span aria-hidden="true" className="shrink-0 text-accent-text">
+						<span aria-hidden="true" className="shrink-0 text-brand">
 							<AppIcon size="sm" name="check" />
 						</span>
 					)}
@@ -77,13 +59,7 @@ export function Menu(props: {
 		return item.checked === undefined ? (
 			<BaseMenu.Item key={item.key} {...itemProps} />
 		) : (
-			<BaseMenu.RadioItem
-				closeOnClick
-				key={item.key}
-				value={item.key}
-				ref={item.checked && !item.disabled ? selectedItem : undefined}
-				{...itemProps}
-			/>
+			<BaseMenu.RadioItem closeOnClick key={item.key} value={item.key} {...itemProps} />
 		);
 	});
 	return (
@@ -92,30 +68,11 @@ export function Menu(props: {
 			open={open}
 			modal={false}
 			actionsRef={actions}
-			onOpenChange={(next) => onOpenChange(next)}
-			onOpenChangeComplete={(opened) => {
-				if (opened) {
-					if (props.focusSelected) {
-						focusSelected();
-					}
-					return;
-				}
-				const select = pendingSelection.current;
-				pendingSelection.current = null;
-				if (select !== null) {
-					requestAnimationFrame(select);
-				}
-			}}
+			onOpenChange={(next) => setOpen(next)}
 		>
 			<BaseMenu.Trigger render={props.trigger} />
-			{props.shortcut !== undefined && (
-				<MenuShortcut shortcut={props.shortcut} activate={() => onOpenChange(true)} />
-			)}
 			<BaseMenu.Portal>
 				<ShortcutScopeContext value={overlay.scope}>
-					{props.shortcut !== undefined && props.focusSelected === true && (
-						<MenuShortcut capture activate={focusSelected} shortcut={props.shortcut} />
-					)}
 					<BaseMenu.Positioner
 						sideOffset={4}
 						className="z-50"
@@ -125,9 +82,8 @@ export function Menu(props: {
 						<BaseMenu.Popup
 							aria-label={props.label}
 							className={clsx(
-								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-card outline-none",
-								props.matchTriggerWidth ? "w-(--anchor-width)" : "w-56",
-								props.className,
+								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-raised outline-none",
+								props.matchTriggerWidth === true ? "w-(--anchor-width)" : "w-56",
 							)}
 						>
 							{props.items.some((item) => item.checked !== undefined) ? (
@@ -136,7 +92,7 @@ export function Menu(props: {
 								items
 							)}
 							{props.note !== undefined && (
-								<p className="mt-1 border-t border-border px-2.5 pt-2 pb-1 text-label text-text-subtle">
+								<p className="mt-1 border-t border-border px-2.5 pt-2 pb-1 text-label text-text-muted">
 									{props.note}
 								</p>
 							)}
@@ -146,14 +102,4 @@ export function Menu(props: {
 			</BaseMenu.Portal>
 		</BaseMenu.Root>
 	);
-}
-
-function MenuShortcut(props: {
-	readonly capture?: boolean;
-	readonly activate: () => void;
-	readonly shortcut: HotkeyChord;
-}) {
-	// Inside the open menu the chord includes Space, which a focused item would otherwise activate.
-	useShortcut(props.shortcut, props.activate, { capture: props.capture === true });
-	return null;
 }

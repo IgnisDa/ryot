@@ -3,6 +3,7 @@ import { isJsonObject, type JsonValue } from "@ryot-io/contract/schema/json";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { Disclosure, disclosurePanelClassName, DisclosureTrigger } from "./disclosure";
@@ -57,28 +58,35 @@ const resolve = (schema: JsonValue | undefined, root: JsonSchema, value: JsonVal
 
 const OPEN_DEPTH = 2;
 
-const acronyms = new Set(["id", "ids", "url", "api", "uri", "urls"]);
-
-const fieldLabel = (key: string) => {
-	const words = key
-		.replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2")
-		.split(/[\s_-]+/)
-		.filter((word) => word !== "")
-		.map((word) => (acronyms.has(word.toLowerCase()) ? word.toUpperCase() : word.toLowerCase()));
-	const [first = key, ...rest] = words;
-	return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(" ");
+const titledFields = (
+	schema: JsonSchema,
+	root: JsonSchema,
+	value: Readonly<Record<string, JsonValue>>,
+) => {
+	const properties = isJsonObject(schema["properties"]) ? schema["properties"] : {};
+	return Object.keys(properties).flatMap((key) => {
+		const child = value[key];
+		if (child === undefined) {
+			return [];
+		}
+		const childSchema = resolve(properties[key], root, child);
+		const title = childSchema["title"];
+		return typeof title === "string" && title !== ""
+			? [{ key, child, label: title, schema: childSchema }]
+			: [];
+	});
 };
 
 const isComposite = (value: JsonValue) =>
 	(isJsonArray(value) && value.some((item) => item !== null && typeof item === "object")) ||
 	(isJsonObject(value) && Object.keys(value).length > 0);
 
-const countMessage = (value: JsonValue) =>
+const countMessage = (value: JsonValue, schema: JsonSchema, root: JsonSchema) =>
 	isJsonArray(value)
 		? kernelMessage("ui.json-values.count", { kind: "items", count: value.length })
 		: kernelMessage("ui.json-values.count", {
 				kind: "fields",
-				count: Object.keys(isJsonObject(value) ? value : {}).length,
+				count: isJsonObject(value) ? titledFields(schema, root, value).length : 0,
 			});
 
 type ValueProps = {
@@ -88,18 +96,19 @@ type ValueProps = {
 	readonly schema: JsonSchema;
 };
 
+/** Renders only fields whose schema has a `title`; untitled fields have no readable label. */
 export function JsonSchemaValues(props: {
 	readonly value: JsonValue;
 	readonly schema: JsonSchema;
+	readonly className?: string;
 }) {
+	const schema = resolve(props.schema, props.schema, props.value);
+	if (isJsonObject(props.value) && titledFields(schema, props.schema, props.value).length === 0) {
+		return null;
+	}
 	return (
-		<div className="min-w-0 text-body">
-			<Value
-				depth={0}
-				root={props.schema}
-				value={props.value}
-				schema={resolve(props.schema, props.schema, props.value)}
-			/>
+		<div className={clsx("min-w-0 text-body", props.className)}>
+			<Value depth={0} schema={schema} root={props.schema} value={props.value} />
 		</div>
 	);
 }
@@ -113,13 +122,11 @@ function Group(props: ValueProps & { readonly label: string; readonly term: bool
 			<Header>
 				<DisclosureTrigger
 					variant="inline"
-					className="max-w-full gap-1 rounded-sm text-text-subtle hover:text-text"
+					className="max-w-full gap-1 rounded-sm text-text-muted hover:text-text"
 				>
 					<span className="min-w-0 break-words">{props.label}</span>{" "}
 					<span className="shrink-0 text-label">
-						{t(
-							kernelMessage("ui.json-values.group-count", { count: t(countMessage(props.value)) }),
-						)}
+						{t(countMessage(props.value, props.schema, props.root))}
 					</span>
 				</DisclosureTrigger>
 			</Header>
@@ -139,7 +146,7 @@ function Value(props: ValueProps): ReactNode {
 	const { root, depth, value, schema } = props;
 	const none = t(kernelMessage("common.value.none"));
 	if (value === null) {
-		return <span className="text-text-subtle">{none}</span>;
+		return <span className="text-text-muted">{none}</span>;
 	}
 	if (typeof value === "boolean") {
 		return t(kernelMessage(value ? "common.value.yes" : "common.value.no"));
@@ -149,7 +156,7 @@ function Value(props: ValueProps): ReactNode {
 	}
 	if (!isJsonObject(value)) {
 		if (value.length === 0) {
-			return <span className="text-text-subtle">{none}</span>;
+			return <span className="text-text-muted">{none}</span>;
 		}
 		const items = resolve(schema["items"], root, value[0] ?? null);
 		if (value.every((item) => item === null || typeof item !== "object")) {
@@ -188,21 +195,13 @@ function Value(props: ValueProps): ReactNode {
 			</ol>
 		);
 	}
-	const properties = isJsonObject(schema["properties"]) ? schema["properties"] : {};
-	const keys = [
-		...Object.keys(properties).filter((key) => value[key] !== undefined),
-		...Object.keys(value).filter((key) => properties[key] === undefined),
-	];
-	if (keys.length === 0) {
-		return <span className="text-text-subtle">{none}</span>;
+	const fields = titledFields(schema, root, value);
+	if (fields.length === 0) {
+		return <span className="text-text-muted">{none}</span>;
 	}
 	return (
 		<dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5">
-			{keys.map((key) => {
-				const child = value[key] ?? null;
-				const childSchema = resolve(properties[key], root, child);
-				const title = childSchema["title"];
-				const label = typeof title === "string" ? title : fieldLabel(key);
+			{fields.map(({ key, child, label, schema: childSchema }) => {
 				return isComposite(child) ? (
 					<Group
 						term
@@ -215,7 +214,7 @@ function Value(props: ValueProps): ReactNode {
 					/>
 				) : (
 					<div key={key} className="contents">
-						<dt className="text-text-subtle">{label}</dt>
+						<dt className="text-text-muted">{label}</dt>
 						<dd className="min-w-0 font-medium">
 							<Value root={root} value={child} depth={depth + 1} schema={childSchema} />
 						</dd>

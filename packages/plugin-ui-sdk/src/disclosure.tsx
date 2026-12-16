@@ -59,7 +59,7 @@ export function DisclosureTrigger(props: {
 			<AppIcon
 				size="sm"
 				name="chevron-down"
-				className="shrink-0 text-text-subtle transition-transform duration-150 group-disabled:hidden group-data-panel-open:rotate-180 motion-reduce:transition-none"
+				className="shrink-0 text-text-muted transition-transform duration-150 group-disabled:hidden group-data-panel-open:rotate-180 motion-reduce:transition-none"
 			/>
 		</Collapsible.Trigger>
 	);

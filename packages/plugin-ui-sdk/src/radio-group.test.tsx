@@ -9,7 +9,7 @@ import { Effect } from "effect";
 import { useState } from "react";
 
 import { render } from "./i18n.test-support";
-import { RadioGroup } from "./radio-group";
+import { RadioGroup, RadioList } from "./radio-group";
 
 const options = [
 	{ value: "light", label: testText("Light") },
@@ -124,4 +124,32 @@ describe("RadioGroup", () => {
 			}),
 		testTimeout,
 	);
+});
+
+describe("RadioList", () => {
+	it("describes card options with their description", () => {
+		const changes: string[] = [];
+		render(
+			<RadioList
+				value="cloud"
+				variant="card"
+				label={testText("Server")}
+				onChange={(value) => changes.push(value)}
+				options={[
+					{ value: "cloud", label: testText("Cloud"), description: testText("Hosted for you") },
+					{ value: "self", label: testText("Self-hosted") },
+				]}
+			/>,
+		);
+
+		const cloud = screen.getByRole("radio", { name: "Cloud" });
+		const described = document.getElementById(cloud.getAttribute("aria-describedby") ?? "");
+		expect(described?.textContent).toBe("Hosted for you");
+		expect(
+			screen.getByRole("radio", { name: "Self-hosted" }).hasAttribute("aria-describedby"),
+		).toBe(false);
+
+		fireEvent.click(screen.getByRole("radio", { name: "Self-hosted" }));
+		expect(changes).toEqual(["self"]);
+	});
 });

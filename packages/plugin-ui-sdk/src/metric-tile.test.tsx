@@ -5,7 +5,7 @@ import { screen } from "@testing-library/react";
 
 import { render } from "./i18n.test-support";
 import { countUnit, durationUnit, metricDelta } from "./metric-format";
-import { ChartCard, MetricGrid } from "./metric-tile";
+import { MetricGrid } from "./metric-tile";
 
 const plural = (one: string, other: string) => countUnit((count) => (count === 1 ? one : other));
 
@@ -83,22 +83,29 @@ describe("MetricGrid", () => {
 			"↑ 20%+2 items",
 		]);
 	});
-});
 
-describe("ChartCard", () => {
-	it("titles its content and keeps actions beside the heading", () => {
+	it("shows caller-formatted figures with their hint and marks warning figures", () => {
 		render(
-			<ChartCard
-				title={testText("Trend")}
-				description="Oct 2 – 31, 2026"
-				actions={<button type="button">Metric</button>}
-			>
-				<p>Chart</p>
-			</ChartCard>,
+			<MetricGrid
+				compact
+				variant="tiles"
+				metrics={[
+					{ key: "sets", text: "3 of 5", hint: "2 exercises", label: testText("Sets") },
+					{ text: "2", key: "skipped", tone: "warning", label: testText("Skipped") },
+				]}
+			/>,
 		);
-		expect(screen.getByRole("heading", { name: "Trend" })).toBeDefined();
-		expect(screen.getByText("Oct 2 – 31, 2026")).toBeDefined();
-		expect(screen.getByRole("button", { name: "Metric" })).toBeDefined();
-		expect(screen.getByText("Chart")).toBeDefined();
+		expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual([
+			"Sets",
+			"Skipped",
+		]);
+		expect(screen.getAllByRole("definition").map((value) => value.textContent)).toEqual([
+			"3 of 5",
+			"2 exercises",
+			"2",
+		]);
+		expect(screen.getByText("2", { selector: "span" }).classList.contains("text-warning")).toBe(
+			true,
+		);
 	});
 });

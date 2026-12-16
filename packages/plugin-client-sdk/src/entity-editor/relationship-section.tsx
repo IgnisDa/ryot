@@ -89,7 +89,7 @@ export function RelationshipSection(props: {
 		<section aria-label={definitionName} className="flex flex-col gap-2">
 			<h3 className="text-body font-semibold text-text">{definitionName}</h3>
 			{targets.length === 0 ? (
-				<p className="text-label text-text-subtle">
+				<p className="text-label text-text-muted">
 					{t(kernelMessage("sdk.entity-editor.none-added"))}
 				</p>
 			) : (

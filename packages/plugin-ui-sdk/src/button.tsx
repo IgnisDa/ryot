@@ -9,9 +9,9 @@ import { Tooltip } from "./tooltip";
 const variantClasses = {
 	dangerGhost: "font-medium text-danger hover:bg-danger-soft",
 	secondary: "bg-surface-2 font-medium text-text hover:bg-surface-3",
+	danger: "bg-danger font-semibold text-danger-ink hover:opacity-90",
 	ghost: "font-medium text-text-muted hover:bg-hover hover:text-text",
 	primary: "bg-accent font-semibold text-accent-ink hover:bg-accent-hover",
-	danger: "bg-danger-solid font-semibold text-danger-ink hover:opacity-90",
 	outline: "border border-border-emphasis font-medium text-text hover:bg-hover",
 	switch:
 		"font-semibold text-text-muted aria-pressed:bg-text aria-pressed:text-bg forced-colors:aria-pressed:outline-2",
@@ -28,22 +28,27 @@ const sizeClasses = {
 	sm: "min-h-8 gap-1.5 rounded-sm px-2.5 text-label pointer-coarse:min-h-10 [&_svg]:size-3.5",
 } as const;
 
+const widthClasses = { auto: "", full: "w-full" } as const;
+
 type ButtonProps = ComponentProps<"button"> & {
 	readonly loading?: boolean;
 	readonly shortcut?: HotkeyChord;
 	readonly size?: keyof typeof sizeClasses;
+	readonly width?: keyof typeof widthClasses;
 	readonly variant?: keyof typeof variantClasses;
 };
 
 export const buttonClassName = (
 	variant: keyof typeof variantClasses = "primary",
 	size: keyof typeof sizeClasses = "md",
+	width: keyof typeof widthClasses = "auto",
 ) =>
 	linkVariants.has(variant)
 		? variantClasses[variant]
 		: clsx(
-				"relative inline-flex items-center justify-center py-1.5 leading-5 [&_svg]:shrink-0 transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+				"relative inline-flex items-center justify-center py-1.5 leading-5 [&_svg]:shrink-0 transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50",
 				sizeClasses[size],
+				widthClasses[width],
 				variantClasses[variant],
 			);
 
@@ -54,6 +59,7 @@ export function Button({
 	shortcut,
 	className,
 	size = "md",
+	width = "auto",
 	variant = "primary",
 	type = linkVariants.has(variant) ? "button" : undefined,
 	...props
@@ -64,7 +70,7 @@ export function Button({
 			aria-keyshortcuts={shortcut}
 			aria-busy={loading === true ? true : undefined}
 			disabled={disabled === true || loading === true}
-			className={clsx(buttonClassName(variant, size), className)}
+			className={clsx(buttonClassName(variant, size, width), className)}
 			{...props}
 		>
 			{loading === true ? (

@@ -8,10 +8,6 @@ import { useLayoutEffect, useRef } from "react";
 import { Button, IconButton } from "./button";
 import { AppIcon } from "./icon";
 
-export type ActivityTone = "error" | "pending" | "success" | "warning";
-
-export type ActivityAction = { readonly label: Text; readonly onClick: () => void };
-
 export type ActivityTrayEntry = {
 	readonly id: string;
 	readonly title: Text;
@@ -24,6 +20,10 @@ export type ActivityTrayEntry = {
 	readonly onDismiss?: undefined | (() => void);
 };
 
+type ActivityTone = "error" | "pending" | "success" | "warning";
+
+type ActivityAction = { readonly label: Text; readonly onClick: () => void };
+
 const toneClasses = {
 	error: "text-danger",
 	success: "text-success",
@@ -35,7 +35,7 @@ const markerClasses = {
 	error: "bg-danger",
 	success: "bg-success",
 	warning: "bg-warning",
-	pending: "animate-pulse bg-text-subtle motion-reduce:animate-none",
+	pending: "animate-pulse bg-text-muted motion-reduce:animate-none",
 } as const satisfies Record<ActivityTone, string>;
 
 type ActivityTrayProps = {
@@ -132,7 +132,7 @@ function Toast(props: {
 					)}
 				/>
 			}
-			className="pointer-events-auto flex w-full translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-card transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-swiping:transition-none motion-reduce:transition-none"
+			className="pointer-events-auto flex w-full translate-x-(--toast-swipe-movement-x) translate-y-(--toast-swipe-movement-y) gap-3 rounded-lg border border-border-card bg-raised p-3 text-body text-text shadow-raised transition-[opacity,translate] duration-200 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 data-swiping:transition-none motion-reduce:transition-none"
 		>
 			<span
 				aria-hidden="true"

@@ -91,20 +91,19 @@ export function SyncCountLine(props: {
 		return null;
 	}
 	return (
-		<span className="inline-flex items-center gap-2">
-			{props.populating > 0 && (
+		<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+			{props.populating > 0 ? (
 				<span className="inline-flex items-center gap-1.5">
 					<SyncPip reason="populating" />
 					{t(kernelMessage("ui.sync.populating-count", { count: props.populating }))}
 				</span>
-			)}
-			{props.populating > 0 && props.translating > 0 && <span aria-hidden="true">·</span>}
-			{props.translating > 0 && (
+			) : null}
+			{props.translating > 0 ? (
 				<span className="inline-flex items-center gap-1.5">
 					<SyncPip reason="translating" />
 					{t(kernelMessage("ui.sync.translating-count", { count: props.translating }))}
 				</span>
-			)}
+			) : null}
 		</span>
 	);
 }
@@ -125,7 +124,6 @@ export function EntityArtWell(props: {
 	readonly shape?: ArtShape | undefined;
 	readonly sizes?: ImgHTMLAttributes<HTMLImageElement>["sizes"];
 	readonly srcSet?: ImgHTMLAttributes<HTMLImageElement>["srcSet"];
-	readonly onLoad?: ImgHTMLAttributes<HTMLImageElement>["onLoad"];
 	readonly loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
 	readonly referrerPolicy?: ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
 }) {
@@ -138,7 +136,6 @@ export function EntityArtWell(props: {
 				src={props.url}
 				sizes={props.sizes}
 				srcSet={props.srcSet}
-				onLoad={props.onLoad}
 				loading={props.loading ?? "lazy"}
 				referrerPolicy={props.referrerPolicy}
 				onError={() => setFailedUrl(props.url)}
@@ -163,8 +160,8 @@ export function EntityArtWell(props: {
 			<span
 				aria-hidden="true"
 				className={clsx(
-					"font-display font-semibold text-heading",
-					pending ? "text-text-subtle/40" : "text-text-subtle",
+					"font-semibold text-heading",
+					pending ? "text-text-muted/40" : "text-text-muted",
 				)}
 			>
 				{entityMonogram(props.monogram)}

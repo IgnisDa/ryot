@@ -7,10 +7,12 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import clsx from "clsx";
 import { type ComponentProps, Fragment, type ReactNode } from "react";
 
 import type { MetricFormat, MetricUnit } from "./metric-format";
 import { reportText, useReportBlock } from "./report";
+import { useInsideCard } from "./surface";
 
 export const displayValueText = (
 	t: (message: Message) => Text,
@@ -52,15 +54,14 @@ export type DataTableColumn<T> = {
 	readonly report?: false;
 	readonly header: ReactNode;
 	readonly rowHeader?: boolean;
+	/** Added to the column's cells, such as muted text or a minimum width. */
 	readonly cellClassName?: string;
+	/** Added to the column's header, such as responsive visibility. */
 	readonly headerClassName?: string;
+	/** `end` aligns figures and actions to the trailing edge without wrapping. */
+	readonly align?: "end" | undefined;
 	readonly cell?: (item: T) => ReactNode;
 };
-
-export const dataTableHeaderCellClassName = "px-3 py-2.5 text-left font-medium text-text-muted";
-
-export const dataTableNumericHeaderCellClassName =
-	"px-3 py-2.5 text-right font-medium text-text-muted";
 
 export const metricColumn = <T,>(
 	format: MetricFormat,
@@ -71,43 +72,56 @@ export const metricColumn = <T,>(
 ): DataTableColumn<T> => ({
 	id,
 	header,
-	headerClassName: dataTableNumericHeaderCellClassName,
+	align: "end",
 	cell: (item) => format.formatMetric(value(item), unit),
-	cellClassName: "px-3 py-2.5 text-right text-text-muted",
 });
 
 type DataTableBodyEndRow = {
 	readonly id: string;
 	readonly content: ReactNode;
-	readonly rowClassName?: string;
 	readonly cellClassName?: string;
 };
 
-type DataTableProps<T> = Omit<ComponentProps<"table">, "children"> & {
-	readonly rowClassName?: string;
-	readonly cellClassName?: string;
+type DataTableProps<T> = Omit<ComponentProps<"table">, "children" | "className"> & {
+	/** Caps the height and keeps the header in view while rows scroll. */
+	readonly bounded?: boolean;
 	readonly data: ReadonlyArray<T>;
-	readonly headerClassName?: string;
-	readonly headerCellClassName?: string;
 	readonly getRowId: (item: T) => string;
 	readonly renderRow?: (item: T) => ReactNode;
+	/** Keeps wide tables legible by scrolling sideways below this width. */
+	readonly minWidth?: keyof typeof minWidthClasses;
 	readonly columns: ReadonlyArray<DataTableColumn<T>>;
 	readonly bodyEndRows?: ReadonlyArray<DataTableBodyEndRow>;
 };
 
+const minWidthClasses = { md: "min-w-120", lg: "min-w-190", xl: "min-w-240" } as const;
+
+const headerCellClassName = <T,>(column: DataTableColumn<T>) =>
+	clsx(
+		"px-3 py-2.5 font-medium whitespace-nowrap",
+		column.align === "end" ? "text-right" : "text-left",
+		column.headerClassName,
+	);
+
+const bodyCellClassName = <T,>(column: DataTableColumn<T>) =>
+	clsx(
+		"px-3 py-2.5 align-baseline",
+		column.align === "end" ? "text-right whitespace-nowrap" : "text-left",
+		column.cellClassName,
+	);
+
+/** Rows of data on one horizontally scrolling surface, or flush inside a `Card`; columns own their cells. */
 export function DataTable<T>({
 	data,
 	columns,
+	bounded,
+	minWidth,
 	getRowId,
 	renderRow,
-	className,
-	rowClassName,
-	cellClassName,
-	headerClassName,
-	headerCellClassName,
 	bodyEndRows = emptyBodyEndRows,
 	...tableProps
 }: DataTableProps<T>) {
+	const insideCard = useInsideCard();
 	const report = useReportBlock(() => {
 		const selected = columns.filter((column) => column.report !== false);
 		if (renderRow) {
@@ -125,50 +139,60 @@ export function DataTable<T>({
 	});
 	return (
 		<div ref={report} className="contents">
-			<table className={className} {...tableProps}>
-				<thead className={headerClassName}>
-					<tr>
-						{columns.map((column) => (
-							<th
-								scope="col"
-								key={column.id}
-								className={column.headerClassName ?? headerCellClassName}
-							>
-								{column.header}
-							</th>
-						))}
-					</tr>
-				</thead>
-				<tbody>
-					{data.map((item) =>
-						renderRow ? (
-							<Fragment key={getRowId(item)}>{renderRow(item)}</Fragment>
-						) : (
-							<tr key={getRowId(item)} className={rowClassName}>
-								{columns.map((column) => {
-									const Cell = column.rowHeader === true ? "th" : "td";
-									return (
-										<Cell
-											key={column.id}
-											className={column.cellClassName ?? cellClassName}
-											scope={column.rowHeader === true ? "row" : undefined}
-										>
-											{column.cell?.(item)}
-										</Cell>
-									);
-								})}
-							</tr>
-						),
+			<div
+				className={clsx(
+					"min-w-0 overflow-x-auto",
+					insideCard ? "-mx-3" : "rounded-lg border border-border-card bg-surface",
+					bounded === true && "max-h-80 overflow-y-auto",
+				)}
+			>
+				<table
+					className={clsx(
+						"w-full border-collapse text-left text-label tabular-nums",
+						minWidth !== undefined && minWidthClasses[minWidth],
 					)}
-					{bodyEndRows.map((row) => (
-						<tr key={row.id} className={row.rowClassName}>
-							<td colSpan={columns.length} className={row.cellClassName}>
-								{row.content}
-							</td>
+					{...tableProps}
+				>
+					<thead className={clsx("text-text-muted", bounded === true && "sticky top-0 bg-surface")}>
+						<tr>
+							{columns.map((column) => (
+								<th scope="col" key={column.id} className={headerCellClassName(column)}>
+									{column.header}
+								</th>
+							))}
 						</tr>
-					))}
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{data.map((item) =>
+							renderRow ? (
+								<Fragment key={getRowId(item)}>{renderRow(item)}</Fragment>
+							) : (
+								<tr key={getRowId(item)} className="border-t border-border">
+									{columns.map((column) => {
+										const Cell = column.rowHeader === true ? "th" : "td";
+										return (
+											<Cell
+												key={column.id}
+												className={bodyCellClassName(column)}
+												scope={column.rowHeader === true ? "row" : undefined}
+											>
+												{column.cell?.(item)}
+											</Cell>
+										);
+									})}
+								</tr>
+							),
+						)}
+						{bodyEndRows.map((row) => (
+							<tr key={row.id} className="border-t border-border">
+								<td colSpan={columns.length} className={row.cellClassName}>
+									{row.content}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	);
 }

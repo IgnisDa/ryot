@@ -81,11 +81,59 @@ export const resolveDateTimeInput = (
 	return { iso, error, choices, occurrence: selected?.value ?? "" };
 };
 
-/** An instant's day in the device time zone, such as `Mar 12, 2026`. */
-export const formatDateLabel = (formatters: Formatters, value: string) =>
-	formatters
-		.dateTime({ day: "numeric", month: "short", year: "numeric", timeZone: deviceTimeZone() })
-		.format(Date.parse(value));
+const dateStyles = {
+	year: { year: "numeric" },
+	weekday: { weekday: "long" },
+	dayMonth: { day: "numeric", month: "short" },
+	time: { hour: "numeric", minute: "2-digit" },
+	monthYear: { month: "long", year: "numeric" },
+	date: { day: "numeric", month: "short", year: "numeric" },
+	longDate: { month: "long", day: "numeric", year: "numeric" },
+	weekdayDate: { month: "long", day: "numeric", weekday: "long" },
+	fullDate: { month: "long", day: "numeric", year: "numeric", weekday: "long" },
+	dateTime: { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" },
+	longDateTime: {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+	},
+	weekdayDateTime: {
+		day: "numeric",
+		month: "short",
+		hour: "numeric",
+		weekday: "short",
+		minute: "2-digit",
+	},
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+/** A named date presentation, such as `date` (`Mar 12, 2026`) or `time` (`2:30 PM`). */
+export type DateStyle = keyof typeof dateStyles;
+
+/** The locale's formatter for `style` in `timeZone`, the device zone unless given. */
+export const dateFormat = (
+	formatters: Formatters,
+	style: DateStyle,
+	timeZone: string = deviceTimeZone(),
+) => formatters.dateTime({ ...dateStyles[style], timeZone });
+
+/** An instant in `style`; an unreadable value is shown as given. */
+export const formatDate = (
+	formatters: Formatters,
+	style: DateStyle,
+	value: number | string,
+	timeZone?: string,
+) => {
+	const instant = typeof value === "string" ? Date.parse(value) : value;
+	return Number.isNaN(instant)
+		? String(value)
+		: dateFormat(formatters, style, timeZone).format(instant);
+};
+
+/** A `YYYY-MM-DD` date in `style`. It carries no zone, so it formats in UTC to keep its day. */
+export const formatCalendarDate = (formatters: Formatters, style: DateStyle, date: string) =>
+	formatDate(formatters, style, date, "UTC");
 
 const relativeDayUnits = [
 	[365, "year"],

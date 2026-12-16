@@ -16,12 +16,14 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
+	Chip,
 	entitlementActionLabel,
 	IconButton,
 	type MetricFormat,
 	Modal,
 	ModalClose,
 	MultiSelect,
+	RemovableChip,
 	SegmentedControl,
 	Select,
 	TextField,
@@ -107,7 +109,7 @@ export function ViewFiltersSheet({
 			}
 		>
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="font-display text-heading font-semibold text-text">{title}</h2>
+				<h2 className="text-heading font-semibold text-text">{title}</h2>
 				<ModalClose label={t(kernelMessage("common.action.close"))} />
 			</div>
 			{children}
@@ -520,6 +522,65 @@ const filterFieldChoices = (
 		};
 	});
 
+type FilterChipsProps = {
+	readonly onOpen: () => void;
+	readonly filter: undefined | ViewFilter;
+	readonly fields: readonly ViewFilterField[];
+	readonly onChange: (filter: undefined | ViewFilter) => void;
+};
+
+export function FilterChips(props: FilterChipsProps) {
+	if (props.filter === undefined) {
+		return null;
+	}
+	return props.fields.some(isRatingField) ? (
+		<RatingScaleStatus>{(scale) => <FilterChipsList {...props} scale={scale} />}</RatingScaleStatus>
+	) : (
+		<FilterChipsList {...props} scale="hundred" />
+	);
+}
+
+function LinkedRuleChip({
+	ids,
+	rule,
+	field,
+	onOpen,
+	onRemove,
+}: {
+	readonly field: LinkedField;
+	readonly onOpen: () => void;
+	readonly rule: ViewFilterRule;
+	readonly onRemove: () => void;
+	readonly ids: readonly string[];
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const known = useRyotQuery(choicesQuery, choicesKey(field, { ids }));
+	const labels = new Map((known.data ?? []).map(({ value, label }) => [value, label]));
+	const values = "values" in rule ? rule.values : [];
+	const resolved = values.every((value) => labels.has(value));
+	const valueText = resolved
+		? ruleValueText(t, formatters, rule, (value) => labels.get(value) ?? value)
+		: "";
+	return (
+		<RemovableChip
+			onOpen={onOpen}
+			onRemove={onRemove}
+			removeLabel={t(kernelMessage("sdk.filters.remove-field-rule", { field: field.label }))}
+			label={
+				resolved
+					? ruleText(t, field, rule, valueText)
+					: t(
+							kernelMessage("sdk.filters.unresolved-rule", {
+								field: field.label,
+								count: values.length,
+							}),
+						)
+			}
+		/>
+	);
+}
+
 function RuleRow({
 	draft,
 	index,
@@ -607,6 +668,101 @@ function RuleRow({
 					<AppIcon name="x" />
 				</IconButton>
 			</div>
+		</div>
+	);
+}
+
+function FilterChipsList({
+	scale,
+	filter,
+	fields,
+	onOpen,
+	onChange,
+}: FilterChipsProps & { readonly scale: RatingScale }) {
+	const t = useT();
+	const formatters = useFormatters();
+	const format = useMetricFormat();
+	if (filter === undefined) {
+		return null;
+	}
+	const group = editableGroup(filter);
+	let chips: ReactNode;
+	if (group === null) {
+		chips = (
+			<RemovableChip
+				onOpen={onOpen}
+				onRemove={() => onChange(undefined)}
+				label={t(kernelMessage("sdk.filters.custom"))}
+				removeLabel={t(kernelMessage("sdk.filters.remove-custom"))}
+			/>
+		);
+	} else {
+		const idsByField = new Map<string, readonly string[]>();
+		for (const rule of group.rules) {
+			if ("values" in rule) {
+				idsByField.set(rule.field, [
+					...new Set([...(idsByField.get(rule.field) ?? []), ...rule.values]),
+				]);
+			}
+		}
+		const remove = (index: number) =>
+			onChange(
+				groupFilter({ match: group.match, rules: group.rules.filter((_, at) => at !== index) }),
+			);
+		chips = (
+			<>
+				{group.match === "any" && group.rules.length > 1 && (
+					<button type="button" onClick={onOpen} className="min-w-0 rounded-pill">
+						<Chip checked label={t(kernelMessage("sdk.filters.match", { match: "any" }))} />
+					</button>
+				)}
+				{group.rules.map((rule, index) => {
+					const field = fields.find(({ key }) => key === rule.field);
+					if (field === undefined) {
+						return null;
+					}
+					const key = JSON.stringify([index, rule]);
+					if (field.kind !== "value") {
+						return (
+							<LinkedRuleChip
+								key={key}
+								rule={rule}
+								field={field}
+								onOpen={onOpen}
+								onRemove={() => remove(index)}
+								ids={idsByField.get(rule.field) ?? []}
+							/>
+						);
+					}
+					const choices = new Map(fieldChoices(t, field).map(({ value, label }) => [value, label]));
+					const chip = (valueText: string) => (
+						<RemovableChip
+							key={key}
+							onOpen={onOpen}
+							onRemove={() => remove(index)}
+							label={ruleText(t, field, rule, valueText)}
+							removeLabel={t(
+								kernelMessage("sdk.filters.remove-field-rule", { field: field.label }),
+							)}
+						/>
+					);
+					return isRatingField(field)
+						? chip(ratingRuleValueText(t, format, rule, scale))
+						: chip(ruleValueText(t, formatters, rule, (value) => choices.get(value) ?? value));
+				})}
+			</>
+		);
+	}
+	return (
+		<div
+			role="group"
+			aria-label={t(kernelMessage("sdk.filters.active"))}
+			className="flex flex-wrap items-center gap-1.5 pb-2"
+		>
+			{chips}
+			<Button size="sm" variant="ghost" className="text-label" onClick={() => onChange(undefined)}>
+				{t(kernelMessage("sdk.selection.clear"))}
+			</Button>
 		</div>
 	);
 }
@@ -711,200 +867,6 @@ function FilterRulesPanel({
 					{t(kernelMessage("sdk.filters.clear-all"))}
 				</Button>
 			)}
-		</div>
-	);
-}
-
-const chipClassName =
-	"inline-flex h-7 max-w-full items-center rounded-pill border border-accent-border bg-accent-soft text-label font-medium text-accent-text pointer-coarse:h-9";
-
-type FilterChipsProps = {
-	readonly onOpen: () => void;
-	readonly filter: undefined | ViewFilter;
-	readonly fields: readonly ViewFilterField[];
-	readonly onChange: (filter: undefined | ViewFilter) => void;
-};
-
-export function FilterChips(props: FilterChipsProps) {
-	if (props.filter === undefined) {
-		return null;
-	}
-	return props.fields.some(isRatingField) ? (
-		<RatingScaleStatus>{(scale) => <FilterChipsList {...props} scale={scale} />}</RatingScaleStatus>
-	) : (
-		<FilterChipsList {...props} scale="hundred" />
-	);
-}
-
-function FilterChip({
-	text,
-	onOpen,
-	onRemove,
-	removeLabel,
-}: {
-	readonly text: string;
-	readonly removeLabel: Text;
-	readonly onOpen: () => void;
-	readonly onRemove?: undefined | (() => void);
-}) {
-	return (
-		<span className={chipClassName}>
-			<button type="button" onClick={onOpen} className="min-w-0 truncate pr-1 pl-3">
-				{text}
-			</button>
-			{onRemove !== undefined && (
-				<button
-					type="button"
-					onClick={onRemove}
-					aria-label={removeLabel}
-					className="flex h-full items-center pr-2 pl-0.5"
-				>
-					<AppIcon name="x" size="xs" />
-				</button>
-			)}
-		</span>
-	);
-}
-
-function LinkedRuleChip({
-	ids,
-	rule,
-	field,
-	onOpen,
-	onRemove,
-}: {
-	readonly field: LinkedField;
-	readonly onOpen: () => void;
-	readonly rule: ViewFilterRule;
-	readonly onRemove: () => void;
-	readonly ids: readonly string[];
-}) {
-	const t = useT();
-	const formatters = useFormatters();
-	const known = useRyotQuery(choicesQuery, choicesKey(field, { ids }));
-	const labels = new Map((known.data ?? []).map(({ value, label }) => [value, label]));
-	const values = "values" in rule ? rule.values : [];
-	const resolved = values.every((value) => labels.has(value));
-	const valueText = resolved
-		? ruleValueText(t, formatters, rule, (value) => labels.get(value) ?? value)
-		: "";
-	return (
-		<FilterChip
-			onOpen={onOpen}
-			onRemove={onRemove}
-			removeLabel={t(kernelMessage("sdk.filters.remove-field-rule", { field: field.label }))}
-			text={
-				resolved
-					? ruleText(t, field, rule, valueText)
-					: t(
-							kernelMessage("sdk.filters.unresolved-rule", {
-								field: field.label,
-								count: values.length,
-							}),
-						)
-			}
-		/>
-	);
-}
-
-function FilterChipsList({
-	scale,
-	filter,
-	fields,
-	onOpen,
-	onChange,
-}: FilterChipsProps & { readonly scale: RatingScale }) {
-	const t = useT();
-	const formatters = useFormatters();
-	const format = useMetricFormat();
-	if (filter === undefined) {
-		return null;
-	}
-	const group = editableGroup(filter);
-	let chips: ReactNode;
-	if (group === null) {
-		chips = (
-			<FilterChip
-				onOpen={onOpen}
-				onRemove={() => onChange(undefined)}
-				text={t(kernelMessage("sdk.filters.custom"))}
-				removeLabel={t(kernelMessage("sdk.filters.remove-custom"))}
-			/>
-		);
-	} else {
-		const idsByField = new Map<string, readonly string[]>();
-		for (const rule of group.rules) {
-			if ("values" in rule) {
-				idsByField.set(rule.field, [
-					...new Set([...(idsByField.get(rule.field) ?? []), ...rule.values]),
-				]);
-			}
-		}
-		const remove = (index: number) =>
-			onChange(
-				groupFilter({ match: group.match, rules: group.rules.filter((_, at) => at !== index) }),
-			);
-		chips = (
-			<>
-				{group.match === "any" && group.rules.length > 1 && (
-					<FilterChip
-						onOpen={onOpen}
-						text={t(kernelMessage("sdk.filters.match", { match: "any" }))}
-						removeLabel={t(kernelMessage("sdk.filters.match", { match: "any" }))}
-					/>
-				)}
-				{group.rules.map((rule, index) => {
-					const field = fields.find(({ key }) => key === rule.field);
-					if (field === undefined) {
-						return null;
-					}
-					const key = JSON.stringify([index, rule]);
-					if (field.kind !== "value") {
-						return (
-							<LinkedRuleChip
-								key={key}
-								rule={rule}
-								field={field}
-								onOpen={onOpen}
-								onRemove={() => remove(index)}
-								ids={idsByField.get(rule.field) ?? []}
-							/>
-						);
-					}
-					const choices = new Map(fieldChoices(t, field).map(({ value, label }) => [value, label]));
-					const chip = (valueText: string) => (
-						<FilterChip
-							key={key}
-							onOpen={onOpen}
-							onRemove={() => remove(index)}
-							text={ruleText(t, field, rule, valueText)}
-							removeLabel={t(
-								kernelMessage("sdk.filters.remove-field-rule", { field: field.label }),
-							)}
-						/>
-					);
-					return isRatingField(field)
-						? chip(ratingRuleValueText(t, format, rule, scale))
-						: chip(ruleValueText(t, formatters, rule, (value) => choices.get(value) ?? value));
-				})}
-			</>
-		);
-	}
-	return (
-		<div
-			role="group"
-			aria-label={t(kernelMessage("sdk.filters.active"))}
-			className="flex flex-wrap items-center gap-1.5 pb-2"
-		>
-			{chips}
-			<Button
-				size="sm"
-				variant="ghost"
-				onClick={() => onChange(undefined)}
-				className="text-label text-accent-text"
-			>
-				{t(kernelMessage("sdk.selection.clear"))}
-			</Button>
 		</div>
 	);
 }

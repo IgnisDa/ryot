@@ -13,7 +13,6 @@ import {
 	PeriodTrendChart,
 	type PeriodTrendChartProps,
 	type PeriodTrendPoint,
-	RankedBarList,
 	Sparkline,
 	TimeSeriesChart,
 	type TimeSeriesChartProps,
@@ -22,6 +21,7 @@ import {
 } from "./charts";
 import { render } from "./i18n.test-support";
 import { countUnit, durationUnit } from "./metric-format";
+import { RankedBarList } from "./ranked-bar-list";
 
 const plural = (one: string, other: string) => countUnit((count) => (count === 1 ? one : other));
 

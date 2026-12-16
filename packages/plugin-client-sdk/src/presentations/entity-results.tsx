@@ -729,7 +729,7 @@ export const EntityResults = ({
 											<div
 												className={
 													layout === "grid"
-														? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-sm backdrop-blur-sm"
+														? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-small backdrop-blur-sm"
 														: undefined
 												}
 											>

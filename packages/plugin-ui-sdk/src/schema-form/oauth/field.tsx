@@ -139,7 +139,7 @@ export function SchemaOAuthField(props: {
 				</div>
 			)}
 			{props.disabledReason === undefined ? null : (
-				<span className="text-label text-text-subtle">{props.disabledReason}</span>
+				<span className="text-label text-text-muted">{props.disabledReason}</span>
 			)}
 			{state.status === "failed" ? <FieldMessage>{state.message}</FieldMessage> : null}
 		</div>

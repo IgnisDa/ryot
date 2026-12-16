@@ -38,7 +38,7 @@ export function Tabs<T extends string>(props: {
 				<BaseTabs.Tab
 					key={option.value}
 					value={option.value}
-					className="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-body font-medium whitespace-nowrap text-text-muted transition-colors duration-100 hover:text-text data-active:border-text data-active:text-text motion-reduce:transition-none"
+					className="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-body font-medium whitespace-nowrap text-text-muted transition-colors duration-100 hover:text-text data-active:border-brand data-active:text-text motion-reduce:transition-none"
 				>
 					{option.label}
 					{option.trailing}

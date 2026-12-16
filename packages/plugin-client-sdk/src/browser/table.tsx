@@ -30,14 +30,8 @@ type DeclaredBrowserColumns = NonNullable<
 const rowThumbnail = (item: BrowserItem) => item.cells.find(isAssetCell)?.value.value;
 
 const VALUE_COLUMN = {
-	text: {
-		header: "w-2/5 px-0 py-3 text-left font-semibold",
-		cell: "w-2/5 px-0 py-1 text-left text-body text-text-muted",
-	},
-	compact: {
-		header: "w-20 px-0 py-3 text-right font-semibold whitespace-nowrap @2xl:w-28",
-		cell: "w-20 px-0 py-1 text-right text-body whitespace-nowrap text-text-muted @2xl:w-28",
-	},
+	text: { header: "w-2/5", cell: "w-2/5 text-text-muted" },
+	compact: { header: "w-20 @2xl:w-28", cell: "w-20 whitespace-nowrap text-text-muted @2xl:w-28" },
 } as const;
 
 const browserColumns = (
@@ -51,13 +45,14 @@ const browserColumns = (
 		.map((column, index) => ({
 			id: column.field,
 			header: <HeaderText text={column.label} />,
+			align: index === 0 || column.displayKind === "text" ? undefined : ("end" as const),
 			cellClassName:
 				index === 0
-					? "min-w-0 px-0 py-1"
+					? "min-w-0"
 					: VALUE_COLUMN[column.displayKind === "text" ? "text" : "compact"].cell,
 			headerClassName:
 				index === 0
-					? "min-w-0 px-0 py-3 text-left font-semibold"
+					? "min-w-0"
 					: VALUE_COLUMN[column.displayKind === "text" ? "text" : "compact"].header,
 			cell: (item: BrowserItem) => {
 				const value = item.cells.find(({ key }) => key === column.field)?.value;
@@ -117,10 +112,11 @@ const actionsColumn = (
 	header: string,
 	itemActions: BrowserItemActions,
 ): DataTableColumn<BrowserItem> => ({
+	align: "end",
 	id: "actions",
 	cell: itemActions,
-	headerClassName: "w-12 px-0 py-3",
-	cellClassName: "w-12 px-0 py-1 text-right",
+	cellClassName: "w-12",
+	headerClassName: "w-12",
 	header: <span className="sr-only">{header}</span>,
 });
 
@@ -144,13 +140,10 @@ export function BrowserTable({
 	const declared = browserColumns(displayText, columns, settled, selection);
 	return (
 		<NavigationEnabledContext.Provider value={navigationEnabled}>
-			<div className="w-full max-w-6xl overflow-x-auto">
+			<div className="w-full max-w-6xl">
 				<DataTable
 					data={items}
 					getRowId={(item) => item.entityId}
-					rowClassName="h-15 border-b border-border"
-					className="w-full border-collapse text-left"
-					headerClassName="border-b border-border text-label text-text-muted"
 					columns={
 						renderItemActions === undefined || selection !== undefined
 							? declared

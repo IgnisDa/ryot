@@ -52,6 +52,24 @@ describe("MenuButton", () => {
 		expect(selected).toEqual(["one"]);
 	});
 
+	it("names a chip trigger with its current value and opens its choices", () => {
+		render(
+			<MenuButton
+				active
+				trigger="chip"
+				label={testText("Sort")}
+				value={testText("Newest")}
+				items={[{ key: "newest", checked: true, onSelect: () => {}, label: testText("Newest") }]}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Sort: Newest" }));
+
+		expect(screen.getByRole("menuitemradio", { name: "Newest" }).getAttribute("aria-checked")).toBe(
+			"true",
+		);
+	});
+
 	it.each([
 		["inline", "size-8"],
 		["toolbar", "size-9"],

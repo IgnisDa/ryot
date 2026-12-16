@@ -218,7 +218,7 @@ const documentComponents: Components = {
 		<code className="rounded-sm bg-surface-2 px-1 py-px font-mono text-label">{children}</code>
 	),
 	th: ({ children }) => (
-		<th className="border-b border-border-emphasis px-2 py-1.5 text-left font-medium text-text-subtle">
+		<th className="border-b border-border-emphasis px-2 py-1.5 text-left font-medium text-text-muted">
 			{children}
 		</th>
 	),

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
 
 const cardPadding = { none: "", md: "p-4", lg: "p-5" } as const;
 
@@ -27,7 +27,13 @@ export function RowGroup({ className, ...props }: ComponentProps<"div">) {
 	);
 }
 
+const InsideCard = createContext(false);
+
+/** True inside a `Card`, where framed content such as a table drops its own surface. */
+export const useInsideCard = () => useContext(InsideCard);
+
 export function Card({
+	children,
 	className,
 	padding = "md",
 	...props
@@ -40,7 +46,9 @@ export function Card({
 				className,
 			)}
 			{...props}
-		/>
+		>
+			<InsideCard value>{children}</InsideCard>
+		</div>
 	);
 }
 

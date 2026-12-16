@@ -5,6 +5,7 @@ import type { WeekDay } from "@ryot-io/i18n/locale";
 import { TimeZone } from "../../schema/time-zone";
 import {
 	calendarBuckets,
+	calendarDayTotals,
 	defaultReportingSelection,
 	parseReportingSearch,
 	REPORTING_BUCKET_LIMIT,
@@ -324,5 +325,27 @@ describe("calendar buckets", () => {
 				timeZone: newYork,
 			}),
 		).toEqual([]);
+	});
+
+	it("sums each local day of the period and zero-fills days without points", () => {
+		const days = calendarDayTotals(
+			[
+				{ count: 2, at: "2026-03-02T03:00:00Z" },
+				{ count: 1, at: "2026-03-02T15:00:00Z" },
+				{ count: null, at: "2026-03-03T15:00:00Z" },
+			],
+			{
+				weekStart: 1,
+				timeZone: newYork,
+				at: (point) => point.at,
+				value: (point) => point.count,
+				period: resolve({ kind: "custom", endDate: "2026-03-03", startDate: "2026-03-01" }).current,
+			},
+		);
+		expect(days.map(({ date, value }) => [date, value])).toEqual([
+			["2026-03-01", 2],
+			["2026-03-02", 1],
+			["2026-03-03", 0],
+		]);
 	});
 });

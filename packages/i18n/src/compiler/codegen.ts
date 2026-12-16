@@ -75,7 +75,7 @@ export const generateLocalBuilderModule = (input: {
 		"",
 	].join("\n");
 
-type GeneratedCatalogModules = {
+export type GeneratedCatalogModules = {
 	readonly index: string;
 	readonly localeDeclaration: string;
 	readonly locales: ReadonlyArray<{ readonly locale: string; readonly content: string }>;

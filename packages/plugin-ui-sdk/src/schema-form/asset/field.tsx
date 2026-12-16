@@ -149,7 +149,7 @@ export function SchemaAssetField(props: {
 								action: replacing ? "replace" : "add",
 							}),
 						)}
-						className="flex size-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong text-text-subtle transition-colors duration-100 hover:border-text-subtle hover:bg-hover hover:text-text-muted disabled:opacity-50 motion-reduce:transition-none"
+						className="flex size-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border-strong text-text-muted transition-colors duration-100 hover:border-text-muted hover:bg-hover disabled:opacity-50 motion-reduce:transition-none"
 					>
 						{uploading ? (
 							<span

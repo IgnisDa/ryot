@@ -7,6 +7,9 @@
 	--color-overlay: var(--overlay);
 	--color-accent-deep: var(--accent-deep);
 	--color-accent: var(--accent);
+	--color-brand: var(--brand);
+	--color-brand-soft: var(--brand-soft);
+	--color-brand-text: var(--brand-text);
 	--color-border: var(--border);
 	--color-border-card: var(--border-card);
 	--color-danger: var(--danger);
@@ -26,8 +29,6 @@
 	--color-accent-hover: var(--accent-hover);
 	--color-warning-soft: var(--warning-soft);
 	--color-accent-text: var(--accent-text);
-	--color-text-subtle: var(--text-subtle);
-	--color-danger-solid: var(--danger-solid);
 	--color-nav-indicator: var(--nav-indicator);
 	--color-success-soft: var(--success-soft);
 	--color-accent-border: var(--accent-border);
@@ -51,40 +52,40 @@
 	--color-chart-seq-4: var(--chart-seq-4);
 	--color-chart-seq-5: var(--chart-seq-5);
 	--font-ui: var(--font-family-ui);
-	--text-title: 1.75rem;
+	--font-display: var(--font-family-display);
+	--text-display: 3rem;
+	--text-display--line-height: 3.25rem;
+	--text-timer: 2.25rem;
+	--text-timer--line-height: 2.5rem;
+	--text-title: 1.875rem;
 	--text-title--line-height: 2.125rem;
-	--text-title--letter-spacing: -0.015em;
-	--text-timer: 2rem;
-	--text-timer--line-height: 2.25rem;
-	--text-metric: 1.375rem;
-	--text-metric--line-height: 1.625rem;
-	--text-display: 2.25rem;
-	--text-display--line-height: 2.625rem;
+	--text-metric: 1.5rem;
+	--text-metric--line-height: 1.75rem;
 	--text-heading: 1.125rem;
-	--text-heading--line-height: 1.5rem;
-	--text-body: 0.9375rem;
-	--text-body--line-height: 1.375rem;
-	--text-label: 0.8125rem;
-	--text-label--line-height: 1.125rem;
-	--text-micro: 0.6875rem;
-	--text-micro--line-height: 0.875rem;
+	--text-heading--line-height: 1.625rem;
+	--text-body: 1rem;
+	--text-body--line-height: 1.5rem;
+	--text-label: 0.875rem;
+	--text-label--line-height: 1.25rem;
+	--text-micro: 0.75rem;
+	--text-micro--line-height: 1rem;
 	--radius-sm: var(--r-sm);
 	--radius-md: var(--r-md);
 	--radius-lg: var(--r-lg);
 	--radius-xl: var(--r-xl);
 	--radius-pill: var(--r-pill);
-	--shadow-sm: var(--shadow-small);
-	--shadow-card: var(--shadow-raised);
-	--shadow-modal: var(--shadow-overlay);
+	--shadow-small: var(--elevation-small);
+	--shadow-raised: var(--elevation-raised);
+	--shadow-overlay: var(--elevation-overlay);
 	--animate-sync-pulse: sync-pulse 1.4s ease-in-out infinite;
 	--animate-settle-ring: settle-ring 900ms ease-out forwards;
 	--animate-sync-sweep: sync-sweep 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 @utility font-display {
-	font-family: var(--font-family-ui);
-	font-weight: 600;
-	letter-spacing: -0.02em;
+	font-family: var(--font-family-display);
+	font-weight: 800;
+	letter-spacing: -0.01em;
 }
 
 @keyframes sync-pulse {
@@ -126,7 +127,7 @@
 		--ts-chart-tooltip-background: var(--raised);
 		--ts-chart-tooltip-border: 1px solid var(--border);
 		--ts-chart-tooltip-border-radius: var(--r-sm);
-		--ts-chart-tooltip-shadow: var(--shadow-raised);
+		--ts-chart-tooltip-shadow: var(--elevation-raised);
 		--ts-chart-tooltip-font: 500 0.75rem/1.3 var(--font-family-ui);
 	}
 
@@ -146,6 +147,17 @@
 
 	input:where([inputmode="decimal"], [inputmode="numeric"], [type="number"]) {
 		font-variant-numeric: tabular-nums;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			scroll-behavior: auto !important;
+			transition-duration: 0.01ms !important;
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+		}
 	}
 
 	:focus-visible {

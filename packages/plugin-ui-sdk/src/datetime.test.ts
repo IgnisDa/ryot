@@ -3,7 +3,13 @@ import { describe, expect, it } from "bun:test";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testFormatters } from "@ryot-io/kernel-messages/testing";
 
-import { formatDaysAgo, resolveDateTimeInput, toDateTimeInput } from "./datetime";
+import {
+	formatCalendarDate,
+	formatDate,
+	formatDaysAgo,
+	resolveDateTimeInput,
+	toDateTimeInput,
+} from "./datetime";
 
 describe("formatDaysAgo", () => {
 	it("names calendar days back in the largest whole unit", () => {
@@ -20,6 +26,26 @@ describe("formatDaysAgo", () => {
 			"last year",
 			"2 years ago",
 		]);
+	});
+});
+
+describe("formatDate", () => {
+	it("formats an instant in a named style and zone", () => {
+		const instant = "2026-03-12T23:30:00.000Z";
+
+		expect(formatDate(testFormatters, "date", instant, "UTC")).toBe("Mar 12, 2026");
+		expect(formatDate(testFormatters, "date", instant, "Asia/Kolkata")).toBe("Mar 13, 2026");
+		expect(formatDate(testFormatters, "time", Date.parse(instant), "UTC")).toBe("11:30 PM");
+	});
+
+	it("shows an unreadable value as given", () => {
+		expect(formatDate(testFormatters, "date", "someday")).toBe("someday");
+	});
+
+	it("formats a calendar date on its own day", () => {
+		expect(formatCalendarDate(testFormatters, "fullDate", "2026-03-12")).toBe(
+			"Thursday, March 12, 2026",
+		);
 	});
 });
 

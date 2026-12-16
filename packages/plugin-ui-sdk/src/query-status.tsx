@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { StatusMessage } from "./status-message";
 
-export type QueryStatusProps<Data> = {
+type QueryStatusProps<Data> = {
 	readonly onRetry: () => void;
 	readonly children?: undefined | ((data: Data) => ReactNode);
 	readonly query: { readonly isError: boolean; readonly data: Data | undefined };

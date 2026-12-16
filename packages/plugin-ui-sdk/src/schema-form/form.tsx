@@ -20,10 +20,9 @@ import { Schema } from "effect";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button, IconButton } from "../button";
-import { Chip } from "../chips";
+import { ChipRadioGroup } from "../chip-radio-group";
 import { toDateTimeInput } from "../datetime";
 import { AppIcon } from "../icon";
-import { RadioGroup } from "../radio-group";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
 import { SwitchRow } from "../switch-row";
@@ -158,7 +157,7 @@ function ObjectControl(props: NodeProps & { readonly excluded?: readonly string[
 		<div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-3.5">
 			{props.item === undefined ? null : (
 				<div className="-my-1 flex items-center justify-between gap-2">
-					<span className="text-label font-medium text-text-subtle tabular-nums">
+					<span className="text-label font-medium text-text-muted tabular-nums">
 						{props.item.index + 1}
 					</span>
 					{props.item.actions}
@@ -268,7 +267,7 @@ export function SchemaForm(props: SchemaFormProps) {
 						}}
 					>
 						{props.title === undefined ? null : (
-							<span className="text-label font-medium text-text-subtle">{props.title}</span>
+							<span className="text-label font-medium text-text-muted">{props.title}</span>
 						)}
 						<props.form.Field name="fields">
 							{(formField) =>
@@ -439,7 +438,7 @@ function ArrayControl(props: NodeProps) {
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
 			{props.mode === "edit" && hasPropertySecrets(props.property) ? (
-				<span className="text-label text-text-subtle">
+				<span className="text-label text-text-muted">
 					{t(kernelMessage("ui.schema-form.secret-list-hint"))}
 				</span>
 			) : null}
@@ -624,15 +623,12 @@ function NodeControl(props: NodeProps) {
 			return <AssetControl {...props} />;
 		case "chips":
 			return (
-				<RadioGroup
+				<ChipRadioGroup
 					value={value}
+					overflow="wrap"
 					label={field.label}
 					onChange={props.onChange}
-					className="flex flex-wrap gap-1.5"
 					options={schemaChoiceOptions(choices, t, formatters)}
-					renderOption={(option, selected) => ({
-						content: <Chip className="px-2.5" checked={selected} label={option.label} />,
-					})}
 				/>
 			);
 		case "object":
@@ -824,8 +820,8 @@ function SchemaNode(props: NodeProps) {
 	const clear = clearable ? (
 		<IconButton
 			size="sm"
+			className="-my-1.5 text-text-muted"
 			onClick={() => props.onChange(null)}
-			className="-my-1.5 text-text-subtle"
 			label={t(kernelMessage("ui.multi-select.clear-field", { label: property.label }))}
 		>
 			<AppIcon name="x" size="sm" />
@@ -839,22 +835,22 @@ function SchemaNode(props: NodeProps) {
 	const notes = (
 		<>
 			{hasHelp ? (
-				<span id={`${id}-help`} className="text-label text-text-subtle">
+				<span id={`${id}-help`} className="text-label text-text-muted">
 					{field.hint}
 				</span>
 			) : null}
 			{readOnly ? (
-				<span className="text-label text-text-subtle">
+				<span className="text-label text-text-muted">
 					{t(kernelMessage("ui.schema-form.immutable"))}
 				</span>
 			) : null}
 			{props.mode === "edit" && property.secret ? (
-				<span className="text-label text-text-subtle">
+				<span className="text-label text-text-muted">
 					{t(kernelMessage("ui.schema-form.secret-keep"))}
 				</span>
 			) : null}
 			{property.type === "datetime" ? (
-				<span className="text-label text-text-subtle">
+				<span className="text-label text-text-muted">
 					{t(
 						kernelMessage("ui.schema-form.time-zone", {
 							zone: props.context.timeZone ?? deviceTimeZone(),

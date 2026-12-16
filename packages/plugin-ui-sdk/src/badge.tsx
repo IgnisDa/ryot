@@ -11,7 +11,7 @@ const variantClasses = {
 	warning: `${tone} bg-warning-soft text-warning`,
 	accent: `${tone} bg-accent-soft text-accent-text`,
 	outline: `${tone} text-text-muted ring-1 ring-border-emphasis ring-inset`,
-	count: "rounded-pill bg-accent-soft px-1.5 py-px text-micro text-accent-text tabular-nums",
+	count: "rounded-pill bg-brand-soft px-1.5 py-px text-micro text-brand-text tabular-nums",
 } as const;
 
 const toneSizeClasses = { md: "h-5.5 text-label", sm: "h-4.5 px-1.5 text-micro" } as const;

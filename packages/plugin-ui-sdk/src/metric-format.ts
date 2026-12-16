@@ -117,8 +117,6 @@ export const formatClock = (seconds: number) => {
 		: `${Math.floor(minutes / 60)}:${twoDigits(minutes % 60)}:${twoDigits(whole % 60)}`;
 };
 
-export type MetricParts = { readonly unit: string; readonly value: string };
-
 export type MetricFormat = {
 	readonly formatNumber: (value: number) => Text;
 	readonly formatRating: (rating: number, scale: RatingScale) => Text;
@@ -126,6 +124,8 @@ export type MetricFormat = {
 	readonly formatMetric: (value: null | number, unit: MetricUnit) => Text;
 	readonly metricParts: (value: null | number, unit: MetricUnit) => MetricParts;
 };
+
+type MetricParts = { readonly unit: string; readonly value: string };
 
 /** Figures, units, ratings and durations in the viewer's locale. */
 export const metricFormat = (

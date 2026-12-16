@@ -112,9 +112,7 @@ export function ScreenFrame({
 			{titleIcon === undefined ? null : (
 				<AppIcon size="lg" name={titleIcon} className="shrink-0 text-text-muted" />
 			)}
-			<h1 className="min-w-0 flex-1 truncate font-display text-title font-semibold text-text">
-				{title}
-			</h1>
+			<h1 className="min-w-0 flex-1 truncate font-display text-title text-text">{title}</h1>
 		</div>
 	);
 

@@ -15,7 +15,7 @@ export function ActionDock(props: {
 			data-scroll-obstruction="bottom"
 			style={{ bottom: Math.max(12, props.safeAreaBottom + 8) }}
 			className={clsx(
-				"absolute inset-x-2.5 z-20 rounded-xl border border-border bg-raised p-2.5 text-text shadow-modal",
+				"absolute inset-x-2.5 z-20 rounded-xl border border-border bg-raised p-2.5 text-text shadow-overlay",
 				props.className,
 			)}
 		>

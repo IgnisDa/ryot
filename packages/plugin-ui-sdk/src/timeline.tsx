@@ -7,6 +7,7 @@ import { Disclosure, DisclosurePanel, DisclosureTrigger } from "./disclosure";
 
 const markerTones = {
 	info: { fill: "bg-info", ring: "border-info" },
+	brand: { fill: "bg-brand", ring: "border-brand" },
 	accent: { fill: "bg-accent", ring: "border-accent" },
 	success: { fill: "bg-success", ring: "border-success" },
 	muted: { fill: "bg-border-strong", ring: "border-border-strong" },
@@ -39,7 +40,7 @@ export function TimelineGroup(props: {
 			>
 				{props.label}
 			</h3>
-			<ol className="relative before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-px before:bg-border">
+			<ol className="relative before:absolute before:top-2 before:bottom-2 before:left-1.5 before:w-px before:-translate-x-1/2 before:bg-border">
 				{props.children}
 			</ol>
 		</section>
@@ -66,7 +67,7 @@ export function TimelineEntry(props: {
 			<span
 				aria-hidden="true"
 				className={clsx(
-					"absolute top-3 left-0 size-[11px] rounded-full ring-3 ring-bg",
+					"absolute top-3 left-0 size-3 rounded-full ring-3 ring-bg",
 					props.marker.emphasis === true
 						? clsx("border-2 bg-bg", markerTones[props.marker.tone].ring)
 						: markerTones[props.marker.tone].fill,

@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string>({
 					fill === true ? "flex-1" : "shrink-0",
 					optionClassName ?? "min-w-8 px-3 pointer-coarse:min-w-10",
 					selected
-						? "bg-text text-bg forced-colors:outline-2 forced-colors:-outline-offset-2"
+						? "bg-brand text-bg forced-colors:outline-2 forced-colors:-outline-offset-2"
 						: "text-text-muted hover:bg-surface-3 hover:text-text disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-text-muted",
 				),
 			})}

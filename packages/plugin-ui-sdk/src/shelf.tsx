@@ -82,7 +82,7 @@ export function Shelf(props: {
 					kernelMessage(direction === 1 ? "ui.shelf.scroll-forward" : "ui.shelf.scroll-back"),
 				)}
 				className={clsx(
-					"absolute top-1/3 z-10 -translate-y-1/2 shadow-card transition-opacity duration-150 motion-reduce:transition-none",
+					"absolute top-1/3 z-10 -translate-y-1/2 shadow-raised transition-opacity duration-150 motion-reduce:transition-none",
 					direction === 1 ? "-right-3" : "-left-3",
 					visible
 						? "opacity-0 group-hover/shelf:opacity-100 group-focus-within/shelf:opacity-100"

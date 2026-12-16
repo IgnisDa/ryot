@@ -171,7 +171,7 @@ describe("filter entitlements", () => {
 				fireEvent.click(date);
 				fireEvent.click(
 					yield* Effect.promise(() =>
-						waitFor(() => screen.getByRole("combobox", { name: "Filter 1 operator: is not set" })),
+						waitFor(() => screen.getByRole("combobox", { name: "Filter 1 operator: isn't set" })),
 					),
 				);
 				const after = yield* Effect.promise(() =>

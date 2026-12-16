@@ -472,7 +472,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				aria-label={add.label}
 				onClick={() => add.open()}
 				style={{ bottom: Math.max(48, safeAreaBottom + 16) }}
-				className="absolute right-8 z-20 flex size-14 items-center justify-center rounded-pill bg-accent shadow-card"
+				className="absolute right-8 z-20 flex size-14 items-center justify-center rounded-pill bg-accent shadow-raised"
 			>
 				<AppIcon size="xl" name="plus" className="text-accent-ink" />
 			</button>
@@ -661,11 +661,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 								),
 							)}
 						</span>
-						<Button
-							variant="ghost"
-							className="text-body"
-							onClick={staleCollection ? result.refetch : result.retry}
-						>
+						<Button variant="ghost" onClick={staleCollection ? result.refetch : result.retry}>
 							{t(
 								kernelMessage(
 									staleCollection ? "sdk.browser.reload-collection" : "common.action.try-again",

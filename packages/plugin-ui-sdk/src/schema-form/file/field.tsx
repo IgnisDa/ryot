@@ -162,13 +162,13 @@ export function SchemaFileField(props: {
 							state.status === "failed" && "border-danger",
 						)}
 					>
-						<span aria-hidden="true" className="text-text-subtle">
+						<span aria-hidden="true" className="text-text-muted">
 							<AppIcon name="upload" />
 						</span>
 						<span className="text-body font-medium text-text">
 							{t(kernelMessage("ui.file-field.choose"))}
 						</span>
-						<span className="text-label text-text-subtle">
+						<span className="text-label text-text-muted">
 							{t(kernelMessage("ui.file-field.accepts", { extensions: extensionsLabel }))}
 						</span>
 					</button>
@@ -221,7 +221,7 @@ function SchemaFileRow(props: {
 			</span>
 			<div className="min-w-0 flex-1">
 				<p className="truncate text-body font-medium text-text">{props.name}</p>
-				<p className="text-label text-text-subtle">{props.detail}</p>
+				<p className="text-label text-text-muted">{props.detail}</p>
 			</div>
 			{props.trailing}
 		</div>

@@ -188,7 +188,7 @@ boundaries and pins the resolved period as a custom `selection`.
 `resolveReportingSelection` coarsens grouping so every bounded period stays within
 `REPORTING_BUCKET_LIMIT` buckets, and all-time groups by year. `calendarBuckets` lays out every
 bucket of a period (or of the data's extent for all time) with its points, so charts never page or
-truncate buckets. `selectionForPeriod` and `usePeriodCaption()` (readable ranges such as
+truncate buckets; `calendarDayTotals` sums points into every local day for calendar heatmaps. `selectionForPeriod` and `usePeriodCaption()` (readable ranges such as
 `Oct 2 – 31, 2026` in the active locale; `periodCaption(t, formatters, period)` outside React) are
 the shared reporting vocabulary; figures, units, and period-over-period changes format through
 the UI SDK's metric helpers.
@@ -529,6 +529,10 @@ provider's Effect runtime. `after` returns cancellation and `run` returns interr
 interrupts pending work. Callback defects reach the plugin fatal path. `run` work may require
 `SecureRandom` for identifiers and `HttpClient` for requests; the live runtimes provide Web Crypto
 and `fetch`, and `makeRyotPluginLayer` leaves both to the caller.
+
+`useNow(intervalMs, running?)` (`/react`) re-reads the schedule's clock every interval while
+running, for elapsed timers and relative times. `useLocalToday()` returns today's `YYYY-MM-DD` in the
+user's time zone and requests a page refresh when the day turns.
 
 Tests use `createTestRyotClock` and advance time rather than faking timers. Bootstrapped page tests
 pass the harness's `bootstrap` to `mountPluginPage`; pages own their runtime/schedule scopes while

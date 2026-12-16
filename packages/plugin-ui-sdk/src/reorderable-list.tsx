@@ -270,7 +270,7 @@ export function ReorderableList<T>(props: ReorderableListProps<T>) {
 							className={clsx(
 								"absolute inset-x-0 top-0",
 								isDragging
-									? "z-10 shadow-card"
+									? "z-10 shadow-raised"
 									: "motion-safe:transition-transform motion-safe:duration-150",
 							)}
 						>
@@ -289,7 +289,7 @@ export function ReorderableList<T>(props: ReorderableListProps<T>) {
 										ref={(element) => {
 											handles.current.set(key, element);
 										}}
-										className="flex size-10 shrink-0 touch-none items-center justify-center rounded-md text-text-subtle"
+										className="flex size-10 shrink-0 touch-none items-center justify-center rounded-md text-text-muted"
 										aria-label={t(
 											kernelMessage("ui.reorderable-list.reorder-item", {
 												name: props.itemLabel(item),

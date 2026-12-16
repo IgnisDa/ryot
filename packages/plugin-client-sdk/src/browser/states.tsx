@@ -57,7 +57,7 @@ export function BrowserEmpty({
 	const t = useT();
 	return (
 		<section className={panel}>
-			<AppIcon size="2xl" name="library" className="text-text-subtle" />
+			<AppIcon size="2xl" name="library" className="text-text-muted" />
 			<h2 className="text-heading font-semibold">
 				{t(kernelMessage("sdk.browser.empty-title", { name }))}
 			</h2>
@@ -100,7 +100,7 @@ export function BrowserPagination({
 	const t = useT();
 	if (!hasMore) {
 		return (
-			<p className="text-center text-label text-text-subtle">
+			<p className="text-center text-label text-text-muted">
 				{t(kernelMessage("sdk.browser.end-of-results", { name, count: loaded }))}
 			</p>
 		);
@@ -147,7 +147,7 @@ export function BrowserNoMatches({
 	}
 	return (
 		<section className={panel}>
-			<AppIcon size="2xl" name="search-x" className="text-text-subtle" />
+			<AppIcon size="2xl" name="search-x" className="text-text-muted" />
 			<h2 className="text-heading font-semibold">
 				{t(kernelMessage("sdk.browser.no-matches-title", { name }))}
 			</h2>
@@ -159,12 +159,12 @@ export function BrowserNoMatches({
 			)}
 			{add?.searchesOnline && searched && (
 				<div className="mt-2 grid w-full max-w-md justify-items-center gap-2">
-					<Button size="lg" className="w-full" variant="secondary" onClick={() => add.open(query)}>
+					<Button size="lg" width="full" variant="secondary" onClick={() => add.open(query)}>
 						<AppIcon name="globe" className="text-accent-text" />
 						<span className="min-w-0 flex-1 truncate text-left">
 							{t(kernelMessage("sdk.browser.search-online-for", { query }))}
 						</span>
-						<AppIcon name="arrow-right" className="text-text-subtle" />
+						<AppIcon name="arrow-right" className="text-text-muted" />
 					</Button>
 				</div>
 			)}

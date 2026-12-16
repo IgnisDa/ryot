@@ -20,7 +20,7 @@ const fieldClassName = (
 	className: string | undefined,
 ) =>
 	clsx(
-		"rounded-md border bg-surface text-base text-text transition-[border-color,box-shadow] duration-100 placeholder:text-text-subtle hover:border-text-subtle disabled:border-border disabled:bg-surface-2 disabled:text-text-subtle motion-reduce:transition-none pointer-fine:text-body",
+		"rounded-md border bg-surface text-body text-text transition-[border-color,box-shadow] duration-100 placeholder:text-text-muted hover:border-text-muted disabled:border-border disabled:bg-surface-2 disabled:text-text-muted motion-reduce:transition-none",
 		focusRing,
 		invalid === true
 			? "border-danger focus-visible:border-danger focus-visible:ring-danger/25"
@@ -96,7 +96,7 @@ export function CellInput({
 			{...props}
 			aria-invalid={invalid}
 			className={clsx(
-				"h-9 w-full min-w-0 rounded-sm border px-1 text-center text-base font-medium text-text tabular-nums transition-[background-color,border-color,box-shadow] duration-100 placeholder:font-normal placeholder:text-text-subtle hover:border-border-emphasis focus-visible:bg-surface disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11 pointer-fine:text-body",
+				"h-9 w-full min-w-0 rounded-sm border px-1 text-center text-body font-medium text-text tabular-nums transition-[background-color,border-color,box-shadow] duration-100 placeholder:font-normal placeholder:text-text-muted hover:border-border-emphasis focus-visible:bg-surface disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11",
 				focusRing,
 				invalid === true
 					? "border-danger bg-danger-soft focus-visible:border-danger focus-visible:ring-danger/25"
@@ -125,7 +125,7 @@ export function Field(props: {
 			<label htmlFor={id} className="text-label font-medium text-text">
 				{props.label}
 				{props.optional === true && (
-					<span className="font-normal text-text-subtle">
+					<span className="font-normal text-text-muted">
 						{t(kernelMessage("ui.field.optional-suffix"))}
 					</span>
 				)}
@@ -163,7 +163,7 @@ export function Checkbox(props: {
 				disabled={props.disabled}
 				render={<button type="button" />}
 				onCheckedChange={(checked) => props.onChange(checked)}
-				className="grid size-4.5 shrink-0 place-items-center rounded-[5px] border-[1.5px] border-border-strong bg-surface transition-colors duration-100 data-checked:border-accent-deep data-checked:bg-accent-deep motion-reduce:transition-none"
+				className="grid size-4.5 shrink-0 place-items-center rounded-sm border-[1.5px] border-border-strong bg-surface transition-colors duration-100 data-checked:border-brand data-checked:bg-brand motion-reduce:transition-none"
 			>
 				<BaseCheckbox.Indicator className="mb-0.5 h-2.5 w-1.5 rotate-45 border-r-2 border-b-2 border-surface" />
 			</BaseCheckbox.Root>

@@ -1,6 +1,7 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
 
 import { PSEUDO_LOCALE, SOURCE_LOCALE } from "../locale";
+import type { GeneratedCatalogModules } from "./codegen";
 import { pseudoLocalizeCatalog } from "./pseudo";
 import {
 	referenceDiagnostics,
@@ -69,4 +70,25 @@ export const checkCatalogReferences = Effect.fn("checkCatalogReferences")(functi
 	return yield* hasCatalogErrors(diagnostics)
 		? Effect.fail(new CatalogBuildError({ errors: catalogErrorCount(diagnostics) }))
 		: Effect.void;
+});
+
+export const writeCatalogModules = Effect.fn("writeCatalogModules")(function* (input: {
+	readonly outputRoot: string;
+	readonly modules: GeneratedCatalogModules;
+}) {
+	const fs = yield* FileSystem.FileSystem;
+	const path = yield* Path.Path;
+	const localesRoot = path.join(input.outputRoot, "locales");
+	yield* fs.remove(localesRoot, { force: true, recursive: true });
+	yield* fs.makeDirectory(localesRoot, { recursive: true });
+	yield* fs.writeFileString(path.join(input.outputRoot, "catalog.ts"), input.modules.index);
+	yield* Effect.forEach(input.modules.locales, (module) =>
+		Effect.all([
+			fs.writeFileString(path.join(localesRoot, `${module.locale}.mjs`), module.content),
+			fs.writeFileString(
+				path.join(localesRoot, `${module.locale}.d.mts`),
+				input.modules.localeDeclaration,
+			),
+		]),
+	);
 });

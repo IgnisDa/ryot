@@ -48,7 +48,7 @@ export function SelectableItem({
 				aria-label={t(kernelMessage("ui.selection.select-item", { name: label }))}
 				className={clsx(
 					"absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus",
-					selected && "bg-accent-soft/40 ring-2 ring-accent-border",
+					selected && "bg-brand-soft/40 ring-2 ring-brand",
 				)}
 			>
 				<SelectionMark selected={selected} className="absolute top-2 left-2" />
@@ -118,8 +118,8 @@ function SelectionMark({
 		<span
 			aria-hidden="true"
 			className={clsx(
-				"grid size-6 shrink-0 place-items-center rounded-pill border-2 shadow-sm",
-				selected ? "border-accent-deep bg-accent-deep" : "border-border-strong bg-raised/90",
+				"grid size-6 shrink-0 place-items-center rounded-pill border-2 shadow-small",
+				selected ? "border-brand bg-brand" : "border-border-strong bg-raised/90",
 				className,
 			)}
 		>

@@ -137,7 +137,6 @@ export const PLUGIN_CLIENT_DEPENDENCY_REGISTRY = [
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/icon" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/markdown" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/sync" },
-	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/tint" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/table" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/charts" },
 	{ policy: "trusted", specifier: "@ryot-io/plugin-ui-sdk/form" },

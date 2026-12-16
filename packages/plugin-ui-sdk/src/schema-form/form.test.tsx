@@ -849,7 +849,7 @@ describe("SchemaForm", () => {
 					target: { value: "2026-03-08T02:30" },
 				});
 				expect(
-					screen.getByText("This local date and time does not exist. Choose another time."),
+					screen.getByText("This local date and time doesn't exist. Choose another time."),
 				).toBeTruthy();
 				fireEvent.click(screen.getByRole("button", { name: "Search" }));
 				yield* Effect.promise(() =>

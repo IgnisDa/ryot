@@ -24,37 +24,6 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
 	);
 }
 
-export function EmptyState(props: {
-	readonly title: Text;
-	readonly icon?: ReactNode;
-	readonly action?: ReactNode;
-	readonly className?: string;
-	readonly description?: ReactNode;
-}) {
-	const report = useReportBlock(() => ({
-		kind: "text",
-		title: props.title,
-		lines: [reportText(props.description)].filter(Boolean),
-	}));
-	return (
-		<div
-			ref={report}
-			className={clsx("grid justify-items-center gap-1.5 px-4 py-10 text-center", props.className)}
-		>
-			{props.icon !== undefined && (
-				<span aria-hidden="true" className="mb-1.5 flex text-text-subtle">
-					{props.icon}
-				</span>
-			)}
-			<p className="text-body font-semibold text-text">{props.title}</p>
-			{props.description !== undefined && (
-				<p className="max-w-[44ch] text-label text-text-muted">{props.description}</p>
-			)}
-			{props.action !== undefined && <div className="mt-3">{props.action}</div>}
-		</div>
-	);
-}
-
 export function Notice(props: {
 	readonly icon?: ReactNode;
 	readonly title?: ReactNode;
@@ -88,6 +57,48 @@ export function Notice(props: {
 				{props.children}
 			</div>
 			{props.action}
+		</div>
+	);
+}
+
+export function EmptyState(props: {
+	readonly title?: Text;
+	readonly tone?: "danger";
+	readonly icon?: ReactNode;
+	readonly action?: ReactNode;
+	readonly className?: string;
+	readonly description?: ReactNode;
+}) {
+	const report = useReportBlock(() => ({
+		kind: "text",
+		title: props.title,
+		lines: [reportText(props.description)].filter(Boolean),
+	}));
+	const danger = props.tone === "danger";
+	return (
+		<div
+			ref={report}
+			className={clsx("grid justify-items-center gap-1.5 px-4 py-10 text-center", props.className)}
+		>
+			{props.icon !== undefined && (
+				<span aria-hidden="true" className="mb-1.5 flex text-text-muted">
+					{props.icon}
+				</span>
+			)}
+			{props.title !== undefined && (
+				<p className="text-body font-semibold text-text">{props.title}</p>
+			)}
+			{props.description !== undefined && (
+				<p
+					role={danger ? "alert" : undefined}
+					className={clsx("max-w-[44ch] text-label", danger ? "text-danger" : "text-text-muted")}
+				>
+					{props.description}
+				</p>
+			)}
+			{props.action !== undefined && (
+				<div className="mt-3 flex flex-wrap justify-center gap-2">{props.action}</div>
+			)}
 		</div>
 	);
 }

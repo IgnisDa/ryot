@@ -6,11 +6,10 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } from "react";
 
+import { ChipTrigger } from "./chips";
 import { AppIcon } from "./icon";
 import { useReportBlock } from "./report";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
-
-export type MultiSelectChoice<Value extends string = string> = Choice<Value>;
 
 export type SelectChoice<Value extends string = string> = Choice<Value> & { readonly label: Text };
 type ChoiceProps<Value extends string> = {
@@ -35,14 +34,14 @@ const checkIcon = <AppIcon size="sm" name="check" />;
 const chevronIcon = <AppIcon name="chevron-down" />;
 
 const fieldClassName =
-	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-subtle motion-reduce:transition-none pointer-coarse:h-11";
+	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-muted motion-reduce:transition-none pointer-coarse:h-11";
 const compactClassName =
-	"inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-label whitespace-nowrap shadow-sm transition-colors duration-100 hover:border-border-emphasis hover:bg-hover disabled:opacity-60 motion-reduce:transition-none pointer-coarse:h-11";
+	"inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-label whitespace-nowrap shadow-small transition-colors duration-100 hover:border-border-emphasis hover:bg-hover disabled:opacity-60 motion-reduce:transition-none pointer-coarse:h-11";
 const popupClassName =
-	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-card outline-none";
+	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-raised outline-none";
 const listClassName = "min-h-0 overflow-y-auto overscroll-contain p-1";
 const itemClassName =
-	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body text-text outline-none data-highlighted:bg-hover data-disabled:text-text-subtle pointer-coarse:min-h-11";
+	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body text-text outline-none data-highlighted:bg-hover data-disabled:text-text-muted pointer-coarse:min-h-11";
 
 const choiceLabel = <Value extends string>(choice: Choice<Value>) => choice.label ?? choice.value;
 
@@ -79,7 +78,7 @@ export function Select<Value extends string>(
 			<span
 				className={clsx(
 					"min-w-0 flex-1 truncate text-left",
-					selection === undefined ? "text-text-subtle" : "text-text",
+					selection === undefined ? "text-text-muted" : "text-text",
 					compact ? "font-medium" : "text-body",
 				)}
 			>
@@ -165,7 +164,7 @@ export function MultiSelect<Value extends string>(
 						type="button"
 						onClick={() => props.onChange([])}
 						aria-label={t(kernelMessage("ui.multi-select.clear-field", { label: props.label }))}
-						className="flex size-8 shrink-0 items-center justify-center rounded-sm text-text-subtle hover:bg-hover pointer-coarse:size-10"
+						className="flex size-8 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-hover pointer-coarse:size-10"
 					>
 						<AppIcon name="x" size="lg" />
 					</button>
@@ -186,33 +185,35 @@ export function MultiSelect<Value extends string>(
 				)
 			}
 			trigger={
-				<button
-					type="button"
-					aria-label={props.label}
-					aria-describedby={count === 0 ? undefined : summaryId}
-					className={clsx(
-						chip
-							? "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-pill border px-3 text-label font-medium whitespace-nowrap transition-colors duration-100 motion-reduce:transition-none pointer-coarse:h-10"
-							: fieldClassName,
-						chip &&
-							(count === 0
-								? "border-border-emphasis bg-surface text-text hover:bg-hover"
-								: "border-accent-border bg-accent-soft text-accent-text"),
-					)}
-				>
-					<span
-						id={summaryId}
-						className={clsx(
-							!chip && "min-w-0 flex-1 truncate text-left text-body",
-							!chip && count === 0 && "text-text-subtle",
-						)}
+				chip ? (
+					<ChipTrigger
+						active={count > 0}
+						aria-label={props.label}
+						aria-describedby={count === 0 ? undefined : summaryId}
 					>
-						{label}
-					</span>
-					<span aria-hidden="true" className="shrink-0">
-						{chevronIcon}
-					</span>
-				</button>
+						<span id={summaryId}>{label}</span>
+					</ChipTrigger>
+				) : (
+					<button
+						type="button"
+						aria-label={props.label}
+						className={fieldClassName}
+						aria-describedby={count === 0 ? undefined : summaryId}
+					>
+						<span
+							id={summaryId}
+							className={clsx(
+								"min-w-0 flex-1 truncate text-left text-body",
+								count === 0 && "text-text-muted",
+							)}
+						>
+							{label}
+						</span>
+						<span aria-hidden="true" className="shrink-0">
+							{chevronIcon}
+						</span>
+					</button>
+				)
 			}
 		/>
 	);
@@ -224,7 +225,7 @@ function ChoiceText(props: { readonly label: string; readonly hint?: Text | unde
 		<>
 			<span className="min-w-0 flex-1 truncate">{props.label}</span>
 			{props.hint !== undefined && (
-				<span aria-hidden="true" className="text-label text-text-subtle">
+				<span aria-hidden="true" className="text-label text-text-muted">
 					{props.hint}
 				</span>
 			)}
@@ -279,10 +280,7 @@ function AnchoredSelect<Value extends string>(
 										label={choiceLabel(choice)}
 									>
 										<ChoiceText hint={choice.hint} label={choiceLabel(choice)} />
-										<BaseSelect.ItemIndicator
-											aria-hidden="true"
-											className="shrink-0 text-accent-text"
-										>
+										<BaseSelect.ItemIndicator aria-hidden="true" className="shrink-0 text-brand">
 											{checkIcon}
 										</BaseSelect.ItemIndicator>
 									</BaseSelect.Item>
@@ -363,15 +361,15 @@ function ChoiceCombobox<Value extends string, Multiple extends boolean>(
 							className={clsx(popupClassName, "flex w-72 flex-col")}
 						>
 							<div className="m-2 flex min-h-9 shrink-0 items-center gap-2 rounded-md bg-surface-2 px-3 focus-within:ring-2 focus-within:ring-focus">
-								<span aria-hidden="true" className="text-text-subtle">
+								<span aria-hidden="true" className="text-text-muted">
 									<AppIcon name="search" />
 								</span>
 								<Combobox.Input
 									ref={input}
 									aria-busy={props.search?.pending}
 									placeholder={t(kernelMessage("ui.select.search-options"))}
+									className="min-w-0 flex-1 bg-transparent text-body text-text outline-none"
 									aria-label={t(kernelMessage("ui.select.search-field", { label: props.label }))}
-									className="min-w-0 flex-1 bg-transparent text-base text-text outline-none pointer-fine:text-body"
 								/>
 							</div>
 							{props.footer}
@@ -393,10 +391,7 @@ function ChoiceCombobox<Value extends string, Multiple extends boolean>(
 										disabled={choice.disabled}
 									>
 										<ChoiceText hint={choice.hint} label={choiceLabel(choice)} />
-										<Combobox.ItemIndicator
-											aria-hidden="true"
-											className="shrink-0 text-accent-text"
-										>
+										<Combobox.ItemIndicator aria-hidden="true" className="shrink-0 text-brand">
 											{checkIcon}
 										</Combobox.ItemIndicator>
 									</Combobox.Item>

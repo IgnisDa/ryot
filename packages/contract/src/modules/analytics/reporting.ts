@@ -275,6 +275,25 @@ export const calendarBuckets = <Point>(
 	return buckets;
 };
 
+/** Each local day of `period` (or of the points' extent) with its points' summed value; empty days are zero. */
+export const calendarDayTotals = <Point>(
+	points: ReadonlyArray<Point>,
+	input: ReportingCalendar & {
+		readonly at: (point: Point) => string;
+		readonly period: null | ReportingPeriod;
+		readonly value: (point: Point) => null | number | undefined;
+	},
+): ReadonlyArray<{
+	readonly date: string;
+	readonly value: number;
+	readonly period: ReportingPeriod;
+}> =>
+	calendarBuckets(points, { ...input, grouping: "day" }).map((bucket) => ({
+		date: bucket.date,
+		period: bucket.period,
+		value: bucket.points.reduce((sum, point) => sum + (input.value(point) ?? 0), 0),
+	}));
+
 export const reportingRangePresets = [
 	{ days: 7, kind: "rolling" },
 	{ days: 30, kind: "rolling" },

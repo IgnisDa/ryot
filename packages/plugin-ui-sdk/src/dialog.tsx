@@ -57,7 +57,7 @@ export function Dialog(
 			initialFocusRef={props.initialFocusRef}
 			containerClassName={containerClasses[placement]}
 			className={clsx(
-				"flex w-full flex-col bg-raised text-text shadow-modal outline-none",
+				"flex w-full flex-col bg-raised text-text shadow-overlay outline-none",
 				placement === "center"
 					? clsx(panelClasses.center, sizeClasses[props.size ?? "md"])
 					: panelClasses[placement],

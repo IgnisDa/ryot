@@ -119,7 +119,7 @@ function ReportExport(props: {
 		<div className="flex flex-wrap items-center justify-end gap-3">
 			{error === undefined ? null : <StatusMessage tone="error">{error}</StatusMessage>}
 			<Button onClick={save} disabled={!ready || pending || !pro.granted}>
-				{error && !pending ? t(kernelMessage("sdk.analytics-export.retry")) : label}
+				{error && !pending ? t(kernelMessage("common.action.try-again")) : label}
 			</Button>
 		</div>
 	);

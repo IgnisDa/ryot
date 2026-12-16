@@ -3,8 +3,7 @@ import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { type KeyboardEvent, useState } from "react";
 
-import { Chip, ChipButton } from "./chips";
-import { AppIcon } from "./icon";
+import { ChipButton, RemovableChip } from "./chips";
 import { TextField } from "./text-field";
 
 const offeredSuggestions = 30;
@@ -71,18 +70,14 @@ export function TagInput(props: {
 			{chips.length === 0 ? null : (
 				<ul className="flex flex-wrap gap-1.5">
 					{chips.map((value) => (
-						<li key={value} className="flex items-center gap-1">
-							<Chip checked label={Text(value)} />
-							<button
-								type="button"
-								onClick={() => props.onChange(props.values.filter((item) => item !== value))}
-								aria-label={
+						<li key={value}>
+							<RemovableChip
+								label={Text(value)}
+								onRemove={() => props.onChange(props.values.filter((item) => item !== value))}
+								removeLabel={
 									props.removeLabel?.(value) ?? t(kernelMessage("ui.tag-input.remove", { value }))
 								}
-								className="flex text-text-muted hover:text-text pointer-coarse:size-9 pointer-coarse:items-center pointer-coarse:justify-center"
-							>
-								<AppIcon name="x" size="sm" />
-							</button>
+							/>
 						</li>
 					))}
 				</ul>

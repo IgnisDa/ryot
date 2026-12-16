@@ -1,5 +1,6 @@
 export { localDay } from "./local-day";
 export { AssetArtWell } from "./assets/art";
+export { useNow, useLocalToday } from "./now";
 export type { Text } from "@ryot-io/i18n/text";
 export { joinMetadata } from "./i18n/metadata";
 export { ActiveScreenContext } from "./active-screen";
