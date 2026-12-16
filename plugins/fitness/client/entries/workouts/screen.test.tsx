@@ -5,6 +5,7 @@ import type {
 	RowsResult,
 	RyotQLResult,
 } from "@ryot-io/contract/modules/ryotql/language";
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	disposePluginBridges,
 	mountPluginPage,
@@ -14,6 +15,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { encodeFilterParam } from "@ryot-io/ryotql-recipes/filters";
 import { assert } from "@ryot-io/testing/assert";
 import { chooseMenuItem } from "@ryot-io/testing/menus";
@@ -428,7 +430,7 @@ describe("all workouts page", () => {
 						"ExerciseSetsBest set",
 						"Back Squat1100 kg × 5",
 						"Leg Press1100 kg × 5",
-						"Repeated from Dec 8↑ 25% volume",
+						`Repeated from ${formatDate(testFormatters, "dayMonth", hoursAgo(24 * 7), TimeZone.make("UTC"))}↑ 25% volume`,
 					]),
 				);
 			}),

@@ -270,9 +270,9 @@ it.live("accepts Media summary and exact charts across desktop and compact theme
 			name: `Daily activity entries for ${currentRange} display`,
 		});
 		yield* dailyDisplay.getByRole("radio", { exact: true, name: "Table" }).click();
-		expect(yield* frame.getByText(`All media types for ${currentRange}`, { exact: true }).count).toBe(
-			1,
-		);
+		expect(
+			yield* frame.getByText(`All media types for ${currentRange}`, { exact: true }).count,
+		).toBe(1);
 		const dailyTable = frame.getByRole("table", {
 			exact: true,
 			name: `Daily activity entries for ${currentRange} exact values`,
@@ -512,9 +512,7 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		expect(
 			yield* dialog.getByRole("heading", { exact: true, name: fixture.entities.book.name }).count,
 		).toBe(1);
-		expect(yield* dialog.innerText()).toContain(
-			`${currentRange}\nType: Book\nWith activity only`,
-		);
+		expect(yield* dialog.innerText()).toContain(`${currentRange}\nType: Book\nWith activity only`);
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
 		for (const [date, recorded, estimated] of [
@@ -774,10 +772,8 @@ it.live("accepts Media ranking records, real source correction, and failed refre
 		yield* refreshedDialog.getByText("2 records", { exact: true }).waitFor();
 		expect(yield* refreshedDialog.count).toBe(1);
 		expect(
-			yield* refreshedDialog.getByRole("heading", {
-				exact: true,
-				name: fixture.entities.book.name,
-			}).count,
+			yield* refreshedDialog.getByRole("heading", { exact: true, name: fixture.entities.book.name })
+				.count,
 		).toBe(1);
 		const correctedBookTable = refreshedDialog.getByRole("table", {
 			exact: true,
