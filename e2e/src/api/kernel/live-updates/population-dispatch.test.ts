@@ -18,6 +18,7 @@ import {
 	waitForEntityPopulated,
 	waitOutGraceWindow,
 } from "~/fixtures/kernel";
+import { manifestText } from "~/fixtures/kernel/manifest-text";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
@@ -127,6 +128,85 @@ describe("entity population on request", () => {
 			yield* stream.waitForEntityUpdated(seeded.id, "populated");
 			yield* stream.waitForEntityUpdated(seeded.id, "enrichment-updated");
 		}),
+	);
+
+	it.live(
+		"reports a successful refresh with partial relationships when the source limits coverage",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient();
+				const slug = `limited-${yield* randomUuid}`;
+				const limited = yield* Effect.acquireRelease(
+					installTestProvider({
+						slug,
+						client,
+						scope: "system",
+						rootEntitySchemaSlug: "record",
+						relationshipSchemas: [
+							{
+								slug: "references",
+								name: manifestText("References"),
+								sourceEntitySchemaSlug: "record",
+								targetEntitySchemaSlug: "record",
+								propertiesSchema: { fields: {} },
+							},
+						],
+						details: fakeProviderDetailsResult({
+							name: "Updated record",
+							relatedEntityGroups: [
+								{
+									direction: "outgoing",
+									synchronization: "additive",
+									relationshipSchemaSlug: "references",
+									coverage: {
+										status: "source-limited",
+										reason: "Only featured records are available",
+									},
+									entities: [
+										{
+											providerSlug: slug,
+											externalId: "featured",
+											name: "Featured record",
+											relationshipProperties: {},
+										},
+									],
+								},
+							],
+						}),
+					}),
+					uninstallTestProvider,
+				);
+				const seeded = yield* seedEntity({
+					userId: null,
+					properties: {},
+					name: "Record",
+					externalId: "root",
+					providerId: limited.providerId,
+					entitySchema: testProviderEntitySchema(limited),
+				});
+				const auth = yield* createAuthenticatedClient();
+				const stream = yield* openLiveUpdatesScoped(auth);
+				yield* stream.populate([seeded.id], "interactive");
+				const refreshed = yield* pollUntil(
+					"limited refresh settled",
+					getEntity(auth.client, seeded.id).pipe(
+						Effect.map((entity) =>
+							["queued", "running", "retrying"].includes(entity.relatedPopulationStatus.state)
+								? null
+								: entity,
+						),
+					),
+				);
+				expect(refreshed.name).toBe("Updated record");
+				expect(refreshed.populationStatus).toEqual({
+					state: "succeeded",
+					availability: "complete",
+				});
+				expect(refreshed.relatedPopulationStatus).toEqual({
+					state: "succeeded",
+					availability: "partial",
+				});
+			}),
 	);
 
 	it.live("costs nothing for an entity that needs no work", () =>
