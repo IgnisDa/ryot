@@ -143,7 +143,7 @@ that belongs under other pages. Use the same localized name for the tracker and
 its page heading.
 
 A pinned action opens the tracker page by default. Set `providerSearch: true` to
-open the entity browser's provider search when its add action supports it.
+open **Add to library** for a single subject whose entity schema declares `library`.
 Alternatively, set `capturePath` to a declared, parameter-free client route such
 as `/new`. Hiding a tracker hides its pin and keeps the underlying data available.
 

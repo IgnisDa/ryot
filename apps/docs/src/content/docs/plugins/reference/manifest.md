@@ -167,7 +167,7 @@ appear on the **Trackers** page, in **Log** on Home and first in the navigation 
 | `search`         | Owned entity schema slugs that search covers while the page is in navigation                         |
 | `suggested`      | Adds the page to a new account's navigation and lists it first in **Log**                            |
 | `action`         | An owned operation that records an entry. When it records one number, Home asks only for that number |
-| `providerSearch` | Recording opens the view's **Add from a provider** window                                            |
+| `providerSearch` | Recording opens the view's **Add to library** window                                                 |
 | `capturePath`    | A declared route without parameters that recording opens instead of the view                         |
 
 Recording opens the tracker's page unless `providerSearch` or `capturePath` says otherwise. When a

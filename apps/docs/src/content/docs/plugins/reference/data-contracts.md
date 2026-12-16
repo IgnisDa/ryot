@@ -157,6 +157,17 @@ the indexed `occursAt` column of the `entity` table, or null when none does.
 - A revision can add, change or remove the declaration, and existing rows are recomputed when it
   activates.
 
+### Library destinations
+
+Set `library` on an entity schema to list it in **Add to library**. Search groups types by plugin
+and uses the schema name and icon. A saved view is optional. A single-subject entity browser
+opens the matching type directly.
+
+Use `librarySchemaSlug` and `relationshipSlug` to identify existing library items. Set `entryEvent`
+to `null` or supply an `eventSchemaSlug` on the same entity schema and a translated `label` for
+the additional import action. Register search providers for the entity schema. Each provider
+can supply its own advanced options. A manual creation route belongs in `client.entities`.
+
 ### Entity editor
 
 `editor: { relationships }` opts an entity schema into the kernel entity editor. Users can then
