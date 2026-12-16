@@ -65,7 +65,7 @@ export function ReminderReadiness() {
 							}
 						/>
 					</RowGroup>
-					<p className="text-label text-text-subtle">
+					<p className="text-label text-text-muted">
 						{t(
 							kernelMessage("client.reminders.readiness.schedule-note", {
 								minutes: result.configuration.scanIntervalMinutes,

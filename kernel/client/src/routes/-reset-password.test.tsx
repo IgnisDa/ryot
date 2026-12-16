@@ -133,7 +133,7 @@ describe("Reset password route", () => {
 
 				yield* Effect.promise(() => screen.findByText("What resetting your password changes"));
 				expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-					"You will be signed out on every device.",
+					"You'll be signed out on every device.",
 					"Your passkeys will be deleted. Add them again after you sign in.",
 					"Your API keys will be deleted. Create new ones for your scripts and integrations.",
 					"Apps you approved will be disconnected until they sign in again.",
@@ -181,7 +181,7 @@ describe("Reset password route", () => {
 					user.click(screen.getByRole("button", { name: "Update password" })),
 				);
 				expect(
-					yield* Effect.promise(() => screen.findByText("Passwords do not match.")),
+					yield* Effect.promise(() => screen.findByText("Passwords don't match.")),
 				).not.toBeNull();
 				expect(view.calls).toEqual([]);
 			}),

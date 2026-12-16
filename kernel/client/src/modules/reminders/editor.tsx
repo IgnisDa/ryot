@@ -141,7 +141,7 @@ export function ReminderEditor(props: {
 			: kernelMessage("client.reminders.schedule"),
 	);
 	if (failure?.retry) {
-		saveLabel = t(kernelMessage("client.reminders.editor.retry-submission"));
+		saveLabel = t(kernelMessage("common.action.try-again"));
 	}
 	return (
 		<Dialog
@@ -245,7 +245,7 @@ export function ReminderEditor(props: {
 						/>
 					) : null}
 				</fieldset>
-				<p className="flex gap-2 text-label text-text-subtle">
+				<p className="flex gap-2 text-label text-text-muted">
 					<AppIcon size="sm" name="info" className="mt-px shrink-0" />
 					{t(kernelMessage("client.reminders.editor.fixed-instant"))}
 				</p>

@@ -8,7 +8,6 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { PickEntityOutcome } from "@ryot-io/plugin-client-contract";
 import { renderSchemaAsset, useRyot, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
-import { Modal } from "@ryot-io/plugin-ui-sdk";
 import type { EntityPickerSchema } from "@ryot-io/ryotql-recipes/entity-picker";
 import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
@@ -27,6 +26,7 @@ import {
 import { EntityPickPanel } from "#/modules/provider-add/pick-panel";
 import { ProviderAddService } from "#/modules/provider-add/service";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { SheetModal } from "#/modules/ui/sheet-modal";
 import { ClientStorage } from "#/persistence/storage";
 
 type EntityPickerView =
@@ -270,10 +270,8 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	};
 
 	return (
-		<Modal
+		<SheetModal
 			onClose={close}
-			containerClassName="md:items-center md:justify-center md:p-6"
-			className="flex w-full flex-1 flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] md:max-h-[85%] md:max-w-2xl md:flex-initial md:rounded-xl md:border md:border-border md:bg-surface md:shadow-card md:pt-0"
 			label={
 				props.library === undefined
 					? t(
@@ -285,6 +283,6 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 			}
 		>
 			{renderContent()}
-		</Modal>
+		</SheetModal>
 	);
 }

@@ -16,6 +16,7 @@ import { PasskeySignIn } from "#/modules/auth/passkey-sign-in";
 import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { AuthCard } from "#/modules/ui/standalone-page";
 
 export const Route = createFileRoute("/oauth/login")({
 	component: OAuthLogin,
@@ -126,10 +127,7 @@ function OAuthLogin() {
 
 	return (
 		<OAuthLoginFrame>
-			<section
-				aria-labelledby="auth-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="auth-title">
 				{twoFactorMethods ? (
 					<TwoFactorForm
 						method={twoFactorMethod}
@@ -163,7 +161,7 @@ function OAuthLogin() {
 						{(passkeys || methods.oidc) && (
 							<div className="ui-stack">
 								{methods.emailSignIn && (
-									<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-subtle before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
+									<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-muted before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
 										{t(kernelMessage("client.route.oauth-login.or"))}
 									</p>
 								)}
@@ -178,8 +176,8 @@ function OAuthLogin() {
 								{oidcError && <FieldMessage>{t(oidcError)}</FieldMessage>}
 								{methods.oidc && (
 									<Button
+										width="full"
 										type="button"
-										className="w-full"
 										variant="secondary"
 										disabled={oidcPending}
 										onClick={signInWithOidc}
@@ -192,7 +190,7 @@ function OAuthLogin() {
 								)}
 							</div>
 						)}
-						<p className="text-center text-label text-text-subtle">
+						<p className="text-center text-label text-text-muted">
 							{t(
 								kernelMessage("client.route.oauth-login.server", {
 									hostname: new URL(server).hostname,
@@ -201,7 +199,7 @@ function OAuthLogin() {
 						</p>
 					</>
 				)}
-			</section>
+			</AuthCard>
 		</OAuthLoginFrame>
 	);
 }

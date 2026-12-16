@@ -88,11 +88,12 @@ describe("ingestion reports", () => {
 		expect(screen.getByText("6 added")).toBeTruthy();
 		expect(screen.getByText("4 failed")).toBeTruthy();
 	});
-	it("puts activity history and wait codes in a collapsed disclosure", () => {
+	it("puts activity history in a collapsed disclosure without wait codes", () => {
 		render(<IngestionRunTechnicalDetails run={run} />, { wrapper: testI18nWrapper() });
 		const disclosure = screen.getByText("Technical details").closest("details");
 		expect(disclosure?.hasAttribute("open")).toBe(false);
-		expect(disclosure?.textContent).toContain("Waiting: provider-backoff · example-service");
+		expect(disclosure?.textContent).toContain("Writing · Waiting");
+		expect(disclosure?.textContent).not.toContain("provider-backoff");
 	});
 	it("shows a fixed blocked deadline and terminal expiry instructions", () => {
 		const view = render(

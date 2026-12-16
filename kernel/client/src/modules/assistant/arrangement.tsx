@@ -67,7 +67,7 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 					<ChangeRow
 						names={proposal.removed}
 						label={t(kernelMessage("client.assistant.arrangement.removes"))}
-						marker={<AppIcon size="xs" name="minus" className="text-text-subtle" />}
+						marker={<AppIcon size="xs" name="minus" className="text-text-muted" />}
 					/>
 					{proposal.reordered ? (
 						<>
@@ -75,7 +75,7 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 								{t(kernelMessage("client.assistant.arrangement.order"))}
 							</dt>
 							<dd className="flex min-h-6 items-center gap-1.5 text-label text-text">
-								<AppIcon size="xs" name="arrow-up-down" className="text-text-subtle" />
+								<AppIcon size="xs" name="arrow-up-down" className="text-text-muted" />
 								{t(kernelMessage("client.assistant.arrangement.rearranged"))}
 							</dd>
 						</>
@@ -87,7 +87,7 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 					{t(kernelMessage("client.assistant.arrangement.after"))}
 				</h4>
 				{proposal.after.length === 0 ? (
-					<p className="text-label text-text-subtle">
+					<p className="text-label text-text-muted">
 						{t(kernelMessage("client.assistant.arrangement.nothing-left"))}
 					</p>
 				) : (
@@ -96,7 +96,7 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 							<li key={name} className="flex min-w-0 items-baseline gap-2.5 text-label">
 								<span
 									aria-hidden="true"
-									className="w-4 shrink-0 text-end text-micro text-text-subtle tabular-nums"
+									className="w-4 shrink-0 text-end text-micro text-text-muted tabular-nums"
 								>
 									{position.format(index + 1)}
 								</span>
@@ -119,7 +119,7 @@ export function ArrangementChange(props: { readonly proposal: ArrangementProposa
 					</ol>
 				)}
 			</section>
-			<p className="flex items-center gap-2 text-micro text-text-subtle">
+			<p className="flex items-center gap-2 text-micro text-text-muted">
 				<AppIcon size="xs" name="history" />
 				{t(kernelMessage("client.assistant.arrangement.unaffected"))}
 			</p>

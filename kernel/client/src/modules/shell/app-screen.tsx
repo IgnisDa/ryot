@@ -102,7 +102,7 @@ export function AppScreen(props: AppScreenProps) {
 				<main
 					{...mainContentProps}
 					ref={scrollRootRef}
-					className="h-full overflow-y-auto bg-bg pb-[max(32px,env(safe-area-inset-bottom))]"
+					className="ui-scroll-end h-full overflow-y-auto bg-bg"
 				>
 					{frame}
 				</main>
@@ -118,7 +118,7 @@ export function AppScreen(props: AppScreenProps) {
 					<div
 						data-scroll-obstruction="bottom"
 						className={clsx(
-							"shrink-0 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]",
+							"shrink-0 pt-2 pb-[max(--spacing(3),env(safe-area-inset-bottom))]",
 							edge.compact ? "px-4" : "px-8",
 						)}
 					>

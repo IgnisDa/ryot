@@ -14,6 +14,7 @@ import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import { ServerService } from "#/modules/server/service";
+import { AuthCard } from "#/modules/ui/standalone-page";
 import type { ClientRuntime } from "#/runtime";
 
 export const Route = createFileRoute("/reset-password")({
@@ -69,9 +70,9 @@ function ResetPassword() {
 				message={t(kernelMessage("client.route.reset-password.invalid-detail"))}
 				actions={
 					<Button
+						width="full"
 						type="button"
 						variant="primary"
-						className="w-full"
 						onClick={() =>
 							void navigate({ to: "/auth", replace: true, search: { redirect: undefined } })
 						}
@@ -137,9 +138,9 @@ function ResetPasswordForm(props: {
 				message={t(kernelMessage("client.route.reset-password.done-detail"))}
 				actions={
 					<Button
+						width="full"
 						type="button"
 						variant="primary"
-						className="w-full"
 						onClick={() =>
 							void navigate({ to: "/auth", replace: true, search: { redirect: undefined } })
 						}
@@ -153,10 +154,7 @@ function ResetPasswordForm(props: {
 
 	return (
 		<ResetPasswordFrame>
-			<section
-				aria-labelledby="reset-password-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="reset-password-title">
 				<div>
 					<h1 className="ui-heading" id="reset-password-title">
 						{t(kernelMessage("client.route.reset-password.choose-title"))}
@@ -232,7 +230,7 @@ function ResetPasswordForm(props: {
 					{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
 					<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 						{([canSubmit, isSubmitting]) => (
-							<Button type="submit" variant="primary" className="w-full" disabled={!canSubmit}>
+							<Button width="full" type="submit" variant="primary" disabled={!canSubmit}>
 								{isSubmitting
 									? t(kernelMessage("client.route.reset-password.updating"))
 									: t(kernelMessage("client.route.reset-password.update"))}
@@ -240,7 +238,7 @@ function ResetPasswordForm(props: {
 						)}
 					</form.Subscribe>
 				</AuthForm>
-			</section>
+			</AuthCard>
 		</ResetPasswordFrame>
 	);
 }

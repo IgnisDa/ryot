@@ -2,11 +2,12 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ProgressBar, Spinner } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 
-import { formatDateTime } from "#/modules/ui/date-time";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
+import { TechnicalDetails } from "#/modules/ui/technical-details";
 
 import {
 	importRunFailureNotice,
@@ -19,55 +20,35 @@ const outcomes = ["created", "updated", "unchanged", "skipped", "unsuccessful"] 
 export function IngestionRunTechnicalDetails(props: { readonly run: ImportRunSummary }) {
 	const t = useT();
 	const formatters = useFormatters();
-	const { activities, failureReason } = props.run;
-	if (activities.length === 0 && failureReason === null) {
+	const { activities } = props.run;
+	if (activities.length === 0) {
 		return null;
 	}
 	return (
-		<details className="rounded-xl border border-border px-4 text-body">
-			<summary className="cursor-pointer py-3 font-medium text-text">
-				{t(kernelMessage("client.imports.report.technical-details"))}
-			</summary>
-			<div className="grid gap-3 pb-4 text-text-muted">
-				{failureReason === null ? null : (
-					<p className="break-all font-mono text-label">{failureReason.code}</p>
-				)}
-				<ol className="grid gap-3">
-					{activities.map((activity) => (
-						<li key={activity.id} className="grid gap-1 border-t border-border pt-3">
-							<p className="font-medium text-text">
-								{t(
-									kernelMessage("client.imports.report.activity", {
-										kind: activity.kind,
-										state: activity.state,
-									}),
-								)}
-							</p>
-							<p>{ingestionActivityProgressText(t, activity)}</p>
-							<time className="text-label" dateTime={activity.lastAdvancedAt}>
-								{t(
-									kernelMessage("client.imports.report.last-advancement", {
-										time: formatDateTime(formatters, activity.lastAdvancedAt),
-									}),
-								)}
-							</time>
-							{activity.wait === null ? null : (
-								<p className="text-label">
-									{t(
-										activity.wait.key === null
-											? kernelMessage("client.imports.report.waiting", { code: activity.wait.code })
-											: kernelMessage("client.imports.report.waiting-with-key", {
-													key: activity.wait.key,
-													code: activity.wait.code,
-												}),
-									)}
-								</p>
+		<TechnicalDetails label={t(kernelMessage("client.imports.report.technical-details"))}>
+			<ol className="grid gap-3">
+				{activities.map((activity) => (
+					<li key={activity.id} className="grid gap-1 border-t border-border pt-3">
+						<p className="font-medium text-text">
+							{t(
+								kernelMessage("client.imports.report.activity", {
+									kind: activity.kind,
+									state: activity.state,
+								}),
 							)}
-						</li>
-					))}
-				</ol>
-			</div>
-		</details>
+						</p>
+						<p>{ingestionActivityProgressText(t, activity)}</p>
+						<time className="text-label" dateTime={activity.lastAdvancedAt}>
+							{t(
+								kernelMessage("client.imports.report.last-advancement", {
+									time: formatDate(formatters, "dateTime", activity.lastAdvancedAt),
+								}),
+							)}
+						</time>
+					</li>
+				))}
+			</ol>
+		</TechnicalDetails>
 	);
 }
 
@@ -166,7 +147,7 @@ export function IngestionRunReport(props: {
 							<time dateTime={run.blockDeadline} className="text-label text-text-muted">
 								{t(
 									kernelMessage("client.imports.report.deadline", {
-										deadline: formatDateTime(formatters, run.blockDeadline),
+										deadline: formatDate(formatters, "dateTime", run.blockDeadline),
 									}),
 								)}
 							</time>

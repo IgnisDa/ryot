@@ -11,7 +11,6 @@ import type {
 import { toSchemaFormPayload } from "@ryot-io/plugin-ui-sdk/schema-form";
 import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 import { Link } from "@tanstack/react-router";
-import clsx from "clsx";
 
 import { useShareAction } from "#/modules/device/share";
 import { IngestionRunReport } from "#/modules/imports/ingestion-run-report";
@@ -23,8 +22,9 @@ import type {
 	IntegrationProviderItem,
 } from "#/modules/integrations/service";
 import { IntegrationSettingsForm } from "#/modules/integrations/settings-form";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { formatRelativeTime } from "#/modules/ui/date-time";
-import { RunStatusGlyph } from "#/modules/ui/run/run-status-pill";
+import { RunHistory, RunList, RunSummary } from "#/modules/ui/run/run-views";
 
 export function IntegrationDetailView(props: {
 	readonly nowMs: number;
@@ -43,6 +43,7 @@ export function IntegrationDetailView(props: {
 	readonly oauthDisabledReason: Text | undefined;
 	readonly provider: undefined | IntegrationProviderItem;
 }) {
+	const buttonWidth = useIsDesktop() ? "auto" : "full";
 	const t = useT();
 	const uploadAsset = useSchemaAssetUpload();
 	const shareAction = useShareAction();
@@ -96,9 +97,10 @@ export function IntegrationDetailView(props: {
 					<Button
 						type="button"
 						variant="primary"
+						width={buttonWidth}
 						onClick={props.onSave}
 						disabled={props.saving}
-						className="w-full sm:w-auto sm:self-start sm:px-6"
+						className="sm:self-start"
 					>
 						{t(
 							props.saving
@@ -108,20 +110,17 @@ export function IntegrationDetailView(props: {
 					</Button>
 				</div>
 			)}
-			<div className="flex flex-col gap-2">
-				<span className="text-label font-semibold text-text-muted">
-					{t(kernelMessage("client.integrations.detail.recent-runs"))}
-				</span>
+			<RunHistory label={t(kernelMessage("client.integrations.detail.recent-runs"))}>
 				{props.runs.length === 0 ? (
 					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.integrations.detail.no-runs"))}
 					</p>
 				) : (
-					<div>
-						{props.runs.map((run, index) => (
-							<IntegrationRunRow run={run} key={run.id} nowMs={props.nowMs} isFirst={index === 0} />
+					<RunList>
+						{props.runs.map((run) => (
+							<IntegrationRunRow run={run} key={run.id} nowMs={props.nowMs} />
 						))}
-					</div>
+					</RunList>
 				)}
 				{props.hasMoreRuns ? (
 					<LoadMoreButton
@@ -136,16 +135,12 @@ export function IntegrationDetailView(props: {
 						loadingLabel={t(kernelMessage("client.integrations.detail.loading-older"))}
 					/>
 				) : null}
-			</div>
+			</RunHistory>
 		</div>
 	);
 }
 
-function IntegrationRunRow(props: {
-	readonly nowMs: number;
-	readonly isFirst: boolean;
-	readonly run: ImportRunSummary;
-}) {
+function IntegrationRunRow(props: { readonly nowMs: number; readonly run: ImportRunSummary }) {
 	const t = useT();
 	const formatters = useFormatters();
 	return (
@@ -153,24 +148,19 @@ function IntegrationRunRow(props: {
 			<Link
 				params={{ runId: props.run.id }}
 				to="/settings/import-data/$runId"
-				className={clsx(
-					"flex items-center gap-3 border-b border-border py-3",
-					props.isFirst && "border-t",
-				)}
+				className="flex items-center gap-3 py-3"
 			>
-				<RunStatusGlyph status={props.run.status} />
-				<span className="min-w-0 flex-1 truncate text-label text-text-subtle">
-					{formatRelativeTime(formatters, t, props.run.createdAt, props.nowMs)}
-				</span>
-				<span className="max-w-40 text-right text-label tabular-nums text-text-muted">
-					{importRunOutcomeLabel(t, formatters, props.run)}
-				</span>
+				<RunSummary
+					status={props.run.status}
+					outcome={importRunOutcomeLabel(t, formatters, props.run)}
+					caption={formatRelativeTime(formatters, t, props.run.createdAt, props.nowMs)}
+				/>
 			</Link>
 			{props.run.status === "blocked" ||
 			props.run.status === "running" ||
 			props.run.status === "pending" ||
 			props.run.status === "expired" ? (
-				<div className="border-b border-border py-3">
+				<div className="pb-3">
 					<IngestionRunReport run={props.run} />
 				</div>
 			) : null}

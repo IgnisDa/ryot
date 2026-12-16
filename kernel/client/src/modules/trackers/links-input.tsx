@@ -17,6 +17,7 @@ import {
 	TimelineEntry,
 	TimelineGroup,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { useNavigate } from "@tanstack/react-router";
@@ -24,7 +25,6 @@ import { useState } from "react";
 
 import { HistoryLoadFailed } from "#/modules/history/load-failed";
 import {
-	formatHistoryDay,
 	formatHistoryTime,
 	formatHistoryWhen,
 	historyDay,
@@ -147,7 +147,7 @@ export function LinkedTimeline(props: { readonly entries: readonly Link[] }) {
 					label={
 						day === null
 							? t(kernelMessage("client.history.date-unknown"))
-							: formatHistoryDay(formatters, day)
+							: formatCalendarDate(formatters, "date", day)
 					}
 				>
 					{dayRows.map((row) => {

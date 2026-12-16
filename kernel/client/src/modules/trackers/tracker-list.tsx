@@ -90,7 +90,7 @@ function TrackerSection(props: {
 						{props.title}
 					</h2>
 					{props.description === undefined ? null : (
-						<p className="text-label text-text-subtle">{props.description}</p>
+						<p className="text-label text-text-muted">{props.description}</p>
 					)}
 				</div>
 			)}
@@ -246,7 +246,7 @@ function TrackerDirectory(props: {
 					{hidden.map(({ name, destination }) => (
 						<li key={destination.key} className={rowClassName}>
 							<span className="flex min-w-0 flex-1 items-center gap-3">
-								<AppIcon name={destination.icon} className="shrink-0 text-text-subtle" />
+								<AppIcon name={destination.icon} className="shrink-0 text-text-muted" />
 								<span className="truncate text-body font-medium text-text-muted">{name}</span>
 							</span>
 							<Button
@@ -273,11 +273,11 @@ function TrackerDirectory(props: {
 								search={{ log: undefined, item: undefined, entry: undefined }}
 								className="flex min-h-14 items-center gap-3 px-4 py-2 transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
 							>
-								<AppIcon name="archive" className="shrink-0 text-text-subtle" />
+								<AppIcon name="archive" className="shrink-0 text-text-muted" />
 								<span className="min-w-0 flex-1 truncate text-body font-medium text-text-muted">
 									{tracker.name}
 								</span>
-								<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+								<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 							</Link>
 						</li>
 					))}

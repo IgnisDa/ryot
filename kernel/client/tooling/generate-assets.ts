@@ -1,10 +1,10 @@
 import { BunRuntime, BunServices } from "@effect/platform-bun";
+import { brand } from "@ryot-io/brand";
 import { encodeUnknownJson } from "@ryot-io/ts-utils/json";
 import { Effect, FileSystem, Path } from "effect";
 import { ChildProcess } from "effect/process";
 import sharp from "sharp";
 
-const BRAND = "#fd7e14";
 const DEBUG = "#4dabf7";
 const ICON = "AppIcon-512@2x.png";
 
@@ -35,9 +35,9 @@ const program = Effect.gen(function* () {
 				"--iconBackgroundColorDark",
 				background,
 				"--splashBackgroundColor",
-				BRAND,
+				brand.ember,
 				"--splashBackgroundColorDark",
-				BRAND,
+				brand.ember,
 			],
 			{ cwd: client, stdout: "inherit", stderr: "inherit" },
 		);
@@ -88,8 +88,8 @@ const program = Effect.gen(function* () {
 
 	// `capacitor-assets` scales the iOS splash logo relative to the source image but the Android one
 	// relative to the target canvas, so each platform needs its own size for the mark.
-	yield* generate(BRAND, "--ios", "--logoSplashTargetWidth", "512");
-	yield* generate(BRAND, "--android", "--logoSplashScale", "0.4");
+	yield* generate(brand.ember, "--ios", "--logoSplashTargetWidth", "512");
+	yield* generate(brand.ember, "--android", "--logoSplashScale", "0.4");
 
 	// `capacitor-assets` insets both adaptive-icon layers into the 72dp safe zone and emits a solid
 	// colour background bitmap per density. An adaptive background must be full-bleed, or launcher

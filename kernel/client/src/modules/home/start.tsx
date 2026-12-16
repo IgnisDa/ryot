@@ -7,17 +7,24 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import {
+	useNow,
+	useRyotMutation,
+	useRyotQuery,
+	useRyotSchedule,
+} from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
+	Card,
 	EmptyState,
 	Notice,
 	RowGroup,
 	Skeleton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ReactNode, useEffect, useId, useReducer, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { PhotoGallery } from "#/modules/trackers/photo-gallery";
@@ -101,14 +108,9 @@ function SessionTimerPanel(props: { readonly appId: string }) {
 	const keep = useRyotMutation(keepSessionTimerMutation);
 	const [changed, setChanged] = useState<null | SessionTimer>(null);
 	const [finished, setFinished] = useState<null | number>(null);
-	const [, tick] = useReducer((count: number) => count + 1, 0);
 	const timer = changed ?? stored.data ?? IDLE_TIMER;
 	const running = timer.startedAt !== null;
-	const elapsed = elapsedOf(timer, schedule.now());
-	useEffect(
-		() => (running ? schedule.after(SECOND - (elapsed % SECOND), tick) : undefined),
-		[running, elapsed, schedule],
-	);
+	const elapsed = elapsedOf(timer, useNow(SECOND, running));
 	const change = (next: SessionTimer) => {
 		setChanged(next);
 		keep.mutate({ timer: next, appId: props.appId });
@@ -119,10 +121,7 @@ function SessionTimerPanel(props: { readonly appId: string }) {
 	);
 	const primaryLabel = running ? kernelMessage("client.app-start.session.pause") : resumeLabel;
 	return (
-		<section
-			aria-labelledby={headingId}
-			className="sticky bottom-0 grid gap-4 rounded-xl border border-border-card bg-surface p-4 shadow-card"
-		>
+		<Card role="region" aria-labelledby={headingId} className="sticky bottom-0 grid gap-4">
 			<h2 id={headingId} className="text-label font-semibold text-text-muted">
 				{t(kernelMessage("client.app-start.session.title"))}
 			</h2>
@@ -138,7 +137,7 @@ function SessionTimerPanel(props: { readonly appId: string }) {
 			<p
 				role="timer"
 				aria-live="off"
-				className="text-center text-display font-semibold text-text tabular-nums"
+				className="text-center font-display text-display text-text tabular-nums"
 			>
 				{clock(t, formatters, elapsed)}
 			</p>
@@ -169,7 +168,7 @@ function SessionTimerPanel(props: { readonly appId: string }) {
 					{t(kernelMessage("client.app-start.session.finish"))}
 				</Button>
 			</div>
-		</section>
+		</Card>
 	);
 }
 
@@ -253,7 +252,7 @@ function StartLink(props: {
 					<span className="text-label text-text-muted">{t(props.description)}</span>
 				)}
 			</span>
-			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+			<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 		</HomeLink>
 	);
 }
@@ -263,10 +262,8 @@ function JournalEntry(props: { readonly entry: JournalPhoto }) {
 	const { entry } = props;
 	const date =
 		entry.localDate === undefined
-			? formatters.dateTime({ dateStyle: "medium" }).format(Date.parse(entry.occurredAt))
-			: formatters
-					.dateTime({ timeZone: "UTC", dateStyle: "medium" })
-					.format(Date.parse(entry.localDate));
+			? formatDate(formatters, "date", entry.occurredAt)
+			: formatCalendarDate(formatters, "date", entry.localDate);
 	return (
 		<li className="grid gap-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

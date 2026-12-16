@@ -221,11 +221,11 @@ it.live("pins and removes a tracker's action from Home", () =>
 		yield* openMenu("Movies");
 		yield* chooseMenuItem("Pin to Home");
 		const shown = screen.getByRole("region", { name: "Shown trackers" });
-		yield* Effect.promise(() => within(shown).findByText("On Home"));
+		yield* Effect.promise(() => within(shown).findByText("Pinned to Home"));
 		yield* openMenu("Movies");
 		yield* chooseMenuItem("Remove from Home");
 		yield* Effect.promise(() =>
-			waitFor(() => expect(within(shown).queryByText("On Home")).toBeNull()),
+			waitFor(() => expect(within(shown).queryByText("Pinned to Home")).toBeNull()),
 		);
 		expect(list.pinned.map(({ payload }) => [payload.key, payload.pinned])).toEqual([
 			["movies", true],
@@ -245,7 +245,7 @@ it.live("reports a stale arrangement instead of overwriting it", () =>
 		yield* openMenu("Movies");
 		yield* chooseMenuItem("Pin to Home");
 		yield* Effect.promise(() => screen.findByText("Your trackers changed on another device."));
-		expect(screen.queryByText("On Home")).toBeNull();
+		expect(screen.queryByText("Pinned to Home")).toBeNull();
 	}),
 );
 

@@ -8,6 +8,7 @@ import { browserServerOrigin, type ServerOrigin } from "#/api/origin";
 import { PublicApi } from "#/api/public";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { AuthCard } from "#/modules/ui/standalone-page";
 import type { ClientRuntime } from "#/runtime";
 
 function HostedOAuthPending() {
@@ -24,9 +25,9 @@ function HostedOAuthUnavailable() {
 			message={t(kernelMessage("client.route.oauth-shared.server-unreachable-detail"))}
 			actions={
 				<Button
+					width="full"
 					type="button"
 					variant="primary"
-					className="w-full"
 					onClick={() => void router.invalidate()}
 				>
 					{t(kernelMessage("common.action.try-again"))}
@@ -58,10 +59,7 @@ export function AuthStatus(props: { title: string; message?: string; actions?: R
 	usePageTitle(props.title);
 	return (
 		<main {...mainContentProps} className="ui-page">
-			<section
-				aria-labelledby="auth-status-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="auth-status-title">
 				<div role="status">
 					<h1 id="auth-status-title" className="ui-heading">
 						{props.title}
@@ -69,7 +67,7 @@ export function AuthStatus(props: { title: string; message?: string; actions?: R
 					{props.message && <p className="ui-subtitle">{props.message}</p>}
 				</div>
 				{props.actions && <div className="ui-stack">{props.actions}</div>}
-			</section>
+			</AuthCard>
 		</main>
 	);
 }

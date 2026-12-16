@@ -27,6 +27,7 @@ import { useRef, useState } from "react";
 
 import type { ProviderAddLoadError } from "#/modules/provider-add/service";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
+import { SheetFooter } from "#/modules/ui/sheet-modal";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 type CreateStatus =
@@ -131,14 +132,14 @@ export function InlineEntityCreate(props: {
 					<StatusMessage tone="error">{status.message}</StatusMessage>
 				) : null}
 			</div>
-			<div className="flex justify-end gap-2 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+			<SheetFooter>
 				<Button variant="ghost" onClick={props.onBack} disabled={status.kind === "saving"}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 				<Button loading={status.kind === "saving"} onClick={() => void form.handleSubmit()}>
 					{t(kernelMessage("client.provider-add.create.submit"))}
 				</Button>
-			</div>
+			</SheetFooter>
 		</ActionForm>
 	);
 }

@@ -254,7 +254,7 @@ function QuestionList(props: {
 										buttons.current.set(item.fieldId, element);
 									}}
 								>
-									<AppIcon name="chevron-right" className="text-text-muted" />
+									<AppIcon name="pencil" className="text-text-muted" />
 								</IconButton>
 							</div>
 						);

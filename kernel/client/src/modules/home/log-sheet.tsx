@@ -290,7 +290,7 @@ function LogForm(
 								aria-invalid={invalid}
 								id={`${inputId}-value`}
 								aria-describedby={invalid ? errorId : undefined}
-								className="w-full min-w-0 flex-1 bg-transparent text-display font-semibold text-text tabular-nums outline-none placeholder:text-text-subtle disabled:opacity-60"
+								className="w-full min-w-0 flex-1 bg-transparent font-display text-display text-text tabular-nums outline-none placeholder:text-text-muted disabled:opacity-60"
 								onChange={(event) => {
 									const value = event.currentTarget.value;
 									setText(value);

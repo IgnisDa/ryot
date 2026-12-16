@@ -168,7 +168,7 @@ for (const decision of ["approve", "decline"] as const) {
 					const card = yield* Effect.promise(() =>
 						screen.findByRole("region", { name: "Approve Log entry" }),
 					);
-					expect(within(card).getByText(/^Journal · /)).toBeDefined();
+					expect(within(card).getByText("From Journal")).toBeDefined();
 					expect(within(card).getByText("Taken")).toBeDefined();
 					expect(within(card).getByText("2026-11-13T08:10:00Z")).toBeDefined();
 					expect(within(card).queryByLabelText("Raw input")).toBeNull();
@@ -328,7 +328,7 @@ it.live(
 				);
 				yield* Effect.promise(() => within(card).findByText("Ledger"));
 				expect(within(card).getByText("Whiskey Shelf")).toBeDefined();
-				expect(within(card).getByText("v1.0.0 → v1.1.0")).toBeDefined();
+				expect(within(card).getByText("Updates from v1.0.0 to v1.1.0")).toBeDefined();
 				const section = (name: string) =>
 					within(within(card).getByRole("heading", { name }).parentElement ?? card);
 				expect(section("Changes to your data").getByText("Cask")).toBeDefined();
@@ -461,7 +461,7 @@ it.live(
 				).toBeDefined();
 				expect(screen.getByRole("heading", { name: "Progress" })).toBeDefined();
 				expect(screen.getByText("7%").tagName).toBe("STRONG");
-				const trail = screen.getByRole("button", { name: /Worked for 12 s · 2 steps/ });
+				const trail = screen.getByRole("button", { name: /Worked for 12 s in 2 steps/ });
 				expect(trail.getAttribute("aria-expanded")).toBe("false");
 				expect(screen.queryByText("Looked up what it can do")).toBeNull();
 				fireEvent.click(trail);
@@ -890,7 +890,7 @@ it.live("names typed provider, stale approval and demo failures", () =>
 					}),
 				),
 			),
-		).toContain("Settings → Ryo");
+		).toContain("Ryo settings");
 		expect(
 			testKernelText(
 				assistantFailureMessage(

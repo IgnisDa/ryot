@@ -24,7 +24,7 @@ const statusDots = {
 	skipped: "bg-warning",
 	unknown: "bg-warning",
 	accepted: "bg-success",
-	queued: "bg-text-subtle",
+	queued: "bg-text-muted",
 };
 const initialCursor: string | undefined = undefined;
 

@@ -77,12 +77,12 @@ function OptionContent(props: { readonly option: CommandOption }) {
 			)}
 			<span className="min-w-0 flex-1 truncate text-body text-text">{props.option.label}</span>
 			{props.option.description !== undefined && (
-				<span className="max-w-1/2 shrink-0 truncate text-micro text-text-subtle">
+				<span className="max-w-1/2 shrink-0 truncate text-micro text-text-muted">
 					{props.option.description}
 				</span>
 			)}
 			{props.option.tag !== undefined && (
-				<span className="max-w-32 shrink-0 truncate rounded-pill border border-border px-1.5 text-micro text-text-subtle">
+				<span className="max-w-32 shrink-0 truncate rounded-pill border border-border px-1.5 text-micro text-text-muted">
 					{props.option.tag}
 				</span>
 			)}
@@ -176,7 +176,7 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 			initialFocusRef={inputRef}
 			label={t(kernelMessage("client.command-center.label"))}
 			containerClassName="items-start justify-center p-4 pt-[12vh]"
-			className="flex h-[min(30rem,76vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card"
+			className="flex h-[min(30rem,76vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-raised"
 		>
 			<ActionSearch
 				query={props.query}

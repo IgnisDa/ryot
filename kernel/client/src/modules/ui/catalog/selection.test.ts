@@ -52,7 +52,7 @@ it("distinguishes equal plugin names with exact owner keys and scoped package la
 	);
 	expect(first.key).not.toBe(second.key);
 	expect<string>(first.heading).toBe("Whiskey");
-	expect<string>(second.heading).toBe("Whiskey · Private");
+	expect<string>(second.heading).toBe("Whiskey (private)");
 });
 
 const toEntry = (item: ReturnType<typeof source>): CatalogEntry => ({

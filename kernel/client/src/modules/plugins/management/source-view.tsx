@@ -87,7 +87,7 @@ export function PluginSourceFiles(props: {
 							<span className="min-w-0 flex-1 break-all font-mono text-label text-text">
 								{file.path}
 							</span>
-							<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+							<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 						</button>
 					</li>
 				))}
@@ -127,7 +127,7 @@ export function PluginSourceFile(props: {
 		const lines = sourceLines(file.data.text);
 		return (
 			<div className="flex overflow-x-auto rounded-md bg-surface-2 font-mono text-micro leading-5">
-				<pre aria-hidden="true" className="select-none py-3 pr-3 pl-3 text-right text-text-subtle">
+				<pre aria-hidden="true" className="select-none py-3 pr-3 pl-3 text-right text-text-muted">
 					{lines.map((_, index) => index + 1).join("\n")}
 				</pre>
 				<pre className="flex-1 py-3 pr-3 text-text">

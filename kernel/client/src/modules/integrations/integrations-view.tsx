@@ -21,6 +21,7 @@ import {
 	integrationTitle,
 } from "#/modules/integrations/presentation";
 import { integrationLotLabel } from "#/modules/integrations/provider-selection";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 export type IntegrationPauseState = {
@@ -57,6 +58,7 @@ type IntegrationsViewProps = {
 };
 
 export function IntegrationsView(props: IntegrationsViewProps) {
+	const buttonWidth = useIsDesktop() ? "auto" : "full";
 	const t = useT();
 	if (props.state.status === "failed") {
 		return (
@@ -85,9 +87,10 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 				<Button
 					type="button"
 					variant="primary"
+					width={buttonWidth}
 					onClick={props.onConnect}
+					className="sm:self-start"
 					disabled={props.readOnly === true}
-					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
 					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.integrations.wizard.title"))}
@@ -101,9 +104,9 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 						<Button
 							type="button"
 							variant="primary"
+							width={buttonWidth}
 							onClick={props.onConnect}
 							disabled={props.readOnly === true}
-							className="w-full sm:w-auto sm:px-6"
 						>
 							{t(kernelMessage("client.integrations.wizard.title"))}
 						</Button>
@@ -120,7 +123,6 @@ export function IntegrationsView(props: IntegrationsViewProps) {
 							variant="secondary"
 							onClick={props.onSyncAll}
 							disabled={props.readOnly === true || props.isSyncing}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.integrations.list.sync-all-label"))}
 						>
 							<AppIcon name="rotate-ccw" className="text-text" />
@@ -231,7 +233,7 @@ function IntegrationRow(props: {
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="truncate text-body font-medium text-text">{title}</span>
-				<span className="truncate text-label text-text-subtle">
+				<span className="truncate text-label text-text-muted">
 					{t(
 						kernelMessage("client.integrations.row-detail", {
 							state: props.integration.isDisabled ? "paused" : "active",
@@ -240,10 +242,10 @@ function IntegrationRow(props: {
 					)}
 				</span>
 			</span>
-			<span className="shrink-0 text-label text-text-subtle">
+			<span className="shrink-0 text-label text-text-muted">
 				{t(integrationLotLabel(props.integration.lot))}
 			</span>
-			<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+			<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 		</Link>
 	);
 }

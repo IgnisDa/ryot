@@ -9,7 +9,6 @@ import {
 	Skeleton,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import { Effect } from "effect";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -21,7 +20,6 @@ type CredentialRow<Id extends string> = {
 	readonly icon: string;
 	readonly detail: Text;
 	readonly access: string;
-	readonly inactive?: boolean;
 	readonly badges?: ReactNode;
 	readonly secondary?: ReactNode;
 };
@@ -89,17 +87,7 @@ export function CredentialList<Id extends string>(props: {
 			<RowGroup role="list" aria-label={props.label}>
 				{props.rows.map((row) => (
 					<div key={row.id} role="listitem" className="flex items-center gap-3 px-4 py-3.5">
-						<span
-							aria-hidden="true"
-							className={clsx(
-								"flex size-10 shrink-0 items-center justify-center rounded-lg",
-								row.inactive === true
-									? "bg-surface-2 text-text-subtle"
-									: "bg-accent-soft text-accent-text",
-							)}
-						>
-							<AppIcon size="lg" name={row.icon} />
-						</span>
+						<AppIcon size="lg" name={row.icon} className="shrink-0 text-text-muted" />
 						<div className="grid min-w-0 flex-1 gap-0.5">
 							<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 								<span className="truncate text-body font-medium text-text">{row.name}</span>

@@ -79,14 +79,14 @@ function OAuthInitializing() {
 			actions={
 				<div className="grid gap-2">
 					{error && (
-						<Button type="button" variant="primary" className="w-full" onClick={tryAgain}>
+						<Button width="full" type="button" variant="primary" onClick={tryAgain}>
 							{t(kernelMessage("common.action.try-again"))}
 						</Button>
 					)}
 					<Button
+						width="full"
 						type="button"
 						onClick={signOut}
-						className="w-full"
 						variant="secondary"
 						disabled={signingOut}
 					>

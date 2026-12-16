@@ -24,7 +24,7 @@ it.effect("renders model-facing failures in English and passes other failures th
 		).toBe("Unknown agent tool: describe.");
 		expect(
 			yield* errorForModel(validationFailed([{ path: ["query"], issue: "invalid-type" }])),
-		).toBe('The request is not valid. [{"issue":"invalid-type","path":["query"]}]');
+		).toBe('The request isn\'t valid. [{"issue":"invalid-type","path":["query"]}]');
 		expect(
 			yield* errorForModel(
 				new SandboxRunError({

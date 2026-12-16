@@ -1,7 +1,7 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
@@ -14,6 +14,7 @@ import { InstanceAdminContext } from "#/modules/instance-admin/context";
 import { InstanceAdminSessionService } from "#/modules/instance-admin/session";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { SplitPage } from "#/modules/ui/standalone-page";
 import type { ClientRuntime } from "#/runtime";
 
 const sections = [
@@ -120,69 +121,61 @@ function InstanceAdminTokenGate(props: {
 	});
 
 	return (
-		<main
-			{...mainContentProps}
-			className="ui-page bg-surface-2 md:grid-cols-[minmax(280px,420px)_minmax(360px,460px)] md:items-center md:justify-center md:gap-[clamp(48px,8vw,112px)] md:px-12"
+		<SplitPage
+			titleId="instance-admin-title"
+			title={t(kernelMessage("client.instance-admin.shell.title"))}
+			intro={t(
+				kernelMessage("client.instance-admin.shell.token-help", {
+					host: new URL(props.server).host,
+				}),
+			)}
 		>
-			<section
-				aria-labelledby="instance-admin-title"
-				className="mx-auto w-[min(100%,460px)] md:mx-0"
-			>
-				<h1 className="ui-heading" id="instance-admin-title">
-					{t(kernelMessage("client.instance-admin.shell.title"))}
-				</h1>
-				<p className="ui-subtitle">
-					{t(
-						kernelMessage("client.instance-admin.shell.token-help", {
-							host: new URL(props.server).host,
-						}),
-					)}
-				</p>
-			</section>
-			<Form
-				form={form}
-				label={t(kernelMessage("client.instance-admin.shell.title"))}
-				className="ui-card mx-auto grid w-[min(100%,460px)] gap-4 md:mx-0"
-			>
-				<form.Field
-					name="token"
-					validators={[
-						{
-							triggers: ["change", "blur"],
-							run: ({ value }) =>
-								value.trim() === ""
-									? t(kernelMessage("client.instance-admin.shell.token-required"))
-									: undefined,
-						},
-					]}
+			<Card padding="lg">
+				<Form
+					form={form}
+					className="grid gap-4"
+					label={t(kernelMessage("client.instance-admin.shell.title"))}
 				>
-					{(field) => (
-						<field.TextField
-							autoFocus
-							type="password"
-							autoComplete="off"
-							className="w-full"
-							onInput={() => setError(undefined)}
-							error={error === undefined ? undefined : t(error)}
-							label={t(kernelMessage("client.instance-admin.shell.token-label"))}
-						/>
-					)}
-				</form.Field>
-				<form.Subscribe selector={(state) => state.isSubmitting}>
-					{(submitting) => (
-						<form.SubmitButton className="w-full">
-							{t(
-								kernelMessage(
-									submitting
-										? "client.instance-admin.shell.unlocking"
-										: "client.instance-admin.shell.unlock",
-								),
-							)}
-						</form.SubmitButton>
-					)}
-				</form.Subscribe>
-			</Form>
-		</main>
+					<form.Field
+						name="token"
+						validators={[
+							{
+								triggers: ["change", "blur"],
+								run: ({ value }) =>
+									value.trim() === ""
+										? t(kernelMessage("client.instance-admin.shell.token-required"))
+										: undefined,
+							},
+						]}
+					>
+						{(field) => (
+							<field.TextField
+								autoFocus
+								type="password"
+								autoComplete="off"
+								className="w-full"
+								onInput={() => setError(undefined)}
+								error={error === undefined ? undefined : t(error)}
+								label={t(kernelMessage("client.instance-admin.shell.token-label"))}
+							/>
+						)}
+					</form.Field>
+					<form.Subscribe selector={(state) => state.isSubmitting}>
+						{(submitting) => (
+							<form.SubmitButton className="w-full">
+								{t(
+									kernelMessage(
+										submitting
+											? "client.instance-admin.shell.unlocking"
+											: "client.instance-admin.shell.unlock",
+									),
+								)}
+							</form.SubmitButton>
+						)}
+					</form.Subscribe>
+				</Form>
+			</Card>
+		</SplitPage>
 	);
 }
 
@@ -206,7 +199,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 					<AppIcon name="chevron-left" />
 					{t(kernelMessage("client.instance-admin.shell.back"))}
 				</Link>
-				<p className="px-3 font-display text-heading font-semibold">
+				<p className="px-3 text-heading font-semibold">
 					{t(kernelMessage("client.instance-admin.shell.title"))}
 				</p>
 				<nav

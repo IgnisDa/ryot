@@ -146,7 +146,7 @@ export function TwoFactorManagement(props: {
 						</li>
 					))}
 				</ul>
-				<Button type="button" variant="primary" className="w-full" onClick={props.onDone}>
+				<Button width="full" type="button" variant="primary" onClick={props.onDone}>
 					{t(kernelMessage("common.action.done"))}
 				</Button>
 			</ManagementPanel>
@@ -155,7 +155,7 @@ export function TwoFactorManagement(props: {
 	if (view.kind === "turned-off") {
 		return (
 			<ManagementPanel subtitle={kernelMessage("client.auth.management.off")}>
-				<Button type="button" variant="primary" className="w-full" onClick={props.onDone}>
+				<Button width="full" type="button" variant="primary" onClick={props.onDone}>
 					{t(kernelMessage("common.action.done"))}
 				</Button>
 			</ManagementPanel>
@@ -266,7 +266,7 @@ function ActionButton(props: {
 	return (
 		<div className="ui-stack">
 			{serverError && <FieldMessage>{t(serverError)}</FieldMessage>}
-			<Button type="button" onClick={run} variant="primary" className="w-full" disabled={pending}>
+			<Button width="full" type="button" onClick={run} variant="primary" disabled={pending}>
 				{t(pending ? props.pending : props.submit)}
 			</Button>
 		</div>

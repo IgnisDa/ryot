@@ -30,10 +30,7 @@ export function AccountProfile(props: AccountProfileProps) {
 	const t = useT();
 	if (props.identity === undefined) {
 		return (
-			<SettingsSection
-				title={t(kernelMessage("client.settings.account.profile.title"))}
-				detail={t(kernelMessage("client.settings.account.profile.detail"))}
-			>
+			<SettingsSection title={t(kernelMessage("client.settings.account.profile.title"))}>
 				{props.isLoading ? (
 					<StatusMessage tone="pending">
 						{t(kernelMessage("client.settings.account.profile.loading"))}
@@ -56,10 +53,7 @@ export function AccountProfile(props: AccountProfileProps) {
 	const user = props.identity.user;
 
 	return (
-		<SettingsSection
-			title={t(kernelMessage("client.settings.account.profile.title"))}
-			detail={t(kernelMessage("client.settings.account.profile.detail"))}
-		>
+		<SettingsSection title={t(kernelMessage("client.settings.account.profile.title"))}>
 			<Card className="flex flex-col gap-3">
 				<div className="flex flex-col gap-4 sm:flex-row sm:items-center">
 					<div className="flex min-w-0 items-center gap-3 sm:flex-1">
@@ -67,9 +61,6 @@ export function AccountProfile(props: AccountProfileProps) {
 						<div className="min-w-0 flex-1">
 							<p className="truncate text-body font-semibold text-text">{user.name}</p>
 							<p className="truncate text-body text-text-muted">{user.email}</p>
-							<p className="truncate text-label text-text-subtle">
-								{t(kernelMessage("client.settings.account.profile.id", { id: user.id }))}
-							</p>
 						</div>
 					</div>
 					<Button
@@ -77,7 +68,7 @@ export function AccountProfile(props: AccountProfileProps) {
 						variant="secondary"
 						disabled={props.isGenerating}
 						onClick={props.onGenerateAvatar}
-						className="flex items-center justify-center gap-2 self-start sm:self-auto"
+						className="self-start sm:self-auto"
 					>
 						<AppIcon name="rotate-ccw" className="text-text-muted" />
 						{t(
@@ -176,9 +167,6 @@ function AccountNameForm(props: {
 										{t(kernelMessage("client.settings.account.profile.saved"))}
 									</span>
 								)}
-								{failure === null &&
-									!saved &&
-									t(kernelMessage("client.settings.account.profile.name-hint"))}
 							</div>
 						</>
 					);

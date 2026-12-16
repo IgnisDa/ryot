@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { ProviderEntityBadRequest } from "@ryot-io/contract/modules/entity-providers/schemas";
-import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { testFormatters, testKernelText, testText } from "@ryot-io/kernel-messages/testing";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
@@ -26,17 +26,18 @@ it("names the missing configuration when the provider is not configured", () => 
 		),
 	).toEqual({
 		retryable: false,
-		title: "Alpha Provider isn't configured on this server",
-		detail:
+		title: testText("Alpha Provider isn't configured on this server"),
+		detail: testText(
 			"Your server administrator needs to add Alpha Provider API key to this plugin's settings.",
+		),
 	});
 });
 
 it("reports a provider error without claiming the server was unreachable", () => {
 	expect(describe(searchFailed({ code: "provider-error" }), "Beta Provider")).toEqual({
 		retryable: true,
-		title: "Beta Provider couldn't complete the search",
-		detail: "The provider returned an error. Try again later.",
+		title: testText("Beta Provider couldn't complete the search"),
+		detail: testText("The provider returned an error. Try again later."),
 	});
 });
 

@@ -143,10 +143,10 @@ function CatalogOption(props: {
 				)}
 			</span>
 			{props.entry.kind === undefined ? null : (
-				<span className="shrink-0 text-label text-text-subtle">{props.entry.kind}</span>
+				<span className="shrink-0 text-label text-text-muted">{props.entry.kind}</span>
 			)}
 			{props.entry.isAvailable ? (
-				<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+				<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 			) : null}
 		</button>
 	);

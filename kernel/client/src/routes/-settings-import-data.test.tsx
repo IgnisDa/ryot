@@ -498,7 +498,7 @@ describe("import data list", () => {
 				expect(row.textContent).toContain("12 added");
 				expect(
 					screen.getByRole("link", { name: /Open the Unknown source import from/ }).textContent,
-				).toContain("9 added · 0 updated · 0 unchanged · 0 skipped · 3 failed");
+				).toContain("9 added, 0 updated, 0 unchanged, 0 skipped, 3 failed");
 
 				fireEvent.click(row);
 				yield* Effect.promise(() =>
@@ -890,13 +890,13 @@ describe("import run detail", () => {
 					[alphaSource],
 					issues,
 				);
-				yield* Effect.promise(() => screen.findByText("Entry 0 · warning"));
-				expect(screen.getByText("Record: row-0 · Source: source-0")).not.toBeNull();
-				expect(screen.queryByText("Entry 25 · error")).toBeNull();
-				fireEvent.click(screen.getByRole("button", { name: "Show more record issues" }));
-				yield* Effect.promise(() => screen.findByText("Entry 25 · error"));
-				expect(screen.getAllByText("Entry 0 · warning")).toHaveLength(1);
-				expect(screen.queryByRole("button", { name: "Show more record issues" })).toBeNull();
+				yield* Effect.promise(() => screen.findByText("Entry 0"));
+				expect(screen.queryByText(/row-0|source-0|write-0/)).toBeNull();
+				expect(screen.queryByText("Entry 25")).toBeNull();
+				fireEvent.click(screen.getByRole("button", { name: "Show more issues" }));
+				yield* Effect.promise(() => screen.findByText("Entry 25"));
+				expect(screen.getAllByText("Entry 0")).toHaveLength(1);
+				expect(screen.queryByRole("button", { name: "Show more issues" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -962,7 +962,7 @@ describe("import run detail", () => {
 	);
 
 	it.live(
-		"shows committed counts and attributed record issues",
+		"shows committed counts and attributed issues",
 		() =>
 			Effect.gen(function* () {
 				mountView(
@@ -1002,13 +1002,9 @@ describe("import run detail", () => {
 				expect(screen.getByText("From a.csv")).not.toBeNull();
 				expect(screen.getByRole("heading", { name: "Completed with issues" })).not.toBeNull();
 				expect(screen.getByText("11 added")).not.toBeNull();
-				yield* Effect.promise(() => screen.findByText("Morning entry · error"));
-				expect(screen.getByText("Couldn't read this record.")).not.toBeNull();
-				expect(screen.getByText("Technical details").closest("details")?.hasAttribute("open")).toBe(
-					false,
-				);
-				expect(screen.getByText("entry · input-transformation-failed")).not.toBeNull();
-				expect(screen.getByText("Record: record-5 · Source: row-5")).not.toBeNull();
+				yield* Effect.promise(() => screen.findByText("Morning entry"));
+				expect(screen.getByText("Couldn't read this item.")).not.toBeNull();
+				expect(screen.queryByText(/input-transformation-failed|record-5|row-5/)).toBeNull();
 			}),
 		testTimeout,
 	);

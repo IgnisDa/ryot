@@ -60,9 +60,9 @@ function OAuthLaunchUnavailable({ error }: { error: unknown }) {
 			}
 			actions={
 				<Button
+					width="full"
 					type="button"
 					variant="primary"
-					className="w-full"
 					onClick={() => void router.invalidate()}
 				>
 					{t(kernelMessage("common.action.try-again"))}
@@ -120,12 +120,7 @@ function OAuthLaunch() {
 				message={t(kernelMessage("client.route.auth.browser-failed-detail"))}
 				actions={
 					<>
-						<Button
-							type="button"
-							variant="primary"
-							className="w-full"
-							onClick={() => launch(failedPlan)}
-						>
+						<Button width="full" type="button" variant="primary" onClick={() => launch(failedPlan)}>
 							{t(kernelMessage("common.action.try-again"))}
 						</Button>
 						{isNative && (
@@ -146,7 +141,7 @@ function OAuthLaunch() {
 				message={t(kernelMessage("client.route.auth.continue-detail", { hostname }))}
 				actions={
 					<>
-						<Button type="button" variant="primary" className="w-full" onClick={() => launch(plan)}>
+						<Button width="full" type="button" variant="primary" onClick={() => launch(plan)}>
 							{t(kernelMessage("client.route.auth.continue"))}
 						</Button>
 						<Button type="button" variant="ghost" onClick={() => void changeServer()}>

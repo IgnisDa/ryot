@@ -219,9 +219,7 @@ function SettingsStep(props: {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-display text-heading font-semibold text-text">
-					{t(props.provider.name)}
-				</h3>
+				<h3 className="text-heading font-semibold text-text">{t(props.provider.name)}</h3>
 				<p className="text-body leading-6 text-text-muted">{t(props.provider.description)}</p>
 			</div>
 			<IntegrationSettingsForm
@@ -247,10 +245,10 @@ function SettingsStep(props: {
 				<FieldMessage>{t(props.failureDetail)}</FieldMessage>
 			)}
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button type="button" variant="primary" className="sm:px-6" onClick={props.onContinue}>
+				<Button type="button" variant="primary" onClick={props.onContinue}>
 					{t(kernelMessage("common.action.continue"))}
 				</Button>
-				<Button type="button" variant="secondary" className="sm:px-6" onClick={props.onBack}>
+				<Button type="button" variant="secondary" onClick={props.onBack}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>
@@ -295,7 +293,6 @@ function ReviewStep(props: {
 						<Button
 							type="button"
 							variant="primary"
-							className="sm:px-6"
 							onClick={props.onConnect}
 							disabled={props.pending || !ready}
 						>
@@ -307,13 +304,7 @@ function ReviewStep(props: {
 						</Button>
 					)}
 				</SelectedIntegrationReadiness>
-				<Button
-					type="button"
-					variant="secondary"
-					className="sm:px-6"
-					onClick={props.onBack}
-					disabled={props.pending}
-				>
+				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>

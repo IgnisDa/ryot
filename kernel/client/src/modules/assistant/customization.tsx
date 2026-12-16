@@ -62,7 +62,7 @@ export function CustomizationChangeSummary(props: { readonly proposal: Customiza
 		<div className="grid min-w-0 gap-3">
 			<div className="grid gap-1">
 				<p className="flex items-center gap-1.5 text-label text-text-muted">
-					<AppIcon size="xs" name={changeIcons[kind]} className="text-text-subtle" />
+					<AppIcon size="xs" name={changeIcons[kind]} className="text-text-muted" />
 					{t(kernelMessage("client.assistant.customization.change", { change: kind }))}
 				</p>
 				<p className="wrap-break-word font-medium text-text">
@@ -71,7 +71,7 @@ export function CustomizationChangeSummary(props: { readonly proposal: Customiza
 			</div>
 			<ChangeDetails proposal={proposal} />
 			<ChangeSample proposal={proposal} />
-			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-subtle">
+			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-muted">
 				<p className="flex items-center gap-2">
 					<AppIcon size="xs" name="house" className="shrink-0" />
 					{t(
@@ -169,7 +169,7 @@ function SampleSection(props: { readonly children: ReactNode }) {
 				<h4 id={headingId} className="text-label font-semibold text-text-muted">
 					{t(kernelMessage("client.assistant.customization.sample"))}
 				</h4>
-				<p className="text-micro text-text-subtle">
+				<p className="text-micro text-text-muted">
 					{t(kernelMessage("client.assistant.customization.sample-hint"))}
 				</p>
 			</div>

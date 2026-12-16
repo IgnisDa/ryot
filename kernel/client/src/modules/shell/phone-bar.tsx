@@ -25,9 +25,10 @@ export function PhoneBar(props: {
 	const t = useT();
 	return (
 		<nav
+			data-surface="pine"
 			data-testid="phone-bar"
 			aria-label={t(kernelMessage("client.shell.phone-bar"))}
-			className="ui-chrome @container shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+			className="ui-chrome @container shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden"
 		>
 			<ul className="flex h-14 items-stretch">
 				<PhoneBarLink
@@ -95,9 +96,16 @@ function PhoneBarLink(props: {
 				href={props.href}
 				aria-current={props.active ? "page" : undefined}
 				onClick={activateLink(() => props.onNavigate(props.href))}
-				className={clsx(control, props.active ? "text-accent-text" : "text-text-muted")}
+				className={clsx(control, props.active ? "text-text" : "text-text-muted")}
 			>
-				<AppIcon name={props.icon} />
+				<span
+					className={clsx(
+						"flex h-7 w-12 items-center justify-center rounded-pill",
+						props.active && "bg-nav-indicator",
+					)}
+				>
+					<AppIcon name={props.icon} />
+				</span>
 				<span className={label}>{formatDisplayText(t, props.name)}</span>
 			</a>
 		</li>

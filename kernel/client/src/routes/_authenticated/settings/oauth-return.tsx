@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { EmptyState, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect, Match, Option } from "effect";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -11,7 +11,6 @@ import {
 	OAuthReturnCapture,
 } from "#/modules/integrations/oauth-return";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
-import { StatusState } from "#/modules/ui/status-state";
 
 export const Route = createFileRoute("/_authenticated/settings/oauth-return")({
 	component: OAuthReturnRoute,
@@ -66,25 +65,22 @@ function OAuthReturnRoute() {
 					</StatusMessage>
 				)),
 				Match.when("connected", () => (
-					<StatusState
-						className="py-16"
+					<EmptyState
 						title={t(kernelMessage("client.route.settings.oauth-return.connected-title"))}
-						detail={t(kernelMessage("client.route.settings.oauth-return.connected-detail"))}
+						description={t(kernelMessage("client.route.settings.oauth-return.connected-detail"))}
 					/>
 				)),
 				Match.when("failed", () => (
-					<StatusState
-						className="py-16"
-						detailTone="danger"
+					<EmptyState
+						tone="danger"
 						title={t(kernelMessage("client.route.settings.oauth-return.failed-title"))}
-						detail={t(kernelMessage("client.route.settings.oauth-return.failed-detail"))}
+						description={t(kernelMessage("client.route.settings.oauth-return.failed-detail"))}
 					/>
 				)),
 				Match.when("empty", () => (
-					<StatusState
-						className="py-16"
+					<EmptyState
 						title={t(kernelMessage("client.route.settings.oauth-return.empty-title"))}
-						detail={t(kernelMessage("client.route.settings.oauth-return.empty-detail"))}
+						description={t(kernelMessage("client.route.settings.oauth-return.empty-detail"))}
 					/>
 				)),
 				Match.exhaustive,

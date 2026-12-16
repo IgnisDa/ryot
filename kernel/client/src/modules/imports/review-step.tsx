@@ -30,7 +30,7 @@ export function ImportReviewStep(props: {
 					<span className="min-w-0 flex-1 truncate text-heading font-semibold text-text">
 						{t(props.source.name)}
 					</span>
-					<span className="shrink-0 text-label text-text-subtle">
+					<span className="shrink-0 text-label text-text-muted">
 						{importSourceInputShape(t, formatters, props.source.inputSchema)}
 					</span>
 				</div>
@@ -51,7 +51,6 @@ export function ImportReviewStep(props: {
 						<Button
 							type="button"
 							variant="primary"
-							className="sm:px-6"
 							onClick={props.onStart}
 							disabled={props.pending || !ready}
 						>
@@ -63,13 +62,7 @@ export function ImportReviewStep(props: {
 						</Button>
 					)}
 				</SelectedImportReadiness>
-				<Button
-					type="button"
-					variant="secondary"
-					className="sm:px-6"
-					onClick={props.onBack}
-					disabled={props.pending}
-				>
+				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>

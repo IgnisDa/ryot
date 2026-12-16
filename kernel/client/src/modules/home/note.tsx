@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
-import { Button, StatusMessage, TextArea } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, StatusMessage, TextArea } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
@@ -53,7 +53,7 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 		);
 	};
 	return (
-		<div className="grid gap-3 rounded-xl border border-border-card bg-surface p-4">
+		<Card className="grid gap-3">
 			<label className="grid gap-3 text-body font-semibold">
 				<span className="flex items-center gap-2">
 					<AppIcon size="sm" name="pencil" />
@@ -100,6 +100,6 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 						: t(kernelMessage("client.home.journal.save"))}
 				</Button>
 			</div>
-		</div>
+		</Card>
 	);
 }

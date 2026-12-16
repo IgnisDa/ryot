@@ -197,7 +197,7 @@ function ConfigureStep(props: {
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
-				<h3 className="font-display text-heading font-semibold text-text">
+				<h3 className="text-heading font-semibold text-text">
 					{formatDisplayText(t, props.definition.name)}
 				</h3>
 				<p className="text-body leading-6 text-text-muted">{t(props.definition.description)}</p>
@@ -215,10 +215,10 @@ function ConfigureStep(props: {
 				<FieldMessage>{props.failureDetail}</FieldMessage>
 			)}
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button type="button" variant="primary" className="sm:px-6" onClick={props.onContinue}>
+				<Button type="button" variant="primary" onClick={props.onContinue}>
 					{t(kernelMessage("common.action.continue"))}
 				</Button>
-				<Button type="button" variant="secondary" className="sm:px-6" onClick={props.onBack}>
+				<Button type="button" variant="secondary" onClick={props.onBack}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>
@@ -252,26 +252,14 @@ function ReviewStep(props: {
 				<FieldMessage>{props.failureDetail}</FieldMessage>
 			)}
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button
-					type="button"
-					variant="primary"
-					className="sm:px-6"
-					onClick={props.onAdd}
-					disabled={props.pending}
-				>
+				<Button type="button" variant="primary" onClick={props.onAdd} disabled={props.pending}>
 					{t(
 						props.pending
 							? kernelMessage("client.notifications.wizard.adding")
 							: kernelMessage("client.notifications.wizard.add-channel"),
 					)}
 				</Button>
-				<Button
-					type="button"
-					variant="secondary"
-					className="sm:px-6"
-					onClick={props.onBack}
-					disabled={props.pending}
-				>
+				<Button type="button" variant="secondary" onClick={props.onBack} disabled={props.pending}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
 			</div>

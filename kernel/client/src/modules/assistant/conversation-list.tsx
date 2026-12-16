@@ -1,15 +1,14 @@
 import type { AssistantConversationStatus } from "@ryot-io/contract/modules/assistant/schemas";
 import type { Message } from "@ryot-io/i18n/message";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useFormatters, useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
+import { paginationItems, useNow, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import { LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 
-import { formatRelativeTime } from "#/modules/ui/date-time";
-import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
+import { formatRelativeTime, RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 
 import { ASSISTANT_NAME, conversationTitle } from "./presentation";
 import { conversationsQuery } from "./service";
@@ -43,8 +42,9 @@ export function AssistantConversationList(props: {
 	readonly activeId: null | string;
 }) {
 	const t = useT();
+	const richText = useRichText(kernelMessage);
 	const formatters = useFormatters();
-	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
 	const conversations = useRyotInfiniteQuery(
 		conversationsQuery,
 		{},
@@ -76,7 +76,7 @@ export function AssistantConversationList(props: {
 				</StatusMessage>
 			) : null}
 			{items.length === 0 && !conversations.isPending && !conversations.isError ? (
-				<p className="px-2.5 py-4 text-label text-text-subtle">
+				<p className="px-2.5 py-4 text-label text-text-muted">
 					{t(kernelMessage("client.assistant.conversations.empty", { name: ASSISTANT_NAME }))}
 				</p>
 			) : null}
@@ -98,15 +98,22 @@ export function AssistantConversationList(props: {
 						<span className="truncate text-label font-medium text-text">
 							{conversationTitle(t, item.title)}
 						</span>
-						<span className="flex items-center gap-1.5 text-micro text-text-subtle">
-							{status === null ? null : (
+						<span className="flex items-center gap-1.5 text-micro text-text-muted">
+							{status === null ? (
+								when
+							) : (
 								<>
 									<AssistantSprite className="w-4" mood={conversationMood(item.status)} />
-									<span className={clsx("font-medium", status.className)}>{t(status.label)}</span>
-									<span aria-hidden="true">·</span>
+									{richText("common.format.metadata", {
+										rest: when,
+										first: (
+											<span className={clsx("font-medium", status.className)}>
+												{t(status.label)}
+											</span>
+										),
+									})}
 								</>
 							)}
-							{when}
 						</span>
 					</Link>
 				);

@@ -3,7 +3,7 @@ import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Dialog } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, Dialog } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { useNavigate } from "@tanstack/react-router";
 import { type RefObject, useRef, useState } from "react";
@@ -25,12 +25,12 @@ export function AssistantPluginDraft(props: {
 	const name = t(installed?.name ?? kernelMessage("client.assistant.plugin-draft.default-name"));
 	return (
 		<>
-			<div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-card bg-surface p-3">
+			<Card className="flex flex-wrap items-center gap-3">
 				<p className="min-w-0 flex-1 truncate font-medium text-text">{name}</p>
 				<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
 					{t(kernelMessage("client.assistant.draft.open-preview"))}
 				</Button>
-			</div>
+			</Card>
 			{open ? (
 				<PluginDraftDialog
 					name={name}

@@ -92,11 +92,11 @@ it("names removed types and fields from the active revision and the rest from th
 	expect(impact.getAllByText("Cask")).toHaveLength(6);
 	expect(impact.getByText("Deletes 3 items")).toBeTruthy();
 	expect(impact.getByText("Deletes 1 event")).toBeTruthy();
-	expect(impact.getByText("Proof · Bottle")).toBeTruthy();
+	expect(impact.getByText("Proof (Bottle)")).toBeTruthy();
 	expect(impact.getByText("Clears it from 2 items")).toBeTruthy();
-	expect(impact.getByText("Region · Tasting")).toBeTruthy();
+	expect(impact.getByText("Region (Tasting)")).toBeTruthy();
 	expect(impact.getByText("Clears values that no longer fit from 5 events")).toBeTruthy();
-	expect(impact.getByText("Region · Bottle")).toBeTruthy();
+	expect(impact.getByText("Region (Bottle)")).toBeTruthy();
 	expect(impact.getByText("Fills in the default for 1 item")).toBeTruthy();
 	expect(impact.getByText("Resets 4 choices that no longer apply")).toBeTruthy();
 	expect(impact.getByText("Deletes 6 events linked to them")).toBeTruthy();
@@ -176,7 +176,7 @@ it("describes each new kind of access by what it lets the plugin do, without its
 		"Refreshes prices",
 		"Runs on a schedule",
 		"Runs on a schedule your server sets",
-		"Tasting · Bottle",
+		"Tasting (Bottle)",
 		"Runs after one is added",
 		"In collection",
 		"Runs after one is changed",

@@ -45,7 +45,7 @@ export function AssistantStart(props: {
 			<div className="flex items-center gap-4">
 				<AssistantSprite className="w-16" mood={submit.sending ? "working" : "idle"} />
 				<div className="grid gap-1.5">
-					<h2 className="font-display text-display font-semibold text-balance text-text">
+					<h2 className="font-display text-display text-balance text-text">
 						{t(kernelMessage("client.assistant.start.heading", { name: ASSISTANT_NAME }))}
 					</h2>
 					<p className="text-text-muted">{t(kernelMessage("client.assistant.start.intro"))}</p>
@@ -99,16 +99,17 @@ export function AssistantStart(props: {
 				{assistantStarters(catalog, t).map((starter) => (
 					<li key={`${starter.source}:${starter.text}`}>
 						<Button
+							width="full"
 							type="button"
 							variant="ghost"
 							disabled={!ready || submit.locked}
-							className="w-full justify-start text-left"
+							className="justify-start text-left"
 							onClick={() => submit.setText(starter.text)}
 						>
 							<span>
 								{richText("client.assistant.start.suggestion", {
 									text: starter.text,
-									source: <span className="text-text-subtle">{starter.source}</span>,
+									source: <span className="text-text-muted">{starter.source}</span>,
 								})}
 							</span>
 						</Button>

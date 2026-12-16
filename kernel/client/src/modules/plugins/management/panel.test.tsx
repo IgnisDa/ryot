@@ -240,7 +240,7 @@ it("names the plugin a pending activation's approve and decline buttons act on",
 				}),
 		},
 	);
-	expect(view.getByText("v1.0.0 → v1.1.0")).toBeTruthy();
+	expect(view.getByText("Updates from v1.0.0 to v1.1.0")).toBeTruthy();
 	expect(view.getByRole("heading", { name: "What's new in this version" })).toBeTruthy();
 	fireEvent.click(view.getByRole("button", { name: "Approve Whiskey Shelf" }));
 	fireEvent.click(view.getByRole("button", { name: "Decline Whiskey Shelf" }));

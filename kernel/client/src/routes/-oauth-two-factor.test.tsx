@@ -158,7 +158,7 @@ describe("Hosted two-factor management", () => {
 						}),
 				});
 
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Welcome back" }));
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Sign in" }));
 				expect(screen.queryByRole("group", { name: "Authentication mode" })).toBeNull();
 				yield* signIn(user);
 

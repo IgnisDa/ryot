@@ -9,7 +9,7 @@ import {
 	runDurationLabel,
 	runHistoryCaption,
 	runStartedLabel,
-	runStatusPill,
+	runStatusDisplay,
 } from "./run-status";
 
 const NOW = Date.parse("2026-03-13T09:02:00.000Z");
@@ -58,7 +58,7 @@ describe("run status presentation", () => {
 					"cancelled",
 				] as const
 			)
-				.map(runStatusPill)
+				.map(runStatusDisplay)
 				.map((pill) => ({ icon: pill.icon, tone: pill.tone, label: testKernelText(pill.label) })),
 		).toEqual([
 			{ icon: "clock", tone: "muted", label: "Waiting" },

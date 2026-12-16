@@ -218,10 +218,10 @@ describe("command center dialog", () => {
 			const filtered: string[] = [];
 			render(<Harness initialQuery="da" filtered={filtered} results={results({ filters })} />);
 
-			fireEvent.click(screen.getByRole("radio", { name: "Tasks · 4" }));
+			fireEvent.click(screen.getByRole("radio", { name: "Tasks (4)" }));
 
 			expect(filtered).toEqual(["tasks"]);
-			expect(screen.getByRole("radio", { name: "Tasks · 4" }).getAttribute("aria-checked")).toBe(
+			expect(screen.getByRole("radio", { name: "Tasks (4)" }).getAttribute("aria-checked")).toBe(
 				"true",
 			);
 			yield* Effect.promise(() =>

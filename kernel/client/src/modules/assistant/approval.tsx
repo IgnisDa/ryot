@@ -11,6 +11,7 @@ import {
 	Badge,
 	Button,
 	buttonClassName,
+	Card,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
@@ -41,6 +42,7 @@ import { useUndoSetupChange } from "#/modules/setup-changes/use-setup-changes";
 import { arrangementApproval, ArrangementChange } from "./arrangement";
 import { customizationApproval, CustomizationChangeSummary } from "./customization";
 import { ASSISTANT_NAME, catalogSourceName } from "./presentation";
+import { AssistantRequestCard } from "./request-card";
 import { assistantFailureMessage, decideMutation } from "./service";
 import { trackerApproval, TrackerChangeSummary } from "./tracker";
 
@@ -57,7 +59,7 @@ const settled = {
 	},
 	expired: {
 		icon: "square",
-		tone: "text-text-subtle",
+		tone: "text-text-muted",
 		label: kernelMessage("client.assistant.approval.not-decided"),
 	},
 } as const;
@@ -95,7 +97,7 @@ export function AssistantApproval(props: {
 	if (props.state !== "pending") {
 		const outcome = settled[props.state];
 		return (
-			<div className="flex items-center gap-2 rounded-lg border border-border-card bg-surface px-3 py-2 text-label text-text-muted">
+			<Card padding="none" className="flex items-center gap-2 px-3 py-2 text-label text-text-muted">
 				<AppIcon size="sm" name={outcome.icon} className={outcome.tone} />
 				<span className="min-w-0 flex-1 truncate">
 					{richText("client.assistant.approval.settled", {
@@ -106,7 +108,7 @@ export function AssistantApproval(props: {
 				{props.state === "approved" && call.change !== null ? (
 					<UndoApprovedChange change={call.change} disabled={props.disabled} />
 				) : null}
-			</div>
+			</Card>
 		);
 	}
 	const arrangement = arrangementApproval(approvalTarget, target.arguments);
@@ -140,16 +142,11 @@ export function AssistantApproval(props: {
 				.pipe(Effect.ignore),
 		);
 	return (
-		<section
-			data-assistant-pending-approval=""
-			className="overflow-hidden rounded-xl border border-border-emphasis bg-surface shadow-card"
-			aria-label={t(
-				kernelMessage("client.assistant.approval.review-label", { title: subject.title }),
-			)}
+		<AssistantRequestCard
+			tone="warning"
+			label={t(kernelMessage("client.assistant.approval.review-label", { title: subject.title }))}
+			heading={t(kernelMessage("client.assistant.approval.wants-change", { name: ASSISTANT_NAME }))}
 		>
-			<p className="bg-warning-soft px-4 py-2 text-label font-medium text-warning">
-				{t(kernelMessage("client.assistant.approval.wants-change", { name: ASSISTANT_NAME }))}
-			</p>
 			<div className="grid gap-3 p-4">
 				<div className="grid gap-1">
 					<div className="flex flex-wrap items-center gap-2">
@@ -160,14 +157,12 @@ export function AssistantApproval(props: {
 							</Badge>
 						) : null}
 					</div>
+					{generic && subject.description !== "" ? (
+						<p className="text-label text-text-muted">{subject.description}</p>
+					) : null}
 					{generic ? (
-						<p className="text-label text-text-subtle">
-							{t(
-								kernelMessage("client.assistant.approval.subject-detail", {
-									source: subject.source,
-									description: subject.description,
-								}),
-							)}
+						<p className="text-label text-text-muted">
+							{t(kernelMessage("client.assistant.approval.source", { source: subject.source }))}
 						</p>
 					) : null}
 				</div>
@@ -198,9 +193,11 @@ export function AssistantApproval(props: {
 					<CustomizationChangeSummary proposal={customization} />
 				) : null}
 				{generic ? (
-					<div className="rounded-md bg-bg p-3">
-						<JsonSchemaValues schema={subject.schema} value={call.call.arguments} />
-					</div>
+					<JsonSchemaValues
+						schema={subject.schema}
+						value={call.call.arguments}
+						className="rounded-md bg-bg p-3"
+					/>
 				) : null}
 				<Disclosure open={raw} className="contents" onOpenChange={setRaw}>
 					{generic ? (
@@ -321,7 +318,7 @@ export function AssistantApproval(props: {
 					<Notice tone="danger">{t(assistantFailureMessage(decide.error))}</Notice>
 				)}
 			</div>
-		</section>
+		</AssistantRequestCard>
 	);
 }
 

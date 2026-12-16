@@ -185,9 +185,9 @@ export function PasskeyManagement(props: {
 			)}
 			{error && <FieldMessage>{t(error)}</FieldMessage>}
 			<Button
+				width="full"
 				type="button"
 				variant="primary"
-				className="w-full"
 				onClick={() => run("add", props.actions.addPasskey)}
 				disabled={pending !== undefined || list.kind !== "ready"}
 			>

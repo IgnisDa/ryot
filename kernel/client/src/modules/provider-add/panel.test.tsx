@@ -421,11 +421,9 @@ describe("provider search panel", () => {
 					},
 				});
 				yield* Effect.promise(() =>
-					waitFor(() =>
-						expect(screen.getByRole("button", { name: "Try searching again" })).toBeTruthy(),
-					),
+					waitFor(() => expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()),
 				);
-				fireEvent.click(screen.getByRole("button", { name: "Try searching again" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(screen.getByText("Result 1")).toBeTruthy()),
 				);
@@ -477,7 +475,7 @@ describe("provider search panel", () => {
 					),
 				);
 				expect(screen.queryByText("Unable to reach the server")).toBeNull();
-				expect(screen.queryByRole("button", { name: "Try searching again" })).toBeNull();
+				expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 			}),
 		testTimeout,
 	);

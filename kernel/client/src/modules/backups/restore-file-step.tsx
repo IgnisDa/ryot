@@ -32,7 +32,6 @@ export function BackupRestoreFileStep(props: {
 				<Button
 					type="button"
 					variant="primary"
-					className="sm:px-6"
 					onClick={props.onContinue}
 					disabled={props.uploadToken === undefined}
 					aria-label={t(kernelMessage("client.backups.file.continue-aria"))}

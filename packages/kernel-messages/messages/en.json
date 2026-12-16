@@ -91,11 +91,11 @@
 	"client.access.keys.never-expires": "Never expires",
 	"client.access.keys.pro-required": "Running custom RyotQL queries with API keys requires Ryot Pro.",
 	"client.access.keys.revoke-action": "Revoke key",
-	"client.access.keys.revoke-detail": "Scripts and apps using this key stop working right away. This cannot be undone.",
+	"client.access.keys.revoke-detail": "Scripts and apps using this key stop working right away. This can't be undone.",
 	"client.access.keys.revoke-failed": "The key couldn't be revoked. Try again.",
 	"client.access.keys.title": "API keys",
 	"client.access.keys.unnamed": "Unnamed key",
-	"client.access.write-access.confirm.detail": "Each change waits for your approval in the app. Apps that cannot ask, and direct API requests, cannot change anything.",
+	"client.access.write-access.confirm.detail": "Each change waits for your approval in the app. Apps that can't ask, and direct API requests, can't change anything.",
 	"client.access.write-access.confirm.label": "Ask before each change",
 	"client.access.write-access.label": "Access",
 	"client.access.write-access.none.detail": "Can read your data but never change it.",
@@ -234,13 +234,13 @@
 		"description": "{title} is the title of the change awaiting approval."
 	},
 	"client.assistant.approval.show-raw": "Show raw input",
+	"client.assistant.approval.source": {
+		"message": "From {source}",
+		"description": "Shown under an action awaiting approval. {source} is the plugin or app that offers it."
+	},
 	"client.assistant.approval.settled": {
 		"message": "{outcome} · {title}",
 		"description": "A decided approval. {outcome} is the decision, for example “Approved”, and {title} is the title of the change."
-	},
-	"client.assistant.approval.subject-detail": {
-		"message": "{source} · {description}",
-		"description": "Detail line of a change awaiting approval. {source} is the plugin or area the change belongs to and {description} describes the change."
 	},
 	"client.assistant.approval.wants-change": {
 		"message": "{name} wants to make a change",
@@ -307,7 +307,7 @@
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.error.provider-unavailable": {
-		"message": "Set up a provider in Settings → {name} to start chatting.",
+		"message": "Set up a provider in {name} settings to start chatting.",
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.error.stale": "This request changed. Refresh the conversation and try again.",
@@ -321,10 +321,6 @@
 	"client.assistant.panel.close": {
 		"message": "Close {name}",
 		"description": "{name} is the assistant's name."
-	},
-	"client.assistant.panel.subtitle": {
-		"message": "{name} · {mood}",
-		"description": "{name} is the assistant's name and {mood} is what it is doing, for example “Working…”."
 	},
 	"client.assistant.pro-required": {
 		"message": "Chatting with {name} requires Ryot Pro.",
@@ -374,7 +370,7 @@
 	"client.assistant.question.send": "Send answers",
 	"client.assistant.question.sending": "Sending…",
 	"client.assistant.settings-link": {
-		"message": "Settings → {name}",
+		"message": "{name} settings",
 		"description": "A link to the assistant's settings page. {name} is the assistant's name."
 	},
 	"client.assistant.start.change": "Change",
@@ -386,7 +382,7 @@
 	},
 	"client.assistant.start.intro": "Ask about your data, change it, or build a plugin. Every change asks you first.",
 	"client.assistant.start.provider-summary": {
-		"message": "{model} · {source, select, instance {server default} user {your provider} other {your provider}} · {change}",
+		"message": "{source, select, instance {Using {model} from the server default.} user {Using {model} from your provider.} other {Using {model} from your provider.}} {change}",
 		"description": "{model} is the model name, {source} is where the provider configuration comes from (instance for the server default), and {change} is a link to change it."
 	},
 	"client.assistant.start.suggestions": "Suggestions",
@@ -473,12 +469,12 @@
 	"client.assistant.tracker.sample-local": "Answers here stay on this screen. Nothing is saved or added to your history.",
 	"client.assistant.turn.compaction": "Earlier messages summarized",
 	"client.assistant.turn.failure.provider-unavailable": {
-		"message": "Your provider is unavailable. Check Settings → {name}.",
+		"message": "Your provider is unavailable. Check your {name} settings.",
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.turn.failure.request-limit": "This conversation is too long to continue. Start a new conversation.",
 	"client.assistant.turn.failure.retry": {
-		"message": "{name} couldn't finish this reply. You can try again.",
+		"message": "{name} couldn't finish this reply. Try again.",
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.turn.installed-home-declined": {
@@ -512,8 +508,8 @@
 		"description": "A duration in seconds. {count} is the number of seconds."
 	},
 	"client.assistant.turn.worked-summary": {
-		"message": "Worked for {duration} · {steps}",
-		"description": "{duration} is how long the assistant worked and {steps} is the number of steps it took."
+		"message": "Worked for {duration} in {steps}",
+		"description": "{duration} is how long the assistant worked and {steps} is the number of steps, such as 5 steps."
 	},
 	"client.assistant.turn.working": {
 		"message": "{name} is working…",
@@ -553,7 +549,7 @@
 	"client.auth.management.backup-codes-label": "Backup codes",
 	"client.auth.management.cant-scan": "Can't scan it? Enter this setup key instead:",
 	"client.auth.management.code-required": "Enter the code from your authenticator app.",
-	"client.auth.management.codes-enabled": "Two-factor authentication is on. Save these backup codes somewhere safe. Each code works once, and they will not be shown again.",
+	"client.auth.management.codes-enabled": "Two-factor authentication is on. Save these backup codes somewhere safe. Each code works once, and they won't be shown again.",
 	"client.auth.management.codes-regenerated": "New backup codes generated. Save them somewhere safe. Each code works once, and they won't be shown again.",
 	"client.auth.management.disable": "Turn off two-factor authentication",
 	"client.auth.management.disable.pending": "Turning off…",
@@ -574,7 +570,7 @@
 	"client.auth.management.turn-on": "Turn on two-factor authentication",
 	"client.auth.mode.label": "Authentication mode",
 	"client.auth.mode.login.pending": "Signing in…",
-	"client.auth.mode.login.title": "Welcome back",
+	"client.auth.mode.login.title": "Sign in",
 	"client.auth.mode.signup.action": "Create account",
 	"client.auth.mode.signup.pending": "Creating account…",
 	"client.auth.mode.signup.tab": "Sign up",
@@ -589,7 +585,7 @@
 	"client.auth.passkeys.adding": "Waiting for your device…",
 	"client.auth.passkeys.delete-action": "Delete passkey",
 	"client.auth.passkeys.delete-detail": {
-		"message": "You will no longer be able to sign in to Ryot with {name}. You can also remove it from your device or password manager.",
+		"message": "You won't be able to sign in to Ryot with {name} anymore. You can also remove it from your device or password manager.",
 		"description": "{name} is the passkey's name."
 	},
 	"client.auth.passkeys.delete-label": {
@@ -597,7 +593,7 @@
 		"description": "Accessible label of a passkey's delete button. {name} is the passkey's name."
 	},
 	"client.auth.passkeys.delete-title": "Delete this passkey?",
-	"client.auth.passkeys.empty": "You have not added any passkeys yet.",
+	"client.auth.passkeys.empty": "You haven't added any passkeys yet.",
 	"client.auth.passkeys.list-label": "Your passkeys",
 	"client.auth.passkeys.loading": "Loading passkeys…",
 	"client.auth.passkeys.name": "Passkey name",
@@ -613,7 +609,7 @@
 	"client.auth.two-factor.backup-code": "Backup code",
 	"client.auth.two-factor.backup-prompt": "Enter one of your saved backup codes.",
 	"client.auth.two-factor.code-required": "Enter your two-factor authentication code.",
-	"client.auth.two-factor.title": "One more step",
+	"client.auth.two-factor.title": "Two-factor authentication",
 	"client.auth.two-factor.totp-prompt": "Enter the 6-digit code from your authenticator app.",
 	"client.auth.two-factor.use-authenticator": "Use an authenticator code",
 	"client.auth.two-factor.use-backup": "Use a backup code",
@@ -633,7 +629,7 @@
 		"description": "{latest} is the most recent announcement."
 	},
 	"client.background-submissions.reload-may-have-saved": "It may have been saved. Reload to see the latest version.",
-	"client.background-submissions.reload-not-saved": "It was not saved. Reload, then try again.",
+	"client.background-submissions.reload-not-saved": "It wasn't saved. Reload, then try again.",
 	"client.background-submissions.retry-may-have-saved": "It may have been saved. Retrying won't save it twice.",
 	"client.background-submissions.status.app-updated": "Ryot was updated",
 	"client.background-submissions.status.changed": "Changed elsewhere, not saved",
@@ -646,8 +642,8 @@
 	"client.backups.confirm.back-aria": "Back to choosing a file",
 	"client.backups.confirm.intro": "Before this starts, check each of these.",
 	"client.backups.confirm.precondition.empty": "This account must be new and empty. If it already holds anything, the restore stops without changing it.",
-	"client.backups.confirm.precondition.integrations": "Integrations come back without their secrets. Any that need one stay off until you add it again, and integrations that receive webhooks get new URLs. Notification channels are not restored.",
-	"client.backups.confirm.precondition.irreversible": "This cannot be undone, and it cannot be repeated without resetting the account first.",
+	"client.backups.confirm.precondition.integrations": "Integrations come back without their secrets. Any that need one stay off until you add it again, and integrations that receive webhooks get new URLs. Notification channels aren't restored.",
+	"client.backups.confirm.precondition.irreversible": "This can't be undone, and it can't be repeated without resetting the account first.",
 	"client.backups.confirm.precondition.plugins": "The same plugins and providers this backup was made with must be available on this server.",
 	"client.backups.confirm.restore": "Restore this backup",
 	"client.backups.create": "Create a backup",
@@ -676,7 +672,7 @@
 	"client.backups.failure.archive-unsupported.label": "Archive unsupported",
 	"client.backups.failure.limit-reached.detail": "This backup is too large to restore. Nothing in your account was changed.",
 	"client.backups.failure.limit-reached.label": "Backup too large",
-	"client.backups.failure.plugin-missing.detail": "This backup needs a plugin that is not installed on this server. Install it, then restore again.",
+	"client.backups.failure.plugin-missing.detail": "This backup needs a plugin that isn't installed on this server. Install it, then restore again.",
 	"client.backups.failure.plugin-missing.label": "Plugin missing",
 	"client.backups.failure.plugin-unreadable.detail": "One of your plugins can't be read by this version of Ryot, so the backup stopped. Update that plugin with a rebuilt archive, or update Ryot, then back up again.",
 	"client.backups.failure.plugin-unreadable.label": "Plugin needs updating",
@@ -684,13 +680,13 @@
 	"client.backups.failure.ryot-upgrade-required.label": "Newer Ryot needed",
 	"client.backups.failure.stopped-early.detail": "This stopped before it finished. Nothing was left half-written.",
 	"client.backups.failure.stopped-early.label": "Stopped early",
-	"client.backups.failure.upload-expired.detail": "The upload expired before the restore started, so nothing was changed. Upload the backup again.",
+	"client.backups.failure.upload-expired.detail": "Nothing was changed. Upload the backup again.",
 	"client.backups.failure.upload-expired.label": "Upload expired",
 	"client.backups.file.continue-aria": "Continue to confirm the restore",
 	"client.backups.file.intro": "Choose the zip file Ryot exported.",
 	"client.backups.file.label": "Backup archive",
 	"client.backups.file.ready": "Ready to restore",
-	"client.backups.intro": "A backup is a portable copy of everything in this account. It does not include your password, notification channels, or the secrets your integrations use. Download links expire 24 hours after the backup is made.",
+	"client.backups.intro": "A backup is a portable copy of everything in this account. It doesn't include your password, notification channels, or the secrets your integrations use. Download links expire 24 hours after the backup is made.",
 	"client.backups.kind.export": "Backup",
 	"client.backups.kind.restore": "Restore",
 	"client.backups.live-reason": "A backup or restore is already under way. You can start another when it finishes.",
@@ -763,7 +759,6 @@
 		"message": "Remove {count, plural, one {# item} other {# items}} from {name}?",
 		"description": "{count} is how many items are being removed and {name} is the collection's name."
 	},
-	"client.collections.change.retry-failed": "Retry failed",
 	"client.collections.close": "Close collection",
 	"client.collections.editor.add-field": "Add field",
 	"client.collections.editor.choices": "Choices",
@@ -869,7 +864,7 @@
 	"client.collections.reviews.edit": "Edit review",
 	"client.collections.reviews.empty": "No reviews yet.",
 	"client.collections.reviews.failure.not-found": "This review no longer exists. Close the editor to refresh the list.",
-	"client.collections.reviews.failure.not-saved": "The review was not saved. Check your review and try again.",
+	"client.collections.reviews.failure.not-saved": "The review wasn't saved. Check your review and try again.",
 	"client.collections.reviews.failure.stale": "This review changed elsewhere. Close and reopen it before saving.",
 	"client.collections.reviews.failure.unconfirmed": "The result couldn't be confirmed. Your draft is still here. Check the review list before trying again.",
 	"client.collections.reviews.load-failed": "Reviews couldn't be loaded.",
@@ -956,7 +951,6 @@
 	"client.history.search": "Search history",
 	"client.home.history": "History",
 	"client.home.import": "Import data",
-	"client.home.import.description": "Bring your history from another app.",
 	"client.home.restore": "Restore a backup",
 	"client.home.journal.load-failed": "Couldn't load your journal.",
 	"client.home.journal.day": "Day",
@@ -1096,16 +1090,16 @@
 	"client.imports.failure.captured-input.detail": "The data for this import couldn't be read. Start a new import.",
 	"client.imports.failure.captured-input-corrupt.label": "Import data damaged",
 	"client.imports.failure.captured-input-unavailable.label": "Import data missing",
-	"client.imports.failure.input-transformation-failed.detail": "Some source data was not in the expected shape. Correct it, then try again.",
+	"client.imports.failure.input-transformation-failed.detail": "Some source data wasn't in the expected shape. Correct it, then try again.",
 	"client.imports.failure.input-transformation-failed.label": "Data unreadable",
 	"client.imports.failure.installation-unavailable.detail": "This plugin isn't available. Check it in plugin settings, then try again.",
-	"client.imports.failure.integration-disabled.detail": "This integration is paused. Resume it, then try again.",
+	"client.imports.failure.integration-disabled.detail": "Resume it, then try again.",
 	"client.imports.failure.integration-disabled.label": "Integration paused",
 	"client.imports.failure.integration-not-found.detail": "The connected service no longer exists, so this import couldn't continue.",
 	"client.imports.failure.integration-not-found.label": "Integration unavailable",
-	"client.imports.failure.integrations-disabled.detail": "Integrations are paused for this account.",
+	"client.imports.failure.integrations-disabled.detail": "Resume integrations, then try again.",
 	"client.imports.failure.integrations-disabled.label": "Integrations paused",
-	"client.imports.failure.package-identity-conflict.detail": "The plugin for this import was turned off because another plugin uses the same package ID.",
+	"client.imports.failure.package-identity-conflict.detail": "The plugin for this import was turned off because it conflicts with another installed plugin.",
 	"client.imports.failure.package-identity-conflict.label": "Plugin turned off",
 	"client.imports.failure.source-fetch-failed.detail": "The source couldn't be read. Check its availability, then start the import again.",
 	"client.imports.failure.source-fetch-failed.label": "Source unavailable",
@@ -1119,44 +1113,23 @@
 	},
 	"client.imports.integrations-link-label": "Syncing on a schedule? Integrations",
 	"client.imports.integrations-prompt": "Syncing on a schedule?",
-	"client.imports.intro": "Bring your history over from another service.",
-	"client.imports.issues.explanation.database-commit-failed": "Couldn't save this record.",
-	"client.imports.issues.explanation.error": "An error occurred while processing this record.",
-	"client.imports.issues.explanation.event-policy-failed": "This record did not pass validation.",
-	"client.imports.issues.explanation.input-transformation-failed": "Couldn't read this record.",
-	"client.imports.issues.explanation.provider-details-failed": "Couldn't load details for this record.",
-	"client.imports.issues.explanation.provider-resolution-failed": "Couldn't find a match for this record.",
+	"client.imports.issues.explanation.database-commit-failed": "Couldn't save this item.",
+	"client.imports.issues.explanation.error": "Couldn't import this item.",
+	"client.imports.issues.explanation.event-policy-failed": "This item has details Ryot can't accept.",
+	"client.imports.issues.explanation.input-transformation-failed": "Couldn't read this item.",
+	"client.imports.issues.explanation.provider-details-failed": "Couldn't load details for this item.",
+	"client.imports.issues.explanation.provider-resolution-failed": "Couldn't find a match for this item.",
 	"client.imports.issues.explanation.source-fetch-failed": "Couldn't read the source.",
-	"client.imports.issues.explanation.warning": "A warning was recorded for this item.",
-	"client.imports.issues.heading": {
-		"message": "{subject} · {severity, select, warning {warning} error {error} other {error}}",
-		"description": "{subject} names the record or run the issue belongs to and {severity} is the issue's severity."
+	"client.imports.issues.explanation.warning": "Something about this item needs checking.",
+	"client.imports.issues.load-failed": "Couldn't load issues.",
+	"client.imports.issues.refresh-failed": "Couldn't refresh issues.",
+	"client.imports.issues.run-issue": "This import",
+	"client.imports.issues.show-more": "Show more issues",
+	"client.imports.issues.title": "Issues",
+	"client.imports.issues.unnamed-item": {
+		"message": "Unnamed item",
+		"description": "Names an imported item that has no name in its source, in a list of import issues."
 	},
-	"client.imports.issues.load-failed": "Couldn't load record issues.",
-	"client.imports.issues.operation": {
-		"message": "Operation: {id}",
-		"description": "{id} is the operation's identifier."
-	},
-	"client.imports.issues.reason": {
-		"message": "{kind} · {code}",
-		"description": "{kind} is the kind of record and {code} is the reason code."
-	},
-	"client.imports.issues.reason-with-key": {
-		"message": "{kind} · {code} · {key}",
-		"description": "{kind} is the kind of record, {code} is the reason code and {key} is the reason's detail."
-	},
-	"client.imports.issues.record": {
-		"message": "Record: {id}",
-		"description": "{id} is the record's identifier."
-	},
-	"client.imports.issues.record-with-source": {
-		"message": "Record: {id} · Source: {source}",
-		"description": "{id} is the record's identifier and {source} is the identifier the source used for it."
-	},
-	"client.imports.issues.refresh-failed": "Couldn't refresh record issues.",
-	"client.imports.issues.run-issue": "Run issue",
-	"client.imports.issues.show-more": "Show more record issues",
-	"client.imports.issues.title": "Record issues",
 	"client.imports.keeps-running": "You can close Ryot. The import keeps going.",
 	"client.imports.load-error.detail": "Try again.",
 	"client.imports.load-error.title": "Couldn't load imports",
@@ -1212,15 +1185,7 @@
 	},
 	"client.imports.report.resumes": "This import continues once setup is fixed.",
 	"client.imports.report.technical-details": "Technical details",
-	"client.imports.report.waiting": {
-		"message": "Waiting: {code}",
-		"description": "{code} is why the step is waiting."
-	},
 	"client.imports.report.waiting-title": "Waiting to continue",
-	"client.imports.report.waiting-with-key": {
-		"message": "Waiting: {code} · {key}",
-		"description": "{code} is why the step is waiting and {key} is the detail."
-	},
 	"client.imports.review.start": "Start import",
 	"client.imports.review.undoable-note": "Imports can't be undone. Importing the same history again, or history an integration already synced, creates duplicates.",
 	"client.imports.run-load-error.detail": "Try again.",
@@ -1239,10 +1204,10 @@
 	"client.imports.source-missing": "This source is no longer available.",
 	"client.imports.start-failure.fallback": "This import couldn't be started. Try again.",
 	"client.imports.start-failure.source-not-ready": "Setup isn't finished for this source. Check what it needs and try again.",
-	"client.imports.start-failure.unsupported-file": "That file is not a format this service can read. Choose a different file.",
+	"client.imports.start-failure.unsupported-file": "That file isn't a format this service can read. Choose a different file.",
 	"client.imports.start-failure.upload-unavailable": "The selected file is no longer available. Choose it again.",
 	"client.imports.summary-unit": {
-		"message": "{unit}: {created, number} added · {updated, number} updated · {unchanged, number} unchanged · {skipped, number} skipped · {unsuccessful, number} failed",
+		"message": "{unit}: {created, number} added, {updated, number} updated, {unchanged, number} unchanged, {skipped, number} skipped, {unsuccessful, number} failed",
 		"description": "{unit} names what is counted and the other arguments are how many records had each outcome."
 	},
 	"client.imports.unknown-source": "Unknown source",
@@ -1272,12 +1237,10 @@
 	"client.instance-admin.logs.loading": "Loading server logs…",
 	"client.instance-admin.logs.loading-more": "Loading more logs…",
 	"client.instance-admin.logs.note": "The active log includes messages written when the download starts. Recent messages can take about one second to appear.",
-	"client.instance-admin.logs.retry": "Retry loading logs",
 	"client.instance-admin.logs.size": {
 		"message": "{size, plural, one {# byte} other {# bytes}}",
 		"description": "{size} is a log file size in bytes."
 	},
-	"client.instance-admin.logs.subtitle": "Download the active log or retained compressed logs from this server.",
 	"client.instance-admin.logs.title": "Server logs",
 	"client.instance-admin.logs.type.active": "Active",
 	"client.instance-admin.logs.type.compressed": "Compressed",
@@ -1312,8 +1275,7 @@
 		"message": "…and {count, number} more, queryable in migration_report_detail.",
 		"description": "{count} is the number of detail records not shown. migration_report_detail is a database table name."
 	},
-	"client.instance-admin.migration-report.no-detail": "Per-record detail is not recorded for this check.",
-	"client.instance-admin.migration-report.subtitle": "Legacy migration activity reported by this server.",
+	"client.instance-admin.migration-report.no-detail": "Per-record detail isn't recorded for this check.",
 	"client.instance-admin.migration-report.title": "Migration report",
 	"client.instance-admin.shell.back": "Back to Ryot",
 	"client.instance-admin.shell.compact-sections": "Instance Admin compact sections",
@@ -1329,7 +1291,7 @@
 	},
 	"client.instance-admin.shell.token-label": "Admin access token",
 	"client.instance-admin.shell.token-required": "Enter an admin access token.",
-	"client.instance-admin.shell.unlock": "Unlock Instance Admin",
+	"client.instance-admin.shell.unlock": "Unlock",
 	"client.instance-admin.shell.unlocking": "Unlocking…",
 	"client.instance-admin.users.action.delete": "Delete user",
 	"client.instance-admin.users.action.disable": "Disable user",
@@ -1348,9 +1310,9 @@
 	"client.instance-admin.users.column.email": "Email",
 	"client.instance-admin.users.column.name": "Name",
 	"client.instance-admin.users.column.status": "Status",
-	"client.instance-admin.users.confirm.delete-body": "This permanently deletes the user and all of their data. This cannot be undone.",
+	"client.instance-admin.users.confirm.delete-body": "This permanently deletes the user and all of their data. This can't be undone.",
 	"client.instance-admin.users.confirm.delete-title": "Delete this user?",
-	"client.instance-admin.users.confirm.reset-body": "This permanently deletes all user data, including progress, collections, and preferences. This cannot be undone.",
+	"client.instance-admin.users.confirm.reset-body": "This permanently deletes all user data, including progress, collections, and preferences. This can't be undone.",
 	"client.instance-admin.users.confirm.reset-title": "Reset this user?",
 	"client.instance-admin.users.disabled-since": {
 		"message": "Disabled since {date, date, medium}",
@@ -1392,7 +1354,6 @@
 		"description": "{loaded} is the number of users loaded and {total} is the total number of users."
 	},
 	"client.instance-admin.users.status.disabled": "Disabled",
-	"client.instance-admin.users.subtitle": "Manage account access, recovery, and user data.",
 	"client.instance-admin.users.summary": {
 		"message": "{name} · {auth}",
 		"description": "Compact user summary. {name} is the user's name and {auth} is how they sign in, such as Password."
@@ -1424,7 +1385,7 @@
 		"message": "Open the {title} integration",
 		"description": "{title} is the integration's name."
 	},
-	"client.integrations.list.pause-detail": "Stop syncing all integrations.",
+	"client.integrations.list.pause-detail": "Integrations don't sync while this is on.",
 	"client.integrations.list.pause-failed": "Couldn't update integrations. Try again.",
 	"client.integrations.list.pause-title": "Pause integrations",
 	"client.integrations.list.show-more": "Show more integrations",
@@ -1455,10 +1416,10 @@
 		"message": "{state, select, paused {Paused · {sync}} active {{sync}} other {{sync}}}",
 		"description": "{state} is paused or active; only paused is shown. {sync} is when the integration last synced."
 	},
-	"client.integrations.save.asset-forbidden": "A file in these details is not available to you. Upload it again.",
+	"client.integrations.save.asset-forbidden": "A file in these details isn't available to you. Upload it again.",
 	"client.integrations.save.failed": "This integration couldn't be saved. Try again.",
 	"client.integrations.save.progress-bounds": "Progress values must be between 0 and 100.",
-	"client.integrations.save.progress-range": "The lowest progress must not be higher than the highest progress.",
+	"client.integrations.save.progress-range": "The lowest progress can't be higher than the highest progress.",
 	"client.integrations.save.settings-too-large": {
 		"message": "These settings are too large to save.",
 		"description": "Shown when saving integration settings that exceed the size limit."
@@ -1518,15 +1479,12 @@
 		"description": "Browser tab title. {title} is the current page title and {application} the application name."
 	},
 	"client.notifications.add": "Add a channel",
-	"client.notifications.channel.apprise.base-url-help": "Where your Apprise API server is reachable.",
 	"client.notifications.channel.apprise.description": "Send through your Apprise API server.",
 	"client.notifications.channel.apprise.key-help": "The Apprise configuration to notify.",
 	"client.notifications.channel.discord.description": "Post messages into a Discord channel through a webhook.",
 	"client.notifications.channel.discord.webhook-url-help": "Create one under Channel settings, Integrations, Webhooks.",
 	"client.notifications.channel.email.description": "Send notifications to an email address.",
 	"client.notifications.channel.email.name": "Email",
-	"client.notifications.channel.email.recipient-help": "The address notifications are sent to.",
-	"client.notifications.channel.gotify.base-url-help": "Where your Gotify server is reachable.",
 	"client.notifications.channel.gotify.description": "Send messages to your self-hosted Gotify server.",
 	"client.notifications.channel.gotify.priority-help": "Defaults to 5.",
 	"client.notifications.channel.gotify.token-help": "The token of the Gotify application to post as.",
@@ -1558,7 +1516,7 @@
 		"description": "{name} is the name of the notification channel."
 	},
 	"client.notifications.delete-confirmation": {
-		"message": "{name} will stop receiving notifications and its settings will be removed. You will need to enter them again to add it back.",
+		"message": "{name} will stop receiving notifications and its settings will be removed. You'll need to enter them again to add it back.",
 		"description": "{name} is the name of the notification channel."
 	},
 	"client.notifications.delete-failed": "This channel couldn't be deleted. Try again.",
@@ -1629,7 +1587,6 @@
 	},
 	"client.pages.host.preview-changed": "This preview has changed. Prepare a new preview to continue.",
 	"client.pages.host.preview-failed": "This preview couldn't be opened.",
-	"client.pages.host.retry-preview": "Retry preview",
 	"client.pages.host.save-failed": "Your changes couldn't be saved.",
 	"client.pages.host.unavailable-detail": "This plugin stopped working.",
 	"client.pages.host.unavailable-title": "Plugin unavailable",
@@ -1677,7 +1634,7 @@
 	"client.plugins.archive.risk.change": "It can change and delete your data.",
 	"client.plugins.archive.risk.code": "It runs code with access to all of your data in Ryot.",
 	"client.plugins.archive.risk.network": "It can send your data to these sites.",
-	"client.plugins.archive.risk.unverified": "Ryot does not verify who published it. Checking the archive is your responsibility.",
+	"client.plugins.archive.risk.unverified": "Ryot doesn't verify who published it. Checking the archive is your responsibility.",
 	"client.plugins.archive.step.choose": "Choose the archive",
 	"client.plugins.archive.step.configure": "Configure",
 	"client.plugins.archive.step.review": "Review the plugin",
@@ -1729,7 +1686,7 @@
 	"client.plugins.error.approval-in-ryot-required": "Only Ryot's own apps can approve this.",
 	"client.plugins.error.archive-source-invalid": "This plugin file can't be used. Get a new copy from where you got it and try again.",
 	"client.plugins.error.archive-too-large": "This archive is larger than this server allows.",
-	"client.plugins.error.asset-forbidden": "A file in these settings is not available to you.",
+	"client.plugins.error.asset-forbidden": "A file in these settings isn't available to you.",
 	"client.plugins.error.build-failed": "Couldn't build this plugin. Fix the problems in its source and try again.",
 	"client.plugins.error.build-unavailable": "Plugins can't be built right now. Try again in a moment.",
 	"client.plugins.error.capture-not-found": "This capture is no longer available.",
@@ -1746,10 +1703,10 @@
 	"client.plugins.error.integration-referenced": "Your integrations still use this plugin.",
 	"client.plugins.error.invalid-operation-scope": "The plugin declares an operation with an invalid scope.",
 	"client.plugins.error.load-failed": "Couldn't load plugins. Try again.",
-	"client.plugins.error.operation-not-found": "The plugin operation does not exist.",
-	"client.plugins.error.operation-scope-not-found": "The plugin operation scope does not exist.",
-	"client.plugins.error.package-archive-invalid": "This file is not a valid plugin archive.",
-	"client.plugins.error.package-id-mismatch": "The archive's package ID does not match this installation.",
+	"client.plugins.error.operation-not-found": "The plugin operation doesn't exist.",
+	"client.plugins.error.operation-scope-not-found": "The plugin operation scope doesn't exist.",
+	"client.plugins.error.package-archive-invalid": "This file isn't a valid plugin archive.",
+	"client.plugins.error.package-id-mismatch": "The archive's package ID doesn't match this installation.",
 	"client.plugins.error.package-identity-conflict": "Another plugin already uses this package ID.",
 	"client.plugins.error.pending-activation-not-found": "This plugin is no longer waiting for approval.",
 	"client.plugins.error.plugin-activated": "This plugin is already active. Uninstall it instead.",
@@ -1758,7 +1715,7 @@
 	"client.plugins.error.publisher-locked": "You can change your publisher only while you have no plugins of your own.",
 	"client.plugins.error.publisher-mismatch": "Your plugins use a different publisher. Change this plugin's publisher to yours and try again.",
 	"client.plugins.error.publisher-reserved": "This publisher is reserved for Ryot's own plugins. Choose another.",
-	"client.plugins.error.rebuild-required": "This archive was not built for this version of Ryot. Rebuild it with `ryot plugin build` and try again.",
+	"client.plugins.error.rebuild-required": "This archive wasn't built for this version of Ryot. Rebuild it with `ryot plugin build` and try again.",
 	"client.plugins.error.recorded-history-at-risk": "This update was blocked to protect your recorded history. The current version stays active.",
 	"client.plugins.error.referenced-definition-incompatible": "This update doesn't work with data you already have.",
 	"client.plugins.error.reserved-system-identity": "This package ID is reserved for Ryot's own plugins. Change the publisher in the plugin's package ID, rebuild it, and try again.",
@@ -1766,7 +1723,7 @@
 	"client.plugins.error.schema-evolution-failed": "This update can't keep your existing data from this plugin.",
 	"client.plugins.error.source-revision-stale": "This plugin changed. Refresh and try again.",
 	"client.plugins.error.system-plugin": "Built-in plugins are managed by your server administrator.",
-	"client.plugins.error.unsupported-manifest-surface": "The plugin uses features this server does not support.",
+	"client.plugins.error.unsupported-manifest-surface": "The plugin uses features this server doesn't support.",
 	"client.plugins.error.upload-unavailable": "The uploaded archive is no longer available. Upload it again.",
 	"client.plugins.error.validation-failed": "The plugin failed validation.",
 	"client.plugins.error.workflow-referenced": "Your workflows still use this plugin.",
@@ -2400,8 +2357,8 @@
 		"description": "{field} is the field's name. {maximum} is the highest rating."
 	},
 	"client.trackers.change.placement": {
-		"message": "{placement, select, add {Adds it to Home, navigation and search.} remove {Removes it from Home, navigation and search.} unchanged {Home, navigation and search stay the same.} other {Home, navigation and search stay the same.}}",
-		"description": "{placement} says whether applying the change adds the tracker to Home, navigation and search, removes it from all three, or leaves them unchanged."
+		"message": "{placement, select, add {Adds it to Home, navigation and search.} remove {Removes it from Home, navigation and search.} other {Removes it from Home, navigation and search.}}",
+		"description": "{placement} says whether applying the change adds the tracker to Home, navigation and search, or removes it from all three."
 	},
 	"client.trackers.change.renamed": {
 		"message": "Rename tracker “{from}” to “{to}”",
@@ -2441,7 +2398,7 @@
 	"client.trackers.field.untitled": "Untitled field",
 	"client.trackers.fields": "Fields",
 	"client.trackers.fields.archived": "Archived fields",
-	"client.trackers.fields.archived-hint": "Archived fields keep their answers and stop appearing on new entries.",
+	"client.trackers.fields.archived-hint": "They keep their answers and stop appearing on new entries.",
 	"client.trackers.fields.description": "What you fill in for each entry.",
 	"client.trackers.filter": "Filter",
 	"client.trackers.filter.description": "Lets you show only entries answered Yes.",
@@ -2513,7 +2470,7 @@
 		"description": "Accessible name of a menu button. {name} is the tracker's name."
 	},
 	"client.trackers.pin": "Pin to Home",
-	"client.trackers.pinned": "On Home",
+	"client.trackers.pinned": "Pinned to Home",
 	"client.trackers.preview.choice": {
 		"message": "One of {choices}",
 		"description": "{choices} is a formatted list of choice names."
@@ -2691,7 +2648,7 @@
 	"plugin-review.membership-join.events": "Adds items when you log events for them",
 	"plugin-review.membership-join.provider-import": "Adds items when you import them",
 	"plugin-review.named-in": {
-		"message": "{name} · {parent}",
+		"message": "{name} ({parent})",
 		"description": "A type or field shown with the type it belongs to, such as an event type and its item type. {name} is the type or field, {parent} the type it belongs to."
 	},
 	"plugin-review.oauth-access": "Asks for more access to your account",
@@ -2752,7 +2709,7 @@
 		"description": "Version line of a plugin that ships with the server. {version} is the version number, for example 1.2.0."
 	},
 	"client.plugins.version-change": {
-		"message": "v{from} → v{to}",
+		"message": "Updates from v{from} to v{to}",
 		"description": "A plugin version change. {from} is the installed version and {to} the new version."
 	},
 	"client.provider-add.advanced": "Advanced options",
@@ -2792,12 +2749,11 @@
 		"description": "{provider} is the name of a search provider."
 	},
 	"client.provider-add.failure.provider-error": "The provider returned an error. Try again later.",
-	"client.provider-add.failure.retry-label": "Try searching again",
 	"client.provider-add.failure.search-failed": {
 		"message": "{provider} couldn't complete the search",
 		"description": "{provider} is the name of a search provider."
 	},
-	"client.provider-add.failure.transport-detail": "The server couldn't be reached. Check your connection and try again.",
+	"client.provider-add.failure.transport-detail": "Check your connection and try again.",
 	"client.provider-add.failure.transport-title": "Couldn't reach the server",
 	"client.provider-add.filters.load-failed": "Couldn't load filters.",
 	"client.provider-add.filters.loading": "Loading filters",
@@ -2923,7 +2879,6 @@
 		"description": "{schedule} is when the reminder was originally scheduled."
 	},
 	"client.reminders.editor.processing-started": "This reminder is being sent. Reload to see it.",
-	"client.reminders.editor.retry-submission": "Try again",
 	"client.reminders.editor.save": "Save reminder",
 	"client.reminders.schedule-with-zone": {
 		"message": "{value} ({timezone})",
@@ -2935,7 +2890,7 @@
 	"client.reminders.empty.history.title": "No reminder history",
 	"client.reminders.empty.needs.description": "Reminders that need a new time before they can be sent appear here.",
 	"client.reminders.empty.needs.title": "Nothing needs scheduling",
-	"client.reminders.empty.upcoming.description": "Scheduled reminders appear here until they are sent.",
+	"client.reminders.empty.upcoming.description": "Scheduled reminders appear here until they're sent.",
 	"client.reminders.empty.upcoming.title": "No upcoming reminders",
 	"client.reminders.entity": "Item",
 	"client.reminders.entity-unavailable": "Item no longer available",
@@ -3014,13 +2969,12 @@
 	"client.route.auth.opening-title": "Opening sign-in",
 	"client.route.auth.preparing-title": "Preparing sign-in",
 	"client.route.auth.sign-in-title": "Sign in to Ryot",
-	"client.route.authenticated.load-failed-detail": "Your workspaces couldn't be loaded.",
+	"client.route.authenticated.load-failed-detail": "Reload the page to try again.",
 	"client.route.authenticated.load-failed-title": "Workspaces unavailable",
 	"client.route.authenticated.restoring-detail": "Checking your signed-in state…",
 	"client.route.authenticated.restoring-heading": "Restoring your session",
 	"client.route.authenticated.restoring-title": "Restoring session",
 	"client.route.demo.opening-title": "Opening demo",
-	"client.route.demo.unavailable-detail": "The demo isn't available on this server.",
 	"client.route.demo.unavailable-title": "Demo unavailable",
 	"client.route.entity.details": "Item details",
 	"client.route.entity.load-failed": "This item couldn't be loaded",
@@ -3038,14 +2992,14 @@
 	"client.route.oauth-consent.load-failed-title": "Couldn't load access request",
 	"client.route.oauth-consent.login-detail": "Your sign-in session has ended. Sign in again to review this app's access request.",
 	"client.route.oauth-consent.login-title": "Sign in to continue",
-	"client.route.oauth-consent.permission.email": "Read your email address and whether it is verified.",
+	"client.route.oauth-consent.permission.email": "Read your email address and whether it's verified.",
 	"client.route.oauth-consent.permission.offline-access": "Stay connected until you revoke access.",
 	"client.route.oauth-consent.permission.openid": "Identify your account.",
 	"client.route.oauth-consent.permission.profile": "Read your name and profile picture.",
 	"client.route.oauth-consent.permissions-title": "Requested permissions",
 	"client.route.oauth-consent.publisher-warning": "Ryot can't confirm who made this app. Approve only if you trust it.",
 	"client.route.oauth-consent.return-origin": {
-		"message": "You will return to {origin}.",
+		"message": "You'll return to {origin}.",
 		"description": "{origin} is the web address of the application that requested access."
 	},
 	"client.route.oauth-consent.returning": "Returning to the app…",
@@ -3084,7 +3038,7 @@
 	"client.route.oauth-passkeys.sign-in-expired": "For your security, sign in again to keep managing passkeys.",
 	"client.route.oauth-passkeys.unavailable-detail": "Passkeys need password sign-in, which is turned off on this server.",
 	"client.route.oauth-passkeys.unavailable-title": "Passkeys unavailable",
-	"client.route.oauth-passkeys.unsupported-detail": "Passkeys are not available here. They need a browser that supports them and a server address with a domain name over HTTPS, or localhost.",
+	"client.route.oauth-passkeys.unsupported-detail": "Passkeys aren't available here. They need a browser that supports them and a server address with a domain name over HTTPS, or localhost.",
 	"client.route.oauth-shared.config-mismatch-title": "Wrong server address",
 	"client.route.oauth-shared.options-loading-title": "Loading sign-in options",
 	"client.route.oauth-shared.server-unreachable-detail": "Try again.",
@@ -3114,7 +3068,7 @@
 	"client.route.onboarding.status-checking": "Checking server…",
 	"client.route.onboarding.status-failed": "Couldn't connect to Ryot at this address. Check the address and try again.",
 	"client.route.onboarding.status-succeeded": "Server connected. Continuing…",
-	"client.route.page-not-found.detail": "This page does not exist.",
+	"client.route.page-not-found.detail": "This page doesn't exist.",
 	"client.route.plugin-preview.unavailable": "Preview unavailable",
 	"client.route.plugin.fallback-title": "Plugin",
 	"client.route.plugin.not-found": "Plugin not found",
@@ -3125,7 +3079,7 @@
 	"client.route.reset-password.consequence-api-keys": "Your API keys will be deleted. Create new ones for your scripts and integrations.",
 	"client.route.reset-password.consequence-apps": "Apps you approved will be disconnected until they sign in again.",
 	"client.route.reset-password.consequence-passkeys": "Your passkeys will be deleted. Add them again after you sign in.",
-	"client.route.reset-password.consequence-sessions": "You will be signed out on every device.",
+	"client.route.reset-password.consequence-sessions": "You'll be signed out on every device.",
 	"client.route.reset-password.consequences-title": "What resetting your password changes",
 	"client.route.reset-password.done-detail": "Sign in with your new password to continue.",
 	"client.route.reset-password.done-title": "Password updated",
@@ -3136,14 +3090,14 @@
 	"client.route.reset-password.invalid-detail": "This password reset link is incomplete. Ask your server administrator for a new link.",
 	"client.route.reset-password.invalid-title": "Invalid reset link",
 	"client.route.reset-password.new-password": "New password",
-	"client.route.reset-password.passwords-differ": "Passwords do not match.",
+	"client.route.reset-password.passwords-differ": "Passwords don't match.",
 	"client.route.reset-password.reset-failed": "Couldn't reset your password.",
 	"client.route.reset-password.token-invalid": "This password reset link is invalid or has expired.",
 	"client.route.reset-password.update": "Update password",
 	"client.route.reset-password.updating": "Updating…",
 	"client.route.saved-view.default-title": "Saved view",
 	"client.route.saved-view.load-failed": "The saved view couldn't be loaded.",
-	"client.route.saved-view.not-found-detail": "This saved view does not exist.",
+	"client.route.saved-view.not-found-detail": "It may have been deleted.",
 	"client.route.saved-view.not-found-title": "Saved view not found",
 	"client.route.settings.administration.instance-admin-detail": "Requires an admin access token. The token stays in memory on this device.",
 	"client.route.settings.administration.server-detail": "Manage server-wide data and operations.",
@@ -3164,11 +3118,11 @@
 	"client.route.settings.import-run.delete-title": "Delete this import record?",
 	"client.route.settings.import-run.loading": "Loading this import…",
 	"client.route.settings.import-run.integration-meta": {
-		"message": "Integration · {timestamp}",
+		"message": "Integration sync started {timestamp}",
 		"description": "{timestamp} is when the integration run was created."
 	},
 	"client.route.settings.import-run.meta": {
-		"message": "Import · {timestamp}",
+		"message": "Started {timestamp}",
 		"description": "{timestamp} is when the import was created."
 	},
 	"client.route.settings.import-run.not-found-detail": "This import is no longer on your server.",
@@ -3183,8 +3137,8 @@
 	"client.route.settings.integration.load-failed-title": "Couldn't load this integration",
 	"client.route.settings.integration.loading": "Loading this integration…",
 	"client.route.settings.integration.meta": {
-		"message": "{state, select, paused {{lot} · Paused} active {{lot}} other {{lot}}}",
-		"description": "{lot} is how the integration exchanges data, such as Scheduled or Webhook. {state} is paused or active; only paused is shown."
+		"message": "{state, select, paused {{lot} integration, paused} active {{lot} integration} other {{lot} integration}}",
+		"description": "{lot} is how the integration exchanges data, such as Scheduled or Webhook. {state} is paused or active."
 	},
 	"client.route.settings.integration.not-found-detail": "This integration may have been deleted from another device.",
 	"client.route.settings.integration.not-found-title": "Integration not found",
@@ -3196,11 +3150,11 @@
 	"client.route.settings.notification-channels.loading": "Loading your notification channels…",
 	"client.route.settings.notification-channels.test-failed": "The test notification couldn't be sent. Try again.",
 	"client.route.settings.oauth-return.completing": "Finishing the connection…",
-	"client.route.settings.oauth-return.connected-detail": "Connected — you can close this window.",
+	"client.route.settings.oauth-return.connected-detail": "You can close this window.",
 	"client.route.settings.oauth-return.connected-title": "Connected",
 	"client.route.settings.oauth-return.empty-detail": "There is no account connection waiting to finish.",
 	"client.route.settings.oauth-return.empty-title": "Nothing to connect",
-	"client.route.settings.oauth-return.failed-detail": "The account couldn't be connected. Close this window and try again.",
+	"client.route.settings.oauth-return.failed-detail": "Close this window and try again.",
 	"client.route.settings.oauth-return.failed-title": "Couldn't connect",
 	"client.route.settings.oauth-return.title": "Connect an account",
 	"client.route.settings.plugin-preferences.discard-action": "Discard changes",
@@ -3243,11 +3197,9 @@
 		"description": "{release} is a release number such as 11.2.0."
 	},
 	"client.route.update-required.server-title": "Server update needed",
-	"client.settings.about.server.detail": "The Ryot server this device is connected to.",
 	"client.settings.about.server.note": "To connect this device to a different server, sign out from Account.",
 	"client.settings.about.server.title": "Server",
 	"client.settings.about.version.client": "Client",
-	"client.settings.about.version.detail": "The builds of this app and its server.",
 	"client.settings.about.version.load-failed": "Couldn't load the server version.",
 	"client.settings.about.version.loading": "Loading server version…",
 	"client.settings.about.version.server": "Server",
@@ -3262,16 +3214,10 @@
 	"client.settings.account.passkeys.manage": "Manage",
 	"client.settings.account.passkeys.title": "Passkeys",
 	"client.settings.account.profile.avatar-failed": "Couldn't generate a new avatar. Try again.",
-	"client.settings.account.profile.detail": "Your identity across this Ryot server.",
 	"client.settings.account.profile.generating": "Generating…",
-	"client.settings.account.profile.id": {
-		"message": "ID: {id}",
-		"description": "{id} is the account's identifier."
-	},
 	"client.settings.account.profile.load-failed": "Couldn't load your account.",
 	"client.settings.account.profile.loading": "Loading your account…",
 	"client.settings.account.profile.name": "Name",
-	"client.settings.account.profile.name-hint": "How your name appears in Ryot.",
 	"client.settings.account.profile.new-avatar": "New avatar",
 	"client.settings.account.profile.save-failed": "Couldn't save your name. Try again.",
 	"client.settings.account.profile.saved": "Name saved",
@@ -3312,7 +3258,7 @@
 		"description": "{scale} is a rating scale."
 	},
 	"client.settings.preferences.saved": "Preferences saved.",
-	"client.settings.preferences.time-zone.hint": "Sets reporting days and comparisons. Travel does not change this setting.",
+	"client.settings.preferences.time-zone.hint": "Sets reporting days and comparisons. Travel doesn't change this setting.",
 	"client.settings.preferences.time-zone.invalid": "Enter a time zone such as America/New_York.",
 	"client.settings.preferences.time-zone.label": "Reporting time zone",
 	"client.settings.preferences.time-zone.placeholder": {
@@ -3397,7 +3343,7 @@
 	"client.shell.customize.unavailable-name": "Unavailable page",
 	"client.shell.customize.use-latest": "Use latest",
 	"client.shell.discard.confirm": "Discard",
-	"client.shell.discard.detail": "Your unsaved navigation changes will be lost.",
+	"client.shell.discard.detail": "Navigation goes back to how it was before you started editing.",
 	"client.shell.discard.keep": "Keep editing",
 	"client.shell.discard.title": "Discard navigation changes?",
 	"client.shell.home": "Home",
@@ -3425,7 +3371,7 @@
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
 	"client.ui.catalog.installation": {
-		"message": "{scope, select, system {{name}} user {{name} · Private} unavailable {{name} · Unavailable} other {{name} · Unavailable}}",
+		"message": "{scope, select, system {{name}} user {{name} (private)} unavailable {{name} (unavailable)} other {{name} (unavailable)}}",
 		"description": "Catalog group heading. {name} is the plugin's name; {scope} is system, user (a private plugin) or unavailable; system plugins show the name alone."
 	},
 	"client.ui.catalog.kernel-group": "Ryot",
@@ -3468,7 +3414,7 @@
 	"client.ui.wizard.service.search": "Search services",
 	"client.ui.wizard.service.step-pick": "Choose a service",
 	"client.ui.wizard.step": {
-		"message": "Step {current, number} of {total, number} · {heading}",
+		"message": "Step {current, number} of {total, number}: {heading}",
 		"description": "{current} is the step's position, {total} the number of steps and {heading} the step's heading."
 	},
 	"client.ui.wizard.step.configure": "Provide the details",
@@ -3523,7 +3469,7 @@
 	"definition.property.data-json-submission-key": "Retry key",
 	"definition.property.data-json-submission-key-hint": "Optional. Use the same key when you send the same file again so it isn't imported twice.",
 	"definition.property.data-json-upload": "JSON file",
-	"definition.property.data-json-upload-hint": "A JSON file in Ryot's data format.",
+	"definition.property.data-json-upload-hint": "Must use Ryot's data format.",
 	"definition.property.entity-id": "Item",
 	"definition.property.entity-schema-slug": "Item type",
 	"definition.property.images": "Images",
@@ -3544,7 +3490,7 @@
 	"definition.property.relationship-properties": "Collection details",
 	"definition.property.review-is-spoiler": "Contains spoilers",
 	"definition.property.review-rating": "Rating",
-	"definition.property.review-rating-hint": "Your personal rating from 0 (lowest) to 100 (highest)",
+	"definition.property.review-rating-hint": "From 0 (lowest) to 100 (highest).",
 	"definition.property.review-text": "Review",
 	"definition.property.videos": "Videos",
 	"definition.relationship-schema.member-of": "In collection",
@@ -3560,12 +3506,12 @@
 	"error.accounts.reset-link-failed": "The password reset link couldn't be created. Try again.",
 	"error.accounts.reset-link-in-progress": "A password reset link is already being created for this user. Try again shortly.",
 	"error.accounts.reset-link-timed-out": "Creating the password reset link took too long. Try again.",
-	"error.accounts.unknown-content-language": "This content language is not recognized.",
+	"error.accounts.unknown-content-language": "This content language isn't recognized.",
 	"error.agent-tools.capability-changed": "The capability changed after approval. Call it again to request approval.",
 	"error.agent-tools.capture-missing": "No capture of this draft yet. Ask the person to open its preview in Ryot and select Capture.",
 	"error.agent-tools.change-declined": "The user declined this change.",
 	"error.agent-tools.confirmation-unavailable": {
-		"message": "This client cannot ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
+		"message": "This client can't ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
 		"description": "“Allow changes without asking” is the name of a connection setting."
 	},
 	"error.agent-tools.docs-page-not-found": {
@@ -3581,13 +3527,13 @@
 		"message": "The text to replace occurs {count, number} times. Include more surrounding text or replace all occurrences.",
 		"description": "{count} is the number of matches."
 	},
-	"error.agent-tools.draft-edit-text-not-found": "The text to replace was not found. Read the file again.",
+	"error.agent-tools.draft-edit-text-not-found": "The text to replace wasn't found. Read the file again.",
 	"error.agent-tools.draft-file-not-found": {
 		"message": "The draft has no file {path}.",
 		"description": "{path} is a file path."
 	},
 	"error.agent-tools.draft-file-not-text": {
-		"message": "{path} is not UTF-8 text.",
+		"message": "{path} isn't UTF-8 text.",
 		"description": "{path} is a file path."
 	},
 	"error.agent-tools.plugin-file-needs-plugin": "Supply a plugin ID to read one of its files.",
@@ -3610,40 +3556,40 @@
 	},
 	"error.assets.locator-already-registered": "This file is already registered with different details.",
 	"error.assistant.output-limit-too-high": "The maximum output tokens must be below the context window.",
-	"error.assistant.provider-base-url-invalid": "The provider base URL must use HTTP or HTTPS and must not include credentials, a query or a fragment.",
+	"error.assistant.provider-base-url-invalid": "The provider base URL must use HTTP or HTTPS and can't include credentials, a query or a fragment.",
 	"error.automations.actor-audience-requires-user": "A signal sent to its actor needs a signed-in user.",
-	"error.automations.invalid-lifecycle-command": "The change request is not valid.",
+	"error.automations.invalid-lifecycle-command": "The change request isn't valid.",
 	"error.automations.related-users-audience-requires-subject": "A signal sent to related users needs a subject item.",
-	"error.automations.signal-audience-schema-not-found": "The relationship that selects this signal's recipients was not found.",
+	"error.automations.signal-audience-schema-not-found": "The relationship that selects this signal's recipients wasn't found.",
 	"error.automations.signal-owner-mismatch": "This signal belongs to a different plugin than the running script.",
-	"error.automations.signal-schema-not-found": "This signal type was not found.",
+	"error.automations.signal-schema-not-found": "This signal type wasn't found.",
 	"error.automations.signal-subject-owner-mismatch": "The signal's subject belongs to a different plugin than the running script.",
 	"error.entities.command-identity-reused": "Couldn't save this change. Reload and try again.",
-	"error.entities.not-found": "This item was not found.",
+	"error.entities.not-found": "This item wasn't found.",
 	"error.entity-editor.baseline-mismatch": "This item changed. Reload and try again.",
 	"error.entity-editor.duplicate-relationships": "A kind of link or a linked item is repeated.",
 	"error.entity-editor.has-history": "Remove this item's history before deleting it.",
 	"error.entity-editor.has-links": "Remove this item's linked items before deleting it.",
 	"error.entity-editor.immutable-property": {
-		"message": "{property} cannot be changed after creation.",
+		"message": "{property} can't be changed after creation.",
 		"description": "{property} is a property identifier."
 	},
-	"error.entity-editor.invalid-properties": "The item's details are not valid.",
-	"error.entity-editor.invalid-relationship-properties": "A link's details are not valid.",
+	"error.entity-editor.invalid-properties": "The item's details aren't valid.",
+	"error.entity-editor.invalid-relationship-properties": "A link's details aren't valid.",
 	"error.entity-editor.name-required": "Enter a name.",
-	"error.entity-editor.not-deletable": "This item cannot be deleted here.",
-	"error.entity-editor.not-editable": "This kind of item cannot be edited here.",
+	"error.entity-editor.not-deletable": "This item can't be deleted here.",
+	"error.entity-editor.not-editable": "This kind of item can't be edited here.",
 	"error.entity-editor.parent-required": {
 		"message": "Links of kind {relationship} need exactly one parent, set when the item is created.",
 		"description": "{relationship} is a relationship type identifier."
 	},
 	"error.entity-editor.relationship-not-editable": {
-		"message": "Links of kind {relationship} cannot be edited here.",
+		"message": "Links of kind {relationship} can't be edited here.",
 		"description": "{relationship} is a relationship type identifier."
 	},
-	"error.entity-editor.schema-mismatch": "A linked item does not fit this kind of link.",
-	"error.entity-editor.source-not-owned": "A linked item is not yours to change.",
-	"error.entity-editor.target-not-found": "A linked item was not found.",
+	"error.entity-editor.schema-mismatch": "A linked item doesn't fit this kind of link.",
+	"error.entity-editor.source-not-owned": "A linked item isn't yours to change.",
+	"error.entity-editor.target-not-found": "A linked item wasn't found.",
 	"error.entity-editor.too-many-changes": {
 		"message": "A save can change at most {limit, number} links.",
 		"description": "{limit} is the maximum number of link changes in one save."
@@ -3652,13 +3598,13 @@
 		"message": "A save can include at most {limit, number} linked items.",
 		"description": "{limit} is the maximum number of linked items in one save."
 	},
-	"error.entity-user-data.identity-mismatch": "These items do not match. Choose a destination with the same identity.",
-	"error.entity-user-data.operation-denied": "Your data cannot be changed for this item.",
+	"error.entity-user-data.identity-mismatch": "These items don't match. Choose a destination with the same identity.",
+	"error.entity-user-data.operation-denied": "Your data can't be changed for this item.",
 	"error.entity-user-data.required-field": "Required item details are missing.",
 	"error.entity-user-data.same-entity-merge": "Choose a different item to merge into.",
 	"error.entity-user-data.schema-mismatch": "Choose two items of the same kind.",
 	"error.integrations.identifier-required": "An integration ID or webhook token is required.",
-	"error.integrations.not-found": "This integration was not found.",
+	"error.integrations.not-found": "This integration wasn't found.",
 	"error.internal.unexpected": {
 		"message": "Something went wrong. Try again.",
 		"description": "Fallback for unexpected failures whose details are only logged."
@@ -3669,44 +3615,41 @@
 	},
 	"error.pages.read-only-frame": "Previews can't make changes.",
 	"error.plugins.capture-failed": "Couldn't capture the preview. Try again.",
-	"error.plugins.user-settings-too-large": {
-		"message": "These settings are larger than the limit of {maxBytes, number} bytes.",
-		"description": "Shown when saving a plugin's user settings. {maxBytes} is the maximum size in bytes."
-	},
-	"error.sandbox.asset-forbidden": "A file in this request is not available to you.",
+	"error.plugins.user-settings-too-large": "These settings are too large to save.",
+	"error.sandbox.asset-forbidden": "A file in this request isn't available to you.",
 	"error.sandbox.changes-conflict": "Your data changed while this was saving. Refresh and try again.",
 	"error.sandbox.entitlement-required": {
 		"message": "{entitlement, select, pro {This requires Ryot Pro.} other {This requires a subscription.}}",
 		"description": "{entitlement} is the code of the missing subscription."
 	},
 	"error.sandbox.execution-limit": "This took too long or used too many resources, so it was stopped.",
-	"error.sandbox.installation-unavailable": "This plugin installation is not available.",
-	"error.sandbox.invalid-executable-target": "The requested script cannot be run.",
+	"error.sandbox.installation-unavailable": "This plugin installation isn't available.",
+	"error.sandbox.invalid-executable-target": "The requested script can't be run.",
 	"error.sandbox.missing-artifact-grant": "This file isn't available here.",
 	"error.sandbox.missing-required-config": {
 		"message": "{count, plural, =0 {Required plugin settings are missing.} one {# required plugin setting is missing.} other {# required plugin settings are missing.}}",
 		"description": "{count} is the number of missing settings."
 	},
 	"error.sandbox.package-identity-conflict": "Another installation already uses this plugin package.",
-	"error.sandbox.unavailable-operation": "This operation is not available here.",
-	"error.scripts.context-invalid": "The script context is not valid JSON or is too large.",
+	"error.sandbox.unavailable-operation": "This operation isn't available here.",
+	"error.scripts.context-invalid": "The script context isn't valid JSON or is too large.",
 	"error.scripts.execution-key-reused": "This request key was already used with different input or permissions.",
-	"error.scripts.job-not-found": "This job was not found.",
-	"error.scripts.not-found": "This script was not found.",
+	"error.scripts.job-not-found": "This job wasn't found.",
+	"error.scripts.not-found": "This script wasn't found.",
 	"error.scripts.source-too-large": {
 		"message": "The script is larger than the limit of {maxBytes, number} bytes.",
 		"description": "{maxBytes} is the maximum script source size in bytes."
 	},
 	"error.storage.delete-failed": "The file couldn't be deleted.",
-	"error.storage.not-configured": "File storage is not configured on this server.",
-	"error.storage.object-key-invalid": "The file reference is not valid.",
-	"error.storage.object-missing": "The file is missing or cannot be read.",
-	"error.storage.target-invalid": "This file link is not valid or has expired.",
+	"error.storage.not-configured": "File storage isn't set up on this server.",
+	"error.storage.object-key-invalid": "The file reference isn't valid.",
+	"error.storage.object-missing": "The file is missing or can't be read.",
+	"error.storage.target-invalid": "This file link isn't valid or has expired.",
 	"error.storage.write-failed": "The file couldn't be saved. Try again.",
 	"error.source.changed": "The source changed an entry you already imported. Your entry was kept.",
 	"error.source.repeat": "This entry was already imported.",
 	"error.validation.invalid": {
-		"message": "The request is not valid.",
+		"message": "The request isn't valid.",
 		"description": "A request did not match the expected shape. Structured issues accompany it."
 	},
 	"message.loading": {
@@ -3847,13 +3790,13 @@
 		"description": "Link to the reporting preferences."
 	},
 	"renderer.analytics.coarsened": {
-		"message": "{grouping, select, day {· grouped by day to stay within the chart limit} week {· grouped by week to stay within the chart limit} month {· grouped by month to stay within the chart limit} year {· grouped by year to stay within the chart limit} other {· grouped to stay within the chart limit}}",
+		"message": "{grouping, select, day {Grouped by day to fit the chart.} week {Grouped by week to fit the chart.} month {Grouped by month to fit the chart.} year {Grouped by year to fit the chart.} other {Grouped to fit the chart.}}",
 		"description": "Shown when the requested grouping was too fine for the period."
 	},
 	"renderer.analytics.compare": "Compare",
 	"renderer.analytics.compared-with": {
-		"message": "· compared with {period}",
-		"description": "Follows the reporting period. {period} is the comparison period, such as Sep 1 – 30, 2026."
+		"message": "Compared with {period}.",
+		"description": "Shown after the reporting period. {period} is the comparison period, such as Sep 1 – 30, 2026."
 	},
 	"renderer.analytics.comparison": {
 		"message": "{comparison, select, none {Off} previous {Previous period} other {Off}}",
@@ -3881,7 +3824,7 @@
 	"renderer.analytics.sections": "Analytics sections",
 	"renderer.analytics.start-date": "Start date",
 	"renderer.analytics.times-in": {
-		"message": "· times in {zone}",
+		"message": "Times in {zone}.",
 		"description": "{zone} is an IANA time zone name."
 	},
 	"renderer.calendar.agenda": "Agenda",
@@ -3903,7 +3846,7 @@
 	"renderer.calendar.sources": "Sources",
 	"renderer.calendar.sources-hidden": "{count, plural, =0 {Sources} other {Sources, # hidden}}",
 	"renderer.calendar.sources-hint": "Each installed plugin can add sources. What you hide is saved to your account.",
-	"renderer.calendar.sources-summary": "{hidden, plural, =0 {Showing every source from your installed plugins.} one {# source hidden · saved to your account, so it stays hidden on every device.} other {# sources hidden · saved to your account, so it stays hidden on every device.}}",
+	"renderer.calendar.sources-summary": "{hidden, plural, =0 {Showing every source from your installed plugins.} one {# source hidden on all your devices.} other {# sources hidden on all your devices.}}",
 	"renderer.calendar.sources-unavailable": "Calendar sources are unavailable.",
 	"renderer.calendar.today": "Today",
 	"renderer.calendar.toggle-failed": "Couldn't update {source}. Try again.",
@@ -3958,7 +3901,6 @@
 	"renderer.results-table.title": "Results table",
 	"renderer.results-table.unavailable": "Results unavailable.",
 	"sdk.analytics-export.failed": "The image couldn't be saved. Try again.",
-	"sdk.analytics-export.retry": "Retry image export",
 	"sdk.analytics-export.save": "Save image",
 	"sdk.analytics-export.saving": "Saving image…",
 	"sdk.analytics-export.too-large": "This report is too large for one image. Select fewer rows or a smaller report.",
@@ -3978,7 +3920,7 @@
 		"description": "{name} is the name of a saved view or collection."
 	},
 	"sdk.browser.end-of-results": {
-		"message": "End of {name} · {count, plural, one {# item} other {# items}}",
+		"message": "{count, plural, one {The only item in {name}} other {All # items in {name}}}",
 		"description": "Shown below the last result. {name} is the view's name; {count} is how many results are shown."
 	},
 	"sdk.browser.exit-search": "Exit search",
@@ -4039,14 +3981,14 @@
 		"description": "{relationship} is the name of a kind of link, such as Authors."
 	},
 	"sdk.entity-editor.create": "Create",
-	"sdk.entity-editor.delete-detail": "Items with history or linked items cannot be deleted.",
+	"sdk.entity-editor.delete-detail": "Items with history or linked items can't be deleted.",
 	"sdk.entity-editor.delete-failed": "Couldn't delete. Try again.",
 	"sdk.entity-editor.delete-title": "Delete this item?",
 	"sdk.entity-editor.load-failed": "The editor couldn't be loaded.",
 	"sdk.entity-editor.name": "Name",
 	"sdk.entity-editor.name-required": "Enter a name",
 	"sdk.entity-editor.none-added": "None added.",
-	"sdk.entity-editor.not-editable": "This item cannot be edited here.",
+	"sdk.entity-editor.not-editable": "This item can't be edited here.",
 	"sdk.entity-editor.remove-related": {
 		"message": "Remove {name} from {relationship}",
 		"description": "{name} is a linked item's name; {relationship} is the kind of link."
@@ -4054,7 +3996,7 @@
 	"sdk.entity-editor.save-failed": "Couldn't save. Try again.",
 	"sdk.entity-editor.stale": "This changed elsewhere. Reload and try again.",
 	"sdk.entity-editor.unavailable": "This item is unavailable.",
-	"sdk.entity-editor.uploads-unsupported": "File uploads are not supported here.",
+	"sdk.entity-editor.uploads-unsupported": "File uploads aren't supported here.",
 	"sdk.entity-results.open-item": {
 		"message": "Open {name}",
 		"description": "{name} is the entity name."
@@ -4083,7 +4025,7 @@
 	"sdk.filters.operator.before": "is before",
 	"sdk.filters.operator.between": "is between",
 	"sdk.filters.operator.contains": "contains",
-	"sdk.filters.operator.empty": "is not set",
+	"sdk.filters.operator.empty": "isn't set",
 	"sdk.filters.operator.eq": "equals",
 	"sdk.filters.operator.gte": "is at least",
 	"sdk.filters.operator.is": "is",
@@ -4093,7 +4035,7 @@
 	"sdk.filters.operator.list-none-of": "includes none of",
 	"sdk.filters.operator.lte": "is at most",
 	"sdk.filters.operator.none-of": "is none of",
-	"sdk.filters.operator.not-contains": "does not contain",
+	"sdk.filters.operator.not-contains": "doesn't contain",
 	"sdk.filters.operator.not-empty": "is set",
 	"sdk.filters.operator.within-last-days": "is within the last (days)",
 	"sdk.filters.range-value": {
@@ -4146,7 +4088,7 @@
 		"description": "A filter rule summary. {field} is the filtered field's label; {value} is the chosen value or values."
 	},
 	"sdk.filters.rule.empty": {
-		"message": "{field} is not set",
+		"message": "{field} isn't set",
 		"description": "A filter rule summary. {field} is the filtered field's label."
 	},
 	"sdk.filters.rule.eq": {
@@ -4186,7 +4128,7 @@
 		"description": "A filter rule summary. {field} is the filtered field's label; {value} is the chosen value or values."
 	},
 	"sdk.filters.rule.not-contains": {
-		"message": "{field} does not contain {value}",
+		"message": "{field} doesn't contain {value}",
 		"description": "A filter rule summary. {field} is the filtered field's label; {value} is the chosen value or values."
 	},
 	"sdk.filters.rule.not-empty": {
@@ -4358,7 +4300,7 @@
 	"ui.copy-field.open-in-new-tab": "Open in new tab",
 	"ui.datetime.ambiguous": "This local time occurs twice. Choose an occurrence.",
 	"ui.datetime.choose-occurrence": "Choose an occurrence",
-	"ui.datetime.nonexistent": "This local date and time does not exist. Choose another time.",
+	"ui.datetime.nonexistent": "This local date and time doesn't exist. Choose another time.",
 	"ui.datetime.occurrence": {
 		"message": "{occurrence, select, first {First occurrence} second {Second occurrence} other {Occurrence}} (UTC{offset})",
 		"description": "A local time that occurs twice when clocks go back. {occurrence} says which of the two; {offset} is the UTC offset, such as +01:00."
@@ -4437,10 +4379,6 @@
 		"message": "{kind, select, items {{count, plural, one {# item} other {# items}}} fields {{count, plural, one {# field} other {# fields}}} other {{count, number}}}",
 		"description": "Size of a nested value: the number of list items or object fields."
 	},
-	"ui.json-values.group-count": {
-		"message": "· {count}",
-		"description": "Size shown after a nested value's name. {count} is a phrase such as 3 items."
-	},
 	"ui.json-values.item": {
 		"message": "Item {position, number}",
 		"description": "{position} is the item's position in a list."
@@ -4483,7 +4421,7 @@
 		"description": "A formatted figure followed by its unit, such as 12 entries or 3.5 hours."
 	},
 	"ui.multi-select.chip-count": {
-		"message": "{label} · {count, number}",
+		"message": "{label} ({count, number})",
 		"description": "A filter's name with how many values or results it holds, such as a filter chip."
 	},
 	"ui.multi-select.clear-field": {
@@ -4556,7 +4494,7 @@
 	"ui.review.contains-spoilers": "Contains spoilers",
 	"ui.review.content-required": "Keep a rating or review text, or delete this review.",
 	"ui.review.delete": "Delete review",
-	"ui.review.delete-detail": "This review will be permanently deleted.",
+	"ui.review.delete-detail": "This can't be undone.",
 	"ui.review.delete-title": "Delete this review?",
 	"ui.review.instructions": "Add a rating, a review, or both.",
 	"ui.review.save": "Save review",
@@ -4648,12 +4586,12 @@
 		"message": "Remove {value}",
 		"description": "Label of the button that removes a tag; {value} is the tag."
 	},
-	"error.validation.forbidden": "This value is not allowed.",
+	"error.validation.forbidden": "This value isn't allowed.",
 	"error.validation.invalid-type": "Enter a value of the expected type.",
 	"error.validation.invalid-value": "Enter a valid value.",
 	"error.validation.missing-key": "This field is required.",
 	"error.validation.one-of": "Choose one of the allowed values.",
-	"error.validation.unexpected-key": "This field is not allowed.",
+	"error.validation.unexpected-key": "This field isn't allowed.",
 	"recipe.parameter.file": "File",
 	"upgrade.label.activity": {
 		"message": "Activity · {name}",

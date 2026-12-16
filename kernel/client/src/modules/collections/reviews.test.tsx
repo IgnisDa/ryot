@@ -165,7 +165,7 @@ it.live(
 			});
 			fireEvent.click(save);
 			yield* Effect.promise(() =>
-				screen.findByText("The review was not saved. Check your review and try again."),
+				screen.findByText("The review wasn't saved. Check your review and try again."),
 			);
 			expect(view.requests).toEqual([
 				[

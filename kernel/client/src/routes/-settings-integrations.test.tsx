@@ -999,9 +999,7 @@ describe("integration detail", () => {
 				);
 				expect(screen.getByRole("img", { name: "Completed" })).not.toBeNull();
 				expect(
-					screen.getByText(
-						"logged events: 12 added · 0 updated · 0 unchanged · 0 skipped · 0 failed",
-					),
+					screen.getByText("logged events: 12 added, 0 updated, 0 unchanged, 0 skipped, 0 failed"),
 				).not.toBeNull();
 			}),
 		testTimeout,

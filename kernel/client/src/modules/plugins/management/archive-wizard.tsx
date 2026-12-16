@@ -27,6 +27,7 @@ import {
 	type PluginManagementError,
 } from "#/modules/plugins/management/service";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { TechnicalDetails } from "#/modules/ui/technical-details";
 import { WizardShell } from "#/modules/ui/wizard/wizard-shell";
 import { wizardStepLabel } from "#/modules/ui/wizard/wizard-state";
 
@@ -191,7 +192,6 @@ export function PluginArchiveWizard(props: {
 					<Button
 						type="button"
 						variant="primary"
-						className="sm:px-6"
 						disabled={uploadToken === undefined || inspect.isPending}
 						onClick={() =>
 							uploadToken !== undefined &&
@@ -235,7 +235,6 @@ export function PluginArchiveWizard(props: {
 						<Button
 							type="button"
 							variant="primary"
-							className="sm:px-6"
 							disabled={!acknowledged || busy}
 							onClick={() => (configurable ? goTo("configure") : submit({}))}
 						>
@@ -245,7 +244,6 @@ export function PluginArchiveWizard(props: {
 							type="button"
 							disabled={busy}
 							variant="secondary"
-							className="sm:px-6"
 							onClick={() => goTo("choose")}
 						>
 							{t(kernelMessage("common.action.back"))}
@@ -279,7 +277,6 @@ export function PluginArchiveWizard(props: {
 									type="button"
 									disabled={busy}
 									variant="secondary"
-									className="sm:px-6"
 									onClick={() => goTo("review")}
 								>
 									{t(kernelMessage("common.action.back"))}
@@ -329,7 +326,7 @@ function InspectionDetails(props: {
 					<span className="truncate text-heading font-semibold text-text">
 						{t(stampNamespace(REVIEW_NAMESPACE, metadata.name))}
 					</span>
-					<span className="text-label text-text-subtle">
+					<span className="text-label text-text-muted">
 						{t(
 							props.installation === undefined
 								? kernelMessage("client.plugins.version", { version: metadata.version })
@@ -340,10 +337,15 @@ function InspectionDetails(props: {
 						)}
 					</span>
 				</p>
-				<p className="truncate font-mono text-label text-text-subtle">{metadata.packageId}</p>
 				<p className="text-body text-text-muted">
 					{t(stampNamespace(REVIEW_NAMESPACE, metadata.description))}
 				</p>
+				<TechnicalDetails label={t(kernelMessage("client.plugins.panel.technical"))}>
+					<dl className="grid gap-0.5">
+						<dt>{t(kernelMessage("client.plugins.panel.technical.package-id"))}</dt>
+						<dd className="text-text">{metadata.packageId}</dd>
+					</dl>
+				</TechnicalDetails>
 			</div>
 		</div>
 	);

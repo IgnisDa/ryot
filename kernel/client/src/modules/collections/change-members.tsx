@@ -280,7 +280,7 @@ function MembershipProgress(props: {
 						tone="danger"
 						action={
 							<Button variant="secondary" onClick={props.onRetry}>
-								{t(kernelMessage("client.collections.change.retry-failed"))}
+								{t(kernelMessage("common.action.try-again"))}
 							</Button>
 						}
 					>

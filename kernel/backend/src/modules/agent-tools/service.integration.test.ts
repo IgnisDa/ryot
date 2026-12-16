@@ -1157,7 +1157,7 @@ layer(registryLayer)("agent tools", (test) => {
 				expect(yield* execute(calls, { _tag: "decline", reason: "unavailable" })).toEqual([
 					{
 						error:
-							"This client cannot ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
+							"This client can't ask the user to approve changes. Reconnect it with “Allow changes without asking” to let it write.",
 					},
 				]);
 				expect(yield* execute(calls, { _tag: "approve" })).toEqual([

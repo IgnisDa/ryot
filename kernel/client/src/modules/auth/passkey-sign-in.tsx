@@ -59,9 +59,9 @@ export function PasskeySignIn(props: {
 		<div className="ui-stack">
 			{error && <FieldMessage>{t(error)}</FieldMessage>}
 			<Button
+				width="full"
 				type="button"
 				onClick={signIn}
-				className="w-full"
 				variant="secondary"
 				disabled={props.disabled || pending}
 			>

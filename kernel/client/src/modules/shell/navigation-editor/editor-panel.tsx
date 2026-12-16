@@ -280,7 +280,7 @@ function ShownRow(props: {
 				name={props.row.destination?.icon ?? "circle-alert"}
 				className={clsx(
 					"shrink-0",
-					props.row.destination === null ? "text-text-subtle" : "text-text",
+					props.row.destination === null ? "text-text-muted" : "text-text",
 				)}
 			/>
 			<span

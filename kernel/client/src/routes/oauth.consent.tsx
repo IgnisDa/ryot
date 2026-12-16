@@ -20,6 +20,7 @@ import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { AuthCard } from "#/modules/ui/standalone-page";
 
 export const Route = createFileRoute("/oauth/consent")({
 	shouldReload: true,
@@ -167,10 +168,7 @@ function ConsentRequest(props: {
 	usePageTitle(t(kernelMessage("client.route.oauth-consent.approve-title")));
 	return (
 		<main {...mainContentProps} className="ui-page">
-			<section
-				aria-labelledby="consent-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="consent-title">
 				<div>
 					<h1 id="consent-title" className="ui-heading">
 						{t(kernelMessage("client.route.oauth-consent.approve-title"))}
@@ -204,7 +202,7 @@ function ConsentRequest(props: {
 						)}
 					</ul>
 				</div>
-				<p className="text-body text-text-subtle">
+				<p className="text-body text-text-muted">
 					{t(kernelMessage("client.route.oauth-consent.publisher-warning"))}
 				</p>
 				{props.error && <FieldMessage>{t(props.error)}</FieldMessage>}
@@ -231,7 +229,7 @@ function ConsentRequest(props: {
 						{t(kernelMessage("client.route.oauth-consent.deny"))}
 					</Button>
 				</div>
-			</section>
+			</AuthCard>
 		</main>
 	);
 }

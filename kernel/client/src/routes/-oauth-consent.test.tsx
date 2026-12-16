@@ -130,7 +130,7 @@ describe("Hosted OAuth consent", () => {
 				const redirectOrigin = screen.getByText("https://client.example");
 				expect(redirectOrigin.tagName).toBe("STRONG");
 				expect(redirectOrigin.parentElement?.textContent).toBe(
-					"You will return to https://client.example.",
+					"You'll return to https://client.example.",
 				);
 				expect(screen.getByRole("combobox", { name: /^Access:/ }).textContent).toContain(
 					"Ask before each change",
@@ -158,7 +158,7 @@ describe("Hosted OAuth consent", () => {
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Approve access" }));
 				expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
 					"Identify your account.",
-					"Read your email address and whether it is verified.",
+					"Read your email address and whether it's verified.",
 					"Read your name and profile picture.",
 					"Stay connected until you revoke access.",
 				]);

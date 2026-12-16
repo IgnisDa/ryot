@@ -388,7 +388,7 @@ export function TrackerEditor(props: {
 						<h2 id={fieldsHeadingId} className="text-label font-semibold text-text-muted">
 							{t(kernelMessage("client.trackers.fields"))}
 						</h2>
-						<p className="text-label text-text-subtle">
+						<p className="text-label text-text-muted">
 							{t(kernelMessage("client.trackers.fields.description"))}
 						</p>
 					</div>

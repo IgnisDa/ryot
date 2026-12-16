@@ -1331,7 +1331,7 @@ it.live(
 			try {
 				yield* Effect.promise(() => screen.findByText("This preview couldn't be opened."));
 				expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-				expect(screen.getByRole("button", { name: "Retry preview" })).toBeDefined();
+				expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
 				expect(screen.queryByText("Recovery paths")).toBeNull();
 			} finally {
 				host.unmount();

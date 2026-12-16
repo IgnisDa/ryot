@@ -2,18 +2,16 @@ import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/t
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
-import { buttonClassName, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { buttonClassName, EmptyState, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useShellChrome } from "#/modules/shell/authenticated-shell-context";
-import { StatusState } from "#/modules/ui/status-state";
 
 export function TrackerMissing() {
 	const t = useT();
 	return (
-		<StatusState
-			className="py-10"
+		<EmptyState
 			title={t(kernelMessage("client.trackers.not-found"))}
 			icon={<AppIcon size="xl" name="search-x" className="text-text-muted" />}
 			action={

@@ -52,7 +52,7 @@ export function AccountSummary(props: AccountSummaryProps) {
 				<span className="block truncate text-body font-medium text-text">{snapshot.user.name}</span>
 				<span className="block truncate text-label text-text-muted">{snapshot.user.email}</span>
 			</span>
-			<AppIcon name="settings" className="shrink-0 text-text-subtle" />
+			<AppIcon name="settings" className="shrink-0 text-text-muted" />
 		</a>
 	);
 }

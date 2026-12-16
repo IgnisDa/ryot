@@ -5,6 +5,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
+	useNow,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -16,8 +17,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { DemoProtectionMessage } from "#/modules/demo-protection";
 import { useEntitlement } from "#/modules/entitlements/context";
-import { formatRelativeTime } from "#/modules/ui/date-time";
-import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
+import { formatRelativeTime, RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 
 import { CreateApiKeyDialog } from "./create-api-key-dialog";
 import { CredentialList } from "./credential-list";
@@ -136,7 +136,7 @@ function AccessSection(props: {
 function ConnectedAppsList() {
 	const t = useT();
 	const formatters = useFormatters();
-	const now = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const now = useNow(RELATIVE_TIME_REFRESH_MS);
 	const revoke = useRyotMutation(revokeConnectedAppMutation);
 	const query = useRyotInfiniteQuery(connectedAppsQuery, undefined, {
 		initialPageParam: undefined,
@@ -160,7 +160,6 @@ function ConnectedAppsList() {
 				<EmptyState
 					icon={<AppIcon size="lg" name="link" />}
 					title={t(kernelMessage("client.access.apps.empty-title"))}
-					className="rounded-xl border border-dashed border-border-emphasis"
 				/>
 			}
 			loadMore={
@@ -205,7 +204,7 @@ const keyName = (t: (message: Message) => Text, key: ApiKeyItem) =>
 function ApiKeysList(props: { readonly onCreate: (trigger: HTMLButtonElement) => void }) {
 	const t = useT();
 	const formatters = useFormatters();
-	const now = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const now = useNow(RELATIVE_TIME_REFRESH_MS);
 	const revoke = useRyotMutation(revokeApiKeyMutation);
 	const query = useRyotInfiniteQuery(apiKeysQuery, undefined, {
 		initialPageParam: undefined,
@@ -247,7 +246,6 @@ function ApiKeysList(props: { readonly onCreate: (trigger: HTMLButtonElement) =>
 				<EmptyState
 					icon={<AppIcon size="lg" name="key-round" />}
 					title={t(kernelMessage("client.access.keys.empty-title"))}
-					className="rounded-xl border border-dashed border-border-emphasis"
 					action={
 						<Button variant="secondary" onClick={(event) => props.onCreate(event.currentTarget)}>
 							<AppIcon name="plus" />
@@ -270,7 +268,6 @@ function ApiKeysList(props: { readonly onCreate: (trigger: HTMLButtonElement) =>
 				return {
 					id: key.id,
 					icon: "key-round",
-					inactive: expired,
 					name: keyName(t, key),
 					access: writeAccessLabel(t, key.writeAccess),
 					secondary: (

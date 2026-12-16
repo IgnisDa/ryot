@@ -29,6 +29,7 @@ import { selectPreferredProvider } from "#/modules/provider-add/preferred-provid
 import { ProviderSearchResultRow } from "#/modules/provider-add/result-row";
 import { buildSearchPayload } from "#/modules/provider-add/search-controller";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
+import { SheetFooter } from "#/modules/ui/sheet-modal";
 
 type EntityPickPanelProps = {
 	readonly onClose: () => void;
@@ -97,7 +98,7 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 			</div>
 
 			{props.onCreate === undefined ? null : (
-				<div className="flex items-center justify-end gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+				<SheetFooter>
 					<Button variant="secondary" onClick={() => props.onCreate?.(trimmed)}>
 						<AppIcon name="plus" />
 						{t(
@@ -106,7 +107,7 @@ export function EntityPickPanel(props: EntityPickPanelProps) {
 								: kernelMessage("client.provider-add.create-query", { query: trimmed }),
 						)}
 					</Button>
-				</div>
+				</SheetFooter>
 			)}
 		</div>
 	);
@@ -169,9 +170,10 @@ function ExistingEntities(props: {
 			) : (
 				entities.map((entity) => (
 					<Button
+						width="full"
 						key={entity.id}
 						variant="ghost"
-						className="w-full justify-start"
+						className="justify-start"
 						onClick={() => props.onSelect(entity.id)}
 					>
 						{entity.name}
@@ -238,7 +240,6 @@ function ProviderResults(props: {
 				{heading}
 				{pagination.isError ? (
 					<PanelFailure
-						className="min-h-24"
 						error={pagination.error}
 						onRetry={pagination.retry}
 						providerName={providerName}

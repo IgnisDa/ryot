@@ -70,12 +70,7 @@ function DemoPending() {
 
 function DemoUnavailable() {
 	const t = useT();
-	return (
-		<AuthStatus
-			title={t(kernelMessage("client.route.demo.unavailable-title"))}
-			message={t(kernelMessage("client.route.demo.unavailable-detail"))}
-		/>
-	);
+	return <AuthStatus title={t(kernelMessage("client.route.demo.unavailable-title"))} />;
 }
 
 function DemoLaunch() {

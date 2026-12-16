@@ -172,7 +172,7 @@ export function PhotoInput(props: {
 								<div
 									role="img"
 									aria-label={photoLabel(index + 1)}
-									className="flex size-full items-center justify-center text-text-subtle"
+									className="flex size-full items-center justify-center text-text-muted"
 								>
 									<AppIcon size="lg" name="image" />
 								</div>
@@ -244,7 +244,7 @@ function RemovePhoto(props: { readonly label: Text; readonly onRemove: () => voi
 			tone="filled"
 			label={props.label}
 			onClick={props.onRemove}
-			className="absolute end-1 top-1 shadow-sm"
+			className="absolute end-1 top-1 shadow-small"
 		>
 			<AppIcon name="x" />
 		</IconButton>

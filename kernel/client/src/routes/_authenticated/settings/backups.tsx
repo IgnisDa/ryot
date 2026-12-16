@@ -5,10 +5,16 @@ import {
 	createRyotHostMutation,
 	createRyotQuery,
 	paginationItems,
+	useNow,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 } from "@ryot-io/plugin-client-sdk/react";
-import { DestructiveConfirmation, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	DestructiveConfirmation,
+	EmptyState,
+	LoadMoreButton,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import {
 	type BackupRunItem,
 	type BackupRunsPage,
@@ -37,11 +43,10 @@ import {
 import { BackupRestoreWizard } from "#/modules/backups/restore-wizard";
 import { demoProtectionMessage, useIsDemoSession } from "#/modules/demo-protection";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
-import { StatusState } from "#/modules/ui/status-state";
-import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 const CREATE_FAILURE_DETAIL = kernelMessage("client.route.settings.backups.create-failed");
 
@@ -97,6 +102,18 @@ function BackupsRoute() {
 	return isDemo ? <BackupsDemoProtected /> : <BackupsStandard />;
 }
 
+function BackupsDemoProtected() {
+	const t = useT();
+	return (
+		<BackupsFrame>
+			<EmptyState
+				description={t(demoProtectionMessage)}
+				title={t(kernelMessage("client.route.settings.backups.unavailable"))}
+			/>
+		</BackupsFrame>
+	);
+}
+
 function BackupsFrame(props: { readonly children: ReactNode }) {
 	const t = useT();
 	return (
@@ -116,19 +133,6 @@ function BackupsPending() {
 			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.backups.loading"))}
 			</StatusMessage>
-		</BackupsFrame>
-	);
-}
-
-function BackupsDemoProtected() {
-	const t = useT();
-	return (
-		<BackupsFrame>
-			<StatusState
-				className="py-16"
-				detail={t(demoProtectionMessage)}
-				title={t(kernelMessage("client.route.settings.backups.unavailable"))}
-			/>
 		</BackupsFrame>
 	);
 }
@@ -176,7 +180,7 @@ function BackupsStandard() {
 		state = runs.length === 0 ? { status: "empty" } : { runs, status: "ready" };
 	}
 	const live = liveBackupRun(runs);
-	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
 
 	useEffect(() => () => controller.current.abort(), []);
 

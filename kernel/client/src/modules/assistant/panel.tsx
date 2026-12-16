@@ -113,7 +113,7 @@ export function AssistantPanel(props: {
 				onClose={panel.close}
 				label={ASSISTANT_NAME}
 				containerClassName="items-end"
-				className="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-card"
+				className="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-raised"
 			>
 				{content}
 			</Modal>
@@ -146,15 +146,8 @@ function PanelLayout(
 				<AssistantSprite className="w-9" mood={props.mood} />
 				<div className="grid min-w-0 flex-1">
 					<h2 className="truncate text-body font-semibold text-text">{props.title}</h2>
-					<span className="truncate text-micro text-text-subtle">
-						{props.mood === "idle"
-							? ASSISTANT_NAME
-							: t(
-									kernelMessage("client.assistant.panel.subtitle", {
-										name: ASSISTANT_NAME,
-										mood: assistantMoodLabels[props.mood],
-									}),
-								)}
+					<span className="truncate text-micro text-text-muted">
+						{props.mood === "idle" ? ASSISTANT_NAME : t(assistantMoodLabels[props.mood])}
 					</span>
 				</div>
 				{props.actions}

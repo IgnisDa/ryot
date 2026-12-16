@@ -67,8 +67,6 @@ const incompatibilityDetails: Record<
 	"ryot-upgrade-required": kernelMessage("client.plugins.panel.ryot-upgrade-required"),
 };
 
-const compactButtonClassName = "min-h-9 px-3 py-1.5 text-body";
-
 const draftStates = {
 	waiting: { variant: "warning", label: kernelMessage("client.plugins.pending.title") },
 	failed: { variant: "danger", label: kernelMessage("client.plugins.draft.build-failed") },
@@ -139,9 +137,9 @@ export function PluginManagementPanel(props: {
 				</p>
 				<Button
 					variant="primary"
+					className="shrink-0 self-start"
 					disabled={props.pending || !pro}
 					onClick={() => props.onOpenArchive()}
-					className={clsx(compactButtonClassName, "flex shrink-0 items-center gap-1.5 self-start")}
 				>
 					<AppIcon name="plus" />
 					{entitlementActionLabel(
@@ -310,7 +308,6 @@ function PendingActivationDetails(props: {
 				<Button
 					variant="primary"
 					disabled={props.pending || !pro}
-					className={compactButtonClassName}
 					onClick={() => props.onAction({ activation, kind: "approve" })}
 					aria-label={entitlementActionLabel(
 						t,
@@ -329,7 +326,6 @@ function PendingActivationDetails(props: {
 				<Button
 					variant="secondary"
 					disabled={props.pending || !pro}
-					className={compactButtonClassName}
 					onClick={() => props.onAction({ activation, kind: "decline" })}
 					aria-label={t(kernelMessage("client.plugins.pending.decline-named", { name }))}
 				>
@@ -398,8 +394,8 @@ function PublisherSection(props: {
 			</Field>
 			<Button
 				type="submit"
+				className="self-start sm:mt-6"
 				disabled={props.pending || value === publisher}
-				className={clsx(compactButtonClassName, "self-start sm:mt-6")}
 			>
 				{t(kernelMessage("client.plugins.publisher.save"))}
 			</Button>
@@ -455,7 +451,7 @@ function InstallationCard(props: InstallationProps) {
 				)}
 				<AppIcon
 					name="chevron-down"
-					className="shrink-0 text-text-subtle transition-transform group-open:rotate-180"
+					className="shrink-0 text-text-muted transition-transform group-open:rotate-180"
 				/>
 			</summary>
 			<InstallationDetails {...props} />
@@ -495,11 +491,10 @@ function DraftRow(props: {
 			>
 				<Button
 					type="button"
-					variant="secondary"
 					ref={discardTrigger}
+					variant="dangerGhost"
 					disabled={props.pending}
 					onClick={() => setConfirmDiscard(true)}
-					className={clsx(compactButtonClassName, "text-danger")}
 					aria-label={t(kernelMessage("client.plugins.drafts.discard-named", { name }))}
 				>
 					{t(kernelMessage("client.plugins.drafts.discard"))}
@@ -549,7 +544,7 @@ function DraftActions(props: {
 				{preview === undefined ? null : (
 					<a
 						href={preview}
-						className={clsx(buttonClassName("secondary"), compactButtonClassName)}
+						className={buttonClassName("secondary")}
 						aria-label={t(
 							kernelMessage("client.plugins.draft.preview-named", { name: props.name }),
 						)}
@@ -562,7 +557,6 @@ function DraftActions(props: {
 						type="button"
 						variant="secondary"
 						disabled={props.pending}
-						className={compactButtonClassName}
 						aria-label={t(
 							kernelMessage("client.plugins.draft.download-named", { name: props.name }),
 						)}
@@ -585,7 +579,6 @@ function DraftActions(props: {
 					type="button"
 					variant="secondary"
 					ref={sourceTrigger}
-					className={compactButtonClassName}
 					onClick={() => setSourceOpen(true)}
 					aria-label={t(
 						kernelMessage("client.plugins.draft.view-source-named", { name: props.name }),
@@ -681,7 +674,6 @@ function InstallationDetails(props: InstallationProps) {
 				{installation.isHidden || installation.health !== "ready" ? (
 					<Button
 						disabled={props.pending}
-						className={compactButtonClassName}
 						onClick={() => props.onAction({ installation, kind: "state", isHidden: false })}
 					>
 						{t(
@@ -695,7 +687,6 @@ function InstallationDetails(props: InstallationProps) {
 					<Button
 						variant="secondary"
 						disabled={props.pending}
-						className={compactButtonClassName}
 						onClick={() => props.onAction({ installation, kind: "state", isHidden: true })}
 					>
 						{t(kernelMessage("client.plugins.panel.pause"))}
@@ -735,7 +726,6 @@ function InstallationDetails(props: InstallationProps) {
 								pending={props.pending}
 								stored={installation.config}
 								schema={installation.configSchema}
-								submitClassName={compactButtonClassName}
 								pendingLabel={t(kernelMessage("common.status.saving"))}
 								submitLabel={t(kernelMessage("client.plugins.panel.save-configuration"))}
 								onSubmit={(config) => props.onAction({ config, installation, kind: "configure" })}
@@ -748,7 +738,6 @@ function InstallationDetails(props: InstallationProps) {
 							<Button
 								type="button"
 								disabled={props.pending || !pro}
-								className={compactButtonClassName}
 								onClick={() => props.onOpenArchive(installation)}
 							>
 								{entitlementActionLabel(
@@ -762,7 +751,6 @@ function InstallationDetails(props: InstallationProps) {
 								type="button"
 								variant="secondary"
 								disabled={props.pending}
-								className={compactButtonClassName}
 								onClick={() =>
 									props.onAction({
 										kind: "export",
@@ -779,11 +767,10 @@ function InstallationDetails(props: InstallationProps) {
 							</Button>
 							<Button
 								type="button"
-								variant="secondary"
+								variant="dangerGhost"
 								ref={uninstallTrigger}
 								disabled={props.pending}
 								onClick={() => setConfirmRemoval(true)}
-								className={clsx(compactButtonClassName, "text-danger")}
 							>
 								{t(kernelMessage("client.plugins.panel.uninstall"))}
 							</Button>

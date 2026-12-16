@@ -63,7 +63,7 @@ function Choice(props: {
 					<span className="text-body font-medium text-text">{t(props.title)}</span>
 					<span className="text-label text-text-muted">{t(props.description)}</span>
 				</span>
-				<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+				<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 			</a>
 		</li>
 	);

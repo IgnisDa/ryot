@@ -437,7 +437,7 @@ describe("background submission tray", () => {
 				});
 				expect(present(tray, direct, { onReload })).toMatchObject({
 					action: { label: "Reload" },
-					detail: "It was not saved. Reload, then try again.",
+					detail: "It wasn't saved. Reload, then try again.",
 				});
 				present(tray, direct, { onReload }).action?.onClick();
 				expect(reloads).toEqual(["reload"]);

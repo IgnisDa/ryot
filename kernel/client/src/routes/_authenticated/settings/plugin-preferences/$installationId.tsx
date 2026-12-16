@@ -207,14 +207,12 @@ function PluginUserSettingsEditor(props: {
 									</Button>
 									<Button
 										variant="primary"
-										className="min-w-32"
+										loading={save.isPending}
 										ref={confirmationTrigger}
 										onClick={() => void form.handleSubmit()}
 										disabled={props.disabled || pending || !isDirty}
 									>
-										{save.isPending
-											? t(kernelMessage("common.status.saving"))
-											: t(kernelMessage("common.action.save-changes"))}
+										{t(kernelMessage("common.action.save-changes"))}
 									</Button>
 								</div>
 							)}

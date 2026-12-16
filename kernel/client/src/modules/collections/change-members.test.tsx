@@ -179,7 +179,7 @@ it.live(
 				);
 				yield* Effect.promise(() => screen.findByText("Added 2 items."));
 				expect(screen.getByRole("alert").textContent).toContain("1 item couldn't be added.");
-				fireEvent.click(screen.getByRole("button", { name: "Retry failed" }));
+				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 				yield* Effect.promise(() => screen.findByText("Added 1 item."));
 				expect(screen.queryByRole("alert")).toBeNull();
 				expect(view.sortedRequests().map(({ input }) => input.entityId)).toEqual([

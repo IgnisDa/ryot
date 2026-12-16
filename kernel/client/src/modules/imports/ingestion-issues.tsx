@@ -10,16 +10,6 @@ import { importIssuesQuery } from "./service";
 
 const initialCursor: string | undefined = undefined;
 
-const ingestionIssueReasonMessage = ({ reason, recordKind: kind }: IngestionIssue) => {
-	return !("key" in reason) || reason.key === null
-		? kernelMessage("client.imports.issues.reason", { kind, code: reason.code })
-		: kernelMessage("client.imports.issues.reason-with-key", {
-				kind,
-				key: reason.key,
-				code: reason.code,
-			});
-};
-
 const readableIssueMessage = ({ reason, severity }: IngestionIssue) => {
 	if ("message" in reason) {
 		return reason.message;
@@ -117,44 +107,14 @@ export function IngestionIssues(
 			{issues.map(({ id, data: issue }) => (
 				<div key={id} className="border-b border-border py-3 text-body text-text-muted">
 					<p className="font-medium text-text">
-						{t(
-							kernelMessage("client.imports.issues.heading", {
-								severity: issue.severity,
-								subject:
-									issue.attribution?.sourceLabel ??
-									issue.attribution?.recordId ??
-									t(kernelMessage("client.imports.issues.run-issue")),
-							}),
-						)}
+						{issue.attribution === null
+							? t(kernelMessage("client.imports.issues.run-issue"))
+							: (issue.attribution.sourceLabel ??
+								t(kernelMessage("client.imports.issues.unnamed-item")))}
 					</p>
 					{props.leadIssueId === id ? null : (
 						<p className="mt-1 text-body text-text">{t(readableIssueMessage(issue))}</p>
 					)}
-					<details className="mt-2 text-label">
-						<summary className="cursor-pointer py-1">
-							{t(kernelMessage("client.imports.report.technical-details"))}
-						</summary>
-						<p>{t(ingestionIssueReasonMessage(issue))}</p>
-						{issue.operationId === null ? null : (
-							<p className="break-all">
-								{t(kernelMessage("client.imports.issues.operation", { id: issue.operationId }))}
-							</p>
-						)}
-						{issue.attribution === null ? null : (
-							<p className="break-all">
-								{t(
-									issue.attribution.sourceIdentifier === null
-										? kernelMessage("client.imports.issues.record", {
-												id: issue.attribution.recordId,
-											})
-										: kernelMessage("client.imports.issues.record-with-source", {
-												id: issue.attribution.recordId,
-												source: issue.attribution.sourceIdentifier,
-											}),
-								)}
-							</p>
-						)}
-					</details>
 				</div>
 			))}
 			{query.hasNextPage ? (

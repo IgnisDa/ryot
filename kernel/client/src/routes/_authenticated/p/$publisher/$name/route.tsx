@@ -1,6 +1,7 @@
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { ClientPage } from "#/modules/pages/documents/page";
@@ -10,7 +11,6 @@ import type { ClientPagePreparation } from "#/modules/pages/preparation/prepare"
 import { effectiveCatalogPlugin } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { AppScreen } from "#/modules/shell/app-screen";
-import { StatusState } from "#/modules/ui/status-state";
 
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name")({
 	component: Outlet,
@@ -50,10 +50,7 @@ function PluginNotFound() {
 	useClearClientPageDocument();
 	return (
 		<AppScreen title={t(kernelMessage("client.route.plugin.not-found"))}>
-			<StatusState
-				className="py-16"
-				detail={t(kernelMessage("client.route.page-not-found.detail"))}
-			/>
+			<EmptyState description={t(kernelMessage("client.route.page-not-found.detail"))} />
 		</AppScreen>
 	);
 }

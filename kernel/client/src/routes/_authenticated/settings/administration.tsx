@@ -62,7 +62,7 @@ function AdministrationRoute() {
 									{t(kernelMessage("client.route.settings.administration.instance-admin-detail"))}
 								</span>
 							</span>
-							<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+							<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 						</Link>
 					</RowGroup>
 				</SettingsSection>

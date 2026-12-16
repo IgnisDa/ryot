@@ -1,7 +1,7 @@
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { RowGroup, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
@@ -28,24 +28,26 @@ function PluginPreferencesRoute() {
 					{t(kernelMessage("client.route.settings.plugin-preferences.none"))}
 				</p>
 			) : (
-				<ul className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border-card bg-surface">
-					{settings.data
-						.map((setting) => ({ setting, name: t(setting.name) }))
-						.sort((left, right) => formatters.compareText(left.name, right.name))
-						.map(({ name, setting }) => (
-							<li key={setting.id}>
-								<Link
-									params={{ installationId: setting.id }}
-									to="/settings/plugin-preferences/$installationId"
-									className="flex min-h-14 items-center gap-3 px-4 text-body text-text hover:bg-hover"
-								>
-									<AppIcon size="lg" name={setting.icon} className="shrink-0 text-text-muted" />
-									<span className="min-w-0 flex-1 truncate">{name}</span>
-									<AppIcon name="chevron-right" className="text-text-subtle" />
-								</Link>
-							</li>
-						))}
-				</ul>
+				<RowGroup>
+					<ul className="divide-y divide-border">
+						{settings.data
+							.map((setting) => ({ setting, name: t(setting.name) }))
+							.sort((left, right) => formatters.compareText(left.name, right.name))
+							.map(({ name, setting }) => (
+								<li key={setting.id}>
+									<Link
+										params={{ installationId: setting.id }}
+										to="/settings/plugin-preferences/$installationId"
+										className="flex min-h-14 items-center gap-3 px-4 text-body text-text hover:bg-hover"
+									>
+										<AppIcon size="lg" name={setting.icon} className="shrink-0 text-text-muted" />
+										<span className="min-w-0 flex-1 truncate">{name}</span>
+										<AppIcon name="chevron-right" className="text-text-muted" />
+									</Link>
+								</li>
+							))}
+					</ul>
+				</RowGroup>
 			);
 	} else if (settings.isError) {
 		content = (

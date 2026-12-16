@@ -62,10 +62,10 @@ export function SidebarNav(props: SidebarNavProps) {
 				onClick={props.onOpenSearch}
 				aria-label={t(kernelMessage("client.shell.sidebar.open-command-center"))}
 				aria-keyshortcuts={props.showSearchShortcut ? KERNEL_SHORTCUTS.commandCenter : undefined}
-				className="flex h-8 items-center gap-2.5 rounded-md bg-surface-2 px-2.5 text-left transition-colors duration-100 hover:bg-surface-3 motion-reduce:transition-none"
+				className="flex min-h-8 items-center gap-2.5 rounded-md px-2.5 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
 			>
 				<AppIcon name="search" className="text-text-muted" />
-				<span className="min-w-0 flex-1 text-body text-text-subtle">
+				<span className="min-w-0 flex-1 text-body font-medium text-text-muted">
 					{t(kernelMessage("common.action.search"))}
 				</span>
 				{props.showSearchShortcut && <ShortcutHint shortcut={KERNEL_SHORTCUTS.commandCenter} />}

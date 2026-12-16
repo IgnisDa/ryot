@@ -2,13 +2,15 @@ import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { useNow, useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
+	EmptyState,
 	MenuButton,
 	type MenuItem,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ImportRunDetail } from "@ryot-io/ryotql-recipes/import-runs";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
@@ -36,12 +38,9 @@ import { integrationTitle } from "#/modules/integrations/presentation";
 import { integrationProviderNames } from "#/modules/integrations/provider-selection";
 import { integrationDetailQuery, integrationProvidersQuery } from "#/modules/integrations/service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
-import { formatDateTime } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { isTerminalRunStatus, runDurationLabel } from "#/modules/ui/run/run-status";
 import { RUN_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
-import { StatusState } from "#/modules/ui/status-state";
-import { useNowMs } from "#/modules/ui/use-now-ms";
 
 const detailState = (detail: ImportRunDetail): undefined | ImportRunDetailState =>
 	detail.run === undefined ? undefined : { status: "ready", run: detail.run };
@@ -130,11 +129,10 @@ function ImportRunNotFound() {
 	const t = useT();
 	return (
 		<ImportRunFrame title={t(kernelMessage("client.route.settings.import-run.title"))}>
-			<StatusState
-				className="py-16"
-				icon={<AppIcon size="2xl" name="search-x" className="text-text-subtle" />}
+			<EmptyState
+				icon={<AppIcon size="2xl" name="search-x" className="text-text-muted" />}
 				title={t(kernelMessage("client.route.settings.import-run.not-found-title"))}
-				detail={t(kernelMessage("client.route.settings.import-run.not-found-detail"))}
+				description={t(kernelMessage("client.route.settings.import-run.not-found-detail"))}
 			/>
 		</ImportRunFrame>
 	);
@@ -194,7 +192,7 @@ function ImportRunRoute() {
 		detail.data ?? (retainedDetail?.runId === runId ? retainedDetail.detail : undefined);
 	const state = displayedDetail === undefined ? undefined : detailState(displayedDetail);
 	const integrationId = displayedDetail?.run?.integrationId ?? undefined;
-	const nowMs = useNowMs(RUN_POLL_MS);
+	const nowMs = useNow(RUN_POLL_MS);
 	const cancelPhrase = t(kernelMessage("client.route.settings.import-run.cancel-phrase"));
 	const sourceNames = importSourceNames(sources.data ?? [], t);
 	const run = state?.status === "ready" ? state.run : undefined;
@@ -329,18 +327,18 @@ function ImportRunRoute() {
 			meta={
 				run === undefined ? undefined : (
 					<div className="flex flex-col gap-2">
-						<p className="text-label text-text-subtle">
+						<p className="text-label text-text-muted">
 							{t(
 								kernelMessage(
 									integrationId === undefined
 										? "client.route.settings.import-run.meta"
 										: "client.route.settings.import-run.integration-meta",
-									{ timestamp: formatDateTime(formatters, run.createdAt) },
+									{ timestamp: formatDate(formatters, "dateTime", run.createdAt) },
 								),
 							)}
 						</p>
 						{duration === undefined ? null : (
-							<span className="text-label tabular-nums text-text-subtle">{duration}</span>
+							<span className="text-label tabular-nums text-text-muted">{duration}</span>
 						)}
 					</div>
 				)

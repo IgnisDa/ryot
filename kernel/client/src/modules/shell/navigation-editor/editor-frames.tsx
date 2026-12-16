@@ -26,7 +26,7 @@ export function NavigationEditorScreen(props: EditorFrameProps) {
 	const t = useT();
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-bg">
-			<div className="shrink-0 border-b border-border bg-surface pt-[max(env(safe-area-inset-top),0px)]">
+			<div className="shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
 				<div className="relative flex h-13.5 items-center justify-between px-4">
 					<Button
 						variant="linkPlain"
@@ -35,7 +35,7 @@ export function NavigationEditorScreen(props: EditorFrameProps) {
 					>
 						{t(kernelMessage("common.action.cancel"))}
 					</Button>
-					<h1 className="pointer-events-none absolute inset-x-0 text-center font-display text-heading font-semibold text-text">
+					<h1 className="pointer-events-none absolute inset-x-0 text-center text-heading font-semibold text-text">
 						{t(kernelMessage("client.shell.customize.title"))}
 					</h1>
 					<Button
@@ -70,7 +70,7 @@ export function NavigationEditorSidebarPanel(props: EditorFrameProps) {
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
-				<h1 className="min-w-0 flex-1 font-display text-body font-semibold text-text">
+				<h1 className="min-w-0 flex-1 text-body font-semibold text-text">
 					{t(kernelMessage("client.shell.customize.title"))}
 				</h1>
 				<IconButton

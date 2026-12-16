@@ -250,7 +250,7 @@ function SavedViewNotice(props: {
 		>
 			<section
 				aria-labelledby="saved-view-notice-title"
-				className="grid w-[min(100%,480px)] justify-items-center gap-2"
+				className="grid w-full max-w-120 justify-items-center gap-2"
 			>
 				<div>
 					<h1 id="saved-view-notice-title" className="text-heading font-semibold">

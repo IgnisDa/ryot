@@ -115,7 +115,7 @@ export function AssistantComposer(props: {
 						placeholder={props.placeholder}
 						disabled={props.disabled || submit.locked}
 						onChange={(event) => submit.setText(event.target.value)}
-						className="max-h-48 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-base text-text outline-none field-sizing-content placeholder:text-text-subtle disabled:opacity-60 pointer-fine:text-body"
+						className="max-h-48 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-body text-text outline-none field-sizing-content placeholder:text-text-muted disabled:opacity-60"
 						onKeyDown={(event) => {
 							if (
 								event.key === "Enter" &&
@@ -154,7 +154,7 @@ export function AssistantComposer(props: {
 					)}
 				</div>
 				{props.footer === undefined ? null : (
-					<div className="text-micro text-text-subtle">{props.footer}</div>
+					<div className="text-micro text-text-muted">{props.footer}</div>
 				)}
 			</form>
 		</div>

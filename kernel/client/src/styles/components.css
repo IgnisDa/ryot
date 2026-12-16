@@ -19,13 +19,13 @@
 	@apply font-display text-title;
 }
 
-@utility ui-page {
-	@apply grid min-h-dvh content-center gap-8 px-5;
-	@apply pt-[max(72px,calc(env(safe-area-inset-top)+56px))] pb-[max(32px,env(safe-area-inset-bottom))];
+@utility ui-scroll-end {
+	padding-bottom: max(--spacing(8), env(safe-area-inset-bottom));
 }
 
-@utility ui-card {
-	@apply rounded-xl border border-border-card bg-surface p-5 md:p-6;
+@utility ui-page {
+	@apply ui-scroll-end grid min-h-dvh content-center gap-8 px-5;
+	padding-top: max(--spacing(18), calc(env(safe-area-inset-top) + --spacing(14)));
 }
 
 @utility ui-form-status {
@@ -42,7 +42,7 @@
 	transform-box: fill-box;
 	transform-origin: center;
 }
-.assistant-sprite .assistant-sprite-eyes {
+.assistant-sprite:is([data-mood="working"], [data-mood="thinking"]) .assistant-sprite-eyes {
 	animation: assistant-sprite-blink 4.6s infinite;
 }
 .assistant-sprite[data-mood="working"] .assistant-sprite-body {
@@ -73,11 +73,6 @@
 }
 .assistant-sprite .assistant-sprite-sweat {
 	animation: assistant-sprite-drip 1.2s ease-in both;
-}
-@media (prefers-reduced-motion: reduce) {
-	.assistant-sprite * {
-		animation: none !important;
-	}
 }
 @keyframes assistant-sprite-bob {
 	50% {

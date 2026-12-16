@@ -333,7 +333,7 @@ export function MapSurface(props: {
 				{props.keysHint}
 			</span>
 			{props.children}
-			<div className="absolute end-2 top-2 flex flex-col overflow-hidden rounded-md border border-border bg-raised shadow-sm">
+			<div className="absolute end-2 top-2 flex flex-col overflow-hidden rounded-md border border-border bg-raised shadow-small">
 				<IconButton
 					size="sm"
 					disabled={props.view.zoom >= MAX_ZOOM}

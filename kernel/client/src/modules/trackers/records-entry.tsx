@@ -18,6 +18,7 @@ import {
 	Notice,
 	useDateTimeInput,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
@@ -535,9 +536,7 @@ function VersionAnswers(props: {
 				{
 					id: "occurred-at",
 					name: t(kernelMessage("client.records.entry.occurred-at")),
-					value: formatters
-						.dateTime({ timeStyle: "short", dateStyle: "medium" })
-						.format(new Date(version.occurredAt)),
+					value: formatDate(formatters, "dateTime", version.occurredAt),
 				},
 				...answerSummary(t, formatters, definition, version.answers),
 			]}

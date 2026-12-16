@@ -11,6 +11,7 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 export type RatingRow = TrackerRatings["rows"][number];
 export type AnswerProblem = "date" | "text" | "number" | "rating" | "ratings" | "required";
@@ -228,6 +229,10 @@ const answerFormats: Readonly<Record<TrackerField["kind"], AnswerFormat>> = {
 		typeof value === "boolean"
 			? t(kernelMessage(value ? "common.value.yes" : "common.value.no"))
 			: null,
+	date: ({ value, formatters }) =>
+		typeof value === "string" && isDate(value)
+			? formatCalendarDate(formatters, "date", value)
+			: null,
 	rating: ({ t, field, value }) =>
 		typeof value === "number"
 			? t(kernelMessage("client.records.answer.rating", { value, maximum: field.maximum ?? 0 }))
@@ -239,12 +244,6 @@ const answerFormats: Readonly<Record<TrackerField["kind"], AnswerFormat>> = {
 	links: ({ value, formatters }) =>
 		isStructuredAnswer(value) && value.kind === "links"
 			? formatters.list({ type: "conjunction" }).format(value.entries.map((entry) => entry.title))
-			: null,
-	date: ({ value, formatters }) =>
-		typeof value === "string" && isDate(value)
-			? formatters
-					.dateTime({ timeZone: "UTC", dateStyle: "medium" })
-					.format(new Date(`${value}T00:00:00Z`))
 			: null,
 	ratings: ({ t, value, formatters }) =>
 		isStructuredAnswer(value) && value.kind === "ratings"

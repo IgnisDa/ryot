@@ -9,8 +9,8 @@ import { Schema } from "effect";
 import { ProviderAddLoadError } from "#/modules/provider-add/service";
 
 type SearchFailureCopy = {
-	readonly title: string;
-	readonly detail: string;
+	readonly title: Text;
+	readonly detail: Text;
 	readonly retryable: boolean;
 };
 

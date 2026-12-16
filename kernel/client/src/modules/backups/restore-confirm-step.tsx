@@ -23,7 +23,7 @@ export function BackupRestoreConfirmStep(props: {
 			<p className="text-body leading-6 text-text-muted">
 				{t(kernelMessage("client.backups.confirm.intro"))}
 			</p>
-			<ul className="flex list-disc flex-col gap-2 pl-5 text-label text-text-muted marker:text-text-subtle">
+			<ul className="flex list-disc flex-col gap-2 pl-5 text-label text-text-muted marker:text-text-muted">
 				{PRECONDITIONS.map((line) => (
 					<li key={line.key}>{t(line)}</li>
 				))}
@@ -35,7 +35,6 @@ export function BackupRestoreConfirmStep(props: {
 				<Button
 					type="button"
 					variant="primary"
-					className="sm:px-6"
 					onClick={props.onRestore}
 					disabled={props.disabled || props.pending}
 				>
@@ -48,7 +47,6 @@ export function BackupRestoreConfirmStep(props: {
 				<Button
 					type="button"
 					variant="secondary"
-					className="sm:px-6"
 					onClick={props.onBack}
 					disabled={props.pending}
 					aria-label={t(kernelMessage("client.backups.confirm.back-aria"))}

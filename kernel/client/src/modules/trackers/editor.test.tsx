@@ -218,7 +218,7 @@ it.live("keeps saved field types and archives instead of deleting", () =>
 		expect(
 			changes.getByText("Archive choice “Calm” in “Mood”. Entries that used it keep it."),
 		).toBeTruthy();
-		expect(changes.getByText("Home, navigation and search stay the same.")).toBeTruthy();
+		expect(changes.queryByText(/Home, navigation and search/)).toBeNull();
 		expect(changes.getByText("Shares its items with Second.")).toBeTruthy();
 		expect(editor.previews[0]).toMatchObject({ retired: false, expectedRevision: 4 });
 		expect(editor.previews[0].design.fields).toMatchObject([

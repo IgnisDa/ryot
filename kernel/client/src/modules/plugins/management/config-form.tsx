@@ -20,7 +20,6 @@ export function PluginConfigForm(props: {
 	readonly pendingLabel: Text;
 	readonly actions?: ReactNode;
 	readonly schema: PropertySchema;
-	readonly submitClassName?: string;
 	readonly stored?: Readonly<Record<string, JsonValue>>;
 	readonly onSubmit: (config: Record<string, JsonValue>) => void;
 }) {
@@ -50,12 +49,7 @@ export function PluginConfigForm(props: {
 				/>
 			</fieldset>
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button
-					variant="primary"
-					disabled={props.pending}
-					onClick={() => void form.handleSubmit()}
-					className={props.submitClassName ?? "sm:px-6"}
-				>
+				<Button variant="primary" disabled={props.pending} onClick={() => void form.handleSubmit()}>
 					{props.pending ? props.pendingLabel : props.submitLabel}
 				</Button>
 				{props.actions}

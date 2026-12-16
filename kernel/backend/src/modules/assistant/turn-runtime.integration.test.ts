@@ -1287,7 +1287,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			assert(call.result && !call.result.truncated);
 			expect(call.result.value).toMatchObject({
 				error: "tool-failed",
-				message: 'The request is not valid. [{"issue":"invalid-type","path":["query"]}]',
+				message: 'The request isn\'t valid. [{"issue":"invalid-type","path":["query"]}]',
 			});
 		}),
 	);

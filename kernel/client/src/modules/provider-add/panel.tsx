@@ -20,14 +20,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
-	Chip,
+	ChipRadioGroup,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
-	RadioGroup,
 	Spinner,
 	StatusMessage,
 	useFieldEscape,
@@ -63,7 +62,9 @@ import {
 } from "#/modules/provider-add/search-controller";
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
+import { SheetFooter } from "#/modules/ui/sheet-modal";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 export const SEARCH_DEBOUNCE_MS = 350;
@@ -143,10 +144,30 @@ export function LoadingStatus(props: { readonly label: string; readonly classNam
 		<div
 			role="status"
 			aria-label={props.label}
-			className={clsx("flex justify-center text-text-subtle", props.className)}
+			className={clsx("flex justify-center text-text-muted", props.className)}
 		>
 			<Spinner />
 		</div>
+	);
+}
+
+export function PanelFailure(props: {
+	readonly error?: unknown;
+	readonly onRetry?: () => void;
+	readonly providerName?: string;
+}) {
+	const t = useT();
+	const formatters = useFormatters();
+	const copy =
+		props.providerName === undefined
+			? transportFailure(t)
+			: describeSearchFailure(t, formatters, props.error, props.providerName);
+	return (
+		<LoadErrorState
+			title={copy.title}
+			detail={copy.detail}
+			onRetry={copy.retryable ? props.onRetry : undefined}
+		/>
 	);
 }
 
@@ -166,33 +187,32 @@ export function ProviderSearchPanel(props: ProviderSearchPanelProps) {
 	return <ProviderSearchSession key={selected.providerId} {...session} provider={selected} />;
 }
 
-export function PanelFailure(props: {
-	readonly error?: unknown;
-	readonly className?: string;
-	readonly onRetry?: () => void;
-	readonly providerName?: string;
+export function ProviderChips(props: {
+	readonly providers: readonly ProviderSearchSummary[];
+	readonly selectedProviderId: undefined | SandboxProviderId;
+	readonly onSelect: (provider: ProviderSearchSummary) => void;
 }) {
 	const t = useT();
-	const formatters = useFormatters();
-	const copy =
-		props.providerName === undefined
-			? transportFailure(t)
-			: describeSearchFailure(t, formatters, props.error, props.providerName);
+	const options = props.providers.map((provider) => ({
+		provider,
+		value: provider.providerId,
+		label: t(provider.providerName),
+	}));
+
 	return (
-		<div className={clsx("flex flex-col items-center justify-center gap-3 px-6", props.className)}>
-			<p className="text-center text-body font-medium text-text">{copy.title}</p>
-			<StatusMessage tone="error" className="max-w-xl text-center text-body">
-				{copy.detail}
-			</StatusMessage>
-			{copy.retryable && props.onRetry !== undefined ? (
-				<Button
-					onClick={props.onRetry}
-					aria-label={t(kernelMessage("client.provider-add.failure.retry-label"))}
-				>
-					{t(kernelMessage("common.action.try-again"))}
-				</Button>
-			) : null}
-		</div>
+		<ChipRadioGroup
+			overflow="scroll"
+			options={options}
+			className="-mx-4 px-4"
+			value={props.selectedProviderId}
+			label={t(kernelMessage("client.provider-add.provider-label"))}
+			onChange={(value) => {
+				const selected = options.find((option) => option.value === value);
+				if (selected !== undefined) {
+					props.onSelect(selected.provider);
+				}
+			}}
+		/>
 	);
 }
 
@@ -231,40 +251,6 @@ export function useExternalIdLookup<A>(input: {
 		return input.fallback;
 	}
 	return loaded?.key === input.key ? loaded.value : undefined;
-}
-
-export function ProviderChips(props: {
-	readonly providers: readonly ProviderSearchSummary[];
-	readonly selectedProviderId: undefined | SandboxProviderId;
-	readonly onSelect: (provider: ProviderSearchSummary) => void;
-}) {
-	const t = useT();
-	const options = props.providers.map((provider) => ({
-		provider,
-		value: provider.providerId,
-		label: t(provider.providerName),
-	}));
-
-	return (
-		<div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
-			<RadioGroup
-				options={options}
-				className="flex w-max gap-1.5"
-				value={props.selectedProviderId}
-				label={t(kernelMessage("client.provider-add.provider-label"))}
-				renderOption={(option, selected) => ({
-					className: "shrink-0",
-					content: <Chip checked={selected} label={option.label} className="whitespace-nowrap" />,
-				})}
-				onChange={(value) => {
-					const selected = options.find((option) => option.value === value);
-					if (selected !== undefined) {
-						props.onSelect(selected.provider);
-					}
-				}}
-			/>
-		</div>
-	);
 }
 
 export function useProviderEntityImports(input: {
@@ -319,7 +305,7 @@ export function PickerSearchBar(props: {
 	return (
 		<div className="flex items-center gap-2">
 			<div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3">
-				<AppIcon name="search" className="shrink-0 text-text-subtle" />
+				<AppIcon name="search" className="shrink-0 text-text-muted" />
 				<input
 					autoFocus
 					ref={input}
@@ -328,7 +314,7 @@ export function PickerSearchBar(props: {
 					aria-label={props.label}
 					placeholder={t(kernelMessage("common.action.search"))}
 					onChange={(event) => props.onChange(event.target.value)}
-					className="min-w-0 flex-1 bg-transparent text-base text-text outline-none pointer-fine:text-body"
+					className="min-w-0 flex-1 bg-transparent text-body text-text outline-none"
 					onKeyDown={
 						onEnter === undefined
 							? undefined
@@ -346,7 +332,7 @@ export function PickerSearchBar(props: {
 						aria-label={t(kernelMessage("ui.search-field.clear"))}
 						className="flex size-6 shrink-0 items-center justify-center rounded"
 					>
-						<AppIcon name="x" className="shrink-0 text-text-subtle" />
+						<AppIcon name="x" className="shrink-0 text-text-muted" />
 					</button>
 				)}
 			</div>
@@ -600,7 +586,7 @@ function ProviderSearchLayout(
 							label={t(kernelMessage("client.provider-add.providers.loading"))}
 						/>
 					)),
-					Match.when({ status: "failed" }, () => <PanelFailure className="min-h-32" />),
+					Match.when({ status: "failed" }, () => <PanelFailure />),
 					Match.when({ status: "ready" }, (ready) =>
 						ready.providers.length === 0 ? (
 							<StatusLine text={t(kernelMessage("client.provider-add.providers.none"))} />
@@ -619,7 +605,7 @@ function ProviderSearchLayout(
 				<div className="grid gap-3">{props.children}</div>
 			</div>
 			{props.onCreateCustom === undefined ? null : (
-				<div className="flex items-center justify-end gap-3 border-t border-border px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+				<SheetFooter>
 					<p className="text-body text-text-muted">
 						{t(kernelMessage("client.provider-add.cant-find"))}
 					</p>
@@ -627,7 +613,7 @@ function ProviderSearchLayout(
 						<AppIcon name="plus" />
 						{t(kernelMessage("client.provider-add.create-custom"))}
 					</Button>
-				</div>
+				</SheetFooter>
 			)}
 		</div>
 	);
@@ -715,7 +701,6 @@ function ProviderSearchForm(
 			if (pagination.isError) {
 				return (
 					<PanelFailure
-						className="min-h-32"
 						error={pagination.error}
 						onRetry={pagination.retry}
 						providerName={providerName}

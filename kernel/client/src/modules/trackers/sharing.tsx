@@ -32,6 +32,7 @@ import {
 	Skeleton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 import { useId, useState } from "react";
@@ -41,7 +42,6 @@ import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
-import { formatDateTime } from "#/modules/ui/date-time";
 
 import { answerSummary, isStructuredField } from "./records-answers";
 import type { TrackerRecordEntry } from "./records-service";
@@ -166,7 +166,7 @@ export function EntrySharing(props: {
 	const formId = useId();
 	const [failure, setFailure] = useState<null | TrackerEditFailure>(null);
 	const [action, setAction] = useState<null | "save" | "stop">(null);
-	const when = formatDateTime(formatters, props.entry.occurredAt);
+	const when = formatDate(formatters, "dateTime", props.entry.occurredAt);
 	const submit = (revision: number, grant: null | TrackerGrant) => {
 		setAction(grant === null ? "stop" : "save");
 		setFailure(null);

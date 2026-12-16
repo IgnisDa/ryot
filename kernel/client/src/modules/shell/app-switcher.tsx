@@ -3,7 +3,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, buttonClassName, Menu, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { Button, buttonClassName, MenuButton, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useEffect } from "react";
 
@@ -112,7 +112,7 @@ export function AppSwitcher(props: {
 		);
 	}
 	return (
-		<Menu
+		<MenuButton
 			align="start"
 			matchTriggerWidth
 			label={t(kernelMessage("client.app-switcher.label"))}
@@ -130,7 +130,7 @@ export function AppSwitcher(props: {
 					label: t(kernelMessage("client.app-switcher.manage")),
 				},
 			]}
-			trigger={
+			triggerElement={
 				<button
 					type="button"
 					aria-label={t(kernelMessage("client.app-switcher.trigger", { name: active.app.name }))}
@@ -139,7 +139,7 @@ export function AppSwitcher(props: {
 					<span className="min-w-0 flex-1 truncate text-heading font-semibold text-text">
 						{active.app.name}
 					</span>
-					<AppIcon name="chevron-down" className="shrink-0 text-text-subtle" />
+					<AppIcon name="chevron-down" className="shrink-0 text-text-muted" />
 				</button>
 			}
 		/>

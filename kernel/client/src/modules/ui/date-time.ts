@@ -4,7 +4,7 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { formatDateLabel, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatDate, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 import { DateTime } from "effect";
 
 const MINUTE_MS = 60_000;
@@ -13,10 +13,7 @@ const DAY_MS = 24 * HOUR_MS;
 
 export const instant = (value: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(value));
 
-export const formatDateTime = (formatters: Formatters, value: string, timeZone?: string) =>
-	formatters
-		.dateTime({ timeZone, timeStyle: "short", dateStyle: "medium" })
-		.format(new Date(value));
+export const RELATIVE_TIME_REFRESH_MS = 10_000;
 
 export const formatRelativeTime = (
 	formatters: Formatters,
@@ -37,5 +34,5 @@ export const formatRelativeTime = (
 	}
 	const timeZone = deviceTimeZone();
 	const days = calendarDaysBetween(localDateOf(value, timeZone), localDateOf(nowMs, timeZone));
-	return days < 7 ? formatDaysAgo(formatters, days) : formatDateLabel(formatters, value);
+	return days < 7 ? formatDaysAgo(formatters, days) : formatDate(formatters, "date", value);
 };

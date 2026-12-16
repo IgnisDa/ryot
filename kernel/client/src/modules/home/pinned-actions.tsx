@@ -15,6 +15,7 @@ import { isNavigationConflict } from "#/modules/shell/navigation-editor/service"
 
 import type { HomeAction } from "./add-shortcut";
 import { ActionTarget, type PinnedAction } from "./daily-actions";
+import { RecordMark } from "./record-mark";
 
 export function PinnedActions(props: {
 	readonly readOnly: boolean;
@@ -112,12 +113,7 @@ function PinnedRow(props: {
 			>
 				<AppIcon name={props.pin.icon} className="shrink-0 text-text-muted" />
 				<span className="min-w-0 flex-1 truncate text-body font-semibold text-text">{name}</span>
-				<span
-					aria-hidden="true"
-					className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-accent-text transition-colors duration-100 group-hover:bg-accent group-hover:text-accent-ink motion-reduce:transition-none"
-				>
-					<AppIcon name="plus" />
-				</span>
+				<RecordMark />
 			</ActionTarget>
 			<MenuButton
 				disabled={props.disabled}

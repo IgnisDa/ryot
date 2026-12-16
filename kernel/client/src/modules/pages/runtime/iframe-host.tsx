@@ -15,7 +15,13 @@ import type {
 	PluginRyotQLRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { RyotClient } from "@ryot-io/plugin-client-sdk";
-import { Button, ScreenFrame, StatusMessage, useShortcut } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	EmptyState,
+	ScreenFrame,
+	StatusMessage,
+	useShortcut,
+} from "@ryot-io/plugin-ui-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import clsx from "clsx";
 import { Effect, Result, Schema } from "effect";
@@ -49,7 +55,6 @@ import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
 import type { ThemeStore } from "#/modules/theme/store";
-import { StatusState } from "#/modules/ui/status-state";
 
 const PLUGIN_BACK_SETTLE_MS = 500;
 const BOOTSTRAP_TIMEOUT_MS = 15_000;
@@ -559,9 +564,7 @@ export function PageIframeHost(
 		return (
 			<div role="alert">
 				<p>{t(kernelMessage("client.pages.host.preview-failed"))}</p>
-				<Button onClick={retryDocument}>
-					{t(kernelMessage("client.pages.host.retry-preview"))}
-				</Button>
+				<Button onClick={retryDocument}>{t(kernelMessage("common.action.try-again"))}</Button>
 			</div>
 		);
 	}
@@ -653,10 +656,9 @@ export function PageIframeHost(
 						safeAreaTop={props.viewport.safeAreaTop}
 						title={t(kernelMessage("client.pages.host.update-title"))}
 					>
-						<StatusState
-							className="py-16"
-							detailTone="danger"
-							detail={t(kernelMessage("client.pages.host.update-detail"))}
+						<EmptyState
+							tone="danger"
+							description={t(kernelMessage("client.pages.host.update-detail"))}
 							action={
 								<Button type="button" onClick={props.onReloadCurrent}>
 									{t(kernelMessage("client.pages.host.update-reload"))}
@@ -689,10 +691,7 @@ function PluginChromeFrame(props: {
 	const scrollRootRef = useRef<HTMLDivElement>(null);
 
 	return (
-		<div
-			ref={scrollRootRef}
-			className="h-full overflow-y-auto bg-bg pb-[max(32px,env(safe-area-inset-bottom))]"
-		>
+		<div ref={scrollRootRef} className="ui-scroll-end h-full overflow-y-auto bg-bg">
 			<ScreenFrame
 				title={props.title}
 				compact={props.compact}
@@ -722,10 +721,9 @@ function PluginNotice(props: {
 				safeAreaTop={props.safeAreaTop}
 				title={t(kernelMessage("client.pages.host.unavailable-title"))}
 			>
-				<StatusState
-					className="py-16"
-					detailTone="danger"
-					detail={t(kernelMessage("client.pages.host.unavailable-detail"))}
+				<EmptyState
+					tone="danger"
+					description={t(kernelMessage("client.pages.host.unavailable-detail"))}
 					action={
 						<>
 							<Button type="button" variant="secondary" onClick={props.onRetry}>

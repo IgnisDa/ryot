@@ -136,7 +136,6 @@ function PluginManagement() {
 			actions={
 				<Button
 					variant="secondary"
-					className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 					onClick={() => {
 						setFeedback(undefined);
 						query.refetch();

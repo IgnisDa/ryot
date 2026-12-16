@@ -371,7 +371,7 @@ describe("settings navigation", () => {
 				const sidebar = yield* Effect.promise(() => screen.findByTestId("settings-sidebar"));
 
 				expect(view.router.state.location.pathname).toBe("/settings/account/security");
-				expect(screen.getByRole("status").textContent).toBe("This page does not exist.");
+				expect(screen.getByRole("status").textContent).toBe("This page doesn't exist.");
 				expect(screen.queryByTitle("fixture plugin")).toBeNull();
 				expect(
 					within(sidebar).getByRole("link", { name: "Account" }).getAttribute("aria-current"),
@@ -569,7 +569,7 @@ describe("settings navigation", () => {
 				expect(profile).not.toBeNull();
 				expect(profile?.textContent).toContain("Test User");
 				expect(profile?.textContent).toContain("user@ryot.example");
-				expect(profile?.textContent).toContain("ID: user-1");
+				expect(profile?.textContent).not.toContain("user-1");
 				expect(profile?.textContent).not.toContain("https://ryot.example");
 			}),
 		testTimeout,

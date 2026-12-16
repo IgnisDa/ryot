@@ -4,6 +4,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import { Button, LoadMoreButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { Cause, Effect, Option } from "effect";
@@ -17,7 +18,6 @@ import {
 	withAdminAuthorization,
 } from "#/modules/instance-admin/errors";
 import type { InstanceAdminLogs } from "#/modules/instance-admin/service";
-import { formatDateTime } from "#/modules/ui/date-time";
 import { useUnmountSignal } from "#/modules/ui/use-unmount-signal";
 
 const PAGE_SIZE = 25;
@@ -25,31 +25,11 @@ const PAGE_SIZE = 25;
 type LogFile = InstanceAdminLogs["files"][number];
 
 const logColumns = (t: (message: Message) => Text): ReadonlyArray<DataTableColumn<LogFile>> => [
-	{
-		id: "file",
-		headerClassName: "px-3 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.logs.column.file")),
-	},
-	{
-		id: "type",
-		headerClassName: "px-3 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.logs.column.type")),
-	},
-	{
-		id: "size",
-		headerClassName: "px-3 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.logs.column.size")),
-	},
-	{
-		id: "modified",
-		headerClassName: "px-3 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.logs.column.modified")),
-	},
-	{
-		id: "actions",
-		header: t(kernelMessage("sdk.browser.actions")),
-		headerClassName: "px-3 py-3 text-right font-semibold",
-	},
+	{ id: "file", header: t(kernelMessage("client.instance-admin.logs.column.file")) },
+	{ id: "type", header: t(kernelMessage("client.instance-admin.logs.column.type")) },
+	{ id: "size", header: t(kernelMessage("client.instance-admin.logs.column.size")) },
+	{ id: "modified", header: t(kernelMessage("client.instance-admin.logs.column.modified")) },
+	{ align: "end", id: "actions", header: t(kernelMessage("sdk.browser.actions")) },
 ];
 
 const downloadMessage = (cause: Cause.Cause<unknown>) => {
@@ -122,10 +102,9 @@ export function ServerLogsView(props: {
 
 	return (
 		<section className="w-full" aria-labelledby="server-logs-title">
-			<h1 id="server-logs-title" className="font-display text-title font-semibold">
+			<h1 id="server-logs-title" className="font-display text-title">
 				{t(kernelMessage("client.instance-admin.logs.title"))}
 			</h1>
-			<p className="ui-subtitle">{t(kernelMessage("client.instance-admin.logs.subtitle"))}</p>
 			<p className="mt-3 text-body text-text-muted">
 				{t(kernelMessage("client.instance-admin.logs.note"))}
 			</p>
@@ -176,13 +155,11 @@ export function ServerLogsView(props: {
 				</p>
 			)}
 			{files.length > 0 && (
-				<div className="mt-5 overflow-x-auto rounded-xl border border-border">
+				<div className="mt-5">
 					<DataTable
 						data={files}
 						columns={logColumns(t)}
 						getRowId={(file) => file.id}
-						className="w-full border-collapse text-left text-body"
-						headerClassName="border-b border-border bg-surface-2 text-label text-text-muted"
 						renderRow={(file) => (
 							<LogTableRow
 								file={file}
@@ -205,7 +182,7 @@ export function ServerLogsView(props: {
 						{t(kernelMessage("client.instance-admin.logs.load-more-failed"))}
 					</p>
 					<Button type="button" variant="secondary" onClick={pagination.retry}>
-						{t(kernelMessage("client.instance-admin.logs.retry"))}
+						{t(kernelMessage("common.action.try-again"))}
 					</Button>
 				</div>
 			)}
@@ -236,32 +213,22 @@ function LogTableRow(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	return (
-		<tr className="border-b border-border last:border-b-0">
-			<td className="min-w-56 px-3 py-4 font-mono text-body">
-				<span className="break-all">{props.file.name}</span>
-			</td>
-			<td className="px-3 py-4">
-				<span
-					className={
+		<tr className="border-t border-border">
+			<td className="min-w-56 px-3 py-4 text-body break-all">{props.file.name}</td>
+			<td className={props.file.active ? "px-3 py-4 text-text" : "px-3 py-4 text-text-muted"}>
+				{t(
+					kernelMessage(
 						props.file.active
-							? "inline-flex rounded-full bg-success-soft px-2.5 py-1 text-label font-semibold text-success"
-							: "inline-flex rounded-full bg-surface-2 px-2.5 py-1 text-label font-semibold text-text-muted"
-					}
-				>
-					{t(
-						kernelMessage(
-							props.file.active
-								? "client.instance-admin.logs.type.active"
-								: "client.instance-admin.logs.type.compressed",
-						),
-					)}
-				</span>
+							? "client.instance-admin.logs.type.active"
+							: "client.instance-admin.logs.type.compressed",
+					),
+				)}
 			</td>
 			<td className="px-3 py-4 whitespace-nowrap text-text-muted">
 				{t(kernelMessage("client.instance-admin.logs.size", { size: props.file.size }))}
 			</td>
 			<td className="px-3 py-4 whitespace-nowrap text-text-muted">
-				{formatDateTime(formatters, props.file.modifiedAt)}
+				{formatDate(formatters, "dateTime", props.file.modifiedAt)}
 			</td>
 			<td className="px-3 py-3 text-right">
 				<Button

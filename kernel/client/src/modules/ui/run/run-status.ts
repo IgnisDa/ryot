@@ -59,7 +59,7 @@ const runStatusTones = {
 	completed: "success",
 } as const satisfies Record<PresentedRunStatus, RunStatusTone>;
 
-export const runStatusPill = (status: PresentedRunStatus) => ({
+export const runStatusDisplay = (status: PresentedRunStatus) => ({
 	icon: runStatusIcons[status],
 	tone: runStatusTones[status],
 	label: kernelMessage("client.ui.run.status", { status }),

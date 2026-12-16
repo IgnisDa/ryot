@@ -22,6 +22,7 @@ import {
 	notificationChannelDeleteConfirmation,
 	notificationChannelDetail,
 } from "#/modules/notifications/presentation";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 export const NOTIFICATION_CHANNELS_LOAD_ERROR = {
@@ -58,6 +59,7 @@ type NotificationChannelsViewProps = {
 };
 
 export function NotificationChannelsView(props: NotificationChannelsViewProps) {
+	const buttonWidth = useIsDesktop() ? "auto" : "full";
 	const t = useT();
 	if (props.state.status === "failed") {
 		return (
@@ -79,9 +81,10 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 				<Button
 					type="button"
 					variant="primary"
+					width={buttonWidth}
 					onClick={props.onAdd}
+					className="sm:self-start"
 					disabled={props.isDemoProtected}
-					className="flex w-full items-center justify-center gap-2 sm:w-auto sm:self-start sm:px-6"
 				>
 					<AppIcon name="plus" className="text-accent-ink" />
 					{t(kernelMessage("client.notifications.add"))}
@@ -95,9 +98,9 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 						<Button
 							type="button"
 							variant="primary"
+							width={buttonWidth}
 							onClick={props.onAdd}
 							disabled={props.isDemoProtected}
-							className="w-full sm:w-auto sm:px-6"
 						>
 							{t(kernelMessage("client.notifications.add"))}
 						</Button>
@@ -113,7 +116,6 @@ export function NotificationChannelsView(props: NotificationChannelsViewProps) {
 							type="button"
 							variant="secondary"
 							onClick={props.onSendTest}
-							className="flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-body"
 							aria-label={t(kernelMessage("client.notifications.send-test-aria"))}
 							disabled={props.isDemoProtected || props.isTesting || props.enabledCount === 0}
 						>

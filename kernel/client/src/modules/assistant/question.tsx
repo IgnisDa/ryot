@@ -3,12 +3,13 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Checkbox, Notice, RadioList, TextField } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, Checkbox, Notice, RadioList, TextField } from "@ryot-io/plugin-ui-sdk";
 import type { AssistantTranscriptEntry } from "@ryot-io/ryotql-recipes/assistant";
 import { Effect } from "effect";
 import { useState } from "react";
 
 import { ASSISTANT_NAME } from "./presentation";
+import { AssistantRequestCard } from "./request-card";
 import { answerMutation, assistantFailureMessage } from "./service";
 
 type QuestionEntry = Extract<AssistantTranscriptEntry, { readonly kind: "question" }>;
@@ -34,9 +35,11 @@ export function AssistantQuestion(props: {
 	);
 	if (entry.state !== "pending") {
 		return (
-			<section
+			<Card
+				role="region"
+				padding="none"
 				aria-label={sectionLabel}
-				className="grid gap-2 rounded-lg border border-border-card bg-surface px-3 py-2 text-label"
+				className="grid gap-2 px-3 py-2 text-label"
 			>
 				{entry.questions.map((question, index) => (
 					<div key={question.question} className="grid gap-0.5">
@@ -46,7 +49,7 @@ export function AssistantQuestion(props: {
 						</span>
 					</div>
 				))}
-			</section>
+			</Card>
 		);
 	}
 	const answerList = formatters.list();
@@ -56,14 +59,11 @@ export function AssistantQuestion(props: {
 		),
 	);
 	return (
-		<section
-			aria-label={sectionLabel}
-			data-assistant-pending-approval=""
-			className="overflow-hidden rounded-xl border border-border-emphasis bg-surface shadow-card"
+		<AssistantRequestCard
+			tone="info"
+			label={sectionLabel}
+			heading={t(kernelMessage("client.assistant.question.needs-input", { name: ASSISTANT_NAME }))}
 		>
-			<p className="bg-info-soft px-4 py-2 text-label font-medium text-info">
-				{t(kernelMessage("client.assistant.question.needs-input", { name: ASSISTANT_NAME }))}
-			</p>
 			<form
 				className="grid gap-4 p-4"
 				onSubmit={(event) => {
@@ -150,6 +150,6 @@ export function AssistantQuestion(props: {
 					<Notice tone="danger">{t(assistantFailureMessage(answer.error))}</Notice>
 				)}
 			</form>
-		</section>
+		</AssistantRequestCard>
 	);
 }

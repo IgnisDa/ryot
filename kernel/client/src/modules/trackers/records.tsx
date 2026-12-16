@@ -318,7 +318,7 @@ export function TrackerRecords(props: {
 									<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
 										{item.name}
 									</span>
-									<AppIcon name="chevron-right" className="shrink-0 text-text-subtle" />
+									<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
 								</button>
 							</li>
 						))}

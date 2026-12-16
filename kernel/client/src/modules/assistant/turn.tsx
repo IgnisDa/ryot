@@ -76,7 +76,7 @@ export function AssistantTurn(props: {
 		}
 		if (item.kind === "compaction") {
 			return (
-				<p key={item.id} role="separator" className="text-center text-label text-text-subtle">
+				<p key={item.id} role="separator" className="text-center text-label text-text-muted">
 					{t(kernelMessage("client.assistant.turn.compaction"))}
 				</p>
 			);
@@ -140,7 +140,7 @@ export function AssistantTurn(props: {
 							<AssistantCapture capture={capture} />
 						</div>
 					)}
-					<span className="text-micro text-text-subtle">
+					<span className="text-micro text-text-muted">
 						{t(kernelMessage("client.assistant.turn.queued", { name: ASSISTANT_NAME }))}
 					</span>
 				</div>
@@ -152,7 +152,7 @@ export function AssistantTurn(props: {
 				</p>
 			) : null}
 			{turn.partial ? (
-				<p className="text-label text-text-subtle">
+				<p className="text-label text-text-muted">
 					{t(kernelMessage("client.assistant.turn.partial"))}
 				</p>
 			) : null}
@@ -165,7 +165,7 @@ export function AssistantTurn(props: {
 				<Notice tone="danger">{t(turnFailureMessage(turn.failure))}</Notice>
 			) : null}
 			{turn.status === "interrupted" ? (
-				<p className="flex items-center gap-2 text-label text-text-subtle">
+				<p className="flex items-center gap-2 text-label text-text-muted">
 					<AppIcon size="xs" name="square" />
 					{t(kernelMessage("client.assistant.turn.stopped"))}
 				</p>
@@ -201,7 +201,7 @@ function AssistantCapture(props: { readonly capture: AssistantPreviewCapturePart
 	const image = useRyotQuery(previewCaptureImageQuery, { captureId: props.capture.captureId });
 	if (image.data === null) {
 		return (
-			<p className="justify-self-end text-label text-text-subtle">
+			<p className="justify-self-end text-label text-text-muted">
 				{t(kernelMessage("client.plugins.error.capture-not-found"))}
 			</p>
 		);

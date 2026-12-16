@@ -11,10 +11,10 @@ import {
 	Button,
 	buttonClassName,
 	EmptyState,
+	MetricGrid,
 	Notice,
 	PagedReport,
 	RowGroup,
-	StatStrip,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -36,7 +36,7 @@ const statusPresentation = {
 	},
 	omitted: {
 		badge: "neutral",
-		swatch: "bg-text-subtle",
+		swatch: "bg-text-muted",
 		empty: kernelMessage("client.upgrade-report.empty.omitted"),
 		label: kernelMessage("client.upgrade-report.status.omitted"),
 	},
@@ -210,7 +210,7 @@ function OutcomeFilters(props: {
 						className={clsx(
 							"flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors duration-100 motion-reduce:transition-none",
 							pressed
-								? "border-accent-border bg-accent-soft"
+								? "border-brand bg-brand-soft"
 								: "border-border-card bg-surface hover:border-border-strong",
 						)}
 					>
@@ -221,7 +221,7 @@ function OutcomeFilters(props: {
 							/>
 							{t(statusPresentation[status].label)}
 						</span>
-						<span className="text-metric font-semibold text-text tabular-nums">
+						<span className="font-display text-metric text-text tabular-nums">
 							{formatters.number().format(props.totals[status])}
 						</span>
 					</button>
@@ -246,14 +246,14 @@ function UpgradeOverview(props: {
 		.map((status) => ({
 			key: status,
 			label: t(statusPresentation[status].label),
-			value: formatters.number().format(totals[status]),
+			text: formatters.number().format(totals[status]),
 			tone: status === "attention" ? ("warning" as const) : undefined,
 		}));
 	return (
 		<div className="flex flex-col gap-6">
 			<p className="text-body text-text-muted">{t(kernelMessage("client.upgrade-report.intro"))}</p>
 			<OutcomeNotice totals={totals} />
-			<StatStrip compact stats={stats} />
+			<MetricGrid compact variant="plain" metrics={stats} />
 			{issues.length === 0 ? null : (
 				<section className="flex flex-col gap-3" aria-labelledby={issuesHeading}>
 					<h2 id={issuesHeading} className="text-body font-semibold text-text">

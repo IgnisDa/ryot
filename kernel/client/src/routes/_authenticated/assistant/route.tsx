@@ -29,7 +29,7 @@ function AssistantLayout() {
 				)}
 			>
 				<div className="flex items-center justify-between gap-2 px-4 pt-6 pb-3">
-					<h2 className="font-display text-heading font-semibold text-text">{ASSISTANT_NAME}</h2>
+					<h2 className="text-heading font-semibold text-text">{ASSISTANT_NAME}</h2>
 					<Button
 						size="sm"
 						variant="outline"

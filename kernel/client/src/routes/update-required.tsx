@@ -67,12 +67,7 @@ function UpdateRequired() {
 			)}
 			actions={
 				<>
-					<Button
-						type="button"
-						variant="primary"
-						className="w-full"
-						onClick={() => void tryAgain()}
-					>
+					<Button width="full" type="button" variant="primary" onClick={() => void tryAgain()}>
 						{t(kernelMessage("common.action.try-again"))}
 					</Button>
 					<Button type="button" variant="ghost" onClick={() => void changeServer()}>

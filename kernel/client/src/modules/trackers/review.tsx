@@ -14,7 +14,7 @@ type Proposal = typeof TrackerProposal.Type;
 
 export const PLACEMENT_ICON = "panel-left";
 
-export const placementMessage = (placement: Proposal["placement"]) =>
+export const placementMessage = (placement: Exclude<Proposal["placement"], "unchanged">) =>
 	kernelMessage("client.trackers.change.placement", { placement });
 
 export const sharedItemsMessage = (formatters: Formatters, sharedWith: readonly string[]) =>
@@ -47,7 +47,12 @@ export function TrackerChanges(props: {
 							title={t(sharedItemsMessage(formatters, props.proposal.sharedWith))}
 						/>
 					)}
-					<PreviewRow icon={PLACEMENT_ICON} title={t(placementMessage(props.proposal.placement))} />
+					{props.proposal.placement === "unchanged" ? null : (
+						<PreviewRow
+							icon={PLACEMENT_ICON}
+							title={t(placementMessage(props.proposal.placement))}
+						/>
+					)}
 				</ul>
 			</RowGroup>
 			{props.existing ? (

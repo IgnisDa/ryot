@@ -368,11 +368,7 @@ describe("PluginUserSettingsWriter.patchWithin", () => {
 					);
 					assertExitFails(
 						oversizedSave,
-						badRequest(
-							kernelMessage("error.plugins.user-settings-too-large", {
-								maxBytes: PLUGIN_USER_SETTINGS_MAX_BYTES,
-							}),
-						),
+						badRequest(kernelMessage("error.plugins.user-settings-too-large")),
 					);
 					const locks = yield* RecordedIngestionLocks;
 					const before = (yield* locks.all).length;

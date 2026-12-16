@@ -1,12 +1,11 @@
 #!/usr/bin/env bun
 
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { compileCatalogs } from "@ryot-io/i18n/compiler/build";
+import { compileCatalogs, writeCatalogModules } from "@ryot-io/i18n/compiler/build";
 import { generateCatalogModules } from "@ryot-io/i18n/compiler/codegen";
-import { Effect, FileSystem, Path } from "effect";
+import { Effect, Path } from "effect";
 
 const program = Effect.gen(function* () {
-	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const packageRoot = path.resolve(
 		path.dirname(yield* path.fromFileUrl(new URL(import.meta.url))),
@@ -25,19 +24,7 @@ const program = Effect.gen(function* () {
 		descriptions: built.descriptions,
 		localeModule: (locale) => `@ryot-io/kernel-messages/locales/${locale}`,
 	});
-	const localesRoot = path.join(outputRoot, "locales");
-	yield* fs.remove(localesRoot, { force: true, recursive: true });
-	yield* fs.makeDirectory(localesRoot, { recursive: true });
-	yield* fs.writeFileString(path.join(outputRoot, "catalog.ts"), modules.index);
-	yield* Effect.forEach(modules.locales, (module) =>
-		Effect.all([
-			fs.writeFileString(path.join(localesRoot, `${module.locale}.mjs`), module.content),
-			fs.writeFileString(
-				path.join(localesRoot, `${module.locale}.d.mts`),
-				modules.localeDeclaration,
-			),
-		]),
-	);
+	yield* writeCatalogModules({ modules, outputRoot });
 	return yield* Effect.logInfo(`Generated kernel catalogs for ${modules.locales.length} locales`);
 });
 

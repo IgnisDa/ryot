@@ -8,10 +8,7 @@ import { SettingsSection } from "#/modules/settings/settings-section";
 export function AboutServer(props: { readonly server: ServerOrigin }) {
 	const t = useT();
 	return (
-		<SettingsSection
-			title={t(kernelMessage("client.settings.about.server.title"))}
-			detail={t(kernelMessage("client.settings.about.server.detail"))}
-		>
+		<SettingsSection title={t(kernelMessage("client.settings.about.server.title"))}>
 			<RowGroup>
 				<Row
 					title={<span className="block truncate">{props.server}</span>}

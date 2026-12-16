@@ -210,7 +210,7 @@ it.live(
 				expect(within(card).getByText("Changes a tracker")).toBeDefined();
 				expect(within(card).queryByText("Creates a tracker")).toBeNull();
 				expect(within(card).getByRole("region", { name: "Fields" })).toBeDefined();
-				expect(within(card).getByText("Home, navigation and search stay the same.")).toBeDefined();
+				expect(within(card).queryByText(/Home, navigation and search/)).toBeNull();
 				expect(within(card).queryByText(/^Shares its items/)).toBeNull();
 			} finally {
 				yield* Effect.promise(view.dispose);

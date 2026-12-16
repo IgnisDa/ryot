@@ -298,7 +298,7 @@ it.live(
 			});
 			const wizard = yield* chooseArchive;
 
-			yield* Effect.promise(() => wizard.findByText("Step 2 of 2 · Review the plugin"));
+			yield* Effect.promise(() => wizard.findByText("Step 2 of 2: Review the plugin"));
 			expect(wizard.queryByText("Nothing here needs your approval.")).toBeNull();
 			expect(wizard.queryByText("It can send your data to these sites.")).toBeNull();
 			const install = wizard.getByRole("button", { name: "Install plugin" });
@@ -517,7 +517,7 @@ it.live(
 				)).parentElement ?? document.body,
 			);
 			expect(section.getByText("Whiskey Shelf")).toBeTruthy();
-			expect(section.getByText("v1.0.0 → v1.1.0")).toBeTruthy();
+			expect(section.getByText("Updates from v1.0.0 to v1.1.0")).toBeTruthy();
 			expect(section.getByText("api.example.com")).toBeTruthy();
 			fireEvent.click(section.getByRole("button", { name: "Approve Whiskey Shelf" }));
 

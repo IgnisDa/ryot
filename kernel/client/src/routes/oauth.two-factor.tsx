@@ -14,6 +14,7 @@ import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { TwoFactorManagement } from "#/modules/auth/two-factor-management";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { AuthCard } from "#/modules/ui/standalone-page";
 
 export const Route = createFileRoute("/oauth/two-factor")({
 	component: OAuthTwoFactor,
@@ -124,10 +125,7 @@ function OAuthTwoFactor() {
 
 	return (
 		<OAuthTwoFactorFrame>
-			<section
-				aria-labelledby="auth-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="auth-title">
 				{step.kind === "manage" && (
 					<TwoFactorManagement
 						actions={auth}
@@ -154,7 +152,7 @@ function OAuthTwoFactor() {
 							onSubmit={submitCredentials}
 							onModeChange={() => undefined}
 						/>
-						<p className="text-center text-label text-text-subtle">
+						<p className="text-center text-label text-text-muted">
 							{t(
 								kernelMessage("client.route.oauth-two-factor.sign-in-again", {
 									hostname: new URL(server).hostname,
@@ -163,7 +161,7 @@ function OAuthTwoFactor() {
 						</p>
 					</>
 				)}
-			</section>
+			</AuthCard>
 		</OAuthTwoFactorFrame>
 	);
 }

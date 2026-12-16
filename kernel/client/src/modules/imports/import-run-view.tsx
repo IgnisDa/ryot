@@ -75,10 +75,10 @@ function ImportRunContent(
 				<Button
 					type="button"
 					variant="secondary"
+					className="self-start"
 					onClick={props.onDownloadIssues}
 					disabled={props.isDownloadingIssues}
 					aria-label={t(kernelMessage("client.imports.download-issues"))}
-					className="flex min-h-9 self-start items-center gap-1.5 px-3 py-1.5 text-body"
 				>
 					<AppIcon name="download" className="text-text-muted" />
 					{t(

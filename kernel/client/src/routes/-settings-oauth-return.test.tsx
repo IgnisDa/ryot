@@ -127,7 +127,7 @@ describe("OAuth connection return route", () => {
 				const mounted = mountReturn("#connection=connection-1&secret=secret-1");
 				expect(mounted.entry).toBe(RETURN_PATH);
 
-				yield* Effect.promise(() => screen.findByText("Connected — you can close this window."));
+				yield* Effect.promise(() => screen.findByText("You can close this window."));
 				expect(mounted.completes).toEqual([
 					{ secret: "secret-1", connectionId: OAuthConnectionId.make("connection-1") },
 				]);
@@ -150,9 +150,7 @@ describe("OAuth connection return route", () => {
 				const mounted = mountReturn("#connection=connection-1&status=failed");
 
 				const alert = yield* Effect.promise(() => screen.findByRole("alert"));
-				expect(alert.textContent).toBe(
-					"The account couldn't be connected. Close this window and try again.",
-				);
+				expect(alert.textContent).toBe("Close this window and try again.");
 				expect(screen.getByText("Couldn't connect")).toBeTruthy();
 				yield* Effect.promise(() => waitFor(() => expect(mounted.closed).toEqual(["closed"])));
 				expect(mounted.completes).toEqual([]);

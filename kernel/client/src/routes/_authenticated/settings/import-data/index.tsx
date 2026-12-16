@@ -3,6 +3,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
 	type RyotQueryResult,
+	useNow,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -20,7 +21,6 @@ import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
-import { useNowMs } from "#/modules/ui/use-now-ms";
 
 const queryListState = (result: {
 	readonly isPending: boolean;
@@ -67,7 +67,7 @@ function ImportDataRoute() {
 	});
 	const sourceResult = useRyotQuery(importSourcesQuery);
 	useIngestionCatalogRefresh(sourceResult.refetch);
-	const nowMs = useNowMs(RUN_LIST_POLL_MS);
+	const nowMs = useNow(RUN_LIST_POLL_MS);
 	const state = queryListState(runs);
 	const sources = sourcePickerState(sourceResult);
 

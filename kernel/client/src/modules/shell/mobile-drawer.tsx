@@ -40,12 +40,12 @@ export function MobileDrawer(props: MobileDrawerProps) {
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
 			containerClassName="ui-chrome md:hidden"
+			className="h-full w-80 max-w-[82vw] shadow-raised"
 			label={t(kernelMessage("client.shell.sidebar.navigation"))}
 			onSwipeOpen={() => {
 				Effect.runFork(impactHaptic);
 				props.onOpen();
 			}}
-			className="flex h-full w-[min(320px,82vw)] flex-col border-r border-border bg-surface pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),0.75rem)] text-text shadow-card"
 			swipeArea={
 				props.swipeToOpen ? (
 					<div
@@ -56,29 +56,34 @@ export function MobileDrawer(props: MobileDrawerProps) {
 				) : undefined
 			}
 		>
-			<ModalClose className="mr-3 self-end" label={t(kernelMessage("common.action.close"))} />
-			<div className="min-h-0 flex-1 overflow-y-auto">
-				<SidebarNav
-					showSearchShortcut={false}
-					activeKey={props.activeKey}
-					homeActive={props.homeActive}
-					appSwitcher={props.appSwitcher}
-					destinations={props.destinations}
-					onEdit={() => closeThen(props.onEdit)}
-					onOpenSearch={() => closeThen(props.onOpenSearch)}
-					onNavigate={(href) => closeThen(() => props.onNavigate(href))}
-					assistant={{ ...props.assistant, onOpen: () => closeThen(props.assistant.onOpen) }}
-				/>
-			</div>
+			<div
+				data-surface="pine"
+				className="flex h-full flex-col pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),0.75rem)]"
+			>
+				<ModalClose className="mr-3 self-end" label={t(kernelMessage("common.action.close"))} />
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					<SidebarNav
+						showSearchShortcut={false}
+						activeKey={props.activeKey}
+						homeActive={props.homeActive}
+						appSwitcher={props.appSwitcher}
+						destinations={props.destinations}
+						onEdit={() => closeThen(props.onEdit)}
+						onOpenSearch={() => closeThen(props.onOpenSearch)}
+						onNavigate={(href) => closeThen(() => props.onNavigate(href))}
+						assistant={{ ...props.assistant, onOpen: () => closeThen(props.assistant.onOpen) }}
+					/>
+				</div>
 
-			<footer className="shrink-0 border-t border-border px-3 pt-3">
-				<AccountSummary
-					isPro={props.isPro}
-					session={props.session}
-					active={props.activeSettings}
-					onNavigate={() => closeThen(props.onNavigateSettings)}
-				/>
-			</footer>
+				<footer className="shrink-0 border-t border-border px-3 pt-3">
+					<AccountSummary
+						isPro={props.isPro}
+						session={props.session}
+						active={props.activeSettings}
+						onNavigate={() => closeThen(props.onNavigateSettings)}
+					/>
+				</footer>
+			</div>
 		</Modal>
 	);
 }

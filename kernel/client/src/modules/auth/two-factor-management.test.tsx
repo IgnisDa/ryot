@@ -113,7 +113,7 @@ describe("two-factor management", () => {
 						.map((item) => item.textContent),
 				).toEqual(["setup-code-1", "setup-code-2"]);
 				expect(screen.getByText(/Two-factor authentication is on\./).textContent).toContain(
-					"will not be shown again",
+					"won't be shown again",
 				);
 				expect(calls).toEqual(["enable:correct-password", "confirm:000000", "confirm:123456"]);
 

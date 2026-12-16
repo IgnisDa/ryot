@@ -23,6 +23,7 @@ import {
 	Skeleton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { RemindersResult } from "@ryot-io/ryotql-recipes/reminders";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
@@ -32,7 +33,6 @@ import { Effect, Schema } from "effect";
 import { useRef, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
-import { formatDateTime } from "#/modules/ui/date-time";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 
 import { ReminderDeliveries } from "./deliveries";
@@ -58,16 +58,12 @@ const outcomeBadges = {
 const stateBadges = {
 	processing: { variant: "info", label: kernelMessage("client.reminders.state.processing") },
 	cancelled: { variant: "neutral", label: kernelMessage("client.reminders.state.cancelled") },
-	"needs-scheduling": {
-		variant: "warning",
-		label: kernelMessage("client.reminders.state.needs-scheduling"),
-	},
 } as const;
 const statusBadge = (row: Reminder) => {
 	if (row.outcome !== null && row.outcome !== "accepted") {
 		return outcomeBadges[row.outcome];
 	}
-	return row.state === "cancelled" || row.state === "processing" || row.state === "needs-scheduling"
+	return row.state === "cancelled" || row.state === "processing"
 		? stateBadges[row.state]
 		: undefined;
 };
@@ -283,8 +279,9 @@ export function ReminderManager(props: {
 											<p>
 												{t(
 													kernelMessage("client.reminders.processed-late", {
-														time: formatDateTime(
+														time: formatDate(
 															formatters,
+															"dateTime",
 															row.processingAt,
 															row.timezone ?? "UTC",
 														),

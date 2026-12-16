@@ -27,6 +27,7 @@ import { type ReactNode, useId, useRef, useState } from "react";
 
 import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
 import { type LoggedValue, LogShortcutSheet } from "./log-sheet";
+import { RecordMark } from "./record-mark";
 import {
 	actionOptionsQuery,
 	dismissPendingEntryMutation,
@@ -372,6 +373,63 @@ type ShortcutRowProps = {
 	readonly onOpen: (trigger: HTMLElement) => void;
 };
 
+function ShortcutRow(props: ShortcutRowProps) {
+	const t = useT();
+	const options = useRyotQuery(actionOptionsQuery, props.shortcut.action);
+	const option = options.data?.options.find(({ id }) => id === props.shortcut.optionId);
+	const unavailable =
+		props.action === undefined ||
+		options.data === null ||
+		(options.data !== undefined && option === undefined);
+	const actionTitle = formatDisplayText(
+		t,
+		props.action?.title ?? kernelMessage("client.home.shortcut.fallback-title"),
+	);
+	const name = option?.name ?? actionTitle;
+	let trailing: ReactNode = null;
+	if (unavailable) {
+		trailing = (
+			<Badge variant="warning">{t(kernelMessage("client.home.shortcut.needs-attention"))}</Badge>
+		);
+	} else if (option?.unit) {
+		trailing = <span className="shrink-0 text-label text-text-muted">{option.unit}</span>;
+	}
+	return (
+		<li className="flex items-center gap-1 pr-2">
+			<button
+				type="button"
+				onClick={(event) => props.onOpen(event.currentTarget)}
+				className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 px-4 py-3 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
+			>
+				<span className="grid min-w-0 flex-1 gap-0.5">
+					{options.isPending ? (
+						<Skeleton className="h-5 w-32" />
+					) : (
+						<span className="truncate text-body font-semibold text-text">{name}</span>
+					)}
+					{option === undefined ? null : (
+						<span className="truncate text-label text-text-muted">{actionTitle}</span>
+					)}
+				</span>
+				{trailing}
+				<RecordMark />
+			</button>
+			<MenuButton
+				disabled={props.removeDisabled}
+				label={t(kernelMessage("client.home.shortcut.options", { name }))}
+				items={[
+					{
+						icon: "x",
+						key: "remove",
+						onSelect: () => props.onRemove(name),
+						label: t(kernelMessage("client.home.shortcut.remove")),
+					},
+				]}
+			/>
+		</li>
+	);
+}
+
 function PendingEntryNotice(props: {
 	readonly title: Message;
 	readonly readOnly: boolean;
@@ -447,67 +505,5 @@ function PendingEntryNotice(props: {
 				}),
 			)}
 		</Notice>
-	);
-}
-
-function ShortcutRow(props: ShortcutRowProps) {
-	const t = useT();
-	const options = useRyotQuery(actionOptionsQuery, props.shortcut.action);
-	const option = options.data?.options.find(({ id }) => id === props.shortcut.optionId);
-	const unavailable =
-		props.action === undefined ||
-		options.data === null ||
-		(options.data !== undefined && option === undefined);
-	const actionTitle = formatDisplayText(
-		t,
-		props.action?.title ?? kernelMessage("client.home.shortcut.fallback-title"),
-	);
-	const name = option?.name ?? actionTitle;
-	let trailing: ReactNode = null;
-	if (unavailable) {
-		trailing = (
-			<Badge variant="warning">{t(kernelMessage("client.home.shortcut.needs-attention"))}</Badge>
-		);
-	} else if (option?.unit) {
-		trailing = <span className="shrink-0 text-label text-text-muted">{option.unit}</span>;
-	}
-	return (
-		<li className="flex items-center gap-1 pr-2">
-			<button
-				type="button"
-				onClick={(event) => props.onOpen(event.currentTarget)}
-				className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 px-4 py-3 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
-			>
-				<span className="grid min-w-0 flex-1 gap-0.5">
-					{options.isPending ? (
-						<Skeleton className="h-5 w-32" />
-					) : (
-						<span className="truncate text-body font-semibold text-text">{name}</span>
-					)}
-					{option === undefined ? null : (
-						<span className="truncate text-label text-text-muted">{actionTitle}</span>
-					)}
-				</span>
-				{trailing}
-				<span
-					aria-hidden="true"
-					className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-accent-soft text-accent-text transition-colors duration-100 group-hover:bg-accent group-hover:text-accent-ink motion-reduce:transition-none"
-				>
-					<AppIcon name="plus" />
-				</span>
-			</button>
-			<MenuButton
-				disabled={props.removeDisabled}
-				label={t(kernelMessage("client.home.shortcut.options", { name }))}
-				items={[
-					{
-						icon: "x",
-						key: "remove",
-						onSelect: () => props.onRemove(name),
-						label: t(kernelMessage("client.home.shortcut.remove")),
-					},
-				]}
-			/>
-		</li>
 	);
 }

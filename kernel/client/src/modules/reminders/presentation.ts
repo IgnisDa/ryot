@@ -3,8 +3,7 @@ import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-
-import { formatDateTime } from "#/modules/ui/date-time";
+import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 export const reminderReasonMessages = {
 	cancelled: kernelMessage("client.reminders.state.cancelled"),
@@ -29,11 +28,9 @@ export const formatReminderTime = (
 ) => {
 	let value: string = t(kernelMessage("client.reminders.not-available"));
 	if (schedule.dueAt !== null) {
-		value = formatDateTime(formatters, schedule.dueAt, schedule.timezone ?? "UTC");
+		value = formatDate(formatters, "dateTime", schedule.dueAt, schedule.timezone ?? "UTC");
 	} else if (schedule.date !== null) {
-		value = formatters
-			.dateTime({ timeZone: "UTC", dateStyle: "medium" })
-			.format(Date.parse(schedule.date));
+		value = formatCalendarDate(formatters, "date", schedule.date);
 	}
 	return schedule.timezone === null
 		? value

@@ -22,10 +22,7 @@ export function ClientPageLoading(props: {
 }) {
 	const scrollRootRef = useRef<HTMLDivElement>(null);
 	return (
-		<div
-			ref={scrollRootRef}
-			className="flex h-full flex-col overflow-y-auto bg-bg pb-[max(32px,env(safe-area-inset-bottom))]"
-		>
+		<div ref={scrollRootRef} className="ui-scroll-end flex h-full flex-col overflow-y-auto bg-bg">
 			<ScreenFrame
 				hideTitle
 				title={props.title}

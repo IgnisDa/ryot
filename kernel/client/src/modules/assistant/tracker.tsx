@@ -69,7 +69,7 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 		<div className="grid min-w-0 gap-3">
 			<div className="grid gap-1">
 				<p className="flex items-center gap-1.5 text-label text-text-muted">
-					<AppIcon size="xs" name={change.icon} className="text-text-subtle" />
+					<AppIcon size="xs" name={change.icon} className="text-text-muted" />
 					{t(change.label)}
 				</p>
 				<p className="wrap-break-word font-medium text-text">{design.name}</p>
@@ -86,7 +86,7 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 						{t(kernelMessage("client.assistant.tracker.fields"))}
 					</h4>
 					{design.fields.length === 0 ? (
-						<p className="text-label text-text-subtle">
+						<p className="text-label text-text-muted">
 							{t(kernelMessage("client.assistant.tracker.no-fields"))}
 						</p>
 					) : (
@@ -123,15 +123,17 @@ export function TrackerChangeSummary(props: { readonly proposal: Proposal }) {
 			{kind === "retire" || design.fields.every((field) => field.retired) ? null : (
 				<SampleEntry fields={design.fields} />
 			)}
-			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-subtle">
+			<div className="grid gap-1 border-t border-border pt-3 text-micro text-text-muted">
 				<p className="flex items-center gap-2">
 					<AppIcon size="xs" name="history" />
 					{t(kernelMessage("client.assistant.tracker.history"))}
 				</p>
-				<p className="flex items-center gap-2">
-					<AppIcon size="xs" className="shrink-0" name={PLACEMENT_ICON} />
-					{t(placementMessage(placement))}
-				</p>
+				{placement === "unchanged" ? null : (
+					<p className="flex items-center gap-2">
+						<AppIcon size="xs" className="shrink-0" name={PLACEMENT_ICON} />
+						{t(placementMessage(placement))}
+					</p>
+				)}
 				{sharedWith.length === 0 ? null : (
 					<p className="flex items-center gap-2">
 						<AppIcon size="xs" name="layers-3" className="shrink-0" />
@@ -155,7 +157,7 @@ function SampleEntry(props: { readonly fields: readonly TrackerField[] }) {
 				{t(kernelMessage("client.assistant.tracker.sample"))}
 			</DisclosureTrigger>
 			<DisclosurePanel className="grid gap-4">
-				<p className="text-micro text-text-subtle">
+				<p className="text-micro text-text-muted">
 					{t(kernelMessage("client.assistant.tracker.sample-local"))}
 				</p>
 				<PresetFields sample presets={[]} fields={props.fields} onChange={ignoreSample} />
@@ -181,7 +183,9 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 					)}
 				</span>
 				{field.retired ? (
-					<Badge size="sm">{t(kernelMessage("client.assistant.tracker.retired"))}</Badge>
+					<Badge size="sm" variant="neutral">
+						{t(kernelMessage("client.assistant.tracker.retired"))}
+					</Badge>
 				) : null}
 			</div>
 			{choices.length > 0 ? (
@@ -191,12 +195,12 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 							key={option.id}
 							className={clsx(
 								"flex min-h-6 max-w-full items-center gap-1.5 rounded-pill bg-surface-2 px-2.5 py-0.5 text-label",
-								option.retired ? "text-text-subtle" : "text-text",
+								option.retired ? "text-text-muted" : "text-text",
 							)}
 						>
 							<span className="min-w-0 wrap-break-word">{option.name}</span>
 							{option.retired ? (
-								<span className="text-micro text-text-subtle">
+								<span className="text-micro text-text-muted">
 									{t(kernelMessage("client.assistant.tracker.retired"))}
 								</span>
 							) : null}
@@ -205,13 +209,13 @@ function TrackerFieldRow(props: { readonly hint: boolean; readonly field: Tracke
 				</ul>
 			) : null}
 			{privacy === null ? null : (
-				<p className="flex items-center gap-1.5 text-micro text-text-subtle">
+				<p className="flex items-center gap-1.5 text-micro text-text-muted">
 					<AppIcon size="xs" name="lock" />
 					{t(privacy)}
 				</p>
 			)}
 			{props.hint ? (
-				<p className="flex items-center gap-1.5 text-micro text-text-subtle">
+				<p className="flex items-center gap-1.5 text-micro text-text-muted">
 					<AppIcon size="xs" name="lightbulb" />
 					{t(kernelMessage("client.assistant.tracker.hint"))}
 				</p>

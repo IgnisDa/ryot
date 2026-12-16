@@ -14,10 +14,7 @@ type AboutVersionsProps = {
 export function AboutVersions(props: AboutVersionsProps) {
 	const t = useT();
 	return (
-		<SettingsSection
-			title={t(kernelMessage("client.settings.about.version.title"))}
-			detail={t(kernelMessage("client.settings.about.version.detail"))}
-		>
+		<SettingsSection title={t(kernelMessage("client.settings.about.version.title"))}>
 			<RowGroup>
 				<VersionRow
 					version={import.meta.env.RYOT_VERSION}
@@ -36,13 +33,13 @@ function VersionRow(props: { readonly label: string; readonly version: string })
 			title={props.label}
 			trailing={
 				url === undefined ? (
-					<span className="truncate font-mono text-label text-text">{props.version}</span>
+					<span className="truncate text-label tabular-nums text-text">{props.version}</span>
 				) : (
 					<a
 						href={url}
 						target="_blank"
 						rel="noreferrer"
-						className="truncate font-mono text-label text-accent-text hover:underline"
+						className="truncate text-label tabular-nums text-accent-text hover:underline"
 					>
 						{props.version}
 					</a>

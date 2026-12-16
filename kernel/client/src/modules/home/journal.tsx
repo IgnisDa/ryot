@@ -3,6 +3,8 @@ import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { MetricGrid } from "@ryot-io/plugin-ui-sdk";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
 import { type ReactNode, useId } from "react";
 
@@ -27,33 +29,6 @@ const MAX_DETAILS = 3;
 export const hasActivity = (journal: Journal) =>
 	journal.recent.length > 0 || (journal.days ?? []).some((day) => day.count > 0);
 
-export function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
-	const formatters = useFormatters();
-	const t = useT();
-	return (
-		<HomeSection title={t(kernelMessage("client.home.journal.recent"))}>
-			{(headingId) => (
-				<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
-					{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
-						<li key={rows[0].key} className="grid min-w-0 gap-2">
-							{day ? (
-								<time dateTime={day} className="text-label font-medium text-text-muted">
-									{formatters
-										.dateTime({ timeZone: "UTC", dateStyle: "long" })
-										.format(Date.parse(day))}
-								</time>
-							) : null}
-							{rows.map((row) => (
-								<Moment row={row} key={row.key} />
-							))}
-						</li>
-					))}
-				</ul>
-			)}
-		</HomeSection>
-	);
-}
-
 export function Week(props: {
 	readonly days: NonNullable<Journal["days"]>;
 	readonly totals: NonNullable<Journal["totals"]>;
@@ -66,28 +41,44 @@ export function Week(props: {
 	}
 	return (
 		<HomeSection title={t(kernelMessage("client.home.journal.week"))}>
-			{(heading) => (
-				<dl
-					aria-labelledby={heading}
-					className="grid grid-cols-2 gap-4 border-y border-border py-4"
-				>
-					{[
+			{() => (
+				<MetricGrid
+					compact
+					variant="plain"
+					metrics={[
 						{ count: active, label: kernelMessage("client.home.journal.active-days") },
 						...props.totals.slice(0, 5),
-					].map(({ label, count }, index) => (
-						<div key={JSON.stringify(label)} className="flex min-w-0 flex-col-reverse gap-1">
-							<dt className="text-label text-text-muted">{formatDisplayText(t, label)}</dt>
-							<dd
-								className={clsx(
-									"text-title font-semibold tabular-nums",
-									index === 0 && "text-accent-text",
-								)}
-							>
-								{formatters.number().format(count)}
-							</dd>
-						</div>
+					].map(({ label, count }) => ({
+						key: JSON.stringify(label),
+						label: formatDisplayText(t, label),
+						text: formatters.number().format(count),
+					}))}
+				/>
+			)}
+		</HomeSection>
+	);
+}
+
+export function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
+	const formatters = useFormatters();
+	const t = useT();
+	return (
+		<HomeSection title={t(kernelMessage("client.home.journal.recent"))}>
+			{(headingId) => (
+				<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
+					{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
+						<li key={rows[0].key} className="grid min-w-0 gap-2">
+							{day ? (
+								<time dateTime={day} className="text-label font-medium text-text-muted">
+									{formatCalendarDate(formatters, "longDate", day)}
+								</time>
+							) : null}
+							{rows.map((row) => (
+								<Moment row={row} key={row.key} />
+							))}
+						</li>
 					))}
-				</dl>
+				</ul>
 			)}
 		</HomeSection>
 	);

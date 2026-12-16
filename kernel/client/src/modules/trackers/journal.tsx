@@ -7,7 +7,6 @@ import type {
 import { fromScale } from "@ryot-io/contract/modules/events/rating-scale";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import type { Formatters } from "@ryot-io/i18n/formatters";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -21,11 +20,10 @@ import {
 	TimelineEntry,
 	TimelineGroup,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useRef, useState } from "react";
-
-import { formatDateTime } from "#/modules/ui/date-time";
 
 import { JournalMap } from "./journal-map";
 import { LinkedTimeline } from "./links-input";
@@ -61,14 +59,6 @@ const isKind = <K extends Structured["kind"]>(
 
 const entryDay = (entry: TrackerRecordEntry) =>
 	localDateOf(entry.localDate ?? entry.occurredAt, deviceTimeZone());
-
-const formatDay = (formatters: Formatters, day: string) =>
-	formatters
-		.dateTime({ timeZone: "UTC", dateStyle: "medium" })
-		.format(new Date(`${day}T00:00:00Z`));
-
-const formatTime = (formatters: Formatters, entry: TrackerRecordEntry) =>
-	formatters.dateTime({ timeStyle: "short" }).format(new Date(entry.occurredAt));
 
 const entryLocation = (definition: TrackerDefinition, entry: TrackerRecordEntry) =>
 	definition.fields.reduce<null | TrackerLocation>((found, field) => {
@@ -182,7 +172,7 @@ export function ReturnSummary(props: { readonly entries: readonly TrackerRecordE
 											{t(
 												kernelMessage("client.records.return.detail", {
 													count: story.visits,
-													date: formatDay(formatters, story.latest.day),
+													date: formatCalendarDate(formatters, "date", story.latest.day),
 												}),
 											)}
 										</span>
@@ -215,11 +205,14 @@ export function JournalTimeline(props: {
 				<TimelineGroup
 					key={group.day}
 					compact={props.compact}
-					label={formatDay(formatters, group.day)}
+					label={formatCalendarDate(formatters, "date", group.day)}
 				>
 					{group.entries.map((entry) => {
-						const when = formatDateTime(formatters, entry.occurredAt);
-						const time = entry.localDate === undefined ? formatTime(formatters, entry) : null;
+						const when = formatDate(formatters, "dateTime", entry.occurredAt);
+						const time =
+							entry.localDate === undefined
+								? formatDate(formatters, "time", entry.occurredAt)
+								: null;
 						const title = props.showItem ? entry.itemName : (time ?? props.definition.entryName);
 						return (
 							<TimelineEntry
@@ -227,7 +220,7 @@ export function JournalTimeline(props: {
 								meta={props.showItem && time !== null ? <span>{time}</span> : undefined}
 								marker={{
 									emphasis: entry.id === props.selected,
-									tone: entry.id === props.selected ? "accent" : "muted",
+									tone: entry.id === props.selected ? "brand" : "muted",
 								}}
 								title={
 									<span

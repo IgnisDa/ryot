@@ -331,7 +331,7 @@ export function AuthenticatedShell(props: {
 									inert={drawerOpen}
 									data-testid="shell-content"
 									data-drawer-open={drawerOpen || undefined}
-									className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-transform duration-150 data-drawer-open:translate-x-[18px] motion-reduce:transition-none"
+									className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden transition-transform duration-150 data-drawer-open:translate-x-4.5 motion-reduce:transition-none"
 								>
 									{impersonation && authSnapshot.status === "authenticated" && (
 										<ImpersonationBanner

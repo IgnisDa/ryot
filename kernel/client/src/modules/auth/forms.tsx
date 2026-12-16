@@ -115,7 +115,7 @@ export function TwoFactorForm(props: {
 				<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 					{([canSubmit, isSubmitting]) => (
 						<>
-							<Button type="submit" variant="primary" className="w-full" disabled={!canSubmit}>
+							<Button width="full" type="submit" variant="primary" disabled={!canSubmit}>
 								{t(
 									isSubmitting
 										? kernelMessage("client.auth.two-factor.verifying")
@@ -271,9 +271,9 @@ export function CredentialsForm(props: {
 				<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 					{([canSubmit, isSubmitting]) => (
 						<Button
+							width="full"
 							type="submit"
 							variant="primary"
-							className="w-full"
 							disabled={props.disabled || !canSubmit}
 						>
 							{t(isSubmitting ? content.pending : content.action)}

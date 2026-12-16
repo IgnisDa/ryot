@@ -1,3 +1,4 @@
+import { palette } from "@ryot-io/brand";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -8,12 +9,6 @@ const config = defineConfig((_conf) => {
 	return {
 		tsconfig: "tsconfig.json",
 		define: { "import.meta.env.RYOT_VERSION": JSON.stringify(process.env["RYOT_VERSION"]) },
-		plugins: [
-			devtools(),
-			tailwindcss(),
-			tanstackRouter({ target: "react", autoCodeSplitting: true }),
-			viteReact(),
-		],
 		resolve: {
 			tsconfigPaths: true,
 			alias: [
@@ -35,6 +30,25 @@ const config = defineConfig((_conf) => {
 				},
 			},
 		},
+		plugins: [
+			devtools(),
+			tailwindcss(),
+			tanstackRouter({ target: "react", autoCodeSplitting: true }),
+			viteReact(),
+			{
+				name: "ryot-theme-color",
+				transformIndexHtml: () =>
+					(["light", "dark"] as const).map((theme) => ({
+						tag: "meta",
+						injectTo: "head",
+						attrs: {
+							name: "theme-color",
+							content: palette[theme].bg,
+							media: `(prefers-color-scheme: ${theme})`,
+						},
+					})),
+			},
+		],
 	};
 });
 

@@ -1,4 +1,3 @@
-import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
@@ -11,11 +10,12 @@ import {
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
-	Menu,
+	MenuButton,
 	type MenuItem,
 	SearchField,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { DataTable, type DataTableColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
@@ -93,42 +93,27 @@ function UserPageStatus(props: {
 	);
 }
 
-const formatDate = (formatters: Formatters, value: string) =>
-	formatters.dateTime({ dateStyle: "medium" }).format(new Date(value));
-
 const userColumns = (
 	t: (message: Message) => Text,
 ): ReadonlyArray<DataTableColumn<InstanceAdminUser>> => [
-	{
-		id: "email",
-		headerClassName: "px-2 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.users.column.email")),
-	},
+	{ id: "email", header: t(kernelMessage("client.instance-admin.users.column.email")) },
 	{
 		id: "name",
-		headerClassName: "hidden px-2 py-3 font-semibold md:table-cell",
+		headerClassName: "hidden md:table-cell",
 		header: t(kernelMessage("client.instance-admin.users.column.name")),
 	},
 	{
 		id: "auth",
-		headerClassName: "hidden px-2 py-3 font-semibold md:table-cell",
+		headerClassName: "hidden md:table-cell",
 		header: t(kernelMessage("client.instance-admin.users.column.auth")),
 	},
-	{
-		id: "status",
-		headerClassName: "px-2 py-3 font-semibold",
-		header: t(kernelMessage("client.instance-admin.users.column.status")),
-	},
+	{ id: "status", header: t(kernelMessage("client.instance-admin.users.column.status")) },
 	{
 		id: "created",
-		headerClassName: "hidden px-2 py-3 font-semibold lg:table-cell",
+		headerClassName: "hidden lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.users.column.created")),
 	},
-	{
-		id: "actions",
-		headerClassName: "px-2 py-3 font-semibold",
-		header: t(kernelMessage("sdk.browser.actions")),
-	},
+	{ id: "actions", header: t(kernelMessage("sdk.browser.actions")) },
 ];
 
 const logFailure = (label: string, cause: Cause.Cause<unknown>) =>
@@ -184,17 +169,16 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 			: [
 					{
 						id: "pagination-status",
-						cellClassName: "px-2 py-10 text-center text-text-muted",
+						cellClassName: "px-3 py-10 text-center text-text-muted",
 						content: <UserPageStatus state={pageState} onRetry={pagination.retry} />,
 					},
 				];
 
 	return (
 		<section className="max-w-6xl" aria-labelledby="instance-admin-users-title">
-			<h1 id="instance-admin-users-title" className="font-display text-title font-semibold">
+			<h1 id="instance-admin-users-title" className="font-display text-title">
 				{t(kernelMessage("client.instance-admin.users.title"))}
 			</h1>
-			<p className="ui-subtitle">{t(kernelMessage("client.instance-admin.users.subtitle"))}</p>
 			<SearchField
 				value={search}
 				onChange={setSearch}
@@ -203,14 +187,12 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				label={t(kernelMessage("client.instance-admin.users.search-label"))}
 				placeholder={t(kernelMessage("client.instance-admin.users.search-placeholder"))}
 			/>
-			<div className="mt-5 overflow-x-auto">
+			<div className="mt-5">
 				<DataTable
 					data={users}
 					columns={userColumns(t)}
 					bodyEndRows={bodyEndRows}
 					getRowId={(user) => user.id}
-					className="w-full border-collapse text-left text-body"
-					headerClassName="border-b border-border text-label text-text-muted"
 					renderRow={(user) => (
 						<UserRow
 							user={user}
@@ -469,9 +451,14 @@ function UserRow(props: {
 
 	return (
 		<>
-			<tr className="border-b border-border align-top">
-				<td className="min-w-48 px-2 py-4">
-					<p className={clsx("font-semibold", isDisabled && "text-text-muted line-through")}>
+			<tr className="border-t border-border align-top">
+				<td className="min-w-48 px-3 py-4">
+					<p
+						className={clsx(
+							"text-body font-semibold",
+							isDisabled && "text-text-muted line-through",
+						)}
+					>
 						{props.user.email}
 					</p>
 					<p className="mt-0.5 text-label text-text-muted md:hidden">
@@ -483,7 +470,7 @@ function UserRow(props: {
 						)}
 					</p>
 					{props.user.disabledAt && (
-						<p className="mt-1 text-label text-text-subtle">
+						<p className="mt-1 text-label text-text-muted">
 							{t(
 								kernelMessage("client.instance-admin.users.disabled-since", {
 									date: new Date(props.user.disabledAt),
@@ -492,26 +479,26 @@ function UserRow(props: {
 						</p>
 					)}
 				</td>
-				<td className="hidden px-2 py-4 text-text-muted md:table-cell">{props.user.name}</td>
-				<td className="hidden px-2 py-4 text-text-muted md:table-cell">
+				<td className="hidden px-3 py-4 text-text-muted md:table-cell">{props.user.name}</td>
+				<td className="hidden px-3 py-4 text-text-muted md:table-cell">
 					{t(authLabel(props.user.authState))}
 				</td>
-				<td className="px-2 py-4">
+				<td className="px-3 py-4">
 					{isDisabled && (
 						<Badge variant="danger">
 							{t(kernelMessage("client.instance-admin.users.status.disabled"))}
 						</Badge>
 					)}
 				</td>
-				<td className="hidden px-2 py-4 whitespace-nowrap text-text-muted lg:table-cell">
-					{formatDate(formatters, props.user.createdAt)}
+				<td className="hidden px-3 py-4 whitespace-nowrap text-text-muted lg:table-cell">
+					{formatDate(formatters, "date", props.user.createdAt)}
 				</td>
-				<td className="w-14 px-2 py-3">
-					<Menu
+				<td className="w-14 px-3 py-3">
+					<MenuButton
 						note={resetNote}
 						items={actionItems}
 						label={t(kernelMessage("client.instance-admin.users.actions-menu"))}
-						trigger={
+						triggerElement={
 							<IconButton
 								tone="filled"
 								ref={triggerRef}
@@ -529,8 +516,8 @@ function UserRow(props: {
 				</td>
 			</tr>
 			{(error !== undefined || result !== null || impersonationUrl !== null) && (
-				<tr className="border-b border-border">
-					<td colSpan={6} className="px-2 py-3">
+				<tr className="border-t border-border">
+					<td colSpan={6} className="px-3 py-3">
 						{error && (
 							<p role="alert" className="text-body text-danger">
 								{t(error)}

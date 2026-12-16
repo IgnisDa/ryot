@@ -19,13 +19,13 @@ import {
 	RatingValue,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";
 import { CollectionLoadDialog } from "#/modules/collections/collection-load-dialog";
 import { preferencesQuery } from "#/modules/settings/preferences-service";
-import { formatDateTime } from "#/modules/ui/date-time";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
 
 import { CollectionReviewEditor } from "./review-editor";
@@ -103,7 +103,9 @@ function CollectionReviewCard(props: {
 	return (
 		<Card className="grid gap-3">
 			<div className="flex items-center justify-between gap-3">
-				<time dateTime={review.occurredAt}>{formatDateTime(formatters, review.occurredAt)}</time>
+				<time dateTime={review.occurredAt}>
+					{formatDate(formatters, "dateTime", review.occurredAt)}
+				</time>
 				{rating == null || props.scale === undefined ? null : (
 					<RatingValue rating={rating} scale={props.scale} className="font-semibold" />
 				)}

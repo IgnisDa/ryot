@@ -18,6 +18,7 @@ import { PasskeySignIn } from "#/modules/auth/passkey-sign-in";
 import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
+import { AuthCard } from "#/modules/ui/standalone-page";
 
 const OIDC_REAUTHENTICATION_KEY = "ryot:passkeys:oidc-reauthentication";
 
@@ -173,10 +174,7 @@ function OAuthPasskeys() {
 
 	return (
 		<OAuthPasskeysFrame>
-			<section
-				aria-labelledby="auth-title"
-				className="ui-stack ui-card mx-auto w-[min(100%,480px)]"
-			>
+			<AuthCard labelledBy="auth-title">
 				{step.kind === "manage" && (
 					<PasskeyManagement
 						actions={auth}
@@ -209,7 +207,7 @@ function OAuthPasskeys() {
 							onModeChange={() => undefined}
 						/>
 						<div className="ui-stack">
-							<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-subtle before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
+							<p className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-label text-text-muted before:h-px before:bg-border before:content-[''] after:h-px after:bg-border after:content-['']">
 								{t(kernelMessage("client.route.oauth-login.or"))}
 							</p>
 							<PasskeySignIn
@@ -222,8 +220,8 @@ function OAuthPasskeys() {
 							{oidcError && <FieldMessage>{t(oidcError)}</FieldMessage>}
 							{methods.oidc && (
 								<Button
+									width="full"
 									type="button"
-									className="w-full"
 									variant="secondary"
 									disabled={oidcPending}
 									onClick={signInWithOidc}
@@ -235,7 +233,7 @@ function OAuthPasskeys() {
 								</Button>
 							)}
 						</div>
-						<p className="text-center text-label text-text-subtle">
+						<p className="text-center text-label text-text-muted">
 							{t(
 								kernelMessage("client.route.oauth-passkeys.sign-in-again", {
 									hostname: new URL(server).hostname,
@@ -244,7 +242,7 @@ function OAuthPasskeys() {
 						</p>
 					</>
 				)}
-			</section>
+			</AuthCard>
 		</OAuthPasskeysFrame>
 	);
 }

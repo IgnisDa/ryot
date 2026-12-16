@@ -622,7 +622,7 @@ describe("backup restore", () => {
 					waitFor(() => expect(view.router.state.location.search.restore).toBe(true)),
 				);
 				const wizard = yield* Effect.promise(() => screen.findByRole("dialog"));
-				expect(wizard.textContent).toContain("Step 1 of 2 · Choose your backup file");
+				expect(wizard.textContent).toContain("Step 1 of 2: Choose your backup file");
 
 				fireEvent.click(within(wizard).getByRole("button", { name: "Close the restore wizard" }));
 				yield* Effect.promise(() =>
@@ -703,7 +703,7 @@ describe("backup restore", () => {
 					),
 				);
 				expect(screen.getByRole("dialog").textContent).toContain(
-					"Step 2 of 2 · Confirm the restore",
+					"Step 2 of 2: Confirm the restore",
 				);
 			}),
 		testTimeout,

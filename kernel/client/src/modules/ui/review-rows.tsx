@@ -152,7 +152,7 @@ export function SchemaReviewRowList(props: { readonly rows: readonly SchemaRevie
 					key={row.label}
 					className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3"
 				>
-					<span className="text-label text-text-subtle sm:w-40">{row.label}</span>
+					<span className="text-label text-text-muted sm:w-40">{row.label}</span>
 					<span className="min-w-0 flex-1 text-body font-medium text-text">{row.value}</span>
 				</div>
 			))}

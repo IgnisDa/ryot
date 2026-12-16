@@ -36,6 +36,24 @@ export type NotificationChannelDefinition = {
 };
 
 const notificationChannelDefinitions = {
+	email: {
+		slug: "email",
+		group: GROUPS.email,
+		name: kernelMessage("client.notifications.channel.email.name"),
+		description: kernelMessage("client.notifications.channel.email.description"),
+		schema: {
+			fields: {
+				recipient: {
+					position: 1,
+					type: "string",
+					format: { kind: "email" },
+					validation: { required: true },
+					description: "The address notifications are sent to.",
+					label: kernelMessage("client.notifications.field.recipient"),
+				},
+			},
+		},
+	},
 	push_safer: {
 		name: "Pushsafer",
 		slug: "push_safer",
@@ -93,25 +111,6 @@ const notificationChannelDefinitions = {
 			},
 		},
 	},
-	email: {
-		slug: "email",
-		group: GROUPS.email,
-		name: kernelMessage("client.notifications.channel.email.name"),
-		description: kernelMessage("client.notifications.channel.email.description"),
-		schema: {
-			fields: {
-				recipient: {
-					position: 1,
-					type: "string",
-					format: { kind: "email" },
-					validation: { required: true },
-					description: "The address notifications are sent to.",
-					label: kernelMessage("client.notifications.field.recipient"),
-					hint: kernelMessage("client.notifications.channel.email.recipient-help"),
-				},
-			},
-		},
-	},
 	apprise: {
 		slug: "apprise",
 		name: "Apprise",
@@ -119,6 +118,14 @@ const notificationChannelDefinitions = {
 		description: kernelMessage("client.notifications.channel.apprise.description"),
 		schema: {
 			fields: {
+				baseUrl: {
+					position: 1,
+					type: "string",
+					format: { kind: "url" },
+					validation: { required: true },
+					description: "Where your Apprise API server is reachable.",
+					label: kernelMessage("client.notifications.field.server-url"),
+				},
 				key: {
 					position: 2,
 					secret: true,
@@ -127,15 +134,6 @@ const notificationChannelDefinitions = {
 					description: "The Apprise configuration to notify.",
 					label: kernelMessage("client.notifications.field.configuration-key"),
 					hint: kernelMessage("client.notifications.channel.apprise.key-help"),
-				},
-				baseUrl: {
-					position: 1,
-					type: "string",
-					format: { kind: "url" },
-					validation: { required: true },
-					description: "Where your Apprise API server is reachable.",
-					label: kernelMessage("client.notifications.field.server-url"),
-					hint: kernelMessage("client.notifications.channel.apprise.base-url-help"),
 				},
 			},
 		},
@@ -154,6 +152,14 @@ const notificationChannelDefinitions = {
 					label: kernelMessage("client.notifications.field.priority"),
 					hint: kernelMessage("client.notifications.channel.gotify.priority-help"),
 				},
+				baseUrl: {
+					position: 1,
+					type: "string",
+					format: { kind: "url" },
+					validation: { required: true },
+					description: "Where your Gotify server is reachable.",
+					label: kernelMessage("client.notifications.field.server-url"),
+				},
 				token: {
 					position: 2,
 					secret: true,
@@ -162,15 +168,6 @@ const notificationChannelDefinitions = {
 					description: "The token of the Gotify application to post as.",
 					label: kernelMessage("client.notifications.field.application-token"),
 					hint: kernelMessage("client.notifications.channel.gotify.token-help"),
-				},
-				baseUrl: {
-					position: 1,
-					type: "string",
-					format: { kind: "url" },
-					validation: { required: true },
-					description: "Where your Gotify server is reachable.",
-					label: kernelMessage("client.notifications.field.server-url"),
-					hint: kernelMessage("client.notifications.channel.gotify.base-url-help"),
 				},
 			},
 		},

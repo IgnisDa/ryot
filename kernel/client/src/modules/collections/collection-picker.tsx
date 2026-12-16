@@ -9,7 +9,6 @@ import {
 	useRyotInfiniteQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
-	Badge,
 	Button,
 	Dialog,
 	Field,
@@ -168,17 +167,14 @@ function CollectionOptions(props: {
 			<ul className="grid gap-2">
 				{items.map((option) => (
 					<li key={option.id}>
-						<Button className="w-full" variant="secondary" onClick={() => props.onSelect(option)}>
+						<Button width="full" variant="secondary" onClick={() => props.onSelect(option)}>
 							<span className="min-w-0 flex-1 text-left wrap-break-word">{option.name}</span>
-							<span className="flex shrink-0 items-center gap-2">
-								{option.added ? (
-									<Badge size="sm" variant="success">
-										<AppIcon size="xs" name="check" />
-										{t(kernelMessage("client.collections.picker.added"))}
-									</Badge>
-								) : null}
-								<AppIcon name="chevron-right" className="text-text-subtle" />
-							</span>
+							{option.added ? (
+								<span className="flex shrink-0 items-center gap-1 text-label text-brand-text">
+									<AppIcon size="xs" name="check" />
+									{t(kernelMessage("client.collections.picker.added"))}
+								</span>
+							) : null}
 						</Button>
 					</li>
 				))}

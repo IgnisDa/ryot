@@ -1,3 +1,4 @@
+import { ryoMark } from "@ryot-io/brand/ryo";
 import type { AssistantConversationStatus } from "@ryot-io/contract/modules/assistant/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -94,41 +95,30 @@ export function AssistantSprite(props: {
 		<svg
 			data-mood={mood}
 			aria-hidden="true"
-			viewBox="0 0 120 132"
+			viewBox={ryoMark.viewBox}
 			className={clsx("assistant-sprite shrink-0 overflow-visible", props.className)}
 		>
 			<defs>
 				<linearGradient x1="0" y1="0" x2="0" y2="1" id={gradient}>
-					<stop offset="0" stopColor="#ffd166" />
-					<stop offset="0.48" stopColor="#ff922b" />
-					<stop offset="1" stopColor="#f0590a" />
+					{ryoMark.flameStops.map((stop) => (
+						<stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />
+					))}
 				</linearGradient>
 			</defs>
-			<ellipse ry={5} cx={60} rx={30} cy={125} className="assistant-sprite-shadow fill-text/15" />
+			<ellipse {...ryoMark.shadow} className="assistant-sprite-shadow fill-text/15" />
 			<g className="assistant-sprite-body">
-				<path
-					fill={`url(#${gradient})`}
-					d="M62 8C70 28 100 46 100 76C100 99 82 114 60 114C38 114 20 99 20 76C20 50 50 36 62 8Z"
-				/>
-				<ellipse cx={60} cy={98} rx={26} ry={11} fill="#fff" opacity={0.16} />
-				<ellipse
-					cx={38}
-					cy={66}
-					rx={5.5}
-					ry={10.5}
-					fill="#fff"
-					opacity={0.5}
-					transform="rotate(-24 38 66)"
-				/>
-				{[41, 79].map((x) => (
+				<path d={ryoMark.flame} fill={`url(#${gradient})`} />
+				<ellipse {...ryoMark.glow} fill={ryoMark.highlight} />
+				<ellipse {...ryoMark.shine} fill={ryoMark.highlight} />
+				{ryoMark.cheeks.xs.map((x) => (
 					<ellipse
 						cx={x}
 						key={x}
-						cy={89}
-						rx={5.6}
-						ry={3.2}
+						cy={ryoMark.cheeks.cy}
+						rx={ryoMark.cheeks.rx}
+						ry={ryoMark.cheeks.ry}
 						className="fill-group-crimson"
-						opacity={mood === "done" ? 0.7 : 0.45}
+						opacity={mood === "done" ? 0.7 : ryoMark.cheeks.opacity}
 					/>
 				))}
 				<Eyes mood={mood} />
@@ -140,7 +130,7 @@ export function AssistantSprite(props: {
 }
 
 function Mouth(props: { readonly mood: AssistantMood }) {
-	const [x, y] = [60, 91];
+	const { x, y } = ryoMark.mouth;
 	if (props.mood === "thinking") {
 		return <circle r={2.5} cx={x + 3} cy={y + 1} className={INK} />;
 	}
@@ -164,7 +154,7 @@ function Mouth(props: { readonly mood: AssistantMood }) {
 	if (props.mood === "working") {
 		return line(`M${x - 4} ${y + 1}Q${x} ${y + 3} ${x + 4} ${y + 1}`, 2.8);
 	}
-	return line(`M${x - 5} ${y}Q${x} ${y + 5} ${x + 5} ${y}`, 2.8);
+	return line(ryoMark.mouth.d, ryoMark.mouth.width);
 }
 
 function Flourish(props: { readonly mood: AssistantMood }) {
@@ -217,7 +207,8 @@ function Flourish(props: { readonly mood: AssistantMood }) {
 }
 
 function Eyes(props: { readonly mood: AssistantMood }) {
-	const [left, right, y] = [48, 72, 80];
+	const [left, right] = ryoMark.eyes.xs;
+	const y = ryoMark.eyes.cy;
 	if (props.mood === "done") {
 		return (
 			<>
@@ -236,7 +227,8 @@ function Eyes(props: { readonly mood: AssistantMood }) {
 			</>
 		);
 	}
-	const radius = props.mood === "waiting" ? 6.2 : 5.4;
+	const radius = props.mood === "waiting" ? 6.2 : ryoMark.eyes.r;
+	const { catchlight } = ryoMark.eyes;
 	const [dx, dy] = props.mood === "thinking" ? [2.2, -2.6] : [0, 0];
 	return (
 		<>
@@ -244,7 +236,12 @@ function Eyes(props: { readonly mood: AssistantMood }) {
 				{[left, right].map((x) => (
 					<g key={x}>
 						<circle r={radius} cx={x + dx} cy={y + dy} className={INK} />
-						<circle fill="#fff" cx={x + dx - 1.9} cy={y + dy - 2.1} r={radius * 0.34} />
+						<circle
+							fill={ryoMark.highlight}
+							cx={x + dx + catchlight.dx}
+							cy={y + dy + catchlight.dy}
+							r={radius * catchlight.scale}
+						/>
 					</g>
 				))}
 			</g>

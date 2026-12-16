@@ -119,7 +119,7 @@ export function JournalMap(props: {
 							<MapMark />
 							<span
 								aria-hidden="true"
-								className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden max-w-48 -translate-x-1/2 truncate rounded-sm bg-raised px-2 py-0.5 text-label text-text shadow-sm group-hover:block group-focus-visible:block"
+								className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden max-w-48 -translate-x-1/2 truncate rounded-sm bg-raised px-2 py-0.5 text-label text-text shadow-small group-hover:block group-focus-visible:block"
 							>
 								{first.name}
 							</span>
@@ -133,7 +133,7 @@ export function JournalMap(props: {
 							aria-label={t(
 								kernelMessage("client.journal-map.cluster", { count: group.points.length }),
 							)}
-							className="absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent-ink bg-accent text-label font-semibold text-accent-ink tabular-nums shadow-sm transition-transform duration-100 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
+							className="absolute flex size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-accent-ink bg-accent text-label font-semibold text-accent-ink tabular-nums shadow-small transition-transform duration-100 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:transition-none"
 						>
 							{group.points.length}
 						</button>

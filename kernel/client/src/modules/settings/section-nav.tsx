@@ -63,7 +63,7 @@ export function SettingsSectionNav(props: SettingsSectionNavProps) {
 									>
 										<AppIcon name={section.icon} className="text-text-muted" />
 										<span className="flex-1">{t(section.label)}</span>
-										{isIndex && <AppIcon name="chevron-right" className="text-text-subtle" />}
+										{isIndex && <AppIcon name="chevron-right" className="text-text-muted" />}
 									</a>
 								);
 							})}

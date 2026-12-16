@@ -5,12 +5,14 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
+	useNow,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
 	DestructiveConfirmation,
+	EmptyState,
 	MenuButton,
 	type MenuItem,
 	StatusMessage,
@@ -49,14 +51,13 @@ import {
 } from "#/modules/integrations/service";
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
-import { StatusState } from "#/modules/ui/status-state";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 import { useLatestDefined } from "#/modules/ui/use-latest-defined";
-import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 export const Route = createFileRoute("/_authenticated/settings/integrations/$integrationId")({
 	component: IntegrationDetailRoute,
@@ -93,6 +94,21 @@ function IntegrationDetailRoute() {
 	return <StandardIntegrationDetail integration={loaded.integration} />;
 }
 
+function DemoIntegrationDetail() {
+	const t = useT();
+	return (
+		<SettingsFrame
+			backFallbackHref="/settings/integrations"
+			title={t(kernelMessage("client.route.settings.integration.title"))}
+		>
+			<EmptyState
+				description={t(demoProtectionMessage)}
+				title={t(kernelMessage("client.route.settings.integration.demo-unavailable"))}
+			/>
+		</SettingsFrame>
+	);
+}
+
 function IntegrationPending() {
 	const t = useT();
 	return (
@@ -103,22 +119,6 @@ function IntegrationPending() {
 			<StatusMessage tone="pending" className="py-16 text-center text-body">
 				{t(kernelMessage("client.route.settings.integration.loading"))}
 			</StatusMessage>
-		</SettingsFrame>
-	);
-}
-
-function DemoIntegrationDetail() {
-	const t = useT();
-	return (
-		<SettingsFrame
-			backFallbackHref="/settings/integrations"
-			title={t(kernelMessage("client.route.settings.integration.title"))}
-		>
-			<StatusState
-				className="py-16"
-				detail={t(demoProtectionMessage)}
-				title={t(kernelMessage("client.route.settings.integration.demo-unavailable"))}
-			/>
 		</SettingsFrame>
 	);
 }
@@ -147,11 +147,10 @@ function IntegrationNotFound() {
 			backFallbackHref="/settings/integrations"
 			title={t(kernelMessage("client.route.settings.integration.title"))}
 		>
-			<StatusState
-				className="py-16"
-				icon={<AppIcon size="2xl" name="search-x" className="text-text-subtle" />}
+			<EmptyState
+				icon={<AppIcon size="2xl" name="search-x" className="text-text-muted" />}
 				title={t(kernelMessage("client.route.settings.integration.not-found-title"))}
-				detail={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
+				description={t(kernelMessage("client.route.settings.integration.not-found-detail"))}
 			/>
 		</SettingsFrame>
 	);
@@ -236,7 +235,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 	useFormSeed(form, JSON.stringify([integration.id, integration.updatedAt, provider?.slug]), () =>
 		provider === undefined ? {} : storedIntegrationFormValues({ provider, integration }),
 	);
-	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
 
 	const isPolling = runItems.some((run) => !isTerminalRunStatus(run.status));
 	useRunPolling({ enabled: isPolling, refresh: runs.refetch, intervalMs: RUN_LIST_POLL_MS });
@@ -290,7 +289,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				/>
 			}
 			meta={
-				<p className="text-label text-text-subtle">
+				<p className="text-label text-text-muted">
 					{t(
 						kernelMessage("client.route.settings.integration.meta", {
 							lot: integrationLotLabel(integration.lot),

@@ -1,9 +1,6 @@
 import { badRequest, DbError, validationFailed } from "@ryot-io/contract/errors";
 import { PluginNotFoundError, PluginRequestError } from "@ryot-io/contract/modules/plugins/schemas";
-import {
-	PLUGIN_USER_SETTINGS_MAX_BYTES,
-	resolvePluginUserSettings,
-} from "@ryot-io/contract/modules/plugins/user-settings";
+import { resolvePluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
@@ -118,15 +115,11 @@ export class PluginUserSettingsWriter extends Context.Service<PluginUserSettings
 										),
 							}).pipe(
 								Effect.catchTags({
+									PluginUserSettingsTooLarge: () =>
+										badRequest(kernelMessage("error.plugins.user-settings-too-large")),
 									PropertyValidationError: (error) =>
 										validationFailed(
 											error.issues.map(({ path }) => ({ path, issue: "invalid-value" as const })),
-										),
-									PluginUserSettingsTooLarge: () =>
-										badRequest(
-											kernelMessage("error.plugins.user-settings-too-large", {
-												maxBytes: PLUGIN_USER_SETTINGS_MAX_BYTES,
-											}),
 										),
 								}),
 							);

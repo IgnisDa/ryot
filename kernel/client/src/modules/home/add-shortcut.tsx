@@ -12,13 +12,11 @@ import {
 	Dialog,
 	EmptyState,
 	Notice,
-	RadioGroup,
-	RowGroup,
+	RadioList,
 	Skeleton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
 import { actionOptionsQuery } from "./service";
@@ -29,9 +27,6 @@ type Choice = { readonly id: string; readonly name: string };
 
 const actionKey = (action: ApplicationActionReference) =>
 	JSON.stringify([action.installationId, action.operationSlug]);
-
-const choiceClassName =
-	"flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-100 hover:bg-hover disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-12";
 
 export function AddShortcutDialog(props: {
 	readonly compact: boolean;
@@ -97,9 +92,9 @@ export function AddShortcutDialog(props: {
 				<fieldset disabled={props.pending} className="grid min-w-0 gap-5 border-0 p-0">
 					{props.actions.length > 1 ? (
 						<ChoiceList label={t(kernelMessage("client.home.add.action"))}>
-							<RadioGroup
+							<RadioList
+								variant="card"
 								value={actionId}
-								className="divide-y divide-border"
 								label={t(kernelMessage("client.home.add.action"))}
 								onChange={(value) => {
 									setActionId(value);
@@ -109,17 +104,6 @@ export function AddShortcutDialog(props: {
 									label: t(title),
 									value: actionKey(action),
 								}))}
-								renderOption={(option, isSelected) => ({
-									className: choiceClassName,
-									content: (
-										<>
-											<ChoiceMark selected={isSelected} />
-											<span className="min-w-0 flex-1 text-body font-medium text-text">
-												{option.label}
-											</span>
-										</>
-									),
-								})}
 							/>
 						</ChoiceList>
 					) : null}
@@ -144,20 +128,8 @@ function ChoiceList(props: { readonly label: Text; readonly children: ReactNode 
 			<p aria-hidden="true" className="text-label font-semibold text-text-muted">
 				{props.label}
 			</p>
-			<RowGroup>{props.children}</RowGroup>
+			{props.children}
 		</div>
-	);
-}
-
-function ChoiceMark(props: { readonly selected: boolean }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={clsx(
-				"size-4.5 shrink-0 rounded-full bg-surface transition-[border-width,border-color] duration-100 motion-reduce:transition-none",
-				props.selected ? "border-[5px] border-accent-deep" : "border-[1.5px] border-border-strong",
-			)}
-		/>
 	);
 }
 
@@ -201,14 +173,15 @@ function ActionChoices(props: {
 	const label = t(kernelMessage("client.home.add.choice"));
 	return (
 		<ChoiceList label={label}>
-			<RadioGroup
+			<RadioList
 				label={label}
+				variant="card"
 				value={props.value}
-				className="grid max-h-72 divide-y divide-border overflow-y-auto overscroll-contain"
+				className="max-h-72 overflow-y-auto overscroll-contain"
 				options={query.data.options.map((option) => ({
 					value: option.id,
-					unit: option.unit,
 					label: Text(option.name),
+					description: option.unit === null ? undefined : Text(option.unit),
 				}))}
 				onChange={(id) => {
 					const option = query.data?.options.find((candidate) => candidate.id === id);
@@ -216,20 +189,6 @@ function ActionChoices(props: {
 						props.onChange({ id, name: option.name });
 					}
 				}}
-				renderOption={(option, isSelected) => ({
-					className: choiceClassName,
-					content: (
-						<>
-							<ChoiceMark selected={isSelected} />
-							<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
-								{option.label}
-							</span>
-							{option.unit === null ? null : (
-								<span className="shrink-0 text-label text-text-muted">{option.unit}</span>
-							)}
-						</>
-					),
-				})}
 			/>
 		</ChoiceList>
 	);

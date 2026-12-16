@@ -27,9 +27,10 @@ export function DesktopSidebar({
 	return (
 		<aside
 			data-testid="desktop-sidebar"
+			data-surface={editing ? undefined : "pine"}
 			className={clsx(
-				"ui-chrome hidden shrink-0 flex-col border-r border-border bg-bg md:flex",
-				editing ? "w-100" : "w-66",
+				"ui-chrome hidden shrink-0 flex-col md:flex",
+				editing ? "w-100 border-r border-border bg-bg" : "w-66",
 			)}
 		>
 			{editing ? (

@@ -3,6 +3,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	paginationItems,
+	useNow,
 	useRyotInfiniteQuery,
 	useRyotMutation,
 	useRyotQuery,
@@ -37,8 +38,8 @@ import {
 	updatePreferencesMutation,
 } from "#/modules/settings/preferences-service";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 import { useSearchParamModal } from "#/modules/ui/search-param-modal";
-import { RELATIVE_TIME_REFRESH_MS, useNowMs } from "#/modules/ui/use-now-ms";
 
 const queryListState = (result: {
 	readonly isPending: boolean;
@@ -85,7 +86,7 @@ function IntegrationsRoute() {
 	const updatePreferences = useRyotMutation(updatePreferencesMutation);
 	const [requestedPause, setRequestedPause] = useState<boolean | undefined>();
 	const state = queryListState(listed);
-	const nowMs = useNowMs(RELATIVE_TIME_REFRESH_MS);
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
 
 	let providers: IntegrationProviderPickerState = { status: "loading" };
 	if (providerQuery.data !== undefined) {
