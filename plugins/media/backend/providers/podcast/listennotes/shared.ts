@@ -264,9 +264,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 				),
 			},
 		};
-		if (input.level === "base") {
-			return rootMetadata;
-		}
 		const episodes: PodcastEpisode[] = [];
 		const seenEpisodeIds = new Set<string>();
 		const incompleteInventory = () =>
@@ -320,10 +317,13 @@ export const details = defineProviderOperation("details", (input, host) =>
 			);
 		};
 		yield* collectPage(firstPage, 0, null);
-		const recommendations = yield* fetchRecommendations(host, input.externalId);
 		const podcast = yield* podcastWithEpisodes(rootMetadata, totalEpisodes, episodes, {
 			descriptionBaseUrl: "https://www.listennotes.com",
 		});
+		if (input.level === "base") {
+			return podcast;
+		}
+		const recommendations = yield* fetchRecommendations(host, input.externalId);
 		return {
 			...podcast,
 			relatedEntityGroups: [

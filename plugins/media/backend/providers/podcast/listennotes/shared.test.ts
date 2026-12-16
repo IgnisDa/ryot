@@ -101,7 +101,7 @@ describe("podcast.listennotes sandbox script", () => {
 		);
 	});
 
-	it("returns base podcast metadata without episode pages or recommendations", () => {
+	it("returns a base podcast with its episodes but no recommendations", () => {
 		const requests: URL[] = [];
 		const host = makeHost(
 			(_method, url) => {
@@ -109,8 +109,9 @@ describe("podcast.listennotes sandbox script", () => {
 				return httpSuccess({
 					genre_ids: [67],
 					title: "Podcast",
+					total_episodes: 1,
 					description: "A show.",
-					next_episode_pub_date: 2,
+					episodes: [{ id: "e1", title: "Episode", pub_date_ms: 1577836800000 }],
 				});
 			},
 			{ getCachedValue: () => Effect.succeed({ "67": "Comedy" }) },
@@ -123,32 +124,11 @@ describe("podcast.listennotes sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("Podcast");
-					expect(result.properties).toMatchObject({
-						description: "A show.",
-						sourceUrl: "https://www.listennotes.com/podcasts/Podcast-pod-1",
-					});
-					expect(result.properties).not.toHaveProperty("totalEpisodes");
-					expect(result.relatedEntityGroups).toEqual([
-						{
-							direction: "outgoing",
-							synchronization: "authoritative",
-							coverage: { status: "complete" },
-							relationshipSchemaSlug: "podcast-to-genre",
-							entities: [
-								{ name: "Comedy", externalId: "comedy", providerSlug: "genre.media-catalog" },
-							],
-						},
+					expect(result.childEntities).toMatchObject([{ name: "Episode", externalId: "e1" }]);
+					expect(result.relatedEntityGroups?.map((group) => group.relationshipSchemaSlug)).toEqual([
+						"podcast-to-genre",
 					]);
-					expect(result).not.toHaveProperty("childEntities");
-					expect(result).not.toHaveProperty("expectedChildEntitySchemaSlug");
-					expect(
-						requests.map(({ pathname, searchParams }) => [
-							pathname,
-							searchParams.get("next_episode_pub_date"),
-						]),
-					).toEqual([["/api/v2/podcasts/pod-1", "null"]]);
-					return undefined;
+					expect(requests.map(({ pathname }) => pathname)).toEqual(["/api/v2/podcasts/pod-1"]);
 				}),
 			),
 		);

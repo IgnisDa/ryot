@@ -352,8 +352,9 @@ iTunes episode lookup can return fewer episodes than the podcast's reported coun
 requested limit matches that count. Such a response fails before replacing child entities. Listen
 Notes also fails if a known episode total is not reached before its page cursor stops advancing.
 Unknown provider-search totals remain absent rather than being fabricated from a preview page.
-Podcast base imports return root metadata without enumerating episodes or recommendations. Full
-population validates the episode inventory before replacing children; an unknown iTunes total that
+Podcast providers return episodes at every level, because an import that populates at `base` then
+resolves episodes; only Listen Notes recommendations wait for `full`. Each population validates the
+episode inventory before replacing children; an unknown iTunes total that
 fills its two-hundred-episode lookup ceiling is incomplete, not proof of exhaustion.
 
 MusicBrainz artist recordings and release groups use browse continuations. Album membership scans

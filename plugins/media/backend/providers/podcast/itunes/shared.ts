@@ -198,9 +198,6 @@ export const details = defineProviderOperation("details", (input, host) => {
 					},
 					...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("podcast", genres) }),
 				};
-				if (input.level === "base") {
-					return rootMetadata;
-				}
 				const episodeLookup: Record<string, string> = {
 					lang: language,
 					media: "podcast",

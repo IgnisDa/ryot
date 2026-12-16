@@ -53,21 +53,14 @@ describe("podcast.itunes sandbox script", () => {
 			),
 		);
 	});
-	it("returns base podcast metadata without looking up episodes", () => {
-		const requests: URL[] = [];
-		const host = makeHost((_method, url) => {
-			requests.push(new URL(url));
-			return httpSuccess({
-				results: [
-					{
-						artistName: "Artist",
-						description: "A show.",
-						genres: ["Technology"],
-						collectionName: "Podcast",
-					},
-				],
-			});
-		});
+	it("returns a base podcast with its episodes", () => {
+		const host = makeHost((_method, url) =>
+			httpSuccess({
+				results: url.includes("entity=podcastEpisode")
+					? [{ trackId: 55, trackName: "Episode", releaseDate: "2020-01-01T00:00:00Z" }]
+					: [{ trackCount: 1, collectionName: "Podcast" }],
+			}),
+		);
 		return Effect.runPromise(
 			runSandboxTestScript(
 				providerTestOperation("details", provider.operations.details),
@@ -76,18 +69,7 @@ describe("podcast.itunes sandbox script", () => {
 				execution,
 			).pipe(
 				Effect.map((result) => {
-					expect(result.name).toBe("Podcast");
-					expect(result.properties).toMatchObject({
-						description: "A show.",
-						unlinkedCreators: [{ name: "Artist", roleCode: "artist" }],
-					});
-					expect(result.properties).not.toHaveProperty("totalEpisodes");
-					expect(result.relatedEntityGroups?.[0]?.relationshipSchemaSlug).toBe("podcast-to-genre");
-					expect(result).not.toHaveProperty("childEntities");
-					expect(result).not.toHaveProperty("expectedChildEntitySchemaSlug");
-					expect(requests).toHaveLength(1);
-					expect(requests[0]?.searchParams.get("entity")).toBe("podcast");
-					return undefined;
+					expect(result.childEntities).toMatchObject([{ name: "Episode", externalId: "55" }]);
 				}),
 			),
 		);
