@@ -100,6 +100,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const phone = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(phone, email, password, { entryPath: "/home" });
 		const bar = phone.getByTestId("phone-bar");
+		yield* bar.getByRole("link", { name: "Movies" }).waitFor();
 		expect(yield* bar.getByRole("link").allInnerTexts()).toEqual(["Home", "Books", "Movies"]);
 		yield* phone.getByRole("button", { exact: true, name: "Log" }).click();
 		const log = phone.getByRole("dialog", { name: "Log", exact: true });

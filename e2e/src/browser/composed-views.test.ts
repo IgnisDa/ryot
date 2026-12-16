@@ -541,7 +541,7 @@ it.live("warms private Pokemon presentation files without evaluating them until 
 		yield* runtime.getByRole("button", { name: "Load more" }).click();
 		const pokemonCard = runtime.locator(`[data-entity-id="${pokemon.id}"][data-layout="card"]`);
 		yield* expectVisibleText(pokemonCard, pokemon.name);
-		yield* expectVisibleText(pokemonCard, "Grass");
+		yield* expectVisibleText(pokemonCard, "Grass and Poison");
 		expect(
 			yield* runtime.locator("html").getAttribute("data-e2e-pokemon-presentation-evaluated"),
 		).toBe("true");
@@ -961,8 +961,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 				yield* expectVisibleText(workout, "60 kg × 8");
 
 				yield* expectVisibleText(pokemonItem, "05 Composed Bulbasaur");
-				yield* expectVisibleText(pokemonItem, "Grass");
-				yield* expectVisibleText(pokemonItem, "Poison");
+				yield* expectVisibleText(pokemonItem, "Grass and Poison");
 				const pokemonImage = pokemonItem.locator("img");
 				yield* pokemonImage.waitFor({ state: "visible" });
 				yield* pokemonImage.waitForFunction(
@@ -983,7 +982,8 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 		const workoutGrid = runtime.locator(`[data-entity-id="${workoutId}"][data-layout="grid"]`);
 		const pokemonGrid = runtime.locator(`[data-entity-id="${pokemon.id}"][data-layout="card"]`);
 		yield* expectRichEntities(showGrid, workoutGrid, pokemonGrid);
-		yield* expectVisibleText(workoutGrid, "Mon, Sep 7 · 8:00 AM");
+		yield* expectVisibleText(workoutGrid, "Mon, Sep 7");
+		yield* expectVisibleText(workoutGrid, "8:00 AM");
 		yield* expectVisibleText(workoutGrid, exercise.name);
 		const runtimeUrl = yield* clientImportUrl(frame, "@ryot-io/plugin-client-sdk/plugin");
 		const runtimeBase = runtimeUrl.slice(0, runtimeUrl.lastIndexOf("/") + 1);

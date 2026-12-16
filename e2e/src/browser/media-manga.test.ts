@@ -105,7 +105,9 @@ it.live("reviews a Manga chapter and edits it to the whole title", () =>
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByText(/^Reviewed the manga · Ch 8$/).waitFor({ state: "visible" });
+		yield* media
+			.getByText("Reviewed the manga at Ch 8", { exact: true })
+			.waitFor({ state: "visible" });
 		const [review] = yield* listEventsForEntity(client, entityId, undefined, 100, {
 			eventSchemaSlug: "review",
 		});
