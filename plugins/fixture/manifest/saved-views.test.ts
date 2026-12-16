@@ -28,15 +28,7 @@ describe("fixture saved-view presentations", () => {
 		expect(view.settings.subject.schemas).toEqual<unknown>([
 			{ slug: schema.slug, owner: { kind: "self" } },
 		]);
-		expect(view.settings.addAction).toEqual<unknown>({
-			type: "provider-search",
-			schema: { slug: schema.slug, owner: { kind: "self" } },
-			library: {
-				entryEvent: null,
-				librarySchemaSlug: "fixture-library",
-				relationshipSlug: "in-fixture-library",
-			},
-		});
+		expect(schema.library.librarySchemaSlug).toBe("fixture-library");
 		expect(schema.editor).toEqual({ relationships: [] });
 	});
 

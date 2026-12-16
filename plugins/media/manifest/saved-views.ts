@@ -5,11 +5,7 @@ import type {
 import { column, descending, field, table } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
-import {
-	builtinMediaEntitySchemaSlugs,
-	mediaBacklogLibraryMembership,
-	mediaLibraryMembership,
-} from "../shared/media-schema-slugs";
+import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { mediaPresentationProjection } from "../shared/presentation-sources";
 import { creditCount, groupParts, recentActivity } from "./browse";
@@ -203,13 +199,6 @@ export const mediaSavedViews = () => {
 					},
 					...tableExpressions.columns.map(({ expression: _, ...tableColumn }) => tableColumn),
 				],
-				addAction: {
-					type: "provider-search",
-					schema: { owner: { kind: "self" }, slug: EntitySchemaSlug.make(view.entitySchemaSlug) },
-					library: schema.eventSchemas.some(({ slug }) => slug === "backlog")
-						? mediaBacklogLibraryMembership
-						: mediaLibraryMembership,
-				},
 			} satisfies AuthoredEntityBrowserSavedViewSettings,
 		};
 	});

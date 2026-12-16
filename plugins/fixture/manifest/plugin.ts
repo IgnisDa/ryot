@@ -14,6 +14,11 @@ import { allFieldControlsSchema } from "./all-field-controls";
 import { fixtureCalendarSources } from "./calendar-sources";
 import { fixtureSavedViews } from "./saved-views";
 
+const library = {
+	entryEvent: null,
+	librarySchemaSlug: "fixture-library",
+	relationshipSlug: "in-fixture-library",
+};
 export const fixturePlugin = definePlugin({
 	crons: [],
 	signalSchemas: [],
@@ -131,6 +136,7 @@ export const fixturePlugin = definePlugin({
 	},
 	entitySchemas: [
 		{
+			library,
 			slug: "pokemon",
 			icon: "sparkles",
 			eventSchemas: [],
@@ -188,6 +194,7 @@ export const fixturePlugin = definePlugin({
 			},
 		},
 		{
+			library,
 			icon: "zap",
 			slug: "move",
 			eventSchemas: [],
@@ -225,7 +232,7 @@ export const fixturePlugin = definePlugin({
 				},
 			},
 		},
-		allFieldControlsSchema,
+		{ ...allFieldControlsSchema, library },
 	],
 });
 

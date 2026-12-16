@@ -13,8 +13,10 @@ import {
 } from "../shared/media-entity-editors";
 import {
 	builtinMediaEntitySchemaSlugs,
+	mediaBacklogLibraryMembership,
 	mediaGroupSlugs,
 	mediaLibraryMemberEntitySchemaSlugs,
+	mediaLibraryMembership,
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -53,7 +55,19 @@ const entitySchemas = mediaEntitySchemas().map(
 			? mediaEntityEditors[schema.slug]
 			: undefined;
 		const browse = mediaBrowse(schema);
-		const browsed = browse === undefined ? schema : Object.assign({}, schema, { browse });
+		const browsed = Object.assign(
+			{},
+			schema,
+			browse ? { browse } : {},
+			mediaLibraryMemberEntitySchemaSlugs.some((slug) => slug === schema.slug) &&
+				!isMediaChildEntitySchemaSlug(schema.slug)
+				? {
+						library: schema.eventSchemas.some((event) => event.slug === "backlog")
+							? mediaBacklogLibraryMembership
+							: mediaLibraryMembership,
+					}
+				: {},
+		);
 		const definition = mediaLibraryMemberEntitySchemaSlugs.some((slug) => slug === schema.slug)
 			? Object.assign({}, browsed, { userState: mediaUserStatePolicy(schema.slug) })
 			: browsed;

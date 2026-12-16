@@ -381,7 +381,7 @@ pending submission media unchanged. Navigation waits for uploads and persistence
 not signed preview URLs.
 
 The Fitness Library picker owns selection, filters, sorting, and device-local presets. Provider
-search returns IDs that Fitness reloads and checks for eligibility. Create custom closes the picker
+search returns IDs that Fitness reloads and checks for eligibility. Create manually closes the picker
 and opens the named exercise editor. Cancelling either picker or workout does not remove already
 added library exercises.
 

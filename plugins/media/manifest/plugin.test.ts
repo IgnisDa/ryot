@@ -6,7 +6,6 @@ import {
 	AuthoredPluginManifest,
 	pluginNetworkAccess,
 } from "@ryot-io/contract/modules/plugins/manifest";
-import { AuthoredEntityBrowserAddAction } from "@ryot-io/contract/modules/saved-views/schemas";
 import { assert } from "@ryot-io/testing/assert";
 import { anyOf, arrayContaining, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -857,36 +856,15 @@ it.effect(
 				slug: "media-monitoring-targets",
 			});
 			expect(
-				yield* Effect.forEach(mediaPlugin.savedViews, ({ slug, settings }) =>
-					Effect.map(
-						Schema.decodeEffect(AuthoredEntityBrowserAddAction)(settings["addAction"]),
-						(addAction) => {
-							assert(addAction.type === "provider-search");
-							return { slug, entitySchemaSlug: addAction.schema.slug };
-						},
-					),
-				),
-			).toEqual<unknown>([
-				{ slug: "all-people", entitySchemaSlug: "person" },
-				{ slug: "all-companies", entitySchemaSlug: "company" },
-				{ slug: "all-shows", entitySchemaSlug: "show" },
-				{ slug: "all-books", entitySchemaSlug: "book" },
-				{ slug: "all-movies", entitySchemaSlug: "movie" },
-				{ slug: "all-music", entitySchemaSlug: "music" },
-				{ slug: "all-manga", entitySchemaSlug: "manga" },
-				{ slug: "all-anime", entitySchemaSlug: "anime" },
-				{ slug: "all-podcasts", entitySchemaSlug: "podcast" },
-				{ slug: "all-audiobooks", entitySchemaSlug: "audiobook" },
-				{ slug: "all-video-games", entitySchemaSlug: "video-game" },
-				{ slug: "all-comic-books", entitySchemaSlug: "comic-book" },
-				{ slug: "all-book-series", entitySchemaSlug: "book-group" },
-				{ slug: "all-movie-series", entitySchemaSlug: "movie-group" },
-				{ slug: "all-music-albums", entitySchemaSlug: "music-group" },
-				{ slug: "all-visual-novels", entitySchemaSlug: "visual-novel" },
-				{ slug: "all-audiobook-series", entitySchemaSlug: "audiobook-group" },
-				{ slug: "all-comic-book-series", entitySchemaSlug: "comic-book-group" },
-				{ slug: "all-video-game-franchises", entitySchemaSlug: "video-game-group" },
-			]);
+				declaredManifest.entitySchemas
+					.filter((schema) => schema.library)
+					.map((schema) => schema.slug)
+					.sort(),
+			).toEqual(
+				[...mediaLibraryMemberEntitySchemaSlugs]
+					.filter((slug) => !isMediaChildEntitySchemaSlug(slug))
+					.sort(),
+			);
 			expect(
 				declaredManifest.providers.find(({ slug }) => slug === "book.google-books"),
 			).toEqual<unknown>(objectContaining({ rootEntitySchemaSlug: "book" }));

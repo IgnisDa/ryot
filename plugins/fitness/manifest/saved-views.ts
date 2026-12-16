@@ -1,6 +1,5 @@
 import { Array as Arr } from "@ryot-io/plugin-kit/effect";
 import type {
-	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
 	ManifestText,
 } from "@ryot-io/plugin-kit/manifest";
@@ -18,21 +17,11 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
-import { fitnessLibraryLinkExists, fitnessLibraryMembership } from "../shared/library-recipes";
+import { fitnessLibraryLinkExists } from "../shared/library-recipes";
 import { catalogMessage } from "../shared/messages.generated";
-import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { timesPerformed } from "./browse";
 import { fitnessEntitySchemas } from "./schemas/entity";
 import { buildViewExpressions } from "./view-helpers";
-
-const addAction = (slug: string): AuthoredEntityBrowserAddAction =>
-	slug === "exercise"
-		? {
-				type: "provider-search",
-				library: fitnessLibraryMembership,
-				schema: { owner: { kind: "self" }, slug: EntitySchemaSlug.make(slug) },
-			}
-		: { search: {}, type: "plugin-route", path: "/templates/new", packageId: PLUGIN_PACKAGE_ID };
 
 export const fitnessSavedViews = () => {
 	const schemas = new Map(fitnessEntitySchemas.map((schema) => [schema.slug, schema]));
@@ -114,7 +103,7 @@ export const fitnessSavedViews = () => {
 				defaultLayout: "grid",
 				sourceName: "savedView",
 				layouts: ["grid", "list", "table"],
-				addAction: addAction(input.entitySchemaSlug),
+
 				controls: { sort: true, filter: true, search: "search" },
 				tableColumns: Arr.map(
 					tableExpressions.columns,

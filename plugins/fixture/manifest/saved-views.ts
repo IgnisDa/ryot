@@ -1,6 +1,5 @@
 import { Array as Arr } from "@ryot-io/plugin-kit/effect";
 import type {
-	AuthoredEntityBrowserAddAction,
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredSavedViewTableColumn,
 } from "@ryot-io/plugin-kit/manifest";
@@ -98,15 +97,6 @@ const buildDefinition = (
 				entityAlias: "entity",
 				schemas: [{ owner: { kind: "self" }, slug: EntitySchemaSlug.make(entitySchemaSlug) }],
 			},
-			addAction: {
-				type: "provider-search",
-				schema: { owner: { kind: "self" }, slug: EntitySchemaSlug.make(entitySchemaSlug) },
-				library: {
-					entryEvent: null,
-					librarySchemaSlug: "fixture-library",
-					relationshipSlug: "in-fixture-library",
-				},
-			} satisfies AuthoredEntityBrowserAddAction,
 		} satisfies AuthoredEntityBrowserSavedViewSettings,
 	};
 };

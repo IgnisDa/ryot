@@ -4,6 +4,7 @@ import {
 	fitnessEntityPresentationSource,
 	fitnessPresentationSource,
 } from "../shared/entity-presentations";
+import { fitnessLibraryMembership } from "../shared/library-recipes";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { fitnessClientRoutes } from "../shared/workout-editor-routes";
@@ -36,10 +37,6 @@ export const fitnessPlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
-	entitySchemas: fitnessEntitySchemas.map((schema) => {
-		const browse = fitnessBrowse(schema.slug);
-		return browse === undefined ? schema : Object.assign({}, schema, { browse });
-	}),
 	userBootstrap: [
 		{
 			slug: "initialize-workspace",
@@ -47,6 +44,15 @@ export const fitnessPlugin = definePlugin({
 			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
 		},
 	],
+	entitySchemas: fitnessEntitySchemas.map((schema) => {
+		const browse = fitnessBrowse(schema.slug);
+		return Object.assign(
+			{},
+			schema,
+			browse ? { browse } : {},
+			schema.slug === "exercise" ? { library: fitnessLibraryMembership } : {},
+		);
+	}),
 	memberships: [
 		{
 			slug: "fitness-library",
@@ -114,15 +120,6 @@ export const fitnessPlugin = definePlugin({
 					entity: fitnessEntityPresentationSource("measurement-metric").fields,
 				},
 			},
-			"workout-template": {
-				listPresentation: "entity-row",
-				gridPresentation: "entity-card",
-				detailPage: "workout-template-detail",
-				presentation: {
-					owner: fitnessPresentationSource("workout-template").fields,
-					entity: fitnessEntityPresentationSource("workout-template").fields,
-				},
-			},
 			exercise: {
 				createRoute: "/exercises/new",
 				detailPage: "exercise-detail",
@@ -142,6 +139,16 @@ export const fitnessPlugin = definePlugin({
 					owner: workoutPresentationSource().fields,
 					ownerIncludes: workoutPresentationSource().include,
 					entity: fitnessEntityPresentationSource("workout").fields,
+				},
+			},
+			"workout-template": {
+				createRoute: "/templates/new",
+				listPresentation: "entity-row",
+				gridPresentation: "entity-card",
+				detailPage: "workout-template-detail",
+				presentation: {
+					owner: fitnessPresentationSource("workout-template").fields,
+					entity: fitnessEntityPresentationSource("workout-template").fields,
 				},
 			},
 		},
