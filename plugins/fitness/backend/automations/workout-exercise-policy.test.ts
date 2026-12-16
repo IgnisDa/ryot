@@ -204,3 +204,35 @@ it.effect(
 		}),
 	testTimeout,
 );
+
+it.effect(
+	"freezes no links for an exercise the same change creates",
+	() =>
+		Effect.gen(function* () {
+			const unstored = defineSandboxTestHost(manifest, {
+				executeRyotql: (document) =>
+					Effect.succeed({
+						data: Object.fromEntries(
+							Object.keys(bindTestRequest(document).queries).map((key) => [
+								key,
+								{
+									items: [],
+									type: "rows",
+									pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+								},
+							]),
+						),
+					}),
+			});
+			expect((yield* definition.run(yield* input("create"), unstored)).items[0]?.decision).toEqual({
+				action: "transform",
+				patch: {
+					resource: "event",
+					draft: {
+						properties: { remove: [], set: { targets: [], equipment: [], exerciseKind: "reps" } },
+					},
+				},
+			});
+		}),
+	testTimeout,
+);

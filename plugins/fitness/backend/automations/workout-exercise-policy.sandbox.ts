@@ -60,6 +60,12 @@ const allLinks = <E, R>(
 		);
 	});
 
+/** Policies run before the write, so an exercise this change creates has no stored links yet. */
+const unstoredExerciseLinks: Record<"targets" | "equipment", readonly ExerciseLink[]> = {
+	targets: [],
+	equipment: [],
+};
+
 const contextMissing: AutomationPolicyResult = {
 	action: "reject",
 	reason: catalogMessage("rejection.workout-exercise.context-missing"),
@@ -118,10 +124,10 @@ export default defineAutomationPolicy({
 				const exerciseKind = Schema.decodeUnknownResult(exerciseKindSchema)(
 					exercise?.properties["kind"],
 				);
-				const links = taxonomy.get(draft.entityId);
-				if (exercise === undefined || exerciseKind._tag === "Failure" || links === undefined) {
+				if (exercise === undefined || exerciseKind._tag === "Failure") {
 					return contextMissing;
 				}
+				const links = taxonomy.get(draft.entityId) ?? unstoredExerciseLinks;
 				return setDraftProperties("event", {
 					exerciseKind: exerciseKind.success,
 					equipment: links.equipment.map(({ id }) => id),
