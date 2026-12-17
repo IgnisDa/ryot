@@ -16,7 +16,7 @@ permissions and fallbacks can proceed while Apple considers the native API and i
 | [Account deletion](#account-deletion) | 03–05 | 03 is ready now. Cloud coordination also needs 01 and 02 |
 | [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented with the deployment setting from 01 |
 | [Ryo](#ryo) | 09–10 | Implemented locally. Verify on signed devices before release |
-| [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Ready now. Apple determines which iOS capabilities can ship |
+| [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Implemented. Verify on signed devices before release. iOS capabilities remain disabled pending Apple approval |
 | [Media and moderation](#media-and-moderation) | 14–15 | Implemented. Verify on signed devices before release |
 | [Local builds and review](#local-builds-and-review) | 16–18 | Tooling can start now. Final verification needs the release decisions below |
 
@@ -277,7 +277,7 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
 
 ## Plugin permissions and native fallbacks
 
-- [ ] **11. Declare client capabilities and review new access.**
+- [x] **11. Declare client capabilities and review new access.**
 
   Extend the [plugin manifest](packages/contract/src/modules/plugins/manifest.ts), client contract,
   SDK and [activation review](kernel/backend/src/modules/plugins/README.md#authority). Cover haptics,
@@ -289,7 +289,7 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
   Include CLI, Ryo, restore, system activation and draft previews. None of these paths grants device
   access simply because the code was installed.
 
-- [ ] **12. Enforce permission and isolation in the host.** Depends on 11.
+- [x] **12. Enforce permission and isolation in the host.** Depends on 11.
 
   Ask for sensitive access when needed and allow individual revocation in Settings. Scope device
   grants to the server, account, plugin installation and device. Enforce declarations, user approval,
@@ -308,7 +308,7 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
   grants, account switching, stale frames, reinstall and denied OS permissions. A user grant alone
   cannot enable a capability awaiting Apple's permission.
 
-- [ ] **13. Keep plugins useful when the device denies access.** Depends on 12.
+- [x] **13. Keep plugins useful when the device denies access.** Depends on 12.
 
   Return consistent denied and unsupported outcomes through the SDK. First-party flows must remain
   usable. Third-party plugins can explain when a feature is unavailable. Handle missing haptics,
