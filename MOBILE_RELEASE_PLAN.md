@@ -364,6 +364,25 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
   **Release verification** remains pending on signed iOS and Android builds and on Cloud, where the
   Ryot team reviews reports.
 
+## Deletion, support and moderation follow-up
+
+- [x] **19. Recover interrupted Cloud deletion.** Reconcile unknown operations by original user ID,
+  unlink only on confirmed completion and deliver the confirmation separately. Exercise recovery
+  and rejected email delivery in [Cloud purchase tests](e2e/src/api/website/cloud-purchase.test.ts).
+- [x] **20. Clear local data after remote deletion.** Check the signed proof after reconnecting.
+  Preserve drafts on authentication or network failures and leave other accounts intact.
+- [x] **21. Restrict saved media across surfaces.** Verify hidden titles, administrator reports,
+  numeric ratings and preservation of written reviews in the [report](e2e/src/browser/content-reports.test.ts)
+  and [media](e2e/src/browser/media-restricted.test.ts) browser tests.
+- [x] **22. Expire resolved and dismissed content reports** after 90 days on Cloud and self-hosted
+  servers. Preserve aggregate counts and keep the [privacy policy](apps/website/app/routes/privacy.tsx)
+  aligned with retention.
+- [x] **23. Separate support retention from billing.** Classify tickets by product, expire conversations
+  90 days after closure and remove Cloud correspondence on deletion. See the [website runbook](apps/website/README.md).
+- [ ] **24. Complete store disclosures and moderation procedures.** Confirm Google Play closed
+  testing eligibility and health declarations, listing disclaimers, Cloud escalation contacts,
+  response targets and plugin removal procedures. Verify the deployed Cloud setting under item 01.
+
 ## Local builds and review
 
 - [ ] **16. Add local build checks and release versioning.**
@@ -409,6 +428,7 @@ These decisions affect what can ship. They do not block the independent work abo
 | Decision | Evidence needed before release |
 | --- | --- |
 | iOS native plugin capabilities | Record Apple's response on [4.7.2](https://developer.apple.com/app-store/review/guidelines/#third-party-software). Enable only permitted capabilities in the iOS store build and verify the rest fall back safely. |
+| Shared plugin consent | Ask Apple about group consent for named plugins sharing a JavaScript environment under [4.7.3](https://developer.apple.com/app-store/review/guidelines/#third-party-software). |
 | Plugin index and universal links | Resolve [4.7.4](https://developer.apple.com/app-store/review/guidelines/#third-party-software) for private and self-hosted plugins with Apple. Avoid publishing private catalogs while awaiting guidance. |
 | Plugin age restrictions | Decide how plugins declare ratings and how access is limited for underage users under [4.7.5](https://developer.apple.com/app-store/review/guidelines/#third-party-software). Include private and generated plugins. |
 | Mobile payments | Map Cloud and Pro purchases, unlocks and links against [Apple 3.1](https://developer.apple.com/app-store/review/guidelines/#business) and [Google Play payments](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en). Decide whether either store needs in-app billing. |
