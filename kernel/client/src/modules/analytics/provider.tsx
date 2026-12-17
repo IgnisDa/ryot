@@ -4,7 +4,7 @@ import { usageCountries } from "@ryot-io/contract/modules/account/contract";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Dialog, Field, FieldMessage, Select } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, Field, FieldMessage, Row, RowGroup, Select } from "@ryot-io/plugin-ui-sdk";
 import { useRouterState } from "@tanstack/react-router";
 import { Effect } from "effect";
 import {
@@ -36,13 +36,10 @@ export function UsageSettings() {
 	const controls = useContext(Controls);
 	return (
 		<SettingsSection title={t(kernelMessage("client.usage.privacy"))}>
-			<PrivacyLink />
-			{controls && (
-				<>
-					<h3>{t(kernelMessage("client.usage.title"))}</h3>
-					{controls}
-				</>
-			)}
+			<RowGroup>
+				{controls}
+				<Row title={<PrivacyLink />} />
+			</RowGroup>
 		</SettingsSection>
 	);
 }
@@ -61,7 +58,7 @@ export function AnalyticsProvider({
 	const t = useT();
 	const api = runtime.runSync(AccountApi);
 	const [status, setStatus] = useState<Status>(null);
-	const [dismissed, dismiss] = useState(false);
+	const [dialog, setDialog] = useState<"auto" | "open" | "closed">("auto");
 	const [saving, setSaving] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const [unavailable, setUnavailable] = useState(false);
@@ -129,80 +126,87 @@ export function AnalyticsProvider({
 		document.addEventListener("visibilitychange", active);
 		return () => document.removeEventListener("visibilitychange", active);
 	}, [destination, track, plugin]);
-	const save = useCallback(
-		(allowed: boolean, country: null | string) => {
-			if (!status) {
-				return;
-			}
-			setSaving(true);
-			setFailed(false);
-			runtime.runFork(
-				api
-					.usage(scope, { allowed, country, kind: "choose", destination: status.destination })
-					.pipe(
-						Effect.match({
-							onFailure: () => {
-								setFailed(true);
-								setSaving(false);
-							},
-							onSuccess: (value) => {
-								setStatus(value);
-								setSaving(false);
-							},
-						}),
-					),
-			);
-		},
-		[runtime, api, scope, status],
-	);
-	const form = useMemo(
-		() =>
-			enabled && status ? (
-				<UsageForm
-					save={save}
-					status={status}
-					failed={failed}
-					saving={saving}
-					key={`${status.destination}-${status.country ?? ""}`}
-				/>
-			) : null,
-		[enabled, status, save, failed, saving],
-	);
-	const prompt = enabled && status?.allowed === null && !dismissed;
-	const controls = useMemo(() => {
-		if (unavailable) {
-			return <Button onClick={refresh}>{t(kernelMessage("common.action.try-again"))}</Button>;
+	const save = (allowed: boolean, country: null | string) => {
+		if (!status) {
+			return;
 		}
-		return prompt ? null : form;
-	}, [unavailable, prompt, form, t, refresh]);
+		setSaving(true);
+		setFailed(false);
+		runtime.runFork(
+			api.usage(scope, { allowed, country, kind: "choose", destination: status.destination }).pipe(
+				Effect.match({
+					onFailure: () => {
+						setFailed(true);
+						setSaving(false);
+					},
+					onSuccess: (value) => {
+						setStatus(value);
+						setDialog("closed");
+						setSaving(false);
+					},
+				}),
+			),
+		);
+	};
+	const controls = useMemo(() => {
+		if (!enabled || (!status && !unavailable)) {
+			return null;
+		}
+		return (
+			<Row
+				title={t(kernelMessage("client.usage.label"))}
+				description={
+					unavailable
+						? undefined
+						: t(
+								status?.allowed
+									? kernelMessage("client.usage.on")
+									: kernelMessage("client.usage.off"),
+							)
+				}
+				trailing={
+					<Button variant="secondary" onClick={unavailable ? refresh : () => setDialog("open")}>
+						{t(
+							unavailable
+								? kernelMessage("common.action.try-again")
+								: kernelMessage("client.usage.manage"),
+						)}
+					</Button>
+				}
+			/>
+		);
+	}, [enabled, status, unavailable, t, refresh]);
+	const show = dialog === "open" || (dialog === "auto" && status?.allowed === null);
 	return (
 		<Tracking value={track}>
-			<Controls value={controls}>
-				{children}
-				{prompt && (
-					<Dialog
-						onClose={() => dismiss(true)}
-						title={t(kernelMessage("client.usage.title"))}
-						closeLabel={t(kernelMessage("common.action.close"))}
-					>
-						<div className="ui-stack">
-							{form}
-							<PrivacyLink />
-						</div>
-					</Dialog>
-				)}
-			</Controls>
+			<Controls value={controls}>{children}</Controls>
+			{enabled && show && status && (
+				<UsageDialog
+					save={save}
+					status={status}
+					saving={saving}
+					failed={failed}
+					key={`${status.destination}-${status.country ?? ""}`}
+					onClose={() => {
+						setDialog("closed");
+						setFailed(false);
+					}}
+				/>
+			)}
 		</Tracking>
 	);
 }
-function UsageForm({
+
+function UsageDialog({
 	save,
 	status,
 	saving,
 	failed,
+	onClose,
 }: {
 	saving: boolean;
 	failed: boolean;
+	onClose: () => void;
 	status: NonNullable<Status>;
 	save: (allowed: boolean, country: null | string) => void;
 }) {
@@ -211,48 +215,64 @@ function UsageForm({
 	const { compareText, displayNames } = useFormatters();
 	const names = displayNames({ type: "region" });
 	return (
-		<div className="ui-stack">
-			<p className="wrap-anywhere">
-				{t(kernelMessage("client.usage.recipient", { recipient: status.recipient }))}
-			</p>
-			<ul className="list-disc ps-5 text-body">
-				<li>{t(kernelMessage("client.usage.activity"))}</li>
-				<li>{t(kernelMessage("client.usage.features"))}</li>
-			</ul>
-			<p>{t(kernelMessage("client.usage.warning"))}</p>
-			<Field label={t(kernelMessage("client.usage.country"))}>
-				{(control) => (
-					<Select
-						id={control.id}
-						value={country}
-						onChange={setCountry}
-						label={t(kernelMessage("client.usage.country"))}
-						choices={[
-							{ value: "", label: t(kernelMessage("common.value.none")) },
-							...usageCountries
-								.map((value) => ({ value, label: formatDisplayText(t, names.of(value) ?? value) }))
-								.sort((a, b) => compareText(a.label, b.label)),
-						]}
-					/>
-				)}
-			</Field>
-			{failed && <FieldMessage>{t(kernelMessage("client.usage.failed"))}</FieldMessage>}
-			<div className="flex flex-wrap gap-2">
-				{(!status.allowed || country !== (status.country ?? "")) && (
-					<Button disabled={saving} onClick={() => save(true, country || null)}>
-						{status.allowed
-							? t(kernelMessage("common.action.save"))
-							: t(kernelMessage("client.usage.allow"))}
-					</Button>
-				)}
-				{status.allowed !== false && (
-					<Button disabled={saving} variant="secondary" onClick={() => save(false, null)}>
-						{status.allowed
-							? t(kernelMessage("client.usage.withdraw"))
-							: t(kernelMessage("client.usage.decline"))}
-					</Button>
-				)}
+		<Dialog
+			onClose={onClose}
+			closeLabel={t(kernelMessage("common.action.close"))}
+			title={t(
+				status.allowed ? kernelMessage("client.usage.label") : kernelMessage("client.usage.title"),
+			)}
+			footer={
+				<>
+					{status.allowed !== false && (
+						<Button disabled={saving} variant="secondary" onClick={() => save(false, null)}>
+							{status.allowed
+								? t(kernelMessage("client.usage.withdraw"))
+								: t(kernelMessage("client.usage.decline"))}
+						</Button>
+					)}
+					{(!status.allowed || country !== (status.country ?? "")) && (
+						<Button disabled={saving} onClick={() => save(true, country || null)}>
+							{status.allowed
+								? t(kernelMessage("common.action.save"))
+								: t(kernelMessage("client.usage.allow"))}
+						</Button>
+					)}
+				</>
+			}
+		>
+			<div className="flex flex-col items-start gap-3">
+				<p className="wrap-anywhere text-body">
+					{t(kernelMessage("client.usage.recipient", { recipient: status.recipient }))}
+				</p>
+				<ul className="list-disc space-y-1 ps-5 text-body text-text-muted">
+					<li>{t(kernelMessage("client.usage.activity"))}</li>
+					<li>{t(kernelMessage("client.usage.features"))}</li>
+				</ul>
+				<p className="text-label text-text-muted">{t(kernelMessage("client.usage.warning"))}</p>
+				<PrivacyLink />
+				<div className="w-full">
+					<Field label={t(kernelMessage("client.usage.country"))}>
+						{(control) => (
+							<Select
+								id={control.id}
+								value={country}
+								onChange={setCountry}
+								label={t(kernelMessage("client.usage.country"))}
+								choices={[
+									{ value: "", label: t(kernelMessage("common.value.none")) },
+									...usageCountries
+										.map((value) => ({
+											value,
+											label: formatDisplayText(t, names.of(value) ?? value),
+										}))
+										.sort((a, b) => compareText(a.label, b.label)),
+								]}
+							/>
+						)}
+					</Field>
+				</div>
+				{failed && <FieldMessage>{t(kernelMessage("client.usage.failed"))}</FieldMessage>}
 			</div>
-		</div>
+		</Dialog>
 	);
 }

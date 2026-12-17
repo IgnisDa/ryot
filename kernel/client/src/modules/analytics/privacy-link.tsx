@@ -8,7 +8,7 @@ export function PrivacyLink() {
 			target="_blank"
 			rel="noreferrer"
 			href="https://ryot.io/privacy"
-			className="text-label text-accent-text hover:underline"
+			className="text-center text-label text-accent-text hover:underline"
 		>
 			{t(kernelMessage("client.usage.policy"))}
 		</a>

@@ -3466,11 +3466,15 @@
 	"client.usage.decline": "No thanks",
 	"client.usage.failed": "Couldn’t save your choice. Try again.",
 	"client.usage.features": "Plugin use, backups, imports and integrations, including recognized services",
+	"client.usage.label": "Usage statistics",
+	"client.usage.manage": "Manage",
+	"client.usage.off": "Off",
+	"client.usage.on": "On",
 	"client.usage.policy": "Privacy policy",
 	"client.usage.privacy": "Privacy",
 	"client.usage.recipient": {
 		"description": "{recipient} is the address of the configured analytics service.",
-		"message": "Help improve Ryot by letting this server send daily totals to {recipient}."
+		"message": "Your server can send daily totals to {recipient} to help improve Ryot."
 	},
 	"client.usage.title": "Share usage statistics?",
 	"client.usage.warning": "If you’re the only participant, totals can reveal your activity. No tracked content is sent. You can decline without losing features or stop sharing in Settings → Account.",

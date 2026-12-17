@@ -24,17 +24,24 @@ it.live("keeps analytics optional and remembers refusal and withdrawal for this 
 		yield* prompt.waitFor({ state: "hidden" });
 		yield* page.goto(`${getFrontendUrl()}/settings/account`);
 		yield* page.getByRole("link", { name: "Privacy policy" }).waitFor();
-		const allow = page.getByRole("button", { name: "Share statistics" });
-		yield* allow.waitFor();
+		const privacy = page
+			.getByRole("heading", { exact: true, name: "Privacy" })
+			.locator("xpath=ancestor::section[1]");
+		const manage = privacy.getByRole("button", { name: "Manage" });
+		yield* privacy.getByText("Off", { exact: true }).waitFor();
 		expect(yield* prompt.count).toBe(0);
-		yield* allow.click();
-		const withdraw = page.getByRole("button", { name: "Stop sharing" });
-		yield* withdraw.waitFor();
+		yield* manage.click();
+		yield* prompt.getByRole("button", { name: "Share statistics" }).click();
+		yield* privacy.getByText("On", { exact: true }).waitFor();
 		yield* page.reload();
-		yield* withdraw.click();
-		yield* allow.waitFor();
+		yield* manage.click();
+		yield* page
+			.getByRole("dialog", { name: "Usage statistics" })
+			.getByRole("button", { name: "Stop sharing" })
+			.click();
+		yield* privacy.getByText("Off", { exact: true }).waitFor();
 		yield* page.reload();
-		yield* allow.waitFor();
+		yield* privacy.getByText("Off", { exact: true }).waitFor();
 		expect(yield* prompt.count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
