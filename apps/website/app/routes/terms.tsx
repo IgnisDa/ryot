@@ -107,56 +107,18 @@ export default function Page() {
 						</p>
 						<Heading id="privacy" />
 						<p>
-							We collect only what we need to run Ryot, and we don't sell your data. This section
-							explains what we collect and how we use it.
-						</p>
-						<h3>Self-hosted and Cloud</h3>
-						<ul>
-							<li>
-								<span className="lead-in">Self-hosted:</span> Your data stays on your own
-								infrastructure. We do not receive your tracked content or activity from your
-								instance. For self-hosted purchases we store minimal licensing and subscription
-								metadata (e.g., email, plan type, renewal dates) to issue and manage your Pro key.
-							</li>
-							<li>
-								<span className="lead-in">Ryot Cloud (hosted by us):</span> We store account
-								information (such as your email) and the data you add to the service to provide and
-								maintain your account. You can request export or deletion at any time by{" "}
-								<SupportLink />.
-							</li>
-						</ul>
-						<h3>Website analytics</h3>
-						<p>
-							We use Umami (a privacy-friendly analytics tool) on our website to understand
-							aggregate usage and improve the site. It does not identify you personally. No
-							behavioral profiling or ad targeting is performed.
-						</p>
-						<h3>Payments and processors</h3>
-						<ul>
-							<li>
-								Payments are processed by Paddle or Polar.sh (depending on your account). We receive
-								transaction and subscription metadata from these payment processors to provision
-								your purchase and manage renewals.
-							</li>
-							<li>
-								We use an email provider to send receipts and account emails, and Unkey to manage
-								self-hosted Pro keys issued before Ryot v11. These providers receive only the data
-								needed to perform their services.
-							</li>
-						</ul>
-						<h3>Cookies</h3>
-						<p>
-							We use strictly necessary first-party cookies only where required (for example, to
-							authenticate customers in the website portal). We do not use cookies for advertising.
-							Our analytics is cookie-free.
+							Our <Link to={$path("/privacy")}>privacy policy</Link> explains how Ryot Cloud and
+							self-hosted servers handle your data, which external services receive it and how to
+							export or delete your account.
 						</p>
 						<p>
-							<span className="lead-in">Your choices:</span> You may request access, export,
-							correction, or deletion of your account data by <SupportLink />.
+							App usage statistics are optional. You can decline or stop sharing in Settings →
+							Account without losing any features. We use cookie-free analytics on public marketing
+							pages.
 						</p>
 						<p>
-							If we make material changes to these privacy practices, we will notify you via email
-							or through the Service.
+							If we make material changes to these privacy practices, we will notify you by email or
+							through the service.
 						</p>
 						<Heading id="disputes" />
 						<p>

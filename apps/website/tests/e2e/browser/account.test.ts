@@ -11,6 +11,26 @@ import { websiteTest } from "../support/test";
 
 websiteTest((test) => {
 	test.effect(
+		"opens the privacy policy and deletion instructions without signing in",
+		() =>
+			Effect.gen(function* () {
+				const website = yield* startWebsite();
+				const page = yield* openWebsiteBrowser();
+				yield* fromPromise(() => page.goto(website.origin));
+				yield* fromPromise(() => page.getByRole("link", { name: "Privacy policy" }).click());
+				yield* fromPromise(() =>
+					page.getByRole("heading", { name: "Optional app statistics" }).waitFor(),
+				);
+				yield* fromPromise(() =>
+					page.getByRole("link", { name: "request Cloud deletion online" }).click(),
+				);
+				yield* fromPromise(() => page.waitForURL("**/delete-account"));
+				expect(yield* fromPromise(() => page.locator('script[src*="umami"]').count())).toBe(0);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"signs in with an emailed code and protects the account after sign-out",
 		() =>
 			Effect.gen(function* () {
