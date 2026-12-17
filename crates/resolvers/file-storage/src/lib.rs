@@ -1,6 +1,8 @@
 use async_graphql::{Context, Object, Result};
 use common_models::PresignedPutUrlResponse;
-use file_storage_service::{delete_object, get_presigned_url, get_presigned_user_upload};
+use file_storage_service::{
+    delete_object, get_presigned_user_download_url, get_presigned_user_upload,
+};
 use traits::GraphqlDependencyInjector;
 
 #[derive(Default)]
@@ -12,8 +14,8 @@ impl GraphqlDependencyInjector for FileStorageQueryResolver {}
 impl FileStorageQueryResolver {
     /// Get a presigned URL (valid for 90 minutes) for a given key.
     async fn get_presigned_s3_url(&self, gql_ctx: &Context<'_>, key: String) -> Result<String> {
-        let (service, _) = self.dependency_and_user(gql_ctx).await?;
-        Ok(get_presigned_url(service, key).await?)
+        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        Ok(get_presigned_user_download_url(service, &user_id, key).await?)
     }
 }
 
