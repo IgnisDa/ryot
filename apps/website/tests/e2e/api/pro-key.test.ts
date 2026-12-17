@@ -6,7 +6,7 @@ import { assert } from "@ryot-io/testing/assert";
 import { randomUuid } from "@ryot-io/testing/random";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { DateTime, Effect } from "effect";
+import { DateTime, Deferred, Effect, Fiber } from "effect";
 
 import { gracePeriodDays } from "../../../app/features/billing/renewal";
 import { readProKey, signInThroughWebsite, startWebsite } from "../support/harness";
@@ -36,6 +36,43 @@ const purchaseSelfHosted = Effect.fn(function* (
 });
 
 websiteTest((test) => {
+	test.effect(
+		"revocation during legacy key rotation also disables the replacement",
+		() =>
+			Effect.gen(function* () {
+				const entered = yield* Deferred.make<void>();
+				const release = yield* Deferred.make<void>();
+				const site = yield* startWebsite({
+					keyUpdate: () =>
+						Effect.gen(function* () {
+							yield* Deferred.succeed(entered, undefined);
+							yield* Deferred.await(release);
+							return Response.json({ data: {}, meta: { requestId: "rotation" } });
+						}),
+				});
+				const { email, cookie, delivery, customerId } = yield* purchaseSelfHosted(site, "monthly");
+				yield* site.giveLegacyProKey(customerId, "key_rotating");
+				const rotate = yield* webRequest(new URL("/me?intent=regenerateProKey", site.origin), {
+					method: "POST",
+					headers: { Cookie: cookie },
+				}).pipe(Effect.forkChild);
+				yield* Deferred.await(entered);
+				const cancel = yield* deliverPaddleEvent(site.origin, {
+					...delivery,
+					kind: "cancelled",
+				}).pipe(Effect.forkChild({ startImmediately: true }));
+				yield* Deferred.succeed(release, undefined);
+				expect((yield* Fiber.join(rotate)).status).toBe(200);
+				expect((yield* Fiber.join(cancel)).status).toBe(200);
+				const key = yield* readProKey(site.inbox, email, ProKeyRegeneratedEmail.subject);
+				expect(yield* verifyProKey(site.origin, key)).toEqual({ valid: false });
+				expect(site.unkey.requests.map((r) => r.body)).toMatchObject([
+					{ enabled: false, keyId: "key_rotating" },
+				]);
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"a suspended subscription keeps its slot and restores the same key after recovery",
 		() =>

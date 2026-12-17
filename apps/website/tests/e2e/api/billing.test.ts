@@ -13,6 +13,22 @@ import { websiteTest } from "../support/test";
 
 websiteTest((test) => {
 	test.effect(
+		"local billing endpoints require loopback and both providers in sandbox mode",
+		() =>
+			Effect.gen(function* () {
+				const site = yield* startWebsite();
+				expect((yield* site.checkConfig({})).exitCode).toBe(0);
+				for (const override of [
+					{ BILLING_SANDBOX_URL: "http://example.org" },
+					{ POLAR_SANDBOX: "false" },
+					{ PADDLE_SANDBOX: "false" },
+				]) {
+					expect((yield* site.checkConfig(override)).exitCode).not.toBe(0);
+				}
+			}),
+		testTimeout,
+	);
+	test.effect(
 		"requires a billing reference for open purchases while preserving closed history",
 		() =>
 			Effect.gen(function* () {
@@ -39,13 +55,17 @@ websiteTest((test) => {
 					const cookie = yield* signInThroughWebsite(site, email);
 					const customerId = yield* site.customerIdFor(email);
 					yield* site.giveProGrant(customerId);
-					const checkout = (product: string) => {
+					const priceFor = (product: string, plan: string) => {
 						const priceId = getActivePaymentCatalog(provider, "sandbox")
 							.find((p) => p.type === product)
-							?.prices.find((price) => price.name === "monthly")?.priceId;
+							?.prices.find((price) => price.name === plan)?.priceId;
 						if (!priceId) {
 							throw new Error("Expected checkout price");
 						}
+						return priceId;
+					};
+					const checkout = (product: string, plan = "monthly") => {
+						const priceId = priceFor(product, plan);
 						return webRequest(
 							new URL("/me?intent=" + (polar ? "checkoutPolar" : "checkoutPaddle"), site.origin),
 							{
@@ -66,6 +86,33 @@ websiteTest((test) => {
 							(r) => r.path === (polar ? "/v1/checkouts/" : "/transactions"),
 						),
 					).toHaveLength(1);
+					yield* site.restart;
+					if (polar) {
+						const url = attempts[0].headers.get("location");
+						expect(url).toBe(attempts[1].headers.get("location"));
+						if (!url) {
+							throw new Error("Missing checkout URL");
+						}
+						expect((yield* checkout("cloud")).headers.get("location")).toBe(url);
+						const id = new URL(url).pathname.slice(1);
+						site.setCheckoutStatus(id, "succeeded");
+						expect((yield* checkout("cloud")).status).toBe(409);
+						site.setCheckoutStatus(id, "expired");
+						const next = yield* checkout("cloud");
+						expect(next.status).toBe(302);
+						expect(next.headers.get("location")).not.toBe(url);
+					} else {
+						const first = yield* Effect.promise(() => attempts[0].text());
+						const changed = yield* checkout("cloud", "yearly");
+						expect(changed.status).toBe(200);
+						expect(yield* Effect.promise(() => changed.text())).toBe(first);
+						expect(
+							site.subscriptions.requests.filter((r) => r.path === "/transactions"),
+						).toHaveLength(1);
+						expect(site.subscriptions.requests.at(-1)?.body).toMatchObject({
+							items: [{ price_id: priceFor("cloud", "yearly") }],
+						});
+					}
 					expect((yield* site.customerFor(customerId)).unkeyKeyId).toBe("key_manual");
 				}
 			}),
@@ -118,23 +165,27 @@ websiteTest((test) => {
 					).toBe(503);
 					expect(yield* site.purchasesFor(customerId)).toEqual([purchase]);
 					if (deliver === deliverPolarEvent) {
-						expect(
-							(yield* deliver(site.origin, {
-								...delivery,
-								kind: "cancelled",
-								status: "trial_ended",
-								updatedOn: "2027-01-10T00:00:00Z",
-							})).status,
-						).toBe(200);
-						expect(yield* site.purchasesFor(customerId)).toMatchObject([
-							{ isTrial: false, id: purchase.id, isSuspended: true, cancelledOn: null },
-						]);
-						expect(
-							(yield* webRequest(new URL("/me?intent=regenerateProKey", site.origin), {
-								method: "POST",
-								headers: { Cookie: cookie },
-							})).status,
-						).toBe(409);
+						for (const [index, status] of (
+							["trial_ended", "incomplete", "incomplete_expired"] as const
+						).entries()) {
+							expect(
+								(yield* deliver(site.origin, {
+									...delivery,
+									status,
+									kind: "cancelled",
+									updatedOn: `2027-01-1${index}T00:00:00Z`,
+								})).status,
+							).toBe(200);
+							expect(yield* site.purchasesFor(customerId)).toMatchObject([
+								{ isTrial: false, id: purchase.id, isSuspended: true, cancelledOn: null },
+							]);
+							expect(
+								(yield* webRequest(new URL("/me?intent=regenerateProKey", site.origin), {
+									method: "POST",
+									headers: { Cookie: cookie },
+								})).status,
+							).toBe(409);
+						}
 					}
 					const cancel = (id: string) =>
 						webRequest(new URL(`/me?intent=cancelSubscription&purchase=${id}`, site.origin), {

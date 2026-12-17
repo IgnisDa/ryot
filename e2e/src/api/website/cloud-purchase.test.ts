@@ -1,12 +1,56 @@
+import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { readProKey, signInThroughWebsite, startWebsite } from "@ryot-io/website/test-harness";
 import { deliverPaddleEvent, deliverPolarEvent } from "@ryot-io/website/test-payments";
 import { Effect } from "effect";
 
-import { createTestAuthClient, signInWithPassword } from "~/fixtures/kernel/auth";
+import {
+	createTestAuthClient,
+	executeAdminRyotQLRecipe,
+	signInWithPassword,
+} from "~/fixtures/kernel";
 import { assert, expect, it } from "~/support/effect-test";
 import { getAdminAccessToken, getFrontendUrl } from "~/support/harness-target";
+
+it.live("cancelling a Cloud order after failed email disables the provisioned user", () =>
+	Effect.gen(function* () {
+		const site = yield* startWebsite({
+			instance: { origin: getFrontendUrl(), adminToken: getAdminAccessToken() },
+		});
+		const email = `interrupted-${yield* randomUuid}@ryot.test`;
+		yield* signInThroughWebsite(site, email);
+		const customerId = yield* site.customerIdFor(email);
+		const sale = {
+			customerId,
+			product: "cloud" as const,
+			subscriptionId: yield* randomUuid,
+			providerCustomerId: yield* randomUuid,
+		};
+		const eventId = yield* randomUuid;
+		site.inbox.rejectNextDelivery();
+		expect((yield* deliverPaddleEvent(site.origin, { ...sale, eventId })).status).toBe(503);
+		const { ryotUserId } = yield* site.customerFor(customerId);
+		assert(ryotUserId, "Expected a provisioned Cloud user");
+		expect((yield* deliverPaddleEvent(site.origin, { ...sale, kind: "cancelled" })).status).toBe(
+			200,
+		);
+		const users = yield* executeAdminRyotQLRecipe(
+			instanceAdminUsersRecipe,
+			{ search: email },
+			undefined,
+			{ pages: { users: { limit: 1 } } },
+		);
+		assert(users.items[0], "Expected the Cloud account to remain on the instance");
+		expect(ryotUserId).toBe(users.items[0].id);
+		expect(typeof users.items[0].disabledAt).toBe("string");
+		expect(yield* site.purchasesFor(customerId)).toHaveLength(0);
+		expect(yield* site.completedEvent(eventId)).toMatchObject({ notice: null, pending: null });
+		expect(site.inbox.messages.some((message) => message.subject === "Your Ryot Cloud plan")).toBe(
+			false,
+		);
+	}),
+);
 
 it.live("provisions a Cloud purchase and lets the customer sign into the instance", () =>
 	Effect.gen(function* () {

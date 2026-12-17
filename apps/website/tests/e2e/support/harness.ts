@@ -3,14 +3,14 @@ import { fileURLToPath } from "node:url";
 import { startFakeHttpServerScoped } from "@ryot-io/testing/fake-http-server";
 import { reserveTestPort } from "@ryot-io/testing/ports";
 import { postgresTestSetup } from "@ryot-io/testing/postgres-container";
-import { stopTestProcess } from "@ryot-io/testing/process";
+import { captureTestProcess, stopTestProcess } from "@ryot-io/testing/process";
 import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { defineRelations, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { Effect, Schema } from "effect";
+import { Effect, Schedule, Schema } from "effect";
 
-import { customer, customerPurchase } from "../../../app/drizzle/schema.server";
+import { billingEvent, customer, customerPurchase } from "../../../app/drizzle/schema.server";
 import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
 import { startInbox } from "./inbox";
 
@@ -22,7 +22,11 @@ export const providerStates = new Map<string, Map<string, unknown>>();
 const cwd = fileURLToPath(new URL("../../..", import.meta.url));
 
 export const startWebsite = Effect.fn(function* (
-	input: { polar?: boolean; instance?: { origin: string; adminToken: string } } = {},
+	input: {
+		polar?: boolean;
+		keyUpdate?: () => Effect.Effect<Response>;
+		instance?: { origin: string; adminToken: string };
+	} = {},
 ) {
 	const dbUrl = yield* postgresTestSetup({ label: "website" });
 	const inbox = yield* startInbox();
@@ -34,12 +38,18 @@ export const startWebsite = Effect.fn(function* (
 		() => Effect.sync(() => providerStates.delete(origin)),
 	);
 	const subscriptions = yield* startFakeHttpServerScoped((url, req) => {
-		if (req.method === "POST" && url.pathname === "/transactions") {
+		if (
+			(req.method === "POST" && url.pathname === "/transactions") ||
+			(req.method === "PATCH" && url.pathname.startsWith("/transactions/"))
+		) {
 			return Effect.gen(function* () {
 				const { items } = yield* Schema.decodeUnknownEffect(
 					Schema.Struct({ items: Schema.Array(Schema.Struct({ price_id: Schema.String })) }),
 				)(yield* Effect.promise((): Promise<unknown> => req.json()));
-				const id = "txn_test_" + states.size;
+				const id =
+					req.method === "PATCH"
+						? url.pathname.slice("/transactions/".length)
+						: "txn_test_" + states.size;
 				const response = {
 					data: {
 						id,
@@ -71,6 +81,9 @@ export const startWebsite = Effect.fn(function* (
 			return Response.json({ ok: true });
 		}
 		const state = states.get(url.pathname);
+		if (state === 503) {
+			return new Response(null, { status: 503 });
+		}
 		return state ? Response.json(state) : new Response(null, { status: 404 });
 	});
 	const turnstile = yield* startFakeHttpServerScoped((_url, req) =>
@@ -84,7 +97,7 @@ export const startWebsite = Effect.fn(function* (
 		const meta = { requestId: "req_website_e2e" };
 		switch (url.pathname) {
 			case "/v2/keys.updateKey":
-				return Response.json({ meta, data: {} });
+				return input.keyUpdate?.() ?? Response.json({ meta, data: {} });
 			case "/v2/keys.verifyKey":
 				return fromPromise(() => req.json()).pipe(
 					Effect.orDie,
@@ -113,58 +126,73 @@ export const startWebsite = Effect.fn(function* (
 				return new Response(null, { status: 404 });
 		}
 	});
-	const child = yield* Effect.acquireRelease(
+	const settings = {
+		HOST: "127.0.0.1",
+		PORT: String(port),
+		DATABASE_URL: dbUrl,
+		FRONTEND_URL: origin,
+		SERVER_SMTP_USER: "",
+		POLAR_SANDBOX: "true",
+		NODE_ENV: "production",
+		PADDLE_SANDBOX: "true",
+		SERVER_SMTP_PASSWORD: "",
+		SERVER_SMTP_SECURE: "false",
+		UNKEY_SERVER_URL: unkey.url,
+		SERVER_SMTP_SERVER: "127.0.0.1",
+		UNKEY_ROOT_KEY: "test-unkey-root",
+		POLAR_ACCESS_TOKEN: "test-website",
+		PADDLE_CLIENT_TOKEN: "test-website",
+		PADDLE_SERVER_TOKEN: "test-website",
+		TURNSTILE_VERIFY_URL: turnstile.url,
+		SERVER_OIDC_CLIENT_ID: "test-client",
+		SERVER_SMTP_MAILBOX: "e2e@ryot.test",
+		SERVER_SMTP_PORT: String(inbox.port),
+		POLAR_WEBHOOK_SECRET_KEY: polarSecret,
+		BILLING_SANDBOX_URL: subscriptions.url,
+		PADDLE_WEBHOOK_SECRET_KEY: paddleSecret,
+		TURNSTILE_SITE_KEY: "turnstile-e2e-site",
+		POLAR_AB_PERCENT: input.polar ? "100" : "0",
+		SERVER_OIDC_ISSUER_URL: "http://127.0.0.1:1",
+		TURNSTILE_SECRET_KEY: "turnstile-e2e-secret",
+		SERVER_OIDC_CLIENT_SECRET: "test-client-secret",
+		UNKEY_PRO_VERIFICATION_KEY: "test-unkey-verify",
+		RYOT_BASE_URL: input.instance?.origin ?? "http://127.0.0.1:1",
+		SERVER_ADMIN_ACCESS_TOKEN: input.instance?.adminToken ?? "test-website-admin-key",
+	};
+	const launch = Effect.acquireRelease(
 		Effect.sync(() =>
 			Bun.spawn([process.execPath, "--no-orphans", "server.ts"], {
 				cwd,
 				stdin: "ignore",
 				stdout: "inherit",
 				stderr: "inherit",
-				env: {
-					...process.env,
-					HOST: "127.0.0.1",
-					PORT: String(port),
-					DATABASE_URL: dbUrl,
-					FRONTEND_URL: origin,
-					SERVER_SMTP_USER: "",
-					POLAR_SANDBOX: "true",
-					NODE_ENV: "production",
-					PADDLE_SANDBOX: "true",
-					SERVER_SMTP_PASSWORD: "",
-					SERVER_SMTP_SECURE: "false",
-					UNKEY_SERVER_URL: unkey.url,
-					SERVER_SMTP_SERVER: "127.0.0.1",
-					UNKEY_ROOT_KEY: "test-unkey-root",
-					POLAR_ACCESS_TOKEN: "test-website",
-					PADDLE_CLIENT_TOKEN: "test-website",
-					PADDLE_SERVER_TOKEN: "test-website",
-					TURNSTILE_VERIFY_URL: turnstile.url,
-					SERVER_OIDC_CLIENT_ID: "test-client",
-					SERVER_SMTP_MAILBOX: "e2e@ryot.test",
-					SERVER_SMTP_PORT: String(inbox.port),
-					POLAR_WEBHOOK_SECRET_KEY: polarSecret,
-					BILLING_SANDBOX_URL: subscriptions.url,
-					PADDLE_WEBHOOK_SECRET_KEY: paddleSecret,
-					TURNSTILE_SITE_KEY: "turnstile-e2e-site",
-					POLAR_AB_PERCENT: input.polar ? "100" : "0",
-					SERVER_OIDC_ISSUER_URL: "http://127.0.0.1:1",
-					TURNSTILE_SECRET_KEY: "turnstile-e2e-secret",
-					SERVER_OIDC_CLIENT_SECRET: "test-client-secret",
-					UNKEY_PRO_VERIFICATION_KEY: "test-unkey-verify",
-					RYOT_BASE_URL: input.instance?.origin ?? "http://127.0.0.1:1",
-					SERVER_ADMIN_ACCESS_TOKEN: input.instance?.adminToken ?? "test-website-admin-key",
-				},
+				env: { ...process.env, ...settings },
 			}),
 		),
 		(process) => stopTestProcess(process, "2 seconds"),
 	);
-	yield* waitForHttpProcess(`${origin}/health`, "Website", child);
+	let child = yield* launch;
+	const ready = () => waitForHttpProcess(`${origin}/health`, "Website", child);
+	yield* ready();
+	const restart = Effect.gen(function* () {
+		yield* stopTestProcess(child, "2 seconds");
+		child = yield* launch;
+		yield* ready();
+	});
 	const db = yield* Effect.acquireRelease(
 		Effect.sync(() =>
-			drizzle(dbUrl, { relations: defineRelations({ customer, customerPurchase }) }),
+			drizzle(dbUrl, { relations: defineRelations({ customer, billingEvent, customerPurchase }) }),
 		),
 		(connection) => Effect.promise(() => connection.$client.end()),
 	);
+	const completedEvent = (id: string) =>
+		fromPromise(() => db.query.billingEvent.findFirst({ where: { id } })).pipe(
+			Effect.filterOrFail(
+				(row) => !!row?.completedOn,
+				() => new WebsiteFailure({ cause: "Payment event not completed" }),
+			),
+			Effect.retry({ times: 60, schedule: Schedule.spaced("100 millis") }),
+		);
 	const customerIdFor = Effect.fn(function* (email: string) {
 		const account = yield* fromPromise(() => db.query.customer.findFirst({ where: { email } }));
 		if (!account) {
@@ -213,14 +241,37 @@ export const startWebsite = Effect.fn(function* (
 		inbox,
 		unkey,
 		origin,
+		restart,
 		customerFor,
 		purchasesFor,
 		giveProGrant,
 		subscriptions,
 		customerIdFor,
+		completedEvent,
 		giveCloudGrant,
 		insertPurchase,
 		giveLegacyProKey,
+		setCheckoutStatus(id: string, status: "expired" | "succeeded") {
+			const path = "/v1/checkouts/" + id;
+			const current = states.get(path);
+			if (!current || typeof current !== "object") {
+				throw new Error("Checkout missing");
+			}
+			states.set(path, { ...current, status });
+		},
+		checkConfig: (
+			overrides: Partial<
+				Pick<typeof settings, "POLAR_SANDBOX" | "PADDLE_SANDBOX" | "BILLING_SANDBOX_URL">
+			>,
+		) =>
+			captureTestProcess({
+				cwd,
+				env: { ...settings, ...overrides },
+				args: [
+					"--eval",
+					'import { getServerVariables } from "./app/server/config.server.ts"; getServerVariables();',
+				],
+			}),
 	};
 });
 
