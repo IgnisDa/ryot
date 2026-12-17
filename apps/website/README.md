@@ -4,8 +4,9 @@
 
 Each customer can hold one open Cloud plan and one open self-hosted Pro purchase. Checkout uses the
 customer's preferred provider. A subscription is identified by its provider and subscription ID.
-Lifetime sales use the Paddle transaction ID or Polar order ID. A reviewed lifetime Cloud grant has
-no payment details.
+Lifetime sales use the Paddle transaction ID or Polar order ID. A reviewed lifetime grant for
+Cloud or self-hosted Pro has no payment details. Keep the existing Cloud user or Pro key when
+recording a manually issued purchase.
 
 The website serializes checkout, fulfillment and Pro key replacement for each customer. Reopening
 checkout for the same product reuses the existing Paddle transaction or Polar session. Changing

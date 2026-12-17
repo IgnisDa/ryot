@@ -153,6 +153,31 @@ test("an unlinked Cloud purchase keeps access and holds checkout until reviewed"
 	assert.equal(received.length, 0);
 });
 
+test("a manual lifetime Pro purchase keeps its key and allows only Cloud checkout", async (t) => {
+	const { db, id, account, restart, received } = await start(t);
+	await db`update customer set unkey_key_id='key_manual' where id=${id}`;
+	await db`insert into customer_purchase(customer_id,product_type,plan_type,is_grant) values(${id},'self_hosted','lifetime',true)`;
+	await assert.rejects(
+		db`update customer_purchase set plan_type='monthly' where customer_id=${id}`,
+		{ code: "23514" },
+	);
+	await assert.rejects(
+		db`update customer_purchase set payment_provider='paddle' where customer_id=${id}`,
+		{ code: "23514" },
+	);
+	await restart();
+	const html = await (await account()).text();
+	assert.match(html, /Self-hosted Pro/);
+	assert.doesNotMatch(html, /Contact support to manage this purchase/);
+	assert.equal(received.length, 0);
+	const checkout = (priceId) =>
+		account("?intent=checkoutPaddle", new URLSearchParams({ priceId }));
+	assert.equal((await checkout("pri_01kzgt9sztgq4jrd6sc408mbse")).status, 409);
+	assert.equal((await checkout(cloudPrice)).status, 200);
+	const [customer] = await db`select unkey_key_id from customer where id=${id}`;
+	assert.equal(customer.unkey_key_id, "key_manual");
+});
+
 test("two Paddle tabs reuse one transaction across plan changes and restarts", async (t) => {
 	const { db, id, states, account, received, restart, send, sale } =
 		await start(t);
