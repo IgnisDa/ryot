@@ -30,7 +30,9 @@ carries it out.
 
 - Write errors as "Couldn't _verb_ _thing_. Try again." Retry buttons say **Try again**. Never write
   "Could not", "Unable to" or "Please".
-- Leave out exclamation marks, emoji, slogans and the words "simply", "just" and "easily".
+- Leave out exclamation marks, emoji, slogans and the words "simply", "just" and "easily". Don't use
+  hype verbs or adjectives ("unlock", "supercharge", "seamless", "powerful") or "not just X, it's Y"
+  phrasing. Say what happens.
 - Don't announce what a screen or page is about ("This page covers…"). Start with the content.
 - Ellipsis is the single character "…": "Loading…", "Sending…".
 - Sentence case covers every label, title, type name, saved view name and property label: "Started
@@ -196,8 +198,10 @@ components instead of styling your own versions:
   component’s selected style. A group of secondary buttons loses that distinction.
 - Structure a screen with spacing, dividers and type. Never put a card inside a card: a review step
   inside a wizard uses dividers, not a second bordered box. A single setting is a `Row` in a
-  `RowGroup`, not a card of its own.
-- Use one icon per meaning. The crown means administration, so Pro gets a different icon. Don't put
+  `RowGroup`, not a card of its own. Don't use grids of cards as decoration, or cards with a
+  notched or accent-edge corner.
+- Use icons only where they add meaning, not as decoration beside every heading. Use one icon per
+  meaning. The crown means administration, so Pro gets a different icon. Don't put
   tinted tiles behind icons that repeat a row's title, or chevrons on rows that open nothing.
 - Compose text in your message catalog with ICU arguments, never by joining strings in code:
 
@@ -220,6 +224,7 @@ short highlight when a value settles.
 
 - Animate continuously only while work is in flight. Ryo, the assistant, sits still while idle and
   moves only while working or thinking.
+- Never pulse or glow an indicator on a static item, such as a "live" dot beside a normal row.
 - Play one-shot motion only when the state changes or the person acts. An error wobble plays once,
   then rests.
 - Never dress up sample data as the person's own. A first-run screen shows an empty state, not a

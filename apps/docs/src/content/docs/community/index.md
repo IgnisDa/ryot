@@ -5,8 +5,6 @@ sidebar:
   order: 1
 ---
 
-Here's where to get help, report a problem or talk to other people who use Ryot.
-
 ## Ask a question
 
 Join the [Ryot Discord server](https://discord.gg/D9XTg2a7R8). It's the quickest way to get help

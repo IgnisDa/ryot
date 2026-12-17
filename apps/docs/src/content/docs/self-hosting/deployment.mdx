@@ -186,8 +186,6 @@ helm install ryot oci://ghcr.io/ignisda/charts/ryot \
   --set config.frontendUrl="https://ryot.example.com"
 ```
 
-Things to know:
-
 - The chart creates an 8 GB volume for uploads at `/home/ryot/storage`. To use S3 instead, set
   `persistence.enabled=false` and pass the `FILE_STORAGE_S3_*` variables through `secretEnv`.
 - Put provider credentials such as `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN` in `secretEnv` or

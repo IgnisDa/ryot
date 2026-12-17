@@ -192,7 +192,6 @@ instructions only while it is installed, ready and visible.
 
 ## Saved views
 
-- Saved views do not carry legacy display mappings or sandbox scripts.
 - Saved views declare table fields and selection controls; they do not embed card projections.
 
 Entity-browser view settings declare a `summary` for compact kernel lists such as command-center

@@ -442,7 +442,6 @@ imports allowed are these plugin-kit entry points:
 
 - The plugin client and backend compilers enforce the same rule, and reject client-only or
   backend-only SDK imports.
-- Backend compilation reuses runtime modules to avoid duplicate bundles.
 
 :::caution[Unreachable files are not checked]
 Only sources reachable from a declared client or sandbox entry are checked. A plugin with no client

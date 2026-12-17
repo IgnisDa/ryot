@@ -17,7 +17,13 @@ const PHRASES = [
 ];
 
 const EXCEPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
-	"docs/plugins/authoring/copy-and-ui.md": ["simply", "easily", "This page covers"],
+	"docs/plugins/authoring/copy-and-ui.md": [
+		"simply",
+		"easily",
+		"seamless",
+		"supercharge",
+		"This page covers",
+	],
 };
 
 const FENCE = /^\s*(`{3,}|~{3,})/;
