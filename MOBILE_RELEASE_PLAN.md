@@ -25,17 +25,21 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
 
 ## Deployment and billing
 
-- [ ] **01. Make the server authoritative for deployment type.**
+- [x] **01. Make the server authoritative for deployment type.**
 
-  Add `SERVER_DEPLOYMENT` to the [server configuration](kernel/backend/src/platform/config/definition.ts).
-  Accept `self-hosted` by default and `cloud` for the official service. Reject other values at startup.
+  Keep the deployment type internal to the [server configuration](kernel/backend/src/platform/config/definition.ts).
+  Default to `self-hosted` when unset or empty. Accept `cloud` for the official service and reject other values at startup.
   Expose `deployment` through the [system configuration](kernel/backend/src/modules/system/routes.ts)
   and its shared contract. Use it on web and mobile. The onboarding choice only selects a URL.
-  Document the setting and explicitly set it on Cloud before enabling deletion.
+  Hide the setting from the public configuration reference and set it on Cloud before enabling deletion.
 
   **Verify** the default on a self-hosted VPS, an invalid value, a manual connection to the Cloud
   URL, and switching servers. A Cloud deployment check must catch an omitted setting. Changing
   client state, the frontend URL or a Pro key must never grant Cloud privileges.
+
+  **Release verification** remains pending on a self-hosted VPS and the official Cloud instance.
+  Before enabling Cloud account deletion, confirm that `https://app.ryot.io/api/system/config`
+  returns `"deployment": "cloud"`. A missing field or any other value blocks rollout.
 
 - [x] **02. Support independent purchases on one website customer.**
 

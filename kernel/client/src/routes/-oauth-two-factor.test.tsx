@@ -42,6 +42,7 @@ const systemConfig = (frontendOrigin: string, localAuthDisabled = false) => ({
 	entitlements: [],
 	version: "v1.0.0",
 	minimumClientVersion: "1.0.0-0",
+	deployment: "self-hosted" as const,
 	notifications: { smtpEnabled: false },
 	auth: { localAuthDisabled, oidcEnabled: true, signupAllowed: true },
 	fileStorage: {

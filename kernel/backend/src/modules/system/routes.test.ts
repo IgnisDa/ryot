@@ -12,6 +12,20 @@ import { makeRequiredConfigLayer } from "#testing/effect";
 
 import { publicSystemConfig } from "./routes";
 
+layer(makeRequiredConfigLayer({ SERVER_PRO_KEY: "test-key", FRONTEND_URL: "https://app.ryot.io" }))(
+	(test) => {
+		test.effect(
+			"defaults to self-hosted even with the Cloud URL and a Pro entitlement",
+			() =>
+				Effect.gen(function* () {
+					const config = publicSystemConfig("v11.4.0", yield* AppConfig.make, ["pro"], "local");
+					expect(config.deployment).toBe("self-hosted");
+				}),
+			testTimeout,
+		);
+	},
+);
+
 for (const oidc of [false, true]) {
 	for (const smtp of [false, true]) {
 		for (const s3 of ["absent", "partial", "complete"] as const) {

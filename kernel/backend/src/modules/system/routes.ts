@@ -40,6 +40,7 @@ export const publicSystemConfig = (
 		entitlements,
 		version: release,
 		frontendOrigin: config.frontendUrl,
+		deployment: config.server.deployment,
 		analytics: { umami: umamiAnalytics(config) },
 		minimumClientVersion: minimumClientVersion(release),
 		notifications: { smtpEnabled: Option.isSome(config.server.smtp) },

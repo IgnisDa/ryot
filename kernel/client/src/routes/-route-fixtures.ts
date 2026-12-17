@@ -551,6 +551,7 @@ export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisa
 				entitlements,
 				analytics: {},
 				version: "v1.0.0",
+				deployment: "self-hosted",
 				minimumClientVersion: "1.0.0-0",
 				notifications: { smtpEnabled: false },
 				frontendOrigin: window.location.origin,

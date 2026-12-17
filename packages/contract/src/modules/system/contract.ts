@@ -42,6 +42,7 @@ export const SystemConfigResponse = Schema.Struct({
 	fileStorage: FileStorageConfig,
 	notifications: NotificationConfig,
 	minimumClientVersion: Schema.String,
+	deployment: Schema.Literals(["self-hosted", "cloud"]),
 });
 export type SystemConfigResponse = typeof SystemConfigResponse.Type;
 

@@ -33,6 +33,23 @@ const systemEnvironmentLayer = (
 const otlpEndpointLayer = (endpoint: string) =>
 	makeRequiredConfigLayer({ OTEL_EXPORTER_OTLP_ENDPOINT: endpoint });
 
+describe("server deployment", () => {
+	for (const value of [" ", "Cloud", "hosted"]) {
+		layer(makeRequiredConfigLayer({ SERVER_DEPLOYMENT: value }))((test) => {
+			test.effect(
+				`rejects SERVER_DEPLOYMENT "${value}" at startup`,
+				() =>
+					Effect.gen(function* () {
+						const result = yield* loaded;
+						assert(Exit.isFailure(result));
+						expect(Cause.pretty(result.cause)).toContain("SERVER_DEPLOYMENT");
+					}),
+				testTimeout,
+			);
+		});
+	}
+});
+
 describe("system log config", () => {
 	layer(systemEnvironmentLayer())((test) => {
 		test.effect(

@@ -322,6 +322,15 @@ const server = group(
 			description:
 				"Directory containing deployment-controlled system plugin archives; archives are not cryptographically authenticated",
 		}),
+		deployment: enumField({
+			hidden: true,
+			label: "Deployment",
+			envKey: "SERVER_DEPLOYMENT",
+			defaultValue: "self-hosted",
+			choices: { kind: "static", values: [{ value: "self-hosted" }, { value: "cloud" }] },
+			description:
+				"Use self-hosted for your own server. Only the official Ryot Cloud service uses cloud.",
+		}),
 		egressAllowedNetworks: stringField({
 			label: "Egress allowed networks",
 			envKey: "SERVER_EGRESS_ALLOWED_NETWORKS",

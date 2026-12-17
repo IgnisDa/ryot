@@ -117,6 +117,7 @@ export function buildApiEnv(input: {
 		SERVER_LOG_FILE: logFile,
 		DATABASE_URL: input.dbUrl,
 		PORT: input.port.toString(),
+		SERVER_DEPLOYMENT: undefined,
 		FRONTEND_URL: input.frontendUrl,
 		// The server runs from this checkout, so it runs the plugin archives built in it.
 		RYOT_VERSION: WORKSPACE_VERSION,

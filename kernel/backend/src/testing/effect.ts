@@ -188,6 +188,7 @@ export const makeAppConfigLayer = (
 			smtp: Option.none(),
 			proKey: Option.none(),
 			clientDir: "./client",
+			deployment: "self-hosted",
 			egressAllowedNetworks: [],
 			disableNotifications: false,
 			pluginsSystemDir: "./plugins",

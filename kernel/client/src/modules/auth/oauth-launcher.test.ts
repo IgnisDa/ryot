@@ -30,6 +30,7 @@ const systemConfig = {
 	entitlements: [],
 	version: "v1.0.0",
 	frontendOrigin: origin,
+	deployment: "self-hosted",
 	minimumClientVersion: "1.0.0-0",
 	notifications: { smtpEnabled: false },
 	auth: { oidcEnabled: false, signupAllowed: true, localAuthDisabled: false },
