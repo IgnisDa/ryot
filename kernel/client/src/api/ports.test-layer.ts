@@ -246,6 +246,7 @@ export const makeReleaseNotesApi = (overrides: Partial<ReleaseNotesApi["Service"
 export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =>
 	Layer.succeed(AccountApi, {
 		rename: unused,
+		selfDeletion: unused,
 		createApiKey: unused,
 		revokeApiKey: unused,
 		refreshAvatar: unused,

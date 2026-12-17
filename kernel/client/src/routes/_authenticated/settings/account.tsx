@@ -1,3 +1,4 @@
+import type { ContractSuccess } from "@ryot-io/contract/client";
 import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -9,10 +10,12 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
+import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Effect } from "effect";
+import { useState } from "react";
 
 import { AccountApi } from "#/api/account";
 import type { AuthenticatedApiError } from "#/api/authenticated";
@@ -24,11 +27,13 @@ import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService, type SettledAuthSession } from "#/modules/auth/service";
 import type { OAuthTokenError } from "#/modules/auth/token-service";
 import { useIsDemoSession } from "#/modules/demo-protection";
+import { ExternalLinks } from "#/modules/external-links/service";
 import { AccountPasskeys } from "#/modules/settings/account-passkeys";
 import { AccountProfile } from "#/modules/settings/account-profile";
 import { AccountSession } from "#/modules/settings/account-session";
 import { AccountTwoFactor } from "#/modules/settings/account-two-factor";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { SettingsSection } from "#/modules/settings/settings-section";
 
 export const Route = createFileRoute("/_authenticated/settings/account")({
 	component: AccountRoute,
@@ -114,6 +119,105 @@ const signOutMutation = createRyotHostMutation<void, boolean, KernelHostServices
 	{ hostServices: KernelHostServices },
 );
 
+type Deletion = ContractSuccess<"account", "selfDeletion">;
+const deletionMutation = createRyotHostMutation<
+	boolean,
+	Deletion,
+	KernelHostServices,
+	OAuthTokenError | AuthenticatedApiError
+>(
+	({ input, hostServices }) =>
+		hostServices.runtime
+			.runSync(AccountApi)
+			.selfDeletion(hostServices.scope, input)
+			.pipe(
+				Effect.tap((result) =>
+					result.state === "accepted"
+						? hostServices.runtime.runSync(AuthService).clearSession(hostServices.scope.serverUrl)
+						: Effect.void,
+				),
+			),
+	{ hostServices: KernelHostServices },
+);
+
+function AccountDeletion() {
+	const t = useT();
+	const { runtime } = Route.useRouteContext();
+	const navigate = Route.useNavigate();
+	const deletion = useRyotMutation(deletionMutation);
+	const [result, setResult] = useState<Deletion>();
+	const [failed, setFailed] = useState(false);
+	function submit(confirm: boolean) {
+		setFailed(false);
+		runtime.runFork(
+			deletion.mutateEffect(confirm).pipe(
+				Effect.matchCause({
+					onFailure: () => setFailed(true),
+					onSuccess: (next) => {
+						if (next.state === "accepted") {
+							void navigate({ to: "/auth", replace: true, search: { redirect: undefined } });
+						} else {
+							setResult(next);
+						}
+					},
+				}),
+			),
+		);
+	}
+	return (
+		<SettingsSection title={t(kernelMessage("client.settings.account.delete.title"))}>
+			<div className="flex flex-col items-start gap-3">
+				<p>{t(kernelMessage("client.settings.account.delete.scope"))}</p>
+				<Link className="underline" to="/settings/backups" search={{ restore: undefined }}>
+					{t(kernelMessage("client.settings.account.delete.export"))}
+				</Link>
+				{result?.state === "cloud" && (
+					<Button
+						type="button"
+						onClick={() =>
+							runtime.runFork(
+								runtime
+									.runSync(ExternalLinks)
+									.open({
+										url:
+											"https://ryot.io/delete-account?ticket=" + encodeURIComponent(result.ticket),
+									})
+									.pipe(Effect.catchCause(() => Effect.sync(() => setFailed(true)))),
+							)
+						}
+					>
+						{t(kernelMessage("client.settings.account.delete.cloud"))}
+					</Button>
+				)}
+				{result?.state === "reauthenticate" && (
+					<StatusMessage tone="error">
+						{t(kernelMessage("client.settings.account.delete.fresh"))}
+					</StatusMessage>
+				)}
+				{(!result || result.state === "ready") && (
+					<Button
+						type="button"
+						variant="secondary"
+						disabled={deletion.isPending}
+						onClick={() => submit(result?.state === "ready")}
+					>
+						{t(
+							result?.state === "ready"
+								? kernelMessage("client.settings.account.delete.confirm")
+								: kernelMessage("client.settings.account.delete.start"),
+						)}
+					</Button>
+				)}
+				{(failed || result?.state === "denied") && (
+					<StatusMessage tone="error">
+						{t(kernelMessage("client.settings.account.delete.error"))}
+					</StatusMessage>
+				)}
+			</div>
+		</SettingsSection>
+	);
+}
+
 function AccountRoute() {
 	const t = useT();
 	const { server, runtime } = Route.useRouteContext();
@@ -183,6 +287,7 @@ function AccountRoute() {
 							: undefined
 					}
 				/>
+				{!isDemo && <AccountDeletion />}
 				<AccountSession
 					error={signOut.error}
 					isPending={signOut.isPending}

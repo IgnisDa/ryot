@@ -12,6 +12,8 @@ export class AccountApi extends Context.Service<AccountApi>()(
 			return {
 				refreshAvatar: (scope: ApiScope) =>
 					api.run(scope, (client) => client.account.refreshAvatar()),
+				selfDeletion: (scope: ApiScope, confirm: boolean) =>
+					api.run(scope, (client) => client.account.selfDeletion({ payload: { confirm } })),
 				rename: (scope: ApiScope, request: ContractRequest<"account", "rename">) =>
 					api.run(scope, (client) => client.account.rename(request)),
 				createApiKey: (scope: ApiScope, request: ContractRequest<"account", "createApiKey">) =>
