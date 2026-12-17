@@ -1,4 +1,3 @@
-import type { PurchaseCompleteEmailProps } from "@ryot-io/email-templates/emails/purchase-complete";
 import { createSha256Hasher } from "@ryot-io/ts-utils/crypto";
 import { Effect, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
@@ -7,20 +6,7 @@ import { getServerVariables } from "~/server/config.server";
 import { fromPromise } from "~/server/effect.server";
 
 const Notice = Schema.fromJsonString(
-	Schema.Union([
-		Schema.Struct({ key: Schema.String, kind: Schema.Literal("self_hosted") }),
-		Schema.Struct({
-			kind: Schema.Literal("cloud"),
-			auth: Schema.Union([
-				Schema.Struct({ email: Schema.String, provider: Schema.Literal("google") }),
-				Schema.Struct({
-					username: Schema.String,
-					passwordChangeUrl: Schema.String,
-					provider: Schema.Literal("password"),
-				}),
-			]),
-		}),
-	]),
+	Schema.Struct({ key: Schema.String, kind: Schema.Literal("self_hosted") }),
 );
 
 const noticeKey = () =>
@@ -39,9 +25,7 @@ const noticeKey = () =>
 		),
 	);
 
-export const sealNotice = Effect.fn(function* (
-	details: NonNullable<PurchaseCompleteEmailProps["details"]>,
-) {
+export const sealNotice = Effect.fn(function* (details: typeof Notice.Type) {
 	const key = yield* noticeKey();
 	const random = yield* SecureRandom.SecureRandom;
 	const iv = Uint8Array.from(yield* random.randomBytes(12));

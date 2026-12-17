@@ -268,9 +268,10 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 			return undefined;
 		}
 	} else if (!record.notifiedOn) {
-		const notice = record.notice
-			? yield* openNotice(record.notice)
-			: yield* prepareNotice(account, event, productType, renewOn);
+		const notice =
+			record.notice && productType === "self_hosted"
+				? yield* openNotice(record.notice)
+				: yield* prepareNotice(account, event, productType, renewOn);
 		const element = PurchaseCompleteEmail({
 			planType,
 			details: notice,
@@ -345,10 +346,7 @@ const prepareNotice = Effect.fn(function* (
 				db.update(customer).set({ ryotUserId: userId }).where(eq(customer.id, account.id)),
 			);
 		}
-		const details = yield* cloudPurchaseNotice(account, userId);
-		const notice = yield* sealNotice(details);
-		yield* fromPromise(() => db.update(billingEvent).set({ notice }).where(eventFilter(event)));
-		return details;
+		return yield* cloudPurchaseNotice(account, userId);
 	}
 
 	const issued = account.proKeyHash || account.unkeyKeyId ? undefined : yield* issueProKey;

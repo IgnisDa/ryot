@@ -6,6 +6,7 @@ import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
 
 export const startInbox = Effect.fn(function* () {
 	const messages: ParsedMail[] = [];
+	const rejected: ParsedMail[] = [];
 	const context = yield* Effect.context();
 	let rejectNext = false;
 	const smtp = yield* Effect.acquireRelease(
@@ -19,6 +20,9 @@ export const startInbox = Effect.fn(function* () {
 						{
 							onExit(exit) {
 								if (exit._tag === "Failure" || rejectNext) {
+									if (exit._tag === "Success") {
+										rejected.push(exit.value);
+									}
 									rejectNext = false;
 									complete(new Error("Mailbox temporarily unavailable"));
 								} else {
@@ -41,6 +45,7 @@ export const startInbox = Effect.fn(function* () {
 	}
 	return {
 		messages,
+		rejected,
 		port: address.port,
 		rejectNextDelivery: () => {
 			rejectNext = true;
