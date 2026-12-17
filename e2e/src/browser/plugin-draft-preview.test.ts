@@ -39,6 +39,7 @@ it.live("previews a plugin draft Ryo built in the conversation and full screen",
 		const panel = page.getByRole("complementary", { exact: true, name: "Ryo" });
 		yield* panel.getByRole("textbox", { name: "Message Ryo" }).fill("Build me a reading log");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		yield* panel
 			.getByText("Your reading log draft is ready to preview.", { exact: true })
 			.waitFor({ state: "visible" });

@@ -23,6 +23,7 @@ import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { AssistantProviderConfiguration } from "./provider-configuration";
 import { AssistantProviderRepository } from "./provider-repository";
+import { AssistantRepository } from "./repository";
 
 const owner = UserId.make("provider-owner");
 const other = UserId.make("provider-other");
@@ -63,6 +64,7 @@ const config = makeAppConfigLayer({
 const dependencies = Layer.mergeAll(database, config);
 const services = Layer.mergeAll(
 	AssistantProviderConfiguration.layer,
+	AssistantRepository.layer,
 	AssistantProviderRepository.layer,
 	PluginConfigEncryptionKey.layer,
 ).pipe(Layer.provideMerge(dependencies));
@@ -74,7 +76,7 @@ layer(services)((test) => {
 			Effect.gen(function* () {
 				const providers = yield* AssistantProviderConfiguration;
 				const repository = yield* AssistantProviderRepository;
-				expect(yield* providers.metadata(owner)).toEqual(instance);
+				expect(yield* providers.metadata(owner)).toMatchObject(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
 					imageInput: false,
@@ -86,7 +88,7 @@ layer(services)((test) => {
 				const original = yield* repository.find(owner);
 				assert(original?.encryptedApiKey);
 				expect(original.encryptedApiKey.ciphertext).not.toContain("user-secret");
-				expect(yield* providers.metadata(owner)).toEqual({
+				expect(yield* providers.metadata(owner)).toMatchObject({
 					baseUrl,
 					source: "user",
 					hasApiKey: true,
@@ -109,7 +111,7 @@ layer(services)((test) => {
 					),
 					badRequest(kernelMessage("error.assistant.output-limit-too-high")),
 				);
-				expect(yield* providers.metadata(other)).toEqual(instance);
+				expect(yield* providers.metadata(other)).toMatchObject(instance);
 				yield* providers.configure(owner, "standard", {
 					baseUrl,
 					api: "anthropic",
@@ -127,8 +129,93 @@ layer(services)((test) => {
 				expect(Redacted.value(effective.apiKey)).toBe("user-secret");
 				yield* providers.remove(owner, "standard");
 				expect(yield* repository.find(owner)).toBeNull();
-				expect(yield* providers.metadata(owner)).toEqual(instance);
+				expect(yield* providers.metadata(owner)).toMatchObject(instance);
 			}),
+	);
+	test.effect(
+		"rejects stale submissions, interrupts queued work and fences retries and screenshots",
+		() =>
+			Effect.gen(function* () {
+				const providers = yield* AssistantProviderConfiguration;
+				const session = yield* DatabaseSession;
+				const turns = yield* AssistantRepository;
+				const initial = yield* providers.metadata(owner);
+				assert(initial);
+				const request = { text: "private", requestId: "before-change" };
+				const refused = new AssistantError({ reason: { code: "provider-unavailable" } });
+				assertExitFails(
+					yield* Effect.exit(session.transaction(providers.admit(owner, request))),
+					refused,
+				);
+				const consentId = yield* session.transaction(
+					providers.admit(owner, { ...request, approveBinding: initial.binding }),
+				);
+				const queued = yield* session.transaction(turns.submit(owner, { ...request, consentId }));
+				const attempt = yield* providers.authorized(owner, queued);
+				assert(attempt);
+				expect(attempt.imageInput).toBe(false);
+				expect((yield* providers.metadata(other))?.consentId).toBeNull();
+				yield* providers.revoke(owner);
+				assertExitFails(yield* Effect.exit(attempt.check), refused);
+				expect((yield* turns.loadTurn(owner, queued.id))?.turn.status).toBe("interrupted");
+				const local = { baseUrl, model: "local", imageInput: true, api: instance.api };
+				yield* providers.configure(owner, "standard", { ...local, apiKey: "secret" });
+				const personal = yield* providers.metadata(owner);
+				assert(personal);
+				const id = yield* session.transaction(
+					providers.admit(owner, { ...request, approveBinding: personal.binding }),
+				);
+				const withImages = yield* session.transaction(
+					turns.submit(owner, {
+						...request,
+						consentId: id,
+						requestId: "with-images",
+						approveScreenshots: true,
+					}),
+				);
+				const images = yield* providers.authorized(owner, withImages);
+				assert(images?.imageInput);
+				yield* providers.revoke(owner, withImages.conversationId);
+				assertExitFails(yield* Effect.exit(images.check), refused);
+				expect((yield* providers.metadata(owner))?.consentId).toBe(id);
+				const pending = yield* session.transaction(
+					turns.submit(owner, { ...request, consentId: id, requestId: "queued-change" }),
+				);
+				const old = yield* providers.authorized(owner, pending);
+				assert(old);
+				yield* providers.configure(owner, "standard", { ...local, model: "changed" });
+				assertExitFails(yield* Effect.exit(old.check), refused);
+				expect((yield* turns.loadTurn(owner, pending.id))?.turn.status).toBe("interrupted");
+				assertExitFails(
+					yield* Effect.exit(
+						session.transaction(providers.admit(owner, { ...request, consentId: id })),
+					),
+					refused,
+				);
+				expect((yield* providers.metadata(owner))?.hasApiKey).toBe(true);
+				yield* providers.configure(owner, "standard", {
+					...local,
+					baseUrl: "https://keyless.example",
+				});
+				expect((yield* providers.metadata(owner))?.hasApiKey).toBe(false);
+				yield* providers.remove(owner, "standard");
+				expect((yield* providers.metadata(owner))?.consentId).toBeNull();
+			}),
+	);
+	test.effect("invalidates a changed instance default on startup before recovery", () =>
+		Effect.gen(function* () {
+			const providers = yield* AssistantProviderConfiguration;
+			const session = yield* DatabaseSession;
+			const repo = yield* AssistantProviderRepository;
+			const turns = yield* AssistantRepository;
+			const id = yield* session.transaction(repo.grant(owner, "old-service"));
+			const turn = yield* session.transaction(
+				turns.submit(owner, { consentId: id, text: "pending", requestId: "before-restart" }),
+			);
+			yield* providers.invalidateDefaults();
+			expect(yield* repo.consent(owner, "old-service")).toBeNull();
+			expect((yield* turns.loadTurn(owner, turn.id))?.turn.status).toBe("interrupted");
+		}),
 	);
 	test.effect("allows a keyless local override and refuses demo changes", () =>
 		Effect.gen(function* () {
@@ -140,7 +227,7 @@ layer(services)((test) => {
 				imageInput: false,
 				api: "openai-compatible",
 			});
-			expect(yield* providers.metadata(owner)).toEqual({
+			expect(yield* providers.metadata(owner)).toMatchObject({
 				...ASSISTANT_DEFAULT_MODEL_LIMITS,
 				baseUrl,
 				model: "local",

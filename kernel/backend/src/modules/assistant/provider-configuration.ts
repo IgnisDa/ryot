@@ -6,9 +6,11 @@ import {
 	assistantModelLimitsValid,
 	type AssistantProviderMetadata,
 	ConfigureAssistantProviderBody,
+	type SubmitAssistantTurnBody,
 } from "@ryot-io/contract/modules/assistant/schemas";
-import type { UserId } from "@ryot-io/contract/schema/brands";
+import { UserId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Context, Effect, Layer, Option, Redacted, Result, Schema } from "effect";
 
 import { AccountAdmission } from "#modules/mutations/account-admission";
@@ -18,10 +20,14 @@ import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 
 import { AssistantProviderRepository } from "./provider-repository";
+import { AssistantRepository } from "./repository";
 
-export type AssistantProvider = Omit<AssistantProviderMetadata, "hasApiKey"> & {
-	readonly apiKey: undefined | Redacted.Redacted;
-};
+export type AssistantProvider = { readonly apiKey: undefined | Redacted.Redacted } & Omit<
+	AssistantProviderMetadata,
+	"binding" | "hasApiKey" | "consentId" | "screenshotConversations"
+>;
+const bindingFor = (p: AssistantProvider) =>
+	sha256Hex(JSON.stringify([p.baseUrl, p.api, p.model, p.source, p.imageInput]));
 const context = "ryot/assistant/provider-api-key";
 const attribution = (userId: UserId) => ({ userId });
 const unavailable = () => new AssistantError({ reason: { code: "provider-unavailable" } });
@@ -41,11 +47,31 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 	"@ryot-io/kernel-backend/modules/assistant/provider-configuration/AssistantProviderConfiguration",
 	{
 		make: Effect.gen(function* () {
+			const turns = yield* AssistantRepository;
 			const repository = yield* AssistantProviderRepository;
 			const session = yield* DatabaseSession;
 			const admission = yield* AccountAdmission.make;
 			const keys = yield* PluginConfigEncryptionKey;
 			const config = (yield* AppConfig).server.assistant;
+			const instance: null | AssistantProvider =
+				Option.isNone(config.baseUrl) || Option.isNone(config.model)
+					? null
+					: {
+							api: config.api,
+							source: "instance",
+							model: config.model.value,
+							imageInput: config.imageInput,
+							apiKey: Option.getOrUndefined(config.apiKey),
+							baseUrl: config.baseUrl.value.replace(/\/+$/, ""),
+							contextWindow: Option.getOrElse(
+								config.contextWindow,
+								() => ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow,
+							),
+							maxOutputTokens: Option.getOrElse(
+								config.maxOutputTokens,
+								() => ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens,
+							),
+						};
 			const effective = Effect.fn(function* (
 				userId: UserId,
 			): Effect.fn.Return<
@@ -75,25 +101,7 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 						maxOutputTokens: row.maxOutputTokens ?? ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens,
 					};
 				}
-				if (Option.isNone(config.baseUrl) || Option.isNone(config.model)) {
-					return null;
-				}
-				return {
-					api: config.api,
-					source: "instance",
-					model: config.model.value,
-					imageInput: config.imageInput,
-					apiKey: Option.getOrUndefined(config.apiKey),
-					baseUrl: config.baseUrl.value.replace(/\/+$/, ""),
-					contextWindow: Option.getOrElse(
-						config.contextWindow,
-						() => ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow,
-					),
-					maxOutputTokens: Option.getOrElse(
-						config.maxOutputTokens,
-						() => ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens,
-					),
-				};
+				return instance;
 			});
 			const metadata = Effect.fn(function* (
 				userId: UserId,
@@ -102,18 +110,104 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 				Effect.Error<ReturnType<typeof effective>>
 			> {
 				const provider = yield* effective(userId);
-				return provider === null
-					? null
-					: {
-							api: provider.api,
-							model: provider.model,
-							source: provider.source,
-							baseUrl: provider.baseUrl,
-							imageInput: provider.imageInput,
-							contextWindow: provider.contextWindow,
-							hasApiKey: provider.apiKey !== undefined,
-							maxOutputTokens: provider.maxOutputTokens,
-						};
+				if (!provider) {
+					return null;
+				}
+				const binding = bindingFor(provider);
+				const consentId = yield* repository.consent(userId, binding);
+				return {
+					binding,
+					consentId,
+					api: provider.api,
+					model: provider.model,
+					source: provider.source,
+					baseUrl: provider.baseUrl,
+					imageInput: provider.imageInput,
+					contextWindow: provider.contextWindow,
+					hasApiKey: provider.apiKey !== undefined,
+					maxOutputTokens: provider.maxOutputTokens,
+					screenshotConversations:
+						consentId === null ? [] : yield* repository.screenshots(userId, consentId),
+				};
+			});
+			const clear = Effect.fn(function* (userId: UserId, conversationId?: string) {
+				const waiting = yield* turns.stopSharing(userId, conversationId);
+				yield* repository.revoke(userId, conversationId);
+				return waiting;
+			});
+			const revoke = Effect.fn(function* (userId: UserId, conversationId?: string) {
+				return yield* session.transaction(
+					Effect.gen(function* () {
+						yield* session.acquireUserWriteLock(userId);
+						yield* admission.admitAccount(userId);
+						return yield* clear(userId, conversationId);
+					}),
+				);
+			});
+			const invalidateDefaults = Effect.fn(function* () {
+				const waiting = [];
+				const stale = yield* repository.staleDefaults(
+					instance === null ? null : bindingFor(instance),
+				);
+				for (const row of stale) {
+					waiting.push(...(yield* revoke(UserId.make(row.userId))));
+				}
+				return waiting;
+			});
+			const admit = Effect.fn(function* (userId: UserId, input: SubmitAssistantTurnBody) {
+				yield* session.acquireUserWriteLock(userId);
+				const current = yield* metadata(userId);
+				if (!current) {
+					return yield* unavailable();
+				}
+				if (input.approveBinding !== current.binding && input.consentId !== current.consentId) {
+					return yield* unavailable();
+				}
+				if (
+					(input.capture || input.approveScreenshots) &&
+					(!current.imageInput ||
+						(!input.approveScreenshots &&
+							!current.screenshotConversations.includes(input.conversationId ?? "")))
+				) {
+					return yield* unavailable();
+				}
+				if (current.consentId !== null) {
+					return current.consentId;
+				}
+				return yield* repository.grant(userId, current.binding);
+			});
+			const authorized = Effect.fn(function* (
+				userId: UserId,
+				turn: { conversationId: string; consentId: null | string },
+			) {
+				const provider = yield* effective(userId);
+				if (!provider || !turn.consentId) {
+					return null;
+				}
+				const id = turn.consentId;
+				const binding = bindingFor(provider);
+				const imageInput =
+					provider.imageInput &&
+					(yield* repository.screenshots(userId, id)).includes(turn.conversationId);
+				const check = Effect.gen(function* () {
+					const current = yield* effective(userId);
+					if (
+						!current ||
+						bindingFor(current) !== binding ||
+						(yield* repository.consent(userId, binding)) !== id
+					) {
+						return yield* unavailable();
+					}
+					if (
+						imageInput &&
+						!(yield* repository.screenshots(userId, id)).includes(turn.conversationId)
+					) {
+						return yield* unavailable();
+					}
+					return undefined;
+				});
+				yield* check;
+				return { ...provider, check, imageInput };
 			});
 			const configure = Effect.fn(function* (
 				userId: UserId,
@@ -133,13 +227,21 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 				) {
 					return yield* badRequest(kernelMessage("error.assistant.output-limit-too-high"));
 				}
-				yield* session.transaction(
+				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* session.acquireUserWriteLock(userId);
 						yield* admission.admitAccount(userId);
 						const previous = yield* repository.find(userId);
 						const suppliedKey = validated.apiKey;
-						let encryptedApiKey = previous?.encryptedApiKey ?? null;
+						const waiting =
+							!previous ||
+							previous.baseUrl !== baseUrl ||
+							previous.api !== validated.api ||
+							previous.model !== validated.model ||
+							previous.imageInput !== validated.imageInput
+								? yield* clear(userId)
+								: [];
+						let encryptedApiKey = previous?.baseUrl === baseUrl ? previous.encryptedApiKey : null;
 						if (suppliedKey !== undefined) {
 							const encryption = yield* keys.load;
 							encryptedApiKey = yield* encryption.encryptWithSubkey(
@@ -157,25 +259,36 @@ export class AssistantProviderConfiguration extends Context.Service<AssistantPro
 							model: validated.model,
 							imageInput: validated.imageInput,
 						});
+						return waiting;
 					}),
 				);
-				return yield* Effect.void;
 			});
 			const remove = Effect.fn(function* (userId: UserId, accessClass: "demo" | "standard") {
 				yield* requireMutable(accessClass);
-				yield* session.transaction(
+				return yield* session.transaction(
 					Effect.gen(function* () {
 						yield* session.acquireUserWriteLock(userId);
 						yield* admission.admitAccount(userId);
 						yield* repository.remove(userId);
+						return yield* clear(userId);
 					}),
 				);
 			});
-			return { remove, metadata, effective, configure };
+			return {
+				admit,
+				revoke,
+				remove,
+				metadata,
+				effective,
+				configure,
+				authorized,
+				invalidateDefaults,
+			};
 		}),
 	},
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(AssistantRepository.layer),
 		Layer.provide(AssistantProviderRepository.layer),
 		Layer.provide(PluginConfigEncryptionKey.layer),
 	);

@@ -39,6 +39,7 @@ import {
 	interruptMutation,
 	providerQuery,
 	renameConversationMutation,
+	revokeConsentMutation,
 	transcriptQuery,
 } from "./service";
 import { type AssistantMood, turnMood } from "./sprite";
@@ -80,6 +81,7 @@ export function AssistantConversation(props: {
 				),
 		},
 	);
+	const revoke = useRyotMutation(revokeConsentMutation);
 	const interrupt = useRyotMutation(interruptMutation);
 	const remove = useRyotMutation(deleteConversationMutation);
 	const submit = useAssistantSubmit({ conversationId: props.conversationId });
@@ -178,6 +180,16 @@ export function AssistantConversation(props: {
 						onSelect: () => setRenaming(true),
 						label: t(kernelMessage("client.assistant.thread.rename")),
 					},
+					...(provider.data?.screenshotConversations.includes(props.conversationId)
+						? [
+								{
+									key: "screenshots",
+									disabled: revoke.isPending,
+									label: t(kernelMessage("client.assistant.sharing.stop-images")),
+									onSelect: () => revoke.mutate({ conversationId: props.conversationId }),
+								},
+							]
+						: []),
 					{
 						key: "delete",
 						disabled: active,
@@ -237,8 +249,10 @@ export function AssistantConversation(props: {
 						conversationId={props.conversationId}
 					/>
 				))}
-				{interrupt.error === null ? null : (
-					<Notice tone="danger">{t(assistantFailureMessage(interrupt.error))}</Notice>
+				{interrupt.error === null && revoke.error === null ? null : (
+					<Notice tone="danger">
+						{t(assistantFailureMessage(interrupt.error ?? revoke.error))}
+					</Notice>
 				)}
 				{renaming ? (
 					<RenameDialog

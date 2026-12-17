@@ -179,15 +179,21 @@ export const assistantModelLimitsValid = (limits: {
 	readonly contextWindow: number;
 	readonly maxOutputTokens: number;
 }) => limits.maxOutputTokens < limits.contextWindow;
+export const RevokeAssistantConsentBody = strictStruct({
+	conversationId: Schema.optional(AssistantConversationId),
+});
 export const AssistantProviderMetadata = strictStruct({
 	baseUrl: HttpUrl,
 	api: AssistantProviderApi,
 	hasApiKey: Schema.Boolean,
 	imageInput: Schema.Boolean,
 	model: Schema.NonEmptyString,
+	binding: Schema.NonEmptyString,
 	contextWindow: AssistantTokenCount,
 	maxOutputTokens: AssistantTokenCount,
 	source: Schema.Literals(["instance", "user"]),
+	consentId: Schema.NullOr(Schema.NonEmptyString),
+	screenshotConversations: Schema.Array(Schema.String),
 });
 export const AssistantConversationResult = strictStruct({
 	conversationId: AssistantConversationId,
@@ -200,6 +206,9 @@ export const RenameAssistantConversationBody = strictStruct({
 export const SubmitAssistantTurnBody = strictStruct({
 	requestId: Schema.NonEmptyString,
 	text: Schema.optional(Schema.NonEmptyString),
+	consentId: Schema.optional(Schema.NonEmptyString),
+	approveScreenshots: Schema.optional(Schema.Boolean),
+	approveBinding: Schema.optional(Schema.NonEmptyString),
 	conversationId: Schema.optional(AssistantConversationId),
 	capture: Schema.optional(strictStruct({ pluginId: PluginId, captureId: PluginCaptureId })),
 }).check(Schema.makeFilter((body) => body.text !== undefined || body.capture !== undefined));

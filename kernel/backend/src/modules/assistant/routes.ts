@@ -48,6 +48,11 @@ const command = <A, E, R>(effect: Effect.Effect<A, E, R>, code?: "provider-inval
 		),
 	);
 
+const settleInterrupted = Effect.fn(function* (
+	waiting: Parameters<AssistantService["Service"]["settleInterrupted"]>[0],
+) {
+	yield* (yield* AssistantService).settleInterrupted(waiting);
+});
 export const AssistantRoutesLive = HttpApiBuilder.group(RyotHttpApi, "assistant", (handlers) => {
 	return handlers
 		.handle("renameConversation", ({ payload }) =>
@@ -64,6 +69,15 @@ export const AssistantRoutesLive = HttpApiBuilder.group(RyotHttpApi, "assistant"
 						(yield* CurrentUser).id,
 						payload.conversationId,
 					),
+				);
+			}),
+		)
+		.handle("revokeConsent", ({ payload }) =>
+			Effect.gen(function* () {
+				return yield* command(
+					(yield* AssistantProviderConfiguration)
+						.revoke((yield* CurrentUser).id, payload.conversationId)
+						.pipe(Effect.flatMap(settleInterrupted)),
 				);
 			}),
 		)
@@ -99,11 +113,9 @@ export const AssistantRoutesLive = HttpApiBuilder.group(RyotHttpApi, "assistant"
 		.handle("configureProvider", ({ payload }) =>
 			Effect.gen(function* () {
 				return yield* command(
-					(yield* AssistantProviderConfiguration).configure(
-						(yield* CurrentUser).id,
-						(yield* AuthorizationContext).accessClass,
-						payload,
-					),
+					(yield* AssistantProviderConfiguration)
+						.configure((yield* CurrentUser).id, (yield* AuthorizationContext).accessClass, payload)
+						.pipe(Effect.flatMap(settleInterrupted)),
 					"provider-invalid",
 				);
 			}),
@@ -111,10 +123,9 @@ export const AssistantRoutesLive = HttpApiBuilder.group(RyotHttpApi, "assistant"
 		.handle("deleteProvider", () =>
 			Effect.gen(function* () {
 				return yield* command(
-					(yield* AssistantProviderConfiguration).remove(
-						(yield* CurrentUser).id,
-						(yield* AuthorizationContext).accessClass,
-					),
+					(yield* AssistantProviderConfiguration)
+						.remove((yield* CurrentUser).id, (yield* AuthorizationContext).accessClass)
+						.pipe(Effect.flatMap(settleInterrupted)),
 				);
 			}),
 		);

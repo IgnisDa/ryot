@@ -226,11 +226,12 @@ export const makeAssistantApi = (overrides: Partial<AssistantApi["Service"]> = {
 		decide: unused,
 		answer: unused,
 		interrupt: unused,
+		revokeConsent: unused,
 		deleteProvider: unused,
-		providerMetadata: unused,
 		configureProvider: unused,
 		renameConversation: unused,
 		deleteConversation: unused,
+		providerMetadata: () => Effect.succeed(null),
 		...overrides,
 	});
 

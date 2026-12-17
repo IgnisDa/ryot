@@ -25,6 +25,7 @@ import {
 	configureProviderMutation,
 	deleteProviderMutation,
 	providerQuery,
+	revokeConsentMutation,
 } from "./service";
 
 const apiLabels: Record<AssistantProviderApi, Message> = {
@@ -37,6 +38,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const t = useT();
 	const provider = useRyotQuery(providerQuery, {});
 	const configure = useRyotMutation(configureProviderMutation);
+	const revoke = useRyotMutation(revokeConsentMutation);
 	const remove = useRyotMutation(deleteProviderMutation);
 	const [api, setApi] = useState<undefined | AssistantProviderApi>(undefined);
 	const [baseUrl, setBaseUrl] = useState<string | undefined>(undefined);
@@ -58,7 +60,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const currentImageInput = imageInput ?? provider.data?.imageInput ?? false;
 	const pending = configure.isPending || remove.isPending;
 	return (
-		<Card className="grid gap-4">
+		<Card className="@container grid min-w-0 grid-cols-1 gap-4">
 			<p>{t(kernelMessage("client.assistant.provider.intro", { name: ASSISTANT_NAME }))}</p>
 			{provider.isError ? (
 				<StatusMessage
@@ -69,16 +71,34 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 				</StatusMessage>
 			) : null}
 			{provider.data !== undefined ? (
-				<p>
-					{t(
-						provider.data === null
-							? kernelMessage("client.assistant.provider.none")
-							: kernelMessage("client.assistant.provider.using", {
-									model: provider.data.model,
-									source: provider.data.source,
-								}),
-					)}
-				</p>
+				<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+					<div className="grid min-w-0 gap-1 wrap-anywhere">
+						<p className="font-medium">
+							{t(
+								provider.data === null
+									? kernelMessage("client.assistant.provider.none")
+									: kernelMessage("client.assistant.provider.using", {
+											model: provider.data.model,
+											source: provider.data.source,
+										}),
+							)}
+						</p>
+						{provider.data ? (
+							<bdi className="text-label text-text-muted">{provider.data.baseUrl}</bdi>
+						) : null}
+					</div>
+					{provider.data?.consentId ? (
+						<Button
+							size="sm"
+							type="button"
+							variant="outline"
+							loading={revoke.isPending}
+							onClick={() => revoke.mutate({})}
+						>
+							{t(kernelMessage("client.assistant.sharing.stop"))}
+						</Button>
+					) : null}
+				</div>
 			) : null}
 			{provider.isPending ? (
 				<StatusMessage tone="pending">
@@ -89,7 +109,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 				<Notice tone="info">{t(kernelMessage("client.assistant.provider.demo-disabled"))}</Notice>
 			) : null}
 			<form
-				className="grid gap-4"
+				className="grid min-w-0 gap-4"
 				onSubmit={(event) => {
 					event.preventDefault();
 					setSaved(false);
@@ -117,7 +137,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 				}}
 			>
 				<fieldset
-					className="grid gap-4"
+					className="grid min-w-0 grid-cols-1 gap-4"
 					disabled={props.disabled || pending || provider.isPending || provider.isError}
 				>
 					<SegmentedControl
@@ -161,32 +181,34 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							/>
 						)}
 					</Field>
-					<Field label={t(kernelMessage("client.assistant.provider.context-window"))}>
-						{(control) => (
-							<TextField
-								{...control}
-								min={1}
-								step={1}
-								required
-								type="number"
-								value={currentContextWindow}
-								onChange={(event) => setContextWindow(event.target.value)}
-							/>
-						)}
-					</Field>
-					<Field label={t(kernelMessage("client.assistant.provider.max-output"))}>
-						{(control) => (
-							<TextField
-								{...control}
-								min={1}
-								step={1}
-								required
-								type="number"
-								value={currentMaxOutputTokens}
-								onChange={(event) => setMaxOutputTokens(event.target.value)}
-							/>
-						)}
-					</Field>
+					<div className="grid items-end gap-4 @md:grid-cols-2">
+						<Field label={t(kernelMessage("client.assistant.provider.context-window"))}>
+							{(control) => (
+								<TextField
+									{...control}
+									min={1}
+									step={1}
+									required
+									type="number"
+									value={currentContextWindow}
+									onChange={(event) => setContextWindow(event.target.value)}
+								/>
+							)}
+						</Field>
+						<Field label={t(kernelMessage("client.assistant.provider.max-output"))}>
+							{(control) => (
+								<TextField
+									{...control}
+									min={1}
+									step={1}
+									required
+									type="number"
+									value={currentMaxOutputTokens}
+									onChange={(event) => setMaxOutputTokens(event.target.value)}
+								/>
+							)}
+						</Field>
+					</div>
 					<SwitchRow
 						onChange={setImageInput}
 						checked={currentImageInput}
@@ -195,7 +217,11 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							kernelMessage("client.assistant.provider.image-input-help", { name: ASSISTANT_NAME }),
 						)}
 					/>
-					<Field optional label={t(kernelMessage("client.assistant.provider.api-key"))}>
+					<Field
+						optional
+						hint={t(kernelMessage("client.assistant.provider.key-help"))}
+						label={t(kernelMessage("client.assistant.provider.api-key"))}
+					>
 						{(control) => (
 							<TextField
 								{...control}
@@ -206,10 +232,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 							/>
 						)}
 					</Field>
-					<p className="text-body text-text-muted">
-						{t(kernelMessage("client.assistant.provider.key-help"))}
-					</p>
-					<div className="flex gap-2">
+					<div className="flex flex-wrap gap-2">
 						<Button type="submit">
 							{t(
 								pending
@@ -232,8 +255,10 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 				</fieldset>
 			</form>
 			{saved ? <p role="status">{t(kernelMessage("client.assistant.provider.saved"))}</p> : null}
-			{configure.error !== null || remove.error !== null ? (
-				<Notice tone="danger">{t(assistantFailureMessage(configure.error ?? remove.error))}</Notice>
+			{revoke.error !== null || configure.error !== null || remove.error !== null ? (
+				<Notice tone="danger">
+					{t(assistantFailureMessage(revoke.error ?? configure.error ?? remove.error))}
+				</Notice>
 			) : null}
 		</Card>
 	);

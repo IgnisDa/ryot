@@ -84,6 +84,7 @@ it.live(
 			const panel = owner.getByRole("complementary", { exact: true, name: "Ryo" });
 			yield* panel.getByRole("textbox", { name: "Message Ryo" }).fill("Build my recap tracker");
 			yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+			yield* owner.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 			const conversation = yield* pollUntil(
 				"created conversation",
 				executeRyotQLRecipe(client, assistantConversationsRecipe, {}).pipe(
@@ -191,6 +192,8 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 			.getByRole("textbox", { name: "Message Ryo" })
 			.fill("Keep only Books and Workouts, in that order");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("dialog", { name: "Share with this AI service?" }).waitFor();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		const proposedPages = panel.getByRole("region", { name: "After this change" });
 		yield* proposedPages.waitFor();
 		expect(yield* proposedPages.innerText()).toMatch(/Books[\s\S]*Workouts/);
@@ -200,6 +203,11 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 		const saved = yield* read();
 		expect(saved.revision).toBe(initial.revision + 1);
 		expect(saved.selection).toEqual(selected);
+		yield* page.goto(new URL("/settings/assistant", getFrontendUrl()).href);
+		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor();
+		yield* page.getByRole("button", { name: "Stop sharing with AI" }).click();
+		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor({ state: "hidden" });
+		expect((yield* client.call((api) => api.assistant.providerMetadata()))?.consentId).toBeNull();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
@@ -245,6 +253,8 @@ it.live("tries a numeric shortcut locally and approves only its placement", () =
 			.getByRole("textbox", { name: "Message Ryo" })
 			.fill("Put a shortcut to log my weight on Home");
 		yield* page.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("dialog", { name: "Share with this AI service?" }).waitFor();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		yield* page
 			.getByRole("region", { name: "Try it" })
 			.getByRole("textbox", { name: "Weight" })
@@ -254,6 +264,15 @@ it.live("tries a numeric shortcut locally and approves only its placement", () =
 		yield* page.getByText("Your shortcut is ready.").waitFor();
 		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("72.45");
 		expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
+		yield* page.goto(new URL("/settings/assistant", getFrontendUrl()).href);
+		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor();
+		expect(
+			yield* page.use((native) =>
+				native.evaluate(
+					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+				),
+			),
+		).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 it.live("confirms a private diary design before adding it to Home", () =>
@@ -311,6 +330,7 @@ return "visible-"+${index}+"-"+result.trackers.length+"-"+(JSON.stringify(result
 			.getByRole("textbox", { name: "Message Ryo" })
 			.fill("Track restaurants, orders and whether I would go back");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		yield* panel.getByText("Dining diary", { exact: true }).first().waitFor();
 		yield* panel.getByText("Adds it to Home, navigation and search.").waitFor();
 		yield* panel.getByRole("button", { name: "Try an entry" }).click();
@@ -396,6 +416,7 @@ it.live(
 				.getByRole("textbox", { name: "Message Ryo" })
 				.fill("Which books did I finish in weeks with exactly three workouts?");
 			yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+			yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 			yield* panel.getByText("One completion matched.").waitFor();
 			const answer = stableStringify(provider.requests[1]?.body);
 			expect(answer).toContain("The Left Hand of Darkness");

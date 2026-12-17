@@ -108,6 +108,7 @@ function SendToAssistant(props: {
 				});
 			}}
 		>
+			{submit.consent}
 			{submit.error === null ? null : (
 				<Notice tone="danger">{t(assistantFailureMessage(submit.error))}</Notice>
 			)}

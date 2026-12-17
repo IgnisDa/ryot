@@ -29,11 +29,19 @@ import type { SubkeyCiphertext } from "#platform/config/plugin-config-encryption
 import { user } from "./auth";
 import { timestamptz, updatedAtColumn } from "./timestamps";
 
+export const assistantConsent = snakeCase.table("assistant_consent", {
+	id: text().notNull(),
+	binding: text().notNull(),
+	userId: text()
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+});
 export const assistantConversation = snakeCase.table(
 	"assistant_conversation",
 	{
 		id: text().primaryKey(),
 		title: text().notNull(),
+		screenshotConsent: text(),
 		updatedAt: updatedAtColumn(),
 		revision: integer().notNull().default(1),
 		nextSequence: integer().notNull().default(1),
@@ -47,6 +55,7 @@ export const assistantConversation = snakeCase.table(
 export const assistantTurn = snakeCase.table(
 	"assistant_turn",
 	{
+		consentId: text(),
 		text: text().notNull(),
 		id: text().primaryKey(),
 		userId: text().notNull(),

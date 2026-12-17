@@ -25,10 +25,12 @@ import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
 import { DeferredCompletions } from "#platform/jobs/completion";
 
+import { AssistantProviderConfiguration } from "./provider-configuration";
 import { AssistantRepository } from "./repository";
 import { assistantApproval, assistantCallKey, AssistantTurnWorkflow } from "./workflow";
 
 export const makeAssistantService = Effect.fn(function* (
+	admit: AssistantProviderConfiguration["Service"]["admit"],
 	resolveAccount: (
 		userId: UserId,
 	) => Effect.Effect<
@@ -87,6 +89,7 @@ export const makeAssistantService = Effect.fn(function* (
 		const turn = yield* transact(
 			userId,
 			Effect.gen(function* () {
+				const consentId = yield* admit(userId, input);
 				const request = { text, requestId: input.requestId, conversationId: input.conversationId };
 				const replayed = yield* repository.replay(userId, {
 					...request,
@@ -96,6 +99,8 @@ export const makeAssistantService = Effect.fn(function* (
 					replayed ??
 					(yield* repository.submit(userId, {
 						...request,
+						consentId,
+						approveScreenshots: input.approveScreenshots,
 						capture: yield* resolveCapture(input.capture),
 					}));
 				yield* publishAssistantUpdated(
@@ -250,6 +255,13 @@ export const makeAssistantService = Effect.fn(function* (
 				userId,
 				repository.renameConversation(userId, input.conversationId, input.title),
 			).pipe(Effect.as({ conversationId: input.conversationId })),
+		settleInterrupted: Effect.fn(function* (
+			waiting: Effect.Success<ReturnType<AssistantRepository["Service"]["stopSharing"]>>,
+		) {
+			for (const item of waiting) {
+				yield* wake(item.userId, item.turnId, item.toolCallId, "decline");
+			}
+		}),
 	};
 });
 
@@ -258,7 +270,19 @@ export class AssistantService extends Context.Service<AssistantService>()(
 	{
 		make: Effect.gen(function* () {
 			const auth = yield* AuthService;
-			return yield* makeAssistantService(auth.resolveTrustedAccount, yield* PluginDraftService);
+			const providers = yield* AssistantProviderConfiguration;
+			const service = yield* makeAssistantService(
+				providers.admit,
+				auth.resolveTrustedAccount,
+				yield* PluginDraftService,
+			);
+			return {
+				...service,
+				recover: Effect.fn(function* () {
+					yield* service.settleInterrupted(yield* providers.invalidateDefaults());
+					yield* service.recover();
+				}),
+			};
 		}),
 	},
 ) {

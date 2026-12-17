@@ -17,6 +17,7 @@ import { generateId } from "better-auth";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
+import { publishAssistantUpdated } from "#modules/live-updates/publish";
 import { DatabaseSession } from "#platform/db/session";
 import { truncateJsonResult } from "#platform/tool-result";
 import {
@@ -304,7 +305,9 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				input: {
 					text: string;
 					requestId: string;
+					consentId?: string;
 					conversationId?: string | undefined;
+					approveScreenshots?: boolean | undefined;
 					capture?: undefined | AssistantPreviewCapturePart;
 				},
 			) {
@@ -314,9 +317,22 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 					yield* session.run((db) =>
 						db
 							.insert(conversations)
-							.values({ userId, id: conversationId, title: conversationTitle(input.text) }),
+							.values({
+								userId,
+								id: conversationId,
+								title: conversationTitle(input.text),
+								screenshotConsent: input.approveScreenshots ? input.consentId : null,
+							}),
 					);
 				} else {
+					if (input.approveScreenshots) {
+						yield* session.run((db) =>
+							db
+								.update(conversations)
+								.set({ screenshotConsent: input.consentId })
+								.where(eq(conversations.id, conversationId)),
+						);
+					}
 					const [active] = yield* session.run((db) =>
 						db
 							.select()
@@ -330,6 +346,9 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 							.limit(1),
 					);
 					if (active) {
+						if (active.consentId !== (input.consentId ?? null)) {
+							return yield* fail("provider-unavailable");
+						}
 						yield* session.run((db) =>
 							db
 								.insert(inbox)
@@ -354,6 +373,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 							conversationId,
 							id: generateId(),
 							text: input.text,
+							consentId: input.consentId,
 							requestId: input.requestId,
 						})
 						.returning(),
@@ -446,6 +466,7 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 								userId,
 								conversationId,
 								id: generateId(),
+								consentId: turn.consentId,
 								requestId: `inbox:${first.id}`,
 							})
 							.returning(),
@@ -1059,6 +1080,43 @@ export class AssistantRepository extends Context.Service<AssistantRepository>()(
 				deleteConversation,
 				recordCapabilityCall,
 				settleCapabilityCall,
+				stopSharing: Effect.fn(function* (userId: UserId, conversationId?: string) {
+					const waiting: { userId: UserId; turnId: string; toolCallId: string }[] = [];
+					const active = yield* session.run((db) =>
+						db
+							.select()
+							.from(turns)
+							.where(
+								and(
+									eq(turns.userId, userId),
+									inArray(turns.status, activeStatuses),
+									conversationId === undefined
+										? undefined
+										: eq(turns.conversationId, conversationId),
+								),
+							)
+							.orderBy(asc(turns.conversationId)),
+					);
+					for (const turn of active) {
+						yield* lockConversation(userId, turn.conversationId);
+						const current = yield* loadTurn(userId, turn.id);
+						if (!current || !activeStatuses.includes(current.turn.status)) {
+							continue;
+						}
+						yield* deliverInbox(userId, turn.conversationId, turn.id, current.turn.revision);
+						const stopped = yield* interrupt(userId, turn.conversationId, turn.id);
+						for (const toolCallId of stopped.awaitingDecision) {
+							waiting.push({ userId, toolCallId, turnId: turn.id });
+						}
+						yield* publishAssistantUpdated(
+							userId,
+							turn.conversationId,
+							turn.id,
+							stopped.turn.revision,
+						).pipe(Effect.provideService(DatabaseSession, session));
+					}
+					return waiting;
+				}),
 			};
 		}),
 	},

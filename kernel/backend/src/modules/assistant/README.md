@@ -103,12 +103,18 @@ so account disable/reset and queued work obey the shared lifecycle rules.
 configuration encryption-key service; it requires `DatabaseSession`, `AppConfig` and `SecureRandom`.
 `configure(userId, accessClass, body)` and `remove(userId, accessClass)` reject demo sessions, take
 the user's write lock, and admit the account inside their transaction. `metadata(userId)` returns
-only the effective API, base URL, model, context window, output limit, source and key presence, or
-`null`. This is computed status,
-not a provider-row read API. The internal `effective(userId)` additionally returns a redacted key.
+the effective settings, key presence, consent state and conversations with screenshot permission,
+or `null`. The internal `effective(userId)` additionally returns a redacted key.
+
+A submission includes the approved configuration binding on explicit opt-in or the current consent
+ID. The binding covers the address, protocol, model, source and image support. The server associates
+a fresh grant with the account and stamps each turn with that grant. The model checks the grant and
+effective settings before each attempt, including summaries and retries. Screenshot permission
+belongs to one conversation and grant. Revocation interrupts affected turns and keeps queued messages
+in the transcript. Reauthorizing does not resume them.
 
 A user override replaces the whole instance provider, including its authentication. Omitting
-`apiKey` on a configuration write retains that user's prior encrypted key; a first keyless write
+`apiKey` retains the encrypted key only when the base URL stays the same. A first keyless write
 uses no authentication. The optional context window and output limit default to 496,000 and 32,000
 tokens, from the instance settings or a user's override; the output limit must be below the window.
 Removing the override deletes its key and falls back to the instance provider. To clear a key while retaining a keyless override, remove the override then configure it
@@ -251,7 +257,7 @@ A tool outcome's message part is persisted beside its result in the same transac
 `plugin-preview` of a successful plugin build with a root screen, or the `preview-capture` that
 `plugin_capture` returns. A tool message can't carry an image, so the prompt follows a round's tool
 results with a user message of their captures' captions, and the newest capture's image reaches the
-model like one the person sent. Ryo is offered `plugin_capture` only when the provider accepts images.
+model like one the person sent. Ryo is offered `plugin_capture` only when the provider accepts images and the conversation allows screenshots.
 
 All turn changes publish transaction-bound `assistant-updated` hints containing the conversation,
 turn and revision. The live-update hub sends them only to the owning user's streams. These are

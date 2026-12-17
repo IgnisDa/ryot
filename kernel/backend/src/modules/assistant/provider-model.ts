@@ -66,8 +66,8 @@ export type AssistantModelTool = { readonly name: string } & Pick<
 export type AssistantModelRequest = {
 	readonly prompt: Prompt.Prompt;
 	readonly maxOutputTokens: number;
-	readonly provider: AssistantProvider;
 	readonly tools: readonly AssistantModelTool[];
+	readonly provider: AssistantProvider & { readonly check: Effect.Effect<void, unknown> };
 };
 const IDLE_TIMEOUT = "2 minutes";
 const RETRIES = 4;
@@ -183,6 +183,9 @@ export class AssistantModel extends Context.Service<
 		): Stream.Stream<AssistantModelEvent, AssistantModelError> =>
 			Stream.unwrap(
 				Effect.gen(function* () {
+					yield* request.provider.check.pipe(
+						Effect.mapError(() => new AssistantModelError({ code: "provider-failed" })),
+					);
 					const model = yield* languageModel(request).pipe(
 						Effect.provideService(HttpClient.HttpClient, http),
 					);

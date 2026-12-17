@@ -3,8 +3,16 @@ import type { AssistantConversationId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { EntitlementNotice, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import {
+	Button,
+	Dialog,
+	EntitlementNotice,
+	IconButton,
+	Notice,
+	Row,
+	RowGroup,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
@@ -13,7 +21,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useEntitlement } from "#/modules/entitlements/context";
 
 import { ASSISTANT_NAME } from "./presentation";
-import { assistantFailureMessage, submitMutation } from "./service";
+import { assistantFailureMessage, providerQuery, submitMutation } from "./service";
 
 type SubmitCapture = NonNullable<SubmitAssistantTurnBody["capture"]>;
 
@@ -21,6 +29,17 @@ export const useAssistantSubmit = (options: {
 	readonly conversationId?: undefined | AssistantConversationId;
 	readonly onSubmitted?: (conversationId: AssistantConversationId) => void;
 }) => {
+	const t = useT();
+	const provider = useRyotQuery(providerQuery, {});
+	const [review, setReview] = useState<null | {
+		value: string;
+		binding: string;
+		sharing: boolean;
+		capture: undefined | SubmitCapture;
+	}>(null);
+	const current = provider.data;
+	const screenshots =
+		current?.screenshotConversations.includes(options.conversationId ?? "") === true;
 	const submit = useRyotMutation(submitMutation);
 	const [text, setText] = useState("");
 	const [pending, setPending] = useState<null | {
@@ -28,7 +47,20 @@ export const useAssistantSubmit = (options: {
 		readonly requestId: string;
 		readonly capture: undefined | SubmitCapture;
 	}>(null);
-	const send = (value: string, capture?: SubmitCapture) => {
+	const send = (value: string, capture?: SubmitCapture, approved = false, images = false) => {
+		if (!current) {
+			return;
+		}
+		if ((!current.consentId && !approved) || (capture && !screenshots && !images)) {
+			setReview({
+				value,
+				capture,
+				binding: current.binding,
+				sharing: !current.consentId && !approved,
+			});
+			return;
+		}
+		setReview(null);
 		const captured = pending ?? { capture, text: value.trim(), requestId: createUuid() };
 		if (captured.text === "" && captured.capture === undefined) {
 			return;
@@ -38,6 +70,10 @@ export const useAssistantSubmit = (options: {
 			submit
 				.mutateEffect({
 					requestId: captured.requestId,
+					...(current.consentId
+						? { consentId: current.consentId }
+						: { approveBinding: current.binding }),
+					...(images ? { approveScreenshots: true } : {}),
 					...(captured.text === "" ? {} : { text: captured.text }),
 					...(captured.capture === undefined ? {} : { capture: captured.capture }),
 					...(options.conversationId === undefined
@@ -46,7 +82,9 @@ export const useAssistantSubmit = (options: {
 				})
 				.pipe(
 					Effect.match({
-						onFailure: () => undefined,
+						onFailure: () => {
+							provider.refetch();
+						},
 						onSuccess: (result) => {
 							setText("");
 							setPending(null);
@@ -64,6 +102,58 @@ export const useAssistantSubmit = (options: {
 		locked: pending !== null,
 		sending: submit.isPending,
 		retrying: pending !== null && submit.error !== null,
+		consent:
+			review && current && current.binding === review.binding ? (
+				<Dialog
+					closeButton={false}
+					onClose={() => setReview(null)}
+					closeLabel={t(kernelMessage("common.action.cancel"))}
+					title={t(
+						review.sharing
+							? kernelMessage("client.assistant.sharing.title")
+							: kernelMessage("client.assistant.sharing.images"),
+					)}
+					footer={
+						<>
+							<Button type="button" variant="secondary" onClick={() => setReview(null)}>
+								{t(kernelMessage("common.action.cancel"))}
+							</Button>
+							<Button
+								type="button"
+								onClick={() => send(review.value, review.capture, true, !review.sharing)}
+							>
+								{t(
+									review.sharing
+										? kernelMessage("client.assistant.sharing.allow")
+										: kernelMessage("client.assistant.sharing.allow-images"),
+								)}
+							</Button>
+						</>
+					}
+				>
+					<div className="grid min-w-0 grid-cols-1 gap-4 wrap-anywhere">
+						<RowGroup>
+							<Row
+								description={<bdi>{current.baseUrl}</bdi>}
+								leading={<AppIcon size="md" name="globe" />}
+								title={t(
+									kernelMessage("client.assistant.provider.using", {
+										model: current.model,
+										source: current.source,
+									}),
+								)}
+							/>
+						</RowGroup>
+						<p className="leading-relaxed">
+							{t(
+								review.sharing
+									? kernelMessage("client.assistant.sharing.detail")
+									: kernelMessage("client.assistant.sharing.image-detail"),
+							)}
+						</p>
+					</div>
+				</Dialog>
+			) : null,
 	};
 };
 
@@ -92,6 +182,7 @@ export function AssistantComposer(props: {
 	}
 	return (
 		<div className="mx-auto grid w-full max-w-2xl gap-2">
+			{submit.consent}
 			{submit.error === null ? null : (
 				<Notice tone="danger">{t(assistantFailureMessage(submit.error))}</Notice>
 			)}

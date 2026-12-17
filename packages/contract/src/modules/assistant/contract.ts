@@ -95,4 +95,16 @@ export const AssistantGroup = HttpApiGroup.make("assistant")
 			"Remove the per-user provider override and use instance defaults.",
 		),
 	)
+	.add(
+		HttpApiEndpoint.post("revokeConsent", "/assistant/revoke-consent", {
+			success: Schema.Void,
+			payload: S.RevokeAssistantConsentBody,
+			error: [S.AssistantError.pipe(HttpApiSchema.status(400))],
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(
+				OpenApi.Description,
+				"Stop sharing with the AI service or revoke screenshots for one conversation.",
+			),
+	)
 	.middleware(AuthMiddleware);

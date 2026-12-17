@@ -18,6 +18,8 @@ export class AssistantApi extends Context.Service<AssistantApi>()(
 					api.run(scope, (client) => client.assistant.answer(request)),
 				interrupt: (scope: ApiScope, request: ContractRequest<"assistant", "interrupt">) =>
 					api.run(scope, (client) => client.assistant.interrupt(request)),
+				revokeConsent: (scope: ApiScope, request: ContractRequest<"assistant", "revokeConsent">) =>
+					api.run(scope, (client) => client.assistant.revokeConsent(request)),
 				deleteProvider: (
 					scope: ApiScope,
 					request: ContractRequest<"assistant", "deleteProvider">,

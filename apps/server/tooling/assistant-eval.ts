@@ -225,6 +225,12 @@ const program = Effect.gen(function* () {
 		yield* Effect.logError("The eval account has no assistant provider.");
 		return;
 	}
+	if (!metadata.consentId && Option.isNone(config.provider)) {
+		yield* Effect.logError(
+			"Approve AI sharing in the eval account or explicitly configure the eval provider.",
+		);
+		return;
+	}
 	const tag = (yield* Clock.currentTimeMillis).toString(36);
 	const tasks = evalTasks(tag);
 	const selected = Option.match(config.only, {
@@ -234,7 +240,15 @@ const program = Effect.gen(function* () {
 	const runTask = Effect.fn("assistantEval.runTask")(function* (task: EvalTask) {
 		const started = yield* Clock.currentTimeMillis;
 		const { conversationId } = yield* call((api) =>
-			api.assistant.submit({ payload: { text: task.prompt, requestId: crypto.randomUUID() } }),
+			api.assistant.submit({
+				payload: {
+					text: task.prompt,
+					...(metadata.consentId
+						? { consentId: metadata.consentId }
+						: { approveBinding: metadata.binding }),
+					requestId: crypto.randomUUID(),
+				},
+			}),
 		);
 		let approvals = 0;
 		yield* recipe(assistantConversationRecipe, { conversationId }).pipe(

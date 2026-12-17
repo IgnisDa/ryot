@@ -642,6 +642,20 @@ it.live(
 								}
 								return { turnId, conversationId };
 							}),
+						providerMetadata: () =>
+							Effect.succeed({
+								model: "local",
+								api: "anthropic",
+								hasApiKey: false,
+								imageInput: false,
+								binding: "service",
+								source: "instance",
+								contextWindow: 10000,
+								consentId: "approved",
+								maxOutputTokens: 1000,
+								screenshotConversations: [],
+								baseUrl: "https://service.test",
+							}),
 					}),
 				},
 			);

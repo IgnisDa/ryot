@@ -152,10 +152,16 @@ const admit = Effect.fn(function* () {
 	const repository = yield* AssistantRepository;
 	const session = yield* DatabaseSession;
 	const turn = yield* session.transaction(
-		repository.submit(owner, { text: "Create a page", requestId: `request-${admissions++}` }),
+		repository.submit(owner, {
+			text: "Create a page",
+			consentId: "test-consent",
+			requestId: `request-${admissions++}`,
+		}),
 	);
 	return { userId: owner, turnId: turn.id };
 });
+const makeTestService = () =>
+	makeAssistantService(() => Effect.succeed("test-consent"), account, noCaptures);
 const summaryMarker = "Condense the conversation above";
 const usage = (inputTokens?: number) => ({
 	outputTokens: {},
@@ -254,7 +260,7 @@ const harness = Effect.fn(function* (
 			},
 		},
 		providers: {
-			effective: () =>
+			authorized: () =>
 				Effect.succeed(
 					options.noProvider
 						? null
@@ -263,6 +269,7 @@ const harness = Effect.fn(function* (
 								apiKey: undefined,
 								source: "instance",
 								maxOutputTokens: 8_000,
+								check: Effect.undefined,
 								baseUrl: "https://provider.test/v1",
 								api: options.api ?? "openai-compatible",
 								imageInput: options.imageInput ?? false,
@@ -354,7 +361,12 @@ const harness = Effect.fn(function* (
 					return Stream.fromEffect(
 						session
 							.transaction(
-								repository.submit(owner, { text, conversationId, requestId: `steer-${generated}` }),
+								repository.submit(owner, {
+									text,
+									conversationId,
+									consentId: "test-consent",
+									requestId: `steer-${generated}`,
+								}),
 							)
 							.pipe(Effect.orDie),
 					).pipe(
@@ -447,7 +459,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const engine = engineFor(setup.runtime);
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.recover();
 					yield* until(
 						repository
@@ -474,7 +486,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					conversationId: AssistantConversationId.make(state.turn.conversationId),
 				};
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.decide(owner, decision);
 					yield* service.decide(owner, decision);
 					assertExitFails(
@@ -507,7 +519,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const setup = yield* harness({ activation: true });
 				const payload = yield* admit();
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.recover();
 					yield* until(
 						repository
@@ -526,7 +538,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				});
 				expect(setup.approvedActivations).toEqual([]);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.decide(owner, {
 						decision: "approve",
 						toolCallId: call.call.id,
@@ -551,7 +563,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			const payload = yield* admit();
 			const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account, noCaptures);
+				const service = yield* makeTestService();
 				yield* service.recover();
 				yield* until(
 					AssistantTurnWorkflow.poll(executionId).pipe(
@@ -603,7 +615,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const payload = yield* admit();
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.recover();
 					yield* until(
 						AssistantTurnWorkflow.poll(executionId).pipe(
@@ -713,7 +725,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const payload = yield* admit();
 				const executionId = yield* AssistantTurnWorkflow.executionId(payload);
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* service.recover();
 					yield* until(
 						AssistantTurnWorkflow.poll(executionId).pipe(
@@ -1377,6 +1389,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			assert(call);
 			yield* Effect.gen(function* () {
 				const service = yield* makeAssistantService(
+					() => Effect.succeed("test-consent"),
 					() => Effect.succeed({ authorization: { accessClass: "demo", writeAccess: "confirm" } }),
 					noCaptures,
 				);
@@ -1419,7 +1432,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				}),
 			);
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account, noCaptures);
+				const service = yield* makeTestService();
 				yield* service.recover();
 				yield* until(
 					repository
@@ -1444,7 +1457,7 @@ layer(services, { excludeTestServices: true })((test) => {
 					Effect.gen(function* () {
 						const payload = yield* admit();
 						yield* Effect.gen(function* () {
-							const service = yield* makeAssistantService(account, noCaptures);
+							const service = yield* makeTestService();
 							yield* service.recover();
 							yield* until(
 								repository
@@ -1488,7 +1501,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				});
 				const run = (turnId: string) =>
 					Effect.gen(function* () {
-						const service = yield* makeAssistantService(account, noCaptures);
+						const service = yield* makeTestService();
 						yield* service.recover();
 						yield* until(
 							repository
@@ -1554,7 +1567,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const latest = yield* repository.loadTurn(owner, second.id);
 				expect(latest?.measurement).toEqual({ characters, tokens: 3_400 });
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					expect(
 						yield* Effect.flip(
 							service.submit(owner, {
@@ -1593,7 +1606,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				capture: { pluginId: PluginId.make("plugin"), captureId: PluginCaptureId.make("first") },
 			};
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account, {
+				const service = yield* makeAssistantService(() => Effect.succeed("test-consent"), account, {
 					ownedCapture: (_userId, captureId) =>
 						Effect.succeed(
 							stored.has(captureId)
@@ -1626,7 +1639,7 @@ layer(services, { excludeTestServices: true })((test) => {
 			const setup = yield* harness();
 			const before = yield* repository.recoverableTurns;
 			yield* Effect.gen(function* () {
-				const service = yield* makeAssistantService(account, noCaptures);
+				const service = yield* makeTestService();
 				expect(
 					yield* Effect.flip(service.submit(owner, { text: "Summarize", requestId: "lapsed" })),
 				).toEqual(entitlementRequired("pro"));
@@ -1671,7 +1684,7 @@ layer(services, { excludeTestServices: true })((test) => {
 				const repository = yield* AssistantRepository;
 				const setup = yield* harness({ readOnly: true });
 				yield* Effect.gen(function* () {
-					const service = yield* makeAssistantService(account, noCaptures);
+					const service = yield* makeTestService();
 					yield* Effect.scoped(
 						Layer.build(
 							AssistantRecoveryLive.pipe(Layer.provide(Layer.succeed(AssistantService, service))),

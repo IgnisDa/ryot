@@ -61,6 +61,7 @@ const servicesLayer = Layer.mergeAll(
 			answer: () => Effect.die("unused"),
 			recover: () => Effect.die("unused"),
 			interrupt: () => Effect.die("unused"),
+			settleInterrupted: () => Effect.die("unused"),
 			deleteConversation: () => Effect.die("unused"),
 			renameConversation: () => Effect.die("unused"),
 			submit: () => Effect.fail(entitlementRequired("pro")),
@@ -69,10 +70,14 @@ const servicesLayer = Layer.mergeAll(
 	Layer.succeed(
 		AssistantProviderConfiguration,
 		AssistantProviderConfiguration.of({
+			admit: () => Effect.die("unused"),
 			remove: () => Effect.die("unused"),
+			revoke: () => Effect.die("unused"),
 			metadata: () => Effect.die("unused"),
 			effective: () => Effect.die("unused"),
 			configure: () => Effect.die("unused"),
+			authorized: () => Effect.die("unused"),
+			invalidateDefaults: () => Effect.die("unused"),
 		}),
 	),
 );

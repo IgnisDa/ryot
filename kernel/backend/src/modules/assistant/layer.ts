@@ -20,6 +20,7 @@ const AssistantPersistenceLive = Layer.mergeAll(
 	AuthServiceLive,
 );
 export const AssistantServiceLive = AssistantService.layer.pipe(
+	Layer.provide(AssistantProviderConfiguration.layer),
 	Layer.provide(AssistantPersistenceLive),
 );
 const AssistantTurnRuntimeLive = AssistantTurnRuntime.layer.pipe(

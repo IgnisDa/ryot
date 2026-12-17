@@ -45,6 +45,7 @@ const request = {
 		model: "local",
 		apiKey: undefined,
 		imageInput: false,
+		check: Effect.void,
 		contextWindow: 64_000,
 		maxOutputTokens: 4_096,
 		api: "openai-compatible",
@@ -306,6 +307,30 @@ it.effect(
 		}),
 );
 
+it.effect("checks sharing again before transmitting a retry", () =>
+	Effect.gen(function* () {
+		let transmissions = 0;
+		const http = HttpClient.make((incoming) =>
+			Effect.sync(() => {
+				transmissions++;
+				return HttpClientResponse.fromWeb(incoming, failing(503, "busy"));
+			}),
+		);
+		const check = Effect.suspend(() =>
+			transmissions === 0 ? Effect.void : Effect.fail("revoked"),
+		);
+		const fiber = yield* collect(http, {
+			...request,
+			provider: { ...request.provider, check },
+		}).pipe(Effect.forkChild);
+		yield* TestClock.adjust("1 minute");
+		assertExitFails(
+			yield* Fiber.await(fiber),
+			new AssistantModelError({ code: "provider-failed" }),
+		);
+		expect(transmissions).toBe(1);
+	}),
+);
 it.effect("reports a context overflow without retrying and gives up on persistent failures", () =>
 	Effect.gen(function* () {
 		let transports = 0;

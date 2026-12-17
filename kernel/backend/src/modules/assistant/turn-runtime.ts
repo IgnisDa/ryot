@@ -50,7 +50,7 @@ import {
 	readStoredOutput,
 	retainToolResult,
 } from "./local-tools";
-import { type AssistantProvider, AssistantProviderConfiguration } from "./provider-configuration";
+import { AssistantProviderConfiguration } from "./provider-configuration";
 import {
 	AssistantModel,
 	AssistantModelError,
@@ -80,10 +80,10 @@ type AssistantRoundPart = Extract<
 	{ readonly kind: "text" | "reasoning" | "tool-call-slot" }
 >;
 type AssistantRoundRequest = {
-	readonly provider: AssistantProvider;
 	readonly replay: AssistantReplayContext;
 	readonly image: null | AssistantPromptImage;
 	readonly tools: readonly AssistantModelTool[];
+	readonly provider: AssistantModelRequest["provider"];
 };
 
 const failure = (code: AssistantTurnFailure["code"]): AssistantTurnFailure => ({ code });
@@ -140,7 +140,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 	readonly guidance: string;
 	readonly model: AssistantModel["Service"];
 	readonly captures: Pick<PluginDraftService["Service"], "ownedCapture">;
-	readonly providers: Pick<AssistantProviderConfiguration["Service"], "effective">;
+	readonly providers: Pick<AssistantProviderConfiguration["Service"], "authorized">;
 	readonly tools: Pick<
 		AgentToolsService["Service"],
 		"listTrusted" | "callTrusted" | "prepareTrusted" | "validateTrusted"
@@ -517,7 +517,7 @@ export const makeAssistantTurnRuntime = Effect.fn(function* ({
 		);
 		state = yield* load(payload);
 		const provider = yield* providers
-			.effective(payload.userId)
+			.authorized(payload.userId, state.turn)
 			.pipe(Effect.mapError(() => failure("provider-unavailable")));
 		if (!provider) {
 			return yield* Effect.fail(failure("provider-unavailable"));

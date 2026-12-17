@@ -78,6 +78,9 @@ type AssistantPayload<Name extends keyof AssistantApi["Service"]> = ContractPayl
 	Name
 >;
 
+export const revokeConsentMutation = assistantMutation(
+	(api, scope, payload: AssistantPayload<"revokeConsent">) => api.revokeConsent(scope, { payload }),
+);
 export const submitMutation = assistantMutation((api, scope, payload: AssistantPayload<"submit">) =>
 	api.submit(scope, { payload }),
 );

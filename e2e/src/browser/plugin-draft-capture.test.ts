@@ -97,6 +97,7 @@ it.live("captures a plugin draft's preview and replaces the capture on recapture
 		const panel = page.getByRole("complementary", { exact: true, name: "Ryo" });
 		yield* panel.getByRole("textbox", { name: "Message Ryo" }).fill("Build me a reading log");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		yield* panel.getByRole("button", { exact: true, name: "Open preview" }).click();
 		const dialog = page.getByRole("dialog", { name: "Plugin draft" });
 		yield* dialog
@@ -177,6 +178,7 @@ it.live("sends captures to Ryo from the draft dialog and from the full-screen pr
 		const panel = page.getByRole("complementary", { exact: true, name: "Ryo" });
 		yield* panel.getByRole("textbox", { name: "Message Ryo" }).fill("Build me a reading log");
 		yield* panel.getByRole("button", { exact: true, name: "Send" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Allow sharing" }).click();
 		const dialog = page.getByRole("dialog", { name: "Plugin draft" });
 		const sheet = page.getByRole("dialog", { name: "Preview capture" });
 		const openDraft = Effect.fnUntraced(function* () {
@@ -198,6 +200,18 @@ it.live("sends captures to Ryo from the draft dialog and from the full-screen pr
 			const capture = yield* Fiber.join(saved);
 			yield* sheet.getByRole("textbox", { name: /^Note/ }).fill(note);
 			yield* sheet.getByRole("button", { exact: true, name: "Send to Ryo" }).click();
+			if (replies === 1) {
+				const allow = page.getByRole("button", { name: "Allow screenshots" });
+				yield* allow.waitFor();
+				const before = provider.requests.length;
+				yield* page
+					.getByRole("dialog", { name: "Share screenshots?" })
+					.getByRole("button", { exact: true, name: "Cancel" })
+					.click();
+				expect(provider.requests).toHaveLength(before);
+				yield* sheet.getByRole("button", { exact: true, name: "Send to Ryo" }).click();
+				yield* allow.click();
+			}
 			yield* sheet.waitFor({ state: "hidden" });
 			yield* panel
 				.getByRole("article")
@@ -240,5 +254,13 @@ it.live("sends captures to Ryo from the draft dialog and from the full-screen pr
 		expect(yield* panel.getByRole("img", { name: "Preview capture" }).count).toBe(1);
 		expect(yield* panel.getByText("And on a phone", { exact: true }).count).toBe(0);
 		expect(yield* lastImages()).toEqual([yield* jpegUrl(fullScreen.captureId)]);
+		const actions = panel.getByRole("button", { name: "Conversation actions" });
+		yield* actions.click();
+		const revoke = page.getByRole("menuitem", { name: "Stop sharing screenshots" });
+		yield* revoke.waitFor();
+		yield* revoke.click();
+		yield* actions.click();
+		yield* page.getByRole("menuitem", { name: "Rename" }).waitFor();
+		yield* revoke.waitFor({ state: "hidden" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
