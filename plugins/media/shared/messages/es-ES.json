@@ -1148,6 +1148,7 @@
 	"review.mode-whole": "{kind, select, book {Libro completo} show {Serie completa} anime {Anime completo} movie {Película completa} manga {Manga completo} music {Pista completa} podcast {Pódcast completo} audiobook {Audiolibro completo} comic_book {Cómic completo} video_game {Juego completo} visual_novel {Novela visual completa} other {Título completo}}",
 	"review.of": "Reseña de {subject}",
 	"review.of-label": "Reseña de",
+	"review.rate": "Puntuar",
 	"review.rate-or-review": "Puntuar o reseñar",
 	"review.reviewed": "Reseñado",
 	"review.save-failed": "No se pudo guardar tu reseña. Inténtalo de nuevo.",

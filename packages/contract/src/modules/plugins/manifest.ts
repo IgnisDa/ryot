@@ -542,6 +542,7 @@ const entityRestriction = <Text extends Schema.Top>(label: Text) =>
 		label,
 		property: Schema.NonEmptyString,
 		retainedProperties: Schema.optional(Schema.Array(Schema.NonEmptyString)),
+		hiddenEventProperties: Schema.optional(Schema.Array(Schema.NonEmptyString)),
 	});
 export const PluginEntityRestriction = entityRestriction(ManifestText);
 export type PluginEntityRestriction = Schema.Schema.Type<typeof PluginEntityRestriction>;

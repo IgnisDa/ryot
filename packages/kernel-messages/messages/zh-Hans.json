@@ -2844,6 +2844,7 @@
 	"ui.rating.clear": "清除评分",
 	"ui.rating.decimal-number-required": "请输入 0 到 {max, number} 之间的数字，最多一位小数。",
 	"ui.rating.input-label": "{scale, select, five {评分（五星制，可选）} ten {评分（十分制，可选）} hundred {评分（百分制，可选）} three_point {评分（三档，可选）} other {评分（可选）}}",
+	"ui.rating.required-label": "{scale, select, five {评分（五星制）} ten {评分（十分制）} hundred {评分（百分制）} three_point {评分（三档）} other {评分}}",
 	"ui.rating.stars": "{count, plural, other {# 星}}",
 	"ui.rating.three-point": "{rating, select, sad {不满意} neutral {一般} happy {满意} other {一般}}",
 	"ui.rating.three-point-option": "{face} {label}",

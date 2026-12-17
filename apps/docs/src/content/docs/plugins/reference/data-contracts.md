@@ -160,11 +160,15 @@ the indexed `occursAt` column of the `entity` table, or null when none does.
 
 ### Restricted entities
 
-`restriction: { property, label, retainedProperties? }` names a boolean property that marks an
+`restriction: { property, label, retainedProperties?, hiddenEventProperties? }` names a boolean property that marks an
 entity as unsuitable for app-store builds. The native apps send `x-ryot-content-restriction`, and for
 those readers the kernel withholds every flagged entity's name, properties other than
 `retainedProperties`, artwork and provider assets. The entity's `restriction` field then holds the
 translated `label`, such as "Restricted movie", and is null otherwise.
+
+Use `hiddenEventProperties` to omit fields from the event properties of a restricted entity.
+For example, Media omits `text` and `isSpoiler` and keeps the numeric rating. When editing an
+event on these clients, patch only the fields on screen so hidden values survive the edit.
 
 - Show it with `useEntityName()` from `@ryot-io/plugin-client-sdk/react`.
 - Filter `isNull(column(entity, "restriction"))` where a flagged entity should not appear at all,

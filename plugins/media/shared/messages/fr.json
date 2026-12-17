@@ -1148,6 +1148,7 @@
 	"review.mode-whole": "{kind, select, book {Livre entier} show {Série entière} anime {Anime entier} movie {Film entier} manga {Manga entier} music {Morceau entier} podcast {Podcast entier} audiobook {Livre audio entier} comic_book {Bande dessinée entière} video_game {Jeu entier} visual_novel {Roman visuel entier} other {Titre entier}}",
 	"review.of": "Avis sur {subject}",
 	"review.of-label": "Avis sur",
+	"review.rate": "Noter",
 	"review.rate-or-review": "Noter ou donner un avis",
 	"review.reviewed": "Avis publié",
 	"review.save-failed": "Impossible d’enregistrer votre avis. Réessayez.",

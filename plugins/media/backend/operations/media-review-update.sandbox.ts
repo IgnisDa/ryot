@@ -59,7 +59,10 @@ export default defineOperation({
 					entityId: input.expected.entityId,
 				});
 			}
-			const { set, remove } = reviewPropertiesPatch(input);
+			const { set, remove } =
+				input.ratingOnly && input.rating !== null
+					? { remove: [], set: { rating: input.rating } }
+					: reviewPropertiesPatch(input);
 			return {
 				output: { count: 1 },
 				changes: {

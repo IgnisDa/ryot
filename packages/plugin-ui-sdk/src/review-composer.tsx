@@ -29,6 +29,7 @@ export function ReviewComposer(props: {
 	readonly scale: RatingScale;
 	readonly subject?: ReactNode;
 	readonly onClose: () => void;
+	readonly ratingOnly?: boolean;
 	readonly errorMessage?: Text | undefined;
 	readonly onDelete?: undefined | (() => void);
 	readonly onSave: (review: ReviewContent) => void;
@@ -42,8 +43,9 @@ export function ReviewComposer(props: {
 	const textRef = useRef<HTMLTextAreaElement>(null);
 	const rating = useRatingDraft(props.initial?.rating, props.scale);
 	const { onClose, isSending } = props;
+	const save = props.ratingOnly ? "common.action.save" : "ui.review.save";
 	const review = (values: ReviewValues) => {
-		const hasText = values.text.trim().length > 0;
+		const hasText = !props.ratingOnly && values.text.trim().length > 0;
 		const draft = {
 			isSpoiler: hasText && values.isSpoiler,
 			text: hasText ? values.text.trim() : null,
@@ -74,30 +76,37 @@ export function ReviewComposer(props: {
 			onClose={onClose}
 			title={props.title}
 			dismissible={!isSending}
-			closeLabel={t(kernelMessage("ui.review.close"))}
-			initialFocusRef={ratingScales[props.scale].input === "number" ? ratingRef : textRef}
+			closeLabel={t(kernelMessage(props.ratingOnly ? "common.action.close" : "ui.review.close"))}
+			initialFocusRef={
+				props.ratingOnly || ratingScales[props.scale].input === "number" ? ratingRef : textRef
+			}
 			{...(props.triggerRef === undefined ? {} : { triggerRef: props.triggerRef })}
 		>
 			<Form form={form} label={props.title} className="flex flex-col gap-4">
 				{props.subject}
-				<p className="text-label text-text-muted">{t(kernelMessage("ui.review.instructions"))}</p>
+				{props.ratingOnly ? null : (
+					<p className="text-label text-text-muted">{t(kernelMessage("ui.review.instructions"))}</p>
+				)}
 				<RatingInput
 					scale={props.scale}
 					inputRef={ratingRef}
 					value={rating.draft}
 					disabled={isSending}
 					onChange={rating.setDraft}
+					required={props.ratingOnly}
 				/>
-				<form.Field name="text">
-					{(field) => (
-						<field.TextArea
-							rows={5}
-							ref={textRef}
-							disabled={isSending}
-							label={t(kernelMessage("ui.review.text-label"))}
-						/>
-					)}
-				</form.Field>
+				{props.ratingOnly ? null : (
+					<form.Field name="text">
+						{(field) => (
+							<field.TextArea
+								rows={5}
+								ref={textRef}
+								disabled={isSending}
+								label={t(kernelMessage("ui.review.text-label"))}
+							/>
+						)}
+					</form.Field>
+				)}
 				<form.Subscribe selector={(state) => state.values}>
 					{(values) => {
 						const { hasText, canSave, hasContent } = review(values);
@@ -115,7 +124,7 @@ export function ReviewComposer(props: {
 										)}
 									</form.Field>
 								) : null}
-								{props.initial !== undefined && !hasContent ? (
+								{!props.ratingOnly && props.initial !== undefined && !hasContent ? (
 									<StatusMessage tone="error">
 										{t(kernelMessage("ui.review.content-required"))}
 									</StatusMessage>
@@ -125,7 +134,7 @@ export function ReviewComposer(props: {
 								) : null}
 								<div className="flex flex-wrap gap-2">
 									<form.SubmitButton disabled={!canSave}>
-										{t(kernelMessage(isSending ? "common.status.saving" : "ui.review.save"))}
+										{t(kernelMessage(isSending ? "common.status.saving" : save))}
 									</form.SubmitButton>
 									<Button type="button" onClick={onClose} variant="secondary" disabled={isSending}>
 										{t(kernelMessage("common.action.cancel"))}

@@ -67,6 +67,7 @@ const update = (
 		expectedProperties,
 		...input
 	}: {
+		readonly ratingOnly?: boolean;
 		readonly text?: null | string;
 		readonly rating: null | number;
 		readonly consumptionEventId?: null | string;
@@ -104,6 +105,19 @@ const failureOf = <A, E>(effect: Effect.Effect<A, E>) =>
 	});
 
 describe("media review edits", () => {
+	it.live("preserves hidden text and spoiler settings when changing a rating", () =>
+		Effect.gen(function* () {
+			const { host } = recordingHost({ allowed: true });
+			expect(
+				updatedProperties(
+					yield* update(
+						{ rating: 90, text: null, ratingOnly: true, expectedProperties: { rating: 60 } },
+						host,
+					),
+				),
+			).toEqual({ remove: [], set: { rating: 90 } });
+		}),
+	);
 	it.live(
 		"links, keeps and clears the occurrence a review is about",
 		() =>

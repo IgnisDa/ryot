@@ -4604,6 +4604,10 @@
 		"message": "{scale, select, five {Rating (5 stars, optional)} ten {Rating (out of 10, optional)} hundred {Rating (out of 100, optional)} three_point {Rating (3-point, optional)} other {Rating (optional)}}",
 		"description": "Label of the rating input; {scale} is the user's rating scale."
 	},
+	"ui.rating.required-label": {
+		"message": "{scale, select, five {Rating (5 stars)} ten {Rating (out of 10)} hundred {Rating (out of 100)} three_point {Rating (3-point)} other {Rating}}",
+		"description": "Label when a rating is required; {scale} is the user's rating scale."
+	},
 	"ui.rating.stars": {
 		"message": "{count, plural, one {# star} other {# stars}}",
 		"description": "A star rating option; {count} may be a half, such as 2.5."

@@ -2843,6 +2843,7 @@
 	"ui.rating.clear": "Borrar puntuación",
 	"ui.rating.decimal-number-required": "Introduce un número de 0 a {max, number} con un máximo de un decimal.",
 	"ui.rating.input-label": "{scale, select, five {Puntuación (5 estrellas, opcional)} ten {Puntuación (sobre 10, opcional)} hundred {Puntuación (sobre 100, opcional)} three_point {Puntuación (3 puntos, opcional)} other {Puntuación (opcional)}}",
+	"ui.rating.required-label": "{scale, select, five {Puntuación (5 estrellas)} ten {Puntuación (sobre 10)} hundred {Puntuación (sobre 100)} three_point {Puntuación (3 puntos)} other {Puntuación}}",
 	"ui.rating.stars": "{count, plural, one {# estrella} other {# estrellas}}",
 	"ui.rating.three-point": "{rating, select, sad {Triste} neutral {Neutral} happy {Feliz} other {Neutral}}",
 	"ui.rating.three-point-option": "{face} {label}",

@@ -2843,6 +2843,7 @@
 	"ui.rating.clear": "Effacer la note",
 	"ui.rating.decimal-number-required": "Saisissez un nombre de 0 à {max, number}, avec au maximum une décimale.",
 	"ui.rating.input-label": "{scale, select, five {Note (5 étoiles, facultatif)} ten {Note (sur 10, facultatif)} hundred {Note (sur 100, facultatif)} three_point {Note (3 points, facultatif)} other {Note (facultatif)}}",
+	"ui.rating.required-label": "{scale, select, five {Note (5 étoiles)} ten {Note (sur 10)} hundred {Note (sur 100)} three_point {Note (3 points)} other {Note}}",
 	"ui.rating.stars": "{count, plural, one {# étoile} other {# étoiles}}",
 	"ui.rating.three-point": "{rating, select, sad {Triste} neutral {Neutre} happy {Heureux} other {Neutre}}",
 	"ui.rating.three-point-option": "{face} {label}",

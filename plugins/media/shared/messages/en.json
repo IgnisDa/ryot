@@ -2399,6 +2399,7 @@
 		"message": "Review of",
 		"description": "Label of the control that selects what a review is about."
 	},
+	"review.rate": "Rate",
 	"review.rate-or-review": "Rate or review",
 	"review.reviewed": {
 		"message": "Reviewed",

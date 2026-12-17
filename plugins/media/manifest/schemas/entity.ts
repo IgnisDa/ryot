@@ -370,6 +370,7 @@ const restriction = (label: ManifestText, retainedProperties: readonly string[])
 	label,
 	retainedProperties,
 	property: "sexualContent",
+	hiddenEventProperties: ["text", "isSpoiler"],
 });
 
 const buildMediaGroupEntitySchema = (slug: string, name: ManifestText, icon: string) => ({

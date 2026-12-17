@@ -44,6 +44,16 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 		});
 		yield* insertLibraryMembership(client, { mediaEntityId: seeded.movie.id });
 		const { schema } = yield* findMediaEntitySchema(client, "movie");
+		const reviewText = "Private review " + suffix;
+		yield* createEventFixture(client, {
+			entityId: seeded.movie.id,
+			occurredAt: "2026-07-02T10:00:00.000Z",
+			properties: { rating: 80, text: reviewText, isSpoiler: false },
+			eventSchemaSlug: requireEventSchemaBySlug(
+				yield* listEventSchemas(client, schema.reference),
+				"review",
+			).id,
+		});
 		yield* createEventFixture(client, {
 			entityId: seeded.movie.id,
 			properties: { dateUnknown: true },
@@ -79,7 +89,22 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 		expect(yield* media.getByRole("tab").allTextContents()).toEqual(["Activity"]);
 		const record = media.getByRole("list", { name: "Watch record" });
 		yield* record.getByText("Finished the movie", { exact: true }).waitFor({ state: "visible" });
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).waitFor();
+		yield* media.getByRole("button", { exact: true, name: "Rate" }).first().click();
+		expect(yield* media.getByText(reviewText).count).toBe(0);
+		const rating = media.getByRole("dialog");
+		yield* rating.waitFor({ state: "visible" });
+		expect(yield* rating.locator("textarea").count).toBe(0);
+		yield* page.keyboard.press("Escape");
+		yield* rating.waitFor({ state: "hidden" });
+		yield* media.getByRole("button", { exact: true, name: "Record actions" }).first().click();
+		yield* media.getByRole("menuitem", { exact: true, name: "Edit" }).click();
+		const score = rating.getByLabel("Rating (out of 100)", { exact: true });
+		expect(yield* score.inputValue()).toBe("80");
+		yield* score.fill("85");
+		yield* rating.getByRole("button", { exact: true, name: "Save" }).click();
+		yield* rating.waitFor({ state: "hidden" });
+		yield* media.getByText("85 / 100", { exact: true }).waitFor();
+		expect(yield* media.getByText(reviewText).count).toBe(0);
 		yield* media
 			.getByRole("button", { name: /^(Log activity|More logging options)$/ })
 			.first()
@@ -102,6 +127,10 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 			.contentFrame()
 			.getByRole("heading", { level: 1, exact: true, name: movieName })
 			.waitFor({ state: "visible", timeout: 150_000 });
+		const original = mediaPluginFrame(web).contentFrame();
+		yield* original.getByRole("tab", { exact: true, name: "Activity" }).click();
+		yield* original.getByText(reviewText).waitFor();
+		yield* original.getByText("85 / 100", { exact: true }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 

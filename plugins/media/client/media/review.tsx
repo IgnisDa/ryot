@@ -9,7 +9,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { type ReviewContent, reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 import { Button, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
 import type { MediaPosition } from "../../shared/consumption";
 import {
@@ -30,6 +30,8 @@ import {
 	reviewTarget,
 	WHOLE_REVIEW_SUBJECT,
 } from "./review-subject-state";
+
+export const RatingOnlyContext = createContext(false);
 
 type Labeled<Input> = Input & { readonly label: LocalMessage };
 
@@ -115,6 +117,7 @@ export function MediaReviewEditForm(props: MediaReviewEditFormProps) {
 }
 
 export function MediaChildReviewButton(props: FixedReviewSubject) {
+	const ratingOnly = useContext(RatingOnlyContext);
 	const text = useMediaMessages();
 	const [open, setOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
@@ -122,7 +125,7 @@ export function MediaChildReviewButton(props: FixedReviewSubject) {
 		<>
 			<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
 				<AppIcon name="star" />
-				{text("review.button")}
+				{text(ratingOnly ? "review.rate" : "review.button")}
 			</Button>
 			{open ? (
 				<MediaReviewForm
@@ -141,6 +144,7 @@ export function MediaReviewButton(props: {
 	readonly entityId: string;
 	readonly logger?: undefined | MediaActivityLogger;
 }) {
+	const ratingOnly = useContext(RatingOnlyContext);
 	const text = useMediaMessages();
 	const [open, setOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
@@ -148,12 +152,12 @@ export function MediaReviewButton(props: {
 		<>
 			{props.link ? (
 				<Button variant="link" ref={triggerRef} onClick={() => setOpen(true)}>
-					{text("review.rate-or-review")}
+					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 				</Button>
 			) : (
 				<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
 					<AppIcon name="star" />
-					{text("review.rate-or-review")}
+					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 				</Button>
 			)}
 			{open ? (
@@ -191,6 +195,7 @@ function MediaReviewFormBody(
 	props: MediaReviewFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(createReview);
 	const { scale } = props;
 	const [subject, setSubject] = useState(WHOLE_REVIEW_SUBJECT);
@@ -218,11 +223,12 @@ function MediaReviewFormBody(
 	return (
 		<ReviewComposer
 			scale={scale}
+			ratingOnly={ratingOnly}
 			onClose={props.onClose}
 			isSending={review.isSending}
 			triggerRef={props.triggerRef}
 			canSave={target !== undefined}
-			title={text("review.rate-or-review")}
+			title={text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 			errorMessage={review.error === null ? undefined : text("review.save-failed")}
 			onSave={(draft) =>
 				target === undefined
@@ -258,6 +264,7 @@ function MediaReviewEditFormBody(
 	props: MediaReviewEditFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(updateReview);
 	const { scale } = props;
 	const [subject, setSubject] = useState(() => positionalReviewSubject(props.position));
@@ -282,12 +289,13 @@ function MediaReviewEditFormBody(
 	return (
 		<ReviewComposer
 			scale={scale}
+			ratingOnly={ratingOnly}
 			initial={props.initial}
 			onClose={props.onClose}
-			title={text("review.edit")}
 			isSending={review.isSending}
 			triggerRef={props.triggerRef}
 			canSave={!positional || target !== undefined}
+			title={text(ratingOnly ? "review.rate" : "review.edit")}
 			errorMessage={review.error === null ? undefined : text("review.save-failed")}
 			subject={
 				<ReviewSubjectAndAbout picker={picker}>
@@ -298,12 +306,13 @@ function MediaReviewEditFormBody(
 				review.submit(
 					{
 						...draft,
+						ratingOnly,
 						eventId: props.record.id,
 						consumptionEventId: about,
 						label: catalogMessage("review.edit"),
 						...(positional ? { position: target?.position ?? null } : {}),
 						expected: eventPrecondition(props.record, [
-							...reviewPropertyKeys,
+							...(ratingOnly ? ["rating"] : reviewPropertyKeys),
 							"consumptionEventId",
 							...(positional ? ["position"] : []),
 						]),

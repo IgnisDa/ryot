@@ -1148,6 +1148,7 @@
 	"review.mode-whole": "{kind, select, book {Ganzes Buch} show {Ganze Serie} anime {Ganzer Anime} movie {Ganzer Film} manga {Ganzer Manga} music {Ganzer Titel} podcast {Ganzer Podcast} audiobook {Ganzes Hörbuch} comic_book {Ganzer Comic} video_game {Ganzes Spiel} visual_novel {Ganze Visual Novel} other {Ganzer Titel}}",
 	"review.of": "Rezension zu {subject}",
 	"review.of-label": "Rezension zu",
+	"review.rate": "Bewerten",
 	"review.rate-or-review": "Bewerten oder rezensieren",
 	"review.reviewed": "Rezensiert",
 	"review.save-failed": "Deine Rezension konnte nicht gespeichert werden. Versuche es erneut.",

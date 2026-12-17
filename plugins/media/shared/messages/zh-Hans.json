@@ -1159,6 +1159,7 @@
 	"review.mode-whole": "{kind, select, book {整本书} show {整部剧集} anime {整部动画} movie {整部电影} manga {整部漫画} music {整首曲目} podcast {整个播客} audiobook {整本有声书} comic_book {整部美漫} video_game {整个游戏} visual_novel {整部视觉小说} other {整部作品}}",
 	"review.of": "对 {subject} 的评价",
 	"review.of-label": "评价对象",
+	"review.rate": "评分",
 	"review.rate-or-review": "评分或评价",
 	"review.reviewed": "已评价",
 	"review.save-failed": "无法保存你的评价。请重试。",

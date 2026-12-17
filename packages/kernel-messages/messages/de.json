@@ -2843,6 +2843,7 @@
 	"ui.rating.clear": "Bewertung entfernen",
 	"ui.rating.decimal-number-required": "Gib eine Zahl von 0 bis {max, number} mit höchstens einer Nachkommastelle ein.",
 	"ui.rating.input-label": "{scale, select, five {Bewertung (5 Sterne, optional)} ten {Bewertung (von 10, optional)} hundred {Bewertung (von 100, optional)} three_point {Bewertung (3 Stufen, optional)} other {Bewertung (optional)}}",
+	"ui.rating.required-label": "{scale, select, five {Bewertung (5 Sterne)} ten {Bewertung (von 10)} hundred {Bewertung (von 100)} three_point {Bewertung (3 Stufen)} other {Bewertung}}",
 	"ui.rating.stars": "{count, plural, one {# Stern} other {# Sterne}}",
 	"ui.rating.three-point": "{rating, select, sad {Traurig} neutral {Neutral} happy {Glücklich} other {Neutral}}",
 	"ui.rating.three-point-option": "{face} {label}",

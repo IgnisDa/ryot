@@ -563,7 +563,6 @@ const event: TableBinding<"event"> = {
 		entityId: column("entity_id"),
 		createdAt: column("created_at"),
 		updatedAt: column("updated_at"),
-		properties: column("properties"),
 		occurredAt: column("occurred_at"),
 		projection: column("projection_value"),
 		sessionEntityId: column("session_entity_id"),
@@ -579,6 +578,14 @@ const event: TableBinding<"event"> = {
 		orderCreatedAt: {
 			resolve: ({ sqlAlias }) =>
 				sql`coalesce(${sql.raw(sqlAlias)}.order_created_at, ${sql.raw(sqlAlias)}.created_at)`,
+		},
+		properties: {
+			resolve: (context) => {
+				const value = column("properties").resolve(context);
+				return context.restricted
+					? sql`(${value} - ARRAY(SELECT jsonb_array_elements_text(${linkedEntityRestriction(context)} -> 'hiddenEventProperties')))`
+					: value;
+			},
 		},
 	},
 };

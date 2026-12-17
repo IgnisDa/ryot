@@ -2845,6 +2845,7 @@
 	"ui.rating.clear": "Limpar avaliação",
 	"ui.rating.decimal-number-required": "Introduza um número de 0 a {max, number} com no máximo uma casa decimal.",
 	"ui.rating.input-label": "{scale, select, five {Avaliação (5 estrelas, opcional)} ten {Avaliação (de 0 a 10, opcional)} hundred {Avaliação (de 0 a 100, opcional)} three_point {Avaliação (3 pontos, opcional)} other {Avaliação (opcional)}}",
+	"ui.rating.required-label": "{scale, select, five {Avaliação (5 estrelas)} ten {Avaliação (de 0 a 10)} hundred {Avaliação (de 0 a 100)} three_point {Avaliação (3 pontos)} other {Avaliação}}",
 	"ui.rating.stars": "{count, plural, one {# estrela} other {# estrelas}}",
 	"ui.rating.three-point": "{rating, select, sad {Triste} neutral {Neutro} happy {Feliz} other {Neutro}}",
 	"ui.rating.three-point-option": "{face} {label}",

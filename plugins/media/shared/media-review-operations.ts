@@ -49,7 +49,18 @@ export const MediaReviewUpdateInput = Schema.Struct({
 	...ReviewContent.fields,
 	expected: MediaEventSnapshot,
 	eventId: Schema.NonEmptyString,
-}).pipe(Schema.check(requireReviewContent));
+	ratingOnly: Schema.optionalKey(Schema.Boolean),
+}).pipe(
+	Schema.check(
+		Schema.makeFilter(
+			({ text, rating, ratingOnly }) =>
+				!ratingOnly ||
+				(rating !== null && text === null) ||
+				"A rating-only edit requires a score and no text.",
+		),
+		requireReviewContent,
+	),
+);
 
 export type MediaReviewUpdateInput = typeof MediaReviewUpdateInput.Type;
 

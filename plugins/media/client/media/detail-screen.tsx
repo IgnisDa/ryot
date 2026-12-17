@@ -24,6 +24,7 @@ import { MediaOverview, type MediaOverviewRelationsRender } from "./overview";
 import { mapMediaOverview, type MediaOverviewState } from "./overview-state";
 import { MediaPopulationFailure, MediaTranslationFailure } from "./population-failure";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
+import { RatingOnlyContext } from "./review";
 import { MediaSummaryHeader, MediaSummarySkeleton } from "./summary-header";
 import {
 	type MediaEntitySummaryValue,
@@ -123,53 +124,57 @@ export function MediaDetailBody<
 		? activeTab
 		: (tabs[0]?.value ?? activeTab);
 	return (
-		<ManagedAssetProvider assets={collectManagedAssetLocators([mediaSummaryArtworkAsset(summary)])}>
-			<div className="grid grid-cols-[minmax(0,1fr)] gap-7">
-				{props.summaryRefreshStatus}
-				{summary.populationStatus.state === "failed" ? (
-					<MediaPopulationFailure entityId={summary.id} providerName={summary.providerName} />
-				) : null}
-				{summary.translationStatus.state === "failed" ? (
-					<MediaTranslationFailure entityId={summary.id} />
-				) : null}
-				<MediaSummaryHeader
-					media={summary}
-					compact={props.compact}
-					settled={props.settled}
-					artwork={props.artwork}
-					detail={props.header(summary, copy)}
-				/>
-				<Tabs
-					options={tabs}
-					value={shownTab}
-					className="gap-7"
-					onChange={setActiveTab}
-					label={copy.text("detail.sections-label")}
-				>
-					{shownTab === props.overviewTab ? (
-						<MediaOverview
-							media={summary}
-							compact={props.compact}
-							overview={props.overview}
-							empty={props.overviewEmpty}
-							isEmpty={props.overviewIsEmpty}
-							safeAreaTop={props.safeAreaTop}
-							relations={props.overviewRelations}
-							refreshOverview={props.refreshOverview}
-							noticeTitle={props.overviewNoticeTitle}
-							refreshStatus={props.overviewRefreshStatus}
-							trailing={
-								overviewTrailing === undefined
-									? undefined
-									: (input) => overviewTrailing({ ...input, summary })
-							}
-						/>
-					) : (
-						props.tabContent[shownTab]
-					)}
-				</Tabs>
-			</div>
-		</ManagedAssetProvider>
+		<RatingOnlyContext value={restricted}>
+			<ManagedAssetProvider
+				assets={collectManagedAssetLocators([mediaSummaryArtworkAsset(summary)])}
+			>
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-7">
+					{props.summaryRefreshStatus}
+					{summary.populationStatus.state === "failed" ? (
+						<MediaPopulationFailure entityId={summary.id} providerName={summary.providerName} />
+					) : null}
+					{summary.translationStatus.state === "failed" ? (
+						<MediaTranslationFailure entityId={summary.id} />
+					) : null}
+					<MediaSummaryHeader
+						media={summary}
+						compact={props.compact}
+						settled={props.settled}
+						artwork={props.artwork}
+						detail={props.header(summary, copy)}
+					/>
+					<Tabs
+						options={tabs}
+						value={shownTab}
+						className="gap-7"
+						onChange={setActiveTab}
+						label={copy.text("detail.sections-label")}
+					>
+						{shownTab === props.overviewTab ? (
+							<MediaOverview
+								media={summary}
+								compact={props.compact}
+								overview={props.overview}
+								empty={props.overviewEmpty}
+								isEmpty={props.overviewIsEmpty}
+								safeAreaTop={props.safeAreaTop}
+								relations={props.overviewRelations}
+								refreshOverview={props.refreshOverview}
+								noticeTitle={props.overviewNoticeTitle}
+								refreshStatus={props.overviewRefreshStatus}
+								trailing={
+									overviewTrailing === undefined
+										? undefined
+										: (input) => overviewTrailing({ ...input, summary })
+								}
+							/>
+						) : (
+							props.tabContent[shownTab]
+						)}
+					</Tabs>
+				</div>
+			</ManagedAssetProvider>
+		</RatingOnlyContext>
 	);
 }
 

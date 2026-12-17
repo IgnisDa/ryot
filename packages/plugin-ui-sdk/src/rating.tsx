@@ -104,6 +104,7 @@ const threePointOptions = (t: (message: Message) => Text, disabled: boolean) =>
 export function RatingInput(props: {
 	readonly value: string;
 	readonly scale: RatingScale;
+	readonly required?: boolean | undefined;
 	readonly disabled?: boolean | undefined;
 	readonly onChange: (draft: string) => void;
 	readonly inputRef?: undefined | RefObject<null | HTMLInputElement>;
@@ -112,7 +113,7 @@ export function RatingInput(props: {
 	const id = useId();
 	const { scale, value, inputRef, onChange } = props;
 	const label = t(
-		kernelMessage("ui.rating.input-label", {
+		kernelMessage(props.required ? "ui.rating.required-label" : "ui.rating.input-label", {
 			scale: scale === "three-point" ? "three_point" : scale,
 		}),
 	);
@@ -129,6 +130,7 @@ export function RatingInput(props: {
 					ref={inputRef}
 					invalid={!valid}
 					inputMode="decimal"
+					required={props.required}
 					disabled={props.disabled}
 					aria-describedby={valid ? undefined : `${id}-error`}
 					onChange={(event) => onChange(event.currentTarget.value)}

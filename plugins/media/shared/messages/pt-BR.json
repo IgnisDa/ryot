@@ -1159,6 +1159,7 @@
 	"review.mode-whole": "{kind, select, book {Livro inteiro} show {Série inteira} anime {Anime inteiro} movie {Filme inteiro} manga {Mangá inteiro} music {Faixa inteira} podcast {Podcast inteiro} audiobook {Audiolivro inteiro} comic_book {História em quadrinhos inteira} video_game {Jogo inteiro} visual_novel {Romance visual inteiro} other {Título inteiro}}",
 	"review.of": "Avaliação de {subject}",
 	"review.of-label": "Avaliação de",
+	"review.rate": "Dar nota",
 	"review.rate-or-review": "Dar nota ou avaliar",
 	"review.reviewed": "Avaliado",
 	"review.save-failed": "Não foi possível salvar sua avaliação. Tente novamente.",
