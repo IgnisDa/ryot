@@ -6,19 +6,20 @@ locally on the Mac. Store submission stays manual.
 
 ## Where to start
 
-Start with **01** and **02**. The deployment setting determines who handles deletion. Purchase
-isolation ensures that deleting a Cloud account cannot cancel a self-hosted license. Work on plugin
-permissions and fallbacks can proceed while Apple considers the native API and indexing questions.
+Items **01–15** are implemented. Start with **16** to prepare local builds, then sign the apps
+and rehearse store review on both platforms.
 
-| Work | Items | Can start after |
-| --- | --- | --- |
-| [Deployment and billing](#deployment-and-billing) | 01–02 | Ready now |
-| [Account deletion](#account-deletion) | 03–05 | 03 is ready now. Cloud coordination also needs 01 and 02 |
-| [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented with the deployment setting from 01 |
-| [Ryo](#ryo) | 09–10 | Implemented locally. Verify on signed devices before release |
-| [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Implemented. Verify on signed devices before release. iOS capabilities remain disabled pending Apple approval |
-| [Media and moderation](#media-and-moderation) | 14–15 | Implemented. Verify on signed devices before release |
-| [Local builds and review](#local-builds-and-review) | 16–18 | Tooling can start now. Final verification needs the release decisions below |
+| Work | Items | Status | Remaining release work |
+| --- | --- | --- | --- |
+| [Deployment and billing](#deployment-and-billing) | 01–02 | Implemented | Resolve mobile payment rules |
+| [Account deletion](#account-deletion) | 03–05 | Implemented | Rehearse deletion on both platforms |
+| [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented | Verify consent withdrawal and privacy disclosures |
+| [Ryo](#ryo) | 09–10 | Implemented | Verify consent and reporting on signed builds |
+| [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Implemented | Verify fallbacks on signed builds. Keep iOS plugin capabilities disabled pending Apple approval |
+| [Media and moderation](#media-and-moderation) | 14–15 | Implemented | Verify restrictions and reporting on signed builds |
+| [Build checks and versioning](#local-builds-and-review) | 16 | Ready to start | Add local checks and release versioning |
+| [Signed builds](#local-builds-and-review) | 17 | Pending 16 | Produce signed Android and iOS artifacts on the Mac |
+| [Review rehearsal](#local-builds-and-review) | 18 | Pending signed builds and applicable [release decisions](#release-decisions) | Rehearse review on clean devices and record results |
 
 Each numbered item can be implemented and verified separately. Check it off once its acceptance
 tests pass. The [release decisions](#release-decisions) remain open even when the code is ready.
