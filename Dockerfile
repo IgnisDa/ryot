@@ -1,6 +1,6 @@
 # Packages artifacts that ci/images/stage-runner.sh builds; the staging directory is the context.
 FROM oven/bun:1.4.5-debian
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
     rm -rf /var/lib/apt/lists/*
 RUN --mount=type=bind,source=sandbox,target=/tmp/ryot-sandboxd \
     bash /tmp/ryot-sandboxd/provision.sh \
