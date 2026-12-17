@@ -486,10 +486,10 @@ describe("browser persistence", () => {
 		);
 	});
 
-	layer(fakeClientStorageLayer({ entries: [[SERVER_SELECTION_KEY, "javascript:alert(1)"]] }))(
-		(test) => {
+	for (const selection of ["javascript:alert(1)", "http://ryot.example.com"]) {
+		layer(fakeClientStorageLayer({ entries: [[SERVER_SELECTION_KEY, selection]] }))((test) => {
 			test.effect(
-				"ignores a malformed persisted server selection",
+				`ignores the persisted server selection ${selection}`,
 				() => {
 					return Effect.gen(function* () {
 						const service = yield* ClientStorage;
@@ -498,8 +498,8 @@ describe("browser persistence", () => {
 				},
 				testTimeout,
 			);
-		},
-	);
+		});
+	}
 
 	const recent = { scope: null, icon: "list", group: "Go to", label: "Queue", href: "/v/k/queue" };
 	const storageScope = { userId: "user-1", serverUrl: oneOrigin };

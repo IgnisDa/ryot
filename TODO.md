@@ -12,8 +12,6 @@ Open work for mobile releases and upstream dependencies. Remove an entry once it
 - [ ] **Align release versions.** Require an exact release tag in `RYOT_VERSION`, derive both public
   app versions from it and increment each platform's build number. Fail on invalid tags or a version
   mismatch with the Live Activities extension. Keep client and server versions separate in Settings.
-- [ ] **Require HTTPS in production native builds.** Test Cloud and self-hosted onboarding, previously
-  saved HTTP addresses, switching servers and compatibility checks.
 - [ ] **Build and sign locally.** Add commands to build the client, sync Capacitor, apply release
   settings and produce a signed Android App Bundle and an iOS archive with a distribution export.
   Check signatures, identifiers, icons, versions and extension packaging. Document commands and

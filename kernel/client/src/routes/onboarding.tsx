@@ -6,7 +6,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import { resolveServerOrigin, type ServerMode, suggestedServerOrigin } from "#/api/origin";
+import { resolveServerOrigin, type ServerMode } from "#/api/origin";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { initialConnectionState, reduceConnectionState } from "#/modules/server/connection-state";
@@ -58,7 +58,7 @@ function Onboarding() {
 	const navigate = Route.useNavigate();
 	const serverService = runtime.runSync(ServerService);
 	const [mode, setMode] = useState<ServerMode>("cloud");
-	const [serverUrl, setServerUrl] = useState(() => suggestedServerOrigin(undefined));
+	const [serverUrl, setServerUrl] = useState("");
 	const [validationError, setValidationError] = useState<Message>();
 	const [connection, dispatch] = useReducer(reduceConnectionState, initialConnectionState);
 	const connectionController = useRef<AbortController>(null);

@@ -2064,7 +2064,7 @@
 	"client.route.onboarding.cloud-detail": "由 Ryot 托管。",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "你的资料库存储在你选择的服务器上。",
-	"client.route.onboarding.invalid-url": "请输入有效的 URL，包含 http:// 或 https://。",
+	"client.route.onboarding.invalid-url": "请输入以 https:// 开头的有效 URL。",
 	"client.route.onboarding.page-title": "设置你的服务器",
 	"client.route.onboarding.self-hosted-detail": "连接到你管理的 Ryot 实例。",
 	"client.route.onboarding.self-hosted-label": "自托管",

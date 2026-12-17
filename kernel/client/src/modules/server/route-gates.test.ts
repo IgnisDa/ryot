@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { assert } from "@ryot-io/testing/assert";
 
-import { parseServerOrigin } from "#/api/origin";
+import { parseServerSelection } from "#/api/origin";
 import { sanitizeRedirect } from "#/modules/server/redirect";
 import {
 	decideOnboardingCompletion,
@@ -43,7 +43,7 @@ describe("redirect sanitization", () => {
 });
 
 describe("route gates", () => {
-	const result = parseServerOrigin("https://example.com");
+	const result = parseServerSelection("https://example.com");
 	assert(result.ok);
 
 	it("always routes web to auth and keeps native onboarding", () => {

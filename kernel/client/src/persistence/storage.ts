@@ -12,7 +12,7 @@ import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Clock, Context, Duration, Effect, Layer, Option, Schema } from "effect";
 
 import { readAppId } from "#/api/application-id";
-import { parseServerOrigin, type ServerOrigin } from "#/api/origin";
+import { parseServerSelection, type ServerOrigin } from "#/api/origin";
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { type RecentDestination, RecentDestinations } from "#/modules/command-center/recents";
 import { DeviceState, emptyDeviceState } from "#/modules/device/state";
@@ -255,7 +255,7 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			if (value === null || value === undefined) {
 				return null;
 			}
-			const result = parseServerOrigin(value);
+			const result = parseServerSelection(value);
 			return result.ok ? result.origin : null;
 		}),
 		retainPendingAction: (scope, action) =>

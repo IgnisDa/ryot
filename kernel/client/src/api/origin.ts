@@ -53,19 +53,17 @@ export const serverApiUrl = (origin: ServerOrigin) => `${origin}/api`;
 export const resolveApiUrl = (origin: ServerOrigin, value: string) =>
 	new URL(value.replace(/^\/+/, ""), `${serverApiUrl(origin)}/`).toString();
 
-export const parseServerOrigin = (value: string): ServerOriginResult =>
-	Result.match(Schema.decodeResult(ServerOrigin)(value), {
+const SelectedServerOrigin = ServerOrigin.pipe(
+	Schema.check(
+		Schema.makeFilter((origin) => origin.startsWith("https://") || "must be an HTTPS origin"),
+	),
+);
+
+export const parseServerSelection = (value: string): ServerOriginResult =>
+	Result.match(Schema.decodeResult(SelectedServerOrigin)(value), {
 		onSuccess: (origin) => ({ origin, ok: true }),
 		onFailure: () => ({ ok: false, reason: "invalid-server-origin" }),
 	});
 
-export const suggestedServerOrigin = (origin: string | undefined) => {
-	if (origin === undefined) {
-		return "";
-	}
-	const result = parseServerOrigin(origin);
-	return result.ok ? result.origin : "";
-};
-
 export const resolveServerOrigin = (mode: ServerMode, value: string): ServerOriginResult =>
-	parseServerOrigin(mode === "cloud" ? CLOUD_ORIGIN : value);
+	parseServerSelection(mode === "cloud" ? CLOUD_ORIGIN : value);

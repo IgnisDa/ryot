@@ -2043,7 +2043,7 @@
 	"client.route.onboarding.cloud-detail": "Alojado pelo Ryot.",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "A sua biblioteca fica guardada no servidor que escolher.",
-	"client.route.onboarding.invalid-url": "Introduza uma URL válida, incluindo http:// ou https://.",
+	"client.route.onboarding.invalid-url": "Introduza uma URL válida que comece por https://.",
 	"client.route.onboarding.page-title": "Configure seu servidor",
 	"client.route.onboarding.self-hosted-detail": "Ligue-se a uma instância do Ryot que gere.",
 	"client.route.onboarding.self-hosted-label": "Alojamento próprio",

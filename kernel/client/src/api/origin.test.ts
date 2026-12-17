@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	CLOUD_ORIGIN,
 	normalizeServerOrigin,
-	parseServerOrigin,
+	parseServerSelection,
 	resolveServerOrigin,
 	serverApiUrl,
 } from "#/api/origin";
@@ -35,12 +35,14 @@ describe("server origins", () => {
 		"",
 		"example.com",
 		"ftp://example.com",
+		"http://example.com",
+		"http://192.168.1.20:8000",
 		"https://",
 		"https://user@example.com",
 		"https://example.com/ryot",
 		"https://example.com/path?query=1",
 		"https://example.com/#fragment",
-	])("rejects malformed or unsupported self-hosted origin %s", (value) => {
-		expect(parseServerOrigin(value)).toEqual({ ok: false, reason: "invalid-server-origin" });
+	])("rejects malformed, unsupported or insecure self-hosted origin %s", (value) => {
+		expect(parseServerSelection(value)).toEqual({ ok: false, reason: "invalid-server-origin" });
 	});
 });
