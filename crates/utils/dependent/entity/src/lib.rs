@@ -29,7 +29,6 @@ use media_models::{
     MetadataCreator, MetadataCreatorsGroupedByRole, MetadataDetails, PartialMetadataPerson,
     PartialMetadataWithoutId, UniqueMediaIdentifier, UpdateMediaEntityResult,
 };
-use nanoid::nanoid;
 use sea_orm::{
     ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, FromQueryResult,
     IntoActiveModel, ModelTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait,

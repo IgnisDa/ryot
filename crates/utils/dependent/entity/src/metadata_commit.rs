@@ -73,6 +73,28 @@ pub async fn commit_metadata(
     Ok((final_metadata, was_updated_successfully))
 }
 
+async fn find_or_insert_genre(name: &String, ss: &Arc<SupportingService>) -> Result<String> {
+    let find_existing = || {
+        Genre::find()
+            .select_only()
+            .column(genre::Column::Id)
+            .filter(genre::Column::Name.eq(name))
+            .into_tuple::<String>()
+            .one(&ss.db)
+    };
+    if let Some(id) = find_existing().await? {
+        return Ok(id);
+    }
+    let new_genre = genre::ActiveModel {
+        name: ActiveValue::Set(name.clone()),
+        ..Default::default()
+    };
+    insert_ignoring_conflict(new_genre, ss).await?;
+    find_existing()
+        .await?
+        .ok_or_else(|| anyhow!("Genre {name} not found after insert"))
+}
+
 pub async fn change_metadata_associations(
     metadata_id: &String,
     genres: Vec<String>,
@@ -108,24 +130,10 @@ pub async fn change_metadata_associations(
     }
 
     for name in genres {
-        let maybe_genre = Genre::find()
-            .filter(genre::Column::Name.eq(&name))
-            .one(&ss.db)
-            .await?;
-        let genre = match maybe_genre {
-            Some(g) => g,
-            None => {
-                genre::ActiveModel {
-                    name: ActiveValue::Set(name.clone()),
-                    id: ActiveValue::Set(format!("gen_{}", nanoid!(12))),
-                }
-                .insert(&ss.db)
-                .await?
-            }
-        };
+        let genre_id = find_or_insert_genre(&name, ss).await?;
 
         let intermediate = metadata_to_genre::ActiveModel {
-            genre_id: ActiveValue::Set(genre.id),
+            genre_id: ActiveValue::Set(genre_id),
             metadata_id: ActiveValue::Set(metadata_id.to_owned()),
         };
         MetadataToGenre::insert(intermediate)

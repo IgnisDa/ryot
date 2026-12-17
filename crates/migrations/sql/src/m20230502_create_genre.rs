@@ -7,6 +7,7 @@ use super::m20230410_create_metadata::Metadata;
 pub struct Migration;
 
 pub static GENRE_NAME_TRIGRAM_INDEX: &str = "genre_name_trigram_idx";
+pub static GENRE_NAME_UNIQUE_INDEX: &str = "genre-name__unique-index";
 
 #[derive(Iden)]
 pub enum MetadataToGenre {
@@ -31,6 +32,16 @@ impl MigrationTrait for Migration {
                     .table(Genre::Table)
                     .col(ColumnDef::new(Genre::Id).text().not_null().primary_key())
                     .col(ColumnDef::new(Genre::Name).text().not_null())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .create_index(
+                Index::create()
+                    .unique()
+                    .name(GENRE_NAME_UNIQUE_INDEX)
+                    .table(Genre::Table)
+                    .col(Genre::Name)
                     .to_owned(),
             )
             .await?;
