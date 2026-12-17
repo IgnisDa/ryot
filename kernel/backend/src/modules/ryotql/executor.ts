@@ -566,8 +566,8 @@ const fieldContext = (sqlAlias: string, ctx: Context) => {
 	return {
 		sqlAlias,
 		userId: execution.type === "user" ? execution.userId : null,
+		restricted: "restricted" in execution && execution.restricted,
 		language: execution.type === "user" ? execution.language : null,
-		restricted: execution.type === "user" && execution.restricted === true,
 	};
 };
 

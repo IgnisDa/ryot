@@ -26,7 +26,9 @@ follow the website's Ryo report flow instead.
   account exists. On Cloud the Ryot team handles reports. Self-hosted operators handle their own.
   Both retain open reports. The frequent job deletes reports 90 days after resolution or dismissal
   and increments totals by subject kind, reason and outcome in the same statement. This leaves
-  hiding decisions intact.
+  hiding decisions intact. Restricted clients receive placeholders for restricted titles in
+  reports and hidden lists. Reports about removed titles also omit the name and submitted details
+  on these clients.
 - Resolving a title report hides the title for everyone and resolves every open report about it.
   Resolving a plugin report records that the administrator acted in plugin management.
 - A plugin's age suitability is a release decision separate from Media's content classification;

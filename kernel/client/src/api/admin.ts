@@ -6,6 +6,8 @@ import { HttpClient } from "effect/http";
 import { serverApiUrl, type ServerOrigin } from "#/api/origin";
 import { FileDownloads } from "#/modules/downloads/file";
 
+import { contentRestrictionHeaders } from "./content-restriction";
+
 export type AdminApiService = {
 	readonly download: (url: string, fileName: string) => Effect.Effect<void, AdminApiError>;
 	readonly run: <A, E>(
@@ -39,7 +41,10 @@ export const makeAdminApi = (
 				),
 			),
 	run: <A, E>(origin: ServerOrigin, token: string, program: ContractProgram<A, E>) =>
-		makeContractClient(serverApiUrl(origin), { [ADMIN_ACCESS_TOKEN_HEADER]: token }).pipe(
+		makeContractClient(serverApiUrl(origin), {
+			...contentRestrictionHeaders(),
+			[ADMIN_ACCESS_TOKEN_HEADER]: token,
+		}).pipe(
 			Effect.flatMap(program),
 			Effect.provideService(HttpClient.HttpClient, http),
 			Effect.mapError((cause) => new AdminApiError({ cause })),

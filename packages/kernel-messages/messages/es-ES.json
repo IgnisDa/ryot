@@ -602,6 +602,7 @@
 	"client.content-reports.hidden.empty-detail": "Los títulos que ocultes desde su menú aparecen aquí.",
 	"client.content-reports.hidden.empty-title": "No hay títulos ocultos",
 	"client.content-reports.hidden.load-failed": "No se pudieron cargar los títulos ocultos",
+	"client.content-reports.restricted": "Título restringido",
 	"client.content-reports.hidden.show": "Volver a mostrar",
 	"client.content-reports.hidden.show-failed": "No se pudo volver a mostrar ese título. Inténtalo de nuevo.",
 	"client.content-reports.hidden.show-name": "Volver a mostrar {name}",

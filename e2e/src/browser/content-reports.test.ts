@@ -1,3 +1,4 @@
+import { CONTENT_RESTRICTION_HEADER } from "@ryot-io/contract/oauth";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
@@ -6,7 +7,7 @@ import { createAuthenticatedClient } from "~/fixtures/kernel";
 import { seedGlobalMovieWithCollection } from "~/fixtures/plugins/media";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
 import { signInThroughHostedOAuth } from "~/support/browser";
-import { it } from "~/support/effect-test";
+import { expect, it } from "~/support/effect-test";
 import { getAdminAccessToken, getFrontendUrl } from "~/support/harness-target";
 
 it.live("reports and hides a shared title until the administrator hides it for everyone", () =>
@@ -17,6 +18,7 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		const neighbour = yield* createAuthenticatedClient();
 		const seeded = yield* seedGlobalMovieWithCollection(reporter.client, {
 			movieName,
+			movieProperties: { sexualContent: true },
 			siblingName: `Reported Sibling ${suffix}`,
 			collectionName: `Reported Collection ${suffix}`,
 		});
@@ -51,6 +53,15 @@ it.live("reports and hides a shared title until the administrator hides it for e
 
 		yield* page.goto(`${getFrontendUrl()}/settings/hidden-titles`);
 		yield* page.getByText(movieName, { exact: true }).waitFor({ state: "visible" });
+		const store = yield* browser.newContext({
+			viewport: { width: 390, height: 844 },
+			extraHTTPHeaders: { [CONTENT_RESTRICTION_HEADER]: "restricted" },
+		});
+		const mobile = yield* store.newPage;
+		yield* signInThroughHostedOAuth(mobile, reporter.email, reporter.password);
+		yield* mobile.goto(getFrontendUrl() + "/settings/hidden-titles");
+		yield* mobile.getByText("Restricted title", { exact: true }).waitFor();
+		expect(yield* mobile.getByText(movieName).count).toBe(0);
 		yield* page.getByRole("button", { name: `Show ${movieName} again` }).click();
 		yield* page.getByText("No hidden titles", { exact: true }).waitFor({ state: "visible" });
 		yield* page.goto(movieUrl);
@@ -65,6 +76,12 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		const sidebar = admin.getByTestId("instance-admin-sidebar");
 		yield* sidebar.getByRole("link", { name: "Reports" }).click();
 		yield* admin.getByRole("heading", { level: 1, name: "Reports" }).waitFor();
+		yield* mobile.goto(getFrontendUrl() + "/instance-admin/reports");
+		yield* mobile.getByLabel("Admin access token").fill(getAdminAccessToken());
+		yield* mobile.getByRole("button", { exact: true, name: "Unlock" }).click();
+		yield* mobile.getByText("Restricted title", { exact: true }).first().waitFor();
+		expect(yield* mobile.getByText(movieName).count).toBe(0);
+		expect(yield* mobile.getByText("Explicit poster " + suffix).count).toBe(0);
 		const report = admin.getByRole("listitem").filter({ hasText: movieName });
 		yield* report.getByText("Sexual content", { exact: true }).waitFor({ state: "visible" });
 		yield* report.getByText(`Explicit poster ${suffix}`, { exact: true }).waitFor();

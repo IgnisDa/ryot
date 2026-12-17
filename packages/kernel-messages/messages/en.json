@@ -938,6 +938,7 @@
 	"client.content-reports.hidden.empty-detail": "Titles you hide from their menu appear here.",
 	"client.content-reports.hidden.empty-title": "No hidden titles",
 	"client.content-reports.hidden.load-failed": "Couldn't load hidden titles",
+	"client.content-reports.restricted": "Restricted title",
 	"client.content-reports.hidden.show": "Show again",
 	"client.content-reports.hidden.show-failed": "Couldn't show that title again. Try again.",
 	"client.content-reports.hidden.show-name": {

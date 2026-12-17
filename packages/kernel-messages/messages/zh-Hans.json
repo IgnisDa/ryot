@@ -602,6 +602,7 @@
 	"client.content-reports.hidden.empty-detail": "你从作品菜单中隐藏的作品会显示在这里。",
 	"client.content-reports.hidden.empty-title": "没有隐藏的作品",
 	"client.content-reports.hidden.load-failed": "无法加载隐藏的作品",
+	"client.content-reports.restricted": "受限条目",
 	"client.content-reports.hidden.show": "重新显示",
 	"client.content-reports.hidden.show-failed": "无法重新显示该作品，请重试。",
 	"client.content-reports.hidden.show-name": "重新显示{name}",

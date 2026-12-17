@@ -40,26 +40,27 @@ export function HiddenTitles() {
 				</StatusMessage>
 			) : null}
 			<RowGroup>
-				{hidden.data.items.map((item) => (
-					<Row
-						key={item.id}
-						title={item.entityName}
-						trailing={
-							<Button
-								variant="secondary"
-								disabled={show.isPending}
-								onClick={() => show.mutate(item.entityId)}
-								aria-label={t(
-									kernelMessage("client.content-reports.hidden.show-name", {
-										name: item.entityName,
-									}),
-								)}
-							>
-								{t(kernelMessage("client.content-reports.hidden.show"))}
-							</Button>
-						}
-					/>
-				))}
+				{hidden.data.items.map((item) => {
+					const title = item.entityName || t(kernelMessage("client.content-reports.restricted"));
+					return (
+						<Row
+							key={item.id}
+							title={title}
+							trailing={
+								<Button
+									variant="secondary"
+									disabled={show.isPending}
+									onClick={() => show.mutate(item.entityId)}
+									aria-label={t(
+										kernelMessage("client.content-reports.hidden.show-name", { name: title }),
+									)}
+								>
+									{t(kernelMessage("client.content-reports.hidden.show"))}
+								</Button>
+							}
+						/>
+					);
+				})}
 			</RowGroup>
 		</div>
 	);

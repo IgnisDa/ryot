@@ -73,7 +73,7 @@ export const AdminRyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "adminRyo
 		.handle("execute", ({ payload }) =>
 			Effect.gen(function* () {
 				const service = yield* RyotQLService;
-				return yield* service.executeForAdmin(payload);
+				return yield* service.executeForAdmin(payload, yield* requestContentRestricted);
 			}),
 		),
 );

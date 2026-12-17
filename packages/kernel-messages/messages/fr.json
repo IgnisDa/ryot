@@ -602,6 +602,7 @@
 	"client.content-reports.hidden.empty-detail": "Les titres que vous masquez depuis leur menu apparaissent ici.",
 	"client.content-reports.hidden.empty-title": "Aucun titre masqué",
 	"client.content-reports.hidden.load-failed": "Impossible de charger les titres masqués",
+	"client.content-reports.restricted": "Titre restreint",
 	"client.content-reports.hidden.show": "Réafficher",
 	"client.content-reports.hidden.show-failed": "Impossible de réafficher ce titre. Réessayez.",
 	"client.content-reports.hidden.show-name": "Réafficher {name}",

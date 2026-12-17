@@ -51,7 +51,9 @@ export const sourceJoinAlias = (alias: string) => `${alias}_joined`;
 
 /** The authority a query runs under, as callers supply it. */
 export type RyotQLAuthorityScope = (
-	UserExecutionScope | PluginExecutionScope | { readonly type: "admin" }
+	| UserExecutionScope
+	| PluginExecutionScope
+	| { readonly type: "admin"; readonly restricted?: boolean }
 ) & {
 	readonly cursorIdentity?: string;
 	readonly sourceRevisions?: Readonly<Record<string, number>>;
@@ -522,6 +524,25 @@ const eventSource: CatalogSource = (context) => {
 		)`,
 	};
 };
+
+const linkedEntityRestriction = (context: CatalogFieldContext) => sql`(
+ SELECT schema.restriction FROM entity linked
+ JOIN plugin owner ON owner.id=linked.entity_schema_plugin_id
+ JOIN definition_entity_schema schema ON schema.plugin_revision_id=owner.active_revision_id AND schema.slug=linked.entity_schema_slug
+ WHERE linked.id=${sql.raw(context.sqlAlias)}.entity_id AND schema.restriction IS NOT NULL
+ AND linked.properties -> (schema.restriction ->> 'property') = 'true'::jsonb
+)`;
+
+const reportField = (name: string, hidden: SqlFragment): FieldBinding => ({
+	resolve: (context) => {
+		const value = column(name).resolve(context);
+		if (!context.restricted) {
+			return value;
+		}
+		const alias = sql.raw(context.sqlAlias);
+		return sql`(CASE WHEN ${alias}.subject_kind = 'entity' AND (${alias}.entity_id IS NULL OR ${linkedEntityRestriction(context)} IS NOT NULL) THEN ${hidden} ELSE ${value} END)`;
+	},
+});
 
 const event: TableBinding<"event"> = {
 	relation: "event",
@@ -1626,15 +1647,15 @@ const contentReport: TableBinding<"contentReport"> = {
 		id: column("id"),
 		reason: column("reason"),
 		status: column("status"),
-		details: column("details"),
 		entityId: column("entity_id"),
 		pluginId: column("plugin_id"),
 		createdAt: column("created_at"),
 		reporterId: column("reporter_id"),
 		resolvedAt: column("resolved_at"),
 		subjectKind: column("subject_kind"),
-		subjectName: column("subject_name"),
 		subjectDetail: column("subject_detail"),
+		details: reportField("details", sql`NULL`),
+		subjectName: reportField("subject_name", sql`''`),
 	},
 };
 
@@ -1645,7 +1666,12 @@ const hiddenEntity: TableBinding<"hiddenEntity"> = {
 		id: column("id"),
 		entityId: column("entity_id"),
 		createdAt: column("created_at"),
-		entityName: column("entity_name"),
+		entityName: {
+			resolve: (context) =>
+				context.restricted
+					? sql`(CASE WHEN ${linkedEntityRestriction(context)} IS NOT NULL THEN '' ELSE ${sql.raw(context.sqlAlias)}.entity_name END)`
+					: column("entity_name").resolve(context),
+		},
 	},
 };
 

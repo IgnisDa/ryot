@@ -950,8 +950,8 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 					source: ExecutionSource,
 					argumentsValue?: ExecutionRequest["arguments"],
 				) => describeWithScope({ type: "admin" }, source, argumentsValue),
-				executeForAdmin: (request: ExecutionRequest) =>
-					executeDocument({ type: "admin" }, request, "screen").pipe(
+				executeForAdmin: (request: ExecutionRequest, restricted = false) =>
+					executeDocument({ restricted, type: "admin" }, request, "screen").pipe(
 						Effect.catchTag("DemoOperationProtected", demoScopeFailure),
 					),
 				executeForPlugin: (

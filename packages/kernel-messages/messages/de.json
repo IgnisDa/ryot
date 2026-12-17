@@ -602,6 +602,7 @@
 	"client.content-reports.hidden.empty-detail": "Titel, die du über ihr Menü ausblendest, erscheinen hier.",
 	"client.content-reports.hidden.empty-title": "Keine ausgeblendeten Titel",
 	"client.content-reports.hidden.load-failed": "Ausgeblendete Titel konnten nicht geladen werden",
+	"client.content-reports.restricted": "Eingeschränkter Titel",
 	"client.content-reports.hidden.show": "Wieder einblenden",
 	"client.content-reports.hidden.show-failed": "Der Titel konnte nicht wieder eingeblendet werden. Versuche es erneut.",
 	"client.content-reports.hidden.show-name": "{name} wieder einblenden",

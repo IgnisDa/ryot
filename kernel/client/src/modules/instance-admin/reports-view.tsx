@@ -126,8 +126,10 @@ function ReportItem(props: {
 		<>
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="grid min-w-0 gap-0.5">
-					<h2 className="text-body font-semibold break-words text-text">{report.subjectName}</h2>
-					<p className="text-label text-text-muted">
+					<h2 className="text-body font-semibold break-words text-text">
+						{report.subjectName || t(kernelMessage("client.content-reports.restricted"))}
+					</h2>
+					<p className="text-label wrap-anywhere text-text-muted">
 						{t(
 							kernelMessage("client.instance-admin.reports.subject", {
 								kind: report.subjectKind,
@@ -149,10 +151,10 @@ function ReportItem(props: {
 			<div className="grid gap-1">
 				<p className="text-body font-medium text-text">{t(reportReasonMessages[report.reason])}</p>
 				{report.details === null ? null : (
-					<p className="text-body whitespace-pre-wrap text-text">{report.details}</p>
+					<p className="text-body whitespace-pre-wrap wrap-anywhere text-text">{report.details}</p>
 				)}
 			</div>
-			<p className="text-label text-text-muted">
+			<p className="text-label wrap-anywhere text-text-muted">
 				{t(
 					reporter === undefined
 						? kernelMessage("client.instance-admin.reports.reported-by-deleted", {
