@@ -25,13 +25,14 @@ pub async fn commit_metadata(
     ss: &Arc<SupportingService>,
     ensure_updated: Option<bool>,
 ) -> Result<(metadata::Model, bool)> {
-    let mode = match Metadata::find()
-        .filter(metadata::Column::Identifier.eq(&data.identifier))
-        .filter(metadata::Column::Lot.eq(data.lot))
-        .filter(metadata::Column::Source.eq(data.source))
-        .one(&ss.db)
-        .await?
-    {
+    let find_existing = || {
+        Metadata::find()
+            .filter(metadata::Column::Identifier.eq(&data.identifier))
+            .filter(metadata::Column::Lot.eq(data.lot))
+            .filter(metadata::Column::Source.eq(data.source))
+            .one(&ss.db)
+    };
+    let mode = match find_existing().await? {
         Some(c) => c,
         None => {
             let mut assets = EntityAssets::default();
@@ -41,14 +42,22 @@ pub async fn commit_metadata(
             let c = metadata::ActiveModel {
                 assets: ActiveValue::Set(assets),
                 lot: ActiveValue::Set(data.lot),
-                title: ActiveValue::Set(data.title),
                 source: ActiveValue::Set(data.source),
+                title: ActiveValue::Set(data.title.clone()),
                 is_partial: ActiveValue::Set(Some(true)),
-                identifier: ActiveValue::Set(data.identifier),
                 publish_year: ActiveValue::Set(data.publish_year),
+                identifier: ActiveValue::Set(data.identifier.clone()),
                 ..Default::default()
             };
-            c.insert(&ss.db).await?
+            insert_ignoring_conflict(c, ss).await?;
+            find_existing().await?.ok_or_else(|| {
+                anyhow!(
+                    "Metadata {} ({:?}, {:?}) not found after insert",
+                    data.identifier,
+                    data.source,
+                    data.lot
+                )
+            })?
         }
     };
     let was_updated_successfully = ensure_metadata_updated(&mode.id, ss, ensure_updated).await?;

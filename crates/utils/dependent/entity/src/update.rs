@@ -356,27 +356,21 @@ pub async fn update_person(
         }
     }
     for (idx, data) in provider_person.related_metadata_groups.iter().enumerate() {
-        let db_dg = match MetadataGroup::find()
-            .filter(metadata_group::Column::Lot.eq(data.metadata_group.lot))
-            .filter(metadata_group::Column::Source.eq(data.metadata_group.source))
-            .filter(metadata_group::Column::Identifier.eq(&data.metadata_group.identifier))
-            .one(&ss.db)
-            .await?
-        {
-            Some(m) => m.id,
-            None => {
-                let m = metadata_group::ActiveModel {
-                    is_partial: ActiveValue::Set(Some(true)),
-                    lot: ActiveValue::Set(data.metadata_group.lot),
-                    source: ActiveValue::Set(data.metadata_group.source),
-                    title: ActiveValue::Set(data.metadata_group.title.clone()),
-                    assets: ActiveValue::Set(data.metadata_group.assets.clone()),
-                    identifier: ActiveValue::Set(data.metadata_group.identifier.clone()),
-                    ..Default::default()
-                };
-                m.insert(&ss.db).await?.id
-            }
+        let unique = UniqueMediaIdentifier {
+            lot: data.metadata_group.lot,
+            source: data.metadata_group.source,
+            identifier: data.metadata_group.identifier.clone(),
         };
+        let new_group = || metadata_group::ActiveModel {
+            is_partial: ActiveValue::Set(Some(true)),
+            lot: ActiveValue::Set(data.metadata_group.lot),
+            source: ActiveValue::Set(data.metadata_group.source),
+            title: ActiveValue::Set(data.metadata_group.title.clone()),
+            assets: ActiveValue::Set(data.metadata_group.assets.clone()),
+            identifier: ActiveValue::Set(data.metadata_group.identifier.clone()),
+            ..Default::default()
+        };
+        let db_dg = find_or_insert_metadata_group(&unique, new_group, ss).await?;
         let already_intermediate = MetadataGroupToPerson::find()
             .filter(metadata_group_to_person::Column::Role.eq(&data.role))
             .filter(metadata_group_to_person::Column::PersonId.eq(&person_id))

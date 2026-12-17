@@ -31,8 +31,8 @@ use media_models::{
 };
 use nanoid::nanoid;
 use sea_orm::{
-    ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, FromQueryResult, IntoActiveModel,
-    ModelTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
+    ActiveModelBehavior, ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, FromQueryResult,
+    IntoActiveModel, ModelTrait, QueryFilter, QueryOrder, QuerySelect, RelationTrait,
     sea_query::{Asterisk, Condition, Expr, JoinType, OnConflict},
 };
 use supporting_service::SupportingService;
@@ -44,84 +44,112 @@ use metadata_commit::ensure_metadata_updated;
 pub use metadata_commit::*;
 pub use update::*;
 
+pub(crate) async fn insert_ignoring_conflict<A>(model: A, ss: &Arc<SupportingService>) -> Result<()>
+where
+    A: ActiveModelTrait + ActiveModelBehavior + Send,
+    <A::Entity as EntityTrait>::Model: IntoActiveModel<A>,
+{
+    let model = model.before_save(&ss.db, true).await?;
+    <A::Entity as EntityTrait>::insert(model)
+        .on_conflict(OnConflict::new().do_nothing().to_owned())
+        .exec_without_returning(&ss.db)
+        .await?;
+    Ok(())
+}
+
+pub(crate) async fn find_or_insert_metadata_group(
+    unique: &UniqueMediaIdentifier,
+    new_group: impl FnOnce() -> metadata_group::ActiveModel,
+    ss: &Arc<SupportingService>,
+) -> Result<String> {
+    let find_existing = || {
+        MetadataGroup::find()
+            .select_only()
+            .column(metadata_group::Column::Id)
+            .filter(metadata_group::Column::Lot.eq(unique.lot))
+            .filter(metadata_group::Column::Source.eq(unique.source))
+            .filter(metadata_group::Column::Identifier.eq(&unique.identifier))
+            .into_tuple::<String>()
+            .one(&ss.db)
+    };
+    if let Some(id) = find_existing().await? {
+        return Ok(id);
+    }
+    insert_ignoring_conflict(new_group(), ss).await?;
+    find_existing()
+        .await?
+        .ok_or_else(|| anyhow!("Metadata group {:?} not found after insert", unique))
+}
+
 pub async fn commit_metadata_group(
     input: CommitMetadataGroupInput,
     ss: &Arc<SupportingService>,
 ) -> Result<StringIdObject> {
-    match MetadataGroup::find()
-        .filter(metadata_group::Column::Lot.eq(input.unique.lot))
-        .filter(metadata_group::Column::Source.eq(input.unique.source))
-        .filter(metadata_group::Column::Identifier.eq(&input.unique.identifier))
-        .one(&ss.db)
-        .await?
-        .map(|m| StringIdObject { id: m.id })
-    {
-        Some(m) => Ok(m),
-        None => {
-            let mut assets = EntityAssets::default();
-            if let Some(i) = input.image.clone() {
-                assets.remote_images = vec![i];
-            }
-            let new_group = metadata_group::ActiveModel {
-                assets: ActiveValue::Set(assets),
-                title: ActiveValue::Set(input.name),
-                lot: ActiveValue::Set(input.unique.lot),
-                is_partial: ActiveValue::Set(Some(true)),
-                source: ActiveValue::Set(input.unique.source),
-                identifier: ActiveValue::Set(input.unique.identifier.clone()),
-                parts: ActiveValue::Set(input.parts.unwrap_or_default().try_into().unwrap()),
-                ..Default::default()
-            };
-            let new_group = new_group.insert(&ss.db).await?;
-            Ok(StringIdObject { id: new_group.id })
+    let new_group = || {
+        let mut assets = EntityAssets::default();
+        if let Some(i) = input.image.clone() {
+            assets.remote_images = vec![i];
         }
-    }
+        metadata_group::ActiveModel {
+            assets: ActiveValue::Set(assets),
+            lot: ActiveValue::Set(input.unique.lot),
+            is_partial: ActiveValue::Set(Some(true)),
+            title: ActiveValue::Set(input.name.clone()),
+            source: ActiveValue::Set(input.unique.source),
+            identifier: ActiveValue::Set(input.unique.identifier.clone()),
+            parts: ActiveValue::Set(input.parts.unwrap_or_default().try_into().unwrap()),
+            ..Default::default()
+        }
+    };
+    let id = find_or_insert_metadata_group(&input.unique, new_group, ss).await?;
+    Ok(StringIdObject { id })
 }
 
 pub async fn commit_person(
     data: CommitPersonInput,
     ss: &Arc<SupportingService>,
 ) -> Result<StringIdObject> {
-    match Person::find()
-        .filter(person::Column::Source.eq(data.source))
-        .filter(person::Column::Identifier.eq(&data.identifier))
-        .filter(match &data.source_specifics {
-            None => person::Column::SourceSpecifics.is_null(),
-            Some(specifics) if *specifics == PersonSourceSpecifics::default() => {
-                person::Column::SourceSpecifics.is_null()
-            }
-            Some(specifics) => person::Column::SourceSpecifics.eq(Some(specifics.clone())),
-        })
-        .one(&ss.db)
-        .await?
-        .map(|p| StringIdObject { id: p.id })
-    {
-        Some(p) => Ok(p),
-        None => {
-            let mut assets = EntityAssets::default();
-            if let Some(i) = data.image.clone() {
-                assets.remote_images = vec![i];
-            }
-            let source_specifics = match &data.source_specifics {
-                None => ActiveValue::Set(None),
-                Some(specifics) if *specifics == PersonSourceSpecifics::default() => {
-                    ActiveValue::Set(None)
-                }
-                Some(specifics) => ActiveValue::Set(Some(specifics.clone())),
-            };
-            let person = person::ActiveModel {
-                source_specifics,
-                assets: ActiveValue::Set(assets),
-                name: ActiveValue::Set(data.name),
-                source: ActiveValue::Set(data.source),
-                is_partial: ActiveValue::Set(Some(true)),
-                identifier: ActiveValue::Set(data.identifier),
-                ..Default::default()
-            };
-            let person = person.insert(&ss.db).await?;
-            Ok(StringIdObject { id: person.id })
-        }
+    let source_specifics = data
+        .source_specifics
+        .filter(|specifics| *specifics != PersonSourceSpecifics::default());
+    let find_existing = || {
+        Person::find()
+            .select_only()
+            .column(person::Column::Id)
+            .filter(person::Column::Source.eq(data.source))
+            .filter(person::Column::Identifier.eq(&data.identifier))
+            .filter(match &source_specifics {
+                None => person::Column::SourceSpecifics.is_null(),
+                Some(specifics) => person::Column::SourceSpecifics.eq(Some(specifics.clone())),
+            })
+            .into_tuple::<String>()
+            .one(&ss.db)
+    };
+    if let Some(id) = find_existing().await? {
+        return Ok(StringIdObject { id });
     }
+    let mut assets = EntityAssets::default();
+    if let Some(i) = data.image.clone() {
+        assets.remote_images = vec![i];
+    }
+    let person = person::ActiveModel {
+        assets: ActiveValue::Set(assets),
+        source: ActiveValue::Set(data.source),
+        name: ActiveValue::Set(data.name.clone()),
+        is_partial: ActiveValue::Set(Some(true)),
+        identifier: ActiveValue::Set(data.identifier.clone()),
+        source_specifics: ActiveValue::Set(source_specifics.clone()),
+        ..Default::default()
+    };
+    insert_ignoring_conflict(person, ss).await?;
+    let id = find_existing().await?.ok_or_else(|| {
+        anyhow!(
+            "Person {} ({:?}) not found after insert",
+            data.identifier,
+            data.source
+        )
+    })?;
+    Ok(StringIdObject { id })
 }
 
 pub async fn generic_metadata(
