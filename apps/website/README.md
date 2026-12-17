@@ -57,3 +57,16 @@ Before rollout, verify the official instance reports Cloud deployment, test both
 and confirm the operational targets of live deletion within 24 hours and disaster recovery backup
 expiry within 30 days. Confirm actual rotation and restoration procedures before publishing those
 times. Restores must reapply completed deletions before serving traffic.
+
+## Ryo reports
+
+The production server accepts anonymous JSON at `POST /api/ryo-reports`. Configure
+`TRUSTED_PROXIES` for the reverse proxy and disable request body logging there. Each process
+limits an IP to five attempts per minute in memory. The website stores only the reason, optional
+explanation and excerpt, a random report ID, creation time and review outcome.
+
+Open `/admin/reports` with the support admin session. Treat excerpts as untrusted. Reproduce
+harmful cases with synthetic data, improve the prompt or tool safeguards and add a regression test
+before marking the report addressed. Dismiss spam or invalid cases. Never copy submitted text into
+logs, issues or fixtures. The queue hides expired reports immediately. At startup and hourly,
+one database statement replaces reports aged 90 days or more with totals by reason and outcome.

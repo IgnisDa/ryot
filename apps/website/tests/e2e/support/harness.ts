@@ -10,7 +10,13 @@ import { defineRelations, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { Effect, Schedule, Schema } from "effect";
 
-import { billingEvent, customer, customerPurchase } from "../../../app/drizzle/schema.server";
+import {
+	billingEvent,
+	customer,
+	customerPurchase,
+	responseReport,
+	responseReportTotal,
+} from "../../../app/drizzle/schema.server";
 import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
 import { startInbox } from "./inbox";
 
@@ -251,6 +257,10 @@ export const startWebsite = Effect.fn(function* (
 		giveCloudGrant,
 		insertPurchase,
 		giveLegacyProKey,
+		expireReports: fromPromise(() => db.update(responseReport).set({ created: new Date(0) })),
+		reportTotals: fromPromise(() =>
+			db.select().from(responseReportTotal).orderBy(responseReportTotal.reason),
+		),
 		setCheckoutStatus(id: string, status: "expired" | "succeeded") {
 			const path = "/v1/checkouts/" + id;
 			const current = states.get(path);

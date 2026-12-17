@@ -5,13 +5,19 @@ import { type EntryContext, ServerRouter } from "react-router";
 
 import { startDeletions } from "~/features/account/deletion.server";
 import { startReconciliation } from "~/features/billing/reconcile.server";
+import { receiveReport, startReportCleanup } from "~/features/reports.server";
 import { WebsiteFailure } from "~/server/effect.server";
 import { runMigrations } from "~/server/migrations.server";
 import { runPromise } from "~/server/runtime.server";
 
+export const submitReport = (body: unknown) => receiveReport(body);
 export const startWebsite = () =>
 	runPromise(
-		runMigrations().pipe(Effect.andThen(startReconciliation), Effect.andThen(startDeletions)),
+		runMigrations().pipe(
+			Effect.andThen(startReconciliation),
+			Effect.andThen(startDeletions),
+			Effect.andThen(startReportCleanup),
+		),
 	);
 
 if (import.meta.env.DEV) {

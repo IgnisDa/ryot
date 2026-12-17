@@ -43,6 +43,7 @@ export default function Page(props: Route.ComponentProps) {
 					<p className="lede">Tickets that need a reply from you come first.</p>
 				</div>
 				<div className="toolbar">
+					<Link to={$path("/admin/reports")}>Ryo reports</Link>
 					<nav className="seg" aria-label="Filter tickets">
 						{filters.map((filter) => (
 							<Link

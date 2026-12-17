@@ -219,3 +219,21 @@ export const checkoutSession = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.customerId, table.productType] })],
 );
+
+export const responseReport = pgTable("response_report", {
+	excerpt: text(),
+	outcome: text(),
+	explanation: text(),
+	reason: text().notNull(),
+	id: uuid().primaryKey().defaultRandom(),
+	created: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+export const responseReportTotal = pgTable(
+	"response_report_total",
+	{
+		reason: text().notNull(),
+		outcome: text().notNull(),
+		total: bigint({ mode: "number" }).notNull(),
+	},
+	(t) => [primaryKey({ columns: [t.reason, t.outcome] })],
+);

@@ -1111,6 +1111,23 @@ textarea {
 	color: var(--text-muted);
 }
 
+.report-queue {
+	max-width: calc(48em + 2 * var(--gut));
+}
+.report-queue .lede {
+	max-width: none;
+}
+.report-queue .msg p + p {
+	margin-top: 12px;
+}
+.report-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 16px;
+	padding-top: 16px;
+	border-top: 1px solid var(--border);
+}
 .thread {
 	display: grid;
 	gap: 16px;
