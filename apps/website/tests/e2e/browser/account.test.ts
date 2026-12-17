@@ -78,22 +78,24 @@ websiteTest((test) => {
 				const checkout = yield* Schema.decodeUnknownEffect(
 					Schema.fromJsonString(
 						Schema.Struct({
+							transactionId: Schema.String,
 							customer: Schema.Struct({ email: Schema.String }),
-							customData: Schema.Struct({ customerId: Schema.String }),
-							items: Schema.Array(
-								Schema.Struct({ priceId: Schema.String, quantity: Schema.Finite }),
-							),
 						}),
 					),
 				)(checkoutData);
-				expect(checkout).toMatchObject({
-					customer: { email },
-					items: [{ quantity: 1, priceId: "pri_01kzgt9sztgq4jrd6sc408mbse" }],
+				expect(checkout.customer.email).toBe(email);
+				const customerId = yield* website.customerIdFor(email);
+				expect(website.subscriptions.requests.at(-1)).toMatchObject({
+					path: "/transactions",
+					body: {
+						custom_data: { customerId },
+						items: [{ quantity: 1, price_id: "pri_01kzgt9sztgq4jrd6sc408mbse" }],
+					},
 				});
-				const { customerId } = checkout.customData;
 				const paid = yield* deliverPaddleEvent(website.origin, {
 					customerId,
 					plan: "lifetime",
+					orderId: checkout.transactionId,
 					providerCustomerId: "purchase-paddle-customer",
 				});
 				expect(paid.status).toBe(200);
@@ -101,6 +103,12 @@ websiteTest((test) => {
 				yield* fromPromise(() => page.getByRole("heading", { name: "Self-hosted" }).waitFor());
 				yield* fromPromise(() => page.getByText("Lifetime", { exact: true }).waitFor());
 				yield* fromPromise(() => page.getByRole("heading", { name: "Pro key" }).waitFor());
+				yield* fromPromise(() =>
+					page.getByRole("button", { exact: true, name: "Ryot Cloud" }).waitFor(),
+				);
+				expect(
+					yield* fromPromise(() => page.getByRole("button", { name: "Choose lifetime" }).count()),
+				).toBe(0);
 				return undefined;
 			}),
 		testTimeout,

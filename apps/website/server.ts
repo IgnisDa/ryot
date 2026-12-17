@@ -3,6 +3,8 @@ import express from "express";
 import morgan from "morgan";
 import type { ServerBuild } from "react-router";
 
+import type { startWebsite } from "./app/entry.server";
+
 process.env.NODE_ENV ??= "production";
 
 const buildPath = "./build/server/index.js";
@@ -19,6 +21,14 @@ if (!isServerBuild(build)) {
 	throw new Error(`${buildPath} is not a React Router server build`);
 }
 
+const hasStartup = (
+	entry: ServerBuild["entry"]["module"],
+): entry is ServerBuild["entry"]["module"] & { startWebsite: typeof startWebsite } =>
+	"startWebsite" in entry && typeof entry.startWebsite === "function";
+if (!hasStartup(build.entry.module)) {
+	throw new Error("Missing website startup");
+}
+await build.entry.module.startWebsite();
 const app = express();
 
 app.disable("x-powered-by");

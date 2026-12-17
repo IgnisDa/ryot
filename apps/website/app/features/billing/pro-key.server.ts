@@ -32,11 +32,15 @@ export const verifyIssuedProKey = Effect.fn(function* (key: string) {
 	);
 	const active = yield* fromPromise(() =>
 		db.query.customerPurchase.findFirst({
-			orderBy: { createdOn: "desc" },
-			where: { customerId: owner.id, cancelledOn: { isNull: true } },
+			where: {
+				isSuspended: false,
+				customerId: owner.id,
+				productType: "self_hosted",
+				cancelledOn: { isNull: true },
+			},
 		}),
 	);
-	if (active?.productType !== "self_hosted") {
+	if (!active) {
 		return Option.some<typeof ProKeyVerification.Type>({ valid: false });
 	}
 	return Option.some<typeof ProKeyVerification.Type>({

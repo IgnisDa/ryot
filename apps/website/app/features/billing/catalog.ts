@@ -310,11 +310,6 @@ export const getActivePaymentCatalog = (
 	environment: PaymentEnvironment,
 ) => getPaymentCatalog(provider, environment, "active");
 
-export const getLegacyPaymentCatalog = (
-	provider: TPaymentProviders,
-	environment: PaymentEnvironment,
-) => getPaymentCatalog(provider, environment, "legacy");
-
 export const findPaymentPlan = (
 	provider: TPaymentProviders,
 	environment: PaymentEnvironment,

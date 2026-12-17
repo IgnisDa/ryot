@@ -4,7 +4,7 @@ import type { Dayjs } from "dayjs";
 import { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 
-import type { customer } from "~/drizzle/schema.server";
+import type { customer, TProductTypes } from "~/drizzle/schema.server";
 import { getUnkeyClient } from "~/server/config.server";
 import { fromPromise, type WebsiteFailure } from "~/server/effect.server";
 import { provisionUser, resetUserPassword, setUserDisabled } from "~/server/instance-admin.server";
@@ -27,13 +27,14 @@ export const updateKeyAccess = (keyId: string, enabled: boolean, renewOn?: null 
 
 export const setPurchaseAccess = Effect.fn(function* (
 	customer: Customer,
+	product: TProductTypes,
 	enabled: boolean,
 	renewOn?: null | Dayjs,
 ) {
-	if (customer.ryotUserId) {
+	if (product === "cloud" && customer.ryotUserId) {
 		yield* setUserDisabled(UserId.make(customer.ryotUserId), !enabled);
 	}
-	if (customer.unkeyKeyId) {
+	if (product === "self_hosted" && customer.unkeyKeyId) {
 		yield* updateKeyAccess(customer.unkeyKeyId, enabled, renewOn);
 	}
 });

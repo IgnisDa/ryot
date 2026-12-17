@@ -1,4 +1,3 @@
-import { createPolar } from "@polar-sh/sdk/2026-04";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { memoize } from "@ryot-io/ts-utils/lodash";
 import { Unkey } from "@unkey/api";
@@ -7,11 +6,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 
 import * as schema from "~/drizzle/schema.server";
-import {
-	findPaymentPlan,
-	getActivePaymentCatalog,
-	getPaymentEnvironment,
-} from "~/features/billing/catalog";
+import { getActivePaymentCatalog, getPaymentEnvironment } from "~/features/billing/catalog";
 
 export const IS_DEVELOPMENT_ENV = process.env.NODE_ENV === "development";
 
@@ -20,37 +15,40 @@ const zodBoolAsString = z
 	.regex(/^(true|false)$/, 'Must be a boolean string ("true" or "false")')
 	.transform((value) => value === "true");
 
-const serverVariablesSchema = z.object({
-	FRONTEND_URL: z.string(),
-	DATABASE_URL: z.string(),
-	RYOT_BASE_URL: z.string(),
-	UNKEY_ROOT_KEY: z.string(),
-	SERVER_SMTP_USER: z.string(),
-	SERVER_SMTP_SERVER: z.string(),
-	TURNSTILE_SITE_KEY: z.string(),
-	POLAR_ACCESS_TOKEN: z.string(),
-	PADDLE_CLIENT_TOKEN: z.string(),
-	PADDLE_SERVER_TOKEN: z.string(),
-	SERVER_SMTP_MAILBOX: z.string(),
-	TURNSTILE_SECRET_KEY: z.string(),
-	SERVER_SMTP_PASSWORD: z.string(),
-	SERVER_OIDC_CLIENT_ID: z.string(),
-	SERVER_OIDC_ISSUER_URL: z.string(),
-	POLAR_WEBHOOK_SECRET_KEY: z.string(),
-	UNKEY_SERVER_URL: z.url().optional(),
-	SERVER_ADMIN_ACCESS_TOKEN: z.string(),
-	SERVER_OIDC_CLIENT_SECRET: z.string(),
-	PADDLE_WEBHOOK_SECRET_KEY: z.string(),
-	UNKEY_PRO_VERIFICATION_KEY: z.string(),
-	POLAR_AB_PERCENT: z.string().optional(),
-	SERVER_SMTP_PORT: z.string().optional(),
-	POLAR_SANDBOX: zodBoolAsString.optional(),
-	PADDLE_SANDBOX: zodBoolAsString.optional(),
-	SERVER_SMTP_SECURE: zodBoolAsString.optional(),
-	TURNSTILE_VERIFY_URL: z
-		.url()
-		.default("https://challenges.cloudflare.com/turnstile/v0/siteverify"),
-});
+const serverVariablesSchema = z
+	.object({
+		FRONTEND_URL: z.string(),
+		DATABASE_URL: z.string(),
+		RYOT_BASE_URL: z.string(),
+		UNKEY_ROOT_KEY: z.string(),
+		SERVER_SMTP_USER: z.string(),
+		SERVER_SMTP_SERVER: z.string(),
+		TURNSTILE_SITE_KEY: z.string(),
+		POLAR_ACCESS_TOKEN: z.string(),
+		PADDLE_CLIENT_TOKEN: z.string(),
+		PADDLE_SERVER_TOKEN: z.string(),
+		SERVER_SMTP_MAILBOX: z.string(),
+		TURNSTILE_SECRET_KEY: z.string(),
+		SERVER_SMTP_PASSWORD: z.string(),
+		SERVER_OIDC_CLIENT_ID: z.string(),
+		SERVER_OIDC_ISSUER_URL: z.string(),
+		POLAR_WEBHOOK_SECRET_KEY: z.string(),
+		UNKEY_SERVER_URL: z.url().optional(),
+		SERVER_ADMIN_ACCESS_TOKEN: z.string(),
+		SERVER_OIDC_CLIENT_SECRET: z.string(),
+		PADDLE_WEBHOOK_SECRET_KEY: z.string(),
+		UNKEY_PRO_VERIFICATION_KEY: z.string(),
+		POLAR_AB_PERCENT: z.string().optional(),
+		SERVER_SMTP_PORT: z.string().optional(),
+		POLAR_SANDBOX: zodBoolAsString.optional(),
+		PADDLE_SANDBOX: zodBoolAsString.optional(),
+		SERVER_SMTP_SECURE: zodBoolAsString.optional(),
+		BILLING_SANDBOX_URL: z.url({ protocol: /^http$/, hostname: /^127\.0\.0\.1$/ }).optional(),
+		TURNSTILE_VERIFY_URL: z
+			.url()
+			.default("https://challenges.cloudflare.com/turnstile/v0/siteverify"),
+	})
+	.refine((c) => !c.BILLING_SANDBOX_URL || (c.PADDLE_SANDBOX && c.POLAR_SANDBOX));
 
 export const getServerVariables = memoize(() => serverVariablesSchema.parse(process.env));
 
@@ -95,27 +93,7 @@ export const getProKeyVerifier = memoize(
 		}),
 );
 
-export const getPolarClient = memoize(() =>
-	createPolar({
-		environment: paymentEnvironment("polar"),
-		accessToken: getServerVariables().POLAR_ACCESS_TOKEN,
-	}),
-);
-
 export const paddleCustomDataSchema = z.object({ customerId: z.string() });
-
-export type PaddleCustomData = z.infer<typeof paddleCustomDataSchema>;
-
-export const findPolarProductId = (
-	productType: schema.TProductTypes,
-	planType: schema.TPlanTypes,
-) =>
-	findPaymentPlan(
-		"polar",
-		paymentEnvironment("polar"),
-		(type, price) => type === productType && price.name === planType,
-		["active"],
-	)?.price.productId;
 
 export const assignPaymentProvider = (email: string): schema.TPaymentProviders => {
 	const abPercent = getPolarAbPercent();

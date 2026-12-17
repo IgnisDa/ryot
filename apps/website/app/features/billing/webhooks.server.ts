@@ -5,13 +5,16 @@ import { Effect, Schema } from "effect";
 import { getServerVariables, paddleCustomDataSchema } from "~/server/config.server";
 import { fromPromise } from "~/server/effect.server";
 
-import { type PaymentEvent, processPaymentEvent } from "./events.server";
+import { processPaymentEvent } from "./events.server";
 import { getPaddleServerClient } from "./providers.server";
+import type { PaymentEvent } from "./purchase";
 
 const respond = (code: string, status = 200) => Response.json({ code }, { status });
 
 const PolarEventData = Schema.Struct({
+	id: Schema.NonEmptyString,
 	product_id: Schema.optionalKey(Schema.NullOr(Schema.String)),
+	subscription_id: Schema.optionalKey(Schema.NullOr(Schema.NonEmptyString)),
 	customer: Schema.Struct({
 		id: Schema.NonEmptyString,
 		external_id: Schema.optionalKey(Schema.NullOr(Schema.String)),
@@ -62,34 +65,42 @@ export const handlePaddleWebhook = Effect.fn(function* (request: Request) {
 		return respond("missing-event-id", 400);
 	}
 	if (eventType === EventName.TransactionCompleted) {
-		const priceId = data.details?.lineItems[0]?.priceId;
-		if (!data.customerId || !priceId) {
+		const priceId =
+			data.details?.lineItems.length === 1 ? data.details.lineItems[0]?.priceId : undefined;
+		if (!data.customerId || !data.id || !priceId) {
 			return respond("invalid-purchase", 400);
 		}
 		const customData = paddleCustomDataSchema.safeParse(data.customData);
 		return yield* handle({
 			priceId,
 			id: eventId,
-			kind: "paid",
+			orderId: data.id,
 			provider: "paddle",
+			checkoutId: data.id,
 			providerCustomerId: data.customerId,
 			websiteCustomerId: customData.data?.customerId,
+			subscriptionId: data.subscriptionId ?? undefined,
 		});
 	}
 	if (
 		eventType === EventName.SubscriptionCanceled ||
 		eventType === EventName.SubscriptionPaused ||
 		eventType === EventName.SubscriptionPastDue ||
-		eventType === EventName.SubscriptionResumed
+		eventType === EventName.SubscriptionResumed ||
+		eventType === EventName.SubscriptionUpdated
 	) {
-		if (!data.customerId) {
+		if (!data.customerId || !data.id) {
 			return respond("missing-customer", 400);
 		}
 		return yield* handle({
 			id: eventId,
 			provider: "paddle",
+			subscriptionId: data.id,
 			providerCustomerId: data.customerId,
-			kind: eventType === EventName.SubscriptionResumed ? "resumed" : "cancelled",
+			revokedAt:
+				eventType === EventName.SubscriptionCanceled && data.status === "canceled"
+					? data.updatedAt
+					: undefined,
 		});
 	}
 	return yield* handle(undefined);
@@ -111,30 +122,49 @@ export const handlePolarWebhook = Effect.fn(function* (request: Request) {
 			: respond("invalid-payload", 400);
 	}
 	const event = verification.success;
-	if (event.type !== "order.paid" && event.type !== "subscription.revoked") {
+	if (
+		event.type !== "order.paid" &&
+		event.type !== "subscription.revoked" &&
+		event.type !== "subscription.active" &&
+		event.type !== "subscription.uncanceled" &&
+		event.type !== "subscription.canceled" &&
+		event.type !== "subscription.updated"
+	) {
 		return yield* handle(undefined);
 	}
 	const payload = yield* Schema.decodeEffect(PolarEventData)(event.data).pipe(Effect.result);
 	if (payload._tag === "Failure") {
 		return respond("invalid-payload", 400);
 	}
-	const { items, customer, product_id } = payload.success;
+	const { items, customer, product_id, id: reference, subscription_id } = payload.success;
 	const identity = {
 		id,
 		provider: "polar" as const,
 		providerCustomerId: customer.id,
 		websiteCustomerId: customer.external_id ?? undefined,
 	};
-	if (event.type === "subscription.revoked") {
-		return yield* handle({ ...identity, kind: "cancelled" });
+	if (event.type !== "order.paid") {
+		const sub = event.data;
+		return yield* handle({
+			...identity,
+			subscriptionId: reference,
+			revokedAt:
+				event.type === "subscription.revoked" &&
+				sub.customer_id === customer.id &&
+				(sub.status === "canceled" || sub.status === "unpaid")
+					? (sub.modified_at ?? sub.ended_at ?? undefined)
+					: undefined,
+		});
 	}
 	if (!product_id) {
 		return respond("missing-product", 400);
 	}
 	return yield* handle({
 		...identity,
-		kind: "paid",
+		orderId: reference,
 		productId: product_id,
+		subscriptionId: subscription_id ?? undefined,
+		checkoutId: event.data.checkout_id ?? undefined,
 		priceId: items?.[0]?.product_price_id ?? undefined,
 	});
 });

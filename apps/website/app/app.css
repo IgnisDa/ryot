@@ -829,6 +829,10 @@ textarea {
 	margin-top: 10px;
 }
 
+.split:has(.plan-summary) {
+	margin-bottom: clamp(28px, 4vw, 40px);
+}
+
 .plan-summary dl > div {
 	display: grid;
 	grid-template-columns: 8.6em minmax(0, 1fr);

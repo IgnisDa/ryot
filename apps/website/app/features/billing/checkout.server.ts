@@ -1,73 +1,183 @@
-import { Effect, Option, Stream } from "effect";
-import { redirect } from "react-router";
+import { Effect } from "effect";
+import { z } from "zod";
 
-import { PlanTypes, ProductTypes } from "~/drizzle/schema.server";
-import { findPolarProductId, getPolarClient, getServerVariables } from "~/server/config.server";
+import {
+	checkoutSession,
+	type customerPurchase,
+	type TProductTypes,
+} from "~/drizzle/schema.server";
+import { getDb, getPrices, getServerVariables } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 
-import { setCancellation, setPurchaseInProgress } from "./checkout-status.server";
-import { getPaddleServerClient } from "./providers.server";
+import { setCancellation } from "./checkout-status.server";
 import type { Customer } from "./provisioning.server";
+import { endSubscription, providerId, requestProvider } from "./subscriptions.server";
 
-export const beginPolarCheckout = Effect.fn(function* (customer: Customer, request: Request) {
-	if (customer.paymentProvider !== "polar") {
-		return yield* new WebsiteFailure({ cause: "Customer is not on Polar" });
+const paddleTransaction = z.object({
+	data: z.object({
+		status: z.string(),
+		id: z.string().min(1),
+		items: z.tuple([z.object({ price: z.object({ id: z.string() }) })]),
+	}),
+});
+const polarCheckout = z.object({
+	status: z.string(),
+	id: z.string().min(1),
+	product_id: z.string(),
+	url: z.url({ protocol: /^https$/ }),
+});
+
+const paddleCheckout = Effect.fn(function* (
+	customer: Customer,
+	priceId: string,
+	previous?: string,
+) {
+	const items = [{ quantity: 1, price_id: priceId }];
+	const path = "/transactions";
+	const transaction = Effect.fn(function* (endpoint: string, method?: string, body?: object) {
+		const response = yield* requestProvider("paddle", endpoint, method, body);
+		return paddleTransaction.parse(yield* fromPromise(() => response.json())).data;
+	});
+	let result: undefined | z.infer<typeof paddleTransaction>["data"];
+	if (previous) {
+		const endpoint = `${path}/${providerId(previous)}`;
+		const existing = yield* transaction(endpoint);
+		if (existing.id !== previous) {
+			throw new Error("Unexpected transaction");
+		}
+		if (existing.status === "draft" || existing.status === "ready") {
+			result =
+				existing.items[0].price.id === priceId
+					? existing
+					: yield* transaction(endpoint, "PATCH", { items });
+		} else if (existing.status !== "canceled") {
+			return undefined;
+		}
 	}
-	const form = yield* fromPromise(() => request.formData());
-	const productType = ProductTypes.parse(form.get("productType"));
-	const planType = PlanTypes.parse(form.get("planType"));
-	const productId = findPolarProductId(productType, planType);
-	if (!productId) {
-		return yield* new WebsiteFailure({ cause: "Polar product not found" });
+	result ??= yield* transaction(path, "POST", {
+		items,
+		custom_data: { customerId: customer.id },
+		customer_id: customer.paddleCustomerId ?? undefined,
+	});
+	if (result.status === "draft" || result.status === "ready") {
+		return { url: null, id: result.id };
 	}
-	const checkout = yield* fromPromise(() =>
-		getPolarClient().checkouts.create({
-			products: [productId],
-			customer_email: customer.email,
-			external_customer_id: customer.id,
-			success_url: `${getServerVariables().FRONTEND_URL}/me`,
+	return undefined;
+});
+
+const polarCheckoutFor = Effect.fn(function* (
+	customer: Customer,
+	productId: string,
+	products: string[],
+	previous?: string,
+) {
+	const path = "/checkouts/";
+	const checkout = Effect.fn(function* (endpoint: string, method?: string, body?: object) {
+		const response = yield* requestProvider("polar", endpoint, method, body);
+		return polarCheckout.parse(yield* fromPromise(() => response.json()));
+	});
+	let result: undefined | z.infer<typeof polarCheckout>;
+	if (previous) {
+		const endpoint = path + providerId(previous);
+		const existing = yield* checkout(endpoint);
+		if (existing.id !== previous) {
+			throw new Error("Unexpected checkout");
+		}
+		if (existing.status === "open") {
+			result =
+				existing.product_id === productId
+					? existing
+					: yield* checkout(endpoint, "PATCH", { product_id: productId });
+		} else if (existing.status !== "expired" && existing.status !== "failed") {
+			return undefined;
+		}
+	}
+	result ??= yield* checkout(path, "POST", {
+		customer_email: customer.email,
+		external_customer_id: customer.id,
+		customer_id: customer.polarCustomerId ?? undefined,
+		success_url: `${getServerVariables().FRONTEND_URL}/me`,
+		products: [productId, ...products.filter((id) => id !== productId)],
+	});
+	if (result.status === "open") {
+		return { id: result.id, url: result.url };
+	}
+	return undefined;
+});
+
+export const pendingPayment = (customerId: string, productType: TProductTypes) =>
+	fromPromise(() =>
+		getDb().query.billingEvent.findFirst({
+			columns: { id: true },
+			where: { customerId, productType, completedOn: { isNull: true } },
 		}),
 	);
-	setPurchaseInProgress(customer.id);
-	return redirect(checkout.url);
-});
 
-const findActiveSubscription = Effect.fn(function* (
-	subscriptions: AsyncIterable<{ id: string; status: string }>,
+export const startCheckout = Effect.fn(function* (
+	customer: Customer & { purchases: readonly { productType: TProductTypes }[] },
+	priceId: string,
 ) {
-	const active = yield* Stream.fromAsyncIterable(
-		subscriptions,
-		(cause) => new WebsiteFailure({ cause }),
-	).pipe(
-		Stream.filter(({ status }) => status === "active" || status === "trialing"),
-		Stream.runHead,
+	const provider = customer.paymentProvider;
+	const product = getPrices(provider).find((p) =>
+		p.prices.some((price) => price.priceId === priceId),
 	);
-	if (Option.isNone(active)) {
-		return yield* new WebsiteFailure({ cause: "No active subscription found" });
+	const price = product?.prices.find((p) => p.priceId === priceId);
+	if (!product || !price) {
+		return undefined;
 	}
-	return active.value;
+	const productType = product.type;
+	const customerId = customer.id;
+	if (
+		customer.purchases.some((p) => p.productType === productType) ||
+		(yield* pendingPayment(customerId, productType))
+	) {
+		return undefined;
+	}
+	const db = getDb();
+	const previous = yield* fromPromise(() =>
+		db.query.checkoutSession.findFirst({ where: { customerId, productType } }),
+	);
+	if (previous && previous.provider !== provider) {
+		return undefined;
+	}
+	const result =
+		provider === "paddle"
+			? yield* paddleCheckout(customer, priceId, previous?.id)
+			: price.productId &&
+				(yield* polarCheckoutFor(
+					customer,
+					price.productId,
+					product.prices.flatMap((p) => p.productId ?? []),
+					previous?.id,
+				));
+	if (!result) {
+		return undefined;
+	}
+	const { id } = result;
+	yield* fromPromise(() =>
+		db
+			.insert(checkoutSession)
+			.values({ id, provider, customerId, productType })
+			.onConflictDoUpdate({
+				set: { id },
+				target: [checkoutSession.customerId, checkoutSession.productType],
+			}),
+	);
+	return result;
 });
-
-export const cancelSubscription = Effect.fn(function* (customer: Customer) {
-	if (customer.paymentProvider === "polar") {
-		const polar = getPolarClient();
-		const subscription = yield* findActiveSubscription(
-			polar.subscriptions.iterList({ external_customer_id: customer.id }),
-		);
-		yield* fromPromise(() => polar.subscriptions.revoke(subscription.id));
-	} else {
-		const { paddleCustomerId } = customer;
-		if (!paddleCustomerId) {
-			return yield* new WebsiteFailure({ cause: "No Paddle customer ID found" });
-		}
-		const paddle = getPaddleServerClient();
-		const subscription = yield* findActiveSubscription(
-			paddle.subscriptions.list({ customerId: [paddleCustomerId] }),
-		);
-		yield* fromPromise(() =>
-			paddle.subscriptions.cancel(subscription.id, { effectiveFrom: "immediately" }),
-		);
+export const cancelSubscription = Effect.fn(function* (
+	customer: Customer,
+	purchase: Pick<
+		typeof customerPurchase.$inferSelect,
+		"id" | "paymentProvider" | "providerSubscriptionId"
+	>,
+) {
+	const { paymentProvider, providerSubscriptionId } = purchase;
+	const owner = paymentProvider === "paddle" ? customer.paddleCustomerId : customer.polarCustomerId;
+	if (!paymentProvider || !providerSubscriptionId || !owner) {
+		return yield* new WebsiteFailure({ cause: "Subscription needs reconciliation" });
 	}
-	setCancellation(customer.id);
+	yield* endSubscription(paymentProvider, providerSubscriptionId, owner);
+	setCancellation(purchase.id);
 	return undefined;
 });

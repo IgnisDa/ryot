@@ -37,7 +37,7 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
   URL, and switching servers. A Cloud deployment check must catch an omitted setting. Changing
   client state, the frontend URL or a Pro key must never grant Cloud privileges.
 
-- [ ] **02. Support independent purchases on one website customer.**
+- [x] **02. Support independent purchases on one website customer.**
 
   Update the [website schema](apps/website/app/drizzle/schema.server.ts), [billing services](apps/website/app/features/billing)
   and account page. Track the provider and applicable subscription or order reference on each purchase.

@@ -8,7 +8,7 @@ import { waitForHttpProcess } from "@ryot-io/testing/process-readiness";
 import { webRequest } from "@ryot-io/testing/web-request";
 import { defineRelations, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { customer, customerPurchase } from "../../../app/drizzle/schema.server";
 import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
@@ -17,15 +17,62 @@ import { startInbox } from "./inbox";
 export const paddleSecret = "website-e2e-paddle";
 export const polarSecret = "website-e2e-polar";
 
+export const providerStates = new Map<string, Map<string, unknown>>();
+
 const cwd = fileURLToPath(new URL("../../..", import.meta.url));
 
 export const startWebsite = Effect.fn(function* (
-	input: { instance?: { origin: string; adminToken: string } } = {},
+	input: { polar?: boolean; instance?: { origin: string; adminToken: string } } = {},
 ) {
 	const dbUrl = yield* postgresTestSetup({ label: "website" });
 	const inbox = yield* startInbox();
 	const port = yield* reserveTestPort;
 	const origin = `http://127.0.0.1:${port}`;
+	const states = new Map<string, unknown>();
+	yield* Effect.acquireRelease(
+		Effect.sync(() => providerStates.set(origin, states)),
+		() => Effect.sync(() => providerStates.delete(origin)),
+	);
+	const subscriptions = yield* startFakeHttpServerScoped((url, req) => {
+		if (req.method === "POST" && url.pathname === "/transactions") {
+			return Effect.gen(function* () {
+				const { items } = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({ items: Schema.Array(Schema.Struct({ price_id: Schema.String })) }),
+				)(yield* Effect.promise((): Promise<unknown> => req.json()));
+				const id = "txn_test_" + states.size;
+				const response = {
+					data: {
+						id,
+						status: "ready",
+						items: items.map((item) => ({ price: { id: item.price_id } })),
+					},
+				};
+				states.set("/transactions/" + id, response);
+				return Response.json(response);
+			}).pipe(Effect.orDie);
+		}
+		if (req.method === "POST" && url.pathname === "/v1/checkouts/") {
+			return Effect.gen(function* () {
+				const { products } = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({ products: Schema.Array(Schema.String) }),
+				)(yield* Effect.promise((): Promise<unknown> => req.json()));
+				const id = "checkout_" + states.size;
+				const response = {
+					id,
+					status: "open",
+					product_id: products[0],
+					url: "https://checkout.example/" + id,
+				};
+				states.set("/v1/checkouts/" + id, response);
+				return Response.json(response);
+			}).pipe(Effect.orDie);
+		}
+		if (req.method !== "GET") {
+			return Response.json({ ok: true });
+		}
+		const state = states.get(url.pathname);
+		return state ? Response.json(state) : new Response(null, { status: 404 });
+	});
 	const turnstile = yield* startFakeHttpServerScoped((_url, req) =>
 		Effect.promise(() => req.text()).pipe(
 			Effect.map((body) =>
@@ -81,7 +128,6 @@ export const startWebsite = Effect.fn(function* (
 					FRONTEND_URL: origin,
 					SERVER_SMTP_USER: "",
 					POLAR_SANDBOX: "true",
-					POLAR_AB_PERCENT: "0",
 					NODE_ENV: "production",
 					PADDLE_SANDBOX: "true",
 					SERVER_SMTP_PASSWORD: "",
@@ -97,8 +143,10 @@ export const startWebsite = Effect.fn(function* (
 					SERVER_SMTP_MAILBOX: "e2e@ryot.test",
 					SERVER_SMTP_PORT: String(inbox.port),
 					POLAR_WEBHOOK_SECRET_KEY: polarSecret,
+					BILLING_SANDBOX_URL: subscriptions.url,
 					PADDLE_WEBHOOK_SECRET_KEY: paddleSecret,
 					TURNSTILE_SITE_KEY: "turnstile-e2e-site",
+					POLAR_AB_PERCENT: input.polar ? "100" : "0",
 					SERVER_OIDC_ISSUER_URL: "http://127.0.0.1:1",
 					TURNSTILE_SECRET_KEY: "turnstile-e2e-secret",
 					SERVER_OIDC_CLIENT_SECRET: "test-client-secret",
@@ -135,11 +183,40 @@ export const startWebsite = Effect.fn(function* (
 		fromPromise(() =>
 			db.update(customer).set({ unkeyKeyId, proKeyHash: null }).where(eq(customer.id, id)),
 		);
+	const giveCloudGrant = Effect.fn(function* (customerId: string, ryotUserId: string) {
+		yield* fromPromise(() =>
+			db.update(customer).set({ ryotUserId }).where(eq(customer.id, customerId)),
+		);
+		yield* fromPromise(() =>
+			db
+				.insert(customerPurchase)
+				.values({ customerId, isGrant: true, planType: "lifetime", productType: "cloud" }),
+		);
+	});
+	const giveProGrant = Effect.fn(function* (customerId: string) {
+		yield* giveLegacyProKey(customerId, "key_manual");
+		yield* fromPromise(() =>
+			db
+				.insert(customerPurchase)
+				.values({ customerId, isGrant: true, planType: "lifetime", productType: "self_hosted" }),
+		);
+	});
 	const purchasesFor = (customerId: string) =>
 		fromPromise(() =>
 			db.query.customerPurchase.findMany({ where: { customerId }, orderBy: { createdOn: "desc" } }),
 		);
-	return { inbox, unkey, origin, customerFor, purchasesFor, customerIdFor, giveLegacyProKey };
+	return {
+		inbox,
+		unkey,
+		origin,
+		customerFor,
+		purchasesFor,
+		giveProGrant,
+		subscriptions,
+		customerIdFor,
+		giveCloudGrant,
+		giveLegacyProKey,
+	};
 });
 
 export const postWebsiteForm = (origin: string, intent: string, fields: Record<string, string>) =>

@@ -1,28 +1,20 @@
 import PurchaseCompleteEmail from "@ryot-io/email-templates/emails/purchase-complete";
-import { memoize } from "@ryot-io/ts-utils/lodash";
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import { and, eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
-import type { SecureRandom } from "effect/crypto";
-import type { HttpClient } from "effect/http";
-import postgres from "postgres";
 
-import {
-	billingEvent,
-	customer,
-	customerPurchase,
-	type TPaymentProviders,
-} from "~/drizzle/schema.server";
+import { billingEvent, checkoutSession, customer, customerPurchase } from "~/drizzle/schema.server";
 import {
 	revokeCancellation,
 	revokePurchaseInProgress,
 } from "~/features/billing/checkout-status.server";
 import { formatLongDate } from "~/lib/general";
-import { getDb, getServerVariables, paymentEnvironment } from "~/server/config.server";
+import { getDb, paymentEnvironment } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 import { sendEmail } from "~/server/mail.server";
 
 import { findPaymentPlan } from "./catalog";
+import { withCustomerLock } from "./customer-lock.server";
 import { openNotice, sealNotice } from "./notice.server";
 import { issueProKey } from "./pro-key.server";
 import {
@@ -32,18 +24,9 @@ import {
 	setPurchaseAccess,
 	updateKeyAccess,
 } from "./provisioning.server";
-import { calculateRenewalDate, formatDateToNaiveDate } from "./renewal";
-
-export type PaymentEvent = (
-	{ kind: "resumed" | "cancelled" } | { kind: "paid"; priceId?: string; productId?: string }
-) & {
-	id: string;
-	providerCustomerId: string;
-	websiteCustomerId?: string;
-	provider: TPaymentProviders;
-};
-
-const getLocks = memoize(() => postgres(getServerVariables().DATABASE_URL, { max: 4 }));
+import { checkCustomer, latestRevocation, type PaymentEvent, purchaseData } from "./purchase";
+import { formatDateToNaiveDate } from "./renewal";
+import { readSubscription } from "./subscriptions.server";
 
 type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
@@ -74,39 +57,30 @@ const findCustomer = Effect.fn(function* (event: PaymentEvent) {
 const eventFilter = (event: PaymentEvent) =>
 	and(eq(billingEvent.provider, event.provider), eq(billingEvent.id, event.id));
 
-const recordEvent = Effect.fn(function* (event: PaymentEvent, customerId: string) {
-	const db = getDb();
-	const previous = yield* fromPromise(() =>
-		db.query.billingEvent.findFirst({ where: { id: event.id, provider: event.provider } }),
-	);
-	if (previous) {
-		if (previous.customerId !== customerId) {
-			return yield* new WebsiteFailure({ cause: "Billing event customer changed" });
-		}
-		return previous;
-	}
-	const pending = yield* fromPromise(() =>
-		db.query.billingEvent.findFirst({
-			columns: { id: true },
-			where: { customerId, completedOn: { isNull: true } },
-		}),
-	);
-	if (pending) {
-		return yield* new WebsiteFailure({ cause: "A previous billing event is awaiting retry" });
-	}
-	const inserted = yield* transact((tx) =>
+const recordEvent = Effect.fn(function* (
+	event: PaymentEvent,
+	customerId: string,
+	productType: typeof customerPurchase.$inferSelect.productType,
+) {
+	return yield* transact((tx) =>
 		Effect.gen(function* () {
 			const result = (yield* fromPromise(() =>
 				tx
 					.insert(billingEvent)
-					.values({ customerId, id: event.id, provider: event.provider })
+					.values({
+						customerId,
+						productType,
+						id: event.id,
+						pending: event,
+						provider: event.provider,
+					})
 					.onConflictDoNothing()
 					.returning(),
 			)).at(0);
 			if (!result) {
-				return yield* new WebsiteFailure({ cause: "Billing event identity is already in use" });
+				return yield* new WebsiteFailure({ cause: "Billing event or product is already pending" });
 			}
-			if (event.kind === "paid") {
+			if (event.orderId) {
 				const providerCustomer =
 					event.provider === "paddle"
 						? { paddleCustomerId: event.providerCustomerId }
@@ -118,78 +92,181 @@ const recordEvent = Effect.fn(function* (event: PaymentEvent, customerId: string
 			return result;
 		}),
 	);
-	return inserted;
 });
 
 const completeEvent = (tx: Transaction, event: PaymentEvent, now: Date) =>
 	fromPromise(() =>
-		tx.update(billingEvent).set({ notice: null, completedOn: now }).where(eventFilter(event)),
+		tx
+			.update(billingEvent)
+			.set({ notice: null, pending: null, completedOn: now })
+			.where(eventFilter(event)),
 	);
 
-const planFor = (event: Extract<PaymentEvent, { kind: "paid" }>) =>
-	findPaymentPlan(event.provider, paymentEnvironment(event.provider), (_, price) =>
-		event.provider === "paddle"
-			? price.priceId === event.priceId
-			: price.productId === event.productId && (!event.priceId || price.priceId === event.priceId),
-	);
-
-const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent) {
+const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEvent) {
 	const db = getDb();
-	const plan = event.kind === "paid" ? planFor(event) : null;
-	if (plan === undefined) {
-		return yield* new WebsiteFailure({ cause: "Payment plan is absent from the catalog" });
+	yield* Effect.try({
+		try: () => checkCustomer(incoming, account),
+		catch: (cause) => new WebsiteFailure({ cause }),
+	});
+	const previous = yield* fromPromise(() =>
+		db.query.billingEvent.findFirst({ where: { id: incoming.id, provider: incoming.provider } }),
+	);
+	if (previous && previous.customerId !== account.id) {
+		return yield* new WebsiteFailure({ cause: "Billing event customer changed" });
 	}
-	const record = yield* recordEvent(event, account.id);
-	const now = yield* DateTime.nowAsDate;
-	if (record.completedOn) {
+	if (previous?.completedOn) {
 		return undefined;
 	}
-
-	const active = yield* fromPromise(() =>
+	const seen =
+		previous ??
+		(yield* fromPromise(() =>
+			db.query.billingEvent.findMany({
+				where: {
+					customerId: account.id,
+					provider: incoming.provider,
+					completedOn: { isNull: true },
+				},
+			}),
+		)).find(({ pending }) =>
+			incoming.subscriptionId
+				? pending?.subscriptionId === incoming.subscriptionId
+				: incoming.orderId && pending?.orderId === incoming.orderId,
+		);
+	const event = seen?.pending ?? incoming;
+	yield* Effect.try({
+		try: () => checkCustomer(event, account),
+		catch: (cause) => new WebsiteFailure({ cause }),
+	});
+	if (!event.subscriptionId && !event.orderId) {
+		return yield* new WebsiteFailure({ cause: "Missing payment reference" });
+	}
+	const purchase = yield* fromPromise(() =>
 		db.query.customerPurchase.findFirst({
-			orderBy: { createdOn: "desc" },
-			where: { customerId: account.id, cancelledOn: { isNull: true } },
+			where: {
+				paymentProvider: event.provider,
+				...(event.subscriptionId
+					? { providerSubscriptionId: event.subscriptionId }
+					: { providerOrderId: event.orderId }),
+			},
 		}),
 	);
-
-	if (event.kind !== "paid") {
-		const purchase =
-			event.kind === "cancelled"
-				? active
-				: yield* fromPromise(() =>
-						db.query.customerPurchase.findFirst({
-							orderBy: { createdOn: "desc" },
-							where: { customerId: account.id },
-						}),
-					);
-		if (purchase) {
-			yield* setPurchaseAccess(account, event.kind === "resumed");
-		}
-		yield* transact((tx) =>
-			Effect.gen(function* () {
-				if (purchase) {
-					yield* fromPromise(() =>
-						tx
-							.update(customerPurchase)
-							.set({ updatedOn: now, cancelledOn: event.kind === "cancelled" ? now : null })
-							.where(eq(customerPurchase.id, purchase.id)),
-					);
-				}
-				yield* completeEvent(tx, event, now);
-			}),
+	const stateResult = event.subscriptionId
+		? yield* readSubscription(event.provider, event.subscriptionId).pipe(Effect.result)
+		: undefined;
+	const revoked = latestRevocation(event, incoming);
+	if (
+		stateResult?._tag === "Failure" &&
+		(!purchase ||
+			!revoked ||
+			purchase.customerId !== account.id ||
+			purchase.cancelledOn ||
+			(purchase.providerUpdatedOn && revoked <= purchase.providerUpdatedOn))
+	) {
+		return yield* stateResult.failure;
+	}
+	const state = stateResult?._tag === "Success" ? stateResult.success : undefined;
+	const fallback = stateResult?._tag === "Failure" ? purchase : undefined;
+	const planFor = ({ priceId, productId }: Pick<PaymentEvent, "priceId" | "productId">) =>
+		findPaymentPlan(event.provider, paymentEnvironment(event.provider), (_, price) =>
+			event.provider === "paddle"
+				? !!priceId && price.priceId === priceId
+				: !!productId && price.productId === productId && (!priceId || price.priceId === priceId),
 		);
-		revokeCancellation(account.id);
+	const plan = fallback ?? planFor(state ?? event);
+	if (!plan || (event.orderId && state && planFor(event)?.productType !== plan.productType)) {
+		return yield* new WebsiteFailure({ cause: "Unrecognized or conflicting purchase plan" });
+	}
+	const values =
+		fallback && revoked
+			? {
+					isTrial: false,
+					isSuspended: true,
+					cancelledOn: null,
+					providerOrderId: null,
+					endsOn: fallback.endsOn,
+					renewOn: fallback.renewOn,
+					providerUpdatedOn: revoked,
+					planType: fallback.planType,
+					paymentProvider: event.provider,
+					productType: fallback.productType,
+					providerPriceId: fallback.providerPriceId,
+					providerProductId: fallback.providerProductId,
+					providerSubscriptionId: fallback.providerSubscriptionId,
+				}
+			: yield* Effect.try({
+					try: () => purchaseData(event, plan, state),
+					catch: (cause) => new WebsiteFailure({ cause }),
+				});
+	if (
+		purchase &&
+		(purchase.customerId !== account.id || purchase.productType !== plan.productType)
+	) {
+		return yield* new WebsiteFailure({
+			cause: "Provider reference belongs to a different purchase",
+		});
+	}
+	if (!purchase && !event.orderId) {
+		return yield* new WebsiteFailure({ cause: "Subscription has no linked purchase" });
+	}
+	if (
+		purchase &&
+		(!values.providerUpdatedOn ||
+			(purchase.providerUpdatedOn && values.providerUpdatedOn < purchase.providerUpdatedOn))
+	) {
 		return undefined;
 	}
-
-	if (!plan) {
-		return yield* new WebsiteFailure({ cause: "Purchase event has no plan" });
+	if (
+		!seen &&
+		purchase &&
+		state &&
+		purchase.providerUpdatedOn?.getTime() === state.updatedOn.getTime() &&
+		purchase.renewOn?.getTime() === values.renewOn?.getTime() &&
+		purchase.endsOn?.getTime() === values.endsOn?.getTime() &&
+		purchase.isTrial === values.isTrial &&
+		purchase.isSuspended === values.isSuspended &&
+		purchase.providerPriceId === values.providerPriceId &&
+		Boolean(purchase.cancelledOn) === Boolean(values.cancelledOn)
+	) {
+		return undefined;
 	}
+	const active = yield* fromPromise(() =>
+		db.query.customerPurchase.findFirst({
+			where: {
+				customerId: account.id,
+				productType: plan.productType,
+				cancelledOn: { isNull: true },
+			},
+		}),
+	);
+	if (active && active.id !== purchase?.id) {
+		if (values.cancelledOn && purchase?.cancelledOn) {
+			return undefined;
+		}
+		return yield* new WebsiteFailure({ cause: "Another purchase is active for this product" });
+	}
+	const enabled = !values.cancelledOn && !values.isSuspended;
+	if (!purchase && !seen && !enabled) {
+		return undefined;
+	}
+	const record = seen ?? (yield* recordEvent(event, account.id, plan.productType));
+	const now = yield* DateTime.nowAsDate;
 	const { planType, productType } = plan;
-	const renewOn = calculateRenewalDate(planType, record.createdOn);
-
-	if (active) {
-		yield* setPurchaseAccess(account, true, renewOn);
+	const renewOn = values.renewOn ? dayjs(values.renewOn) : null;
+	if (purchase) {
+		if (
+			seen ||
+			enabled !== (!purchase.cancelledOn && !purchase.isSuspended) ||
+			(productType === "self_hosted" &&
+				enabled &&
+				purchase.renewOn?.getTime() !== values.renewOn?.getTime())
+		) {
+			yield* setPurchaseAccess(account, productType, enabled, renewOn);
+		}
+	} else if (!enabled) {
+		yield* setPurchaseAccess(account, productType, false, renewOn);
+		if (values.isSuspended) {
+			return undefined;
+		}
 	} else if (!record.notifiedOn) {
 		const notice = record.notice
 			? yield* openNotice(record.notice)
@@ -197,7 +274,8 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 		const element = PurchaseCompleteEmail({
 			planType,
 			details: notice,
-			renewOn: renewOn ? formatLongDate(formatDateToNaiveDate(renewOn)) : undefined,
+			renewOn:
+				renewOn && !values.endsOn ? formatLongDate(formatDateToNaiveDate(renewOn)) : undefined,
 		});
 		if (!element) {
 			return yield* new WebsiteFailure({ cause: "Purchase confirmation email is missing" });
@@ -212,33 +290,44 @@ const processEvent = Effect.fn(function* (account: Customer, event: PaymentEvent
 			db.update(billingEvent).set({ notifiedOn, notice: null }).where(eventFilter(event)),
 		);
 	}
-
-	const purchase = {
-		planType,
-		productType,
-		paymentProvider: event.provider,
-		renewOn: renewOn?.toDate() ?? null,
-		providerPriceId: event.priceId ?? null,
-		providerProductId: event.productId ?? null,
-	};
 	yield* transact((tx) =>
 		Effect.gen(function* () {
-			if (active) {
+			if (purchase) {
 				yield* fromPromise(() =>
 					tx
 						.update(customerPurchase)
-						.set({ ...purchase, updatedOn: now })
-						.where(eq(customerPurchase.id, active.id)),
+						.set({ ...values, updatedOn: now })
+						.where(eq(customerPurchase.id, purchase.id)),
 				);
-			} else {
+			} else if (enabled) {
 				yield* fromPromise(() =>
-					tx.insert(customerPurchase).values({ ...purchase, customerId: account.id }),
+					tx.insert(customerPurchase).values({ ...values, customerId: account.id }),
+				);
+			}
+			const checkoutId = event.checkoutId;
+			if (checkoutId) {
+				yield* fromPromise(() =>
+					tx
+						.delete(checkoutSession)
+						.where(
+							and(
+								eq(checkoutSession.id, checkoutId),
+								eq(checkoutSession.customerId, account.id),
+								eq(checkoutSession.provider, event.provider),
+								eq(checkoutSession.productType, productType),
+							),
+						),
 				);
 			}
 			yield* completeEvent(tx, event, now);
 		}),
 	);
-	revokePurchaseInProgress(account.id);
+	if (purchase && values.cancelledOn) {
+		revokeCancellation(purchase.id);
+	}
+	if (event.orderId) {
+		revokePurchaseInProgress(account.id, productType);
+	}
 	return undefined;
 });
 
@@ -288,36 +377,19 @@ const prepareNotice = Effect.fn(function* (
 export const processPaymentEvent = Effect.fn(function* (event: PaymentEvent) {
 	const account = yield* findCustomer(event);
 	if (!account) {
-		return undefined;
+		return yield* new WebsiteFailure({ cause: "Unknown billing customer" });
 	}
 
-	const context = yield* Effect.context<HttpClient.HttpClient | SecureRandom.SecureRandom>();
-	const result = yield* fromPromise(() =>
-		getLocks().begin((sql) =>
-			Effect.runPromiseExitWith(context)(
-				Effect.gen(function* () {
-					// Checkpoint writes commit on a separate connection while the customer lock is held.
-					const [lock] = yield* fromPromise(
-						() =>
-							sql<
-								{ acquired: boolean }[]
-							>`select pg_try_advisory_xact_lock(hashtextextended(${account.id}, 0)) as acquired`,
-					);
-					if (!lock.acquired) {
-						return yield* new WebsiteFailure({
-							cause: "Another billing event is processing this customer",
-						});
-					}
-					const freshCustomer = yield* fromPromise(() =>
-						getDb().query.customer.findFirst({ where: { id: account.id } }),
-					);
-					if (!freshCustomer) {
-						return yield* new WebsiteFailure({ cause: "Billing customer no longer exists" });
-					}
-					return yield* processEvent(freshCustomer, event);
-				}),
-			),
-		),
+	return yield* withCustomerLock(
+		account.id,
+		Effect.gen(function* () {
+			const fresh = yield* fromPromise(() =>
+				getDb().query.customer.findFirst({ where: { id: account.id } }),
+			);
+			if (!fresh) {
+				return yield* new WebsiteFailure({ cause: "Billing customer no longer exists" });
+			}
+			return yield* processEvent(fresh, event);
+		}),
 	);
-	return yield* result;
 });

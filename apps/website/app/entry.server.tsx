@@ -3,8 +3,17 @@ import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import { type EntryContext, ServerRouter } from "react-router";
 
+import { startReconciliation } from "~/features/billing/reconcile.server";
 import { WebsiteFailure } from "~/server/effect.server";
+import { runMigrations } from "~/server/migrations.server";
 import { runPromise } from "~/server/runtime.server";
+
+export const startWebsite = () =>
+	runPromise(runMigrations().pipe(Effect.andThen(startReconciliation)));
+
+if (import.meta.env.DEV) {
+	await runPromise(runMigrations());
+}
 
 const ABORT_DELAY = 5_000;
 

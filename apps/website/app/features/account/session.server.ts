@@ -5,6 +5,7 @@ import { $path } from "safe-routes";
 import { z } from "zod";
 
 import { customer } from "~/drizzle/schema.server";
+import { getCancellation } from "~/features/billing/checkout-status.server";
 import { formatDateToNaiveDate } from "~/features/billing/renewal";
 import { startUrl } from "~/lib/general";
 import { assignPaymentProvider, getDb, getServerVariables } from "~/server/config.server";
@@ -74,25 +75,54 @@ const proKeyState = (account: typeof customer.$inferSelect) => {
 	return account.unkeyKeyId ? ("legacy" as const) : null;
 };
 
-export const getCustomerWithActivePurchase = Effect.fn(function* (request: Request) {
+export const getCustomerWithActivePurchases = Effect.fn(function* (request: Request) {
 	const account = yield* getCustomerFromCookie(request);
 	if (!account) {
 		return null;
 	}
-	const active = yield* fromPromise(() =>
-		getDb().query.customerPurchase.findFirst({
-			orderBy: { createdOn: "desc" },
+	const purchases = yield* fromPromise(() =>
+		getDb().query.customerPurchase.findMany({
+			orderBy: { productType: "asc" },
 			where: { customerId: account.id, cancelledOn: { isNull: true } },
+			columns: {
+				id: true,
+				endsOn: true,
+				isGrant: true,
+				renewOn: true,
+				isTrial: true,
+				planType: true,
+				isSuspended: true,
+				productType: true,
+				paymentProvider: true,
+				providerOrderId: true,
+				providerSubscriptionId: true,
+			},
 		}),
 	);
-	const isSelfHosted = active?.productType === "self_hosted";
+	const isSelfHosted = purchases.some(
+		(purchase) => !purchase.isSuspended && purchase.productType === "self_hosted",
+	);
 	return {
 		...account,
-		planType: active?.planType ?? null,
-		productType: active?.productType ?? null,
 		proKey: isSelfHosted ? proKeyState(account) : null,
 		unkeyKeyId: isSelfHosted ? account.unkeyKeyId : null,
-		ryotUserId: active?.productType === "cloud" ? account.ryotUserId : null,
-		renewOn: active?.renewOn ? formatDateToNaiveDate(active.renewOn) : null,
+		ryotUserId: purchases.some(
+			(purchase) => !purchase.isSuspended && purchase.productType === "cloud",
+		)
+			? account.ryotUserId
+			: null,
+		purchases: purchases.map((purchase) => ({
+			id: purchase.id,
+			isTrial: purchase.isTrial,
+			planType: purchase.planType,
+			isSuspended: purchase.isSuspended,
+			productType: purchase.productType,
+			paymentProvider: purchase.paymentProvider,
+			isCancelling: getCancellation(purchase.id),
+			providerSubscriptionId: purchase.providerSubscriptionId,
+			endsOn: purchase.endsOn ? formatDateToNaiveDate(purchase.endsOn) : null,
+			renewOn: purchase.renewOn ? formatDateToNaiveDate(purchase.renewOn) : null,
+			linked: purchase.isGrant || !!(purchase.providerSubscriptionId ?? purchase.providerOrderId),
+		})),
 	};
 });

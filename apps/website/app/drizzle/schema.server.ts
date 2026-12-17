@@ -2,16 +2,21 @@ import { isNull, sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
+	check,
 	index,
+	jsonb,
 	pgEnum,
 	pgSequence,
 	pgTable,
 	primaryKey,
 	text,
 	timestamp,
+	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
+
+import type { PaymentEvent } from "../features/billing/purchase";
 
 export const productTypes = pgEnum("product_type", ["cloud", "self_hosted"]);
 
@@ -112,12 +117,19 @@ export const customerPurchase = pgTable(
 	{
 		planType: planTypes("plan_type").notNull(),
 		providerPriceId: text("provider_price_id"),
+		providerOrderId: text("provider_order_id"),
 		providerProductId: text("provider_product_id"),
 		productType: productTypes("product_type").notNull(),
+		endsOn: timestamp("ends_on", { withTimezone: true }),
+		isGrant: boolean("is_grant").default(false).notNull(),
+		isTrial: boolean("is_trial").default(false).notNull(),
 		paymentProvider: paymentProviders("payment_provider"),
 		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		renewOn: timestamp("renew_on", { withTimezone: true }),
+		providerSubscriptionId: text("provider_subscription_id"),
+		isSuspended: boolean("is_suspended").default(false).notNull(),
 		cancelledOn: timestamp("cancelled_on", { withTimezone: true }),
+		providerUpdatedOn: timestamp("provider_updated_on", { withTimezone: true }),
 		customerId: uuid("customer_id")
 			.notNull()
 			.references(() => customer.id),
@@ -125,6 +137,34 @@ export const customerPurchase = pgTable(
 		updatedOn: timestamp("updated_on", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
+		check(
+			"customer_purchase_lifetime_grant",
+			sql`not ${table.isGrant} or (
+				${table.planType} = 'lifetime'
+				and ${table.renewOn} is null and ${table.paymentProvider} is null
+				and ${table.providerPriceId} is null and ${table.providerProductId} is null
+			)`,
+		),
+		check(
+			"customer_purchase_reference",
+			sql`(
+            ${table.providerSubscriptionId} is null or (
+                ${table.paymentProvider} is not null and ${table.planType} in ('monthly','yearly')
+                and length(${table.providerSubscriptionId}) > 0
+            )) and (
+            ${table.providerOrderId} is null or (
+                ${table.paymentProvider} is not null and ${table.planType} = 'lifetime'
+                and length(${table.providerOrderId}) > 0
+            ))`,
+		),
+		uniqueIndex("customer_purchase_active_product")
+			.on(table.customerId, table.productType)
+			.where(isNull(table.cancelledOn)),
+		uniqueIndex("customer_purchase_subscription").on(
+			table.paymentProvider,
+			table.providerSubscriptionId,
+		),
+		uniqueIndex("customer_purchase_order").on(table.paymentProvider, table.providerOrderId),
 		index("customer_purchase_customer_id_idx").on(table.customerId),
 		index("customer_purchase_provider_lookup_idx").on(
 			table.paymentProvider,
@@ -138,9 +178,11 @@ export const customerPurchase = pgTable(
 export const billingEvent = pgTable(
 	"billing_event",
 	{
-		notice: text("notice"),
 		id: text("id").notNull(),
+		notice: text("encrypted_key"),
+		pending: jsonb("pending").$type<PaymentEvent>(),
 		provider: paymentProviders("provider").notNull(),
+		productType: productTypes("product_type").notNull(),
 		notifiedOn: timestamp("notified_on", { withTimezone: true }),
 		completedOn: timestamp("completed_on", { withTimezone: true }),
 		customerId: uuid("customer_id")
@@ -150,8 +192,21 @@ export const billingEvent = pgTable(
 	},
 	(table) => [
 		primaryKey({ columns: [table.provider, table.id] }),
-		index("billing_event_pending_customer_idx")
-			.on(table.customerId)
+		uniqueIndex("billing_event_pending_customer_idx")
+			.on(table.customerId, table.productType)
 			.where(isNull(table.completedOn)),
 	],
+);
+
+export const checkoutSession = pgTable(
+	"checkout_session",
+	{
+		id: text("id").notNull(),
+		provider: paymentProviders("provider").notNull(),
+		productType: productTypes("product_type").notNull(),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customer.id),
+	},
+	(table) => [primaryKey({ columns: [table.customerId, table.productType] })],
 );

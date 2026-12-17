@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 import { Form, useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { withQuery } from "ufo";
 
-import type { TPlanTypes, TProductTypes } from "~/drizzle/schema.server";
 import { loadAccount, updateAccount } from "~/features/account/account.server";
 import { planLabels, PriceList, productLabels } from "~/features/billing/Pricing";
 import { formatLongDate, initializePaddleForApplication } from "~/lib/general";
-import type { PaddleCustomData } from "~/server/config.server";
 import { runPromise } from "~/server/runtime.server";
 
 import type { Route } from "./+types/me";
@@ -121,7 +119,8 @@ const PasswordReset = () => {
 const ProKey = (props: { email: string; isLegacy: boolean }) => {
 	const keyFetcher = useFetcher<typeof action>();
 	const [isConfirming, setIsConfirming] = useState(false);
-	const isRegenerated = keyFetcher.state === "idle" && keyFetcher.data !== undefined;
+	const isRegenerated =
+		keyFetcher.state === "idle" && keyFetcher.data && "success" in keyFetcher.data;
 
 	return (
 		<div>
@@ -169,6 +168,9 @@ const ProKey = (props: { email: string; isLegacy: boolean }) => {
 					</button>
 				</div>
 			)}
+			{keyFetcher.data && "error" in keyFetcher.data ? (
+				<p role="alert">{keyFetcher.data.error}</p>
+			) : null}
 			{isRegenerated ? (
 				<p className="small">
 					A new key is on its way to {props.email}. The old one no longer works.
@@ -178,7 +180,7 @@ const ProKey = (props: { email: string; isLegacy: boolean }) => {
 	);
 };
 
-const CancelSubscription = () => {
+const CancelSubscription = (props: { purchaseId: string }) => {
 	const cancelFetcher = useFetcher();
 	const [isConfirming, setIsConfirming] = useState(false);
 
@@ -188,13 +190,13 @@ const CancelSubscription = () => {
 			{isConfirming || cancelFetcher.state !== "idle" ? (
 				<>
 					<p>
-						<b>Cancel your subscription?</b> Pro features stop when the cancellation goes through,
-						usually within a minute.
+						<b>Cancel your subscription?</b> Access to this plan stops when the cancellation goes
+						through, usually within a minute.
 					</p>
 					<cancelFetcher.Form
 						method="POST"
 						className="row-btns"
-						action={withQuery(".", { intent: "cancelSubscription" })}
+						action={withQuery(".", { purchase: props.purchaseId, intent: "cancelSubscription" })}
 					>
 						<button
 							type="submit"
@@ -224,82 +226,73 @@ const CancelSubscription = () => {
 	);
 };
 
-const getPlanRows = (account: AccountData, plan: TPlanTypes) => {
-	const { customerDetails } = account;
-	const rows: [label: string, value: string][] = [["Plan", planLabels[plan]]];
-	if (customerDetails.productType === "cloud") {
+type Purchase = AccountData["customerDetails"]["purchases"][number];
+
+const getPlanRows = (purchase: Purchase) => {
+	const rows: [label: string, value: string][] = [["Plan", planLabels[purchase.planType]]];
+	if (purchase.productType === "cloud") {
 		rows.push(["Includes", "Hosting, backups and every Pro feature"]);
 	}
-	if (account.renewOn) {
-		rows.push(["Renews", formatLongDate(account.renewOn)]);
-	} else if (customerDetails.planType === "lifetime") {
+	if (purchase.isSuspended) {
+		rows.push(["Access", "Suspended"]);
+	} else if (purchase.endsOn) {
+		rows.push(["Ends", formatLongDate(purchase.endsOn)]);
+	} else if (purchase.renewOn) {
+		rows.push([purchase.isTrial ? "Trial ends" : "Renews", formatLongDate(purchase.renewOn)]);
+	} else if (purchase.planType === "lifetime") {
 		rows.push(["Renews", "Never"]);
 	}
 	return rows;
 };
 
-type PlanProps = { plan: TPlanTypes; account: AccountData; product: TProductTypes };
-
-const PlanSummary = (props: PlanProps) => (
-	<div className="plan-summary">
-		<h2>{productLabels[props.product]}</h2>
-		<dl>
-			{getPlanRows(props.account, props.plan).map(([label, value]) => (
-				<div key={label}>
-					<dt>{label}</dt>
-					<dd>{value}</dd>
-				</div>
-			))}
-		</dl>
-	</div>
-);
-
-const AccountDetails = (props: PlanProps) => {
-	const { customerDetails } = props.account;
+const AccountDetails = ({ account, purchase }: { purchase: Purchase; account: AccountData }) => {
+	const { customerDetails } = account;
 	const canCancel =
-		!props.account.isCancelling &&
-		(customerDetails.planType === "monthly" || customerDetails.planType === "yearly");
+		!purchase.isCancelling &&
+		purchase.linked &&
+		!purchase.endsOn &&
+		(purchase.planType === "monthly" || purchase.planType === "yearly");
 
 	return (
-		<section className="page">
-			<div className="wrap">
-				<div className="page-head">
-					<h1 className="page-title">Your account</h1>
-					<p className="lede">
-						Signed in as <b>{customerDetails.email}</b>.
-					</p>
-				</div>
-				<AccountNotices account={props.account} />
-				<div className="split">
-					<PlanSummary {...props} />
-					<div className="acts-list">
-						{customerDetails.ryotUserId && !customerDetails.oidcIssuerId ? <PasswordReset /> : null}
-						{customerDetails.proKey ? (
-							<ProKey
-								email={customerDetails.email}
-								isLegacy={customerDetails.proKey === "legacy"}
-							/>
-						) : null}
-						{canCancel ? <CancelSubscription /> : null}
-						<div>
-							<SignOut />
+		<section className="split" aria-label={productLabels[purchase.productType]}>
+			<div className="plan-summary">
+				<h2>{productLabels[purchase.productType]}</h2>
+				<dl>
+					{getPlanRows(purchase).map(([label, value]) => (
+						<div key={label}>
+							<dt>{label}</dt>
+							<dd>{value}</dd>
 						</div>
-					</div>
-				</div>
+					))}
+				</dl>
+			</div>
+			<div className="acts-list">
+				{!purchase.linked ? (
+					<p>Contact support to manage this purchase or add another plan.</p>
+				) : null}
+				{purchase.productType === "cloud" &&
+				customerDetails.ryotUserId &&
+				!customerDetails.oidcIssuerId ? (
+					<PasswordReset />
+				) : null}
+				{purchase.productType === "self_hosted" && customerDetails.proKey ? (
+					<ProKey email={customerDetails.email} isLegacy={customerDetails.proKey === "legacy"} />
+				) : null}
+				{canCancel ? <CancelSubscription purchaseId={purchase.id} /> : null}
 			</div>
 		</section>
 	);
 };
 
 export default function Page() {
-	const checkoutFetcher = useFetcher();
+	const checkoutFetcher = useFetcher<typeof action>();
 	const [paddle, setPaddle] = useState<Paddle>();
 	const account = useLoaderData<typeof loader>();
 	const { customerDetails } = account;
 	const paddleCustomerId = customerDetails.paddleCustomerId;
 
 	useEffect(() => {
-		if (!paddle && account.paymentProvider === "paddle") {
+		if (!paddle && account.prices.length > 0 && account.paymentProvider === "paddle") {
 			Effect.runFork(
 				Effect.promise(() =>
 					initializePaddleForApplication(
@@ -315,9 +308,10 @@ export default function Page() {
 									if (event.name === CheckoutEventNames.CHECKOUT_COMPLETED) {
 										paddleInstance.Checkout.close();
 										const formData = new FormData();
+										formData.set("priceId", event.data?.items[0]?.price_id ?? "");
 										void checkoutFetcher.submit(formData, {
 											method: "POST",
-											action: withQuery(".", { intent: "checkoutPaddle" }),
+											action: withQuery(".", { intent: "checkoutCompleted" }),
 										});
 									}
 								},
@@ -334,18 +328,22 @@ export default function Page() {
 		account.isSandbox,
 		account.clientToken,
 		account.paymentProvider,
+		account.prices.length,
 		account.customerDetails.paddleCustomerId,
 	]);
 
-	if (customerDetails.planType && customerDetails.productType) {
-		return (
-			<AccountDetails
-				account={account}
-				plan={customerDetails.planType}
-				product={customerDetails.productType}
-			/>
-		);
-	}
+	const checkout = checkoutFetcher.data;
+	useEffect(() => {
+		if (!checkout || !("transactionId" in checkout)) {
+			return;
+		}
+		paddle?.Checkout.open({
+			transactionId: checkout.transactionId,
+			settings: paddleCustomerId ? { allowLogout: false } : undefined,
+
+			customer: paddleCustomerId ? { id: paddleCustomerId } : { email: customerDetails.email },
+		});
+	}, [checkout, paddle, paddleCustomerId, customerDetails.email]);
 
 	const isCheckoutReady = account.paymentProvider === "polar" || paddle !== undefined;
 
@@ -353,39 +351,39 @@ export default function Page() {
 		<section className="page">
 			<div className="wrap">
 				<div className="page-head">
-					<h1 className="page-title">Choose a plan</h1>
+					<h1 className="page-title">
+						{customerDetails.purchases.length ? "Your account" : "Choose a plan"}
+					</h1>
 					<p className="lede">
 						You're signed in as <b>{customerDetails.email}</b>.
 					</p>
 				</div>
 				<AccountNotices account={account} />
-				<PriceList
-					isLoggedIn
-					prices={account.prices}
-					checkoutStatus={isCheckoutReady ? undefined : "Loading checkout…"}
-					checkoutDisabled={!isCheckoutReady || Boolean(account.isPurchaseInProgress)}
-					onChoose={(priceId, productType, planType) => {
-						if (account.paymentProvider === "polar") {
-							const formData = new FormData();
-							formData.append("planType", planType);
-							formData.append("productType", productType);
-							void checkoutFetcher.submit(formData, {
-								method: "POST",
-								action: withQuery(".", { intent: "checkoutPolar" }),
-							});
-							return;
-						}
-
-						paddle?.Checkout.open({
-							items: [{ priceId, quantity: 1 }],
-							settings: paddleCustomerId ? { allowLogout: false } : undefined,
-							customData: { customerId: customerDetails.id } satisfies PaddleCustomData,
-							customer: paddleCustomerId
-								? { id: paddleCustomerId }
-								: { email: customerDetails.email },
-						});
-					}}
-				/>
+				{checkout && "error" in checkout ? <p role="alert">{checkout.error}</p> : null}
+				{customerDetails.purchases.map((purchase) => (
+					<AccountDetails key={purchase.id} account={account} purchase={purchase} />
+				))}
+				{account.prices.length ? (
+					<PriceList
+						isLoggedIn
+						prices={account.prices}
+						key={account.prices.map(({ type }) => type).join("-")}
+						checkoutStatus={isCheckoutReady ? undefined : "Loading checkout…"}
+						checkoutDisabled={checkoutFetcher.state !== "idle" || !isCheckoutReady}
+						onChoose={(priceId) => {
+							void checkoutFetcher.submit(
+								{ priceId },
+								{
+									method: "POST",
+									action: withQuery(".", {
+										intent:
+											account.paymentProvider === "polar" ? "checkoutPolar" : "checkoutPaddle",
+									}),
+								},
+							);
+						}}
+					/>
+				) : null}
 				<div className="sign-out">
 					<SignOut />
 				</div>

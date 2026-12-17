@@ -14,7 +14,7 @@ type PriceListProps = {
 	checkoutStatus?: string;
 	checkoutDisabled?: boolean;
 	prices: ConfigData["prices"];
-	onChoose?: (priceId: string, productType: TProductTypes, planType: TPlanTypes) => void;
+	onChoose?: (priceId: string) => void;
 };
 
 export const productLabels: Record<TProductTypes, string> = {
@@ -79,7 +79,7 @@ export function PriceList(props: PriceListProps) {
 					type="button"
 					className={className}
 					disabled={props.checkoutDisabled}
-					onClick={() => onChoose(priceId, product.type, price.name)}
+					onClick={() => onChoose(priceId)}
 				>
 					{label}
 				</button>
