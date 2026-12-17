@@ -377,3 +377,30 @@ export const oauthClientAssertion = snakeCase.table("oauth_client_assertion", {
 	id: text().primaryKey(),
 	expiresAt: timestamptz().notNull(),
 });
+
+export const usageConsent = snakeCase.table("usage_consent", {
+	country: text(),
+	allowed: boolean().notNull(),
+	destination: text().notNull(),
+	userId: text()
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+});
+
+export const usageDay = snakeCase.table(
+	"usage_day",
+	{
+		day: integer().notNull(),
+		counts: jsonb().$type<Record<string, number>>().notNull(),
+		userId: text()
+			.notNull()
+			.references(() => usageConsent.userId, { onDelete: "cascade" }),
+	},
+	(table) => [uniqueIndex("usage_account_day").on(table.userId, table.day)],
+);
+
+export const usageReport = snakeCase.table("usage_report", {
+	activeMonth: text(),
+	day: integer().notNull(),
+	singleton: boolean().primaryKey(),
+});

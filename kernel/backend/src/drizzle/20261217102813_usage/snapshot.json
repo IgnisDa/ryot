@@ -1,0 +1,374 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "eb07f74f-ed7d-4475-b577-a8c98efd08d4",
+	"prevIds": ["c99cbc3e-9cb6-4a4e-b687-c3476d0fc0ef"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_consent"],
+			"writes": [
+				"s|tbl|public.usage_consent",
+				"n|tbl|public.usage_consent",
+				"e|tbl|public.usage_consent",
+				"n|rel|public.usage_consent",
+				"n|type|public.usage_consent",
+				"n|rel|public.usage_consent_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_day"],
+			"writes": [
+				"s|tbl|public.usage_day",
+				"n|tbl|public.usage_day",
+				"e|tbl|public.usage_day",
+				"n|rel|public.usage_day",
+				"n|type|public.usage_day"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_report"],
+			"writes": [
+				"s|tbl|public.usage_report",
+				"n|tbl|public.usage_report",
+				"e|tbl|public.usage_report",
+				"n|rel|public.usage_report",
+				"n|type|public.usage_report",
+				"n|rel|public.usage_report_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "usage_day", "usage_account_day"],
+			"writes": [
+				"s|idx|public.usage_account_day",
+				"n|idx|public.usage_account_day",
+				"e|idx|public.usage_account_day",
+				"n|rel|public.usage_account_day"
+			],
+			"reads": [
+				"n|tbl|public.usage_day",
+				"n|sch|public",
+				"n|col|public.usage_day.user_id",
+				"n|col|public.usage_day.day"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "usage_consent"],
+			"writes": [
+				"s|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"n|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"e|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"n|con|public.usage_consent.usage_consent_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.usage_consent",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.usage_consent.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "usage_day"],
+			"writes": [
+				"s|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"n|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"e|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"n|con|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.usage_day",
+				"n|sch|public",
+				"n|tbl|public.usage_consent",
+				"n|sch|public",
+				"n|col|public.usage_day.user_id",
+				"n|col|public.usage_consent.user_id",
+				"e|uniqueness|public.usage_consent.user_id"
+			]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "usage_consent",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "usage_day",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "usage_report",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "destination",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "allowed",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "country",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_day",
+				"name": "user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_day",
+				"name": "day",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_day",
+				"name": "counts",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_report",
+				"name": "singleton",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_report",
+				"name": "day",
+				"type": "integer",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_report",
+				"name": "active_month",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_day",
+				"name": "usage_account_day",
+				"nameExplicit": true,
+				"columns": [
+					{
+						"value": "user_id",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					},
+					{
+						"value": "day",
+						"isExpression": false,
+						"asc": true,
+						"nullsFirst": false,
+						"opclass": null
+					}
+				],
+				"isUnique": true,
+				"where": null,
+				"with": "",
+				"method": "btree",
+				"entityType": "indexes"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "usage_consent_user_id_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "user",
+				"columnsTo": ["id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_day",
+				"name": "usage_day_user_id_usage_consent_user_id_fkey",
+				"nameExplicit": false,
+				"columns": ["user_id"],
+				"schemaTo": "public",
+				"tableTo": "usage_consent",
+				"columnsTo": ["user_id"],
+				"onUpdate": "NO ACTION",
+				"onDelete": "CASCADE",
+				"entityType": "fks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_consent",
+				"name": "usage_consent_pkey",
+				"columns": ["user_id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "usage_report",
+				"name": "usage_report_pkey",
+				"columns": ["singleton"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
+}

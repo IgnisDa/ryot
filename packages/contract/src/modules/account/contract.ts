@@ -9,8 +9,56 @@ import { ApiKeyId, ConnectedAppId } from "../../schema/brands";
 import { UserPreferencesPatch } from "../../schema/user-preferences";
 import { AccountName, CreateApiKeyBody, CreatedApiKey } from "./schemas";
 
+export const usageCountries =
+	"AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
+		" ",
+	);
+const country = Schema.NullOr(
+	Schema.String.check(Schema.makeFilter((value) => usageCountries.includes(value))),
+);
+const dimension = Schema.String.check(Schema.isMaxLength(160));
+const usageCommand = Schema.Union([
+	Schema.Struct({ kind: Schema.Literal("status") }),
+	Schema.Struct({
+		country,
+		allowed: Schema.Boolean,
+		destination: Schema.String,
+		kind: Schema.Literal("choose"),
+	}),
+	Schema.Struct({
+		release: dimension,
+		destination: Schema.String,
+		kind: Schema.Literal("signal"),
+		detail: Schema.optional(dimension),
+		platform: Schema.Literals(["web", "ios", "android"]),
+		action: Schema.Literals([
+			"active",
+			"plugin",
+			"backup",
+			"import",
+			"integration-create",
+			"integration-update",
+		]),
+	}),
+]);
 export const AccountGroup = HttpApiGroup.make("account")
 	.annotate(OpenApi.Description, "Manage the current user's settings.")
+	.add(
+		HttpApiEndpoint.post("usage", "/account/usage", {
+			payload: usageCommand,
+			success: Schema.NullOr(
+				Schema.Struct({
+					country,
+					recipient: Schema.String,
+					destination: Schema.String,
+					allowed: Schema.NullOr(Schema.Boolean),
+				}),
+			),
+		}).annotate(
+			OpenApi.Description,
+			"Check or change analytics consent and contribute approved counts.",
+		),
+	)
 	.add(
 		HttpApiEndpoint.patch("rename", "/account/name", {
 			payload: Schema.Struct({ name: AccountName }),
