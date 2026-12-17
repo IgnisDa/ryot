@@ -61,4 +61,15 @@ export const AccountGroup = HttpApiGroup.make("account")
 			"Revoke an app's OAuth access to the current user's account, including its refresh tokens.",
 		),
 	)
+	.add(
+		HttpApiEndpoint.post("selfDeletion", "/account/deletion", {
+			payload: Schema.Struct({ confirm: Schema.Boolean }),
+			success: Schema.Union([
+				Schema.Struct({
+					state: Schema.Literals(["denied", "reauthenticate", "ready", "accepted"]),
+				}),
+				Schema.Struct({ ticket: Schema.String, state: Schema.Literal("cloud") }),
+			]),
+		}).annotate(OpenApi.Description, "Prepare or confirm deletion of the signed-in account."),
+	)
 	.middleware(AuthMiddleware);

@@ -33,6 +33,20 @@ import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl } from "~/support/harness-target";
 
 describe("backup lifecycle", () => {
+	it.live("deletes only the freshly signed-in account and invalidates its token", () =>
+		Effect.gen(function* () {
+			const owner = yield* createAuthenticatedClient();
+			const other = yield* createAuthenticatedClient();
+			const runId = yield* startBackupExport(other.client);
+			const request = (confirm: boolean) =>
+				owner.client.call((c) => c.account.selfDeletion({ payload: { confirm } }));
+			expect(yield* request(false)).toEqual({ state: "ready" });
+			expect(yield* request(true)).toEqual({ state: "accepted" });
+			assertTaggedError(yield* Effect.flip(request(false)), "AuthUnauthorized");
+			expect((yield* pollBackupRunUntilTerminal(other.client, runId)).status).toBe("completed");
+		}),
+	);
+
 	it.live("exports, isolates, downloads, and deletes a completed backup", () =>
 		Effect.gen(function* () {
 			const owner = yield* createAuthenticatedClient();
@@ -185,7 +199,20 @@ describe("backup lifecycle", () => {
 			assertTaggedError(sourceOwnershipError, "UploadBadRequest");
 
 			const { bytes: archive } = yield* exportAndDownloadBackup(source.client);
-			yield* deleteUserAndWait(source.userId);
+			const deletion = yield* deleteUserAndWait(source.userId);
+			const params = { operationId: deletion.id };
+			assertTaggedError(
+				yield* Effect.flip(other.client.call((c) => c.instanceAdmin.deletionStatus({ params }))),
+				"AuthUnauthorized",
+			);
+			expect(
+				yield* other.client.adminCall((c) => c.instanceAdmin.deletionStatus({ params })),
+			).toEqual({ status: "completed" });
+			expect(
+				yield* other.client.adminCall((c) =>
+					c.instanceAdmin.deleteUser({ params: { userId: deletion.userId } }),
+				),
+			).toEqual(params);
 
 			const target = yield* createAuthenticatedClient();
 			const restore = yield* restoreBackup(target.client, archive);

@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
+import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { anyOf } from "@ryot-io/testing/matchers";
@@ -14,6 +15,7 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService } from "#modules/accounts/auth/service";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
+import { TransientValues } from "#platform/transient-values";
 import { oauthClient, oauthRefreshToken, session, user, verification } from "#schema/tables/auth";
 import { job } from "#schema/tables/jobs";
 import { userLifecycleOperation } from "#schema/tables/user-lifecycle";
@@ -44,10 +46,19 @@ const authLayer = Layer.unwrap(
 	}),
 ).pipe(Layer.provide(AuthRepository.layer));
 
-const lifecycleLayer = (jobs: Layer.Layer<JobQueue, never, DatabaseSession>) =>
+const lifecycleLayer = (
+	jobs: Layer.Layer<JobQueue, never, DatabaseSession>,
+	deployment: "cloud" | "self-hosted" = "self-hosted",
+) =>
 	UserLifecycleService.layer.pipe(
 		Layer.provideMerge(
-			Layer.mergeAll(makeAppConfigLayer(), UserLifecycleRepository.layer, authLayer, jobs),
+			Layer.mergeAll(
+				TransientValues.layer,
+				makeAppConfigLayer({ server: { deployment } }),
+				UserLifecycleRepository.layer,
+				authLayer,
+				jobs,
+			),
 		),
 		Layer.provideMerge(isolatedDatabaseLayer("lifecycle_revocation")),
 	);
@@ -144,6 +155,33 @@ const accessState = Effect.gen(function* () {
 	};
 });
 
+const authorization = {
+	userId: owner,
+	accessClass: "standard",
+	writeAccess: "unattended",
+	credential: { kind: "oauth", sessionId: "owner-session", clientId: OAUTH_WEB_CLIENT_ID },
+} as const;
+layer(lifecycleLayer(JobQueue.layer, "cloud"))((test) => {
+	test.effect(
+		"matches the Cloud handoff to the signed-in user without accepting direct deletion",
+		() =>
+			Effect.gen(function* () {
+				yield* seedAccess(null);
+				const service = yield* UserLifecycleService;
+				expect(yield* service.selfDeletion(owner, authorization, true)).toEqual({
+					state: "denied",
+				});
+				const handoff = yield* service.selfDeletion(owner, authorization, false);
+				if (handoff.state !== "cloud") {
+					throw new Error("Missing handoff");
+				}
+				expect(yield* service.resolveDeletionTicket(handoff.ticket)).toEqual({ userId: owner });
+				expect(yield* service.resolveDeletionTicket("unknown")).toEqual({ userId: null });
+				expect((yield* accessState).operations).toEqual([]);
+			}),
+		testTimeout,
+	);
+});
 layer(lifecycleLayer(JobQueue.layer))((test) => {
 	test.effect(
 		"revokes access in the transaction that creates the operation and queues its job",
@@ -151,6 +189,19 @@ layer(lifecycleLayer(JobQueue.layer))((test) => {
 			Effect.gen(function* () {
 				yield* seedAccess(null);
 				const service = yield* UserLifecycleService;
+				expect(
+					yield* service.selfDeletion(owner, { ...authorization, accessClass: "demo" }, true),
+				).toEqual({ state: "denied" });
+				expect(
+					yield* service.selfDeletion(
+						owner,
+						{
+							...authorization,
+							credential: { ...authorization.credential, sessionId: "other-session" },
+						},
+						true,
+					),
+				).toEqual({ state: "reauthenticate" });
 				const { operationId } = yield* service.deleteUser(owner);
 				const revoked = yield* accessState;
 				expect(revoked).toEqual<unknown>({
@@ -164,6 +215,43 @@ layer(lifecycleLayer(JobQueue.layer))((test) => {
 				});
 				expect(yield* service.deleteUser(owner)).toEqual({ operationId });
 				expect(yield* accessState).toEqual(revoked);
+				expect(yield* service.deletionStatus(operationId)).toEqual({ status: "pending" });
+				const repository = yield* UserLifecycleRepository;
+				const database = yield* DatabaseSession;
+				yield* database.run((db) =>
+					db
+						.insert(userLifecycleOperation)
+						.values({
+							userId: owner,
+							kind: "reset",
+							id: "prior-reset",
+							status: "completed",
+							metadata: { email: "owner@example.test" },
+							resetResult: {
+								userId: owner,
+								email: "owner@example.test",
+								resetUrl: "https://example.test/reset",
+							},
+						}),
+				);
+				expect(yield* service.deletionStatus("prior-reset")).toEqual({ status: null });
+				yield* repository.markRunning(operationId);
+				yield* database.transaction(repository.markCompleted(operationId, null));
+				expect(yield* service.deletionStatus(operationId)).toEqual({ status: "completed" });
+				expect(yield* repository.markRunning(operationId)).toBeNull();
+				expect(
+					yield* database.run((db) =>
+						db
+							.select({
+								metadata: userLifecycleOperation.metadata,
+								resetResult: userLifecycleOperation.resetResult,
+							})
+							.from(userLifecycleOperation),
+					),
+				).toEqual([
+					{ metadata: {}, resetResult: null },
+					{ metadata: {}, resetResult: null },
+				]);
 			}),
 		testTimeout,
 	);

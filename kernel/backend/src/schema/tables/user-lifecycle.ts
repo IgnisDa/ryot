@@ -1,9 +1,9 @@
 import type {
 	UserLifecycleOperationFailure,
 	UserLifecycleOperationKind,
-	UserLifecycleOperationStatus,
 	UserResetResult,
 } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import type { UserLifecycleOperationStatus } from "@ryot-io/instance-contract/account-admin";
 import { sql } from "drizzle-orm";
 import { index, jsonb, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
 

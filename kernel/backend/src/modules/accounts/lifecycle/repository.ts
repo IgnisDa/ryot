@@ -226,7 +226,57 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 						.where(eq(lifecycleSchema.userLifecycleOperation.id, operationId))
 						.limit(1),
 				);
-				return row ? yield* toInternal(row) : null;
+				return row && row.status !== "completed" ? yield* toInternal(row) : null;
+			});
+
+			const sessionCreatedAt = Effect.fn("UserLifecycleRepository.sessionCreatedAt")(function* (
+				userId: UserId,
+				sessionId: string,
+			) {
+				const table = authSchema.session;
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							createdAt: table.createdAt,
+							expiresAt: table.expiresAt,
+							impersonation: table.impersonationExpiresAt,
+						})
+						.from(table)
+						.where(and(eq(table.id, sessionId), eq(table.userId, userId))),
+				);
+				return row;
+			});
+			const deletionStatus = Effect.fn("UserLifecycleRepository.deletionStatus")(function* (
+				operationId: string,
+			) {
+				const table = lifecycleSchema.userLifecycleOperation;
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ status: table.status })
+						.from(table)
+						.where(and(eq(table.id, operationId), eq(table.kind, "delete"))),
+				);
+				return { status: row?.status ?? null };
+			});
+
+			const completedDeletion = Effect.fn("UserLifecycleRepository.completedDeletion")(function* (
+				userId: UserId,
+			) {
+				const table = lifecycleSchema.userLifecycleOperation;
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ operationId: table.id })
+						.from(table)
+						.where(
+							and(
+								eq(table.userId, userId),
+								eq(table.kind, "delete"),
+								eq(table.status, "completed"),
+							),
+						)
+						.limit(1),
+				);
+				return row;
 			});
 
 			const loadPreparationForUpdate = Effect.fn(
@@ -458,6 +508,15 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 						)
 						.returning({ userId: lifecycleSchema.userLifecycleOperation.userId }),
 				);
+				if (completed && resetResult === null) {
+					const table = lifecycleSchema.userLifecycleOperation;
+					yield* database.run((db) =>
+						db
+							.update(table)
+							.set({ metadata: {}, resetResult: null })
+							.where(and(eq(table.userId, completed.userId), eq(table.status, "completed"))),
+					);
+				}
 				if (completed && resetResult !== null) {
 					const [enabled] = yield* database.run((db) =>
 						db
@@ -522,8 +581,11 @@ export class UserLifecycleRepository extends Context.Service<UserLifecycleReposi
 				markRunning,
 				markCompleted,
 				deleteUserData,
+				deletionStatus,
 				getInternalById,
 				reactivateFailed,
+				sessionCreatedAt,
+				completedDeletion,
 				loadRecreatedIdentity,
 				loadPreparationForUpdate,
 				markDatabaseCleanupCompleted,

@@ -3,6 +3,7 @@ import {
 	InstanceAdminInternalFailure,
 	InstanceAdminNotFound,
 	InstanceAdminRequestFailure,
+	UserLifecycleRequestResponse,
 } from "@ryot-io/instance-contract/account-admin";
 import { AdminMiddleware } from "@ryot-io/instance-contract/admin-auth";
 import { UserId } from "@ryot-io/instance-contract/user";
@@ -16,8 +17,6 @@ const StartUserImpersonationResponse = Schema.Struct({
 	expiresAt: Schema.Finite,
 });
 type StartUserImpersonationResponse = typeof StartUserImpersonationResponse.Type;
-
-export const UserLifecycleRequestResponse = Schema.Struct({ operationId: Schema.String });
 
 const SetEntitySchemaRefreshIntervalBody = Schema.Struct({
 	slug: Schema.NonEmptyString,
@@ -55,13 +54,4 @@ export const InstanceAdminGroup = AccountAdminGroup.add(
 				OpenApi.Description,
 				"Overrides how often an entity schema's entities refresh from their provider, or restores what the plugin declares",
 			),
-	)
-	.add(
-		HttpApiEndpoint.delete("deleteUser", "/instance-admin/users/:userId", {
-			params: { userId: UserId },
-			success: UserLifecycleRequestResponse.pipe(HttpApiSchema.status(202)),
-			error: [InstanceAdminRequestFailure, InstanceAdminNotFound, InstanceAdminInternalFailure],
-		})
-			.middleware(AdminMiddleware)
-			.annotate(OpenApi.Description, "Deletes a user account"),
 	);

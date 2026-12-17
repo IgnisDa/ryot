@@ -1,17 +1,10 @@
+import { UserLifecycleOperationStatus } from "@ryot-io/instance-contract/account-admin";
 import { Schema } from "effect";
 
 import { UserId } from "../../schema/brands";
 
 export const UserLifecycleOperationKind = Schema.Literals(["delete", "reset"]);
 export type UserLifecycleOperationKind = typeof UserLifecycleOperationKind.Type;
-
-export const UserLifecycleOperationStatus = Schema.Literals([
-	"pending",
-	"running",
-	"completed",
-	"failed",
-]);
-export type UserLifecycleOperationStatus = typeof UserLifecycleOperationStatus.Type;
 
 export const UserLifecycleOperationFailure = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("operation-start-failed") }),

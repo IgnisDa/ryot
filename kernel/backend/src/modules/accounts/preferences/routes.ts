@@ -4,10 +4,19 @@ import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { UserLifecycleService } from "../lifecycle/service";
 import { UserSettingsService } from "./service";
 
 export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account", (handlers) =>
 	handlers
+		.handle("selfDeletion", ({ payload }) =>
+			Effect.gen(function* () {
+				const service = yield* UserLifecycleService;
+				return yield* service
+					.selfDeletion((yield* CurrentUser).id, yield* AuthorizationContext, payload.confirm)
+					.pipe(dieOnDbError);
+			}),
+		)
 		.handle("rename", ({ payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;

@@ -158,3 +158,12 @@ Use `assertExitFails` from `@ryot-io/testing/effect-assertions` for typed failur
 The [assistant repository](src/modules/assistant/README.md) stores owner-scoped conversations,
 ordered messages, revision-fenced turns and immutable tool-call inputs/pins. Provider overrides
 store encrypted keys independently and have no RyotQL catalog binding.
+
+## Account deletion
+
+Self-service deletion accepts only the signed-in account on a self-hosted instance with a first-party
+session created within five minutes. Cloud issues an opaque handoff for website confirmation.
+The admin DELETE request returns an operation ID. Poll `GET /api/instance-admin/deletions/:operationId`
+with the admin token. Only `completed` means cleanup finished. An unknown ID or reset returns a null
+status. Resubmitting deletion after interruption reuses the operation. Cleanup retains object paths
+until success, then erases metadata and reset links from completed operations for that account.

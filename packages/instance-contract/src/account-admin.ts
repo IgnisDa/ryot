@@ -75,7 +75,29 @@ const SetDisabledBody = Schema.Struct({ disabled: Schema.Boolean });
 
 const SetDisabledResponse = Schema.Struct({ id: UserId });
 
+export const UserLifecycleOperationStatus = Schema.Literals([
+	"pending",
+	"running",
+	"completed",
+	"failed",
+]);
+export type UserLifecycleOperationStatus = typeof UserLifecycleOperationStatus.Type;
+
+export const UserLifecycleRequestResponse = Schema.Struct({ operationId: Schema.String });
+
 export const AccountAdminGroup = HttpApiGroup.make("instanceAdmin")
+	.add(
+		HttpApiEndpoint.post("resolveDeletionTicket", "/instance-admin/deletions/resolve", {
+			error: [InstanceAdminInternalFailure],
+			payload: Schema.Struct({ ticket: Schema.NonEmptyString }),
+			success: Schema.Struct({ userId: Schema.NullOr(Schema.String) }),
+		})
+			.middleware(AdminMiddleware)
+			.annotate(
+				OpenApi.Description,
+				"Resolves a short-lived Cloud deletion handoff to the signed-in account",
+			),
+	)
 	.annotate(OpenApi.Description, "Provides administrative management operations")
 	.add(
 		HttpApiEndpoint.post("provisionUser", "/instance-admin/users/provision", {
@@ -104,4 +126,25 @@ export const AccountAdminGroup = HttpApiGroup.make("instanceAdmin")
 		})
 			.middleware(AdminMiddleware)
 			.annotate(OpenApi.Description, "Enables or disables a user account"),
+	)
+	.add(
+		HttpApiEndpoint.delete("deleteUser", "/instance-admin/users/:userId", {
+			params: { userId: UserId },
+			success: UserLifecycleRequestResponse.pipe(HttpApiSchema.status(202)),
+			error: [InstanceAdminRequestFailure, InstanceAdminNotFound, InstanceAdminInternalFailure],
+		})
+			.middleware(AdminMiddleware)
+			.annotate(OpenApi.Description, "Deletes a user account"),
+	)
+	.add(
+		HttpApiEndpoint.get("deletionStatus", "/instance-admin/deletions/:operationId", {
+			error: [InstanceAdminInternalFailure],
+			params: { operationId: Schema.NonEmptyString },
+			success: Schema.Struct({ status: Schema.NullOr(UserLifecycleOperationStatus) }),
+		})
+			.middleware(AdminMiddleware)
+			.annotate(
+				OpenApi.Description,
+				"Returns the deletion status or null for an unknown operation",
+			),
 	);

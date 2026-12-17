@@ -153,6 +153,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				startUserImpersonation,
 				resetUser: lifecycle.resetUser,
 				deleteUser: lifecycle.deleteUser,
+				deletionStatus: lifecycle.deletionStatus,
+				resolveDeletionTicket: lifecycle.resolveDeletionTicket,
 				setEntitySchemaRefreshInterval: definitions.setEntitySchemaRefreshOverride,
 			};
 		}),

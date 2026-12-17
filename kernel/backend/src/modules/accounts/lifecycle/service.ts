@@ -1,4 +1,6 @@
 import type { UserLifecycleOperationKind } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
+import type { AuthorizationContext } from "@ryot-io/contract/oauth";
+import { OAUTH_NATIVE_CLIENT_ID, OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminInternalFailure,
@@ -13,6 +15,7 @@ import { AppConfig } from "#platform/config/service";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
+import { TransientValues } from "#platform/transient-values";
 
 import { classifyAuthState } from "./auth-state";
 import { UserLifecycleRepository } from "./repository";
@@ -30,6 +33,7 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 	"@ryot-io/kernel-backend/modules/accounts/lifecycle/service/UserLifecycleService",
 	{
 		make: Effect.gen(function* () {
+			const tickets = yield* TransientValues;
 			const random = yield* SecureRandom.SecureRandom;
 			const auth = yield* AuthService;
 			const config = yield* AppConfig;
@@ -98,34 +102,90 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 							Effect.gen(function* () {
 								const preparation = yield* repository.loadPreparationForUpdate(userId, kind);
 								if (!preparation) {
+									if (kind === "delete") {
+										const prior = yield* repository.completedDeletion(userId);
+										if (prior) {
+											return prior;
+										}
+									}
 									return yield* new InstanceAdminNotFound({
 										reason: { userId, code: "user-not-found" },
 									});
 								}
 								if (preparation.active) {
+									if (preparation.active.operation.kind !== kind) {
+										return yield* new InstanceAdminInternalFailure({
+											reason: { code: "lifecycle-state-conflict" },
+										});
+									}
 									return preparation.active;
 								}
 								const opened = yield* open(userId, kind, preparation);
 								yield* revokeAccess(userId, preparation.metadata.user.disabledAt);
 								return opened;
 							}).pipe(
-								Effect.tap(({ operation }) =>
-									jobs.enqueue(
-										UserLifecycleJob,
-										{ operationId: operation.id },
-										{ key: operation.id },
-									),
+								Effect.tap((result) =>
+									"operation" in result
+										? jobs.enqueue(
+												UserLifecycleJob,
+												{ operationId: result.operation.id },
+												{ key: result.operation.id },
+											)
+										: Effect.void,
 								),
 							),
 						)
 						.pipe(Effect.catchTag("SchemaError", Effect.die)),
 				);
-				return { operationId: requested.operation.id };
+				return "operation" in requested ? { operationId: requested.operation.id } : requested;
 			});
 
 			return {
+				deletionStatus: repository.deletionStatus,
 				resetUser: (userId: UserId) => request(userId, "reset"),
 				deleteUser: (userId: UserId) => request(userId, "delete"),
+				resolveDeletionTicket: (ticket: string) =>
+					tickets.get("account-delete:" + ticket).pipe(Effect.map((userId) => ({ userId }))),
+				selfDeletion: Effect.fn("UserLifecycleService.selfDeletion")(function* (
+					userId: UserId,
+					authorization: AuthorizationContext,
+					confirm: boolean,
+				) {
+					const { credential } = authorization;
+					if (
+						authorization.accessClass !== "standard" ||
+						authorization.impersonation ||
+						credential.kind !== "oauth" ||
+						!credential.sessionId ||
+						(credential.clientId !== OAUTH_WEB_CLIENT_ID &&
+							credential.clientId !== OAUTH_NATIVE_CLIENT_ID)
+					) {
+						return { state: "denied" } as const;
+					}
+					if (config.server.deployment === "cloud") {
+						if (confirm) {
+							return { state: "denied" } as const;
+						}
+						const ticket = yield* random.uuidV4();
+						yield* tickets.set("account-delete:" + ticket, userId, "15 minutes");
+						return { ticket, state: "cloud" } as const;
+					}
+					const session = yield* repository.sessionCreatedAt(userId, credential.sessionId);
+					const now = (yield* DateTime.nowAsDate).getTime();
+					if (
+						!session ||
+						session.impersonation ||
+						session.expiresAt.getTime() <= now ||
+						now - session.createdAt.getTime() > 300000
+					) {
+						return { state: "reauthenticate" } as const;
+					}
+					if (!confirm) {
+						return { state: "ready" } as const;
+					}
+					yield* request(userId, "delete").pipe(Effect.orDie);
+					return { state: "accepted" } as const;
+				}),
 			};
 		}),
 	},

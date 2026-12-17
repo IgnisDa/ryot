@@ -73,8 +73,8 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 
 		const purgeApiKeyCaches = (operationId: string) =>
 			asUnexpected(
-				Effect.flatMap(requireOperation(operationId), ({ operation }) =>
-					auth.purgeUserApiKeyCaches(operation.userId),
+				Effect.flatMap(repository.getInternalById(operationId), (row) =>
+					row ? auth.purgeUserApiKeyCaches(row.operation.userId) : Effect.void,
 				),
 				"User lifecycle API-key cache purge failed",
 			);
@@ -83,11 +83,7 @@ export const UserLifecycleJobOperationsLive = Layer.effect(
 			asUnexpected(
 				Effect.gen(function* () {
 					const operation = yield* repository.markRunning(operationId);
-					if (
-						!operation ||
-						operation.operation.status === "completed" ||
-						operation.operation.status === "failed"
-					) {
+					if (!operation || operation.operation.status === "failed") {
 						return null;
 					}
 					return operation.operation.kind;

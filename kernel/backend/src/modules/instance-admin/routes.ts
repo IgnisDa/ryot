@@ -64,6 +64,16 @@ export const InstanceAdminRoutesLive = HttpApiBuilder.group(
 					return yield* mapPersistenceFailure(service.setEntitySchemaRefreshInterval(payload));
 				}),
 			)
+			.handle("resolveDeletionTicket", ({ payload }) =>
+				Effect.flatMap(InstanceAdminService, (service) =>
+					mapPersistenceFailure(service.resolveDeletionTicket(payload.ticket)),
+				),
+			)
+			.handle("deletionStatus", ({ params }) =>
+				Effect.flatMap(InstanceAdminService, (service) =>
+					mapPersistenceFailure(service.deletionStatus(params.operationId)),
+				),
+			)
 			.handle("deleteUser", ({ params }) =>
 				Effect.gen(function* () {
 					const service = yield* InstanceAdminService;
