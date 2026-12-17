@@ -10,6 +10,7 @@ export type PaymentEvent = {
 	id: string;
 	orderId?: string;
 	checkoutId?: string;
+	revokedAt?: string;
 	priceId?: string;
 	productId?: string;
 	subscriptionId?: string;

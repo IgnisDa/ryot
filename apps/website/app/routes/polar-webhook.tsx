@@ -63,8 +63,20 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				subscriptionId: event.data.subscription_id ?? undefined,
 				priceId: event.data.items[0]?.product_price_id ?? undefined,
 			});
-		} else
-			await processPaymentEvent({ ...identity, subscriptionId: event.data.id });
+		} else {
+			const subscription = event.data;
+			await processPaymentEvent({
+				...identity,
+				subscriptionId: subscription.id,
+				revokedAt:
+					event.type === "subscription.revoked" &&
+					subscription.customer_id === customer.id &&
+					(subscription.status === "canceled" ||
+						subscription.status === "unpaid")
+						? (subscription.modified_at ?? subscription.ended_at ?? undefined)
+						: undefined,
+			});
+		}
 	} catch (error) {
 		console.error("Polar webhook needs retry", id, error);
 		return data({ error: "Billing event failed" }, { status: 503 });

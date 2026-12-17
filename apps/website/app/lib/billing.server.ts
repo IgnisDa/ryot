@@ -6,6 +6,7 @@ import {
 } from "node:crypto";
 import dayjs from "dayjs";
 import { and, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
 import {
 	billingEvent,
 	checkoutSession,
@@ -102,18 +103,18 @@ export async function processPaymentEvent(event: PaymentEvent) {
 					: event.orderId && pending?.orderId === event.orderId,
 			);
 		if (checkpoint?.pending) checkCustomer(checkpoint.pending, customer);
-		await applyEvent(customer, checkpoint?.pending ?? event, checkpoint);
+		await applyEvent(customer, event, checkpoint);
 	});
 }
 
 type Customer = typeof customers.$inferSelect;
 type Checkpoint = typeof billingEvent.$inferSelect;
-type Values = ReturnType<typeof purchaseData>;
+type Purchase = typeof customerPurchases.$inferSelect;
 
 async function provision(
 	customer: Customer,
 	event: PaymentEvent,
-	values: Values,
+	values: Pick<Purchase, "renewOn" | "productType" | "planType" | "endsOn">,
 	pending?: Checkpoint,
 ) {
 	const db = getDb();
@@ -163,17 +164,46 @@ async function provision(
 		.where(eventFilter(event));
 }
 
-async function applyEvent(
+async function paymentValues(
 	customer: Customer,
 	event: PaymentEvent,
-	pending?: Checkpoint,
+	purchase: Purchase | undefined,
 ) {
-	const db = getDb();
-	const customerId = customer.id;
-	const { id, provider, providerCustomerId, subscriptionId, orderId } = event;
-	const state = subscriptionId
-		? await readSubscription(provider, subscriptionId)
-		: undefined;
+	const { provider, subscriptionId, orderId } = event;
+	let state: Awaited<ReturnType<typeof readSubscription>> | undefined;
+	if (subscriptionId) {
+		try {
+			state = await readSubscription(provider, subscriptionId);
+		} catch (error) {
+			const owner =
+				provider === "paddle"
+					? customer.paddleCustomerId
+					: customer.polarCustomerId;
+			const timestamp = z.iso
+				.datetime({ offset: true })
+				.safeParse(event.revokedAt);
+			if (!purchase || owner !== event.providerCustomerId || !timestamp.success)
+				throw error;
+			const providerUpdatedOn = new Date(timestamp.data);
+			if (
+				purchase.cancelledOn ||
+				(purchase.providerUpdatedOn &&
+					providerUpdatedOn <= purchase.providerUpdatedOn)
+			)
+				return;
+			return {
+				providerUpdatedOn,
+				isTrial: false,
+				cancelledOn: null,
+				isSuspended: true,
+				endsOn: purchase.endsOn,
+				renewOn: purchase.renewOn,
+				planType: purchase.planType,
+				productType: purchase.productType,
+				providerPriceId: purchase.providerPriceId,
+			};
+		}
+	}
 	const planFor = ({
 		priceId,
 		productId,
@@ -184,11 +214,23 @@ async function applyEvent(
 	const plan = planFor(state ?? event);
 	if (
 		!plan ||
-		(pending && pending.productType !== plan.productType) ||
 		(orderId && state && planFor(event)?.productType !== plan.productType)
 	)
 		throw new Error("Unrecognized or conflicting purchase plan");
-	const values = purchaseData(event, plan, state);
+	return purchaseData(event, plan, state);
+}
+
+async function applyEvent(
+	customer: Customer,
+	incoming: PaymentEvent,
+	pending?: Checkpoint,
+) {
+	const db = getDb();
+	const customerId = customer.id;
+	const event = pending?.pending ?? incoming;
+	if (incoming.revokedAt && event.subscriptionId === incoming.subscriptionId)
+		event.revokedAt = incoming.revokedAt;
+	const { id, provider, providerCustomerId, subscriptionId, orderId } = event;
 	const purchase = await db.query.customerPurchases.findFirst({
 		where: and(
 			eq(customerPurchases.paymentProvider, provider),
@@ -197,19 +239,22 @@ async function applyEvent(
 				: eq(customerPurchases.providerOrderId, orderId ?? ""),
 		),
 	});
-	if (
-		purchase &&
-		(purchase.customerId !== customerId ||
-			purchase.productType !== plan.productType)
-	)
-		throw new Error("Purchase owner or product mismatch");
+	if (purchase && purchase.customerId !== customerId)
+		throw new Error("Purchase owner mismatch");
 	if (!purchase && !orderId)
 		throw new Error("Subscription needs reconciliation");
+	const values = await paymentValues(customer, event, purchase);
+	if (!values) return;
+	const { productType, providerUpdatedOn } = values;
 	if (
-		purchase &&
-		state &&
-		purchase.providerUpdatedOn &&
-		state.updatedOn < purchase.providerUpdatedOn
+		(purchase && purchase.productType !== productType) ||
+		(pending && pending.productType !== productType)
+	)
+		throw new Error("Purchase product mismatch");
+	if (
+		providerUpdatedOn &&
+		purchase?.providerUpdatedOn &&
+		providerUpdatedOn < purchase.providerUpdatedOn
 	) {
 		if (pending) throw new Error("Stale subscription during retry");
 		return;
@@ -217,8 +262,8 @@ async function applyEvent(
 	if (
 		!pending &&
 		purchase &&
-		(!state ||
-			(purchase.providerUpdatedOn?.getTime() === state.updatedOn.getTime() &&
+		(!providerUpdatedOn ||
+			(purchase.providerUpdatedOn?.getTime() === providerUpdatedOn.getTime() &&
 				purchase.renewOn?.getTime() === values.renewOn?.getTime() &&
 				purchase.endsOn?.getTime() === values.endsOn?.getTime() &&
 				purchase.isTrial === values.isTrial &&
@@ -230,7 +275,7 @@ async function applyEvent(
 	const active = await db.query.customerPurchases.findFirst({
 		where: and(
 			eq(customerPurchases.customerId, customerId),
-			eq(customerPurchases.productType, plan.productType),
+			eq(customerPurchases.productType, productType),
 			isNull(customerPurchases.cancelledOn),
 		),
 	});
@@ -245,7 +290,7 @@ async function applyEvent(
 				provider,
 				customerId,
 				pending: event,
-				productType: plan.productType,
+				productType,
 			});
 			if (orderId)
 				await tx
@@ -263,29 +308,19 @@ async function applyEvent(
 		if (
 			pending ||
 			enabled !== (!purchase.cancelledOn && !purchase.isSuspended) ||
-			(plan.productType === "self_hosted" &&
+			(productType === "self_hosted" &&
 				enabled &&
 				purchase.renewOn?.getTime() !== values.renewOn?.getTime())
 		)
-			await setPurchaseAccess(
-				customer,
-				plan.productType,
-				enabled,
-				values.renewOn,
-			);
+			await setPurchaseAccess(customer, productType, enabled, values.renewOn);
 	} else if (enabled) {
-		setPurchaseInProgress(customerId, plan.productType);
+		setPurchaseInProgress(customerId, productType);
 		await provision(customer, event, values, pending);
 	} else {
 		const resource =
-			plan.productType === "cloud" ? customer.ryotUserId : customer.unkeyKeyId;
+			productType === "cloud" ? customer.ryotUserId : customer.unkeyKeyId;
 		if (pending && resource)
-			await setPurchaseAccess(
-				customer,
-				plan.productType,
-				false,
-				values.renewOn,
-			);
+			await setPurchaseAccess(customer, productType, false, values.renewOn);
 		if (values.isSuspended) return;
 	}
 	const now = new Date();
@@ -303,7 +338,7 @@ async function applyEvent(
 				.where(
 					and(
 						eq(checkoutSession.customerId, customerId),
-						eq(checkoutSession.productType, plan.productType),
+						eq(checkoutSession.productType, productType),
 						eq(checkoutSession.provider, provider),
 						eq(checkoutSession.id, event.checkoutId),
 					),
@@ -314,5 +349,5 @@ async function applyEvent(
 			.where(eventFilter(event));
 	});
 	if (purchase && values.cancelledOn) revokeCancellation(purchase.id);
-	if (orderId) revokePurchaseInProgress(customerId, plan.productType);
+	if (orderId) revokePurchaseInProgress(customerId, productType);
 }

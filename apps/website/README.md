@@ -18,6 +18,11 @@ subscriptions keep their product slot with access disabled. The next refresh can
 a recovery webhook was missed. Scheduled cancellations retain access through the provider's end
 date. Terminal cancellations release the slot.
 
+When the provider lookup fails, a signed Paddle cancellation or Polar revocation can suspend
+access for an already linked subscription. The provider customer and subscription must match,
+and the signed update must be newer than the last recorded state. The next successful refresh
+confirms cancellation or restores access. Scheduled cancellations cannot trigger this fallback.
+
 A new webhook for the same subscription can finish an interrupted delivery using current provider
 state, including revoking access while the first email is pending. Cloud password emails get a
 fresh setup link on each attempt. Pending Pro keys are encrypted using a key derived from
@@ -44,10 +49,13 @@ If rollout fails, pause billing writes and preserve a snapshot of the current da
 website versions off the migrated database because their cancellation handlers can disable both
 products. Deploy a compatible fix and compare every order and subscription changed since cutover
 with the providers, including locally closed purchases. Replay the corresponding events and check
-both external resources. Periodic refresh skips closed purchases. If restoring a backup is necessary,
-restore it in isolation, apply the migration and reviewed links, and replay all payments and
-cancellations since the backup before switching traffic back. Recheck grants, rotated keys and
-outstanding checkouts against the saved snapshot.
+both external resources. Periodic refresh skips closed purchases.
+
+Restore backups with the website stopped. Startup reconciliation can change access before
+the first request. Check Cloud user IDs and Pro key IDs against the saved snapshot and Unkey,
+including keys rotated since the backup. Correct stale IDs and disable superseded keys before
+starting the website. Apply reviewed links and grants, replay payments and cancellations since
+the backup, and verify actual access and outstanding checkouts before resuming traffic.
 
 ## Verification
 

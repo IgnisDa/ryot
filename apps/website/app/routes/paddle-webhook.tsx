@@ -78,6 +78,11 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				provider: "paddle",
 				subscriptionId: payload.id,
 				providerCustomerId: payload.customerId,
+				revokedAt:
+					eventType === EventName.SubscriptionCanceled &&
+					payload.status === "canceled"
+						? payload.updatedAt
+						: undefined,
 			});
 		}
 	} catch (error) {
