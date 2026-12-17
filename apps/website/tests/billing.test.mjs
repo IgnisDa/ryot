@@ -186,7 +186,7 @@ test("two Paddle tabs reuse one transaction across plan changes and restarts", a
 });
 
 test("Polar reuses open checkouts and only replaces an expired session", async (t) => {
-	const { db, account, received, states, order, send } = await start(t);
+	const { db, id, account, received, states, order, send } = await start(t);
 	await db`update customer set payment_provider='polar'`;
 	const checkout = (priceId) =>
 		account("?intent=checkoutPolar", new URLSearchParams({ priceId }));
@@ -195,26 +195,35 @@ test("Polar reuses open checkouts and only replaces an expired session", async (
 		checkout(proPrice),
 	]);
 	assert.equal(first.status, 302);
-	assert.equal(first.headers.get("location"), second.headers.get("location"));
+	const location = first.headers.get("location");
+	assert.equal(second.headers.get("location"), location);
 	assert.equal(received.filter((r) => r.method === "POST").length, 1);
+	assert.equal(received[0].body.customer_id, undefined);
+	assert.equal(received[0].body.external_customer_id, id);
+	const page = await (await account()).text();
+	assert.match(page, /Self-hosted<\/button>/);
+	assert.doesNotMatch(page, /Purchase in progress/);
 	const [reservation] = await db`select * from checkout_session`;
-	const session = states.get(`/v1/checkouts/${reservation.id}`);
 	assert.equal(
 		(await checkout("75cc7231-07f6-444c-ba54-682bac22b6c7")).headers.get(
 			"location",
 		),
-		session.url,
+		location,
 	);
-	session.status = "expired";
-	states.set(`/v1/checkouts/${reservation.id}`, session);
+	await db`update customer set polar_customer_id=${order.data.customer.id}, email='changed@ryot.test'`;
+	states.get(`/v1/checkouts/${reservation.id}`).status = "expired";
 	const next = await checkout(proPrice);
 	assert.equal(next.status, 302);
-	assert.notEqual(next.headers.get("location"), session.url);
+	assert.notEqual(next.headers.get("location"), location);
+	const request = received.at(-1).body;
+	assert.equal(request.customer_id, order.data.customer.id);
+	assert.equal(request.customer_email, "changed@ryot.test");
 	const [replacement] = await db`select * from checkout_session`;
 	states.get(`/v1/checkouts/${replacement.id}`).status = "succeeded";
 	assert.equal((await checkout(proPrice)).status, 409);
 	assert.equal(received.filter((r) => r.method === "POST").length, 2);
 	order.data.checkout_id = replacement.id;
+	order.data.customer.external_id = null;
 	assert.equal(await send("polar", order), 200);
 	assert.equal((await db`select * from checkout_session`).length, 0);
 });
@@ -295,6 +304,7 @@ test("failed notices refresh Cloud password links and preserve the original Pro 
 	pro.ends_at = "2027-01-20T00:00:00Z";
 	failures.add("smtp");
 	assert.equal(await send("polar", order, "pro_notice"), 503);
+	assert.match(await (await account()).text(), /Purchase in progress/);
 	const [pending] =
 		await db`select encrypted_key from billing_event where id='pro_notice'`;
 	assert.ok(
@@ -444,4 +454,38 @@ test("startup revokes an unfinished Pro order even if the original webhook is ne
 	assert.equal(access.length, 1);
 	assert.equal(access[0].body.keyId, "pro-key-1");
 	assert.equal(access[0].body.enabled, false);
+});
+
+for (const status of ["trial_ended", "incomplete", "incomplete_expired"]) {
+	test(`Polar disables trial access on ${status}`, async (t) => {
+		const { send, pro, order, received, account } = await start(t);
+		pro.status = "trialing";
+		assert.equal(await send("polar", order), 200);
+		pro.status = status;
+		assert.equal(
+			await send("polar", {
+				type: "subscription.updated",
+				data: { id: pro.id, customer: order.data.customer },
+			}),
+			200,
+		);
+		const update = received.at(-1);
+		assert.equal(update.path, "/v2/keys.updateKey");
+		assert.equal(update.body.enabled, false);
+		assert.equal((await account("?intent=regenerateUnkeyKey")).status, 403);
+	});
+}
+
+test("a pending payment explains why the Pro key was not replaced", async (t) => {
+	const { id, db, send, order, account, received } = await start(t);
+	assert.equal(await send("polar", order), 200);
+	await db`insert into billing_event(id,provider,customer_id,product_type) values('renewal','polar',${id},'self_hosted')`;
+	const count = received.length;
+	const response = await account("?intent=regenerateUnkeyKey");
+	assert.equal(response.status, 403);
+	assert.match(
+		await response.text(),
+		/role="alert">Your Pro purchase is being updated/,
+	);
+	assert.equal(received.length, count);
 });

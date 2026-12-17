@@ -7,7 +7,7 @@ import {
 import dayjs from "dayjs";
 import { eq } from "drizzle-orm";
 import { useEffect, useState } from "react";
-import { data, Form, redirect, useFetcher, useLoaderData } from "react-router";
+import { data, Form, redirect, useFetcher } from "react-router";
 import { match } from "ts-pattern";
 import { withQuery } from "ufo";
 import { customers } from "~/drizzle/schema.server";
@@ -100,12 +100,16 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				const pro = purchases.find(
 					(p) => p.productType === "self_hosted" && !p.isSuspended,
 				);
-				if (
-					!pro ||
-					!current.unkeyKeyId ||
-					(await pendingPayment(current.id, "self_hosted"))
-				)
+				if (!pro || !current.unkeyKeyId)
 					return data({ error: "No active Pro subscription" }, { status: 403 });
+				if (await pendingPayment(current.id, "self_hosted"))
+					return data(
+						{
+							error:
+								"Your Pro purchase is being updated. Try regenerating your key in a few minutes.",
+						},
+						{ status: 403 },
+					);
 				await getUnkeyClient().keys.updateKey({
 					enabled: false,
 					keyId: current.unkeyKeyId,
@@ -180,10 +184,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 					},
 					{ status: 409 },
 				);
-			if (checkout.url) {
-				setPurchaseInProgress(customer.id, checkout.productType);
-				return redirect(checkout.url);
-			}
+			if (checkout.url) return redirect(checkout.url);
 			return data({ transactionId: checkout.id });
 		})
 		.with("logout", async () => {
@@ -195,12 +196,14 @@ export const action = async ({ request }: Route.ActionArgs) => {
 		.run();
 };
 
-export default function Index() {
+export default function Index(props: Route.ComponentProps) {
 	const fetcher = useFetcher<{ transactionId?: string; error?: string }>();
 	const [paddle, setPaddle] = useState<Paddle>();
-	const loaderData = useLoaderData<typeof loader>();
+	const { loaderData, actionData } = props;
+	const result = fetcher.data ?? actionData;
+	const error = result && "error" in result ? result.error : undefined;
 
-	const isCancelLoading = fetcher.state !== "idle";
+	const isSubmitting = fetcher.state !== "idle";
 	const { paddleCustomerId, email } = loaderData.customerDetails;
 	useEffect(() => {
 		if (!fetcher.data?.transactionId) return;
@@ -250,7 +253,7 @@ export default function Index() {
 
 	return (
 		<>
-			{fetcher.data?.error ? <p role="alert">{fetcher.data.error}</p> : null}
+			{typeof error === "string" ? <p role="alert">{error}</p> : null}
 			{loaderData.isCancelling ? (
 				<div
 					role="alert"
@@ -293,7 +296,7 @@ export default function Index() {
 						</p>
 					) : null}
 					{purchase.productType === "self_hosted" && !purchase.isSuspended ? (
-						<Form
+						<fetcher.Form
 							method="POST"
 							action={withQuery(".", { intent: "regenerateUnkeyKey" })}
 							onSubmit={(event) => {
@@ -305,8 +308,10 @@ export default function Index() {
 									event.preventDefault();
 							}}
 						>
-							<Button type="submit">Regenerate Pro key</Button>
-						</Form>
+							<Button type="submit" disabled={isSubmitting}>
+								Regenerate Pro key
+							</Button>
+						</fetcher.Form>
 					) : null}
 					{purchase.needsSupport ? (
 						<p>Contact support to manage this purchase or add another plan.</p>
@@ -327,11 +332,7 @@ export default function Index() {
 									event.preventDefault();
 							}}
 						>
-							<Button
-								variant="outline"
-								disabled={isCancelLoading}
-								type="submit"
-							>
+							<Button variant="outline" disabled={isSubmitting} type="submit">
 								Cancel subscription
 							</Button>
 						</fetcher.Form>

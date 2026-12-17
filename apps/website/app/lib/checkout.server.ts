@@ -103,6 +103,7 @@ async function polarCheckoutFor(
 	}
 	result ??= await checkout(path, "POST", {
 		customer_email: customer.email,
+		customer_id: customer.polarCustomerId ?? undefined,
 		external_customer_id: customer.id,
 		success_url: `${getServerVariables().FRONTEND_URL}/me`,
 		products: [productId, ...products.filter((id) => id !== productId)],
@@ -167,6 +168,6 @@ export function startCheckout(
 				target: [checkoutSession.customerId, checkoutSession.productType],
 				set: { id },
 			});
-		return { ...result, productType };
+		return result;
 	});
 }

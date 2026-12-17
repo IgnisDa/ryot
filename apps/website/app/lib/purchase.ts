@@ -45,6 +45,9 @@ const paddle = z.object({
 	}),
 });
 const polar = common.extend({
+	status: common.shape.status.or(
+		z.enum(["trial_ended", "incomplete", "incomplete_expired"]),
+	),
 	created_at: date,
 	ends_at: date.nullish(),
 	current_period_end: date,

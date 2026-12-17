@@ -12,7 +12,11 @@ import {
 	customerPurchases,
 	customers,
 } from "~/drizzle/schema.server";
-import { revokeCancellation, revokePurchaseInProgress } from "./caches.server";
+import {
+	revokeCancellation,
+	revokePurchaseInProgress,
+	setPurchaseInProgress,
+} from "./caches.server";
 import { GRACE_PERIOD, getDb, getServerVariables } from "./config.server";
 import { withCustomerLock } from "./customer-lock.server";
 import {
@@ -270,6 +274,7 @@ async function applyEvent(
 				values.renewOn,
 			);
 	} else if (enabled) {
+		setPurchaseInProgress(customerId, plan.productType);
 		await provision(customer, event, values, pending);
 	} else {
 		const resource =
