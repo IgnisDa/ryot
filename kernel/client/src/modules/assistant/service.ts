@@ -73,10 +73,16 @@ const assistantMutation = <Payload, Success>(
 			),
 		{ hostServices: KernelHostServices },
 	);
-type AssistantPayload<Name extends keyof AssistantApi["Service"]> = ContractPayload<
-	"assistant",
-	Name
->;
+export const reportMutation = createRyotHostMutation<
+	Parameters<AssistantApi["Service"]["report"]>[0],
+	boolean,
+	KernelHostServices,
+	never
+>(({ input, hostServices }) => hostServices.runtime.runSync(AssistantApi).report(input), {
+	hostServices: KernelHostServices,
+});
+type AssistantPayload<Name extends Exclude<keyof AssistantApi["Service"], "report">> =
+	ContractPayload<"assistant", Name>;
 
 export const revokeConsentMutation = assistantMutation(
 	(api, scope, payload: AssistantPayload<"revokeConsent">) => api.revokeConsent(scope, { payload }),

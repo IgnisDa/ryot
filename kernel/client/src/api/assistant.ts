@@ -1,5 +1,6 @@
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { Context, Effect, Layer } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { AuthenticatedApi } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
@@ -9,6 +10,7 @@ export class AssistantApi extends Context.Service<AssistantApi>()(
 	{
 		make: Effect.gen(function* () {
 			const api = yield* AuthenticatedApi;
+			const http = yield* HttpClient.HttpClient;
 			return {
 				submit: (scope: ApiScope, request: ContractRequest<"assistant", "submit">) =>
 					api.run(scope, (client) => client.assistant.submit(request)),
@@ -40,6 +42,19 @@ export class AssistantApi extends Context.Service<AssistantApi>()(
 					scope: ApiScope,
 					request: ContractRequest<"assistant", "deleteConversation">,
 				) => api.run(scope, (client) => client.assistant.deleteConversation(request)),
+				report: (body: { reason: string; excerpt?: string; explanation?: string }) =>
+					HttpClientRequest.post("https://ryot.io/api/ryo-reports").pipe(
+						HttpClientRequest.bodyJson(body),
+						Effect.flatMap(http.execute),
+
+						Effect.provideService(HttpClient.TracerPropagationEnabled, false),
+						Effect.provideService(FetchHttpClient.RequestInit, {
+							redirect: "error",
+							credentials: "omit",
+							referrerPolicy: "no-referrer",
+						}),
+						Effect.match({ onFailure: () => false, onSuccess: (r) => r.status === 204 }),
+					),
 			};
 		}),
 	},

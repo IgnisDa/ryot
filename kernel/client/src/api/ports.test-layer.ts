@@ -222,6 +222,7 @@ export const makeRemindersApi = (overrides: Partial<RemindersApi["Service"]> = {
 
 export const makeAssistantApi = (overrides: Partial<AssistantApi["Service"]> = {}) =>
 	Layer.succeed(AssistantApi, {
+		report: unused,
 		submit: unused,
 		decide: unused,
 		answer: unused,

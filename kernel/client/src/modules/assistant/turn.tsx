@@ -25,6 +25,7 @@ import { AssistantApproval } from "./approval";
 import { AssistantPluginDraft } from "./plugin-draft";
 import { ASSISTANT_NAME, stepTitle, turnFailureMessage, workedFor } from "./presentation";
 import { AssistantQuestion } from "./question";
+import { ReportResponse } from "./report";
 import { AssistantSprite } from "./sprite";
 import { AssistantSteps } from "./steps";
 import { AssistantTodo } from "./todo";
@@ -56,6 +57,7 @@ export function AssistantTurn(props: {
 							void Effect.runPromise(client.links.open({ url }).pipe(Effect.ignore))
 						}
 					/>
+					<ReportResponse text={item.text} />
 				</div>
 			);
 		}

@@ -203,11 +203,46 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 		const saved = yield* read();
 		expect(saved.revision).toBe(initial.revision + 1);
 		expect(saved.selection).toEqual(selected);
+		const reports: unknown[] = [];
+		yield* page.use((native) =>
+			native.route("https://ryot.io/api/ryo-reports", (route) => {
+				const request = route.request();
+				const body: unknown = request.postDataJSON();
+				reports.push({
+					body,
+					cookie: request.headers()["cookie"],
+					referrer: request.headers()["referer"],
+					trace: request.headers()["traceparent"],
+				});
+				return route.fulfill({ status: 204, headers: { "Access-Control-Allow-Origin": "*" } });
+			}),
+		);
+		yield* panel.getByRole("button", { name: "Report response" }).last().click();
+		const report = page.getByRole("dialog", { name: "Report response" });
+		yield* report.getByRole("radio", { name: "Danger" }).click();
+		yield* report.getByRole("button", { name: "Copy from response" }).click();
+		yield* report.getByRole("textbox", { name: /Excerpt/ }).fill("edited");
+		yield* report.getByRole("button", { name: "Preview report" }).click();
+		const preview = page.getByRole("dialog", { name: "Preview report" });
+		yield* preview.getByText("edited", { exact: true }).waitFor();
+		expect(yield* preview.getByText("Explanation", { exact: true }).count).toBe(0);
+		yield* preview.getByText("Excerpt", { exact: true }).waitFor();
+		expect(reports).toEqual([]);
+		yield* preview.getByRole("button", { name: "Send report" }).click();
+		yield* panel.getByText("Report sent").waitFor();
 		yield* page.goto(new URL("/settings/assistant", getFrontendUrl()).href);
 		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor();
 		yield* page.getByRole("button", { name: "Stop sharing with AI" }).click();
 		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor({ state: "hidden" });
 		expect((yield* client.call((api) => api.assistant.providerMetadata()))?.consentId).toBeNull();
+		expect(reports).toEqual([
+			{
+				trace: undefined,
+				cookie: undefined,
+				referrer: undefined,
+				body: { reason: "danger", excerpt: "edited" },
+			},
+		]);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
@@ -264,6 +299,26 @@ it.live("tries a numeric shortcut locally and approves only its placement", () =
 		yield* page.getByText("Your shortcut is ready.").waitFor();
 		expect(stableStringify(provider.requests.at(-1)?.body)).not.toContain("72.45");
 		expect((yield* apps.get()).home[0]?.optionId).toBe(entityId);
+		yield* page.getByRole("button", { name: "Report response" }).last().click();
+		const mobileReport = page.getByRole("dialog", { name: "Report response" });
+		yield* mobileReport.getByRole("radio", { name: "Other" }).waitFor();
+		yield* mobileReport.getByRole("textbox", { name: /Explanation/ }).fill("x".repeat(1000));
+		yield* mobileReport.getByRole("button", { name: "Preview report" }).click();
+		const mobilePreview = page.getByRole("dialog", { name: "Preview report" });
+		yield* mobilePreview.getByText("x".repeat(1000)).waitFor();
+		expect(
+			yield* page.use((native) =>
+				native
+					.getByRole("dialog", { name: "Preview report" })
+					.evaluate((dialog) =>
+						Array.from(dialog.querySelectorAll("div")).every(
+							(node) => node.scrollWidth <= node.clientWidth + 1,
+						),
+					),
+			),
+		).toBe(true);
+		yield* mobilePreview.getByRole("button", { name: "Back" }).click();
+		yield* mobileReport.getByRole("button", { name: "Cancel" }).click();
 		yield* page.goto(new URL("/settings/assistant", getFrontendUrl()).href);
 		yield* page.getByRole("button", { name: "Stop sharing with AI" }).waitFor();
 		expect(
