@@ -32,7 +32,7 @@ You need three variables to start Ryot. The others are optional.
 | `SERVER_ADMIN_ACCESS_TOKEN` | **Required.** A long random secret you enter to open Instance Admin, where you manage accounts. Generate one with `openssl rand -hex 32`. Do not change it later; see below. |
 | `TZ`                        | The server's time zone, used for daily tasks, such as `Europe/Amsterdam`. Default: `Etc/GMT`.                                                                                |
 | `USERS_ALLOW_REGISTRATION`  | Set to `false` to stop new people from creating accounts. Default: `true`.                                                                                                   |
-| `DISABLE_TELEMETRY`         | Set to `true` to turn off anonymous usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                               |
+| `DISABLE_TELEMETRY`         | Set to `true` to turn off optional usage analytics. See [Telemetry](/self-hosting/telemetry).                                                                                |
 
 <Aside type="caution" title="Keep your admin access token">
   Changing `SERVER_ADMIN_ACCESS_TOKEN` after setup signs everyone out, can lock out people who use

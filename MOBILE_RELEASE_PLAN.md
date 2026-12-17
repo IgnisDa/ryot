@@ -14,7 +14,7 @@ permissions and fallbacks can proceed while Apple considers the native API and i
 | --- | --- | --- |
 | [Deployment and billing](#deployment-and-billing) | 01–02 | Ready now |
 | [Account deletion](#account-deletion) | 03–05 | 03 is ready now. Cloud coordination also needs 01 and 02 |
-| [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | 06 is ready now. Deployment reporting also needs 01 |
+| [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented with the deployment setting from 01 |
 | [Ryo](#ryo) | 09–10 | Ready now |
 | [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Ready now. Apple determines which iOS capabilities can ship |
 | [Media and moderation](#media-and-moderation) | 14–15 | Ready now |
@@ -130,7 +130,7 @@ live data. Refunds continue under the existing terms.
 
 ## Privacy and telemetry
 
-- [ ] **06. Add privacy information and consent controls.**
+- [x] **06. Add privacy information and consent controls.**
 
   Publish a privacy policy on the website and link it before sign-in and in Settings. Explain Cloud
   and self-hosted responsibilities, storage and retention, health and location data, uploads, external
@@ -145,7 +145,7 @@ live data. Refunds continue under the existing terms.
   **Verify** no collection before consent, after refusal or withdrawal, or when disabled. Check
   multiple accounts, server changes and a custom Umami destination. All features work after refusal.
 
-- [ ] **07. Calculate application metrics on each instance.** Depends on 01 and 06.
+- [x] **07. Calculate application metrics on each instance.** Depends on 01 and 06.
 
   Replace [direct client tracking](kernel/client/src/modules/analytics/provider.tsx) with a limited
   set of authenticated usage signals. Count each consenting account locally across its devices.
@@ -172,7 +172,7 @@ live data. Refunds continue under the existing terms.
   platform. Test month boundaries, consent changes and weighted cohort rates. Two separate Ryot
   accounts count separately. Summing daily active users does not give monthly active users.
 
-- [ ] **08. Deliver daily totals directly to Umami.** Depends on 07.
+- [x] **08. Deliver daily totals directly to Umami.** Depends on 07.
 
   Move recipient configuration to the backend and preserve custom Umami destinations. Use a separate
   Umami website for app statistics. Submit numeric properties with the reporting timestamp in one
@@ -185,6 +185,38 @@ live data. Refunds continue under the existing terms.
   summed returners divided by summed eligible users. A local Umami 3.5.1 test summed 3 and 1,000
   correctly but counted a repeated 23 as 46. Some data loss is acceptable. Revisit retries only if
   [Umami adds event idempotency](https://github.com/umami-software/umami/issues/4923).
+
+### Privacy and telemetry verification
+
+- **06** — Single-account totals are allowed after explicit consent. The choice is scoped to
+  the account, server and Umami recipient. Docker uses the existing app website, separate from
+  marketing. Custom installations use `UMAMI_HOST_URL` and `UMAMI_WEBSITE_ID`. See the
+  [telemetry guide](apps/docs/src/content/docs/self-hosting/telemetry.md) and
+  [privacy policy](apps/website/app/routes/privacy.tsx).
+- **07** — Every active UTC day starts a cohort. For each interval, divide summed returners
+  by summed eligible accounts. Unit tests cover multiple devices and accounts, monthly boundaries,
+  exact return days, private plugins and unknown services.
+- **08** — Disposable Umami 3.5.1 and PostgreSQL 18 accepted two `daily-activity` events at
+  midnight UTC with a blank session country. The numeric property API behind Properties → Sum
+  returned 1,003 for 3 and 1,000. Umami can return HTTP 200 for filtered traffic, so delivery
+  also checks the collection receipt. Use the `daily-` event names to distinguish these totals
+  from earlier app events.
+
+`bun run check` passed. Root-level `bun turbo test` filtered to contract, kernel-messages,
+kernel-client, kernel-backend, docs, website and e2e passed. The following runs also passed.
+
+- `bun turbo test:integration --filter=@ryot-io/kernel-backend` passed all 1,841 tests.
+  Coverage includes account isolation, refusal, withdrawal, recipient changes, disabled
+  collection and no automatic resends after partial failure.
+- `bun turbo --filter=@ryot-io/e2e test:e2e -- src/browser/usage.test.ts src/browser/auth.test.ts`
+  passed both tests, including the sign-in link, custom recipient, refusal, opt-in and withdrawal.
+- `bun turbo --filter=@ryot-io/website test:e2e -- tests/e2e/browser/account.test.ts`
+  passed all three tests, including public access to the policy and deletion instructions.
+
+Before publishing, confirm operational retention for Ryot analytics, Cloud recovery copies
+and billing records. Verify the consent flow on signed devices and check production Umami
+receipt handling after deployment. Local verification used disposable services and browser
+viewports.
 
 ## Ryo
 
