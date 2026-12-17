@@ -254,18 +254,23 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 				audience: RyotQLAudience,
 				request: ExecutionRequest,
 				authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
+				restricted: boolean,
 				definitionContext?: DefinitionReadContext,
 			) =>
 				authorizeRequest(user.id, request, authorization).pipe(
 					Effect.andThen(
-						executeForUser(
-							user.id,
-							user.preferences.contentLanguage,
-							audience,
+						executeWithScope(
+							{
+								audience,
+								restricted,
+								type: "user",
+								userId: user.id,
+								definitionContext,
+								accessClass: authorization.accessClass,
+								language: user.preferences.contentLanguage,
+							},
 							request,
 							"screen",
-							authorization.accessClass,
-							definitionContext,
 						),
 					),
 				);
@@ -279,13 +284,16 @@ export class RyotQLService extends Context.Service<RyotQLService>()(
 					user: CurrentUserValue,
 					request: ExecutionRequest,
 					authorization: AuthorizationContext,
-				) => executeAuthorized(user, "kernel", request, authorization),
+					restricted: boolean,
+				) => executeAuthorized(user, "kernel", request, authorization, restricted),
 				executeForPluginAudience: (
 					user: CurrentUserValue,
 					request: ExecutionRequest,
 					authorization: AuthorizationContext | Pick<AuthorizationContext, "accessClass">,
+					restricted: boolean,
 					definitionContext?: DefinitionReadContext,
-				) => executeAuthorized(user, "plugin", request, authorization, definitionContext),
+				) =>
+					executeAuthorized(user, "plugin", request, authorization, restricted, definitionContext),
 				describe: (
 					user: CurrentUserValue,
 					source: ExecutionSource,

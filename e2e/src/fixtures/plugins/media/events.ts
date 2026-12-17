@@ -9,10 +9,10 @@ import { findMediaEntitySchema } from "./entity-schemas";
 import { seedMediaEntity } from "./media";
 
 const defaultMediaProperties = {
-	isNsfw: null,
 	sourceUrl: null,
 	description: null,
 	publishYear: null,
+	sexualContent: null,
 	providerRating: null,
 	productionStatus: null,
 };

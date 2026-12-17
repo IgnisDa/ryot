@@ -49,7 +49,7 @@ const keys = (
 	name: string,
 ) => rowFields(recipe, name).map((field) => ("key" in field ? field.key : null));
 describe("media music query recipes", () => {
-	it("selects only the duration and various-artists fields the music schema declares", () => {
+	it("selects only the duration, explicit-language and various-artists fields the music schema declares", () => {
 		const summary = keys(
 			bindRecipe(musicRecipes.summaryRecipe({ reference: { kind: "self" } }), {
 				entityId: "music-1",
@@ -57,7 +57,12 @@ describe("media music query recipes", () => {
 			"summary",
 		);
 
-		expect(summary.slice(-3)).toEqual(["progressPercent", "duration", "byVariousArtists"]);
+		expect(summary.slice(-4)).toEqual([
+			"progressPercent",
+			"duration",
+			"explicitLanguage",
+			"byVariousArtists",
+		]);
 		expect(summary).not.toContain("watchProviders");
 		expect(musicRecipes.presentationSource.fields.map(({ key }) => key)).toContain("duration");
 	});

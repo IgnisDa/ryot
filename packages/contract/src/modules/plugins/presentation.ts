@@ -11,6 +11,7 @@ const entityColumns = new Set([
 	"properties",
 	"providerId",
 	"populatedAt",
+	"restriction",
 	"entitySchemaSlug",
 	"populationStatus",
 	"translationStatus",

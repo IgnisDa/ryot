@@ -72,8 +72,8 @@ describe("manga.myanimelist sandbox script", () => {
 					expect(result.properties).toMatchObject({
 						volumes: 10,
 						chapters: 90,
-						isNsfw: false,
 						providerRating: 81,
+						sexualContent: false,
 						productionStatus: "Finished",
 						sourceUrl: "https://myanimelist.net/manga/1/Source",
 					});

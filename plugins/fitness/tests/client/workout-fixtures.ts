@@ -61,6 +61,7 @@ export const workoutDetails = (
 	videos: null,
 	comment: null,
 	supersets: null,
+	restriction: null,
 	caloriesBurnt: null,
 	exerciseMedia: null,
 	exerciseNotes: null,

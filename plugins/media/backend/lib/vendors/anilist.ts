@@ -20,7 +20,7 @@ import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { normalizeAnilistDescription } from "../anilist-description";
 import { numericExternalId } from "../external-id";
 import { MediaSandboxError } from "../failures";
-import { getUserAllowNsfw } from "../host";
+import { searchesAdultTitles } from "../host";
 import { mediaGenreGroups } from "../media-genres";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../role-accumulator";
@@ -493,7 +493,7 @@ export const searchAnilistMedia = (
 	input: ProviderSearchInput,
 	type: AnilistMediaType,
 ) =>
-	getUserAllowNsfw(host).pipe(
+	searchesAdultTitles(host, input).pipe(
 		Effect.flatMap((allowNsfw) =>
 			searchAnilist(
 				host,
@@ -603,7 +603,7 @@ export const anilistMediaDetails = <Media extends AnilistMediaDetails, Group, Pr
 			],
 			properties: {
 				...extended.properties,
-				isNsfw: media.isAdult,
+				sexualContent: media.isAdult,
 				providerRating: media.averageScore,
 				publishYear: media.startDate?.year ?? null,
 				productionStatus: media.status ? toTitleCaseFromDelimited(media.status) : null,

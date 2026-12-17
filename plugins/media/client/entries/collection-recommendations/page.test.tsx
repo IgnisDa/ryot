@@ -53,6 +53,7 @@ const recommendation = (id: string, overrides: RowsResult["items"][number] = {})
 	id,
 	image: null,
 	suggestedBy: 1,
+	restriction: null,
 	name: `Title ${id}`,
 	schemaSlug: "movie",
 	isInMediaLibrary: false,

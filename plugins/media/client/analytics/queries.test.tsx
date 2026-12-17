@@ -190,6 +190,7 @@ const sourceRecord = (name: string): MediaAnalyticsRecord => ({
 	id: name,
 	facts: {},
 	orderKey: name,
+	restriction: null,
 	mediaType: "music",
 	eventType: "complete",
 	entityId: "original-title",

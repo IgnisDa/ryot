@@ -42,6 +42,7 @@ const SUMMARY_ROW = {
 	state: "complete",
 	description: null,
 	publishDate: null,
+	restriction: null,
 	isMonitored: false,
 	name: "Fight Club",
 	providerRating: 86.5,
@@ -75,6 +76,7 @@ describe("media flat recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",
@@ -253,6 +255,7 @@ describe("media flat recipes", () => {
 						},
 					],
 				},
+				{ type: "isNull", expr: { field: "restriction", tableAlias: "person" } },
 				{
 					right: { type: "literal", value: "media-1" },
 					left: { field: "targetEntityId", tableAlias: "personRelationship" },
@@ -279,6 +282,7 @@ describe("media flat recipes", () => {
 						},
 					],
 				},
+				{ type: "isNull", expr: { field: "restriction", tableAlias: "company" } },
 				{ left: { field: "targetEntityId", tableAlias: "companyRelationship" } },
 				{
 					predicates: [
@@ -308,6 +312,7 @@ describe("media flat recipes", () => {
 						},
 					],
 				},
+				{ type: "isNull", expr: { field: "restriction", tableAlias: "suggested" } },
 				{
 					right: { type: "literal", value: "media-1" },
 					left: { field: "sourceEntityId", tableAlias: "suggestionRelationship" },
@@ -407,6 +412,7 @@ describe("media flat recipes", () => {
 						},
 					],
 				},
+				{ type: "isNull", expr: { field: "restriction", tableAlias: "groupMember" } },
 				{
 					operator: "neq",
 					right: { type: "literal", value: "media-1" },
@@ -626,6 +632,7 @@ describe("media flat recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",

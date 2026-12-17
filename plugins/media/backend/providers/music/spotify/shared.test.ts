@@ -170,10 +170,10 @@ describe("music.spotify sandbox script", () => {
 						},
 					]);
 					expect(result.properties).toEqual({
-						isNsfw: true,
 						duration: 215,
 						publishYear: 2019,
 						providerRating: 73,
+						explicitLanguage: true,
 						byVariousArtists: true,
 						publishDate: "2019-03-15",
 						sourceUrl: "https://open.spotify.com/track/t1",

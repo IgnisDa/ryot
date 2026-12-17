@@ -5,6 +5,7 @@ import {
 	entityIdentitySelection,
 	eq,
 	exists,
+	isNull,
 	join,
 	literal,
 	selectedField,
@@ -19,6 +20,9 @@ export type Table = Parameters<typeof column>[0];
 
 export const entityId = (entity: Table, id: Parameters<typeof eq>[1]) =>
 	eq(column(entity, "id"), id);
+
+/** Excludes titles an app-store reader may only see in their own library. */
+export const isUnrestricted = (entity: Table) => isNull(column(entity, "restriction"));
 
 export const entitySyncSelection = (entity: Table) => ({
 	populationStatus: selectedField(column(entity, "populationStatus"), EnrichmentState),

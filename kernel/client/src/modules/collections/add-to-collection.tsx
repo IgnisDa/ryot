@@ -121,7 +121,9 @@ export function AddToCollection(props: {
 			footer={<Button onClick={close}>{t(kernelMessage("common.action.done"))}</Button>}
 			title={t(
 				target.data
-					? kernelMessage("client.collections.picker.title-for", { name: target.data.name })
+					? kernelMessage("client.collections.picker.title-for", {
+							name: target.data.restriction ?? target.data.name,
+						})
 					: kernelMessage("client.collections.picker.title"),
 			)}
 		/>

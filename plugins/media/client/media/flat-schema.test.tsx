@@ -152,6 +152,7 @@ const presentationData = (overrides: Record<string, unknown> = {}) => {
 		id: "media-1",
 		publishDate: null,
 		publishYear: 1999,
+		restriction: null,
 		name: "Fight Club",
 		progressPercent: 42,
 		state: "in_progress",

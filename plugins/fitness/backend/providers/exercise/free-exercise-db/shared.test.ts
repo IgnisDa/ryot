@@ -85,7 +85,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench" },
+					{ page: 1, pageSize: 20, query: "bench", restricted: false },
 					host,
 					execution,
 				);
@@ -119,7 +119,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "crunch" },
+					{ page: 1, pageSize: 20, query: "crunch", restricted: false },
 					host,
 					execution,
 				);
@@ -135,7 +135,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 			Effect.gen(function* () {
 				const invalidError = yield* Effect.flip(
 					providerTestOperation("search", provider.operations.search).run(
-						{ page: 1, query: "", pageSize: 20 },
+						{ page: 1, query: "", pageSize: 20, restricted: false },
 						invalid.host,
 						execution,
 					),
@@ -146,7 +146,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 				});
 				const unexpectedError = yield* Effect.flip(
 					providerTestOperation("search", provider.operations.search).run(
-						{ page: 1, query: "", pageSize: 20 },
+						{ page: 1, query: "", pageSize: 20, restricted: false },
 						unexpected.host,
 						execution,
 					),
@@ -164,7 +164,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench" },
+					{ page: 1, pageSize: 20, query: "bench", restricted: false },
 					host,
 					execution,
 				);
@@ -367,7 +367,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench" },
+					{ page: 1, pageSize: 20, query: "bench", restricted: false },
 					host,
 					execution,
 				);
@@ -409,7 +409,7 @@ describe("exercise.free-exercise-db sandbox script", () => {
 		return Effect.runPromise(
 			Effect.gen(function* () {
 				const result = yield* providerTestOperation("search", provider.operations.search).run(
-					{ page: 1, pageSize: 20, query: "bench" },
+					{ page: 1, pageSize: 20, query: "bench", restricted: false },
 					host,
 					execution,
 				);

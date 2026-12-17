@@ -160,6 +160,7 @@ const respond = (
 								id: "t1",
 								name: "Push",
 								exerciseCount: 1,
+								restriction: null,
 								schemaSlug: "workout-template",
 								exercises: [{ exerciseId: "bench" }],
 								lastWorkout: rows([

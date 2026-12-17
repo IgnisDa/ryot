@@ -29,7 +29,7 @@ import {
 	type SavedViewSubject,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
-import { DisplayText } from "@ryot-io/i18n/message";
+import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-io/ryotql";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { DateTime, Option, Result, Schema } from "effect";
@@ -103,6 +103,7 @@ export const EntityBrowserResultItem = Schema.Struct({
 	sync: EntitySyncState,
 	entityId: Schema.String,
 	entitySchemaSlug: Schema.String,
+	restriction: Schema.NullOr(Message),
 	ownerPluginId: Schema.NullOr(Schema.String),
 	presentation: Schema.NullOr(EntityPresentationPayload),
 	cells: Schema.Array(
@@ -245,6 +246,7 @@ export const decodeEntityBrowserResult = (
 						name: values[entityBrowserFields.name],
 						entityId: values[entityBrowserFields.id],
 						ownerPluginId: values[entityBrowserFields.owner],
+						restriction: values[entityBrowserFields.restriction],
 						entitySchemaSlug: values[entityBrowserFields.schema],
 						presentation: yield* Schema.decodeUnknownResult(
 							Schema.NullOr(EntityPresentationPayload),

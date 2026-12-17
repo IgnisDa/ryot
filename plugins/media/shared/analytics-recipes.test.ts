@@ -435,6 +435,7 @@ describe("Media analytics recipes", () => {
 							id: "item",
 							name: "Anime",
 							orderKey: "item",
+							restriction: null,
 							entityId: "title",
 							mediaType: "anime",
 							eventType: "item-complete",

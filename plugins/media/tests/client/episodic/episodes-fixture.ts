@@ -27,6 +27,7 @@ export const episodicEpisodeRow = {
 	airingAt: null,
 	id: "episode-1",
 	episodeNumber: 1,
+	restriction: null,
 	state: "untracked",
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",

@@ -37,7 +37,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 
 		yield* page.goto(`${target.frontendUrl}/settings/preferences`);
 		yield* page.getByRole("combobox", { name: "Content language: Default" }).waitFor();
-		expect(yield* page.getByRole("switch", { name: "Show NSFW content" }).count).toBe(0);
+		expect(yield* page.getByRole("switch", { name: "Show adult titles" }).count).toBe(0);
 		yield* page.getByRole("combobox", { name: "Content language: Default" }).click();
 		yield* page.getByRole("option", { exact: true, name: "Spanish" }).click();
 		yield* page.getByRole("button", { name: "Save changes" }).click();
@@ -49,11 +49,11 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		const mediaLink = page.getByRole("main").getByRole("link", { name: "Media" });
 		yield* mediaLink.click();
 		yield* page.waitForURL((url) => /\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
-		const nsfw = page.getByRole("switch", { name: "Show NSFW content" });
-		yield* nsfw.waitFor({ state: "visible" });
-		expect(yield* nsfw.getAttribute("aria-checked")).toBe("false");
+		const adultTitles = page.getByRole("switch", { name: "Show adult titles" });
+		yield* adultTitles.waitFor({ state: "visible" });
+		expect(yield* adultTitles.getAttribute("aria-checked")).toBe("false");
 		yield* page.getByText("Movie sources", { exact: true }).waitFor({ state: "visible" });
-		yield* nsfw.click();
+		yield* adultTitles.click();
 		yield* page
 			.getByRole("combobox", { exact: true, name: "Viewing country: Automatic (browser region)" })
 			.click();
@@ -62,7 +62,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.getByRole("button", { name: "Save changes" }).click();
 		yield* page.getByText("Plugin settings saved.").waitFor({ state: "visible" });
 		yield* page.reload();
-		expect(yield* nsfw.getAttribute("aria-checked")).toBe("true");
+		expect(yield* adultTitles.getAttribute("aria-checked")).toBe("true");
 		yield* page.getByRole("combobox", { exact: true, name: "Viewing country: India" }).waitFor();
 		const mediaSetting = yield* findMediaPluginUserSettings(owner.client);
 		expect(mediaSetting.settings).toMatchObject({
@@ -74,7 +74,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.getByRole("button", { name: "Reset to defaults" }).click();
 		yield* page.getByText("Plugin settings reset to defaults.").waitFor({ state: "visible" });
 		yield* page.reload();
-		expect(yield* nsfw.getAttribute("aria-checked")).toBe("false");
+		expect(yield* adultTitles.getAttribute("aria-checked")).toBe("false");
 		yield* page
 			.getByRole("combobox", { exact: true, name: "Viewing country: Automatic (browser region)" })
 			.waitFor();

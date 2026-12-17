@@ -246,6 +246,22 @@ export const mediaCountFact = (
 				label: text("count.fact-label", { kind, count }),
 			};
 
+export const explicitLanguageLabel = (text: MediaText, explicitLanguage: null | boolean) =>
+	explicitLanguage === true ? [text("label.explicit")] : [];
+
+export const explicitLanguageFact = (
+	text: MediaText,
+	explicitLanguage: null | boolean,
+): undefined | MediaSummaryFact =>
+	explicitLanguage === true
+		? {
+				inline: true,
+				icon: "circle-alert",
+				value: text("label.explicit"),
+				label: text("property.explicit-language"),
+			}
+		: undefined;
+
 /** Episode progress over the aired set, e.g. "10 of 10 complete, 3 upcoming". */
 export const mediaEpisodicAiredLabel = (
 	text: MediaText,

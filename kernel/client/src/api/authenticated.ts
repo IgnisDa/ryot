@@ -4,7 +4,7 @@ import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
 } from "@ryot-io/contract/modules/pages/read-only-frame";
-import { BROWSER_SESSION_HEADER } from "@ryot-io/contract/oauth";
+import { BROWSER_SESSION_HEADER, CONTENT_RESTRICTION_HEADER } from "@ryot-io/contract/oauth";
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -14,6 +14,7 @@ import { serverApiUrl } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
 import { decodeOAuthTokenIdentity } from "#/modules/auth/token-identity";
 import { type OAuthTokenError, OAuthTokenService } from "#/modules/auth/token-service";
+import { isNativePlatform } from "#/modules/navigation/native-navigation";
 
 import { appHeaders } from "./application-id";
 
@@ -89,6 +90,10 @@ export const requestAuthorization = (
 const readOnlyFrameHeaders = (scope: ApiScope): Record<string, string> =>
 	scope.readOnlyFrame ? { [READ_ONLY_FRAME_HEADER]: "1" } : {};
 
+/** App-store builds share one content policy on Android and iOS. */
+const contentRestrictionHeaders = (): Record<string, string> =>
+	isNativePlatform() ? { [CONTENT_RESTRICTION_HEADER]: "restricted" } : {};
+
 export const makeAuthenticatedApi = (
 	tokens: OAuthTokenService["Service"],
 	http: HttpClient.HttpClient,
@@ -103,6 +108,7 @@ export const makeAuthenticatedApi = (
 					...headers,
 					...appHeaders(),
 					...readOnlyFrameHeaders(scope),
+					...contentRestrictionHeaders(),
 				}).pipe(Effect.flatMap(program), Effect.provideService(HttpClient.HttpClient, http));
 			}).pipe(
 				Effect.mapError((cause) =>

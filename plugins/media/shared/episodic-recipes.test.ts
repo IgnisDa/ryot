@@ -244,6 +244,7 @@ describe("episodic media recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",

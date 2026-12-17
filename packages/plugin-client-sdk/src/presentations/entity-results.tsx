@@ -60,17 +60,18 @@ export type EntityPresentationComponentProps<Data> = {
 	readonly reference: EntityReference;
 };
 
-export type EntityReference = EntitySyncState & {
-	readonly entityId: string;
-	readonly name: null | string;
-	readonly entitySchemaSlug: string;
-	readonly ownerPluginId: null | string;
-};
-
 export type EntityPresentationDefinition = {
 	readonly prepare: EntityPresentationPrepare;
 	readonly entity?: EntityPresentationDefinition;
 	readonly component: ComponentType<EntityPresentationComponentProps<unknown>>;
+};
+
+export type EntityReference = EntitySyncState & {
+	readonly entityId: string;
+	readonly name: null | string;
+	readonly entitySchemaSlug: string;
+	readonly restriction?: null | Message;
+	readonly ownerPluginId: null | string;
 };
 
 export type EntityPresentationPrepare<Data = unknown> = (context: {
@@ -215,11 +216,18 @@ export const EntityPresentationRegistryProvider = ({
 
 const untitled = kernelMessage("sdk.entity-results.untitled");
 
+const referenceTitle = (t: ReturnType<typeof useT>, reference: EntityReference) => {
+	if (reference.restriction) {
+		return t(reference.restriction);
+	}
+	return reference.name ?? t(untitled);
+};
+
 const BasicEntityLink = ({ reference }: { readonly reference: EntityReference }) => {
 	const t = useT();
 	return (
 		<PluginLink to={{ kind: "entity", entityId: reference.entityId }}>
-			{reference.name ?? t(untitled)}
+			{referenceTitle(t, reference)}
 		</PluginLink>
 	);
 };
@@ -286,7 +294,7 @@ const GenericEntityCard = ({
 			layout={layout}
 			reference={reference}
 			typeName={schemaName(reference)}
-			title={reference.name ?? t(untitled)}
+			title={referenceTitle(t, reference)}
 		/>
 	);
 };

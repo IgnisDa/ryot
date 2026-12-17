@@ -182,14 +182,25 @@ const propertyFields = (
 					} as const,
 				]
 			: []),
-		...("isNsfw" in fields
+		...("sexualContent" in fields
 			? [
 					{
 						kind: "value",
 						type: "boolean",
-						key: "adultContent",
-						expression: propertyBoolean(subject, "isNsfw"),
-						label: catalogMessage("property.adult-content"),
+						key: "sexualContent",
+						label: catalogMessage("property.sexual-content"),
+						expression: propertyBoolean(subject, "sexualContent"),
+					} as const,
+				]
+			: []),
+		...("explicitLanguage" in fields
+			? [
+					{
+						kind: "value",
+						type: "boolean",
+						key: "explicitLanguage",
+						label: catalogMessage("property.explicit-language"),
+						expression: propertyBoolean(subject, "explicitLanguage"),
 					} as const,
 				]
 			: []),

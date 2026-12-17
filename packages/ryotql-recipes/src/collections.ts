@@ -30,7 +30,7 @@ import {
 	getOrderedPropertySchemaFieldEntries,
 	type PropertySchema as PropertySchemaValue,
 } from "@ryot-io/contract/schema/property-schema";
-import { type DisplayText, stampNamespace } from "@ryot-io/i18n/message";
+import { type DisplayText, Message, stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { Recipe } from "@ryot-io/ryotql";
 import {
@@ -352,7 +352,10 @@ export const collectionMembershipTargetRecipe = (() => {
 			target: selectedOptionalRow(entity, {
 				orderBy: [ascending(column(entity, "id"))],
 				where: eq(column(entity, "id"), recipeParameters.value("entityId")),
-				selection: { name: selectedField(column(entity, "name"), Schema.String) },
+				selection: {
+					name: selectedField(column(entity, "name"), Schema.String),
+					restriction: selectedField(column(entity, "restriction"), Schema.NullOr(Message)),
+				},
 			}),
 		},
 	});
@@ -664,6 +667,7 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 			entityId: selectedField(column(entity, "id"), EntityId),
 			name: selectedField(column(entity, "name"), Schema.String),
 			addedAt: selectedField(column(membership, "createdAt"), Schema.String),
+			restriction: selectedField(column(entity, "restriction"), Schema.NullOr(Message)),
 			properties: selectedField(column(membership, "properties"), MembershipProperties),
 			entitySchemaSlug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
 			populationStatus: selectedField(column(entity, "populationStatus"), EnrichmentState),
@@ -736,6 +740,7 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 								items: page.items.map((member, index) => ({
 									name: member.name,
 									entityId: member.entityId,
+									restriction: member.restriction,
 									ownerPluginId: member.ownerPluginId,
 									entitySchemaSlug: member.entitySchemaSlug,
 									presentation: raw.items[index]?.[ENTITY_PRESENTATION_FIELD] ?? null,

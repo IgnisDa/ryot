@@ -30,6 +30,7 @@ export const contextTarget = (overrides: Row = {}) => ({
 	chapters: null,
 	episodes: null,
 	position: null,
+	restriction: null,
 	state: "untracked",
 	schemaSlug: "movie",
 	progressPercent: null,

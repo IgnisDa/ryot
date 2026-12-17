@@ -17,6 +17,7 @@ const creatorSummaryRecipe = bindRecipe(
 export const creatorSummaryRow = {
 	id: "creator-1",
 	isCustom: false,
+	restriction: null,
 	isMonitored: false,
 	name: "Edward Norton",
 	schemaSlug: "creator",

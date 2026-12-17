@@ -20,6 +20,7 @@ export const showSummaryRow = {
 	airedEpisodes: 4,
 	state: "complete",
 	publishYear: 2025,
+	restriction: null,
 	watchedEpisodes: 1,
 	isMonitored: false,
 	schemaSlug: "show",

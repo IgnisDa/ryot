@@ -18,6 +18,7 @@ export const showEpisodeRow = {
 	seasonNumber: 1,
 	episodeNumber: 1,
 	state: "complete",
+	restriction: null,
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",
 	schemaSlug: "show-episode",
@@ -36,6 +37,7 @@ export const showSeasonRow = {
 	seasonNumber: 1,
 	upcomingTotal: 0,
 	name: "Season 1",
+	restriction: null,
 	schemaSlug: "show-season",
 	releaseDate: "2025-03-13",
 	description: "The complete limited series.",
@@ -61,6 +63,7 @@ export const decodeShowSeasonsResult = (input: {
 			: [
 					{
 						id: "show-1",
+						restriction: null,
 						schemaSlug: "show",
 						name: "Adolescence",
 						episodeOrders: null,

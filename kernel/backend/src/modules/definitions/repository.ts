@@ -128,6 +128,7 @@ const toEntitySchema = (
 	mergeIdentityProperties: row.mergeIdentityProperties,
 	...(row.library ? { library: row.library } : {}),
 	...(row.editor ? { editor: row.editor } : {}),
+	...(row.restriction ? { restriction: row.restriction } : {}),
 	...(row.browse ? { browse: row.browse } : {}),
 	...(row.userState ? { userState: row.userState } : {}),
 	eventSchemas: Object.fromEntries(
@@ -313,6 +314,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										browse: definition.browse ?? null,
 										library: definition.library ?? null,
 										userState: definition.userState ?? null,
+										restriction: definition.restriction ?? null,
 										propertiesSchema: definition.propertiesSchema,
 										mergeIdentityProperties: [...definition.mergeIdentityProperties],
 										occursAtProperties:

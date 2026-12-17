@@ -11,6 +11,7 @@ const identity = (id: string, schemaSlug: string) => ({
 	schemaSlug,
 	image: null,
 	backdrop: null,
+	restriction: null,
 	name: `Media ${id}`,
 	translationStatus: { state: "idle", availability: "none" },
 	populationStatus: { state: "succeeded", availability: "complete" },

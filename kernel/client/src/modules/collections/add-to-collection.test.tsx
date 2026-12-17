@@ -60,7 +60,7 @@ const mountManager = (
 		query: (document) =>
 			Effect.gen(function* () {
 				if ("target" in bindTestRequest(document).queries) {
-					return { data: { target: rows([{ name: "Example item" }]) } };
+					return { data: { target: rows([{ restriction: null, name: "Example item" }]) } };
 				}
 				if ("collections" in bindTestRequest(document).queries) {
 					const searching = (yield* encodeJson(bindTestRequest(document)).pipe(

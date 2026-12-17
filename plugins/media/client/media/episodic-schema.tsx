@@ -114,8 +114,8 @@ type MediaEpisodicSchemaDescriptor<
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
-	readonly presentationFacts: (data: Presentation) => readonly string[];
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
+	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
 	readonly presentationDetail: (data: Presentation, copy: MediaCopy) => string | undefined;
 	readonly overviewTrailing?: (input: {
 		readonly summary: Summary;
@@ -376,7 +376,7 @@ export const defineEpisodicMediaSchema = <
 				release={release}
 				compact={props.compact}
 				status={lifecycleLabel(text, data)}
-				facts={descriptor.presentationFacts(data)}
+				facts={descriptor.presentationFacts(data, copy)}
 			/>
 		);
 	}

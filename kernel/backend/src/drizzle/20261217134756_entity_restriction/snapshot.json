@@ -1,0 +1,37 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "a1a2a0fd-5227-4718-a831-fdc88b2fc4d8",
+	"prevIds": ["37d6ba4e-abc8-49e4-8d0c-7ec250642887"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "definition_entity_schema", "restriction"],
+			"writes": [
+				"s|col|public.definition_entity_schema.restriction",
+				"n|col|public.definition_entity_schema.restriction",
+				"e|col|public.definition_entity_schema.restriction"
+			],
+			"reads": ["n|tbl|public.definition_entity_schema", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "definition_entity_schema",
+				"name": "restriction",
+				"type": "jsonb",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

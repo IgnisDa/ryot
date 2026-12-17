@@ -80,6 +80,7 @@ const workout = (overrides: Partial<WorkoutListItem> = {}): WorkoutListItem => (
 const template: NonNullable<WorkoutListItem["template"]> = {
 	comment: null,
 	name: "Legs B",
+	restriction: null,
 	id: EntityId.make("t1"),
 	createdAt: "2026-01-01T00:00:00.000Z",
 	schemaSlug: EntitySchemaSlug.make("workout-template"),

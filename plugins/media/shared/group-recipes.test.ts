@@ -49,6 +49,7 @@ describe("media group recipes", () => {
 						},
 					],
 				},
+				{ type: "isNull", expr: { field: "restriction", tableAlias: "groupFixtureMember" } },
 				{ right: { type: "literal", value: "group-1" } },
 				{
 					predicates: [

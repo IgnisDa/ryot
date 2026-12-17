@@ -222,6 +222,7 @@ export const browserRow = (entityId: string, name: string) => ({
 	memberCount: 0,
 	__entityBrowserName: name,
 	__entityBrowserId: entityId,
+	__entityBrowserRestriction: null,
 	__entityBrowserSchemaSlug: "item",
 	__entityBrowserOwnerPluginId: "fixture",
 	__entityBrowserPopulationStatus: { state: "succeeded", availability: "complete" },

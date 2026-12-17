@@ -417,9 +417,9 @@ export const mediaPlugin = definePlugin({
 				position: 0,
 				type: "boolean",
 				defaultValue: false,
-				label: catalogMessage("property.show-nsfw-content"),
-				hint: catalogMessage("property.show-nsfw-content-hint"),
-				description: "Allow providers to include adult metadata and results.",
+				label: catalogMessage("property.show-adult-titles"),
+				hint: catalogMessage("property.show-adult-titles-hint"),
+				description: "Include sexually explicit titles in provider search results.",
 			},
 			[UPCOMING_ONE_PER_TITLE_SETTING]: {
 				position: 2,

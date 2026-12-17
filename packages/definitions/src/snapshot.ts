@@ -5,6 +5,7 @@ import {
 	pluginEventGroupIssue,
 } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
+	EntityRestriction,
 	EventHistory,
 	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
@@ -83,6 +84,7 @@ const EntitySchemaDefinition = Schema.Struct({
 	propertiesSchema: PropertySchema,
 	editor: Schema.optional(PluginEntityEditor),
 	browse: Schema.optional(EntitySchemaBrowse),
+	restriction: Schema.optional(EntityRestriction),
 	refreshIntervalDays: Schema.optional(Schema.Int),
 	eventSchemas: Schema.Array(EventSchemaDefinition),
 	library: Schema.optional(ProviderLibraryMembership),

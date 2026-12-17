@@ -73,6 +73,7 @@ const recordRow = (
 	id,
 	name,
 	orderKey: id,
+	restriction: null,
 	facts: options.facts ?? {},
 	mediaType: options.mediaType ?? "book",
 	eventType: options.eventType ?? "progress",

@@ -120,16 +120,16 @@ export const details = defineProviderOperation("details", (input, host) =>
 		const duration = durationMs === null ? null : Math.trunc(durationMs / 1000);
 		const popularity = numberValue(track?.["popularity"]);
 		const explicit = track?.["explicit"];
-		const isNsfw = typeof explicit === "boolean" ? explicit : null;
+		const explicitLanguage = typeof explicit === "boolean" ? explicit : null;
 		const sourceUrl = stringValue(asRecord(track?.["external_urls"])?.["spotify"]);
 
 		return {
 			name: title,
 			properties: {
-				isNsfw,
 				duration,
 				sourceUrl,
 				publishYear,
+				explicitLanguage,
 				byVariousArtists,
 				providerRating: popularity,
 				publishDate: album ? getPublishDate(album["release_date"]) : null,

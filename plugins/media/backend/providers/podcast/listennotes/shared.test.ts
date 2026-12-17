@@ -435,10 +435,10 @@ describe("podcast.listennotes sandbox script", () => {
 						},
 					]);
 					expect(result.properties).toMatchObject({
-						isNsfw: true,
 						totalEpisodes: 1,
 						publishYear: 2020,
 						providerRating: 62,
+						explicitLanguage: true,
 						publishDate: "2020-01-01",
 						description: "A great show.",
 						unlinkedCreators: [{ name: "Acme Media", roleCode: "publisher" }],

@@ -174,13 +174,15 @@ Cross-schema home recipes live in `shared/`; `manifest/query-recipes.ts` owns sa
   and whether a rebuild of the Media folds is running, during which that count is only a lower
   bound. The home screen shows that as one note above its rails.
 - `discovery-recipes.ts` selects suggestions from the latest completion that still has suggestions
-  and interleaves the latest per-schema trending ranks. Both exclude known NSFW entries.
+  and interleaves the latest per-schema trending ranks. Both exclude titles classified as sexual
+  content.
   Recommendations arrive only with a `full` population, so the `media.suggestion-source`
   automation asks for one (`populationRequests`) for the latest title each batch of completions
   finishes, such as a title an import populated at `base`.
 - Collection recommendations (`collectionPages.recommendations`) rank every title that collection
   members suggest by how many members suggest it, then by name, with name search and cursor pages.
-  They exclude the collection's own members and known NSFW titles but keep library titles, which
+  They exclude the collection's own members and titles classified as sexual content but keep
+  library titles, which
   show the in-library mark. The page separates a collection whose members have no suggestions from
   one whose suggestions are all already members, and a missing or inaccessible collection.
 - `upcoming-recipes.ts` feeds the home Upcoming rail from four sources: unwatched regular show and
@@ -268,7 +270,8 @@ authorized global provider population maintains global links. Custom media uses 
 relationship picker, including catalog import and inline private genre creation. Private genres
 remain separate identities even when their names match catalog genres.
 
-`allowNsfw` is an installation preference; entity language is kernel-owned. The user settings also
+`allowNsfw` ("Show adult titles") lets provider search return sexually explicit titles; a search from
+an app-store client never does. Entity language is kernel-owned. The user settings also
 hold one "Where you consume" list per builtin media type (`consumedOnBook` through
 `consumedOnVisualNovel`, mapped from schema slugs in `shared/remembered-lists.ts`), seeded with
 per-type defaults; logging appends each new value. The Log activity sheet suggests
@@ -413,6 +416,22 @@ and Japanese response languages, as [documented by Apple](https://performance-pa
 other languages return an empty translation so canonical content remains visible. AniList maps
 supported English and Japanese tags to its English, native, or romaji title modes.
 Providers that expose only a language code retain their own language-level conversion.
+
+### Content classification
+
+Providers record two independent classifications; each is `true`, `false`, or `null` when the
+provider says nothing, and a provider refresh fills them:
+
+- `sexualContent` marks sexually explicit titles: TMDB `adult` (movies, shows with their seasons and
+  episodes, and people), AniList `isAdult`, MyAnimeList `nsfw: black` (`gray` stays unrestricted),
+  and Audible adult products. Every schema that can carry it declares a `restriction` on it, so an
+  app-store client receives such a title only as "Restricted movie" (and so on) with the retained
+  dates, counts and lengths, without its name, artwork, description, genres or links. Its detail
+  page drops the Overview tab and editing but keeps activity, progress, rating, collections and
+  removal. Related-title rails, credits, group members and suggestions exclude restricted titles,
+  and discovery excludes sexual titles for every client. A title with no classification shows.
+- `explicitLanguage` marks explicit lyrics or speech (Spotify tracks and Listen Notes podcasts). It
+  never restricts; music and podcast rows and headers show an **Explicit** label.
 
 ## Operations
 

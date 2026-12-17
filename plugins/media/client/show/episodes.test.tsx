@@ -164,6 +164,7 @@ const showAdapter = (input: {
 					show: rows([
 						{
 							id: "show-1",
+							restriction: null,
 							schemaSlug: "show",
 							name: "Adolescence",
 							seasonTotal: seasons.length,

@@ -61,8 +61,8 @@ const buildDetailsResult = (
 		properties: {
 			runtime,
 			providerRating,
-			isNsfw: movieData["adult"] === true ? true : null,
 			productionStatus: stringValue(movieData["status"]),
+			sexualContent: typeof movieData["adult"] === "boolean" ? movieData["adult"] : null,
 			...originalLanguageProperties(movieData["original_language"], "tmdb"),
 			publishYear: parsePublishYear(movieData["release_date"]),
 			watchProviders: collectWatchProviders(watchProvidersData),

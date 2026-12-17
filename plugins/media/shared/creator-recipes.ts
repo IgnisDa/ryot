@@ -24,7 +24,7 @@ import {
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { mediaArtworkPurpose } from "./entity-presentations";
-import { entityId, type Table } from "./entity-selections";
+import { entityId, isUnrestricted, type Table } from "./entity-selections";
 import {
 	type creditCharacterSelection,
 	creditSelection,
@@ -84,6 +84,7 @@ const creditInclude = <const Selection extends SelectedSelection>(
 		],
 		where: and(
 			eq(column(credit, "entitySchemaSlug"), literal(input.target)),
+			isUnrestricted(credit),
 			eq(column(credit, "entitySchemaPluginId"), column(input.creator, "entitySchemaPluginId")),
 			eq(
 				column(relationship, "relationshipSchemaPluginId"),

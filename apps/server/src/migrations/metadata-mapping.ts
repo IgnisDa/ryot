@@ -52,7 +52,7 @@ COALESCE(
 	jsonb_strip_nulls(jsonb_build_object(
 		'images', ${buildLegacyImageArraySql("metadata")},
 		'publishYear', metadata.publish_year,
-		'isNsfw', metadata.is_nsfw,
+		'sexualContent', metadata.is_nsfw,
 		'publishDate', to_char(metadata.publish_date, 'YYYY-MM-DD'),
 		'sourceUrl', metadata.source_url,
 		'description', metadata.description,

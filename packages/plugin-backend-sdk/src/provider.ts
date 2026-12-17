@@ -41,6 +41,14 @@ const integerWithFallback = (fallback: number, maximum?: number) =>
 
 export const providerSearchInputSchema = strictStruct({
 	options: Schema.optional(Schema.Record(Schema.String, JsonValue)),
+	/** The searcher uses an app-store client: omit content the plugin's entity restrictions cover. */
+	restricted: Schema.optional(Schema.Boolean).pipe(
+		Schema.decodeTo(Schema.Boolean, {
+			encode: SchemaGetter.required(),
+			decode: SchemaGetter.withDefault(Effect.succeed(false)),
+		}),
+		Schema.withConstructorDefault(Effect.succeed(false)),
+	),
 	query: querySchema.pipe(
 		(schema) =>
 			Schema.optional(schema).pipe(

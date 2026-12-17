@@ -109,7 +109,7 @@ describe("anime.myanimelist sandbox script", () => {
 		);
 	});
 
-	it("maps dates, NSFW flags, status casing, and the single airing entry", () => {
+	it("maps dates, suggestive content as unrestricted, status casing, and the single airing entry", () => {
 		const host = makeHost(() =>
 			httpSuccess({
 				id: 1,
@@ -133,10 +133,10 @@ describe("anime.myanimelist sandbox script", () => {
 			).pipe(
 				Effect.map((result) => {
 					expect(result.properties).toEqual({
-						isNsfw: true,
 						episodes: 12,
 						publishYear: 2024,
 						providerRating: 81,
+						sexualContent: false,
 						publishDate: "2024-01-05",
 						description: "Plain synopsis",
 						productionStatus: "Currently Airing",
@@ -195,7 +195,7 @@ describe("anime.myanimelist sandbox script", () => {
 		);
 	});
 
-	it("requests the nsfw flag only when the user allows it", () => {
+	it("requests the nsfw flag only when the user allows it outside app-store clients", () => {
 		const requestUrls: string[] = [];
 		const collectUrl = (url: string) => {
 			requestUrls.push(url);
@@ -216,9 +216,18 @@ describe("anime.myanimelist sandbox script", () => {
 						execution,
 					),
 				),
+				Effect.flatMap(() =>
+					runSandboxTestScript(
+						providerTestOperation("search", provider.operations.search),
+						{ page: 1, pageSize: 20, query: "hero", restricted: true },
+						makeHost((_method, url) => collectUrl(url), true),
+						execution,
+					),
+				),
 				Effect.map(() => {
 					expect(requestUrls[0]).not.toContain("nsfw=true");
 					expect(requestUrls[1]).toContain("nsfw=true");
+					expect(requestUrls[2]).not.toContain("nsfw=true");
 					expect(requestUrls[0]).toContain("https://api.myanimelist.net/v2/anime?");
 					return undefined;
 				}),

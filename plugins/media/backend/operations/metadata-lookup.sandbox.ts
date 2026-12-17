@@ -62,7 +62,7 @@ export default defineOperation({
 					searchProviders,
 					(provider) =>
 						provider
-							.search({ query, page: 1, pageSize: 20 }, host, execution)
+							.search({ query, page: 1, pageSize: 20, restricted: false }, host, execution)
 							.pipe(
 								Effect.map(({ items }) =>
 									items.map((item): MetadataLookupTitleMatchCandidate => ({

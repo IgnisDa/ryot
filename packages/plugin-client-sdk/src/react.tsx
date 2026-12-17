@@ -14,14 +14,15 @@ export { useEntitySchemaName } from "./presentations/schema-names";
 export { assetKey, collectManagedAssetLocators } from "./assets/keys";
 export { useEntitlement, useUserPreferences } from "./queries/account";
 export { useRequestEntityEnrichment } from "./queries/entity-enrichment";
-export { useHostScreen, useManageReminders } from "./queries/host-screen";
 export { useEntitySettle, useEntityRefresh } from "./refresh/entity-hooks";
+export { useEntityName, type NamedEntity } from "./presentations/entity-name";
 export { renderSchemaAsset, useSchemaAssetUpload } from "./assets/schema-form";
 export { usePageRefresh, usePageRefreshRequest } from "./refresh/page-registry";
 export { type RyotSubmission, submissionInvocation } from "./queries/submission";
 export { useT, useLocale, useRichText, useFormatters } from "@ryot-io/i18n/react";
 export { useDeviceStorage, type DeviceStorageState } from "./queries/device-storage";
 export { useAssetUrl, useManagedAssetUrl, ManagedAssetProvider } from "./assets/provider";
+export { useHostScreen, useManageReminders } from "./queries/host-screen";
 export { usePagination, useReportedPages, useRyotInfiniteQuery } from "./queries/pagination-hook";
 export {
 	managedAssetKey,

@@ -17,6 +17,7 @@ export const flatSummaryRow = {
 	isCustom: false,
 	publishYear: 1999,
 	state: "complete",
+	restriction: null,
 	isMonitored: false,
 	name: "Fight Club",
 	providerRating: 86.5,

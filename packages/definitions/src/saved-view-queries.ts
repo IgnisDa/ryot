@@ -68,6 +68,7 @@ export const deriveSavedViewQueries = (
 		? [
 				{ expr: column(entity, "id"), key: entityBrowserFields.id },
 				{ expr: column(entity, "name"), key: entityBrowserFields.name },
+				{ expr: column(entity, "restriction"), key: entityBrowserFields.restriction },
 				{ key: entityBrowserFields.owner, expr: column(entity, "entitySchemaPluginId") },
 				{ key: entityBrowserFields.schema, expr: column(entity, "entitySchemaSlug") },
 				{ key: entityBrowserFields.population, expr: column(entity, "populationStatus") },

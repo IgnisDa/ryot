@@ -28,11 +28,19 @@ export default defineOperation({
 					const movie =
 						preferredEntitySchemaSlug === "show"
 							? []
-							: (yield* movieSearch({ query, page: 1, pageSize: 20 }, host, execution)).items;
+							: (yield* movieSearch(
+									{ query, page: 1, pageSize: 20, restricted: false },
+									host,
+									execution,
+								)).items;
 					const show =
 						preferredEntitySchemaSlug === "movie"
 							? []
-							: (yield* showSearch({ query, page: 1, pageSize: 20 }, host, execution)).items;
+							: (yield* showSearch(
+									{ query, page: 1, pageSize: 20, restricted: false },
+									host,
+									execution,
+								)).items;
 					const candidates: MetadataLookupTitleMatchCandidate[] = [
 						...movie.map((value): MetadataLookupTitleMatchCandidate => ({
 							title: value.title,

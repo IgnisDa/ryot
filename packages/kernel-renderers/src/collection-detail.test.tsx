@@ -271,6 +271,7 @@ const memberIdsReply = (entityIds: readonly string[], nextCursor: null | string)
 const itemMember = {
 	name: "Sample",
 	properties: {},
+	restriction: null,
 	entityId: "item-1",
 	typeLabelKey: null,
 	ownerPluginId: null,
@@ -807,6 +808,7 @@ describe("collection detail", () => {
 					members: [
 						{
 							name: "Sample",
+							restriction: null,
 							entityId: "item-1",
 							typeLabelKey: null,
 							ownerPluginId: "fixture",
@@ -818,6 +820,7 @@ describe("collection detail", () => {
 						},
 						{
 							name: "Favorites",
+							restriction: null,
 							entityId: "col-2",
 							typeLabelKey: null,
 							ownerPluginId: null,
@@ -893,6 +896,7 @@ describe("collection detail", () => {
 						{
 							name: "Sample",
 							properties: {},
+							restriction: null,
 							entityId: "item-1",
 							typeLabelKey: null,
 							ownerPluginId: "fixture",

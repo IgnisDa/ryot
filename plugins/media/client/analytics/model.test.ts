@@ -196,6 +196,7 @@ describe("Media analytics presentation model", () => {
 			id: "item",
 			name: "Anime",
 			orderKey: "item",
+			restriction: null,
 			entityId: "anime",
 			mediaType: "anime",
 			eventType: "item-complete",

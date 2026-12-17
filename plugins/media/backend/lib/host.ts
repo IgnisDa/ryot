@@ -3,6 +3,7 @@ import {
 	httpFailureResponse,
 	type ScriptHost,
 } from "@ryot-io/plugin-backend-sdk/core";
+import type { ProviderSearchInput } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
@@ -36,10 +37,16 @@ export const tokenCacheTtlSeconds = (expiresIn: null | number) =>
 		Math.max(60, (expiresIn !== null && expiresIn > 0 ? expiresIn : 3600) - 300),
 	);
 
-export const getUserAllowNsfw = (host: Pick<ScriptHost, "getUserSettings">) =>
-	host.getUserSettings().pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(userSettingsSchema)),
-		Effect.map(({ allowNsfw }) => allowNsfw),
-	);
+/** Whether a search may include sexually explicit titles, which an app-store searcher never sees. */
+export const searchesAdultTitles = (
+	host: Pick<ScriptHost, "getUserSettings">,
+	input: Pick<ProviderSearchInput, "restricted">,
+) =>
+	input.restricted
+		? Effect.succeed(false)
+		: host.getUserSettings().pipe(
+				Effect.flatMap(Schema.decodeUnknownEffect(userSettingsSchema)),
+				Effect.map(({ allowNsfw }) => allowNsfw),
+			);
 
 export const isNotFound = (error: unknown) => httpFailureResponse(error)?.status === 404;

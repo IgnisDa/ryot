@@ -1,0 +1,1 @@
+ALTER TABLE "definition_entity_schema" ADD COLUMN "restriction" jsonb;

@@ -1,7 +1,4 @@
-import { Schema } from "@ryot-io/plugin-kit/effect";
-import { propertyBoolean, selectedField } from "@ryot-io/plugin-kit/ryotql";
-
-import { mediaFlatRecipes, mediaNumberField } from "./media-recipes";
+import { mediaBooleanField, mediaFlatRecipes, mediaNumberField } from "./media-recipes";
 
 export const musicRecipes = mediaFlatRecipes({
 	slug: "music",
@@ -10,12 +7,13 @@ export const musicRecipes = mediaFlatRecipes({
 	consumptionUnit: "minutes",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: () => ({}),
-	presentationFields: (entity) => ({ duration: mediaNumberField(entity, "duration") }),
+	presentationFields: (entity) => ({
+		duration: mediaNumberField(entity, "duration"),
+		explicitLanguage: mediaBooleanField(entity, "explicitLanguage"),
+	}),
 	summaryFields: (entity) => ({
 		duration: mediaNumberField(entity, "duration"),
-		byVariousArtists: selectedField(
-			propertyBoolean(entity, "byVariousArtists"),
-			Schema.NullOr(Schema.Boolean),
-		),
+		explicitLanguage: mediaBooleanField(entity, "explicitLanguage"),
+		byVariousArtists: mediaBooleanField(entity, "byVariousArtists"),
 	}),
 });

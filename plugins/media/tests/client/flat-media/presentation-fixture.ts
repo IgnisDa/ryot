@@ -5,6 +5,7 @@ const presentationRowDefaults = {
 	image: null,
 	id: "media-1",
 	name: "Fixture",
+	restriction: null,
 	publishDate: null,
 	publishYear: null,
 	progressPercent: 42,

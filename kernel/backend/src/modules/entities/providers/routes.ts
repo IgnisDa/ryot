@@ -5,6 +5,8 @@ import { ProviderEntityInternalError } from "@ryot-io/contract/modules/entity-pr
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { requestContentRestricted } from "#platform/http/content-restriction";
+
 import { ProviderEntitySearchService } from "./search-service";
 import { EntityImportService } from "./service";
 
@@ -28,7 +30,9 @@ export const EntityProvidersRoutesLive = HttpApiBuilder.group(
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;
 					const service = yield* ProviderEntitySearchService;
-					return yield* mapProviderEntityDbError(service.search(user, payload));
+					return yield* mapProviderEntityDbError(
+						service.search(user, payload, yield* requestContentRestricted),
+					);
 				}),
 			)
 			.handle("searchOptions", ({ payload }) =>

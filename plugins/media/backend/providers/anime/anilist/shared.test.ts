@@ -203,9 +203,9 @@ describe("anime.anilist sandbox script", () => {
 					]);
 					expect(result.properties).toEqual({
 						episodes: 24,
-						isNsfw: true,
 						publishYear: 2020,
 						providerRating: 84,
+						sexualContent: true,
 						productionStatus: "Not Yet Released",
 						sourceUrl: "https://anilist.co/anime/1/Source",
 						description: "Line one\\\nLine :spoiler[*two*]",

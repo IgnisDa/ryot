@@ -1,5 +1,10 @@
 import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
-import { AssetArtWell, type Text, useDisplayText } from "@ryot-io/plugin-client-sdk/react";
+import {
+	AssetArtWell,
+	type Text,
+	useDisplayText,
+	useEntityName,
+} from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
@@ -142,10 +147,11 @@ export function MediaEntityTile(props: {
 	const { item } = props;
 	const text = useMediaMessages();
 	const art = props.art ?? item.image ?? undefined;
+	const name = useEntityName()(item);
 	return (
 		<PluginLink
 			to={{ kind: "entity", entityId: item.id }}
-			aria-label={text("common.open-named", { name: item.name })}
+			aria-label={text("common.open-named", { name })}
 			aria-description={props.isInMediaLibrary ? text("library.in-library") : undefined}
 			className={clsx(
 				"group flex flex-col gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent",
@@ -157,6 +163,7 @@ export function MediaEntityTile(props: {
 					asset={art}
 					monogram={item.name}
 					state={fieldSyncState(art, item)}
+					icon={item.restriction ? "lock" : undefined}
 					className={mediaArtworkClass({
 						layout: "rail",
 						aspect: props.aspect,
@@ -168,7 +175,7 @@ export function MediaEntityTile(props: {
 				)}
 			</div>
 			<MediaLibraryTitle
-				name={item.name}
+				name={name}
 				className="line-clamp-2 text-label font-medium"
 				isInMediaLibrary={props.isInMediaLibrary ?? false}
 			/>

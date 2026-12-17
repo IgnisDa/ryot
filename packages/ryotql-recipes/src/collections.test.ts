@@ -19,6 +19,7 @@ const member = {
 	properties: {},
 	entityId: "one",
 	orderRevision: 4,
+	restriction: null,
 	typeLabelKey: null,
 	ownerPluginId: null,
 	"member-type": "/item",

@@ -31,7 +31,7 @@ const musicSummary = (overrides: Record<string, unknown> = {}) =>
 		bindRecipe(musicRecipes.summaryRecipe({ reference: FLAT_SUMMARY_INPUT.reference }), {
 			entityId: FLAT_SUMMARY_INPUT.entityId,
 		}),
-		{ duration: 222, byVariousArtists: false, ...overrides },
+		{ duration: 222, explicitLanguage: null, byVariousArtists: false, ...overrides },
 	);
 afterEach(() => {
 	document.body.innerHTML = "";
@@ -68,7 +68,11 @@ describe("music schema", () => {
 	});
 
 	it("draws square art on cards and rows and hints how much was listened to", () => {
-		const data = decodeFlatPresentation(musicRecipes, { duration: 222, schemaSlug: "music" });
+		const data = decodeFlatPresentation(musicRecipes, {
+			duration: 222,
+			schemaSlug: "music",
+			explicitLanguage: null,
+		});
 		const card = mountRyotClient(
 			noopAdapter,
 			<musicSchema.CardContent compact data={data} entityId="media-1" />,
@@ -86,8 +90,12 @@ describe("music schema", () => {
 		expect(row.container.querySelector("article > a > *")?.className).toContain("h-14 w-14");
 		row.unmount();
 
-		expect(musicPresentationFacts(data)).toEqual(["3:42"]);
-		expect(musicPresentationFacts({ ...data, duration: null })).toEqual([]);
+		expect(musicPresentationFacts(data, testMediaCopy)).toEqual(["3:42"]);
+		expect(musicPresentationFacts({ ...data, duration: null }, testMediaCopy)).toEqual([]);
+		expect(musicPresentationFacts({ ...data, explicitLanguage: true }, testMediaCopy)).toEqual([
+			"3:42",
+			"Explicit",
+		]);
 	});
 
 	it("records listens rather than watches", () => {

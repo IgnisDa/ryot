@@ -331,6 +331,23 @@ const relatedCandidate = (fields: Record<string, unknown>) => ({
 	],
 });
 
+const withRestriction = (restriction: Record<string, unknown>) => ({
+	...manifest,
+	entitySchemas: [
+		{
+			...manifest.entitySchemas[0],
+			restriction: { label: { key: "test.restricted" }, ...restriction },
+			propertiesSchema: {
+				fields: {
+					year: { type: "integer", description: "Year", label: { key: "test.year" } },
+					title: { type: "string", description: "Title", label: { key: "test.title" } },
+					adult: { type: "boolean", description: "Adult", label: { key: "test.adult" } },
+				},
+			},
+		},
+	],
+});
+
 describe("definePlugin", () => {
 	it.effect(
 		"accepts explicit root and child translation selections from the same plugin",
@@ -1339,6 +1356,33 @@ describe("definePlugin", () => {
 				});
 
 				expect(decoded.entitySchemas[0]?.mergeIdentityProperties).toEqual(["kind"]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"accepts a restriction on a boolean property and rejects any other",
+		() =>
+			Effect.gen(function* () {
+				expect(
+					(yield* Schema.decodeUnknownEffect(PluginManifest)(
+						withRestriction({ property: "adult", retainedProperties: ["year"] }),
+					)).entitySchemas[0]?.restriction,
+				).toEqual({
+					property: "adult",
+					retainedProperties: ["year"],
+					label: { key: "test.restricted" },
+				});
+				for (const restriction of [
+					{ property: "title" },
+					{ property: "missing" },
+					{ property: "adult", retainedProperties: ["adult"] },
+					{ property: "adult", retainedProperties: ["missing"] },
+				]) {
+					yield* Effect.flip(
+						Schema.decodeUnknownEffect(PluginManifest)(withRestriction(restriction)),
+					);
+				}
 			}),
 		testTimeout,
 	);

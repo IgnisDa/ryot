@@ -218,7 +218,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 		const imageUrl = productImageUrl(product, ["2400", "500"]);
 		const runtime = numberValue(product["runtime_length_min"]);
 		const rating = asRecord(product["rating"]);
-		const rawIsNsfw = product["is_adult_product"];
+		const adultProduct = product["is_adult_product"];
 		const genres = yield* collectGenres(product["category_ladders"]);
 
 		const accumulator = createRoleAccumulator();
@@ -249,8 +249,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				runtime: runtime === null ? null : Math.trunc(runtime),
 				publishYear: parseReleaseYear(product["release_date"]),
 				publishDate: parseReleaseDate(product["release_date"]),
-				isNsfw: typeof rawIsNsfw === "boolean" ? rawIsNsfw : null,
 				sourceUrl: `https://www.audible.com/pd/${input.externalId}`,
+				sexualContent: typeof adultProduct === "boolean" ? adultProduct : null,
 				description: yield* normalizeRichDescription(
 					product["publisher_summary"] ?? product["merchandising_summary"] ?? null,
 					"https://www.audible.com",

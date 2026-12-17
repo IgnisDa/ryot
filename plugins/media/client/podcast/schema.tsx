@@ -12,7 +12,13 @@ import {
 	mediaEpisodicCoveragePercent,
 } from "../media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../media/episodic-schema";
-import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../media/summary-state";
+import {
+	explicitLanguageFact,
+	explicitLanguageLabel,
+	mediaCountFact,
+	mediaCountLabel,
+	type MediaSummaryFact,
+} from "../media/summary-state";
 import { type MediaCopy, mediaMetadata } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 import { podcastEpisodeOriginLabel, PodcastEpisodesTab } from "./episodes";
@@ -46,12 +52,15 @@ export const podcastSummaryFacts = (
 	podcast: PodcastSummary,
 	{ text }: MediaCopy,
 ): readonly MediaSummaryFact[] =>
-	[mediaCountFact(text, podcast.totalEpisodes, "episode", "podcast")].filter(
-		(fact) => fact !== undefined,
-	);
+	[
+		mediaCountFact(text, podcast.totalEpisodes, "episode", "podcast"),
+		explicitLanguageFact(text, podcast.explicitLanguage),
+	].filter((fact) => fact !== undefined);
 
-export const podcastPresentationFacts = (podcast: PodcastPresentation) =>
-	podcast.productionStatus === null ? [] : [podcast.productionStatus];
+export const podcastPresentationFacts = (podcast: PodcastPresentation, { text }: MediaCopy) => [
+	...(podcast.productionStatus === null ? [] : [podcast.productionStatus]),
+	...explicitLanguageLabel(text, podcast.explicitLanguage),
+];
 
 export const podcastPresentationDetail = (podcast: PodcastPresentation, { t, text }: MediaCopy) => {
 	if (podcast.airedEpisodes === 0) {

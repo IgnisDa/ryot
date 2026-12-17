@@ -1,4 +1,4 @@
-import type { Message } from "@ryot-io/i18n/message";
+import { Message } from "@ryot-io/i18n/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { canonicalRelativePosixPathIssue } from "@ryot-io/ts-utils/path";
 import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
@@ -523,6 +523,21 @@ export const PluginEntityEditor = strictStruct({
 
 export type PluginEntityEditor = Schema.Schema.Type<typeof PluginEntityEditor>;
 
+/**
+ * Content an app-store client may not show. An entity whose boolean `property` is true reaches such a
+ * client with only `retainedProperties`, no name or artwork, and `label` as its restriction.
+ */
+const entityRestriction = <Text extends Schema.Top>(label: Text) =>
+	strictStruct({
+		label,
+		property: Schema.NonEmptyString,
+		retainedProperties: Schema.optional(Schema.Array(Schema.NonEmptyString)),
+	});
+export const PluginEntityRestriction = entityRestriction(ManifestText);
+export type PluginEntityRestriction = Schema.Schema.Type<typeof PluginEntityRestriction>;
+export const EntityRestriction = entityRestriction(Message);
+export type EntityRestriction = Schema.Schema.Type<typeof EntityRestriction>;
+
 const reservedRollupNames = ["at", "day", "rollup", "rowKey", "pluginId", "subjectEntityId"];
 
 const PluginFoldRollupName = Schema.String.pipe(
@@ -619,6 +634,7 @@ const PluginEntitySchemaFields = {
 	editor: Schema.optional(PluginEntityEditor),
 	eventSchemas: Schema.Array(PluginEventSchema),
 	browse: Schema.optional(AuthoredEntitySchemaBrowse),
+	restriction: Schema.optional(PluginEntityRestriction),
 	userState: Schema.optional(PluginEntityUserStatePolicy),
 	library: Schema.optional(AuthoredProviderLibraryMembership),
 	occursAtProperties: Schema.optional(Schema.Array(Schema.String)),
@@ -1707,6 +1723,16 @@ const hasValidSignalSchedule = (
 	);
 };
 
+const hasValidRestriction = ({
+	restriction,
+	propertiesSchema,
+}: Pick<PluginEntitySchema, "restriction" | "propertiesSchema">) =>
+	restriction === undefined ||
+	(propertiesSchema.fields[restriction.property]?.type === "boolean" &&
+		(restriction.retainedProperties ?? []).every(
+			(key) => key !== restriction.property && Object.hasOwn(propertiesSchema.fields, key),
+		));
+
 const hasValidLocalDeclarations = (
 	manifest: Omit<typeof AuthoredPluginManifestFields.Type, "queries">,
 ) => {
@@ -1742,6 +1768,7 @@ const hasValidLocalDeclarations = (
 			));
 	return (
 		manifest.entitySchemas.every(hasValidEditor) &&
+		manifest.entitySchemas.every(hasValidRestriction) &&
 		manifest.entitySchemas.every(
 			({ library, eventSchemas }) =>
 				!library?.entryEvent ||
@@ -2168,6 +2195,14 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 					{
 						text: entitySchema.library.entryEvent.label,
 						path: `entitySchemas.${entitySchema.slug}.library.entryEvent.label`,
+					},
+				]
+			: []),
+		...(entitySchema.restriction
+			? [
+					{
+						text: entitySchema.restriction.label,
+						path: `entitySchemas.${entitySchema.slug}.restriction.label`,
 					},
 				]
 			: []),

@@ -79,6 +79,7 @@ const SEASON_APPEND_LIMIT = 20;
 const buildSeason = (
 	parentShowExternalId: string,
 	seasonData: UnknownRecord,
+	sexualContent: null | boolean,
 ): null | ProviderDetailsChildEntity => {
 	const idValue = numberValue(seasonData["id"]);
 	if (idValue === null || idValue <= 0) {
@@ -106,6 +107,7 @@ const buildSeason = (
 					runtime,
 					seasonNumber,
 					episodeNumber,
+					sexualContent,
 					parentShowExternalId,
 					publishDate: stringValue(episode["air_date"]),
 					description: normalizePlainDescription(episode["overview"]),
@@ -122,6 +124,7 @@ const buildSeason = (
 		name: stringValue(seasonData["name"]) ?? `Season ${seasonNumber}`,
 		properties: {
 			seasonNumber,
+			sexualContent,
 			parentShowExternalId,
 			releaseDate: stringValue(seasonData["air_date"]),
 			description: normalizePlainDescription(seasonData["overview"]),
@@ -146,8 +149,9 @@ const buildDetailsResult = (
 	if (!title) {
 		throw new Error("TMDB returned no name for this show");
 	}
+	const sexualContent = typeof showData["adult"] === "boolean" ? showData["adult"] : null;
 	const childEntities = seasonDataList.flatMap((season) => {
-		const child = buildSeason(input.externalId, season);
+		const child = buildSeason(input.externalId, season, sexualContent);
 		return child ? [child] : [];
 	});
 	const totalEpisodes = childEntities.reduce(
@@ -202,9 +206,9 @@ const buildDetailsResult = (
 		properties: {
 			totalEpisodes,
 			episodeOrders,
+			sexualContent,
 			providerRating,
 			totalSeasons: childEntities.length,
-			isNsfw: showData["adult"] === true ? true : null,
 			productionStatus: stringValue(showData["status"]),
 			...originalLanguageProperties(showData["original_language"], "tmdb"),
 			publishYear: parsePublishYear(showData["first_air_date"]),

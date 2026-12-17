@@ -105,7 +105,16 @@ const watchProvidersField = (description: string) =>
 		}),
 	}) satisfies AppPropertyDefinition<AuthoredSchemaText>;
 
+const sexualContentField = (description: string) =>
+	booleanField(catalogMessage("property.sexual-content"), description);
+
+const explicitLanguageField = booleanField(
+	catalogMessage("property.explicit-language"),
+	"Whether this media contains explicit language",
+);
+
 const mediaBaseFields = {
+	sexualContent: sexualContentField("Whether this media contains sexually explicit content"),
 	publishYear: integerField(
 		catalogMessage("property.publish-year"),
 		"Year this media was first published or released",
@@ -113,10 +122,6 @@ const mediaBaseFields = {
 	sourceUrl: stringField(
 		catalogMessage("property.source-link"),
 		"Link to the original source or external provider page",
-	),
-	isNsfw: booleanField(
-		catalogMessage("property.adult-content"),
-		"Whether this media contains adult or not-safe-for-work content",
 	),
 	publishDate: stringField(
 		catalogMessage("property.publish-date"),
@@ -234,6 +239,7 @@ export const showSeasonPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this season"),
+		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
 		releaseDate: stringField(
 			catalogMessage("property.release-date"),
 			"Season release date, as YYYY-MM-DD",
@@ -269,6 +275,7 @@ export const showEpisodePropertiesSchema: AuthoredPropertySchema = {
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
+		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
 		publishDate: stringField(
 			catalogMessage("property.publish-date"),
 			"Episode air date, as YYYY-MM-DD",
@@ -420,6 +427,7 @@ export const musicPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
+		explicitLanguage: explicitLanguageField,
 		images: mediaImagesField("Cover art and promotional images for this music release"),
 		duration: integerField(catalogMessage("property.duration"), "Total duration in seconds"),
 		byVariousArtists: {
@@ -443,6 +451,7 @@ export const podcastPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaWithCreatorsBaseFields,
 		localizedArtwork,
+		explicitLanguage: explicitLanguageField,
 		images: mediaImagesField("Cover and promotional images for this podcast"),
 		totalEpisodes: integerField(
 			catalogMessage("property.total-episodes"),
@@ -502,6 +511,7 @@ export const personPropertiesSchema: AuthoredPropertySchema = {
 		images: mediaImagesField("Photos or profile images of this person"),
 		birthDate: stringField(catalogMessage("property.birth-date"), "Date of birth"),
 		gender: stringField(catalogMessage("property.gender"), "Reported gender of this person"),
+		sexualContent: sexualContentField("Whether this person is known for sexually explicit work"),
 		deathDate: stringField(catalogMessage("property.death-date"), "Date of death, if applicable"),
 		birthPlace: stringField(
 			catalogMessage("property.birth-place"),

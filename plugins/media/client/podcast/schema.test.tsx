@@ -32,12 +32,14 @@ const presentationRow = {
 	name: "Reply All",
 	publishDate: null,
 	publishYear: 2014,
+	restriction: null,
 	airedEpisodes: 400,
 	upcomingEpisodes: 0,
 	watchedEpisodes: 183,
 	state: "in_progress",
 	schemaSlug: "podcast",
 	inProgressEpisodes: 1,
+	explicitLanguage: null,
 	productionStatus: "Ended",
 	translationStatus: { state: "idle", availability: "none" },
 	populationStatus: { state: "succeeded", availability: "complete" },
@@ -136,7 +138,10 @@ describe("podcast schema", () => {
 		expect(row.container.querySelector("article > a > *")?.className).toContain("h-14 w-14");
 		row.unmount();
 
-		expect(podcastPresentationFacts(data)).toEqual(["Ended"]);
+		expect(podcastPresentationFacts(data, testMediaCopy)).toEqual(["Ended"]);
+		expect(
+			podcastPresentationFacts(presentationData({ explicitLanguage: true }), testMediaCopy),
+		).toEqual(["Ended", "Explicit"]);
 		expect<string | undefined>(podcastPresentationDetail(data, testMediaCopy)).toBe(
 			"400 aired episodes · 183 played · 1 episode in progress",
 		);

@@ -15,6 +15,7 @@ import {
 const mediaRow = (id: string) => ({
 	id,
 	image: null,
+	restriction: null,
 	name: `Media ${id}`,
 	schemaSlug: "movie",
 	translationStatus: { state: "idle", availability: "none" },

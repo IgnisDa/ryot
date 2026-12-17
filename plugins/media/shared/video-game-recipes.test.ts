@@ -161,6 +161,7 @@ describe("media video game query recipes", () => {
 							},
 						],
 					},
+					{ type: "isNull", expr: { field: "restriction", tableAlias: "relatedVideoGame" } },
 					{ left: { field: anchor }, right: { value: "video-game-1" } },
 					{
 						predicates: [

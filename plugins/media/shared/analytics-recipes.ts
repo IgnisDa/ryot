@@ -554,6 +554,7 @@ export const mediaAnalyticsRecordsRecipe = (structural: {
 					orderCreatedAt: selectedField(column(event, "orderCreatedAt"), Schema.String),
 					facts: selectedField(castJson(column(event, "properties")), MediaConsumptionFacts),
 					contribution: selectedField(castJson(consumptionValue(event)), ConsumptionContribution),
+					restriction: selectedField(column(source.entity, "restriction"), Schema.NullOr(Message)),
 				},
 			}),
 		},

@@ -952,6 +952,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				user: CurrentUserValue,
 				action: ApplicationActionReference,
 				authorization: Pick<AuthorizationContext, "accessClass">,
+				restricted: boolean,
 			) {
 				const { plugin, definition } = yield* resolve(user, action);
 				const page = Effect.fnUntraced(function* (after: string | undefined) {
@@ -968,6 +969,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 								},
 							},
 							authorization,
+							restricted,
 							{
 								pluginId: PluginId.make(plugin.id),
 								pluginRevisionId: PluginRevisionId.make(plugin.pluginRevisionId),
@@ -1116,7 +1118,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				const { actions } = yield* get(user);
 				const { active, pinnedActions } = yield* arrangement(user, actor);
 				const choices = yield* Effect.forEach(actions, ({ title, action }) =>
-					actionOptions(user, action, authorization).pipe(
+					actionOptions(user, action, authorization, false).pipe(
 						Effect.map(({ options }) => ({ title, action, options })),
 						Effect.orElseSucceed(() => ({ title, action, options: [] })),
 					),
@@ -1144,7 +1146,7 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 				> = {};
 				if (change.kind === "shortcut") {
 					const { action, remove, optionId } = change;
-					const { options } = yield* actionOptions(user, action, authorization);
+					const { options } = yield* actionOptions(user, action, authorization, false);
 					const option = options.find((item) => item.id === optionId);
 					if (!option) {
 						return yield* unavailable();

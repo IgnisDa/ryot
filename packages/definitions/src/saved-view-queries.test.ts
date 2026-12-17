@@ -47,6 +47,7 @@ describe("server-derived saved selections", () => {
 			"name",
 			entityBrowserFields.id,
 			entityBrowserFields.name,
+			entityBrowserFields.restriction,
 			entityBrowserFields.owner,
 			entityBrowserFields.schema,
 			entityBrowserFields.population,

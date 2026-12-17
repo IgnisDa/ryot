@@ -223,7 +223,10 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 				}))
 			: [],
 	),
-	entitySchemas: manifest.entitySchemas.map(({ browse, library, ...definition }) => ({
+	entitySchemas: manifest.entitySchemas.map(({ browse, library, restriction, ...definition }) => ({
+		...(restriction
+			? { restriction: { ...restriction, label: stampNamespace(pluginId, restriction.label) } }
+			: {}),
 		...(library
 			? {
 					library: {

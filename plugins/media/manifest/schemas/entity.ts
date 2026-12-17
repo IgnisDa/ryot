@@ -365,6 +365,13 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 	];
 };
 
+/** Sexually explicit titles reach app-store clients as their label, keeping activity facts only. */
+const restriction = (label: ManifestText, retainedProperties: readonly string[]) => ({
+	label,
+	retainedProperties,
+	property: "sexualContent",
+});
+
 const buildMediaGroupEntitySchema = (slug: string, name: ManifestText, icon: string) => ({
 	slug,
 	name,
@@ -390,6 +397,7 @@ export const mediaEntitySchemas = () => [
 		refreshIntervalDays: 365,
 		propertiesSchema: personPropertiesSchema,
 		name: catalogMessage("entity-schema.person.name"),
+		restriction: restriction(catalogMessage("restricted.person"), []),
 		eventSchemas: mediaLifecycleEventSchemas("person").filter(
 			(schema) => schema.slug === "review" || schema.slug === "add-to-media-library",
 		),
@@ -449,6 +457,11 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: bookPropertiesSchema,
 		name: catalogMessage("entity-schema.book.name"),
 		eventSchemas: mediaLifecycleEventSchemas("book"),
+		restriction: restriction(catalogMessage("restricted.book"), [
+			"pages",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		icon: "book-image",
@@ -458,6 +471,10 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: comicBookPropertiesSchema,
 		name: catalogMessage("entity-schema.comic-book.name"),
 		eventSchemas: mediaLifecycleEventSchemas("comic-book"),
+		restriction: restriction(catalogMessage("restricted.comic-book"), [
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		icon: "tv",
@@ -467,6 +484,12 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: animePropertiesSchema,
 		name: catalogMessage("entity-schema.anime.name"),
 		eventSchemas: mediaLifecycleEventSchemas("anime"),
+		restriction: restriction(catalogMessage("restricted.anime"), [
+			"episodes",
+			"airingSchedule",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		slug: "movie",
@@ -476,6 +499,11 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: moviePropertiesSchema,
 		name: catalogMessage("entity-schema.movie.name"),
 		eventSchemas: mediaLifecycleEventSchemas("movie"),
+		restriction: restriction(catalogMessage("restricted.movie"), [
+			"runtime",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		slug: "show",
@@ -484,12 +512,22 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: showPropertiesSchema,
 		name: catalogMessage("entity-schema.show.name"),
 		eventSchemas: mediaLifecycleEventSchemas("show").filter((schema) => schema.slug !== "progress"),
+		restriction: restriction(catalogMessage("restricted.show"), [
+			"totalSeasons",
+			"totalEpisodes",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		icon: "list-video",
 		slug: "show-season",
 		propertiesSchema: showSeasonPropertiesSchema,
 		name: catalogMessage("entity-schema.show-season.name"),
+		restriction: restriction(catalogMessage("restricted.show-season"), [
+			"seasonNumber",
+			"releaseDate",
+		]),
 		eventSchemas: [
 			lifecycleEventSchemaBySlug("review"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
@@ -501,6 +539,13 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: showEpisodePropertiesSchema,
 		occursAtProperties: ["airingAt", "publishDate"],
 		name: catalogMessage("entity-schema.show-episode.name"),
+		restriction: restriction(catalogMessage("restricted.show-episode"), [
+			"seasonNumber",
+			"episodeNumber",
+			"runtime",
+			"airingAt",
+			"publishDate",
+		]),
 		eventSchemas: [
 			lifecycleEventSchemaBySlug("progress"),
 			lifecycleEventSchemaBySlug("review"),
@@ -516,6 +561,12 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: mangaPropertiesSchema,
 		name: catalogMessage("entity-schema.manga.name"),
 		eventSchemas: mediaLifecycleEventSchemas("manga"),
+		restriction: restriction(catalogMessage("restricted.manga"), [
+			"volumes",
+			"chapters",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		slug: "audiobook",
@@ -525,6 +576,11 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: audiobookPropertiesSchema,
 		name: catalogMessage("entity-schema.audiobook.name"),
 		eventSchemas: mediaLifecycleEventSchemas("audiobook"),
+		restriction: restriction(catalogMessage("restricted.audiobook"), [
+			"runtime",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		slug: "podcast",
@@ -535,6 +591,11 @@ export const mediaEntitySchemas = () => [
 		eventSchemas: mediaLifecycleEventSchemas("podcast").filter(
 			(schema) => schema.slug !== "progress",
 		),
+		restriction: restriction(catalogMessage("restricted.podcast"), [
+			"totalEpisodes",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		icon: "radio",
@@ -557,6 +618,10 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: videoGamePropertiesSchema,
 		name: catalogMessage("entity-schema.video-game.name"),
 		eventSchemas: mediaLifecycleEventSchemas("video-game"),
+		restriction: restriction(catalogMessage("restricted.video-game"), [
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		slug: "music",
@@ -566,6 +631,11 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: musicPropertiesSchema,
 		name: catalogMessage("entity-schema.music.name"),
 		eventSchemas: mediaLifecycleEventSchemas("music"),
+		restriction: restriction(catalogMessage("restricted.music"), [
+			"duration",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 	{
 		icon: "book-heart",
@@ -575,5 +645,10 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: visualNovelPropertiesSchema,
 		name: catalogMessage("entity-schema.visual-novel.name"),
 		eventSchemas: mediaLifecycleEventSchemas("visual-novel"),
+		restriction: restriction(catalogMessage("restricted.visual-novel"), [
+			"lengthMinutes",
+			"publishDate",
+			"publishYear",
+		]),
 	},
 ];

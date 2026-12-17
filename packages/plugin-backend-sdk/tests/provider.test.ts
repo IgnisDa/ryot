@@ -107,6 +107,7 @@ describe("provider definitions", () => {
 					page: 1,
 					pageSize: 20,
 					query: "query",
+					restricted: false,
 				});
 				expect(
 					yield* Schema.decodeEffect(providerSearchInputSchema)({
@@ -117,8 +118,15 @@ describe("provider definitions", () => {
 					page: 1,
 					pageSize: 20,
 					query: "query",
+					restricted: false,
 					options: { passRawQuery: true, filters: { genreIds: ["5"] } },
 				});
+				expect(
+					yield* Schema.decodeEffect(providerSearchInputSchema)({
+						query: "query",
+						restricted: true,
+					}),
+				).toMatchObject({ restricted: true });
 				yield* Effect.flip(Schema.decodeUnknownEffect(providerSearchInputSchema)({ options: [] }));
 			}),
 		testTimeout,

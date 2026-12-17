@@ -19,6 +19,7 @@ export const browserResultEntries = (items: readonly EntityBrowserResultItem[]) 
 	references: items.map((item) => ({
 		name: item.name,
 		entityId: item.entityId,
+		restriction: item.restriction,
 		ownerPluginId: item.ownerPluginId,
 		entitySchemaSlug: item.entitySchemaSlug,
 		...item.sync,

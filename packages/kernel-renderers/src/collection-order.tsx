@@ -6,6 +6,7 @@ import {
 	createRyotQuery,
 	paginationItems,
 	type RyotSubmission,
+	useEntityName,
 	useEntitySchemaName,
 	useRyot,
 	useRyotInfiniteQuery,
@@ -55,6 +56,7 @@ export const CollectionOrder = ({
 }) => {
 	const t = useT();
 	const schemaName = useEntitySchemaName();
+	const entityName = useEntityName();
 	const ryot = useRyot();
 	const schedule = useRyotSchedule();
 	const { scrollRootRef } = usePluginScreenSurface();
@@ -165,8 +167,8 @@ export const CollectionOrder = ({
 				<ReorderableList
 					items={items}
 					itemHeight={60}
+					itemLabel={entityName}
 					scrollRef={scrollRootRef}
-					itemLabel={(item) => item.name}
 					itemKey={(item) => item.entityId}
 					onPickUp={() => feedback("impact")}
 					onDrop={() => feedback("selection")}
@@ -200,7 +202,7 @@ export const CollectionOrder = ({
 								{index + 1}
 							</span>
 							<div className="grid min-w-0 flex-1 gap-0.5 pl-2">
-								<span className="truncate text-body font-medium text-text">{item.name}</span>
+								<span className="truncate text-body font-medium text-text">{entityName(item)}</span>
 								<span className="truncate text-label text-text-muted">{schemaName(item)}</span>
 							</div>
 							<div className="flex shrink-0 items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
@@ -213,7 +215,10 @@ export const CollectionOrder = ({
 											submit(item.entityId, { kind });
 										}}
 										label={t(
-											kernelMessage("renderer.collection-order.jump", { kind, name: item.name }),
+											kernelMessage("renderer.collection-order.jump", {
+												kind,
+												name: entityName(item),
+											}),
 										)}
 									>
 										<AppIcon name={icon} />

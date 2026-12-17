@@ -40,6 +40,7 @@ const targetRow = (overrides: Record<string, unknown> = {}) => ({
 	chapters: null,
 	episodes: null,
 	position: null,
+	restriction: null,
 	state: "untracked",
 	schemaSlug: "movie",
 	progressPercent: null,

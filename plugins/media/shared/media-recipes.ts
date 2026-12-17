@@ -61,6 +61,7 @@ import {
 import {
 	entityId,
 	entitySyncSelection,
+	isUnrestricted,
 	libraryLinkExists,
 	mediaLibrarySelection,
 	syncedEntityIdentitySelection,
@@ -234,6 +235,9 @@ export const mediaWatchProviderSelection = (entity: Table) => ({
 export const mediaNumberField = (entity: Table, key: string) =>
 	selectedField(propertyNumber(entity, key), Schema.NullOr(Schema.Finite));
 
+export const mediaBooleanField = (entity: Table, key: string) =>
+	selectedField(propertyBoolean(entity, key), Schema.NullOr(Schema.Boolean));
+
 export const mediaTextField = (entity: Table, key: string) =>
 	selectedField(propertyText(entity, key), Schema.NullOr(Schema.String));
 
@@ -298,6 +302,7 @@ export const relatedRows = (input: {
 	],
 	where: and(
 		entitySchemaPredicate(input.related, input.relatedSchemaSlug, input.reference),
+		isUnrestricted(input.related),
 		eq(
 			column(
 				input.relationship,
@@ -581,6 +586,7 @@ export const mediaGroupsQuery = (input: {
 				},
 				where: and(
 					entitySchemaPredicate(member, input.memberSlug, input.reference),
+					isUnrestricted(member),
 					neq(column(member, "id"), input.entityId),
 					eq(column(membership, "sourceEntityId"), column(group, "id")),
 					relationshipSchemaPredicate(membership, input.relationshipSlug, input.reference),

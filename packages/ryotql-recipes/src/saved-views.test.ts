@@ -37,6 +37,7 @@ const row = {
 	[entityBrowserFields.name]: "One",
 	[entityBrowserFields.owner]: null,
 	[entityBrowserFields.schema]: "item",
+	[entityBrowserFields.restriction]: null,
 	[entityBrowserFields.population]: { state: "succeeded", availability: "complete" },
 	[entityBrowserFields.translation]: { state: "succeeded", availability: "complete" },
 };

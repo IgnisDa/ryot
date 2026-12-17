@@ -10,6 +10,7 @@ import {
 	type RyotQuery,
 	type RyotQueryResult,
 	type Text,
+	useEntityName,
 	useEntitySettle,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
@@ -114,6 +115,13 @@ export function MediaDetailBody<
 		);
 	}
 	const { summary } = state;
+	const restricted = summary.restriction !== null;
+	const tabs = restricted
+		? props.tabs.filter(({ value }) => value !== props.overviewTab)
+		: props.tabs;
+	const shownTab = tabs.some(({ value }) => value === activeTab)
+		? activeTab
+		: (tabs[0]?.value ?? activeTab);
 	return (
 		<ManagedAssetProvider assets={collectManagedAssetLocators([mediaSummaryArtworkAsset(summary)])}>
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-7">
@@ -132,13 +140,13 @@ export function MediaDetailBody<
 					detail={props.header(summary, copy)}
 				/>
 				<Tabs
-					value={activeTab}
+					options={tabs}
+					value={shownTab}
 					className="gap-7"
-					options={props.tabs}
 					onChange={setActiveTab}
 					label={copy.text("detail.sections-label")}
 				>
-					{activeTab === props.overviewTab ? (
+					{shownTab === props.overviewTab ? (
 						<MediaOverview
 							media={summary}
 							compact={props.compact}
@@ -157,7 +165,7 @@ export function MediaDetailBody<
 							}
 						/>
 					) : (
-						props.tabContent[activeTab]
+						props.tabContent[shownTab]
 					)}
 				</Tabs>
 			</div>
@@ -212,8 +220,12 @@ function MediaDetailFrame<SummaryData, OverviewData, Summary extends MediaEntity
 		}
 	}, [commit, summaryResult.data, props.overviewData]);
 	const state = props.mapSummary(summaryResult);
+	const entityName = useEntityName();
 	return (
-		<PluginScreenFrame hideTitle title={state.status === "ready" ? state.summary.name : null}>
+		<PluginScreenFrame
+			hideTitle
+			title={state.status === "ready" ? entityName(state.summary) : null}
+		>
 			<ManagedAssetProvider assets={props.overviewLocators}>
 				<props.Body
 					state={state}

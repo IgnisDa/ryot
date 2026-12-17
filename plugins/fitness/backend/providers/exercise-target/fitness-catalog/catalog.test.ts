@@ -10,7 +10,7 @@ describe("fitness taxonomy catalogs", () => {
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const targets = yield* searchTaxonomyCatalog(
-					{ page: 2, query: "", pageSize: 5 },
+					{ page: 2, query: "", pageSize: 5, restricted: false },
 					exerciseTargetCatalog,
 				);
 				expect(targets).toEqual({
@@ -25,7 +25,7 @@ describe("fitness taxonomy catalogs", () => {
 				});
 
 				const equipment = yield* searchTaxonomyCatalog(
-					{ page: 1, pageSize: 10, query: "BALL" },
+					{ page: 1, pageSize: 10, query: "BALL", restricted: false },
 					exerciseEquipmentCatalog,
 				);
 				expect(equipment).toEqual({

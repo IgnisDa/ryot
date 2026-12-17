@@ -146,6 +146,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 | `editor`                  | Opts the schema into the kernel entity editor (see below)                                                                                                  |
 | `refreshIntervalDays`     | Provider refresh interval; see [Population levels](/plugins/reference/package-layout#population-levels)                                                    |
 | `browse`                  | Filters and sorts; see [Browse fields](/plugins/reference/manifest#browse-fields)                                                                          |
+| `restriction`             | Withholds flagged entities from app-store readers (see below)                                                                                              |
 
 ### Entity dates
 
@@ -156,6 +157,20 @@ the indexed `occursAt` column of the `entity` table, or null when none does.
   instead of casting the property for date windows.
 - A revision can add, change or remove the declaration, and existing rows are recomputed when it
   activates.
+
+### Restricted entities
+
+`restriction: { property, label, retainedProperties? }` names a boolean property that marks an
+entity as unsuitable for app-store builds. The native apps send `x-ryot-content-restriction`, and for
+those readers the kernel withholds every flagged entity's name, properties other than
+`retainedProperties`, artwork and provider assets. The entity's `restriction` field then holds the
+translated `label`, such as "Restricted movie", and is null otherwise.
+
+- Show it with `useEntityName()` from `@ryot-io/plugin-client-sdk/react`.
+- Filter `isNull(column(entity, "restriction"))` where a flagged entity should not appear at all,
+  such as recommendations.
+- Provider search receives `restricted: true` for these readers; exclude flagged results there.
+- `null` or a missing value counts as unflagged.
 
 ### Library destinations
 

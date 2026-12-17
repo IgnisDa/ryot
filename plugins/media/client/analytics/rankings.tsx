@@ -28,9 +28,12 @@ import { mediaAnalyticsRankingQuery } from "./queries";
 
 type RankingRow = MediaAnalyticsRanking["items"][number];
 
-/** A title whose entity no longer exists keeps its row until its fold settles. */
+/**
+ * A title whose entity no longer exists keeps its row until its fold settles; an app-store client
+ * receives a restricted title without its name.
+ */
 const rankedTitle = (row: Pick<RankingRow, "name">, text: MediaText) =>
-	row.name ?? text("summary.unavailable-title");
+	row.name === null || row.name === "" ? text("summary.unavailable-title") : row.name;
 
 type RankingDrill = {
 	readonly onDrill: (request: RecordsDrillRequest) => void;

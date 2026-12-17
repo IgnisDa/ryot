@@ -32,6 +32,7 @@ const presentationRow = {
 	publishDate: null,
 	publishYear: 2022,
 	airedEpisodes: 19,
+	restriction: null,
 	schemaSlug: "show",
 	upcomingEpisodes: 0,
 	watchedEpisodes: 11,

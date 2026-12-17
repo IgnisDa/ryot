@@ -29,6 +29,7 @@ import {
 	preferredMediaImageExpression,
 } from "./entity-presentations";
 import {
+	isUnrestricted,
 	mediaLibrarySelection,
 	syncedEntityIdentitySelection,
 	type Table,
@@ -199,11 +200,6 @@ export const mediaGroupRecipes = <
 						ascending(column(member, "name")),
 						ascending(column(member, "id")),
 					],
-					where: and(
-						entitySchemaPredicate(member, memberSlug, query.reference),
-						eq(column(relationship, "sourceEntityId"), inputParameters.value("groupId")),
-						relationshipSchemaPredicate(relationship, relationshipSlug, query.reference),
-					),
 					selection: {
 						...config.member.presentationSelection(member, `${config.alias}Member`),
 						...mediaLibrarySelection(member),
@@ -212,6 +208,12 @@ export const mediaGroupRecipes = <
 							Schema.NullOr(Schema.Finite),
 						),
 					},
+					where: and(
+						entitySchemaPredicate(member, memberSlug, query.reference),
+						isUnrestricted(member),
+						eq(column(relationship, "sourceEntityId"), inputParameters.value("groupId")),
+						relationshipSchemaPredicate(relationship, relationshipSlug, query.reference),
+					),
 				}),
 			},
 		});

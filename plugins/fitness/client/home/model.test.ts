@@ -37,6 +37,7 @@ const template = (overrides: Partial<HomeTemplate>): HomeTemplate => ({
 	name: "Template",
 	exerciseCount: 2,
 	lastWorkout: null,
+	restriction: null,
 	id: EntityId.make("t"),
 	exerciseIds: ["squat", "press"],
 	schemaSlug: EntitySchemaSlug.make("workout-template"),

@@ -24,6 +24,8 @@ export const OAUTH_NATIVE_CLIENT_IDS = [
 export const OAUTH_CLIENT_IDS = [...OAUTH_WEB_CLIENT_IDS, ...OAUTH_NATIVE_CLIENT_IDS] as const;
 export const REPORTING_TIME_ZONE_HEADER = "x-ryot-reporting-time-zone";
 export const INTERFACE_LOCALE_HEADER = "x-ryot-interface-locale";
+/** Sent as `restricted` by clients distributed through app stores; see entity schema `restriction`. */
+export const CONTENT_RESTRICTION_HEADER = "x-ryot-content-restriction";
 
 export const AccessClass = Schema.Literals(["standard", "demo"]);
 export type AccessClass = typeof AccessClass.Type;

@@ -7,7 +7,11 @@ import { mediaFlatActivityCopy } from "../media/activity-copy";
 import { mediaActivityLogger } from "../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../media/activity-timeline";
 import { defineFlatMediaSchema } from "../media/flat-schema";
-import type { MediaSummaryFact } from "../media/summary-state";
+import {
+	explicitLanguageFact,
+	explicitLanguageLabel,
+	type MediaSummaryFact,
+} from "../media/summary-state";
 import type { MediaCopy } from "../messages";
 import { mediaSchemaAspects } from "../schema-aspects";
 
@@ -28,6 +32,7 @@ export const musicSummaryFacts = (
 					label: text("fact.length"),
 					value: formatClock(music.duration),
 				},
+		explicitLanguageFact(text, music.explicitLanguage),
 		music.byVariousArtists === null
 			? undefined
 			: {
@@ -37,8 +42,10 @@ export const musicSummaryFacts = (
 				},
 	].filter((fact) => fact !== undefined);
 
-export const musicPresentationFacts = (music: MusicPresentation) =>
-	music.duration === null ? [] : [formatClock(music.duration)];
+export const musicPresentationFacts = (music: MusicPresentation, { text }: MediaCopy) => [
+	...(music.duration === null ? [] : [formatClock(music.duration)]),
+	...explicitLanguageLabel(text, music.explicitLanguage),
+];
 
 export const musicSchema = defineFlatMediaSchema({
 	recipes: musicRecipes,

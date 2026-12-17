@@ -3,7 +3,7 @@ import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { numericExternalId } from "../../../lib/external-id";
-import { getUserAllowNsfw } from "../../../lib/host";
+import { searchesAdultTitles } from "../../../lib/host";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue, type UnknownRecord } from "../../../lib/records";
 import {
@@ -26,7 +26,7 @@ import { getImageUrl, tmdbArtwork } from "../../../lib/vendors/tmdb-artwork";
 export const search = defineProviderOperation("search", (input, host) =>
 	getTmdbAccessToken(host).pipe(
 		Effect.flatMap((token) =>
-			getUserAllowNsfw(host).pipe(
+			searchesAdultTitles(host, input).pipe(
 				Effect.flatMap((allowNsfw) =>
 					tmdbGet(
 						host,
@@ -161,6 +161,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 					birthPlace: stringValue(personData["place_of_birth"]),
 					description: normalizePlainDescription(personData["biography"]),
 					sourceUrl: `https://www.themoviedb.org/person/${input.externalId}`,
+					sexualContent: typeof personData["adult"] === "boolean" ? personData["adult"] : null,
 				},
 				relatedEntityGroups: [
 					{

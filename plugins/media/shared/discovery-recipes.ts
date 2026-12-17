@@ -38,19 +38,30 @@ import {
 import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { syncedMediaPresentationSelection } from "./entity-presentations";
-import { libraryLinkExists, mediaLibrarySelection, type Table } from "./entity-selections";
+import {
+	isUnrestricted,
+	libraryLinkExists,
+	mediaLibrarySelection,
+	type Table,
+} from "./entity-selections";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
-/** Unpopulated stubs carry no `isNsfw`, so null passes. */
-const isNotNsfw = (entity: Table) =>
-	or(
-		isNull(propertyBoolean(entity, "isNsfw")),
-		eq(propertyBoolean(entity, "isNsfw"), literal(false)),
+/**
+ * Unpopulated stubs carry no `sexualContent`, so null passes. An app-store reader never sees the
+ * property, so its restriction excludes the same titles.
+ */
+const isNotSexual = (entity: Table) =>
+	and(
+		isUnrestricted(entity),
+		or(
+			isNull(propertyBoolean(entity, "sexualContent")),
+			eq(propertyBoolean(entity, "sexualContent"), literal(false)),
+		),
 	);
 
 export const isSuggestible = (target: Table, alias: string) =>
-	and(not(libraryLinkExists(target, alias, "in-media-library")), isNotNsfw(target));
+	and(not(libraryLinkExists(target, alias, "in-media-library")), isNotSexual(target));
 
 /**
  * The entity of the latest `complete` event on an in-library builtin media entity that still has a
@@ -179,7 +190,7 @@ export const trendingLatestMediaRecipe = (input: {
 					relationshipSchemaPredicate(relationship, "media-trending", input.reference),
 					schemaOwnerPredicate(target, "entitySchemaPluginId", input.reference),
 					eq(fetchedAt, latestBatch),
-					isNotNsfw(target),
+					isNotSexual(target),
 				),
 			}),
 		},
@@ -330,7 +341,7 @@ export const collectionRecommendationsRecipe = (structural: {
 							),
 						}),
 					),
-					isNotNsfw(target),
+					isNotSexual(target),
 					contains(column(target, "name"), search),
 				),
 			}),

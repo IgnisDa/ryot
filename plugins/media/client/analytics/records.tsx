@@ -221,7 +221,7 @@ const recordColumns = (
 				className="font-medium text-accent-text"
 				to={{ kind: "entity", entityId: row.entityId }}
 			>
-				{row.name}
+				{row.restriction === null ? row.name : t(row.restriction)}
 			</PluginLink>
 		),
 	},

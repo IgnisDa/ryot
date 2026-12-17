@@ -52,6 +52,7 @@ describe("media creator recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",
@@ -134,6 +135,7 @@ describe("media creator recipes", () => {
 			where: {
 				predicates: [
 					{ right: { value: "movie", type: "literal" } },
+					{ type: "isNull", expr: { field: "restriction", tableAlias: "creatorCredit3" } },
 					{
 						left: { field: "entitySchemaPluginId" },
 						right: { field: "entitySchemaPluginId", tableAlias: "creatorCreditCreator" },
@@ -153,6 +155,7 @@ describe("media creator recipes", () => {
 		expect(creditInclude(OVERVIEW_RECIPE, "music-group").where).toMatchObject({
 			predicates: [
 				{ right: { type: "literal", value: "music-group" } },
+				{ type: "isNull" },
 				{
 					left: { field: "entitySchemaPluginId" },
 					right: { field: "entitySchemaPluginId", tableAlias: "creatorCreditCreator" },

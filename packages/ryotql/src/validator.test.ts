@@ -203,6 +203,7 @@ it("exposes only approved entity fields", () => {
 			"externalId",
 			"providerId",
 			"populatedAt",
+			"restriction",
 			"populationStatus",
 			"entitySchemaSlug",
 			"providerCheckedAt",

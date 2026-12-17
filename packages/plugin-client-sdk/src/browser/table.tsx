@@ -1,4 +1,4 @@
-import type { DisplayText } from "@ryot-io/i18n/message";
+import type { DisplayText, Message } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -44,7 +44,7 @@ const browserColumns = (
 		.filter(({ displayKind }) => displayKind !== "managed-asset")
 		.map((column, index) => ({
 			id: column.field,
-			header: <HeaderText text={column.label} />,
+			header: <ServedText text={column.label} />,
 			align: index === 0 || column.displayKind === "text" ? undefined : ("end" as const),
 			cellClassName:
 				index === 0
@@ -71,7 +71,11 @@ const browserColumns = (
 				const asset = rowThumbnail(item);
 				return (
 					<SettleHighlight className="rounded" reason={settled.get(item.entityId)}>
-						<SelectableItem id={item.entityId} selection={selection} label={displayText(item.name)}>
+						<SelectableItem
+							id={item.entityId}
+							selection={selection}
+							label={displayText(item.restriction ?? item.name)}
+						>
 							<PluginLink
 								to={{ kind: "entity", entityId: item.entityId }}
 								className="flex h-13 min-w-0 items-center gap-3 rounded outline-none focus-visible:ring-2 focus-visible:ring-focus"
@@ -85,7 +89,8 @@ const browserColumns = (
 									/>
 								)}
 								<span className="truncate text-body text-text">
-									{value === undefined ? "" : <CellText value={value} />}
+									{item.restriction !== null && <ServedText text={item.restriction} />}
+									{item.restriction === null && value !== undefined && <CellText value={value} />}
 								</span>
 								{isTitleProvisional(item.sync) && <SyncPip reason="translating" />}
 							</PluginLink>
@@ -98,9 +103,10 @@ const browserColumns = (
 export type BrowserItemActions = (item: {
 	readonly entityId: string;
 	readonly name: null | string;
+	readonly restriction?: null | Message;
 }) => ReactNode;
 
-function HeaderText(props: { readonly text: DisplayText }) {
+function ServedText(props: { readonly text: DisplayText }) {
 	return useDisplayText()(props.text);
 }
 

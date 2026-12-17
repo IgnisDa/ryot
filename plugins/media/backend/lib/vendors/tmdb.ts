@@ -13,7 +13,7 @@ import type { WatchProviderOffer } from "../../../shared/watch-provider";
 import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
-import { getUserAllowNsfw } from "../host";
+import { searchesAdultTitles } from "../host";
 import { parsePublishYear } from "../parse-publish-year";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
@@ -504,7 +504,7 @@ export const searchTmdbTitles = (
 ) =>
 	Effect.gen(function* () {
 		const token = yield* getTmdbAccessToken(host);
-		const allowNsfw = yield* getUserAllowNsfw(host);
+		const allowNsfw = yield* searchesAdultTitles(host, input);
 		const data = yield* tmdbGet(
 			host,
 			path,

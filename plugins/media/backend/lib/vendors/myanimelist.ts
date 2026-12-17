@@ -9,7 +9,7 @@ import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-bac
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
-import { getUserAllowNsfw } from "../host";
+import { searchesAdultTitles } from "../host";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
 import { scaledRating, type UnknownRecord } from "../records";
@@ -72,9 +72,10 @@ export const parsePublishDate = (startDate: unknown) => {
 	return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 };
 
-const parseIsNsfw = (nsfw: unknown) => {
+/** `black` marks sexually explicit titles; `gray` marks suggestive ones, which stay unrestricted. */
+const parseSexualContent = (nsfw: unknown) => {
 	const value = stringValue(nsfw);
-	return value === null ? null : value.toLowerCase() !== "white";
+	return value === null ? null : value.toLowerCase() === "black";
 };
 
 const pickImage = (mainPicture: unknown) => {
@@ -114,7 +115,9 @@ export const searchMal = (
 	input: ProviderSearchInput,
 	options: { readonly path: "anime" | "manga" },
 ) =>
-	Effect.all([getMalClientId(host), getUserAllowNsfw(host)], { concurrency: "unbounded" }).pipe(
+	Effect.all([getMalClientId(host), searchesAdultTitles(host, input)], {
+		concurrency: "unbounded",
+	}).pipe(
 		Effect.flatMap(([clientId, allowNsfw]) => {
 			const params = new URLSearchParams({
 				q: input.query,
@@ -205,7 +208,7 @@ export const malMediaDetails = <Properties>(
 			],
 			properties: {
 				...properties(payload),
-				isNsfw: parseIsNsfw(payload?.["nsfw"]),
+				sexualContent: parseSexualContent(payload?.["nsfw"]),
 				publishDate: parsePublishDate(payload?.["start_date"]),
 				publishYear: parsePublishYear(payload?.["start_date"]),
 				description: normalizePlainDescription(payload?.["synopsis"]),

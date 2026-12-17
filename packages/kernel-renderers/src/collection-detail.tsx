@@ -282,7 +282,7 @@ const CollectionBrowser = ({
 							onClick={() => memberDetails(item.entityId)}
 							label={t(
 								kernelMessage("renderer.collection-detail.member-details", {
-									name: item.name ?? "",
+									name: item.restriction ?? item.name ?? "",
 								}),
 							)}
 						>

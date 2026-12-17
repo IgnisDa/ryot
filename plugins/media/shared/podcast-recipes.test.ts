@@ -12,6 +12,7 @@ const PODCAST_EPISODE_ROW = {
 	airingAt: null,
 	id: "episode-9",
 	episodeNumber: 9,
+	restriction: null,
 	state: "untracked",
 	name: "The Interview",
 	airingSourceUrl: null,
@@ -55,6 +56,7 @@ describe("media podcast query recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",
@@ -145,6 +147,7 @@ describe("media podcast query recipes", () => {
 			"id",
 			"name",
 			"schemaSlug",
+			"restriction",
 			"populationStatus",
 			"translationStatus",
 			"relatedPopulationStatus",
@@ -157,6 +160,7 @@ describe("media podcast query recipes", () => {
 			"watchedEpisodes",
 			"upcomingEpisodes",
 			"inProgressEpisodes",
+			"explicitLanguage",
 		]);
 	});
 });

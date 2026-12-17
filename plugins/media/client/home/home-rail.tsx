@@ -5,6 +5,7 @@ import {
 	ManagedAssetProvider,
 	type RyotQueryResult,
 	type Text,
+	useEntityName,
 } from "@ryot-io/plugin-client-sdk/react";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import type { ReactNode } from "react";
@@ -107,10 +108,11 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 	const { tile } = props;
 	const text = useMediaMessages();
 	const art = tileArt(tile);
+	const name = useEntityName()(tile.item);
 	return (
 		<PluginLink
 			to={{ kind: "entity", entityId: tile.item.id }}
-			aria-label={text("common.open-named", { name: tile.item.name })}
+			aria-label={text("common.open-named", { name })}
 			className="group flex items-center gap-4 rounded-lg border border-border-card bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
 		>
 			<div className="relative shrink-0">
@@ -118,6 +120,7 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 					asset={art}
 					monogram={tile.item.name}
 					state={fieldSyncState(art, tile.item)}
+					icon={tile.item.restriction ? "lock" : undefined}
 					className={mediaArtworkClass({
 						layout: "rail",
 						aspect: tile.aspect,
@@ -130,7 +133,7 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 			</div>
 			<div className="grid min-w-0 gap-2">
 				<MediaLibraryTitle
-					name={tile.item.name}
+					name={name}
 					isInMediaLibrary={tile.isInMediaLibrary ?? false}
 					className="line-clamp-2 font-display text-title group-hover:underline"
 				/>

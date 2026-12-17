@@ -1220,6 +1220,7 @@ layer(makeServiceLayer())((test) => {
 									writeAccess: "unattended",
 									credential: { kind: "oauth", clientId: "ryot-web" },
 								},
+								false,
 							),
 						);
 						expect(error).toBeInstanceOf(RyotQLBadRequest);

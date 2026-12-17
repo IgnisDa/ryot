@@ -129,6 +129,7 @@ describe("homeTemplatesRecipe", () => {
 							id: "t1",
 							name: "Push",
 							exerciseCount: 2,
+							restriction: null,
 							schemaSlug: "workout-template",
 							exercises: [{ exerciseId: "bench" }, { exerciseId: "press" }],
 							lastWorkout: rows([
@@ -140,6 +141,7 @@ describe("homeTemplatesRecipe", () => {
 							name: "Pull",
 							exercises: null,
 							exerciseCount: 0,
+							restriction: null,
 							lastWorkout: rows([]),
 							schemaSlug: "workout-template",
 						},

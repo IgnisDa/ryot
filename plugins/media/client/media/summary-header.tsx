@@ -3,6 +3,7 @@ import {
 	AssetArtWell,
 	type Text,
 	useDisplayText,
+	useEntityName,
 	useFormatters,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
@@ -78,6 +79,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 			loading="eager"
 			fit={artwork.fit}
 			monogram={media.name}
+			icon={media.restriction === null ? undefined : "lock"}
 			state={awaitsLocalizedArtwork(media) ? "pending" : fieldSyncState(poster, media)}
 			className={mediaArtworkClass({ compact, layout: "grid", aspect: artwork.aspect })}
 			srcSet={
@@ -97,12 +99,13 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 		...inlineFacts.map((fact) => fact.value),
 	];
 	const display = useDisplayText();
+	const entityName = useEntityName();
 	return (
 		<SettleHighlight reason={props.settled} className="rounded-lg">
 			<DetailHeader
 				media={art}
 				compact={compact}
-				title={media.name}
+				title={entityName(media)}
 				status={status === undefined ? undefined : <MediaStatus status={status} />}
 				actions={
 					<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
@@ -215,6 +218,7 @@ function MediaActions(props: {
 	const monitoring = useMediaMonitoring({ entityId: media.id, monitored: media.isMonitored });
 	const refresh = useMediaProviderRefresh(media);
 	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
+	const entityName = useEntityName();
 	return (
 		<>
 			{config.logActivity === undefined ? null : (
@@ -225,17 +229,19 @@ function MediaActions(props: {
 				/>
 			)}
 			<MediaReviewButton entityId={media.id} logger={config.logActivity} />
-			<MediaEntityEditAction
-				entityId={media.id}
-				isCustom={media.isCustom}
-				entitySchemaSlug={media.schemaSlug}
-			/>
+			{media.restriction === null ? (
+				<MediaEntityEditAction
+					entityId={media.id}
+					isCustom={media.isCustom}
+					entitySchemaSlug={media.schemaSlug}
+				/>
+			) : null}
 			{config.ownership === undefined ? null : (
 				<MediaOwnershipControl
 					entityId={media.id}
-					entityName={media.name}
 					compact={props.compact}
 					key={`ownership:${media.id}`}
+					entityName={entityName(media)}
 					owned={config.ownership.owned}
 				/>
 			)}

@@ -483,6 +483,7 @@ describe("media analytics section", () => {
 										{
 											facts: {},
 											mediaType: "book",
+											restriction: null,
 											eventType: "progress",
 											id: "record/ranked-title",
 											entityId: "title/ranked-title",

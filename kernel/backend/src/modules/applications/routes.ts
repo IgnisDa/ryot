@@ -7,6 +7,8 @@ import { Effect } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { requestContentRestricted } from "#platform/http/content-restriction";
+
 import { ApplicationsService } from "./service";
 
 const privateAccess = Effect.gen(function* () {
@@ -226,7 +228,7 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 					const user = yield* CurrentUser;
 					const authorization = yield* AuthorizationContext;
 					return yield* (yield* ApplicationsService)
-						.actionOptions(user, query, authorization)
+						.actionOptions(user, query, authorization, yield* requestContentRestricted)
 						.pipe(dieOnDbError);
 				}),
 			)

@@ -43,6 +43,7 @@ it("keeps source zero limited to generic kernel definitions", () => {
 		{ key: "entitySchemaSlug" },
 		{ key: entityBrowserFields.id },
 		{ key: entityBrowserFields.name },
+		{ key: entityBrowserFields.restriction },
 		{ key: entityBrowserFields.owner },
 		{ key: entityBrowserFields.schema },
 		{ key: entityBrowserFields.population },

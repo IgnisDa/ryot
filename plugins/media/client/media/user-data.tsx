@@ -4,6 +4,7 @@ import {
 	formatError,
 	type RyotSubmission,
 	submissionInvocation,
+	useEntityName,
 	usePluginIdentity,
 	useRyot,
 	useRyotSchedule,
@@ -83,6 +84,7 @@ export function MediaUserDataControl(props: {
 	const { media } = props;
 	const t = useT();
 	const text = useMediaMessages();
+	const name = useEntityName()(media);
 	const reminders = useMediaReminders({ entityId: media.id });
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const client = useRyot();
@@ -254,18 +256,15 @@ export function MediaUserDataControl(props: {
 							? text("user-data.delete-title")
 							: text("user-data.merge-title")
 					}
+					detail={
+						activeConfirmation.action === "remove"
+							? text("user-data.delete-detail", { name })
+							: text("user-data.merge-detail", { name, target: activeConfirmation.target.name })
+					}
 					actionLabel={
 						activeConfirmation.action === "remove"
 							? text(retained ? "common.action.try-again" : "user-data.delete-action")
 							: text(retained ? "common.action.try-again" : "user-data.merge-action")
-					}
-					detail={
-						activeConfirmation.action === "remove"
-							? text("user-data.delete-detail", { name: media.name })
-							: text("user-data.merge-detail", {
-									name: media.name,
-									target: activeConfirmation.target.name,
-								})
 					}
 				/>
 			)}

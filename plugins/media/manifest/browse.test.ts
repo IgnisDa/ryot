@@ -40,7 +40,7 @@ describe("media browse declarations", () => {
 			"source",
 			"publishYear",
 			"providerRating",
-			"adultContent",
+			"sexualContent",
 			"genres",
 			"owned",
 			"monitored",

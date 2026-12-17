@@ -10,9 +10,11 @@ import {
 	AssetArtWell,
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
+	useEntityName,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
+import type { Message } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntitySyncState } from "@ryot-io/plugin-kit/schema";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
@@ -33,6 +35,7 @@ export type MediaPresentationViewData<Data> = Data & {
 export type MediaSavedViewPresentationSubject = EntitySyncState & {
 	readonly id: string;
 	readonly name: string;
+	readonly restriction?: null | Message;
 	readonly image: null | MediaImageAsset;
 };
 
@@ -150,6 +153,7 @@ function MediaEntityArtwork(props: {
 			asset={poster}
 			monogram={props.data.name}
 			state={fieldSyncState(poster, props.data)}
+			icon={props.data.restriction ? "lock" : undefined}
 			className={clsx(
 				"shrink-0",
 				mediaArtworkClass({ aspect: props.aspect, layout: props.layout, compact: props.compact }),
@@ -161,34 +165,6 @@ function MediaEntityArtwork(props: {
 		<div className={clsx("flex w-full items-end", mediaAspectClass("poster"))}>{image}</div>
 	) : (
 		image
-	);
-}
-
-function MediaPresentationTitle(props: {
-	readonly compact: boolean;
-	readonly entityId: string;
-	readonly facts: ReactNode;
-	readonly layout: "grid" | "list";
-	readonly isInMediaLibrary?: boolean | undefined;
-	readonly data: MediaSavedViewPresentationSubject;
-}) {
-	return (
-		<div className={clsx("flex min-w-0 flex-col", props.layout === "grid" ? "gap-1.5" : "gap-1")}>
-			<span className="flex min-w-0 items-baseline gap-1.5">
-				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
-					<MediaLibraryTitle
-						name={props.data.name}
-						isInMediaLibrary={props.isInMediaLibrary ?? false}
-						className={clsx(
-							"line-clamp-2 font-semibold",
-							props.layout === "grid" ? "leading-5 font-semibold" : "text-body",
-						)}
-					/>
-				</PluginLink>
-				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
-			</span>
-			{props.facts}
-		</div>
 	);
 }
 
@@ -223,6 +199,35 @@ function MediaCardContent<Data extends MediaSavedViewPresentationSubject>(props:
 				/>
 			</article>
 		</ManagedAssetProvider>
+	);
+}
+
+function MediaPresentationTitle(props: {
+	readonly compact: boolean;
+	readonly entityId: string;
+	readonly facts: ReactNode;
+	readonly layout: "grid" | "list";
+	readonly isInMediaLibrary?: boolean | undefined;
+	readonly data: MediaSavedViewPresentationSubject;
+}) {
+	const entityName = useEntityName();
+	return (
+		<div className={clsx("flex min-w-0 flex-col", props.layout === "grid" ? "gap-1.5" : "gap-1")}>
+			<span className="flex min-w-0 items-baseline gap-1.5">
+				<PluginLink className="block min-w-0" to={{ kind: "entity", entityId: props.entityId }}>
+					<MediaLibraryTitle
+						name={entityName(props.data)}
+						isInMediaLibrary={props.isInMediaLibrary ?? false}
+						className={clsx(
+							"line-clamp-2 font-semibold",
+							props.layout === "grid" ? "leading-5 font-semibold" : "text-body",
+						)}
+					/>
+				</PluginLink>
+				{isTitleProvisional(props.data) && <SyncPip reason="translating" />}
+			</span>
+			{props.facts}
+		</div>
 	);
 }
 

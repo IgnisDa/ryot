@@ -4,7 +4,7 @@ import {
 	mediaEpisodicRecipes,
 } from "./episodic-recipes";
 import { podcastEpisodicKindConfig } from "./lifecycle-expressions";
-import { mediaUnlinkedCreatorsOverviewQueries } from "./media-recipes";
+import { mediaBooleanField, mediaUnlinkedCreatorsOverviewQueries } from "./media-recipes";
 
 const PODCAST_EPISODE_RELATIONSHIP = "podcast-to-podcast-episode";
 
@@ -20,11 +20,13 @@ export const podcastRecipes = mediaEpisodicRecipes({
 	alias: "podcast",
 	orderProperties: [],
 	episodeFields: () => ({}),
-	summaryFields: () => ({}),
-	presentationFields: () => ({}),
 	config: podcastEpisodicKindConfig,
 	coverageQuery: podcastCoverageQuery,
 	extraOverviewQueries: mediaUnlinkedCreatorsOverviewQueries,
+	summaryFields: (entity) => ({ explicitLanguage: mediaBooleanField(entity, "explicitLanguage") }),
+	presentationFields: (entity) => ({
+		explicitLanguage: mediaBooleanField(entity, "explicitLanguage"),
+	}),
 	activityEpisode: (row) => ({
 		id: row.episodeId,
 		name: row.episodeName,

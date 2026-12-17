@@ -3,6 +3,8 @@ import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { requestContentRestricted } from "#platform/http/content-restriction";
+
 import { RyotQLService } from "./service";
 
 export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (handlers) =>
@@ -38,7 +40,12 @@ export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (han
 				const user = yield* CurrentUser;
 				const authorization = yield* AuthorizationContext;
 				const service = yield* RyotQLService;
-				return yield* service.execute(user, payload, authorization);
+				return yield* service.execute(
+					user,
+					payload,
+					authorization,
+					yield* requestContentRestricted,
+				);
 			}),
 		)
 		.handle("executePlugin", ({ payload }) =>
@@ -46,7 +53,12 @@ export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (han
 				const user = yield* CurrentUser;
 				const authorization = yield* AuthorizationContext;
 				const service = yield* RyotQLService;
-				return yield* service.executeForPluginAudience(user, payload, authorization);
+				return yield* service.executeForPluginAudience(
+					user,
+					payload,
+					authorization,
+					yield* requestContentRestricted,
+				);
 			}),
 		),
 );

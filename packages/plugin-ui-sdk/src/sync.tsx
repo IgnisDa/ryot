@@ -121,6 +121,8 @@ export function EntityArtWell(props: {
 	readonly state: FieldSyncState;
 	readonly url: string | undefined;
 	readonly fit?: ArtFit | undefined;
+	/** Shown instead of the monogram, for an entity whose identity is withheld. */
+	readonly icon?: string | undefined;
 	readonly shape?: ArtShape | undefined;
 	readonly sizes?: ImgHTMLAttributes<HTMLImageElement>["sizes"];
 	readonly srcSet?: ImgHTMLAttributes<HTMLImageElement>["srcSet"];
@@ -157,15 +159,19 @@ export function EntityArtWell(props: {
 				shapeClassName(props.shape),
 			)}
 		>
-			<span
-				aria-hidden="true"
-				className={clsx(
-					"font-semibold text-heading",
-					pending ? "text-text-muted/40" : "text-text-muted",
-				)}
-			>
-				{entityMonogram(props.monogram)}
-			</span>
+			{props.icon === undefined ? (
+				<span
+					aria-hidden="true"
+					className={clsx(
+						"font-semibold text-heading",
+						pending ? "text-text-muted/40" : "text-text-muted",
+					)}
+				>
+					{entityMonogram(props.monogram)}
+				</span>
+			) : (
+				<AppIcon size="lg" name={props.icon} className="text-text-muted" />
+			)}
 			{pending && <SyncPip reason="populating" className="absolute top-1 right-1" />}
 		</div>
 	);

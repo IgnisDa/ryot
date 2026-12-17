@@ -34,7 +34,7 @@ it.live("opens a collection's recommendations and searches them", () =>
 				providerId: null,
 				name: `${name} ${suffix}`,
 				entitySchemaSlug: schema.id,
-				properties: { images: [], isNsfw: false },
+				properties: { images: [], sexualContent: false },
 				externalId: `collection-recommendation-${name}-${suffix}`,
 			});
 		const [first, second, shared, single] = yield* Effect.all([
