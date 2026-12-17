@@ -1,13 +1,16 @@
-import { sql } from "drizzle-orm";
+import { isNull, sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
+	check,
 	index,
 	pgEnum,
 	pgSequence,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
+	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -39,6 +42,8 @@ export const customers = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
 	ryotUserId: text("ryot_user_id"),
 	email: text("email").notNull().unique(),
+	proKeyHash: text("pro_key_hash").unique(),
+	proKeyVerifiedOn: timestamp("pro_key_verified_on", { withTimezone: true }),
 	oidcIssuerId: text("oidc_issuer_id").unique(),
 	id: uuid("id").notNull().primaryKey().defaultRandom(),
 	paddleCustomerId: text("paddle_customer_id").unique(),
@@ -138,6 +143,12 @@ export const customerPurchases = pgTable(
 		providerPriceId: text("provider_price_id"),
 		providerProductId: text("provider_product_id"),
 		productType: productTypes("product_type").notNull(),
+		isGrant: boolean("is_grant").default(false).notNull(),
+		providerOrderId: text("provider_order_id"),
+		providerSubscriptionId: text("provider_subscription_id"),
+		providerUpdatedOn: timestamp("provider_updated_on", { withTimezone: true }),
+		isTrial: boolean("is_trial").default(false).notNull(),
+		endsOn: timestamp("ends_on", { withTimezone: true }),
 		paymentProvider: paymentProviders("payment_provider"),
 		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		renewOn: timestamp("renew_on", { withTimezone: true }),
@@ -152,15 +163,68 @@ export const customerPurchases = pgTable(
 			.defaultNow()
 			.notNull(),
 	},
-	(table) => ({
-		customerIdIdx: index("customer_purchase_customer_id_idx").on(
-			table.customerId,
+	(table) => [
+		check(
+			"customer_purchase_cloud_grant",
+			sql`not ${table.isGrant} or (
+				${table.productType} = 'cloud' and ${table.planType} = 'lifetime'
+				and ${table.renewOn} is null and ${table.paymentProvider} is null
+				and ${table.providerPriceId} is null and ${table.providerProductId} is null
+			)`,
 		),
-		providerLookupIdx: index("customer_purchase_provider_lookup_idx").on(
+		check(
+			"customer_purchase_reference",
+			sql`(
+            ${table.providerSubscriptionId} is null or (
+                ${table.paymentProvider} is not null and ${table.planType} in ('monthly','yearly')
+                and length(${table.providerSubscriptionId}) > 0
+            )) and (
+            ${table.providerOrderId} is null or (
+                ${table.paymentProvider} is not null and ${table.planType} = 'lifetime'
+                and length(${table.providerOrderId}) > 0
+            ))`,
+		),
+		uniqueIndex("customer_purchase_active_product")
+			.on(table.customerId, table.productType)
+			.where(isNull(table.cancelledOn)),
+		uniqueIndex("customer_purchase_subscription").on(
+			table.paymentProvider,
+			table.providerSubscriptionId,
+		),
+		uniqueIndex("customer_purchase_order").on(
+			table.paymentProvider,
+			table.providerOrderId,
+		),
+		index("customer_purchase_customer_id_idx").on(table.customerId),
+		index("customer_purchase_provider_lookup_idx").on(
 			table.paymentProvider,
 			table.providerPriceId,
 			table.providerProductId,
 			table.cancelledOn,
 		),
-	}),
+	],
+);
+
+export const billingEvent = pgTable(
+	"billing_event",
+	{
+		notice: text("notice"),
+		productType: productTypes("product_type"),
+		id: text("id").notNull(),
+		provider: paymentProviders("provider").notNull(),
+		notifiedOn: timestamp("notified_on", { withTimezone: true }),
+		completedOn: timestamp("completed_on", { withTimezone: true }),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customers.id),
+		createdOn: timestamp("created_on", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.provider, table.id] }),
+		index("billing_event_pending_customer_idx")
+			.on(table.customerId)
+			.where(isNull(table.completedOn)),
+	],
 );
