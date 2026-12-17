@@ -161,9 +161,9 @@ export const customerPurchases = pgTable(
 	},
 	(table) => [
 		check(
-			"customer_purchase_cloud_grant",
+			"customer_purchase_lifetime_grant",
 			sql`not ${table.isGrant} or (
-				${table.productType} = 'cloud' and ${table.planType} = 'lifetime'
+				${table.planType} = 'lifetime'
 				and ${table.renewOn} is null and ${table.paymentProvider} is null
 				and ${table.providerPriceId} is null and ${table.providerProductId} is null
 			)`,
