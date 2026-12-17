@@ -319,22 +319,17 @@ pub async fn update_person(
     for data in provider_person.related_metadata.clone() {
         let title = data.metadata.title.clone();
         let (pm, _) = commit_metadata(data.metadata, ss, None).await?;
-        let already_intermediate = MetadataToPerson::find()
-            .filter(metadata_to_person::Column::MetadataId.eq(&pm.id))
-            .filter(metadata_to_person::Column::PersonId.eq(&person_id))
-            .filter(metadata_to_person::Column::Role.eq(&data.role))
-            .one(&ss.db)
-            .await?;
-        if already_intermediate.is_none() {
-            let intermediate = metadata_to_person::ActiveModel {
-                role: ActiveValue::Set(data.role.clone()),
-                metadata_id: ActiveValue::Set(pm.id.clone()),
-                person_id: ActiveValue::Set(person.id.clone()),
-                character: ActiveValue::Set(data.character.clone()),
-                ..Default::default()
-            };
-            intermediate.insert(&ss.db).await?;
-        }
+        insert_metadata_person_links(
+            ss,
+            &pm.id,
+            vec![(
+                person.id.clone(),
+                data.role.clone(),
+                data.character.clone(),
+                None,
+            )],
+        )
+        .await?;
         let search_for = MediaAssociatedPersonStateChanges {
             role: data.role.clone(),
             media: UniqueMediaIdentifier {
@@ -371,21 +366,16 @@ pub async fn update_person(
             ..Default::default()
         };
         let db_dg = find_or_insert_metadata_group(&unique, new_group, ss).await?;
-        let already_intermediate = MetadataGroupToPerson::find()
-            .filter(metadata_group_to_person::Column::Role.eq(&data.role))
-            .filter(metadata_group_to_person::Column::PersonId.eq(&person_id))
-            .filter(metadata_group_to_person::Column::MetadataGroupId.eq(&db_dg))
-            .one(&ss.db)
+        let intermediate = metadata_group_to_person::ActiveModel {
+            role: ActiveValue::Set(data.role.clone()),
+            metadata_group_id: ActiveValue::Set(db_dg),
+            index: ActiveValue::Set(idx.try_into().unwrap()),
+            person_id: ActiveValue::Set(person_id.to_owned()),
+        };
+        MetadataGroupToPerson::insert(intermediate)
+            .on_conflict(OnConflict::new().do_nothing().to_owned())
+            .exec_without_returning(&ss.db)
             .await?;
-        if already_intermediate.is_none() {
-            let intermediate = metadata_group_to_person::ActiveModel {
-                role: ActiveValue::Set(data.role.clone()),
-                metadata_group_id: ActiveValue::Set(db_dg),
-                index: ActiveValue::Set(idx.try_into().unwrap()),
-                person_id: ActiveValue::Set(person_id.to_owned()),
-            };
-            intermediate.insert(&ss.db).await?;
-        }
         let search_for = MediaAssociatedPersonStateChanges {
             role: data.role.clone(),
             media: UniqueMediaIdentifier {
