@@ -15,7 +15,7 @@ import { type RadioGroupOption, RadioList } from "./radio-group";
 import { Select } from "./select";
 import { Stepper } from "./stepper";
 import { TagInput } from "./tag-input";
-import { Checkbox, Field, TextArea, TextField } from "./text-field";
+import { Checkbox, Field, FieldMessage, TextArea, TextField } from "./text-field";
 
 type FieldFrame = {
 	readonly label: Text;
@@ -45,23 +45,6 @@ function FormCheckbox(props: {
 			disabled={props.disabled}
 			className={props.className}
 			checked={props.field.value}
-			onChange={props.field.handleChange}
-		/>
-	);
-}
-
-function FormRadioList(props: {
-	readonly label: Text;
-	readonly className?: string;
-	readonly field: FieldWithValue<string>;
-	readonly options: readonly RadioGroupOption[];
-}) {
-	return (
-		<RadioList
-			label={props.label}
-			options={props.options}
-			value={props.field.value}
-			className={props.className}
 			onChange={props.field.handleChange}
 		/>
 	);
@@ -235,6 +218,28 @@ function FormSelect({
 				/>
 			)}
 		</Field>
+	);
+}
+
+function FormRadioList(props: {
+	readonly label: Text;
+	readonly className?: string;
+	readonly field: FieldWithValue<string>;
+	readonly options: readonly RadioGroupOption[];
+}) {
+	const error = firstError(props.field, undefined);
+	return (
+		<div className="grid min-w-0 gap-2">
+			<p className="text-label font-medium text-text">{props.label}</p>
+			<RadioList
+				label={props.label}
+				options={props.options}
+				value={props.field.value}
+				className={props.className}
+				onChange={props.field.handleChange}
+			/>
+			{error === undefined ? null : <FieldMessage>{error}</FieldMessage>}
+		</div>
 	);
 }
 
