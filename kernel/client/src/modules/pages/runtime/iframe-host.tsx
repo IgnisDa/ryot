@@ -394,6 +394,7 @@ export function PageIframeHost(
 			onIosLiveActivity: (request) => latest.current.onIosLiveActivity(request),
 			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
 			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
+			onReportEntity: (request) => manageScreen(() => latest.current.onReportEntity(request)),
 			onCalendarSourceVisibility: (request) => latest.current.onCalendarSourceVisibility(request),
 			onManageReminders: (request) => manageScreen(() => latest.current.onManageReminders(request)),
 			onManageCollectionReviews: (request) =>

@@ -387,6 +387,45 @@ export type PluginBridgeManageRemindersScreenResult = Schema.Schema.Type<
 	typeof PluginBridgeManageRemindersScreenResult
 >;
 
+export const ReportEntityRequest = strictStruct({ entityId: EntityId });
+
+export type ReportEntityRequest = Schema.Schema.Type<typeof ReportEntityRequest>;
+
+export const PluginBridgeReportEntityScreen = strictStruct({
+	...ReportEntityRequest.fields,
+	requestId: Schema.String,
+	type: Schema.Literal("report-entity-screen"),
+});
+
+export type PluginBridgeReportEntityScreen = Schema.Schema.Type<
+	typeof PluginBridgeReportEntityScreen
+>;
+
+export const ReportEntityOutcome = Schema.Union([
+	strictStruct({ hidden: Schema.Boolean, kind: Schema.Literal("submitted") }),
+	strictStruct({ kind: Schema.Literal("cancelled") }),
+]);
+
+export type ReportEntityOutcome = Schema.Schema.Type<typeof ReportEntityOutcome>;
+
+export const PluginBridgeReportEntityScreenCancel = strictStruct({
+	requestId: Schema.String,
+	type: Schema.Literal("report-entity-screen-cancel"),
+});
+
+export type PluginBridgeReportEntityScreenCancel = Schema.Schema.Type<
+	typeof PluginBridgeReportEntityScreenCancel
+>;
+
+export const PluginBridgeReportEntityScreenResult = hostScreenResult(
+	"report-entity-screen-result",
+	ReportEntityOutcome,
+);
+
+export type PluginBridgeReportEntityScreenResult = Schema.Schema.Type<
+	typeof PluginBridgeReportEntityScreenResult
+>;
+
 export const ManageCollectionReviewsRequest = strictStruct({ collectionId: EntityId });
 
 export type ManageCollectionReviewsRequest = Schema.Schema.Type<

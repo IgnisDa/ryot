@@ -10,6 +10,7 @@ import { AuthenticatedApi } from "#/api/authenticated";
 import { BackupsApi } from "#/api/backups";
 import { CalendarSourcesApi } from "#/api/calendar-sources";
 import { CollectionsApi } from "#/api/collections";
+import { ContentReportsApi } from "#/api/content-reports";
 import { EntityProvidersApi } from "#/api/entity-providers";
 import { EventsApi } from "#/api/events";
 import { ImportsApi } from "#/api/imports";
@@ -62,6 +63,7 @@ export const ApiLive = Layer.mergeAll(
 	IntegrationsApi.layer,
 	NotificationsApi.layer,
 	RemindersApi.layer,
+	ContentReportsApi.layer,
 	OAuthConnectionsApi.layer,
 	EntityProvidersApi.layer,
 	PluginInstallationsApi.layer,

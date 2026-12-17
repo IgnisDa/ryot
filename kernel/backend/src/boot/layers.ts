@@ -48,6 +48,7 @@ import {
 	ScriptChangesLive,
 } from "#modules/changes/layer";
 import { CollectionsServiceLive } from "#modules/collections/layer";
+import { ContentReportsServiceLive } from "#modules/content-reports/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldJobsLive } from "#modules/derived-values/jobs";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -287,6 +288,7 @@ const ServicesLive = Layer.mergeAll(
 	OAuthConnectionsServiceLive,
 	McpServiceLive,
 	RemindersServiceLive,
+	ContentReportsServiceLive,
 	ReminderWorkerLive,
 	OperationsServiceLive,
 	PluginIngestionServiceLive,

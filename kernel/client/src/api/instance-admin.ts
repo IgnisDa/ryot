@@ -30,6 +30,11 @@ export class InstanceAdminApi extends Context.Service<InstanceAdminApi>()(
 					token: string,
 					request: ContractRequest<"instanceAdmin", "deleteUser">,
 				) => api.run(origin, token, (client) => client.instanceAdmin.deleteUser(request)),
+				reviewContentReport: (
+					origin: ServerOrigin,
+					token: string,
+					request: ContractRequest<"contentReportsAdmin", "review">,
+				) => api.run(origin, token, (client) => client.contentReportsAdmin.review(request)),
 				setUserDisabled: (
 					origin: ServerOrigin,
 					token: string,

@@ -92,6 +92,8 @@ import {
 	type PluginUploadRequest,
 	type PluginUserSettingsOutcome,
 	type PluginUserSettingsRequest,
+	type ReportEntityOutcome,
+	type ReportEntityRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { EntityWatchSubscription } from "@ryot-io/plugin-client-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -211,6 +213,7 @@ type PluginBridgeState = "ready" | "active" | "failed" | "closing" | "disposed";
 
 type HostScreenType =
 	| "pick-entity-screen"
+	| "report-entity-screen"
 	| "edit-collection-screen"
 	| "manage-reminders-screen"
 	| "add-to-collection-screen"
@@ -240,6 +243,7 @@ type PendingRequest = {
 
 const hostScreenTypes: ReadonlySet<PendingRequest["type"]> = new Set<HostScreenType>([
 	"pick-entity-screen",
+	"report-entity-screen",
 	"edit-collection-screen",
 	"manage-reminders-screen",
 	"add-to-collection-screen",
@@ -265,6 +269,7 @@ export type PluginBridgeHostHandlers = {
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
 	readonly onUpload: (request: PluginUploadRequest) => Effect.Effect<PluginUploadOutcome>;
 	readonly onExternalLink: (request: ExternalLinkRequest) => Effect.Effect<ExternalLinkOutcome>;
+	readonly onReportEntity: (request: ReportEntityRequest) => Effect.Effect<ReportEntityOutcome>;
 	readonly onDeviceStorage: (request: DeviceStorageRequest) => Effect.Effect<DeviceStorageOutcome>;
 	readonly onPickEntity: (
 		request: PluginBridgePickEntityScreen,
@@ -1094,6 +1099,14 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 						),
 						Match.when({ type: "enrichment-request" }, (request) => handleEnrichment(request)),
 						Match.when({ type: "capture-result" }, (result) => handleCaptureResult(result)),
+						Match.when({ type: "report-entity-screen-cancel" }, ({ requestId }) =>
+							handleHostScreenCancel("report-entity-screen", requestId),
+						),
+						Match.when({ type: "report-entity-screen" }, ({ requestId, type: _type, ...request }) =>
+							openHostScreen(requestId, "report-entity-screen", () =>
+								options.onReportEntity(request),
+							),
+						),
 						Match.when({ type: "change-collection-members-screen-cancel" }, ({ requestId }) =>
 							handleHostScreenCancel("change-collection-members-screen", requestId),
 						),

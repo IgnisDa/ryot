@@ -24,6 +24,11 @@ const sections = [
 		label: kernelMessage("client.instance-admin.users.title"),
 	},
 	{
+		icon: "flag",
+		path: "/instance-admin/reports",
+		label: kernelMessage("client.instance-admin.reports.title"),
+	},
+	{
 		icon: "clipboard-list",
 		path: "/instance-admin/migration-report",
 		label: kernelMessage("client.instance-admin.migration-report.title"),

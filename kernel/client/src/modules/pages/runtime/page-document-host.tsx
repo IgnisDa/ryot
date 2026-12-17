@@ -5,6 +5,7 @@ import type {
 	ChangeCollectionMembersOutcome,
 	ManageCollectionReviewsOutcome,
 	ManageRemindersOutcome,
+	ReportEntityOutcome,
 } from "@ryot-io/plugin-client-contract";
 import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
@@ -236,6 +237,10 @@ export function PageDocumentHost(props: {
 			onAddToCollection={(request) =>
 				props.document.onAddToCollection?.(request) ??
 				Effect.succeed({ kind: "cancelled" as const })
+			}
+			onReportEntity={(request) =>
+				props.document.onReportEntity?.(request) ??
+				Effect.succeed<ReportEntityOutcome>({ kind: "cancelled" })
 			}
 			onManageReminders={(request) =>
 				props.document.onManageReminders?.(request) ??

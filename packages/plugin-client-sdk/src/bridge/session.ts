@@ -61,6 +61,8 @@ import {
 	type PluginBridgePickEntityScreen,
 	type PluginBridgePickEntityScreenCancel,
 	type PluginBridgeReady,
+	type PluginBridgeReportEntityScreen,
+	type PluginBridgeReportEntityScreenCancel,
 	type PluginBridgeRyotQLCancel,
 	type PluginBridgeRyotQLRequest,
 	type PluginBridgeScreenState,
@@ -88,6 +90,7 @@ import type {
 	RyotManageRemindersRequest,
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
+	RyotReportEntityRequest,
 } from "../client/adapter";
 import { createRyotClient } from "../client/client";
 import { ChangesConflict, OperationRejected, RyotClientError } from "../client/errors";
@@ -122,6 +125,7 @@ type RequestType =
 	| "entity-editor-save"
 	| "pick-entity-screen"
 	| "background-operation"
+	| "report-entity-screen"
 	| "edit-collection-screen"
 	| "manage-reminders-screen"
 	| "add-to-collection-screen"
@@ -677,6 +681,21 @@ export const createPluginRuntime = (
 					type: "manage-reminders-screen-cancel",
 				}) satisfies PluginBridgeManageRemindersScreenCancel,
 		);
+	const reportEntity = (request: RyotReportEntityRequest) =>
+		sendRequest(
+			"report-entity-screen",
+			(requestId) =>
+				({
+					requestId,
+					type: "report-entity-screen",
+					entityId: EntityId.make(request.entityId),
+				}) satisfies PluginBridgeReportEntityScreen,
+			(requestId) =>
+				({
+					requestId,
+					type: "report-entity-screen-cancel",
+				}) satisfies PluginBridgeReportEntityScreenCancel,
+		);
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
 		sendRequest(
 			"manage-collection-reviews-screen",
@@ -716,6 +735,7 @@ export const createPluginRuntime = (
 		saveEntity,
 		pickEntity,
 		readAccount,
+		reportEntity,
 		resolveAssets,
 		editCollection,
 		addToCollection,
@@ -1095,6 +1115,9 @@ export const createPluginRuntime = (
 						message.requestId,
 						message.outcome === "failure" ? message : { outcome: "success", value: message.output },
 					);
+					return;
+				case "report-entity-screen-result":
+					settle("report-entity-screen", message.requestId, message);
 					return;
 				case "background-operation-settled":
 					backgroundListeners.notify(message);

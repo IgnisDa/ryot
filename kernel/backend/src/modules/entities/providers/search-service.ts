@@ -20,6 +20,7 @@ import {
 import { generateId } from "better-auth";
 import { Clock, Context, Duration, Effect, Layer, Result, Schema } from "effect";
 
+import { ContentReportsRepository } from "#modules/content-reports/repository";
 import {
 	PluginRuntimeResolver,
 	UnsupportedProviderOperationError,
@@ -51,6 +52,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 				{ readonly value: string; readonly expiresAt: number }
 			>();
 			const sandbox = yield* ScriptExecutionService;
+			const contentReports = yield* ContentReportsRepository;
 			const pluginRuntime = yield* PluginRuntimeResolver;
 
 			const resolveSearch = Effect.fn("ProviderEntitySearchService.resolveSearch")(function* (
@@ -188,6 +190,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 			const search = Effect.fn("ProviderEntitySearchService.search")(function* (
 				user: CurrentUserValue,
 				input: SearchProviderEntitiesBody,
+				restricted: boolean,
 			) {
 				const { provider, resolved } = yield* resolveSearch(user.id, input.providerId);
 				let options: undefined | Record<string, unknown>;
@@ -232,6 +235,7 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 					input: {
 						operation: "search",
 						input: {
+							restricted,
 							page: input.page,
 							query: input.query,
 							pageSize: input.pageSize,
@@ -261,10 +265,15 @@ export class ProviderEntitySearchService extends Context.Service<ProviderEntityS
 						() => new ProviderEntityBadRequest({ reason: { code: "invalid-search-result" } }),
 					),
 				);
+				const hidden = yield* contentReports.hiddenExternalIds(
+					user.id,
+					provider.id,
+					result.items.map((item) => item.externalId),
+				);
 				return {
-					items: result.items,
 					providerId: provider.id,
 					providerName: provider.name,
+					items: result.items.filter((item) => !hidden.has(item.externalId)),
 					...(result.details ? { details: result.details } : {}),
 					rootEntitySchemaSlug: EntitySchemaSlug.make(provider.rootEntitySchemaSlug),
 				} satisfies SearchProviderEntitiesResponse;

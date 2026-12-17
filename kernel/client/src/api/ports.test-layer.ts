@@ -6,6 +6,7 @@ import { AssistantApi } from "#/api/assistant";
 import { BackupsApi } from "#/api/backups";
 import { CalendarSourcesApi } from "#/api/calendar-sources";
 import { CollectionsApi } from "#/api/collections";
+import { ContentReportsApi } from "#/api/content-reports";
 import { EntityProvidersApi } from "#/api/entity-providers";
 import { EventsApi } from "#/api/events";
 import { ImportsApi } from "#/api/imports";
@@ -210,6 +211,14 @@ export const makeApplicationsApi = (overrides: Partial<ApplicationsApi["Service"
 export const makeUpgradeReportApi = (overrides: Partial<UpgradeReportApi["Service"]> = {}) =>
 	Layer.succeed(UpgradeReportApi, { list: unused, ...overrides });
 
+const makeContentReportsApi = (overrides: Partial<ContentReportsApi["Service"]> = {}) =>
+	Layer.succeed(ContentReportsApi, {
+		flagEntity: unused,
+		showEntity: unused,
+		reportPlugin: unused,
+		...overrides,
+	});
+
 export const makeRemindersApi = (overrides: Partial<RemindersApi["Service"]> = {}) =>
 	Layer.succeed(RemindersApi, {
 		edit: unused,
@@ -267,6 +276,7 @@ export const makeInstanceAdminApi = (overrides: Partial<InstanceAdminApi["Servic
 		downloadLogs: unused,
 		setUserDisabled: unused,
 		resetUserPassword: unused,
+		reviewContentReport: unused,
 		startUserImpersonation: unused,
 		...overrides,
 	});
@@ -274,6 +284,7 @@ export const makeInstanceAdminApi = (overrides: Partial<InstanceAdminApi["Servic
 export const KernelApiTestLayer = Layer.mergeAll(
 	Layer.succeed(FileDownloads, { download: unused }),
 	makeRemindersApi(),
+	makeContentReportsApi(),
 	makeApplicationsApi(),
 	makeUpgradeReportApi(),
 	Layer.succeed(PluginManagementService, { load: unused, inspect: unused, execute: unused }),

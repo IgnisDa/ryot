@@ -14,6 +14,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Effect, Exit, Layer, Option, Predicate, Ref } from "effect";
 
+import { ContentReportsRepository } from "#modules/content-reports/repository";
 import {
 	PluginRuntimeResolver,
 	UnsupportedProviderOperationError,
@@ -127,6 +128,7 @@ const defaultExecute: Execute = (run) =>
 
 const makeLayer = (input?: {
 	readonly execute?: Execute;
+	readonly hidden?: ReadonlyArray<string>;
 	readonly provider?: null | typeof provider;
 	readonly optionsSchema?: null | PropertySchema;
 	readonly optionsScript?: typeof searchOptionsScript;
@@ -146,6 +148,11 @@ const makeLayer = (input?: {
 			const resolve = (operation: keyof ResolutionCounts) =>
 				Ref.update(resolutions, (counts) => ({ ...counts, [operation]: counts[operation] + 1 }));
 			return ProviderEntitySearchService.layer.pipe(
+				Layer.provide(
+					Layer.mock(ContentReportsRepository)({
+						hiddenExternalIds: () => Effect.succeed(new Set(input?.hidden)),
+					}),
+				),
 				Layer.provideMerge(
 					Layer.mergeAll(
 						databaseLayer,
@@ -219,27 +226,31 @@ const assertFailureInstance = <A, E>(
 layer(
 	makeLayer({
 		optionsSchema,
+		hidden: ["hidden-external"],
 		execute: () =>
 			Effect.succeed({
 				logs: [],
 				error: null,
 				status: "completed" as const,
-				value: { items: [{ title: "Record", externalId: "search-script-id-external" }] },
+				value: {
+					items: [
+						{ title: "Record", externalId: "search-script-id-external" },
+						{ title: "Hidden", externalId: "hidden-external" },
+					],
+				},
 			}),
 	}),
 )((test) => {
 	test.effect(
-		"executes one provider search and returns its singular response",
+		"executes one provider search and returns its singular response without hidden titles",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
-				const result = yield* service.search(user, {
-					page: 2,
-					providerId,
-					pageSize: 10,
-					query: "record",
-					options: { passRawQuery: true },
-				});
+				const result = yield* service.search(
+					user,
+					{ page: 2, providerId, pageSize: 10, query: "record", options: { passRawQuery: true } },
+					false,
+				);
 
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(result).toEqual<unknown>({
@@ -312,7 +323,7 @@ layer(
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 			}),
@@ -420,7 +431,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
-				yield* service.search(user, { page: 1, providerId, pageSize: 20, query: "record" });
+				yield* service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false);
 				const executions = yield* (yield* FakeProviderSearch).executions;
 				expect(executions).toHaveLength(1);
 				expect(executions[0]).toMatchObject({
@@ -441,13 +452,11 @@ layer(makeLayer({ optionsSchema: dynamicOptionsSchema, searchOptionsError: "scri
 				Effect.gen(function* () {
 					const service = yield* ProviderEntitySearchService;
 					const exit = yield* Effect.exit(
-						service.search(user, {
-							page: 1,
-							providerId,
-							pageSize: 20,
-							query: "record",
-							options: { status: "active" },
-						}),
+						service.search(
+							user,
+							{ page: 1, providerId, pageSize: 20, query: "record", options: { status: "active" } },
+							false,
+						),
 					);
 					assertFailureInstance(exit, ProviderEntityBadRequest);
 				}),
@@ -474,13 +483,17 @@ layer(makeLayer({ execute: dynamicOptionsExecute, optionsSchema: dynamicOptionsS
 				Effect.gen(function* () {
 					const service = yield* ProviderEntitySearchService;
 					const exit = yield* Effect.exit(
-						service.search(user, {
-							page: 1,
-							providerId,
-							pageSize: 20,
-							query: "record",
-							options: { status: "unknown" },
-						}),
+						service.search(
+							user,
+							{
+								page: 1,
+								providerId,
+								pageSize: 20,
+								query: "record",
+								options: { status: "unknown" },
+							},
+							false,
+						),
 					);
 					assertFailureInstance(exit, ProviderEntityBadRequest);
 					const executions = yield* (yield* FakeProviderSearch).executions;
@@ -499,13 +512,11 @@ layer(makeLayer({ execute: dynamicOptionsExecute, optionsSchema: dynamicOptionsS
 			() =>
 				Effect.gen(function* () {
 					const service = yield* ProviderEntitySearchService;
-					yield* service.search(user, {
-						page: 1,
-						providerId,
-						pageSize: 20,
-						query: "record",
-						options: { status: "active" },
-					});
+					yield* service.search(
+						user,
+						{ page: 1, providerId, pageSize: 20, query: "record", options: { status: "active" } },
+						false,
+					);
 					expect(yield* (yield* FakeProviderSearch).resolutions).toEqual({
 						search: 1,
 						provider: 1,
@@ -530,13 +541,17 @@ layer(
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, {
-						page: 1,
-						providerId,
-						pageSize: 20,
-						query: "record",
-						options: { passRawQuery: "yes" },
-					}),
+					service.search(
+						user,
+						{
+							page: 1,
+							providerId,
+							pageSize: 20,
+							query: "record",
+							options: { passRawQuery: "yes" },
+						},
+						false,
+					),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 				expect((yield* (yield* FakeProviderSearch).executions).length).toBe(0);
@@ -552,7 +567,11 @@ layer(makeLayer())((test) => {
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, options: {}, pageSize: 20, query: "record" }),
+					service.search(
+						user,
+						{ page: 1, providerId, options: {}, pageSize: 20, query: "record" },
+						false,
+					),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 			}),
@@ -567,7 +586,7 @@ layer(makeLayer({ provider: null }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityNotFound);
 			}),
@@ -582,7 +601,7 @@ layer(makeLayer({ searchError: "inactive_provider" }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityNotFound);
 			}),
@@ -597,7 +616,7 @@ layer(makeLayer({ searchError: "unsupported_operation" }))((test) => {
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 			}),
@@ -626,7 +645,7 @@ layer(
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 			}),
@@ -651,7 +670,7 @@ layer(
 			Effect.gen(function* () {
 				const service = yield* ProviderEntitySearchService;
 				const exit = yield* Effect.exit(
-					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }),
+					service.search(user, { page: 1, providerId, pageSize: 20, query: "record" }, false),
 				);
 				assertFailureInstance(exit, ProviderEntityBadRequest);
 			}),

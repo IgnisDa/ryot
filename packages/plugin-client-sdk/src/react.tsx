@@ -22,7 +22,7 @@ export { type RyotSubmission, submissionInvocation } from "./queries/submission"
 export { useT, useLocale, useRichText, useFormatters } from "@ryot-io/i18n/react";
 export { useDeviceStorage, type DeviceStorageState } from "./queries/device-storage";
 export { useAssetUrl, useManagedAssetUrl, ManagedAssetProvider } from "./assets/provider";
-export { useHostScreen, useManageReminders } from "./queries/host-screen";
+export { useHostScreen, useReportEntity, useManageReminders } from "./queries/host-screen";
 export { usePagination, useReportedPages, useRyotInfiniteQuery } from "./queries/pagination-hook";
 export {
 	managedAssetKey,

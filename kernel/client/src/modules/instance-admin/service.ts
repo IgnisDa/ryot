@@ -1,6 +1,8 @@
 import type { ContractSuccess } from "@ryot-io/contract/client";
+import type { ReviewContentReportBody } from "@ryot-io/contract/modules/content-reports/schemas";
 import type { ImpersonationAuthorization } from "@ryot-io/contract/oauth";
 import { UserId } from "@ryot-io/contract/schema/brands";
+import { contentReportsRecipe } from "@ryot-io/ryotql-recipes/content-reports";
 import {
 	type InstanceAdminUsersPage,
 	instanceAdminUsersRecipe,
@@ -95,6 +97,30 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 					{ pages: { entries: { after, limit: 50 } } },
 				);
 			});
+			const listContentReports = Effect.fn("InstanceAdminService.listContentReports")(function* (
+				sessionId: string,
+				after?: string,
+			) {
+				const { token, origin } = yield* credentials(sessionId);
+				return yield* api.query(
+					origin,
+					token,
+					contentReportsRecipe,
+					{},
+					{ pages: { reports: { after, limit: 20 } } },
+				);
+			});
+			const reviewContentReport = Effect.fn("InstanceAdminService.reviewContentReport")(function* (
+				sessionId: string,
+				reportId: string,
+				body: ReviewContentReportBody,
+			) {
+				const { token, origin } = yield* credentials(sessionId);
+				return yield* api.reviewContentReport(origin, token, {
+					payload: body,
+					params: { reportId },
+				});
+			});
 			const resetUserPassword = Effect.fn("InstanceAdminService.resetUserPassword")(function* (
 				sessionId: string,
 				userId: string,
@@ -163,6 +189,8 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				setUserDisabled,
 				resetUserPassword,
 				getMigrationReport,
+				listContentReports,
+				reviewContentReport,
 				startUserImpersonation,
 			};
 		}),

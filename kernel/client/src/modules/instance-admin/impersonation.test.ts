@@ -97,6 +97,8 @@ const impersonationLayer = (
 				setUserDisabled: () => Effect.die("not used"),
 				resetUserPassword: () => Effect.die("not used"),
 				getMigrationReport: () => Effect.die("not used"),
+				listContentReports: () => Effect.die("not used"),
+				reviewContentReport: () => Effect.die("not used"),
 				startUserImpersonation: (sessionId, userId, request) =>
 					record({ userId, sessionId, kind: "admin", authorization: request }).pipe(
 						Effect.andThen(

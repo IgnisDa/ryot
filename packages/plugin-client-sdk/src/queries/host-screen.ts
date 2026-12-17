@@ -1,6 +1,7 @@
+import type { ReportEntityOutcome } from "@ryot-io/plugin-client-contract";
 import { Effect } from "effect";
 
-import type { RyotManageRemindersRequest } from "../client/adapter";
+import type { RyotManageRemindersRequest, RyotReportEntityRequest } from "../client/adapter";
 import { createRyotMutation } from "./definitions";
 import { useRyotMutation } from "./hooks";
 import { useRyotSchedule } from "./provider";
@@ -25,3 +26,9 @@ const manageReminders = createRyotMutation<RyotManageRemindersRequest, void>(({ 
 );
 
 export const useManageReminders = () => useRyotMutation(manageReminders);
+
+const reportEntity = createRyotMutation<RyotReportEntityRequest, ReportEntityOutcome>(
+	({ input, client }) => client.screens.reportEntity(input),
+);
+
+export const useReportEntity = () => useRyotMutation(reportEntity);

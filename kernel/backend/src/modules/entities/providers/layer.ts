@@ -1,5 +1,6 @@
 import { Layer } from "effect";
 
+import { ContentReportsRepository } from "#modules/content-reports/repository";
 import { EventSchemaReaderLive } from "#modules/definitions/layer";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -24,7 +25,13 @@ import { ProviderEntitySearchService } from "./search-service";
 import { EntityImportService } from "./service";
 
 export const ProviderEntitySearchServiceLive = ProviderEntitySearchService.layer.pipe(
-	Layer.provide(Layer.merge(ScriptExecutionServiceLive, PluginRuntimeResolverLive)),
+	Layer.provide(
+		Layer.mergeAll(
+			ScriptExecutionServiceLive,
+			PluginRuntimeResolverLive,
+			ContentReportsRepository.layer,
+		),
+	),
 );
 
 export const EntityImportServiceLive = EntityImportService.layer.pipe(

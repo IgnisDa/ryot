@@ -39,6 +39,7 @@ import { definitionReadContext, pluginIdentityReferences } from "./binding";
 import {
 	type PhysicalCatalogTable,
 	physicalJsonElementsTable,
+	restrictedEntitySchema,
 	type RyotQLExecutionScope,
 	sourceJoinAlias,
 } from "./catalog";
@@ -566,6 +567,7 @@ const fieldContext = (sqlAlias: string, ctx: Context) => {
 		sqlAlias,
 		userId: execution.type === "user" ? execution.userId : null,
 		language: execution.type === "user" ? execution.language : null,
+		restricted: execution.type === "user" && execution.restricted === true,
 	};
 };
 
@@ -795,12 +797,20 @@ const userVisibilityCondition = (
 		const parentOwner = policy.includeGlobal
 			? sql`(${parentOwnerColumn} = ${scope.userId} OR ${parentOwnerColumn} IS NULL)`
 			: sql`${parentOwnerColumn} = ${scope.userId}`;
-		owner = sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${parentOwner})`;
+		const restriction =
+			policy.restrictedParent && scope.restricted
+				? sql` AND ${restrictedEntitySchema(policy.parentTable, scope.userId)} IS NULL`
+				: sql``;
+		owner = sql`EXISTS (SELECT 1 FROM ${parentTable} WHERE ${parentColumn} = ${column} AND ${parentOwner}${restriction})`;
 	} else {
 		const column = identifier(policy.column);
 		owner = policy.includeGlobal
 			? sql`(${column} = ${scope.userId} OR ${column} IS NULL)`
 			: sql`${column} = ${scope.userId}`;
+		if (policy.hideable) {
+			const id = qualifiedIdentifier(table.relation, "id");
+			owner = sql`${owner} AND NOT EXISTS (SELECT 1 FROM hidden_entity hidden WHERE hidden.entity_id = ${id} AND (hidden.user_id IS NULL OR hidden.user_id = ${scope.userId}))`;
+		}
 	}
 	if (policy.where) {
 		owner = sql`${owner} AND (${sql.raw(policy.where)})`;

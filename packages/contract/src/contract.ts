@@ -8,6 +8,7 @@ import { AutomationsGroup } from "./modules/automations/contract";
 import { BackupDownloadsGroup, BackupsGroup } from "./modules/backups/contract";
 import { CalendarSourcesGroup } from "./modules/calendar-sources/contract";
 import { CollectionsGroup } from "./modules/collections/contract";
+import { ContentReportsAdminGroup, ContentReportsGroup } from "./modules/content-reports/contract";
 import { EntitiesGroup } from "./modules/entities/contract";
 import { EntityProvidersGroup } from "./modules/entity-providers/contract";
 import { EntityUserDataGroup } from "./modules/entity-user-data/contract";
@@ -56,6 +57,7 @@ export type RyotHttpApiGroups =
 	| typeof RelationshipsGroup
 	| typeof InstanceAdminGroup
 	| typeof NotificationsGroup
+	| typeof ContentReportsGroup
 	| typeof EntityUserDataGroup
 	| typeof UploadTransfersGroup
 	| typeof BackupDownloadsGroup
@@ -64,7 +66,8 @@ export type RyotHttpApiGroups =
 	| typeof ImportDownloadsGroup
 	| typeof PluginDownloadsGroup
 	| typeof OAuthConnectionsGroup
-	| typeof ServerLogDownloadsGroup;
+	| typeof ServerLogDownloadsGroup
+	| typeof ContentReportsAdminGroup;
 
 export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.make("ryot")
 	.add(AssistantGroup)
@@ -84,6 +87,8 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(UploadTransfersGroup)
 	.add(CalendarSourcesGroup)
 	.add(RemindersGroup)
+	.add(ContentReportsGroup)
+	.add(ContentReportsAdminGroup)
 	.add(CollectionsGroup)
 	.add(PagesGroup)
 	.add(PageBundlesGroup)

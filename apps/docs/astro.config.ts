@@ -121,6 +121,7 @@ export default defineConfig({
 						"concepts/analytics",
 						"concepts/preferences",
 						"concepts/account-and-security",
+						"concepts/reporting",
 						"concepts/mobile-apps",
 					],
 				},

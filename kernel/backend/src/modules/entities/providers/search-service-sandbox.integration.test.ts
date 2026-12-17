@@ -8,6 +8,7 @@ import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
 
+import { ContentReportsRepository } from "#modules/content-reports/repository";
 import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
 import {
 	realSandboxLayer,
@@ -57,6 +58,11 @@ const searchLayer = (source: string) =>
 				const scripts = yield* RealSandboxScripts;
 				const installed = yield* scripts.install(source);
 				return ProviderEntitySearchService.layer.pipe(
+					Layer.provide(
+						Layer.mock(ContentReportsRepository)({
+							hiddenExternalIds: () => Effect.succeed(new Set()),
+						}),
+					),
 					Layer.provideMerge(
 						Layer.mock(PluginRuntimeResolver)({
 							resolveConfigKeyLabels: (_revisionId, keys) =>
@@ -103,7 +109,7 @@ const failingHost = (hostResult: ReturnType<typeof durableHostFailure>) =>
 const search = Effect.gen(function* () {
 	const service = yield* ProviderEntitySearchService;
 	return yield* Effect.flip(
-		service.search(user, { page: 1, providerId, pageSize: 20, query: "needle" }),
+		service.search(user, { page: 1, providerId, pageSize: 20, query: "needle" }, false),
 	);
 });
 

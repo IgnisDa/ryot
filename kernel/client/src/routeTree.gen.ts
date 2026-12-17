@@ -26,6 +26,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as InstanceAdminIndexRouteImport } from './routes/instance-admin/index'
 import { Route as InstanceAdminLogsRouteImport } from './routes/instance-admin/logs'
 import { Route as InstanceAdminMigrationReportRouteImport } from './routes/instance-admin/migration-report'
+import { Route as InstanceAdminReportsRouteImport } from './routes/instance-admin/reports'
 import { Route as InstanceAdminUsersRouteImport } from './routes/instance-admin/users'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as OauthImpersonateRouteImport } from './routes/oauth.impersonate'
@@ -45,6 +46,7 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAdministrationRouteImport } from './routes/_authenticated/settings/administration'
 import { Route as AuthenticatedSettingsAssistantRouteImport } from './routes/_authenticated/settings/assistant'
 import { Route as AuthenticatedSettingsBackupsRouteImport } from './routes/_authenticated/settings/backups'
+import { Route as AuthenticatedSettingsHiddenTitlesRouteImport } from './routes/_authenticated/settings/hidden-titles'
 import { Route as AuthenticatedSettingsNotificationChannelsRouteImport } from './routes/_authenticated/settings/notification-channels'
 import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_authenticated/settings/oauth-return'
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
@@ -157,6 +159,11 @@ const InstanceAdminMigrationReportRoute =
     path: '/migration-report',
     getParentRoute: () => InstanceAdminRouteRoute,
   } as any)
+const InstanceAdminReportsRoute = InstanceAdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => InstanceAdminRouteRoute,
+} as any)
 const InstanceAdminUsersRoute = InstanceAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -261,6 +268,12 @@ const AuthenticatedSettingsBackupsRoute =
   AuthenticatedSettingsBackupsRouteImport.update({
     id: '/backups',
     path: '/backups',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsHiddenTitlesRoute =
+  AuthenticatedSettingsHiddenTitlesRouteImport.update({
+    id: '/hidden-titles',
+    path: '/hidden-titles',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsNotificationChannelsRoute =
@@ -416,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
+  '/instance-admin/reports': typeof InstanceAdminReportsRoute
   '/instance-admin/users': typeof InstanceAdminUsersRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/impersonate': typeof OauthImpersonateRoute
@@ -434,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
+  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -472,6 +487,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
+  '/instance-admin/reports': typeof InstanceAdminReportsRoute
   '/instance-admin/users': typeof InstanceAdminUsersRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/impersonate': typeof OauthImpersonateRoute
@@ -491,6 +507,7 @@ export interface FileRoutesByTo {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
+  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -533,6 +550,7 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/instance-admin/logs': typeof InstanceAdminLogsRoute
   '/instance-admin/migration-report': typeof InstanceAdminMigrationReportRoute
+  '/instance-admin/reports': typeof InstanceAdminReportsRoute
   '/instance-admin/users': typeof InstanceAdminUsersRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/impersonate': typeof OauthImpersonateRoute
@@ -552,6 +570,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/_authenticated/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/_authenticated/settings/backups': typeof AuthenticatedSettingsBackupsRoute
+  '/_authenticated/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
   '/_authenticated/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/_authenticated/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -596,6 +615,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
+    | '/instance-admin/reports'
     | '/instance-admin/users'
     | '/oauth/consent'
     | '/oauth/impersonate'
@@ -614,6 +634,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
+    | '/settings/hidden-titles'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -652,6 +673,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
+    | '/instance-admin/reports'
     | '/instance-admin/users'
     | '/oauth/consent'
     | '/oauth/impersonate'
@@ -671,6 +693,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
+    | '/settings/hidden-titles'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -712,6 +735,7 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/instance-admin/logs'
     | '/instance-admin/migration-report'
+    | '/instance-admin/reports'
     | '/instance-admin/users'
     | '/oauth/consent'
     | '/oauth/impersonate'
@@ -731,6 +755,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/administration'
     | '/_authenticated/settings/assistant'
     | '/_authenticated/settings/backups'
+    | '/_authenticated/settings/hidden-titles'
     | '/_authenticated/settings/notification-channels'
     | '/_authenticated/settings/oauth-return'
     | '/_authenticated/settings/plugins'
@@ -897,6 +922,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InstanceAdminMigrationReportRouteImport
       parentRoute: typeof InstanceAdminRouteRoute
     }
+    '/instance-admin/reports': {
+      id: '/instance-admin/reports'
+      path: '/reports'
+      fullPath: '/instance-admin/reports'
+      preLoaderRoute: typeof InstanceAdminReportsRouteImport
+      parentRoute: typeof InstanceAdminRouteRoute
+    }
     '/instance-admin/users': {
       id: '/instance-admin/users'
       path: '/users'
@@ -1028,6 +1060,13 @@ declare module '@tanstack/react-router' {
       path: '/backups'
       fullPath: '/settings/backups'
       preLoaderRoute: typeof AuthenticatedSettingsBackupsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/hidden-titles': {
+      id: '/_authenticated/settings/hidden-titles'
+      path: '/hidden-titles'
+      fullPath: '/settings/hidden-titles'
+      preLoaderRoute: typeof AuthenticatedSettingsHiddenTitlesRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/notification-channels': {
@@ -1220,6 +1259,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAdministrationRoute: typeof AuthenticatedSettingsAdministrationRoute
   AuthenticatedSettingsAssistantRoute: typeof AuthenticatedSettingsAssistantRoute
   AuthenticatedSettingsBackupsRoute: typeof AuthenticatedSettingsBackupsRoute
+  AuthenticatedSettingsHiddenTitlesRoute: typeof AuthenticatedSettingsHiddenTitlesRoute
   AuthenticatedSettingsNotificationChannelsRoute: typeof AuthenticatedSettingsNotificationChannelsRoute
   AuthenticatedSettingsOauthReturnRoute: typeof AuthenticatedSettingsOauthReturnRoute
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
@@ -1245,6 +1285,8 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsAdministrationRoute,
     AuthenticatedSettingsAssistantRoute: AuthenticatedSettingsAssistantRoute,
     AuthenticatedSettingsBackupsRoute: AuthenticatedSettingsBackupsRoute,
+    AuthenticatedSettingsHiddenTitlesRoute:
+      AuthenticatedSettingsHiddenTitlesRoute,
     AuthenticatedSettingsNotificationChannelsRoute:
       AuthenticatedSettingsNotificationChannelsRoute,
     AuthenticatedSettingsOauthReturnRoute:
@@ -1341,6 +1383,7 @@ const AuthenticatedRouteRouteWithChildren =
 interface InstanceAdminRouteRouteChildren {
   InstanceAdminLogsRoute: typeof InstanceAdminLogsRoute
   InstanceAdminMigrationReportRoute: typeof InstanceAdminMigrationReportRoute
+  InstanceAdminReportsRoute: typeof InstanceAdminReportsRoute
   InstanceAdminUsersRoute: typeof InstanceAdminUsersRoute
   InstanceAdminIndexRoute: typeof InstanceAdminIndexRoute
 }
@@ -1348,6 +1391,7 @@ interface InstanceAdminRouteRouteChildren {
 const InstanceAdminRouteRouteChildren: InstanceAdminRouteRouteChildren = {
   InstanceAdminLogsRoute: InstanceAdminLogsRoute,
   InstanceAdminMigrationReportRoute: InstanceAdminMigrationReportRoute,
+  InstanceAdminReportsRoute: InstanceAdminReportsRoute,
   InstanceAdminUsersRoute: InstanceAdminUsersRoute,
   InstanceAdminIndexRoute: InstanceAdminIndexRoute,
 }

@@ -36,6 +36,12 @@ export const settingsGroups = [
 				path: "/settings/reminders",
 				label: kernelMessage("client.settings.section.reminders"),
 			},
+			{
+				icon: "eye-off",
+				slug: "hidden-titles",
+				path: "/settings/hidden-titles",
+				label: kernelMessage("client.settings.section.hidden-titles"),
+			},
 		],
 	},
 	{

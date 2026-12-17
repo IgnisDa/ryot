@@ -337,6 +337,7 @@ describe("settings navigation", () => {
 					"Plugins",
 					"Account",
 					"Reminders",
+					"Hidden titles",
 				]);
 				expect(labels("Server")).toEqual(["Administration", "What's new"]);
 			}),

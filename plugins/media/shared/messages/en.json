@@ -2366,6 +2366,7 @@
 	},
 	"reminders.failed": "Couldn't open reminders. Try again.",
 	"reminders.menu": "Reminders",
+	"report.menu": "Report or hide…",
 	"review.about": {
 		"message": "About",
 		"description": "Label of the control that selects which record a review is about."

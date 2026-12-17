@@ -29,6 +29,7 @@ import type {
 	PluginPageSearchUpdate,
 	PluginThemeSnapshot,
 	PluginUploadRequest,
+	ReportEntityRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { Effect, Schema } from "effect";
 
@@ -45,8 +46,9 @@ export type ManagedAssetResolution = PluginManagedAssetResolution;
 export type EntityUpdate = Schema.Codec.Encoded<typeof EntityUpdatedMessage>;
 
 export type RyotPickEntityRequest = Schema.Codec.Encoded<typeof PickEntityRequest>;
-export type RyotEditCollectionRequest = Schema.Codec.Encoded<typeof EditCollectionRequest>;
+export type RyotReportEntityRequest = Schema.Codec.Encoded<typeof ReportEntityRequest>;
 
+export type RyotEditCollectionRequest = Schema.Codec.Encoded<typeof EditCollectionRequest>;
 export type RyotAddToCollectionRequest = Schema.Codec.Encoded<typeof AddToCollectionRequest>;
 export type RyotManageRemindersRequest = Schema.Codec.Encoded<typeof ManageRemindersRequest>;
 export type RyotManageCollectionReviewsRequest = Schema.Codec.Encoded<
@@ -105,6 +107,7 @@ export type RyotClientAdapter = {
 	readonly pickEntity?: (request: PickEntityRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly navigatePageSearch?: (mode: "push" | "replace", update: RyotPageSearchUpdate) => void;
 	readonly describe?: (request: PluginDescribeRequest) => Effect.Effect<unknown, RyotClientError>;
+	readonly reportEntity?: (request: ReportEntityRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly saveEntity?: (
 		request: EntityEditorSaveRequest,
 	) => Effect.Effect<unknown, RyotClientError>;

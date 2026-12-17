@@ -25,6 +25,7 @@ import clsx from "clsx";
 import { Schema } from "effect";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 
+import { ReportContentDialog } from "#/modules/content-reports/report-dialog";
 import { useEntitlement } from "#/modules/entitlements/context";
 import { useI18nSnapshot } from "#/modules/i18n/provider";
 import { pluginDraftPreviewHref } from "#/modules/plugins/catalog/location";
@@ -605,7 +606,9 @@ function InstallationDetails(props: InstallationProps) {
 	const installation = props.installation;
 	const pro = useEntitlement("pro");
 	const [confirmRemoval, setConfirmRemoval] = useState(false);
+	const [reporting, setReporting] = useState(false);
 	const uninstallTrigger = useRef<HTMLButtonElement>(null);
+	const reportTrigger = useRef<HTMLButtonElement>(null);
 	const technicalDetails = [
 		[t(kernelMessage("client.plugins.panel.technical.plugin-id")), installation.pluginId],
 		[t(kernelMessage("client.plugins.panel.technical.package-id")), installation.packageId],
@@ -778,10 +781,34 @@ function InstallationDetails(props: InstallationProps) {
 					</DetailsSection>
 				</>
 			) : (
-				<p className="text-label text-text-muted">
-					{t(kernelMessage("client.plugins.panel.system-note"))}
-				</p>
+				<div className="flex flex-wrap items-center justify-between gap-2">
+					<p className="min-w-0 flex-1 text-label text-text-muted">
+						{t(kernelMessage("client.plugins.panel.system-note"))}
+					</p>
+					<Button
+						size="sm"
+						variant="secondary"
+						ref={reportTrigger}
+						onClick={() => setReporting(true)}
+					>
+						<AppIcon name="flag" />
+						{t(kernelMessage("client.plugins.panel.report"))}
+					</Button>
+				</div>
 			)}
+			{reporting ? (
+				<ReportContentDialog
+					triggerRef={reportTrigger}
+					onClose={() => setReporting(false)}
+					onSubmitted={() => setReporting(false)}
+					subject={{
+						kind: "plugin",
+						icon: installation.icon,
+						name: t(installation.name),
+						pluginId: installation.pluginId,
+					}}
+				/>
+			) : null}
 			<DetailsSection title={t(kernelMessage("client.plugins.panel.technical"))}>
 				<dl className="grid gap-x-4 gap-y-2 text-label sm:grid-cols-[max-content_minmax(0,1fr)]">
 					{technicalDetails.map(([name, value]) => (

@@ -59,6 +59,8 @@ import {
 	PluginThemeSnapshot,
 	type PluginUploadRequest,
 	PluginUploadResult,
+	ReportEntityOutcome,
+	ReportEntityRequest,
 } from "@ryot-io/plugin-client-contract";
 import type { DeclaredQueryContract, Recipe } from "@ryot-io/ryotql";
 import { Effect, Result, Schema } from "effect";
@@ -79,6 +81,7 @@ import type {
 	RyotManageRemindersRequest,
 	RyotPageSearchUpdate,
 	RyotPickEntityRequest,
+	RyotReportEntityRequest,
 } from "./adapter";
 import { asTransportError, RyotClientError } from "./errors";
 import type { RyotNavigationTarget } from "./navigation-target";
@@ -368,6 +371,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		openScreen(PickEntityRequest, PickEntityOutcome, adapter.pickEntity, request);
 	const refreshAfterHostScreen = Effect.fnUntraced(function* (
 		outcome:
+			| ReportEntityOutcome
 			| EditCollectionOutcome
 			| AddToCollectionOutcome
 			| ManageRemindersOutcome
@@ -396,6 +400,10 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 			adapter.manageReminders,
 			request,
 		).pipe(Effect.tap(refreshAfterHostScreen));
+	const reportEntity = (request: RyotReportEntityRequest) =>
+		openScreen(ReportEntityRequest, ReportEntityOutcome, adapter.reportEntity, request).pipe(
+			Effect.tap(refreshAfterHostScreen),
+		);
 	const manageCollectionReviews = (request: RyotManageCollectionReviewsRequest) =>
 		openScreen(
 			ManageCollectionReviewsRequest,
@@ -547,6 +555,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		calendarSources: { setVisibility: setCalendarSourceVisibility },
 		screens: {
 			pickEntity,
+			reportEntity,
 			editCollection,
 			addToCollection,
 			manageReminders,

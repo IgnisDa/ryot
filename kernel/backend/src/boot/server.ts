@@ -28,6 +28,10 @@ import { AutomationsRoutesLive } from "#modules/automations/routes";
 import { BackupDownloadsRoutesLive, BackupsRoutesLive } from "#modules/backups/routes";
 import { CalendarSourcesRoutesLive } from "#modules/calendar-sources/routes";
 import { CollectionsRoutesLive } from "#modules/collections/routes";
+import {
+	ContentReportsAdminRoutesLive,
+	ContentReportsRoutesLive,
+} from "#modules/content-reports/routes";
 import { EntityProvidersRoutesLive } from "#modules/entities/providers/routes";
 import { EntitiesRoutesLive } from "#modules/entities/routes";
 import { EntityUserDataRoutesLive } from "#modules/entities/user-data/routes";
@@ -123,7 +127,14 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	),
 	Layer.provide(BackupsRoutesLive),
 	Layer.provide(BackupDownloadsRoutesLive),
-	Layer.provide(Layer.merge(RelationshipsRoutesLive, RemindersRoutesLive)),
+	Layer.provide(
+		Layer.mergeAll(
+			RelationshipsRoutesLive,
+			RemindersRoutesLive,
+			ContentReportsRoutesLive,
+			ContentReportsAdminRoutesLive,
+		),
+	),
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
 	Layer.provide(

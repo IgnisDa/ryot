@@ -24,6 +24,7 @@ import type { ApiScope } from "#/api/scope";
 import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
 import { useCollectionReviewScreen } from "#/modules/collections/review-screen";
 import { useCollectionScreens } from "#/modules/collections/screens";
+import { useReportEntityScreen } from "#/modules/content-reports/screens";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -180,17 +181,19 @@ export function SavedViewPage({
 	useEffect(() => applyPreference(loaded), [loaded]);
 	const collections = useCollectionScreens();
 	const reminders = useReminderScreen();
+	const reports = useReportEntityScreen();
 	const reviews = useCollectionReviewScreen();
 	useClientPageDocument({
 		onPickEntity: openAdd,
 		prepared: loaded.prepared,
 		onPageSearch: rememberControls,
+		onReportEntity: reports.onReportEntity,
 		onEditCollection: collections.onEditCollection,
 		onManageReminders: reminders.onManageReminders,
 		onAddToCollection: collections.onAddToCollection,
 		onManageCollectionReviews: reviews.onManageCollectionReviews,
 		onChangeCollectionMembers: collections.onChangeCollectionMembers,
-		inert: addOpen || collections.open || reviews.open || reminders.open,
+		inert: addOpen || collections.open || reviews.open || reminders.open || reports.open,
 		title:
 			loaded.prepared.context.view === null
 				? t(kernelMessage("client.route.saved-view.default-title"))
@@ -222,6 +225,7 @@ export function SavedViewPage({
 			{collections.screen}
 			{reviews.screen}
 			{reminders.screen}
+			{reports.screen}
 		</>
 	);
 }

@@ -16,6 +16,7 @@ import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "dri
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
+import { notHiddenFrom } from "#modules/content-reports/repository";
 import { DefinitionCatalog } from "#modules/definitions/catalog";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
@@ -753,7 +754,11 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 							})
 							.from(schema.entity)
 							.where(
-								and(eq(schema.entity.id, input.entityId), entityVisibleToUserClause(input.userId)),
+								and(
+									eq(schema.entity.id, input.entityId),
+									entityVisibleToUserClause(input.userId),
+									notHiddenFrom(input.userId),
+								),
 							)
 							.limit(1),
 					);

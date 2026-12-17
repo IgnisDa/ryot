@@ -26,6 +26,7 @@ import { mediaUserDataDestinationRecipe } from "../../shared/media-user-data-rec
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { type MediaText, useMediaMessages } from "../messages";
 import { useMediaReminders } from "./reminders";
+import { useMediaReportItem } from "./report";
 import type { MediaEntitySummaryValue } from "./summary-state";
 
 type MergeAction = Extract<MediaUserDataAction, { readonly action: "merge" }>;
@@ -86,6 +87,7 @@ export function MediaUserDataControl(props: {
 	const text = useMediaMessages();
 	const name = useEntityName()(media);
 	const reminders = useMediaReminders({ entityId: media.id });
+	const report = useMediaReportItem(media.id);
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const client = useRyot();
 	const schedule = useRyotSchedule();
@@ -231,6 +233,7 @@ export function MediaUserDataControl(props: {
 								},
 								{ key: "merge", onSelect: beginMerge, label: text("user-data.merge") },
 							]),
+					...(media.isCustom ? [] : [report]),
 				]}
 			/>
 			{reminders.error}

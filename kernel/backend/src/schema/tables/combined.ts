@@ -21,6 +21,7 @@ export * from "./data-changes";
 export * from "./notifications";
 export * from "./derived-values";
 export * from "./user-lifecycle";
+export * from "./content-reports";
 export * from "./provider-assets";
 export * from "./client-artifacts";
 export * from "./transient-values";

@@ -206,6 +206,7 @@ const connect = Effect.fnUntraced(function* (
 		readonly watchEntities?: Parameters<typeof openPluginBridge>[0]["watchEntities"];
 		readonly onExternalLink?: Parameters<typeof openPluginBridge>[0]["onExternalLink"];
 		readonly onUserSettings?: Parameters<typeof openPluginBridge>[0]["onUserSettings"];
+		readonly onReportEntity?: Parameters<typeof openPluginBridge>[0]["onReportEntity"];
 		readonly onDeviceStorage?: Parameters<typeof openPluginBridge>[0]["onDeviceStorage"];
 		readonly onEditCollection?: Parameters<typeof openPluginBridge>[0]["onEditCollection"];
 		readonly onIosLiveActivity?: Parameters<typeof openPluginBridge>[0]["onIosLiveActivity"];
@@ -282,6 +283,8 @@ const connect = Effect.fnUntraced(function* (
 		onChangeCollectionMembers: () => Effect.succeed({ kind: "cancelled" as const }),
 		onCalendarSourceVisibility: options.onCalendarSourceVisibility ?? (() => Effect.never),
 		watchEntities: options.watchEntities ?? (() => ({ update: () => {}, dispose: () => {} })),
+		onReportEntity: (request) =>
+			options.onReportEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const }),
 		onPickEntity: (request) => {
 			entityPicks.push(request);
 			return options.onPickEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const });
@@ -1049,6 +1052,38 @@ describe("bridge page screens", () => {
 						type: "manage-reminders-screen-result",
 					},
 				]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"returns the report screen outcome for the requested title",
+		() =>
+			Effect.gen(function* () {
+				const requests: unknown[] = [];
+				const { init, received, pluginPort } = yield* connect({
+					onReportEntity: (request) => {
+						requests.push(request);
+						return Effect.succeed({ hidden: true, kind: "submitted" as const });
+					},
+				});
+				pluginPort.postMessage(readyFor(init));
+				yield* Effect.promise(() => waitFor(() => expect(received).toEqual([at()])));
+
+				pluginPort.postMessage({
+					entityId: "entity-1",
+					requestId: "report-1",
+					type: "report-entity-screen",
+				});
+				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(2)));
+
+				expect(requests).toEqual([{ entityId: "entity-1" }]);
+				expect(received[1]).toEqual({
+					outcome: "success",
+					requestId: "report-1",
+					type: "report-entity-screen-result",
+					value: { hidden: true, kind: "submitted" },
+				});
 			}),
 		testTimeout,
 	);

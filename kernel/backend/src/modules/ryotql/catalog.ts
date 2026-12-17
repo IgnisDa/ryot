@@ -66,6 +66,7 @@ type PhysicalCatalogField = CatalogField & FieldBinding;
 
 type CatalogFieldContext = {
 	readonly sqlAlias: string;
+	readonly restricted?: boolean;
 	readonly userId?: null | string;
 	readonly language: null | string;
 };
@@ -129,18 +130,6 @@ type TableBinding<Name extends CatalogTableName> = {
 	};
 };
 
-type UserExecutionScope = {
-	readonly type: "user";
-	readonly userId: string;
-	readonly entitySources?: false;
-	readonly language: null | string;
-	readonly audience: RyotQLAudience;
-	readonly accessClass: AccessClass;
-	/** When set, rows other plugins own are unreadable. */
-	readonly plugins?: undefined | ReadonlyArray<string>;
-	readonly definitionContext?: undefined | DefinitionReadContext;
-};
-
 type CatalogPluginPolicy =
 	| { readonly type: "eventDefinition" }
 	| { readonly where: string; readonly column: string; readonly type: "parentEntity" }
@@ -156,6 +145,20 @@ type CatalogPluginPolicy =
 			readonly ownership: "entitySchemaSlugs" | "relationshipSchemaSlugs";
 	  };
 
+type UserExecutionScope = {
+	readonly type: "user";
+	readonly userId: string;
+	/** The reader is an app-store client; see `restrictedEntitySchema`. */
+	readonly restricted?: boolean;
+	readonly entitySources?: false;
+	readonly language: null | string;
+	readonly audience: RyotQLAudience;
+	readonly accessClass: AccessClass;
+	/** When set, rows other plugins own are unreadable. */
+	readonly plugins?: undefined | ReadonlyArray<string>;
+	readonly definitionContext?: undefined | DefinitionReadContext;
+};
+
 type CatalogUserPolicy =
 	| { readonly type: "public" }
 	| { readonly type: "self"; readonly column: string }
@@ -163,6 +166,8 @@ type CatalogUserPolicy =
 			readonly type: "owned";
 			readonly column: string;
 			readonly where?: string;
+			/** Rows are entities, unreadable once the reader or the administrator hides them. */
+			readonly hideable?: true;
 			readonly includeGlobal: boolean;
 	  })
 	| (PluginOwnedRows & {
@@ -172,6 +177,8 @@ type CatalogUserPolicy =
 			readonly parentTable: string;
 			readonly parentColumn: string;
 			readonly includeGlobal?: boolean;
+			/** The parent is an entity whose rows a restricted reader cannot see when it is restricted. */
+			readonly restrictedParent?: true;
 			readonly parentOwnerColumn: string;
 	  });
 
@@ -263,18 +270,62 @@ const rowOwnership: FieldBinding = {
 	},
 };
 
+/** The restriction of the entity row at `alias` that applies to `userId`, or null. */
+export const restrictedEntitySchema = (alias: string, userId: string) =>
+	sql`(SELECT s.restriction FROM user_entity_schema s WHERE s.user_id = ${userId} AND s.plugin_id = ${sql.raw(`${alias}.entity_schema_plugin_id`)} AND s.slug = ${sql.raw(`${alias}.entity_schema_slug`)} AND s.restriction IS NOT NULL AND ${sql.raw(`${alias}.properties`)} -> (s.restriction ->> 'property') = 'true'::jsonb LIMIT 1)`;
+
+/** Resolves `unrestricted` for other readers, and `restricted` given the row's restriction otherwise. */
+const restrictable =
+	(
+		unrestricted: (context: CatalogFieldContext) => SqlFragment,
+		restricted: (context: CatalogFieldContext, restriction: SqlFragment) => SqlFragment,
+	) =>
+	(context: CatalogFieldContext) =>
+		context.restricted && context.userId
+			? restricted(context, restrictedEntitySchema(context.sqlAlias, context.userId))
+			: unrestricted(context);
+
+const translatedEntityName = ({ language, sqlAlias }: CatalogFieldContext) =>
+	language === null
+		? sql.raw(`${sqlAlias}.name`)
+		: sql`COALESCE((SELECT translation.name FROM entity_translation translation WHERE translation.entity_id = ${sql.raw(`${sqlAlias}.id`)} AND translation.language = ${language} AND translation.source_content_generation = ${sql.raw(`${sqlAlias}.content_generation`)}), ${sql.raw(`${sqlAlias}.name`)})`;
+
+const translatedEntityProperties = ({ language, sqlAlias }: CatalogFieldContext) =>
+	language === null
+		? sql.raw(`${sqlAlias}.properties`)
+		: sql`${sql.raw(`${sqlAlias}.properties`)} || COALESCE((SELECT translation.properties FROM entity_translation translation WHERE translation.entity_id = ${sql.raw(`${sqlAlias}.id`)} AND translation.language = ${language} AND translation.source_content_generation = ${sql.raw(`${sqlAlias}.content_generation`)}), '{}'::jsonb)`;
+
+const primaryProviderAssets = ({ sqlAlias }: CatalogFieldContext) => sql`(
+	select jsonb_build_object(
+		'first', jsonb_agg(art.asset order by art.position) -> 0,
+		'byPurpose', jsonb_object_agg(art.purpose, art.asset)
+	)
+	from entity_provider_asset art
+	where art.entity_id = ${sql.raw(`${sqlAlias}.id`)} and art.published and art.is_primary
+	having count(*) > 0
+)`;
+
 const localizedEntityName: FieldBinding = {
-	resolve: ({ language, sqlAlias }) =>
-		language === null
-			? sql.raw(`${sqlAlias}.name`)
-			: sql`COALESCE((SELECT translation.name FROM entity_translation translation WHERE translation.entity_id = ${sql.raw(`${sqlAlias}.id`)} AND translation.language = ${language} AND translation.source_content_generation = ${sql.raw(`${sqlAlias}.content_generation`)}), ${sql.raw(`${sqlAlias}.name`)})`,
+	resolve: restrictable(
+		translatedEntityName,
+		(context, restriction) =>
+			sql`(CASE WHEN ${restriction} IS NULL THEN ${translatedEntityName(context)} ELSE '' END)`,
+	),
 };
 
 const localizedEntityProperties: FieldBinding = {
-	resolve: ({ language, sqlAlias }) =>
-		language === null
-			? sql.raw(`${sqlAlias}.properties`)
-			: sql`${sql.raw(`${sqlAlias}.properties`)} || COALESCE((SELECT translation.properties FROM entity_translation translation WHERE translation.entity_id = ${sql.raw(`${sqlAlias}.id`)} AND translation.language = ${language} AND translation.source_content_generation = ${sql.raw(`${sqlAlias}.content_generation`)}), '{}'::jsonb)`,
+	resolve: restrictable(
+		translatedEntityProperties,
+		(context, restriction) =>
+			sql`(CASE WHEN ${restriction} IS NULL THEN ${translatedEntityProperties(context)} ELSE COALESCE((SELECT jsonb_object_agg(kept.key, kept.value) FROM jsonb_each(${sql.raw(`${context.sqlAlias}.properties`)}) kept WHERE COALESCE(${restriction} -> 'retainedProperties', '[]'::jsonb) ? kept.key), '{}'::jsonb) END)`,
+	),
+};
+
+const entityRestriction: FieldBinding = {
+	resolve: restrictable(
+		() => sql`NULL::jsonb`,
+		(_, restriction) => sql`(${restriction} -> 'label')`,
+	),
 };
 
 const enrichmentWorkState = (
@@ -382,6 +433,7 @@ const entity: TableBinding<"entity"> = {
 	policies: {
 		user: {
 			type: "owned",
+			hideable: true,
 			column: "user_id",
 			includeGlobal: true,
 			plugin: "entity_schema_plugin_id",
@@ -399,6 +451,7 @@ const entity: TableBinding<"entity"> = {
 		ownership: rowOwnership,
 		name: localizedEntityName,
 		occursAt: column("occurs_at"),
+		restriction: entityRestriction,
 		createdAt: column("created_at"),
 		updatedAt: column("updated_at"),
 		externalId: column("external_id"),
@@ -416,15 +469,11 @@ const entity: TableBinding<"entity"> = {
 				sql`(select max(request.base_checked_at) from entity_enrichment_request request where request.entity_id = ${sql.raw(`${sqlAlias}.id`)})`,
 		},
 		providerAssetPreview: {
-			resolve: ({ sqlAlias }) => sql`(
-				select jsonb_build_object(
-					'first', jsonb_agg(art.asset order by art.position) -> 0,
-					'byPurpose', jsonb_object_agg(art.purpose, art.asset)
-				)
-				from entity_provider_asset art
-				where art.entity_id = ${sql.raw(`${sqlAlias}.id`)} and art.published and art.is_primary
-				having count(*) > 0
-			)`,
+			resolve: restrictable(
+				primaryProviderAssets,
+				(context, restriction) =>
+					sql`(CASE WHEN ${restriction} IS NULL THEN ${primaryProviderAssets(context)} END)`,
+			),
 		},
 	},
 };
@@ -1500,6 +1549,7 @@ const entityProviderAsset: TableBinding<"entityProviderAsset"> = {
 			column: "entity_id",
 			includeGlobal: true,
 			parentTable: "entity",
+			restrictedParent: true,
 			parentOwnerColumn: "user_id",
 			plugin:
 				"(SELECT owner.entity_schema_plugin_id FROM entity owner WHERE owner.id = entity_provider_asset.entity_id)",
@@ -1569,6 +1619,36 @@ const migrationReportTotalDetails: FieldBinding = {
 		sql.raw(`CASE WHEN ${sqlAlias}.code IS NULL THEN NULL ELSE COALESCE(${sqlAlias}.count, 0) END`),
 };
 
+const contentReport: TableBinding<"contentReport"> = {
+	relation: "content_report",
+	policies: { admin: { type: "all" } },
+	fields: {
+		id: column("id"),
+		reason: column("reason"),
+		status: column("status"),
+		details: column("details"),
+		entityId: column("entity_id"),
+		pluginId: column("plugin_id"),
+		createdAt: column("created_at"),
+		reporterId: column("reporter_id"),
+		resolvedAt: column("resolved_at"),
+		subjectKind: column("subject_kind"),
+		subjectName: column("subject_name"),
+		subjectDetail: column("subject_detail"),
+	},
+};
+
+const hiddenEntity: TableBinding<"hiddenEntity"> = {
+	relation: "hidden_entity",
+	policies: { user: { type: "self", column: "user_id" } },
+	fields: {
+		id: column("id"),
+		entityId: column("entity_id"),
+		createdAt: column("created_at"),
+		entityName: column("entity_name"),
+	},
+};
+
 const migrationReport: TableBinding<"migrationReport"> = {
 	relation: "migration_report",
 	policies: { admin: { type: "all" } },
@@ -1601,12 +1681,14 @@ const bindings: { readonly [Name in CatalogTableName]: TableBinding<Name> } = {
 	eventSchema,
 	integration,
 	importIssue,
+	hiddenEntity,
 	connectedApp,
 	entitySchema,
 	importSource,
 	relationship,
 	signalSchema,
 	notification,
+	contentReport,
 	sandboxScript,
 	assistantTurn,
 	calendarSource,
