@@ -288,7 +288,12 @@ export function AuthenticatedShell(props: {
 	};
 
 	return (
-		<div data-testid="authenticated-shell" className="flex h-dvh min-h-0 flex-col md:flex-row">
+		// The body is positioned for dialog backdrops, so absolute descendants without a nearer positioned
+		// ancestor would escape their scrollers and make the document scroll.
+		<div
+			data-testid="authenticated-shell"
+			className="relative flex h-dvh min-h-0 flex-col overflow-clip md:flex-row"
+		>
 			<DesktopSidebar
 				{...navigation}
 				session={session}
