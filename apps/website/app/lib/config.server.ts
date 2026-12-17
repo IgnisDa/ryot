@@ -20,6 +20,7 @@ export const TEMP_DIRECTORY = IS_DEVELOPMENT_ENV ? "/tmp" : "tmp";
 const serverVariablesSchema = z.object({
 	FRONTEND_URL: z.string(),
 	UNKEY_API_ID: z.string(),
+	UNKEY_SERVER_URL: z.url().optional(),
 	DATABASE_URL: z.string(),
 	RYOT_BASE_URL: z.string(),
 	UNKEY_ROOT_KEY: z.string(),
@@ -42,6 +43,7 @@ const serverVariablesSchema = z.object({
 	SERVER_SMTP_PORT: z.string().optional(),
 	POLAR_SANDBOX: zodBoolAsString.optional(),
 	PADDLE_SANDBOX: zodBoolAsString.optional(),
+	BILLING_SANDBOX_URL: z.url().optional(),
 	SERVER_SMTP_SECURE: zodBoolAsString.optional(),
 	UNKEY_PRO_VERIFICATION_KEY: z.string().optional(),
 });
@@ -127,7 +129,10 @@ export const getServerGqlService = memoize(
 );
 
 export const getUnkeyClient = memoize(() => {
-	return new Unkey({ rootKey: getServerVariables().UNKEY_ROOT_KEY });
+	return new Unkey({
+		rootKey: getServerVariables().UNKEY_ROOT_KEY,
+		serverURL: getServerVariables().UNKEY_SERVER_URL,
+	});
 });
 
 export const getProKeyVerifier = memoize(() => {

@@ -70,25 +70,24 @@ export default function Pricing(props: {
 						Choose Your Perfect Plan
 					</h2>
 					<p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
-						Ryot Pro is available in two product types:{" "}
-						<button
-							type="button"
-							className={getProductTypeButtonClass(0)}
-							onClick={() => setSelectedProductTypeIndex(0)}
-						>
-							<Cloud className="w-4 h-4" />
-							Cloud
-						</button>{" "}
-						and{" "}
-						<button
-							type="button"
-							className={getProductTypeButtonClass(1)}
-							onClick={() => setSelectedProductTypeIndex(1)}
-						>
-							<Server className="w-4 h-4" />
-							Self Hosted
-						</button>
-						. Choose the one that best fits your needs.
+						{props.prices.map((product, index) => (
+							<button
+								key={product.type}
+								type="button"
+								className={getProductTypeButtonClass(index)}
+								onClick={() => setSelectedProductTypeIndex(index)}
+							>
+								{product.type === "cloud" ? (
+									<>
+										<Cloud className="w-4 h-4" /> Cloud
+									</>
+								) : (
+									<>
+										<Server className="w-4 h-4" /> Self-hosted
+									</>
+								)}
+							</button>
+						))}
 					</p>
 					<div className="mt-4">
 						<Link

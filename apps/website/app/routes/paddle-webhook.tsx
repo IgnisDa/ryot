@@ -1,125 +1,12 @@
-import {
-	EventName,
-	type SubscriptionNotification,
-	type TransactionNotification,
-} from "@paddle/paddle-node-sdk";
-import { desc, eq, type InferSelectModel } from "drizzle-orm";
+import { EventName } from "@paddle/paddle-node-sdk";
 import { data } from "react-router";
-import { customerPurchases, type customers } from "~/drizzle/schema.server";
+import { processPaymentEvent } from "~/lib/billing.server";
 import {
-	revokeCancellation,
-	revokePurchaseInProgress,
-} from "~/lib/caches.server";
-import { getDb, getServerVariables } from "~/lib/config.server";
-import {
-	findCustomerByPaddleCustomData,
-	findCustomerByPaddleId,
-} from "~/lib/customer-lookup.server";
-import {
-	handlePurchaseOrRenewal,
-	revokePurchase,
-} from "~/lib/provisioning.server";
-import {
-	getPaddleServerClient,
-	getProductAndPlanTypeByPriceId,
-} from "~/lib/utilities.server";
+	getServerVariables,
+	paddleCustomDataSchema,
+} from "~/lib/config.server";
+import { getPaddleServerClient } from "~/lib/utilities.server";
 import type { Route } from "./+types/paddle-webhook";
-
-type Customer = InferSelectModel<typeof customers> | undefined;
-
-interface WebhookResponse {
-	error?: string;
-	message?: string;
-}
-
-async function findOrCreateCustomer(
-	paddleCustomerId: string,
-	customData?: unknown,
-): Promise<Customer | null> {
-	let customer = await findCustomerByPaddleId(paddleCustomerId);
-
-	if (!customer && customData)
-		customer = await findCustomerByPaddleCustomData(customData);
-
-	return customer ?? null;
-}
-
-async function handleTransactionCompleted(
-	paddleData: TransactionNotification,
-): Promise<WebhookResponse> {
-	const paddleCustomerId = paddleData.customerId;
-	if (!paddleCustomerId)
-		return { error: "No customer ID found in transaction completed event" };
-
-	console.log("Received transaction completed event", { paddleCustomerId });
-
-	const customer = await findOrCreateCustomer(
-		paddleCustomerId,
-		paddleData.customData,
-	);
-	if (!customer)
-		return { error: `No customer found for customer ID: ${paddleCustomerId}` };
-
-	const priceId = paddleData.details?.lineItems?.at(0)?.priceId;
-	if (!priceId) return { error: "Price ID not found" };
-
-	const { planType, productType } = getProductAndPlanTypeByPriceId(priceId);
-
-	await handlePurchaseOrRenewal(
-		customer,
-		planType,
-		productType,
-		paddleCustomerId,
-		{
-			providerPriceId: priceId,
-			paymentProvider: "paddle",
-		},
-	);
-	revokePurchaseInProgress(customer.id);
-
-	return { message: "Transaction completed successfully" };
-}
-
-async function handleSubscriptionCancelled(
-	paddleData: SubscriptionNotification,
-): Promise<WebhookResponse> {
-	const customerId = paddleData.customerId;
-	if (!customerId) return { message: "No customer ID found" };
-
-	const customer = await findCustomerByPaddleId(customerId);
-	if (!customer) return { message: "No customer found" };
-
-	await revokePurchase(customer);
-	revokeCancellation(customer.id);
-
-	return { message: "Subscription cancelled successfully" };
-}
-
-async function handleSubscriptionResumed(
-	paddleData: SubscriptionNotification,
-): Promise<WebhookResponse> {
-	const customerId = paddleData.customerId;
-	if (!customerId) return { message: "No customer ID found" };
-
-	const customer = await findCustomerByPaddleId(customerId);
-	if (!customer) return { message: "No customer found" };
-
-	const cancelledPurchase = await getDb().query.customerPurchases.findFirst({
-		orderBy: [desc(customerPurchases.createdOn)],
-		where: eq(customerPurchases.customerId, customer.id),
-	});
-
-	if (cancelledPurchase)
-		await getDb()
-			.update(customerPurchases)
-			.set({
-				cancelledOn: null,
-				updatedOn: new Date(),
-			})
-			.where(eq(customerPurchases.id, cancelledPurchase.id));
-
-	return { message: "Subscription resumed successfully" };
-}
 
 export const action = async ({ request }: Route.ActionArgs) => {
 	const paddleSignature = request.headers.get("paddle-signature");
@@ -129,9 +16,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 	const serverVariables = getServerVariables();
 	const paddleClient = getPaddleServerClient();
 	const requestBody = await request.text();
-	let eventData: Awaited<
-		ReturnType<typeof paddleClient.webhooks.unmarshal>
-	>;
+	let eventData: Awaited<ReturnType<typeof paddleClient.webhooks.unmarshal>>;
 	try {
 		eventData = await paddleClient.webhooks.unmarshal(
 			requestBody,
@@ -158,33 +43,45 @@ export const action = async ({ request }: Route.ActionArgs) => {
 			{ status: 400 },
 		);
 
-	const { eventType, data: paddleData } = eventData;
-	console.log("Received event:", { eventType });
-
-	let result: WebhookResponse;
+	const { eventId, eventType, data: payload } = eventData;
+	if (!eventId) return data({ error: "Missing event ID" }, { status: 400 });
 	try {
-		if (eventType === EventName.TransactionCompleted)
-			result = await handleTransactionCompleted(paddleData);
-		else if (
+		if (eventType === EventName.TransactionCompleted) {
+			const priceId =
+				payload.details?.lineItems.length === 1
+					? payload.details.lineItems[0]?.priceId
+					: undefined;
+			if (!payload.customerId || !payload.id || !priceId)
+				return data({ error: "Invalid purchase" }, { status: 400 });
+			await processPaymentEvent({
+				priceId,
+				id: eventId,
+				provider: "paddle",
+				orderId: payload.id,
+				providerCustomerId: payload.customerId,
+				subscriptionId: payload.subscriptionId ?? undefined,
+				websiteCustomerId: paddleCustomDataSchema.safeParse(payload.customData)
+					.data?.customerId,
+			});
+		} else if (
 			eventType === EventName.SubscriptionCanceled ||
+			eventType === EventName.SubscriptionPastDue ||
 			eventType === EventName.SubscriptionPaused ||
-			eventType === EventName.SubscriptionPastDue
-		)
-			result = await handleSubscriptionCancelled(paddleData);
-		else if (eventType === EventName.SubscriptionResumed)
-			result = await handleSubscriptionResumed(paddleData);
-		else result = { message: "Webhook event not handled" };
+			eventType === EventName.SubscriptionResumed ||
+			eventType === EventName.SubscriptionUpdated
+		) {
+			if (!payload.id || !payload.customerId)
+				return data({ error: "Invalid subscription" }, { status: 400 });
+			await processPaymentEvent({
+				id: eventId,
+				provider: "paddle",
+				subscriptionId: payload.id,
+				providerCustomerId: payload.customerId,
+			});
+		}
 	} catch (error) {
-		console.error("Paddle webhook handling failed:", error);
-		return data(
-			{ error: "Paddle webhook could not be processed" },
-			{ status: 503 },
-		);
+		console.error("Paddle webhook needs retry", eventId, error);
+		return data({ error: "Billing event failed" }, { status: 503 });
 	}
-
-	console.log("Webhook handling result:", result);
-
-	return data(result, {
-		status: result.error === "Price ID not found" ? 400 : 200,
-	});
+	return data({ success: true });
 };

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { TTLCache } from "@isaacs/ttlcache";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
+import type { TProductTypes } from "~/drizzle/schema.server";
 
 dayjs.extend(duration);
 
@@ -31,24 +32,30 @@ export const revokeOtpCode = (email: string) => otpCodesCache.delete(email);
 
 const cancellationCache = new TTLCache<string, boolean>({ ttl: commonTtl });
 
-export const setCancellation = (customerId: string) =>
-	cancellationCache.set(customerId, true);
+export const setCancellation = (purchaseId: string) =>
+	cancellationCache.set(purchaseId, true);
 
-export const getCancellation = (customerId: string) =>
-	cancellationCache.get(customerId);
+export const getCancellation = (purchaseId: string) =>
+	cancellationCache.get(purchaseId);
 
-export const revokeCancellation = (customerId: string) =>
-	cancellationCache.delete(customerId);
+export const revokeCancellation = (purchaseId: string) =>
+	cancellationCache.delete(purchaseId);
 
 const purchaseInProgressCache = new TTLCache<string, boolean>({
 	ttl: commonTtl,
 });
 
-export const setPurchaseInProgress = (customerId: string) =>
-	purchaseInProgressCache.set(customerId, true);
+export const setPurchaseInProgress = (
+	customerId: string,
+	product: TProductTypes,
+) => purchaseInProgressCache.set(`${customerId}:${product}`, true);
 
-export const getPurchaseInProgress = (customerId: string) =>
-	purchaseInProgressCache.get(customerId);
+export const getPurchaseInProgress = (
+	customerId: string,
+	product: TProductTypes,
+) => purchaseInProgressCache.has(`${customerId}:${product}`);
 
-export const revokePurchaseInProgress = (customerId: string) =>
-	purchaseInProgressCache.delete(customerId);
+export const revokePurchaseInProgress = (
+	customerId: string,
+	product: TProductTypes,
+) => purchaseInProgressCache.delete(`${customerId}:${product}`);
