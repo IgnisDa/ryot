@@ -67,6 +67,14 @@ export const contactSubmission = pgTable("contact_submission", {
 	ticketNumber: bigint("ticket_number", { mode: "bigint" }),
 });
 
+export const deletionNotice = pgTable("deletion_notice", {
+	recipient: text("recipient").notNull(),
+	id: uuid("id").defaultRandom().primaryKey(),
+	createdOn: timestamp("created_on", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const ticketProducts = pgEnum("ticket_product", [...productTypes.enumValues, "general"]);
+
 export const ticketStatuses = pgEnum("ticket_status", [
 	"awaiting_support",
 	"awaiting_customer",
@@ -85,6 +93,7 @@ export const ticket = pgTable(
 		subject: text("subject").notNull(),
 		id: uuid("id").notNull().primaryKey().defaultRandom(),
 		status: ticketStatuses("status").notNull().default("awaiting_support"),
+		productType: ticketProducts("product_type").notNull().default("general"),
 		customerId: uuid("customer_id")
 			.notNull()
 			.references(() => customer.id),

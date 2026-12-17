@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import type { TTicketMessageAuthors } from "~/drizzle/schema.server";
 
+import { ticketProductLabels } from "./limits";
 import { FormattedDate, TicketStatusTag } from "./TicketMeta";
 import type { TicketSummary } from "./tickets.server";
 
@@ -24,6 +25,7 @@ export const TicketList = (props: TicketListProps) =>
 						<span className="ticket-subject">{ticket.subject}</span>
 						<TicketStatusTag viewer={props.viewer} status={ticket.status} />
 						<span className="ticket-meta">
+							<span>{ticketProductLabels[ticket.productType]}</span>
 							{props.viewer === "support" ? <span>{ticket.customerEmail}</span> : null}
 							<span>
 								Updated <FormattedDate value={ticket.updatedOn} />

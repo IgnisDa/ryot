@@ -691,6 +691,7 @@ label {
 }
 
 input,
+select,
 textarea {
 	width: 100%;
 	min-height: 48px;
@@ -1100,7 +1101,11 @@ textarea {
 	overflow-wrap: anywhere;
 }
 
+.support-page .lede {
+	overflow-wrap: anywhere;
+}
 .ticket-meta {
+	overflow-wrap: anywhere;
 	grid-column: 2 / -1;
 	display: flex;
 	flex-wrap: wrap;
@@ -1141,6 +1146,11 @@ textarea {
 	font-size: 15px;
 }
 
+.ticket-facts > div,
+.support-page .split > * {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
 .ticket-facts dt {
 	color: var(--text-muted);
 }

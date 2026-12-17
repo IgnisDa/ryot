@@ -42,6 +42,7 @@ websiteTest((test) => {
 				yield* fromPromise(() => page.waitForURL("**/support"));
 				yield* fromPromise(() => page.getByRole("link", { name: "Your account" }).waitFor());
 
+				yield* fromPromise(() => page.getByLabel("Product").selectOption("self_hosted"));
 				yield* fromPromise(() => page.getByLabel("Subject").fill(subject));
 				yield* fromPromise(() => page.getByLabel("Message").fill("It times out.\n\nLogs below."));
 				yield* fromPromise(() => page.getByRole("button", { name: "Send ticket" }).click());
@@ -50,8 +51,10 @@ websiteTest((test) => {
 
 				const opened = yield* website.inbox.findMessage(
 					contactEmail,
-					`[Ryot #${ticketNumber}] ${subject}`,
+					`New ticket #${ticketNumber}`,
 				);
+				expect(opened.text).not.toContain("It times out.");
+				expect(opened.text).not.toContain(subject);
 				expect(opened.cc).toBeUndefined();
 				const adminUrl = `${website.origin}/admin/tickets/${ticketNumber}`;
 				expect(opened.text).toContain(adminUrl);
@@ -71,9 +74,9 @@ websiteTest((test) => {
 
 				const replied = yield* website.inbox.findMessage(
 					email,
-					`[Ryot #${ticketNumber}] ${subject}`,
+					`New reply on ticket #${ticketNumber}`,
 				);
-				expect(replied.text).toContain("Could you share the logs?");
+				expect(replied.text).not.toContain("Could you share the logs?");
 				expect(replied.text).toContain(`${website.origin}/support/${ticketNumber}`);
 
 				yield* fromPromise(() => page.goto(`${website.origin}/support/${ticketNumber}`));

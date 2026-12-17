@@ -23,7 +23,11 @@ websiteTest((test) => {
 						body: new URLSearchParams(fields),
 					});
 				const openTicket = (subject: string) =>
-					post("/support?index", owner, { subject, body: `About ${subject}` });
+					post("/support?index", owner, {
+						subject,
+						productType: "cloud",
+						body: `About ${subject}`,
+					});
 
 				const created = yield* openTicket("First");
 				expect(created.status).toBe(302);
@@ -66,6 +70,16 @@ websiteTest((test) => {
 				expect(reopened.status).toBe(400);
 				const blank = yield* post(`${ticketPath}?intent=reply`, owner, { body: "   " });
 				expect(blank.status).toBe(400);
+				yield* website.expireClosedTickets;
+				yield* website.restart;
+				expect(
+					(yield* webRequest(new URL(ticketPath, website.origin), { headers: { Cookie: owner } }))
+						.status,
+				).toBe(404);
+				const list = yield* webRequest(new URL("/support", website.origin), {
+					headers: { Cookie: owner },
+				});
+				expect(yield* Effect.promise(() => list.text())).toContain("Second");
 			}),
 		testTimeout,
 	);

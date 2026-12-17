@@ -39,9 +39,10 @@ export default function DeleteAccount({ loaderData, actionData }: Route.Componen
 					continuing.
 				</p>
 				<p>
-					We keep required tax and accounting records. Support conversations are erased unless you
-					have another purchase. Disaster recovery copies expire on the backup rotation. Refunds
-					follow our <a href="/terms#refunds">refund policy</a>.
+					We keep required tax and accounting records. We delete Cloud tickets and contact form
+					messages. If you have a self-hosted purchase, you keep your login and other tickets.
+					Otherwise we delete all tickets. Disaster recovery copies expire on the backup rotation.
+					Refunds follow our <a href="/terms#refunds">refund policy</a>.
 				</p>
 				{page.state === "confirm" && (
 					<Form method="post">

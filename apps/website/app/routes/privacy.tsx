@@ -97,9 +97,10 @@ const sections = [
 					delivers sign-in codes and receipts.
 				</p>
 				<p>
-					When you voluntarily contact support or report a problem, we receive the contact
-					information, description and attachments you provide. We use them to investigate and
-					respond. Avoid sending passwords, access keys or sensitive records.
+					Support tickets include your email, product, subject and messages. We send email
+					notifications with a link to the conversation. We delete tickets 90 days after closure.
+					Reopening a ticket restarts that period when you close it again. Keep passwords, access
+					keys and private records out of requests.
 				</p>
 			</>
 		),
@@ -110,17 +111,19 @@ const sections = [
 		content: (
 			<>
 				<p>
-					We keep account data while providing the service and support correspondence as needed to
-					resolve requests. Export your records before deleting your account. In Settings → Account,
-					choose Delete account. You can also{" "}
+					We keep account data while providing the service. Export your records before deleting your
+					account. In Settings → Account, choose Delete account. You can also{" "}
 					<Link to={$path("/delete-account")}>request Cloud deletion online</Link>. For self-hosted
 					accounts use your own server.
 				</p>
 				<p>
-					Cloud deletion revokes access and starts removal of live records and managed files.
-					Recovery copies expire as backups rotate. We retain required billing records and
-					information needed for other purchases. Deleting an account does not erase independent
-					copies held by external services or files you exported.
+					Cloud deletion revokes access and starts removal of live records and managed files. We
+					delete Cloud tickets and contact form messages. If you have a self-hosted purchase
+					history, we keep your website login and other tickets. Otherwise we remove both. We keep
+					an encrypted address for up to 24 hours to retry the confirmation email. Recovery copies
+					expire as backups rotate. We retain required billing records and information needed for
+					other purchases. Deleting an account does not erase independent copies held by external
+					services or files you exported.
 				</p>
 				<p>
 					For access, correction, deletion or privacy questions, email{" "}

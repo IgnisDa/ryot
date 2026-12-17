@@ -23,7 +23,7 @@ export const sendEmail = (input: { subject: string; recipient: string; element: 
 		});
 		const html = yield* fromPromise(() => render(input.element, { pretty: true }));
 		const text = yield* fromPromise(() => render(input.element, { plainText: true }));
-		const log = { subject: input.subject, recipient: input.recipient };
+		const log = { subject: input.subject };
 		yield* Effect.log("Sending email:", log);
 		const resp = yield* fromPromise(() =>
 			client.sendMail({

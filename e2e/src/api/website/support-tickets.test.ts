@@ -23,7 +23,7 @@ it.live("lets the instance admin token answer a customer's support ticket", () =
 
 		const opened = yield* post(
 			"/support?index",
-			{ subject: "Sync stopped", body: "Plays stopped syncing." },
+			{ productType: "general", subject: "Sync stopped", body: "Plays stopped syncing." },
 			customer,
 		);
 		expect(opened.status).toBe(302);
@@ -48,8 +48,8 @@ it.live("lets the instance admin token answer a customer's support ticket", () =
 		);
 		expect(replied.status).toBe(302);
 		const ticketNumber = ticketPath.split("/").at(-1);
-		const message = yield* website.inbox.findMessage(email, `[Ryot #${ticketNumber}] Sync stopped`);
-		expect(message.text).toContain("Please share the logs.");
+		const message = yield* website.inbox.findMessage(email, `New reply on ticket #${ticketNumber}`);
+		expect(message.text).not.toContain("Please share the logs.");
 		expect(message.text).toContain(`${website.origin}/support/${ticketNumber}`);
 	}),
 );

@@ -16,6 +16,7 @@ import {
 	customerPurchase,
 	responseReport,
 	responseReportTotal,
+	ticket,
 } from "../../../app/drizzle/schema.server";
 import { fromPromise, WebsiteFailure } from "../../../app/server/effect.server";
 import { startInbox } from "./inbox";
@@ -257,10 +258,13 @@ export const startWebsite = Effect.fn(function* (
 		giveCloudGrant,
 		insertPurchase,
 		giveLegacyProKey,
+		expireClosedTickets: fromPromise(() => db.update(ticket).set({ updatedOn: new Date(0) })),
 		expireReports: fromPromise(() => db.update(responseReport).set({ created: new Date(0) })),
 		reportTotals: fromPromise(() =>
 			db.select().from(responseReportTotal).orderBy(responseReportTotal.reason),
 		),
+		replaceDeletionOperation: (id: string, deletionOperation: string) =>
+			fromPromise(() => db.update(customer).set({ deletionOperation }).where(eq(customer.id, id))),
 		setCheckoutStatus(id: string, status: "expired" | "succeeded") {
 			const path = "/v1/checkouts/" + id;
 			const current = states.get(path);

@@ -7,7 +7,7 @@ import {
 	deliverPolarEvent,
 	recordSubscription,
 } from "@ryot-io/website/test-payments";
-import { Effect } from "effect";
+import { Effect, Schedule } from "effect";
 
 import {
 	createAuthenticatedClient,
@@ -233,6 +233,19 @@ it.live(
 			expect((yield* deliverPaddleEvent(site.origin, pro)).status).toBe(200);
 			const key = yield* readProKey(site.inbox, email, "Your Ryot Pro purchase");
 			const url = new URL("/delete-account", site.origin);
+			for (const productType of ["cloud", "self_hosted", "general"]) {
+				const result = yield* webRequest(new URL("/support?index", site.origin), {
+					method: "POST",
+					redirect: "manual",
+					headers: { Cookie: cookie },
+					body: new URLSearchParams({
+						productType,
+						body: "Support request",
+						subject: "Issue for " + productType,
+					}),
+				});
+				expect(result.status).toBe(302);
+			}
 			const page = (session: string) =>
 				webRequest(url, { headers: { Cookie: session } }).pipe(
 					Effect.flatMap((response) => Effect.promise(() => response.text())),
@@ -265,6 +278,25 @@ it.live(
 			expect(pending.deletionCancelled).toBe(false);
 			expect(pending.ryotUserId).not.toBeNull();
 			recordSubscription(site.origin, "paddle", cloud, updated);
+			yield* site.replaceDeletionOperation(customerId, yield* randomUuid);
+			site.inbox.rejectNextDelivery();
+			yield* site.restart;
+			yield* Effect.sync(() =>
+				site.inbox.rejected.some(
+					(mail) => mail.subject === "Your Ryot Cloud account has been deleted",
+				),
+			).pipe(
+				Effect.filterOrFail(Boolean, () => "Expected rejected deletion email"),
+				Effect.retry({ times: 400, schedule: Schedule.spaced("100 millis") }),
+			);
+			expect((yield* site.customerFor(customerId)).ryotUserId).toBeNull();
+			const support = yield* webRequest(new URL("/support", site.origin), {
+				headers: { Cookie: cookie },
+			});
+			const tickets = yield* Effect.promise(() => support.text());
+			expect(tickets).not.toContain("Issue for cloud");
+			expect(tickets).toContain("Issue for self_hosted");
+			expect(tickets).toContain("Issue for general");
 			yield* site.restart;
 			yield* site.inbox
 				.findMessage(email, "Your Ryot Cloud account has been deleted")

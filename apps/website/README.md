@@ -9,11 +9,14 @@ Billing events are keyed by provider and event ID. A PostgreSQL advisory lock se
 per customer. The website checkpoints provisioned resources and enrollment email progress so a
 provider retry can resume after a failure. Pending email data is encrypted with a key derived from
 `SERVER_ADMIN_ACCESS_TOKEN` and cleared after delivery. Changing that token invalidates active website
-and support admin sessions and prevents decryption of pending billing emails.
+and support admin sessions and prevents decryption of pending billing and deletion emails.
 
 Support tickets live on the website. Customers sign in to open and answer tickets at `/support`. The
-support admin unlocks `/admin` with `SERVER_ADMIN_ACCESS_TOKEN`. Each message emails only the other party,
-with a link back to the ticket.
+support admin unlocks `/admin` with `SERVER_ADMIN_ACCESS_TOKEN`. Customers select Cloud, self-hosted
+or general when opening a ticket. The form defaults to the only product in their purchase history,
+or general otherwise. Notification emails contain a ticket number and a link. Subjects and messages
+stay on the website. Closed tickets disappear after 90 days. Cleanup runs at startup and hourly.
+Reopening stops expiry until the next close.
 
 ## Independent purchases
 
@@ -45,13 +48,18 @@ The public `/delete-account` page requires a new website sign-in. An app handoff
 15 minutes and must match the linked Cloud account. Confirmation expires after five minutes.
 The website records the target under the customer lock, starts instance deletion to revoke access,
 and cancels only that customer's open Cloud subscription. Startup and a 30-second retry loop resume
-unfinished requests. A failed operation is resubmitted. Only a completed deletion permits unlinking.
+unfinished requests. For a failed or unknown operation, the website resubmits the original user ID
+and saves the returned operation. If both the user and deletion record are missing, the website logs
+a reconciliation error. Check the customer and operation against instance backups and restore the
+missing records before retrying. Only a completed deletion permits unlinking.
 
 Retired purchase references prevent old billing events from restoring access. Keep transaction and
 provider references for accounting and applicable statutory retention requirements. Refunds follow
-the existing terms. Cloud-only customers lose their website identity, contact submissions and support
-threads. Customers with another purchase keep their login and shared support history. Completion
-mail is retried on delivery failure.
+the existing terms. Deletion removes contact submissions and Cloud tickets. Any self-hosted purchase,
+including an expired one, preserves the website login, self-hosted and general tickets, purchase
+history and Pro keys. Otherwise all tickets are removed and the website identity is anonymized.
+The same transaction queues the encrypted recipient for confirmation. The email worker retries
+delivery for up to 24 hours. Delivery failures cannot undo deletion or prevent a new Cloud purchase.
 
 Before rollout, verify the official instance reports Cloud deployment, test both payment providers,
 and confirm the operational targets of live deletion within 24 hours and disaster recovery backup

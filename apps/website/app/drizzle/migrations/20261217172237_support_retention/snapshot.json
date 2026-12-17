@@ -1,0 +1,138 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "30f3cf40-5596-4bd6-8ca9-167d5b14de3b",
+	"prevIds": ["2aa74161-44f3-481e-bd7c-108939760b4f"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ticket_product"],
+			"writes": [
+				"s|enum|public.ticket_product",
+				"n|enum|public.ticket_product",
+				"e|enum|public.ticket_product",
+				"n|type|public.ticket_product"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "deletion_notice"],
+			"writes": [
+				"s|tbl|public.deletion_notice",
+				"n|tbl|public.deletion_notice",
+				"e|tbl|public.deletion_notice",
+				"n|rel|public.deletion_notice",
+				"n|type|public.deletion_notice",
+				"n|rel|public.deletion_notice_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "ticket", "product_type"],
+			"writes": [
+				"s|col|public.ticket.product_type",
+				"n|col|public.ticket.product_type",
+				"e|col|public.ticket.product_type"
+			],
+			"reads": ["n|tbl|public.ticket", "n|sch|public", "n|enum|public.ticket_product"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "deletion_notice",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_product",
+				"values": ["cloud", "self_hosted", "general"],
+				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "recipient",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "product_type",
+				"type": "ticket_product",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'general'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "deletion_notice_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
+}

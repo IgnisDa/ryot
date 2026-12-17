@@ -1,6 +1,6 @@
 import TicketNotificationEmail from "@ryot-io/email-templates/emails/ticket-notification";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Effect, Schedule, Schema } from "effect";
 import { data, redirect } from "react-router";
 import { $path } from "safe-routes";
 import { match } from "ts-pattern";
@@ -8,8 +8,10 @@ import { z } from "zod";
 
 import {
 	customer,
+	customerPurchase,
 	ticket,
 	ticketMessage,
+	ticketProducts,
 	type TTicketMessageAuthors,
 	type TTicketStatuses,
 } from "~/drizzle/schema.server";
@@ -41,6 +43,7 @@ const ticketReplySchema = z.object({ body: ticketBodySchema });
 
 const newTicketSchema = z.object({
 	body: ticketBodySchema,
+	productType: z.enum(ticketProducts.enumValues),
 	subject: z
 		.string()
 		.trim()
@@ -80,6 +83,27 @@ const parseTicketNumber = (value: string) => {
 		: Effect.fail(ticketNotFound());
 };
 
+export const defaultTicketProduct = Effect.fn(function* (customerId: string) {
+	const products = yield* fromPromise(() =>
+		getDb()
+			.selectDistinct({ product: customerPurchase.productType })
+			.from(customerPurchase)
+			.where(eq(customerPurchase.customerId, customerId)),
+	);
+	return products.length === 1 ? products[0]?.product : "general";
+});
+
+const unexpired = sql`(${ticket.status} <> 'closed' or ${ticket.updatedOn} > now() - interval '90 days')`;
+export const startTicketCleanup = fromPromise(() =>
+	getDb()
+		.delete(ticket)
+		.where(sql`not ${unexpired}`),
+).pipe(
+	Effect.catch(() => Effect.logError("Support ticket cleanup failed")),
+	Effect.repeat(Schedule.spaced("1 hour")),
+	Effect.forkDetach,
+);
+
 const ticketColumns = {
 	id: ticket.id,
 	status: ticket.status,
@@ -88,6 +112,7 @@ const ticketColumns = {
 	updatedOn: ticket.updatedOn,
 	customerId: ticket.customerId,
 	customerEmail: customer.email,
+	productType: ticket.productType,
 	ticketNumber: ticket.ticketNumber,
 };
 
@@ -109,6 +134,7 @@ export const listTickets = (input: { customerId?: string; filter?: TicketListFil
 			.innerJoin(customer, eq(customer.id, ticket.customerId))
 			.where(
 				and(
+					unexpired,
 					statusCondition,
 					input.customerId ? eq(ticket.customerId, input.customerId) : undefined,
 				),
@@ -131,6 +157,7 @@ const getTicketThread = Effect.fn(function* (input: { customerId?: string; ticke
 			.innerJoin(customer, eq(customer.id, ticket.customerId))
 			.where(
 				and(
+					unexpired,
 					eq(ticket.ticketNumber, ticketNumber),
 					input.customerId ? eq(ticket.customerId, input.customerId) : undefined,
 				),
@@ -156,10 +183,9 @@ const getTicketThread = Effect.fn(function* (input: { customerId?: string; ticke
 
 export type TicketThread = Effect.Success<ReturnType<typeof getTicketThread>>;
 
-type TicketForNotification = Pick<TicketSummary, "subject" | "ticketNumber" | "customerEmail">;
+type TicketForNotification = Pick<TicketSummary, "ticketNumber" | "customerEmail">;
 
 const notifyRecipient = (input: {
-	body: string;
 	isNewTicket?: boolean;
 	ticket: TicketForNotification;
 	author: TTicketMessageAuthors;
@@ -169,25 +195,23 @@ const notifyRecipient = (input: {
 	const email = match(input.author)
 		.with("customer", () => ({
 			recipient: contactEmail,
+			intro: "Open this ticket to read and reply.",
 			ticketUrl: new URL($path("/admin/tickets/:ticketNumber", { ticketNumber }), frontendUrl).href,
 			headingText: input.isNewTicket
 				? `New ticket #${ticketNumber}`
 				: `Customer replied on ticket #${ticketNumber}`,
-			intro: input.isNewTicket
-				? `${input.ticket.customerEmail} opened “${input.ticket.subject}”.`
-				: `${input.ticket.customerEmail} replied to “${input.ticket.subject}”.`,
 		}))
 		.with("support", () => ({
 			recipient: input.ticket.customerEmail,
+			intro: "Ryot support replied to your ticket.",
 			headingText: `New reply on ticket #${ticketNumber}`,
-			intro: `Ryot support replied to your ticket “${input.ticket.subject}”.`,
 			ticketUrl: new URL($path("/support/:ticketNumber", { ticketNumber }), frontendUrl).href,
 		}))
 		.exhaustive();
 	return sendEmail({
 		recipient: email.recipient,
-		subject: `[Ryot #${ticketNumber}] ${input.ticket.subject}`,
-		element: TicketNotificationEmail({ ...email, message: input.body }),
+		subject: email.headingText,
+		element: TicketNotificationEmail(email),
 	}).pipe(
 		Effect.catchCause((cause) =>
 			Effect.logError("Failed to send ticket notification", { cause, ticketNumber }),
@@ -226,11 +250,9 @@ const canWriteTicket = Effect.fn(function* (input: {
 	return true;
 });
 
-const createTicket = Effect.fn(function* (input: {
-	body: string;
-	subject: string;
-	customer: { id: string; email: string };
-}) {
+const createTicket = Effect.fn(function* (
+	input: z.infer<typeof newTicketSchema> & { customer: { id: string; email: string } },
+) {
 	const created = yield* transact((tx) =>
 		Effect.gen(function* () {
 			if (!(yield* hasOpenTicketCapacity(tx, input.customer.id))) {
@@ -239,7 +261,11 @@ const createTicket = Effect.fn(function* (input: {
 			const row = (yield* fromPromise(() =>
 				tx
 					.insert(ticket)
-					.values({ subject: input.subject, customerId: input.customer.id })
+					.values({
+						subject: input.subject,
+						customerId: input.customer.id,
+						productType: input.productType,
+					})
 					.returning({ id: ticket.id, ticketNumber: ticket.ticketNumber }),
 			)).at(0);
 			if (!row) {
@@ -255,14 +281,9 @@ const createTicket = Effect.fn(function* (input: {
 		return yield* openTicketLimitError;
 	}
 	yield* notifyRecipient({
-		body: input.body,
 		isNewTicket: true,
 		author: "customer",
-		ticket: {
-			subject: input.subject,
-			ticketNumber: created.ticketNumber,
-			customerEmail: input.customer.email,
-		},
+		ticket: { ticketNumber: created.ticketNumber, customerEmail: input.customer.email },
 	});
 	return created;
 });

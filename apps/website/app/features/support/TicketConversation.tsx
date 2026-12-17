@@ -3,7 +3,7 @@ import { withQuery } from "ufo";
 
 import type { TTicketMessageAuthors } from "~/drizzle/schema.server";
 
-import { ticketBodyMaxLength } from "./limits";
+import { ticketBodyMaxLength, ticketProductLabels } from "./limits";
 import { FormattedDate, FormError, TicketStatusTag } from "./TicketMeta";
 import type { TicketThread } from "./tickets.server";
 
@@ -42,6 +42,10 @@ export const TicketConversation = (props: TicketConversationProps) => {
 						<TicketStatusTag viewer={props.viewer} status={props.ticket.status} />
 					</div>
 					<dl className="ticket-facts">
+						<div>
+							<dt>Product</dt>
+							<dd>{ticketProductLabels[props.ticket.productType]}</dd>
+						</div>
 						<div>
 							<dt>Ticket</dt>
 							<dd>#{props.ticket.ticketNumber}</dd>
