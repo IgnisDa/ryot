@@ -1003,7 +1003,7 @@
 	"property.pace": "速度",
 	"property.personal-bests": "个人最佳",
 	"property.planned-rest": "计划休息",
-	"property.prompt-for-rest-timer": "提示休息计时器",
+	"property.prompt-for-rest-timer": "休息前询问",
 	"property.prompt-for-rest-timer-hint": "确认一组后，在启动休息计时器前询问",
 	"property.recorded-equipment": "已记录器械",
 	"property.recorded-kind": "追踪方式",

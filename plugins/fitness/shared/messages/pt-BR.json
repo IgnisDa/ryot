@@ -1002,7 +1002,7 @@
 	"property.pace": "Velocidade",
 	"property.personal-bests": "Recordes pessoais",
 	"property.planned-rest": "Descanso planejado",
-	"property.prompt-for-rest-timer": "Confirmar temporizador de descanso",
+	"property.prompt-for-rest-timer": "Perguntar antes de descansar",
 	"property.prompt-for-rest-timer-hint": "Perguntar antes de iniciar um temporizador de descanso ao confirmar uma série",
 	"property.recorded-equipment": "Equipamento registrado",
 	"property.recorded-kind": "Acompanhado como",

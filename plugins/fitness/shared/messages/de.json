@@ -981,7 +981,7 @@
 	"property.pace": "Geschwindigkeit",
 	"property.personal-bests": "Persönliche Bestleistungen",
 	"property.planned-rest": "Geplante Pause",
-	"property.prompt-for-rest-timer": "Nach Pausentimer fragen",
+	"property.prompt-for-rest-timer": "Vor der Pause fragen",
 	"property.prompt-for-rest-timer-hint": "Vor dem Start eines Pausentimers fragen, wenn ein Satz bestätigt wird",
 	"property.recorded-equipment": "Erfasste Ausrüstung",
 	"property.recorded-kind": "Erfasst als",

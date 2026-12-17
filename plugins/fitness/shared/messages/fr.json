@@ -981,7 +981,7 @@
 	"property.pace": "Vitesse",
 	"property.personal-bests": "Records personnels",
 	"property.planned-rest": "Repos prévu",
-	"property.prompt-for-rest-timer": "Demander avant le minuteur de repos",
+	"property.prompt-for-rest-timer": "Demander avant le repos",
 	"property.prompt-for-rest-timer-hint": "Demander avant de lancer le minuteur de repos lorsqu’une série est confirmée",
 	"property.recorded-equipment": "Équipement enregistré",
 	"property.recorded-kind": "Suivi par",

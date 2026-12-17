@@ -1650,7 +1650,7 @@
 	"property.pace": "Speed",
 	"property.personal-bests": "Personal bests",
 	"property.planned-rest": "Planned rest",
-	"property.prompt-for-rest-timer": "Prompt for rest timer",
+	"property.prompt-for-rest-timer": "Ask before resting",
 	"property.prompt-for-rest-timer-hint": "Ask before starting a rest timer when a set is confirmed",
 	"property.recorded-equipment": "Recorded equipment",
 	"property.recorded-kind": "Tracked as",
