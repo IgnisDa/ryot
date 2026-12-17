@@ -28,7 +28,7 @@ the bottom.
 ## Connect an AI provider
 
 Ryo needs an AI service to think with. If your server administrator set one up for everyone, you
-can start chatting right away. Otherwise, or to use your own:
+can use it after you approve sharing. To use your own service:
 
 <Steps>
 
@@ -45,13 +45,25 @@ can start chatting right away. Otherwise, or to use your own:
 
 Your AI service may charge you for what you use.
 
-- To change other settings but keep your saved key, leave **API key** empty.
+- Leave **API key** empty to keep your key at the same address. Changing the address clears the key unless you enter a replacement.
 - To go back to the server's setup, choose **Remove my provider**. This deletes your settings and
   key.
 - Your key is never shown again after you save it.
 
 Server administrators can set up a provider for everyone; see
 [Configuration](/self-hosting/configuration).
+
+## Choose what to share
+
+Before your first message, check the address, model and who configured them. The API format
+doesn't tell you who runs a service. A gateway may forward messages, chat history and relevant
+tool results to another service. Continuing an old chat can send its history to the new address.
+Start a new chat to keep that history private.
+
+Choose **Allow sharing** only if you trust the destination. This applies to your account across
+devices, including for local AI. Choose **Stop sharing with AI** in **Settings → Ryo** to withdraw
+permission. Changing services or models also stops pending work. Your transcript stays available.
+After approving again, send a new message to continue.
 
 ## Chat with Ryo
 
@@ -117,6 +129,16 @@ When something in a preview looks wrong, show Ryo what you see:
 **Send to Ryo** only appears if you turned on **Model accepts images** in your AI settings. A capture
 from the conversation's preview joins that conversation. A capture from the full-screen preview
 starts a new one.
+
+Choose **Allow screenshots** separately. This lets the AI service see preview captures in this
+conversation, including ones Ryo requests. Open **Conversation actions** and choose **Stop sharing screenshots**
+to withdraw permission. A new conversation needs its own approval.
+
+## Report a response
+
+Choose **Report response** under a reply. A reason is enough. You can add an explanation or edit
+an excerpt. Remove personal information and secrets, then choose **Preview report**. Only **Send
+report** submits the displayed fields directly to ryot.io. You don't need a website account.
 
 ## If something goes wrong
 

@@ -15,7 +15,7 @@ permissions and fallbacks can proceed while Apple considers the native API and i
 | [Deployment and billing](#deployment-and-billing) | 01–02 | Ready now |
 | [Account deletion](#account-deletion) | 03–05 | 03 is ready now. Cloud coordination also needs 01 and 02 |
 | [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented with the deployment setting from 01 |
-| [Ryo](#ryo) | 09–10 | Ready now |
+| [Ryo](#ryo) | 09–10 | Implemented locally. Verify on signed devices before release |
 | [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Ready now. Apple determines which iOS capabilities can ship |
 | [Media and moderation](#media-and-moderation) | 14–15 | Ready now |
 | [Local builds and review](#local-builds-and-review) | 16–18 | Tooling can start now. Final verification needs the release decisions below |
@@ -220,7 +220,7 @@ viewports.
 
 ## Ryo
 
-- [ ] **09. Ask before sharing information with the configured AI service.**
+- [x] **09. Ask before sharing information with the configured AI service.**
 
   Use the [effective configuration](kernel/backend/src/modules/assistant/provider-configuration.ts)
   to show the destination, model and who configured it. Explain that messages, history and relevant
@@ -237,7 +237,7 @@ viewports.
   changes, removing an override, switching to a keyless endpoint, denied screenshots and revocation.
   See [Apple's privacy guidance](https://developer.apple.com/app-store/review/guidelines/#privacy).
 
-- [ ] **10. Add in-app reporting and moderation for Ryo.**
+- [x] **10. Add in-app reporting and moderation for Ryo.**
 
   Add **Report response** with a reason, optional explanation and optional editable excerpt.
   Preview exactly what will be submitted. Send only after confirmation, including for self-hosted
@@ -250,6 +250,30 @@ viewports.
   strings. Keep report bodies out of logs. Purge
   submitted content after 90 days and retain only aggregate statistics. Cover abuse handling and
   access control. See [Google Play's AI policy](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en).
+
+### Ryo verification
+
+- **09** — Consent follows the account and effective AI configuration. A separate screenshot
+  grant lasts for one conversation. Revocation interrupts affected work, preserves the transcript
+  and requires an explicit resend. Changing the destination clears the saved key unless replaced.
+  See [Ryo](apps/docs/src/content/docs/concepts/ryo.mdx).
+- **10** — Reports go directly to ryot.io without credentials or a referrer. The website sees the
+  device IP and may receive a browser origin. The report includes only the reason and optional
+  text the person previews. The [moderation runbook](apps/website/README.md#ryo-reports) covers
+  access, abuse limits, safeguard updates and the 90-day purge.
+
+`bun run check` passed. Root-level `bun turbo check` and `bun turbo test` passed with filters for
+contract, kernel-messages, kernel-backend, kernel-client, server, docs, website and e2e.
+
+- `bun turbo test:integration --filter=@ryot-io/kernel-backend` passed all 1,843 tests.
+- `bun turbo --filter=@ryot-io/e2e test:e2e -- src/browser/assistant.test.ts src/browser/plugin-draft-capture.test.ts src/browser/plugin-draft-preview.test.ts`
+  passed all eight tests, including screenshot denial and reuse, report preview and withdrawal.
+- `bun turbo --filter=@ryot-io/website test:e2e -- tests/e2e/api/reports.test.ts` passed the anonymous
+  reporting, access control, rate limiting, review and expiration test.
+
+Local browser tests used a disposable AI provider and intercepted the report request. Website tests
+used isolated PostgreSQL. Before rollout, deploy the website endpoint, verify trusted proxy settings
+and body logging exclusions, and rehearse consent, withdrawal and reporting on signed devices.
 
 ## Plugin permissions and native fallbacks
 

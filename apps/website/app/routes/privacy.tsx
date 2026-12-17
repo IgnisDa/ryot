@@ -39,10 +39,19 @@ export default function Privacy() {
 						plugins use before adding sensitive information.
 					</p>
 					<p>
-						When you use Ryo, the configured AI service may receive messages, conversation history,
-						attachments and data returned by tools. A gateway can forward these to another provider.
-						Ask your operator about the provider and its retention practices. Analytics permission
-						is separate from AI and plugin access.
+						After you allow sharing in Ryo, the configured AI service may receive messages,
+						conversation history, attachments and data returned by tools. A gateway can forward
+						these to another provider. Ask your operator about the provider and its retention
+						practices. Analytics permission is separate from AI and plugin access. Stop sharing in
+						Settings under Ryo. Preview screenshots require separate permission for each
+						conversation. You can withdraw it in that chat.
+					</p>
+					<p>
+						When you confirm a Ryo report, your device sends the reason and any explanation or
+						excerpt directly to ryot.io for moderation. No sign-in is required. We receive your IP
+						address for rate limiting and your browser may include your site’s origin. We don’t
+						attach account details, chat history or screenshots. Remove private information from
+						text you include. We delete report content after 90 days and keep aggregate counts.
 					</p>
 					<h2>Optional app statistics</h2>
 					<p>
