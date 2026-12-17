@@ -1917,6 +1917,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							assistantStarters: sql<
 								PluginRevisionClient["assistantStarters"]
 							>`${schema.pluginRevision.client} -> 'assistantStarters'`,
+							capabilities: sql<null | NonNullable<
+								PluginRevisionClient["capabilities"]
+							>>`${schema.pluginRevision.client} -> 'capabilities'`,
 						})
 						.from(schema.pluginRevision)
 						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))

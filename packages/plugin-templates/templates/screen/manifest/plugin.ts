@@ -31,6 +31,7 @@ export default definePlugin({
 	client: {
 		entities: {},
 		homeView: null,
+		capabilities: [],
 		routes: { "/": "recent" },
 		exports: {
 			recent: {

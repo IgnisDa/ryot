@@ -26,6 +26,7 @@ export class PluginRevisionClients extends Context.Service<PluginRevisionClients
 					});
 				}
 				return {
+					...(revision.capabilities === null ? {} : { capabilities: revision.capabilities }),
 					clientEntities: revision.clientEntities,
 					assistantStarters: revision.assistantStarters,
 					hasRootRoute: registeredPluginRoute(revision.routes ?? {}, "/") !== null,

@@ -383,6 +383,15 @@ const PluginClientSections = Schema.Record(
 	}),
 );
 
+export const PluginClientCapability = Schema.Literals([
+	"haptics",
+	"scheduled-alerts",
+	"keep-awake",
+	"live-activities",
+	"file-sharing",
+]);
+export type PluginClientCapability = typeof PluginClientCapability.Type;
+
 export const PluginClientEntry = strictStruct({
 	homeView: Schema.NullOr(pluginManifestSlug),
 	exports: Schema.optional(PluginClientExports),
@@ -393,6 +402,7 @@ export const PluginClientEntry = strictStruct({
 	assistantStarters: Schema.optional(PluginAssistantStarters),
 	collectionPages: Schema.optional(PluginClientCollectionPages),
 	routes: Schema.optional(Schema.Record(Schema.String, pluginManifestSlug)),
+	capabilities: Schema.optional(Schema.Array(PluginClientCapability).check(Schema.isUnique())),
 	trackers: Schema.optional(
 		Schema.Record(
 			pluginManifestSlug,

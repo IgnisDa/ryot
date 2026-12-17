@@ -859,14 +859,14 @@ describe("definePlugin", () => {
 	);
 
 	it.effect(
-		"rejects speculative client capabilities",
+		"rejects unknown client capabilities",
 		() =>
 			Effect.flip(
 				Schema.decodeUnknownEffect(PluginManifest)({
 					...manifest,
 					client: {
 						homeView: null,
-						capabilities: [],
+						capabilities: ["unknown"],
 						exports: {
 							card: {
 								kind: "component",

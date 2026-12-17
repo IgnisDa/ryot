@@ -70,6 +70,7 @@ export const fitnessPlugin = definePlugin({
 	client: {
 		homeView: null,
 		routes: fitnessClientRoutes,
+		capabilities: ["haptics", "scheduled-alerts", "keep-awake", "live-activities"],
 		analyticsSections: {
 			fitness: {
 				sortOrder: 20,

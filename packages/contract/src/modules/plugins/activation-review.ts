@@ -6,6 +6,7 @@ import { Match } from "effect";
 import type { SandboxHostCapability } from "../scripts/wire";
 import type { PluginAuthorityChange, PluginDataImpact } from "./authority";
 import { ANY_HTTPS_ORIGIN } from "./http-origins";
+import type { PluginClientCapability } from "./manifest";
 import type { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import type { PluginPackageReference } from "./references";
 import type { PluginActivationReview } from "./schemas";
@@ -18,6 +19,14 @@ const REVIEW_BASE_NAMESPACE = "plugin-activation-review-base";
 export type ActivationReviewRow = { readonly title: string; readonly details: readonly string[] };
 
 type Reaction = Extract<PluginAuthorityChange, { readonly kind: "reaction" }>;
+
+export const clientCapabilityLabels: Record<PluginClientCapability, Message> = {
+	haptics: kernelMessage("client.permissions.haptics"),
+	"keep-awake": kernelMessage("client.permissions.keep-awake"),
+	"file-sharing": kernelMessage("client.permissions.file-sharing"),
+	"live-activities": kernelMessage("client.permissions.live-activities"),
+	"scheduled-alerts": kernelMessage("client.permissions.scheduled-alerts"),
+};
 
 const capabilities: Record<SandboxHostCapability, Message> = {
 	log: kernelMessage("plugin-review.capability.log"),
@@ -170,6 +179,11 @@ export const activationReviewRows = (text: {
 			}),
 			"plugin-dependency": ({ reference }) =>
 				row(pluginName(reference), kernelMessage("plugin-review.plugin-dependency")),
+			"client-capability": ({ capability }) =>
+				row(
+					render(clientCapabilityLabels[capability]),
+					kernelMessage("plugin-review.device-access"),
+				),
 			"membership-create": ({ entity, target }) =>
 				row(
 					namedIn(candidate(entity), candidate(target)),

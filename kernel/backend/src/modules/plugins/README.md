@@ -336,7 +336,8 @@ artifact's imports into canonical sorted sets: outbound origins, entered-server 
 providers; schedules; reactions (hook stages and targets, fold inputs); operations and membership
 joins with their target entity schema; entity, event, relationship and signal schema slugs; providers, import sources, integration
 providers with their lot, and bootstrap entries; dependencies and imported exports; and host
-capabilities. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
+and client capabilities. A client declaration lets the plugin request access. Activation never
+grants access on a device. `authorityGrowth` lists, as `PluginAuthorityChange`s named by manifest text, what a
 candidate has that the base lacks. A reaction on kernel schemas is named by the kernel's definition
 text; one on a dependency's schemas names that dependency, its schema kind and operation, so one
 change covers every schema of that kind. A base wildcard origin covers the concrete origins it allows.

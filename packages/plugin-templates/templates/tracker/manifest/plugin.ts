@@ -36,6 +36,7 @@ export default definePlugin({
 	},
 	client: {
 		homeView: null,
+		capabilities: [],
 		routes: { "/": "home", "/new": "new-item" },
 		entities: { item: { detailPage: "item-page" } },
 		exports: {

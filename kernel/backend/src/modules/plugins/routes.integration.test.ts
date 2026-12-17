@@ -31,6 +31,7 @@ const clientPackage = (slug: string) => {
 			homeView: null,
 			routes: { "/": "screen" },
 			entities: { [`${slug}-entity`]: {} },
+			capabilities: ["keep-awake"] as const,
 			assistantStarters: [{ key: "test.fixture" }],
 			exports: {
 				card: {
@@ -71,6 +72,7 @@ layer(PluginRevisionClients.layer.pipe(Layer.provideMerge(revisionDatabaseLayer)
 				expect(response.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
 				expect(yield* body(response)).toEqual({
 					hasRootRoute: true,
+					capabilities: ["keep-awake"],
 					clientEntities: { "system-entity": {} },
 					assistantStarters: [{ key: "test.fixture" }],
 				});

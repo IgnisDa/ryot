@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { strictStruct } from "../../schema/utils";
 import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
-import { PluginOperationAuth } from "./manifest";
+import { PluginClientCapability, PluginOperationAuth } from "./manifest";
 import { AuthoredSchemaText, ManifestText } from "./manifest-text";
 import { PluginPackageReference } from "./references";
 
@@ -95,6 +95,7 @@ export const PluginAuthorityChange = Schema.Union([
 	change("bootstrap", { description: Schema.String }),
 	change("plugin-dependency", { reference: PluginPackageReference }),
 	change("plugin-export", { reference: PluginPackageReference }),
+	change("client-capability", { capability: PluginClientCapability }),
 	change("capability", { capability: Schema.Literals([...SANDBOX_HOST_CAPABILITIES]) }),
 ]);
 

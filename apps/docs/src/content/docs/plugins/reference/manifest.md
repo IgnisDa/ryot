@@ -156,6 +156,27 @@ to each user-owned link, such as a library item's status.
 
 A `client` entry must declare at least one export.
 
+### Device capabilities
+
+List only the features you use in `client.capabilities`. For example, a timer might declare
+`capabilities: ["scheduled-alerts", "keep-awake"]`. Omitting the list requests no access.
+
+| Capability         | Purpose                      |
+| ------------------ | ---------------------------- |
+| `haptics`          | Give tactile feedback        |
+| `scheduled-alerts` | Schedule local notifications |
+| `keep-awake`       | Keep the screen on           |
+| `live-activities`  | Show iOS Live Activities     |
+| `file-sharing`     | Export a file                |
+
+Activation review lists new requests. Approval lets the plugin ask for access on a device.
+The person can decline or revoke access, and a platform can return `unsupported` even after approval.
+Keep the primary task usable in either case. For example, save a timer's deadline and calculate
+the time left when the screen opens again.
+
+Request access from a dedicated plugin page. Home, Analytics, draft previews and pages sharing
+code from multiple plugins cannot use these capabilities. Link to your own page from a shared section.
+
 ### Trackers
 
 `trackers` maps plugin-owned saved view slugs to trackers: pages people record in. Named trackers

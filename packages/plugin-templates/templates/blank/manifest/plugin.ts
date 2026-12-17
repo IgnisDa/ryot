@@ -22,6 +22,7 @@ export default definePlugin({
 	client: {
 		entities: {},
 		homeView: null,
+		capabilities: [],
 		routes: { "/": "home" },
 		exports: {
 			home: {

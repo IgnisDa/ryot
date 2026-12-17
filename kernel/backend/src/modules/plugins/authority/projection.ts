@@ -117,13 +117,6 @@ export const pluginAuthority = (
 	return {
 		origins: sortedUnique([...origins, ...Object.values(scriptOrigins).flat()]),
 		operations: bySlug(manifest.operations.map(({ slug, auth, title }) => ({ slug, auth, title }))),
-		capabilities: canonicalItems(
-			scripts.flatMap(({ metadata }) =>
-				metadata.capabilities.map((capability) =>
-					item([capability], { capability, kind: "capability" }),
-				),
-			),
-		),
 		oauthProviders: bySlug(
 			(manifest.oauthProviders ?? []).map(({ slug, name, scopes, tokenUrl, authorizeUrl }) => ({
 				slug,
@@ -134,6 +127,16 @@ export const pluginAuthority = (
 				),
 			})),
 		),
+		capabilities: canonicalItems([
+			...(manifest.client?.capabilities ?? []).map((capability) =>
+				item(["client", capability], { capability, kind: "client-capability" }),
+			),
+			...scripts.flatMap(({ metadata }) =>
+				metadata.capabilities.map((capability) =>
+					item([capability], { capability, kind: "capability" }),
+				),
+			),
+		]),
 		reach: canonicalItems([
 			...Object.values(manifest.dependencies ?? {}).map((reference) =>
 				item(["dependency", reference.scope, reference.packageId], {

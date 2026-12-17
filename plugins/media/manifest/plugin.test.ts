@@ -89,6 +89,7 @@ it.effect(
 			expect(mediaPlugin.client).toEqual<unknown>({
 				homeView: null,
 				entities: anyOf(Object),
+				capabilities: ["haptics"],
 				trackers: objectContaining({
 					"all-movies": objectContaining({ search: ["movie"] }),
 					"all-books": objectContaining({ suggested: true, search: ["book"] }),

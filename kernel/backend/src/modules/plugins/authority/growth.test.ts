@@ -378,6 +378,21 @@ it("names reactions on kernel data by kernel names and on dependency data by the
 	]);
 });
 
+it("reviews all requested device capabilities on install and only additions on update", () => {
+	const first = manifest({ client: { homeView: null, capabilities: ["haptics"] } });
+	const updated = manifest({
+		client: { homeView: null, capabilities: ["scheduled-alerts", "haptics"] },
+	});
+	expect(authorityGrowth(null, authority(first))).toContainEqual({
+		capability: "haptics",
+		kind: "client-capability",
+	});
+	expect(growth(first, updated)).toEqual([
+		{ kind: "client-capability", capability: "scheduled-alerts" },
+	]);
+	expect(growth(updated, first)).toEqual([]);
+});
+
 it("counts new membership joins, data types, ingestion and capabilities", () => {
 	const base = manifest({
 		memberships: [membership()],

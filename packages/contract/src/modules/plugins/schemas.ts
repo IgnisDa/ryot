@@ -21,6 +21,7 @@ import {
 import {
 	PluginAssistantStarters,
 	PluginClientEntities,
+	PluginClientEntry,
 	PluginConfigSchema,
 	PluginMetadata,
 } from "./manifest";
@@ -283,6 +284,7 @@ export type PluginLocaleCatalogs = typeof PluginLocaleCatalogs.Type;
 /** A revision's client catalog data, immutable for its content hash. */
 export const PluginRevisionClient = strictStruct({
 	hasRootRoute: Schema.Boolean,
+	capabilities: PluginClientEntry.fields.capabilities,
 	clientEntities: Schema.NullOr(PluginClientEntities),
 	assistantStarters: Schema.NullOr(PluginAssistantStarters),
 });

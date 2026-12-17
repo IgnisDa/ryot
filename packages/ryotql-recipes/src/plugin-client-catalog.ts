@@ -68,8 +68,7 @@ export const pluginClientCatalogEntry = (
 	client: PluginRevisionClient,
 ) => ({
 	...row,
-	hasRootRoute: client.hasRootRoute,
-	clientEntities: client.clientEntities,
+	...client,
 	assistantStarters:
 		client.assistantStarters?.map((starter) => stampNamespace(row.pluginId, starter)) ?? null,
 });

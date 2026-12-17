@@ -21,6 +21,7 @@ import { operationSandboxSource } from "~/fixtures/kernel/sandbox-source";
 import { describe, expect, it } from "~/support/effect-test";
 
 const entry = "backend/scripts/operation.sandbox.ts";
+const screen = "client/entries/screen.tsx";
 const encoder = new TextEncoder();
 
 const echoManifest = () =>
@@ -46,6 +47,9 @@ const echoSource = (
 	pluginSourceTree({
 		manifest,
 		files: {
+			...(manifest.client
+				? { [screen]: encoder.encode("export default function Screen() { return null; }") }
+				: {}),
 			[entry]: encoder.encode(
 				operationSandboxSource({
 					slug: "echo",
@@ -194,7 +198,7 @@ describe("ryot plugin push", () => {
 			}),
 	);
 
-	it.live("waits for approval in Ryot before activating a push that reaches a new site", () =>
+	it.live("waits for approval when a push adds a site and device access", () =>
 		Effect.gen(function* () {
 			const fs = yield* FileSystem.FileSystem;
 			const { client } = yield* createAuthenticatedClient();
@@ -221,7 +225,17 @@ describe("ryot plugin push", () => {
 			yield* writeSource(
 				directory,
 				echoSource(
-					{ ...manifest, httpOrigins: ["https://api.example.com"] },
+					{
+						...manifest,
+						httpOrigins: ["https://api.example.com"],
+						client: {
+							homeView: null,
+							capabilities: ["file-sharing"],
+							exports: {
+								screen: { entry: screen, kind: "component", automaticEntityPresentations: false },
+							},
+						},
+					},
 					"Uppercases every requested title",
 				),
 			);
@@ -234,7 +248,10 @@ describe("ryot plugin push", () => {
 			assert(pending);
 			expect(pending.pluginId).toBe(ready.pluginId);
 			expect(pending.source).toBe("push");
-			expect(pending.review.changes).toEqual([{ kind: "site", origin: "https://api.example.com" }]);
+			expect(pending.review.changes).toEqual([
+				{ kind: "site", origin: "https://api.example.com" },
+				{ kind: "client-capability", capability: "file-sharing" },
+			]);
 
 			const approved = yield* client.call((c) =>
 				c.plugins.approveActivation({

@@ -38,6 +38,7 @@ export const fixturePlugin = definePlugin({
 	},
 	client: {
 		homeView: null,
+		capabilities: ["haptics"],
 		notFoundPage: "fixture-not-found",
 		routes: {
 			"/": "fixture-home",

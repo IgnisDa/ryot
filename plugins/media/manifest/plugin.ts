@@ -446,6 +446,7 @@ export const mediaPlugin = definePlugin({
 	client: {
 		homeView: null,
 		trackers: mediaTrackers,
+		capabilities: ["haptics"],
 		entities: Object.fromEntries(entityClients.map(({ slug, entity }) => [slug, entity])),
 		analyticsSections: {
 			media: {
