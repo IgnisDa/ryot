@@ -17,7 +17,7 @@ permissions and fallbacks can proceed while Apple considers the native API and i
 | [Privacy and telemetry](#privacy-and-telemetry) | 06–08 | Implemented with the deployment setting from 01 |
 | [Ryo](#ryo) | 09–10 | Implemented locally. Verify on signed devices before release |
 | [Plugin permissions and fallbacks](#plugin-permissions-and-native-fallbacks) | 11–13 | Ready now. Apple determines which iOS capabilities can ship |
-| [Media and moderation](#media-and-moderation) | 14–15 | Ready now |
+| [Media and moderation](#media-and-moderation) | 14–15 | Implemented. Verify on signed devices before release |
 | [Local builds and review](#local-builds-and-review) | 16–18 | Tooling can start now. Final verification needs the release decisions below |
 
 Each numbered item can be implemented and verified separately. Check it off once its acceptance
@@ -322,7 +322,7 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
 
 ## Media and moderation
 
-- [ ] **14. Separate adult visual content from explicit audio in Media.**
+- [x] **14. Separate adult visual content from explicit audio in Media.**
 
   Replace the overloaded [Media setting and classification](plugins/media/manifest/plugin.ts) with
   distinctions for restricted sexual content, explicit language and unknown metadata. Update provider
@@ -335,7 +335,14 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
   metadata and an explicit label, subject to age controls. Test search, library, direct links, Home,
   cached images, notifications, missing classifications and returning to web.
 
-- [ ] **15. Provide content reporting and blocking.**
+  Media marks titles with `sexualContent` (restricted) and `explicitLanguage` (label only); unknown
+  classifications show. Native builds send the `x-ryot-content-restriction` header and the server
+  restricts entities through each manifest's generic `restriction` declaration. Covered by the
+  [restricted media test](e2e/src/browser/media-restricted.test.ts).
+
+  **Release verification** remains pending on signed iOS and Android builds.
+
+- [x] **15. Provide content reporting and blocking.**
 
   Map the surfaces where plugin content can be shared. Add filtering, reporting, blocking of abusive
   users where applicable, and a process for reviewing and acting on reports. Keep reports voluntary
@@ -345,6 +352,16 @@ and body logging exclusions, and rehearse consent, withdrawal and reporting on s
   **Verify** a report can be submitted from the affected surface, reviewed and resolved. Confirm
   blocked content stays hidden on subsequent visits. Check [Apple 4.7.1](https://developer.apple.com/app-store/review/guidelines/#third-party-software)
   and [Google Play's content policy](https://support.google.com/googleplay/android-developer/answer/9878810?hl=en).
+
+  Users hide shared titles from themselves and report titles or administrator-installed plugins to the
+  server administrator, who reviews them under **Instance Admin → Reports**. Hiding a reported title
+  applies to everyone. Private plugins get hide and uninstall only. Accounts can't message, comment or
+  share with each other, so there is no one to block. The surface map and store-policy notes are in
+  the [content reports README](kernel/backend/src/modules/content-reports/README.md). Covered by the
+  [content reports test](e2e/src/browser/content-reports.test.ts).
+
+  **Release verification** remains pending on signed iOS and Android builds and on Cloud, where the
+  Ryot team reviews reports.
 
 ## Local builds and review
 
