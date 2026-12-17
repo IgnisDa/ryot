@@ -10,7 +10,6 @@ import {
 import { useState } from "react";
 import { Link } from "react-router";
 import { $path } from "safe-routes";
-import type { TPlanTypes, TProductTypes } from "~/drizzle/schema.server";
 import type { TPrices } from "../config.server";
 import { getIcon, getIconBg, isPopular } from "./pricing-utils";
 import { Badge } from "./ui/badge";
@@ -20,11 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 export default function Pricing(props: {
 	prices: TPrices;
 	isLoggedIn?: boolean;
-	onClick?: (
-		priceId: string,
-		productType: TProductTypes,
-		planType: TPlanTypes,
-	) => void;
+	onClick?: (priceId: string) => void;
 }) {
 	const [selectedProductTypeIndex, setSelectedProductTypeIndex] = useState(0);
 	const selectedProductType = props.prices[selectedProductTypeIndex];
@@ -248,11 +243,7 @@ export default function Pricing(props: {
 										onClick={(e) => {
 											if (props.onClick && p.priceId) {
 												e.preventDefault();
-												props.onClick(
-													p.priceId,
-													selectedProductType.type,
-													p.name,
-												);
+												props.onClick(p.priceId);
 											}
 										}}
 									>

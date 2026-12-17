@@ -1,5 +1,5 @@
 {
-	"id": "866b564a-ccde-4eb6-baae-5621e7be6879",
+	"id": "549f8b54-abcf-4a5b-b52b-b682bd83e5bf",
 	"prevId": "094ba239-2840-42c3-a3f7-36b653d91dd5",
 	"version": "7",
 	"dialect": "postgresql",
@@ -8,8 +8,14 @@
 			"name": "billing_event",
 			"schema": "",
 			"columns": {
-				"notice": {
-					"name": "notice",
+				"pending": {
+					"name": "pending",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"encrypted_key": {
+					"name": "encrypted_key",
 					"type": "text",
 					"primaryKey": false,
 					"notNull": false
@@ -19,7 +25,7 @@
 					"type": "product_type",
 					"typeSchema": "public",
 					"primaryKey": false,
-					"notNull": false
+					"notNull": true
 				},
 				"id": {
 					"name": "id",
@@ -69,9 +75,15 @@
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
+						},
+						{
+							"expression": "product_type",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
 						}
 					],
-					"isUnique": false,
+					"isUnique": true,
 					"where": "\"billing_event\".\"completed_on\" is null",
 					"concurrently": false,
 					"method": "btree",
@@ -93,6 +105,60 @@
 				"billing_event_provider_id_pk": {
 					"name": "billing_event_provider_id_pk",
 					"columns": ["provider", "id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.checkout_session": {
+			"name": "checkout_session",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"provider": {
+					"name": "provider",
+					"type": "payment_provider",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"product_type": {
+					"name": "product_type",
+					"type": "product_type",
+					"typeSchema": "public",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"customer_id": {
+					"name": "customer_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"checkout_session_customer_id_customer_id_fk": {
+					"name": "checkout_session_customer_id_customer_id_fk",
+					"tableFrom": "checkout_session",
+					"tableTo": "customer",
+					"columnsFrom": ["customer_id"],
+					"columnsTo": ["id"],
+					"onDelete": "no action",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"checkout_session_customer_id_product_type_pk": {
+					"name": "checkout_session_customer_id_product_type_pk",
+					"columns": ["customer_id", "product_type"]
 				}
 			},
 			"uniqueConstraints": {},
@@ -211,6 +277,13 @@
 					"type": "timestamp with time zone",
 					"primaryKey": false,
 					"notNull": false
+				},
+				"is_suspended": {
+					"name": "is_suspended",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
 				},
 				"is_trial": {
 					"name": "is_trial",

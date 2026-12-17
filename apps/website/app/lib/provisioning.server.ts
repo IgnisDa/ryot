@@ -7,11 +7,10 @@ import PurchaseCompleteEmail, {
 	type PurchaseCompleteEmailProps,
 } from "@ryot/transactional/emails/purchase-complete";
 import { formatDateToNaiveDate } from "@ryot/ts-utils";
-import dayjs, { type Dayjs } from "dayjs";
-import type { InferSelectModel } from "drizzle-orm";
+import dayjs from "dayjs";
 import type {
+	customerPurchases,
 	customers,
-	TPlanTypes,
 	TProductTypes,
 } from "~/drizzle/schema.server";
 import {
@@ -20,19 +19,18 @@ import {
 	getServerVariables,
 	getUnkeyClient,
 } from "./config.server";
-import { createUnkeyKey, sendEmail } from "./utilities.server";
+import { sendEmail } from "./utilities.server";
 
-type Customer = InferSelectModel<typeof customers>;
+type Customer = typeof customers.$inferSelect;
 
 type CloudAuthDetails = Extract<
 	NonNullable<PurchaseCompleteEmailProps["details"]>,
 	{ __typename: "cloud" }
 >["auth"];
 
-async function getCloudAuthDetails(
+export async function getCloudAuthDetails(
 	userId: string,
-	email: string,
-	oidcIssuerId: string | null,
+	{ email, oidcIssuerId }: Customer,
 ): Promise<CloudAuthDetails> {
 	if (oidcIssuerId) return { provider: "google", email };
 
@@ -53,41 +51,15 @@ async function getCloudAuthDetails(
 	};
 }
 
-async function handleCloudPurchase(customer: Customer): Promise<{
-	ryotUserId: string;
-	unkeyKeyId: null;
-	details: PurchaseCompleteEmailProps["details"];
-}> {
-	const { email, oidcIssuerId } = customer;
+export async function registerCloudUser({ email, oidcIssuerId }: Customer) {
 	const serverVariables = getServerVariables();
-
-	if (customer.ryotUserId) {
-		await getServerGqlService().request(UpdateUserDocument, {
-			input: {
-				isDisabled: false,
-				userId: customer.ryotUserId,
-				adminAccessToken: serverVariables.SERVER_ADMIN_ACCESS_TOKEN,
-			},
-		});
-		const auth = await getCloudAuthDetails(
-			customer.ryotUserId,
-			email,
-			oidcIssuerId,
-		);
-		return {
-			unkeyKeyId: null,
-			ryotUserId: customer.ryotUserId,
-			details: { auth, __typename: "cloud" },
-		};
-	}
-
 	const { registerUser } = await getServerGqlService().request(
 		RegisterUserDocument,
 		{
 			input: {
 				adminAccessToken: serverVariables.SERVER_ADMIN_ACCESS_TOKEN,
 				data: oidcIssuerId
-					? { oidc: { email: email, issuerId: oidcIssuerId } }
+					? { oidc: { email, issuerId: oidcIssuerId } }
 					: { password: { username: email, password: "" } },
 			},
 		},
@@ -97,78 +69,24 @@ async function handleCloudPurchase(customer: Customer): Promise<{
 		throw new Error("Failed to register user");
 	}
 
-	const auth = await getCloudAuthDetails(registerUser.id, email, oidcIssuerId);
-
-	return {
-		unkeyKeyId: null,
-		ryotUserId: registerUser.id,
-		details: { auth, __typename: "cloud" },
-	};
-}
-
-async function handleSelfHostedPurchase(
-	customer: Customer,
-	renewalDate: Dayjs | null,
-): Promise<{
-	ryotUserId: null;
-	unkeyKeyId: string;
-	details: PurchaseCompleteEmailProps["details"];
-}> {
-	const unkey = getUnkeyClient();
-
-	if (customer.unkeyKeyId) {
-		await unkey.keys.updateKey({
-			enabled: true,
-			keyId: customer.unkeyKeyId,
-			meta: renewalDate
-				? {
-						expiry: formatDateToNaiveDate(
-							renewalDate.add(GRACE_PERIOD, "days"),
-						),
-					}
-				: {},
-		});
-		return {
-			ryotUserId: null,
-			unkeyKeyId: customer.unkeyKeyId,
-			details: {
-				__typename: "self_hosted",
-				key: "API key reactivated with new expiry",
-			},
-		};
-	}
-
-	const created = await createUnkeyKey(
-		customer,
-		renewalDate ? renewalDate.add(GRACE_PERIOD, "days") : undefined,
-	);
-	return {
-		ryotUserId: null,
-		unkeyKeyId: created.keyId,
-		details: { key: created.key, __typename: "self_hosted" },
-	};
-}
-
-export async function provisionNewPurchase(
-	customer: Customer,
-	product: TProductTypes,
-	renewOn: Date | null,
-) {
-	return product === "cloud"
-		? handleCloudPurchase(customer)
-		: handleSelfHostedPurchase(customer, renewOn ? dayjs(renewOn) : null);
+	return registerUser.id;
 }
 
 export async function sendPurchaseNotice(
 	customer: Customer,
-	planType: TPlanTypes,
-	renewOn: Date | null,
+	purchase: Pick<
+		typeof customerPurchases.$inferSelect,
+		"planType" | "renewOn" | "endsOn"
+	>,
 	details: PurchaseCompleteEmailProps["details"],
 ) {
 	const element = PurchaseCompleteEmail({
-		planType,
+		planType: purchase.planType,
 		details,
-		renewOn: renewOn ? formatDateToNaiveDate(dayjs(renewOn)) : undefined,
+		renewOn:
+			purchase.renewOn && !purchase.endsOn
+				? formatDateToNaiveDate(dayjs(purchase.renewOn))
+				: undefined,
 	});
 	if (!element) throw new Error("Missing purchase notice");
 	await sendEmail({

@@ -9,6 +9,7 @@ import type {
 export type PaymentEvent = {
 	id: string;
 	orderId?: string;
+	checkoutId?: string;
 	priceId?: string;
 	productId?: string;
 	subscriptionId?: string;
@@ -146,52 +147,8 @@ export function purchaseData(
 		providerSubscriptionId: event.subscriptionId ?? null,
 		providerPriceId: state?.priceId ?? event.priceId ?? null,
 		providerProductId: state?.productId ?? event.productId ?? null,
-		cancelledOn: enabled ? null : (state.canceled ?? state.updatedOn),
+		isSuspended: !enabled && state.status !== "canceled",
+		cancelledOn:
+			state?.status === "canceled" ? (state.canceled ?? state.updatedOn) : null,
 	};
-}
-
-export function subscriptionRequest(
-	provider: TPaymentProviders,
-	id: string,
-	config: {
-		POLAR_SANDBOX?: boolean;
-		PADDLE_SANDBOX?: boolean;
-		POLAR_ACCESS_TOKEN: string;
-		PADDLE_SERVER_TOKEN: string;
-		BILLING_SANDBOX_URL?: string;
-	},
-	cancel = false,
-) {
-	if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
-		throw new Error("Invalid subscription reference");
-	}
-	const isPaddle = provider === "paddle";
-	const sandbox = isPaddle ? config.PADDLE_SANDBOX : config.POLAR_SANDBOX;
-	const paddleBase = sandbox
-		? "https://sandbox-api.paddle.com"
-		: "https://api.paddle.com";
-	const polarBase = sandbox
-		? "https://sandbox-api.polar.sh"
-		: "https://api.polar.sh";
-	const origin = isPaddle ? paddleBase : polarBase;
-	const base = sandbox ? (config.BILLING_SANDBOX_URL ?? origin) : origin;
-	const cancellationMethod = isPaddle ? "POST" : "DELETE";
-	const path = (isPaddle ? "/subscriptions/" : "/v1/subscriptions/") + id;
-	const token = isPaddle
-		? config.PADDLE_SERVER_TOKEN
-		: config.POLAR_ACCESS_TOKEN;
-	return new Request(base + path + (cancel && isPaddle ? "/cancel" : ""), {
-		redirect: "error",
-		signal: AbortSignal.timeout(10000),
-		method: cancel ? cancellationMethod : "GET",
-		body:
-			cancel && isPaddle
-				? JSON.stringify({ effective_from: "immediately" })
-				: undefined,
-		headers: {
-			Authorization: `Bearer ${token}`,
-			"Content-Type": "application/json",
-			...(isPaddle ? {} : { "Polar-Version": "2026-04" }),
-		},
-	});
 }

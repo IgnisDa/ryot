@@ -58,6 +58,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 				id: eventId,
 				provider: "paddle",
 				orderId: payload.id,
+				checkoutId: payload.id,
 				providerCustomerId: payload.customerId,
 				subscriptionId: payload.subscriptionId ?? undefined,
 				websiteCustomerId: paddleCustomDataSchema.safeParse(payload.customData)

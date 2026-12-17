@@ -58,6 +58,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 			await processPaymentEvent({
 				...identity,
 				orderId: event.data.id,
+				checkoutId: event.data.checkout_id ?? undefined,
 				productId: event.data.product_id,
 				subscriptionId: event.data.subscription_id ?? undefined,
 				priceId: event.data.items[0]?.product_price_id ?? undefined,

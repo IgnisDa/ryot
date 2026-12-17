@@ -151,26 +151,13 @@ export const getCustomerFromCookie = async (request: Request) => {
 	});
 };
 
-export const getCustomerWithActivePurchases = async (request: Request) => {
-	const customer = await getCustomerFromCookie(request);
-	if (!customer) return null;
-	const purchases = await getDb().query.customerPurchases.findMany({
+export const getOpenPurchases = (customerId: string) =>
+	getDb().query.customerPurchases.findMany({
 		where: and(
-			eq(schema.customerPurchases.customerId, customer.id),
+			eq(schema.customerPurchases.customerId, customerId),
 			isNull(schema.customerPurchases.cancelledOn),
 		),
 	});
-	return {
-		...customer,
-		purchases,
-		unkeyKeyId: purchases.some((p) => p.productType === "self_hosted")
-			? customer.unkeyKeyId
-			: null,
-		ryotUserId: purchases.some((p) => p.productType === "cloud")
-			? customer.ryotUserId
-			: null,
-	};
-};
 
 export const createUnkeyKey = async (
 	customer: typeof schema.customers.$inferSelect,

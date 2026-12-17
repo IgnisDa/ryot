@@ -4,6 +4,7 @@ import {
 	boolean,
 	check,
 	index,
+	jsonb,
 	pgEnum,
 	pgSequence,
 	pgTable,
@@ -13,13 +14,11 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core";
-import { z } from "zod";
+import type { PaymentEvent } from "~/lib/purchase";
 
 export const productTypes = pgEnum("product_type", ["cloud", "self_hosted"]);
 
-export const ProductTypes = z.enum(productTypes.enumValues);
-
-export type TProductTypes = z.infer<typeof ProductTypes>;
+export type TProductTypes = (typeof productTypes.enumValues)[number];
 
 export const planTypes = pgEnum("plan_type", [
 	"free",
@@ -28,15 +27,11 @@ export const planTypes = pgEnum("plan_type", [
 	"lifetime",
 ]);
 
-export const PlanTypes = z.enum(planTypes.enumValues);
-
-export type TPlanTypes = z.infer<typeof PlanTypes>;
+export type TPlanTypes = (typeof planTypes.enumValues)[number];
 
 export const paymentProviders = pgEnum("payment_provider", ["paddle", "polar"]);
 
-export const PaymentProviders = z.enum(paymentProviders.enumValues);
-
-export type TPaymentProviders = z.infer<typeof PaymentProviders>;
+export type TPaymentProviders = (typeof paymentProviders.enumValues)[number];
 
 export const customers = pgTable("customer", {
 	unkeyKeyId: text("unkey_key_id"),
@@ -147,6 +142,7 @@ export const customerPurchases = pgTable(
 		providerOrderId: text("provider_order_id"),
 		providerSubscriptionId: text("provider_subscription_id"),
 		providerUpdatedOn: timestamp("provider_updated_on", { withTimezone: true }),
+		isSuspended: boolean("is_suspended").default(false).notNull(),
 		isTrial: boolean("is_trial").default(false).notNull(),
 		endsOn: timestamp("ends_on", { withTimezone: true }),
 		paymentProvider: paymentProviders("payment_provider"),
@@ -208,8 +204,9 @@ export const customerPurchases = pgTable(
 export const billingEvent = pgTable(
 	"billing_event",
 	{
-		notice: text("notice"),
-		productType: productTypes("product_type"),
+		pending: jsonb("pending").$type<PaymentEvent>(),
+		encryptedKey: text("encrypted_key"),
+		productType: productTypes("product_type").notNull(),
 		id: text("id").notNull(),
 		provider: paymentProviders("provider").notNull(),
 		notifiedOn: timestamp("notified_on", { withTimezone: true }),
@@ -223,8 +220,21 @@ export const billingEvent = pgTable(
 	},
 	(table) => [
 		primaryKey({ columns: [table.provider, table.id] }),
-		index("billing_event_pending_customer_idx")
-			.on(table.customerId)
+		uniqueIndex("billing_event_pending_customer_idx")
+			.on(table.customerId, table.productType)
 			.where(isNull(table.completedOn)),
 	],
+);
+
+export const checkoutSession = pgTable(
+	"checkout_session",
+	{
+		id: text("id").notNull(),
+		provider: paymentProviders("provider").notNull(),
+		productType: productTypes("product_type").notNull(),
+		customerId: uuid("customer_id")
+			.notNull()
+			.references(() => customers.id),
+	},
+	(table) => [primaryKey({ columns: [table.customerId, table.productType] })],
 );

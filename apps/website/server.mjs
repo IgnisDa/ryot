@@ -8,6 +8,7 @@ process.env.NODE_ENV ??= "production";
 
 const app = express();
 const build = await import("./build/server/index.js");
+await build.entry.module.startWebsite();
 const { createRequestHandler } = await import("react-router");
 const handleRequest = createRequestHandler(build, process.env.NODE_ENV);
 

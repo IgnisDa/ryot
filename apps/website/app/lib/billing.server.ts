@@ -4,70 +4,47 @@ import {
 	createHash,
 	randomBytes,
 } from "node:crypto";
-import { memoize } from "@ryot/ts-utils";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { z } from "zod";
+import dayjs from "dayjs";
+import { and, eq, isNull } from "drizzle-orm";
 import {
 	billingEvent,
+	checkoutSession,
 	customerPurchases,
 	customers,
-	type TPaymentProviders,
 } from "~/drizzle/schema.server";
 import { revokeCancellation, revokePurchaseInProgress } from "./caches.server";
-import { getDb, getServerVariables } from "./config.server";
+import { GRACE_PERIOD, getDb, getServerVariables } from "./config.server";
+import { withCustomerLock } from "./customer-lock.server";
 import {
-	findCustomerById,
 	findCustomerByPaddleId,
 	findCustomerByPolarId,
 } from "./customer-lookup.server";
+import { readSubscription } from "./provider.server";
 import {
-	provisionNewPurchase,
+	getCloudAuthDetails,
+	registerCloudUser,
 	sendPurchaseNotice,
 	setPurchaseAccess,
 } from "./provisioning.server";
+import { checkCustomer, type PaymentEvent, purchaseData } from "./purchase";
 import {
-	checkCustomer,
-	type PaymentEvent,
-	purchaseData,
-	subscriptionRequest,
-	subscriptionState,
-} from "./purchase";
-import {
+	createUnkeyKey,
 	getProductAndPlanTypeByPolarIds,
 	getProductAndPlanTypeByPriceId,
 } from "./utilities.server";
 
-const getLocks = memoize(() =>
-	drizzle(postgres(getServerVariables().DATABASE_URL, { max: 4 })),
-);
-const notice = z.discriminatedUnion("__typename", [
-	z.object({ __typename: z.literal("self_hosted"), key: z.string() }),
-	z.object({
-		__typename: z.literal("cloud"),
-		auth: z.discriminatedUnion("provider", [
-			z.object({ provider: z.literal("google"), email: z.string() }),
-			z.object({
-				provider: z.literal("password"),
-				username: z.string(),
-				passwordChangeUrl: z.string(),
-			}),
-		]),
-	}),
-]);
 function noticeKey() {
 	return createHash("sha256")
 		.update("ryot-website-billing-notice\0")
 		.update(getServerVariables().SERVER_ADMIN_ACCESS_TOKEN)
 		.digest();
 }
-function seal(details: z.infer<typeof notice>) {
+function seal(key: string) {
 	const iv = randomBytes(12);
 	const cipher = createCipheriv("aes-256-gcm", noticeKey(), iv);
 	return Buffer.concat([
 		iv,
-		cipher.update(JSON.stringify(details)),
+		cipher.update(key),
 		cipher.final(),
 		cipher.getAuthTag(),
 	]).toString("base64");
@@ -80,36 +57,14 @@ function open(value: string) {
 		bytes.subarray(0, 12),
 	);
 	cipher.setAuthTag(bytes.subarray(-16));
-	return notice.parse(
-		JSON.parse(
-			Buffer.concat([
-				cipher.update(bytes.subarray(12, -16)),
-				cipher.final(),
-			]).toString(),
-		),
-	);
+	return Buffer.concat([
+		cipher.update(bytes.subarray(12, -16)),
+		cipher.final(),
+	]).toString();
 }
 
-async function readSubscription(provider: TPaymentProviders, id: string) {
-	const response = await fetch(
-		subscriptionRequest(provider, id, getServerVariables()),
-	);
-	if (!response.ok) throw new Error("Subscription lookup failed");
-	return subscriptionState(provider, await response.json());
-}
-
-export async function cancelSubscription(
-	provider: TPaymentProviders,
-	id: string,
-	owner: string,
-) {
-	const state = await readSubscription(provider, id);
-	if (state.id !== id || state.customerId !== owner)
-		throw new Error("Subscription owner mismatch");
-	const response = await fetch(
-		subscriptionRequest(provider, id, getServerVariables(), true),
-	);
-	if (!response.ok) throw new Error("Cancellation failed");
+function eventFilter({ provider, id }: PaymentEvent) {
+	return and(eq(billingEvent.provider, provider), eq(billingEvent.id, id));
 }
 
 export async function processPaymentEvent(event: PaymentEvent) {
@@ -117,39 +72,101 @@ export async function processPaymentEvent(event: PaymentEvent) {
 		event.provider === "paddle"
 			? await findCustomerByPaddleId(event.providerCustomerId)
 			: await findCustomerByPolarId(event.providerCustomerId);
-	const account =
-		linked ??
-		(event.websiteCustomerId
-			? await findCustomerById(event.websiteCustomerId)
-			: undefined);
-	if (!account) throw new Error("Unmatched billing customer");
-	await getLocks().transaction(async (tx) => {
-		const [lock] = await tx.execute<{ acquired: boolean }>(
-			sql`select pg_try_advisory_xact_lock(hashtextextended(${account.id},0)) as acquired`,
-		);
-		if (!lock.acquired) throw new Error("Customer is busy");
-		const customer = await findCustomerById(account.id);
-		if (!customer) throw new Error("Missing customer");
+	const customerId = linked?.id ?? event.websiteCustomerId;
+	if (!customerId) throw new Error("Unmatched billing customer");
+	await withCustomerLock(customerId, async (customer) => {
 		checkCustomer(event, customer);
-		await applyEvent(customer, event);
+		const seen = await getDb().query.billingEvent.findFirst({
+			where: eventFilter(event),
+		});
+		if (seen && seen.customerId !== customer.id)
+			throw new Error("Event owner mismatch");
+		if (seen?.completedOn) return;
+		const checkpoint =
+			seen ??
+			(
+				await getDb().query.billingEvent.findMany({
+					where: and(
+						eq(billingEvent.customerId, customer.id),
+						eq(billingEvent.provider, event.provider),
+						isNull(billingEvent.completedOn),
+					),
+				})
+			).find(({ pending }) =>
+				event.subscriptionId
+					? pending?.subscriptionId === event.subscriptionId
+					: event.orderId && pending?.orderId === event.orderId,
+			);
+		if (checkpoint?.pending) checkCustomer(checkpoint.pending, customer);
+		await applyEvent(customer, checkpoint?.pending ?? event, checkpoint);
 	});
 }
 
-async function applyEvent(
-	customer: typeof customers.$inferSelect,
+type Customer = typeof customers.$inferSelect;
+type Checkpoint = typeof billingEvent.$inferSelect;
+type Values = ReturnType<typeof purchaseData>;
+
+async function provision(
+	customer: Customer,
 	event: PaymentEvent,
+	values: Values,
+	pending?: Checkpoint,
+) {
+	const db = getDb();
+	const { productType, renewOn } = values;
+	let userId = customer.ryotUserId;
+	let key = pending?.encryptedKey ? open(pending.encryptedKey) : undefined;
+	if (productType === "cloud" && !userId) {
+		userId = await registerCloudUser(customer);
+		await db
+			.update(customers)
+			.set({ ryotUserId: userId })
+			.where(eq(customers.id, customer.id));
+	} else if (productType === "self_hosted" && !customer.unkeyKeyId) {
+		const created = await createUnkeyKey(
+			customer,
+			renewOn ? dayjs(renewOn).add(GRACE_PERIOD, "days") : undefined,
+		);
+		key = created.key;
+		await db.transaction(async (tx) => {
+			await tx
+				.update(customers)
+				.set({ unkeyKeyId: created.keyId })
+				.where(eq(customers.id, customer.id));
+			await tx
+				.update(billingEvent)
+				.set({ encryptedKey: seal(created.key) })
+				.where(eventFilter(event));
+		});
+	} else {
+		await setPurchaseAccess(customer, productType, true, renewOn);
+	}
+	if (pending?.notifiedOn) return;
+	if (productType === "cloud" && userId) {
+		await sendPurchaseNotice(customer, values, {
+			__typename: "cloud",
+			auth: await getCloudAuthDetails(userId, customer),
+		});
+	} else {
+		await sendPurchaseNotice(customer, values, {
+			__typename: "self_hosted",
+			key: key ?? "API key reactivated with new expiry",
+		});
+	}
+	await db
+		.update(billingEvent)
+		.set({ encryptedKey: null, notifiedOn: new Date() })
+		.where(eventFilter(event));
+}
+
+async function applyEvent(
+	customer: Customer,
+	event: PaymentEvent,
+	pending?: Checkpoint,
 ) {
 	const db = getDb();
 	const customerId = customer.id;
 	const { id, provider, providerCustomerId, subscriptionId, orderId } = event;
-	const eventFilter = and(
-		eq(billingEvent.provider, provider),
-		eq(billingEvent.id, id),
-	);
-	const seen = await db.query.billingEvent.findFirst({ where: eventFilter });
-	if (seen && seen.customerId !== customerId)
-		throw new Error("Event owner mismatch");
-	if (seen?.completedOn) return;
 	const state = subscriptionId
 		? await readSubscription(provider, subscriptionId)
 		: undefined;
@@ -163,6 +180,7 @@ async function applyEvent(
 	const plan = planFor(state ?? event);
 	if (
 		!plan ||
+		(pending && pending.productType !== plan.productType) ||
 		(orderId && state && planFor(event)?.productType !== plan.productType)
 	)
 		throw new Error("Unrecognized or conflicting purchase plan");
@@ -185,23 +203,26 @@ async function applyEvent(
 		throw new Error("Subscription needs reconciliation");
 	if (
 		purchase &&
+		state &&
+		purchase.providerUpdatedOn &&
+		state.updatedOn < purchase.providerUpdatedOn
+	) {
+		if (pending) throw new Error("Stale subscription during retry");
+		return;
+	}
+	if (
+		!pending &&
+		purchase &&
 		(!state ||
-			(purchase.providerUpdatedOn &&
-				state.updatedOn < purchase.providerUpdatedOn))
+			(purchase.providerUpdatedOn?.getTime() === state.updatedOn.getTime() &&
+				purchase.renewOn?.getTime() === values.renewOn?.getTime() &&
+				purchase.endsOn?.getTime() === values.endsOn?.getTime() &&
+				purchase.isTrial === values.isTrial &&
+				purchase.isSuspended === values.isSuspended &&
+				purchase.providerPriceId === values.providerPriceId &&
+				Boolean(purchase.cancelledOn) === Boolean(values.cancelledOn)))
 	)
 		return;
-	if (
-		purchase &&
-		state &&
-		purchase.providerUpdatedOn?.getTime() === state.updatedOn.getTime() &&
-		purchase.renewOn?.getTime() === values.renewOn?.getTime() &&
-		purchase.endsOn?.getTime() === values.endsOn?.getTime() &&
-		purchase.isTrial === values.isTrial &&
-		purchase.providerPriceId === values.providerPriceId &&
-		Boolean(purchase.cancelledOn) === Boolean(values.cancelledOn)
-	) {
-		return undefined;
-	}
 	const active = await db.query.customerPurchases.findFirst({
 		where: and(
 			eq(customerPurchases.customerId, customerId),
@@ -213,23 +234,15 @@ async function applyEvent(
 		if (values.cancelledOn && purchase?.cancelledOn) return;
 		throw new Error("Conflicting active purchase");
 	}
-	if (!purchase && !seen && values.cancelledOn) return;
-	if (!seen) {
-		const pending = await db.query.billingEvent.findFirst({
-			where: and(
-				eq(billingEvent.customerId, customerId),
-				isNull(billingEvent.completedOn),
-				or(
-					eq(billingEvent.productType, plan.productType),
-					isNull(billingEvent.productType),
-				),
-			),
-		});
-		if (pending) throw new Error("Earlier event awaiting retry");
+	if (!pending) {
 		await db.transaction(async (tx) => {
-			await tx
-				.insert(billingEvent)
-				.values({ id, provider, customerId, productType: plan.productType });
+			await tx.insert(billingEvent).values({
+				id,
+				provider,
+				customerId,
+				pending: event,
+				productType: plan.productType,
+			});
 			if (orderId)
 				await tx
 					.update(customers)
@@ -241,52 +254,34 @@ async function applyEvent(
 					.where(eq(customers.id, customerId));
 		});
 	}
+	const enabled = !values.cancelledOn && !values.isSuspended;
 	if (purchase) {
 		if (
-			Boolean(purchase.cancelledOn) !== Boolean(values.cancelledOn) ||
+			pending ||
+			enabled !== (!purchase.cancelledOn && !purchase.isSuspended) ||
 			(plan.productType === "self_hosted" &&
-				!values.cancelledOn &&
+				enabled &&
 				purchase.renewOn?.getTime() !== values.renewOn?.getTime())
 		)
 			await setPurchaseAccess(
 				customer,
 				plan.productType,
-				!values.cancelledOn,
+				enabled,
 				values.renewOn,
 			);
-	} else if (values.cancelledOn) {
-		await setPurchaseAccess(customer, plan.productType, false, values.renewOn);
-	} else if (!seen?.notifiedOn) {
-		let details: z.infer<typeof notice>;
-		if (seen?.notice) details = open(seen.notice);
-		else {
-			const result = await provisionNewPurchase(
+	} else if (enabled) {
+		await provision(customer, event, values, pending);
+	} else {
+		const resource =
+			plan.productType === "cloud" ? customer.ryotUserId : customer.unkeyKeyId;
+		if (pending && resource)
+			await setPurchaseAccess(
 				customer,
 				plan.productType,
+				false,
 				values.renewOn,
 			);
-			details = notice.parse(result.details);
-			const encrypted = seal(details);
-			await db.transaction(async (tx) => {
-				await tx
-					.update(customers)
-					.set(
-						plan.productType === "cloud"
-							? { ryotUserId: result.ryotUserId }
-							: { unkeyKeyId: result.unkeyKeyId },
-					)
-					.where(eq(customers.id, customerId));
-				await tx
-					.update(billingEvent)
-					.set({ notice: encrypted })
-					.where(eventFilter);
-			});
-		}
-		await sendPurchaseNotice(customer, plan.planType, values.renewOn, details);
-		await db
-			.update(billingEvent)
-			.set({ notice: null, notifiedOn: new Date() })
-			.where(eventFilter);
+		if (values.isSuspended) return;
 	}
 	const now = new Date();
 	await db.transaction(async (tx) => {
@@ -295,11 +290,23 @@ async function applyEvent(
 				.update(customerPurchases)
 				.set({ ...values, updatedOn: now })
 				.where(eq(customerPurchases.id, purchase.id));
-		else await tx.insert(customerPurchases).values({ ...values, customerId });
+		else if (enabled)
+			await tx.insert(customerPurchases).values({ ...values, customerId });
+		if (event.checkoutId)
+			await tx
+				.delete(checkoutSession)
+				.where(
+					and(
+						eq(checkoutSession.customerId, customerId),
+						eq(checkoutSession.productType, plan.productType),
+						eq(checkoutSession.provider, provider),
+						eq(checkoutSession.id, event.checkoutId),
+					),
+				);
 		await tx
 			.update(billingEvent)
-			.set({ notice: null, completedOn: now })
-			.where(eventFilter);
+			.set({ pending: null, encryptedKey: null, completedOn: now })
+			.where(eventFilter(event));
 	});
 	if (purchase && values.cancelledOn) revokeCancellation(purchase.id);
 	if (orderId) revokePurchaseInProgress(customerId, plan.productType);

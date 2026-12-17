@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
@@ -7,6 +8,21 @@ import {
 	type EntryContext,
 	ServerRouter,
 } from "react-router";
+import { getServerVariables, TEMP_DIRECTORY } from "~/lib/config.server";
+import { runMigrations } from "~/lib/migrations.server";
+import { startReconciliation } from "~/lib/reconcile.server";
+
+export async function startWebsite() {
+	await runMigrations();
+	writeFileSync(
+		`${TEMP_DIRECTORY}/website-config.json`,
+		JSON.stringify(getServerVariables(), null, 2),
+		{ mode: 0o600 },
+	);
+	void startReconciliation();
+}
+
+if (import.meta.env.DEV) await runMigrations();
 
 const ABORT_DELAY = 5_000;
 

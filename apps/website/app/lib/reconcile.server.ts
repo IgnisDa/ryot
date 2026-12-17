@@ -1,10 +1,27 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { and, eq, isNull } from "drizzle-orm";
-import { customerPurchases, customers } from "~/drizzle/schema.server";
+import {
+	billingEvent,
+	customerPurchases,
+	customers,
+} from "~/drizzle/schema.server";
 import { processPaymentEvent } from "./billing.server";
 import { getDb } from "./config.server";
 
 async function reconcileSubscriptions() {
+	const pending = await getDb().query.billingEvent.findMany({
+		where: isNull(billingEvent.completedOn),
+		columns: { pending: true },
+	});
+	for (const { pending: event } of pending) {
+		if (!event) continue;
+		try {
+			await processPaymentEvent(event);
+		} catch (error) {
+			console.error("Pending payment retry failed", event.id, error);
+		}
+		await wait(500);
+	}
 	const purchases = await getDb()
 		.select({
 			id: customerPurchases.id,
