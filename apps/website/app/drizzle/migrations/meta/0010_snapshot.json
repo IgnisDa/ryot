@@ -1,5 +1,5 @@
 {
-	"id": "61a6cb7c-02a5-4d07-98d5-c83904ffabbf",
+	"id": "866b564a-ccde-4eb6-baae-5621e7be6879",
 	"prevId": "094ba239-2840-42c3-a3f7-36b653d91dd5",
 	"version": "7",
 	"dialect": "postgresql",
@@ -11,6 +11,13 @@
 				"notice": {
 					"name": "notice",
 					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"product_type": {
+					"name": "product_type",
+					"type": "product_type",
+					"typeSchema": "public",
 					"primaryKey": false,
 					"notNull": false
 				},
@@ -180,6 +187,44 @@
 					"primaryKey": false,
 					"notNull": true
 				},
+				"is_grant": {
+					"name": "is_grant",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
+				},
+				"provider_order_id": {
+					"name": "provider_order_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"provider_subscription_id": {
+					"name": "provider_subscription_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"provider_updated_on": {
+					"name": "provider_updated_on",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"is_trial": {
+					"name": "is_trial",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
+				},
+				"ends_on": {
+					"name": "ends_on",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"payment_provider": {
 					"name": "payment_provider",
 					"type": "payment_provider",
@@ -228,6 +273,70 @@
 				}
 			},
 			"indexes": {
+				"customer_purchase_active_product": {
+					"name": "customer_purchase_active_product",
+					"columns": [
+						{
+							"expression": "customer_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "product_type",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"where": "\"customer_purchase\".\"cancelled_on\" is null",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"customer_purchase_subscription": {
+					"name": "customer_purchase_subscription",
+					"columns": [
+						{
+							"expression": "payment_provider",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "provider_subscription_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"customer_purchase_order": {
+					"name": "customer_purchase_order",
+					"columns": [
+						{
+							"expression": "payment_provider",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "provider_order_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
 				"customer_purchase_customer_id_idx": {
 					"name": "customer_purchase_customer_id_idx",
 					"columns": [
@@ -291,7 +400,16 @@
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
-			"checkConstraints": {},
+			"checkConstraints": {
+				"customer_purchase_cloud_grant": {
+					"name": "customer_purchase_cloud_grant",
+					"value": "not \"customer_purchase\".\"is_grant\" or (\n\t\t\t\t\"customer_purchase\".\"product_type\" = 'cloud' and \"customer_purchase\".\"plan_type\" = 'lifetime'\n\t\t\t\tand \"customer_purchase\".\"renew_on\" is null and \"customer_purchase\".\"payment_provider\" is null\n\t\t\t\tand \"customer_purchase\".\"provider_price_id\" is null and \"customer_purchase\".\"provider_product_id\" is null\n\t\t\t)"
+				},
+				"customer_purchase_reference": {
+					"name": "customer_purchase_reference",
+					"value": "(\n            \"customer_purchase\".\"provider_subscription_id\" is null or (\n                \"customer_purchase\".\"payment_provider\" is not null and \"customer_purchase\".\"plan_type\" in ('monthly','yearly')\n                and length(\"customer_purchase\".\"provider_subscription_id\") > 0\n            )) and (\n            \"customer_purchase\".\"provider_order_id\" is null or (\n                \"customer_purchase\".\"payment_provider\" is not null and \"customer_purchase\".\"plan_type\" = 'lifetime'\n                and length(\"customer_purchase\".\"provider_order_id\") > 0\n            ))"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.customer": {

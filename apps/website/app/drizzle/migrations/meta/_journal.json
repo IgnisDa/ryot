@@ -75,22 +75,8 @@
 		{
 			"idx": 10,
 			"version": "7",
-			"when": 1796845433000,
-			"tag": "0010_billing_and_pro_keys",
-			"breakpoints": true
-		},
-		{
-			"idx": 11,
-			"version": "7",
-			"when": 1797443001000,
-			"tag": "0011_cloud_grants",
-			"breakpoints": true
-		},
-		{
-			"idx": 12,
-			"version": "7",
 			"when": 1797475283000,
-			"tag": "0012_independent_purchases",
+			"tag": "0010_independent_purchases",
 			"breakpoints": true
 		}
 	]
