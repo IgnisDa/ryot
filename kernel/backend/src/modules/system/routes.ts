@@ -18,18 +18,6 @@ import { EntitlementService } from "#platform/entitlements";
 const nonEmpty = (value: Option.Option<string>) =>
 	Option.filter(value, (candidate) => candidate.length > 0);
 
-const umamiAnalytics = (config: AppConfigValue) => {
-	if (config.disableTelemetry) {
-		return undefined;
-	}
-	const hostUrl = nonEmpty(config.frontend.umami.hostUrl);
-	const websiteId = nonEmpty(config.frontend.umami.websiteId);
-	if (Option.isNone(hostUrl) || Option.isNone(websiteId)) {
-		return undefined;
-	}
-	return { hostUrl: hostUrl.value, websiteId: websiteId.value };
-};
-
 export const publicSystemConfig = (
 	release: string,
 	config: AppConfigValue,
@@ -41,7 +29,6 @@ export const publicSystemConfig = (
 		version: release,
 		frontendOrigin: config.frontendUrl,
 		deployment: config.server.deployment,
-		analytics: { umami: umamiAnalytics(config) },
 		minimumClientVersion: minimumClientVersion(release),
 		notifications: { smtpEnabled: Option.isSome(config.server.smtp) },
 		fileStorage: {

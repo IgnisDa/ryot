@@ -64,21 +64,6 @@ const frontend = group(
 			envKey: "FRONTEND_OIDC_BUTTON_LABEL",
 			description: "Label for the OIDC sign-in button",
 		}),
-		umami: group(
-			{ label: "Umami", description: "Umami analytics settings" },
-			{
-				hostUrl: stringField({
-					label: "Umami host URL",
-					envKey: "FRONTEND_UMAMI_HOST_URL",
-					description: "Origin of the Umami instance that receives analytics events",
-				}),
-				websiteId: stringField({
-					label: "Umami website ID",
-					envKey: "FRONTEND_UMAMI_WEBSITE_ID",
-					description: "Umami website identifier reported alongside analytics events",
-				}),
-			},
-		),
 	},
 );
 
@@ -423,7 +408,7 @@ export const appConfigDefinition = defineConfig(
 			defaultValue: false,
 			label: "Disable telemetry",
 			envKey: "DISABLE_TELEMETRY",
-			description: "Disable anonymous usage analytics reported by the client",
+			description: "Disable analytics prompts, collection and daily reporting",
 		}),
 		frontendUrl: stringField({
 			label: "Frontend URL",
@@ -433,6 +418,21 @@ export const appConfigDefinition = defineConfig(
 			description:
 				"Exact origin users browse to; defines OAuth issuer and callbacks. HTTPS strongly recommended",
 		}),
+		umami: group(
+			{ label: "Umami", description: "Umami analytics settings" },
+			{
+				hostUrl: stringField({
+					label: "Umami host URL",
+					envKey: "UMAMI_HOST_URL",
+					description: "Origin of the Umami instance that receives analytics events",
+				}),
+				websiteId: stringField({
+					label: "Umami website ID",
+					envKey: "UMAMI_WEBSITE_ID",
+					description: "Umami website identifier reported alongside analytics events",
+				}),
+			},
+		),
 		automations: group(
 			{ label: "Automations", description: "Automation lifecycle limits and retention" },
 			{

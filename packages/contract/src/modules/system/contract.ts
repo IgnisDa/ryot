@@ -23,10 +23,6 @@ const AuthConfig = Schema.Struct({
 
 const NotificationConfig = Schema.Struct({ smtpEnabled: Schema.Boolean });
 
-const UmamiConfig = Schema.Struct({ hostUrl: Schema.String, websiteId: Schema.String });
-
-const AnalyticsConfig = Schema.Struct({ umami: Schema.optional(UmamiConfig) });
-
 const FileStorageConfig = Schema.Struct({
 	temporaryUploadProvider: Schema.Literal("local"),
 	preferredPermanentUploadProvider: Schema.Literals(["local", "s3"]),
@@ -37,7 +33,6 @@ export const SystemConfigResponse = Schema.Struct({
 	// Every release reports these two, across majors; clients read them before anything else.
 	version: Schema.String,
 	entitlements: Entitlements,
-	analytics: AnalyticsConfig,
 	frontendOrigin: Schema.String,
 	fileStorage: FileStorageConfig,
 	notifications: NotificationConfig,

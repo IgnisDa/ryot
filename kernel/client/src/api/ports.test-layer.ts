@@ -21,7 +21,6 @@ import { RemindersApi } from "#/api/reminders";
 import { RyotQLApi } from "#/api/ryotql";
 import { UpgradeReportApi } from "#/api/upgrade-report";
 import { UploadsApi } from "#/api/uploads";
-import { AnalyticsService } from "#/modules/analytics/service";
 import { Uploads } from "#/modules/assets/uploads";
 import { FileDownloads } from "#/modules/downloads/file";
 import { EntityWatchService } from "#/modules/entity-watches/service";
@@ -252,6 +251,7 @@ export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =
 		refreshAvatar: unused,
 		updatePreferences: unused,
 		revokeConnectedApp: unused,
+		usage: () => Effect.succeed(null),
 		initializeInterfaceLocale: unused,
 		...overrides,
 	});
@@ -270,7 +270,6 @@ export const makeInstanceAdminApi = (overrides: Partial<InstanceAdminApi["Servic
 	});
 
 export const KernelApiTestLayer = Layer.mergeAll(
-	Layer.succeed(AnalyticsService, { send: () => Effect.void }),
 	Layer.succeed(FileDownloads, { download: unused }),
 	makeRemindersApi(),
 	makeApplicationsApi(),

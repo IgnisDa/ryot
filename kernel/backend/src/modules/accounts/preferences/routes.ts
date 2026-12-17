@@ -5,10 +5,19 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { UserLifecycleService } from "../lifecycle/service";
+import { UsageService } from "../usage/service";
 import { UserSettingsService } from "./service";
 
 export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account", (handlers) =>
 	handlers
+		.handle("usage", ({ payload }) =>
+			Effect.gen(function* () {
+				const service = yield* UsageService;
+				return yield* service
+					.command((yield* CurrentUser).id, yield* AuthorizationContext, payload)
+					.pipe(dieOnDbError);
+			}),
+		)
 		.handle("selfDeletion", ({ payload }) =>
 			Effect.gen(function* () {
 				const service = yield* UserLifecycleService;

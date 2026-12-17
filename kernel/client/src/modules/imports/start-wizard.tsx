@@ -87,7 +87,7 @@ export function ImportStartWizard(props: {
 					.pipe(
 						Effect.tap(() =>
 							Effect.sync(() => {
-								trackEvent("Deploy Import", { source: source.reference.slug });
+								trackEvent("import", source.reference.slug);
 								props.onStarted();
 								props.onClose();
 							}),

@@ -37,7 +37,6 @@ import {
 } from "#/routes/-route-fixtures";
 
 const systemConfig = (frontendOrigin: string, localAuthDisabled = false) => ({
-	analytics: {},
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",

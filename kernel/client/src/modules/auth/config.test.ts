@@ -9,7 +9,6 @@ const systemConfig = (
 	frontendOrigin = "http://localhost:3000",
 ): SystemConfigResponse => ({
 	auth,
-	analytics: {},
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",

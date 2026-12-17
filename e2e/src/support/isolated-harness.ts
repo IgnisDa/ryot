@@ -49,12 +49,12 @@ export const startIsolatedHarness = (
  * Runs the calling file against its own server. Files that change instance-wide state, such as
  * system plugins, use it so pages open in other files never see those changes.
  */
-export const runFileOnIsolatedServer = (label: string) => {
+export const runFileOnIsolatedServer = (label: string, extraEnv?: Record<string, string>) => {
 	const resources = makeTestResourceScope();
 	beforeAll(() =>
 		runPromise(
 			resources.run(
-				startIsolatedApiServer({ label }).pipe(
+				startIsolatedApiServer({ label, extraEnv }).pipe(
 					Effect.tap((server) => Effect.sync(() => setFileHarnessTarget(server.target))),
 				),
 			),

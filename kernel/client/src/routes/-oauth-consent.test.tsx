@@ -41,7 +41,6 @@ const systemConfig = (
 	frontendOrigin: string,
 	auth: { readonly oidcEnabled: boolean; readonly localAuthDisabled: boolean },
 ) => ({
-	analytics: {},
 	frontendOrigin,
 	entitlements: [],
 	version: "v1.0.0",

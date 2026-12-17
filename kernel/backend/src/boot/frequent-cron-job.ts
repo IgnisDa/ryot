@@ -3,6 +3,7 @@ import type { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { userBootstrapFrequentTask } from "#modules/accounts/provisioning/frequent-task";
 import type { UserBootstrapScheduling } from "#modules/accounts/provisioning/scheduling";
+import { UsageService } from "#modules/accounts/usage/service";
 import { managedAssetsFrequentTask, uploadsFrequentTask } from "#modules/assets/frequent-task";
 import type { ManagedAssetCollector } from "#modules/assets/storage/managed-asset-collector";
 import type { UploadIntentsService } from "#modules/assets/uploads/intents";
@@ -43,6 +44,7 @@ const frequentCronTasks: ReadonlyArray<
 		never,
 		| JobQueue
 		| FoldMarks
+		| UsageService
 		| BackupsService
 		| WorkflowEngine
 		| ImportsService
@@ -64,6 +66,13 @@ const frequentCronTasks: ReadonlyArray<
 		| PluginInstallationService
 	>
 > = [
+	{
+		name: "daily-usage",
+		run: () =>
+			Effect.flatMap(UsageService, (service) => service.report).pipe(
+				Effect.catchCause(() => Effect.logWarning("Daily usage aggregation failed")),
+			),
+	},
 	{
 		name: "backups-cleanup",
 		run: () =>

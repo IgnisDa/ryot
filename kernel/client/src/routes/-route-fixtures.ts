@@ -549,7 +549,6 @@ export const makePublicApiStub = (entitlements: Entitlements = [], localAuthDisa
 		getSystemConfig: () =>
 			Effect.succeed({
 				entitlements,
-				analytics: {},
 				version: "v1.0.0",
 				deployment: "self-hosted",
 				minimumClientVersion: "1.0.0-0",

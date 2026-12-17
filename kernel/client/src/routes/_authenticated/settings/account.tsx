@@ -21,6 +21,7 @@ import { AccountApi } from "#/api/account";
 import type { AuthenticatedApiError } from "#/api/authenticated";
 import { PublicApi } from "#/api/public";
 import { KernelHostServices } from "#/host-services";
+import { UsageSettings } from "#/modules/analytics/provider";
 import { deriveAuthMethods } from "#/modules/auth/config";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
@@ -287,6 +288,7 @@ function AccountRoute() {
 							: undefined
 					}
 				/>
+				<UsageSettings />
 				{!isDemo && <AccountDeletion />}
 				<AccountSession
 					error={signOut.error}

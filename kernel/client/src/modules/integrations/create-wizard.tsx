@@ -96,7 +96,7 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 				yield* create.mutateEffect(createIntegrationBody({ values, provider })).pipe(
 					Effect.tap(() =>
 						Effect.sync(() => {
-							trackEvent("Create Integration", { provider: provider.reference.slug });
+							trackEvent("integration-create", provider.reference.slug);
 							props.onCreated();
 							props.onClose();
 						}),

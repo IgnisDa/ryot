@@ -1,7 +1,6 @@
 import { Layer } from "effect";
 
 import { ApiLive, TransportLive } from "#/api/layer";
-import { AnalyticsService } from "#/modules/analytics/service";
 import { AssetsLive } from "#/modules/assets/layer";
 import { AuthLive } from "#/modules/auth/layer";
 import { BackgroundSubmissionsLive } from "#/modules/background-submissions/layer";
@@ -23,7 +22,6 @@ import { SetupChanges } from "#/modules/setup-changes/service";
 import { PhotoImages } from "#/modules/trackers/photo-service";
 
 export const ClientLive = Layer.mergeAll(
-	AnalyticsService.layer,
 	DownloadsLive,
 	IosLiveActivitiesLive,
 	DeviceLive,

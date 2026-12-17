@@ -3438,6 +3438,21 @@
 		"message": "{name} is unavailable",
 		"description": "{name} is the name of a service or channel that cannot be chosen."
 	},
+	"client.usage.activity": "Active accounts and servers, return visits, platforms, versions and deployment type",
+	"client.usage.allow": "Share statistics",
+	"client.usage.country": "Country (optional)",
+	"client.usage.decline": "No thanks",
+	"client.usage.failed": "Couldn’t save your choice. Try again.",
+	"client.usage.features": "Plugin use, backups, imports and integrations, including recognized services",
+	"client.usage.policy": "Privacy policy",
+	"client.usage.privacy": "Privacy",
+	"client.usage.recipient": {
+		"description": "{recipient} is the address of the configured analytics service.",
+		"message": "Help improve Ryot by letting this server send daily totals to {recipient}."
+	},
+	"client.usage.title": "Share usage statistics?",
+	"client.usage.warning": "If you’re the only participant, totals can reveal your activity. No tracked content is sent. You can decline without losing features or stop sharing in Settings → Account.",
+	"client.usage.withdraw": "Stop sharing",
 	"common.action.add": "Add",
 	"common.action.back": "Back",
 	"common.action.cancel": "Cancel",

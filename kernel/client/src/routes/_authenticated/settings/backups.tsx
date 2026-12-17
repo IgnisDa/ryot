@@ -198,7 +198,7 @@ function BackupsStandard() {
 					return;
 				}
 				yield* createMutation.mutateEffect().pipe(
-					Effect.tap(() => Effect.sync(() => trackEvent("Create Backup"))),
+					Effect.tap(() => Effect.sync(() => trackEvent("backup"))),
 					Effect.ignoreCause,
 				);
 			}),

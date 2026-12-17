@@ -213,9 +213,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 					})
 					.pipe(
 						Effect.tap(() =>
-							Effect.sync(() =>
-								trackEvent("Update Integration", { provider: integration.provider }),
-							),
+							Effect.sync(() => trackEvent("integration-update", integration.provider)),
 						),
 						Effect.catchCause((cause) =>
 							Effect.sync(() => setSaveDetail(integrationSaveFailure(Cause.squash(cause)).detail)),

@@ -152,12 +152,10 @@ export const makeAppConfigLayer = (
 		disableTelemetry: false,
 		sandbox: { plan: slotPlan(1536) },
 		frontendUrl: "http://localhost:3000",
+		frontend: { oidcButtonLabel: Option.none() },
+		umami: { hostUrl: Option.none(), websiteId: Option.none() },
 		database: { connectionTimeoutMs: 10_000, url: Redacted.make("unused") },
 		users: { disableLocalAuth: false, allowRegistration: true, demoAccountId: Option.none() },
-		frontend: {
-			oidcButtonLabel: Option.none(),
-			umami: { hostUrl: Option.none(), websiteId: Option.none() },
-		},
 		automations: {
 			maxDepth: 8,
 			maxRuns: 100,
@@ -208,17 +206,14 @@ export const makeAppConfigLayer = (
 	return Layer.succeed(AppConfig, {
 		...defaults,
 		...overrides,
+		umami: { ...defaults.umami, ...overrides?.umami },
 		users: { ...defaults.users, ...overrides?.users },
 		sandbox: { ...defaults.sandbox, ...overrides?.sandbox },
 		database: { ...defaults.database, ...overrides?.database },
+		frontend: { ...defaults.frontend, ...overrides?.frontend },
 		scheduler: { ...defaults.scheduler, ...overrides?.scheduler },
 		automations: { ...defaults.automations, ...overrides?.automations },
 		fileStorage: { ...defaults.fileStorage, ...overrides?.fileStorage },
-		frontend: {
-			...defaults.frontend,
-			...overrides?.frontend,
-			umami: { ...defaults.frontend.umami, ...overrides?.frontend?.umami },
-		},
 		server: {
 			...defaults.server,
 			...overrides?.server,

@@ -1,6 +1,6 @@
 import { BunCrypto, BunServices } from "@effect/platform-bun";
 import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
-import { Layer } from "effect";
+import { Effect, Layer } from "effect";
 
 import { WorkflowEngineLive } from "#boot/workflow-engine";
 import { AuthServiceLive } from "#modules/accounts/auth/layer";
@@ -15,6 +15,8 @@ import {
 	UserBootstrapSchedulingLive,
 } from "#modules/accounts/provisioning/layer";
 import { ReleaseNotesServiceLive } from "#modules/accounts/release-notes/layer";
+import { usageCatalog } from "#modules/accounts/usage/metrics";
+import { UsageCatalog, UsageService } from "#modules/accounts/usage/service";
 import { AgentCapabilityCallsProvidedLive } from "#modules/agent-tools/layer";
 import { ApplicationsRepository } from "#modules/applications/repository";
 import { ApplicationsService } from "#modules/applications/service";
@@ -140,6 +142,7 @@ import {
 	PluginInstallationJobOperationsProvidedLive,
 } from "#modules/plugins/operations/layer";
 import { PluginRepository } from "#modules/plugins/packages/repository";
+import { SystemPlugins } from "#modules/plugins/packages/system";
 import { ComputedQueriesLive } from "#modules/plugins/queries/computed";
 import { RelationshipsServiceLive } from "#modules/relationships/layer";
 import { ReminderEntityLifecycleLive } from "#modules/reminders/entity-lifecycle";
@@ -307,6 +310,16 @@ const ServicesLive = Layer.mergeAll(
 	UserLifecycleServiceLive,
 	UserSettingsServiceLive,
 	ReleaseNotesServiceLive,
+	UsageService.layer.pipe(
+		Layer.provide(
+			Layer.effect(
+				UsageCatalog,
+				Effect.map(SystemPlugins, (plugins) =>
+					usageCatalog(plugins.sources.map((source) => source.manifest)),
+				),
+			).pipe(Layer.provide(SystemPlugins.layer)),
+		),
+	),
 	UserBootstrapSchedulingLive,
 	PagesServiceLive,
 	ClientArtifactGrantServiceLive,

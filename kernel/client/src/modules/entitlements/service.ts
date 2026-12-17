@@ -1,7 +1,11 @@
+import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { Effect } from "effect";
 
 import type { ServerOrigin } from "#/api/origin";
-import { loadPublicSettings } from "#/modules/server/public-settings";
+import { PublicApi } from "#/api/public";
 
 export const loadEntitlements = (origin: ServerOrigin) =>
-	Effect.map(loadPublicSettings(origin), (settings) => settings.entitlements);
+	Effect.flatMap(PublicApi, (api) => api.getSystemConfig(origin)).pipe(
+		Effect.map((config) => config.entitlements),
+		Effect.orElseSucceed((): Entitlements => []),
+	);

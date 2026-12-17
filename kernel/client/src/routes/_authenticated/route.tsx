@@ -12,6 +12,7 @@ import { protectedRouteGuard } from "#/modules/auth/route-gates";
 import { AuthService } from "#/modules/auth/service";
 import { BackgroundSubmissionsProvider } from "#/modules/background-submissions/tray";
 import { EntitlementsProvider } from "#/modules/entitlements/context";
+import { loadEntitlements } from "#/modules/entitlements/service";
 import { EntityWatchService } from "#/modules/entity-watches/service";
 import { AuthenticatedMessages } from "#/modules/i18n/authenticated-messages";
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -21,7 +22,6 @@ import { ClientPageDocumentHost } from "#/modules/pages/runtime/document-host";
 import { PluginCatalogProvider } from "#/modules/plugins/catalog/provider";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 import { WhatsNew } from "#/modules/release-notes/whats-new";
-import { loadPublicSettings } from "#/modules/server/public-settings";
 import { AuthenticatedShell } from "#/modules/shell/authenticated-shell";
 import { ClientStorage } from "#/persistence/storage";
 
@@ -41,16 +41,16 @@ export const Route = createFileRoute("/_authenticated")({
 	loader: ({ context, abortController }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {
-				const [catalog, settings] = yield* Effect.all(
+				const [catalog, entitlements] = yield* Effect.all(
 					[
 						Effect.flatMap(PluginCatalogService, (service) =>
 							service.load(context.ryot, context.scope),
 						),
-						loadPublicSettings(context.server),
+						loadEntitlements(context.server),
 					],
 					{ concurrency: "unbounded" },
 				);
-				return { catalog, settings };
+				return { catalog, entitlements };
 			}),
 			{ signal: abortController.signal },
 		),
@@ -93,8 +93,7 @@ function AuthenticatedLoadError() {
 }
 
 function AuthenticatedLayout() {
-	const { catalog, settings } = Route.useLoaderData();
-	const { entitlements } = settings;
+	const { catalog, entitlements } = Route.useLoaderData();
 	const { ryot, i18n, scope, runtime, ryotClients, hostServices } = Route.useRouteContext();
 	const { userId, serverUrl } = scope;
 	const session = runtime.runSync(AuthService).session(serverUrl).getSnapshot();
@@ -154,10 +153,10 @@ function AuthenticatedLayout() {
 						>
 							<AuthenticatedShell isPro={isEntitled(entitlements, "pro")}>
 								<AnalyticsProvider
-									userId={userId}
+									scope={scope}
 									runtime={runtime}
-									serverUrl={serverUrl}
-									settings={settings.umami}
+									enabled={ownSession}
+									key={JSON.stringify([serverUrl, userId, ownSession])}
 								>
 									<ClientPageDocumentProvider>
 										<ClientPageDocumentHost />

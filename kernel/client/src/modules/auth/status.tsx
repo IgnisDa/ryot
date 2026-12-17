@@ -6,6 +6,7 @@ import { Effect } from "effect";
 
 import { browserServerOrigin, type ServerOrigin } from "#/api/origin";
 import { PublicApi } from "#/api/public";
+import { PrivacyLink } from "#/modules/analytics/privacy-link";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
 import { AuthCard } from "#/modules/ui/standalone-page";
@@ -67,6 +68,7 @@ export function AuthStatus(props: { title: string; message?: string; actions?: R
 					{props.message && <p className="ui-subtitle">{props.message}</p>}
 				</div>
 				{props.actions && <div className="ui-stack">{props.actions}</div>}
+				<PrivacyLink />
 			</AuthCard>
 		</main>
 	);

@@ -7,6 +7,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { PrivacyLink } from "#/modules/analytics/privacy-link";
 import { deriveAuthMethods } from "#/modules/auth/config";
 import type { AuthMode, TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
@@ -199,6 +200,7 @@ function OAuthLogin() {
 						</p>
 					</>
 				)}
+				<PrivacyLink />
 			</AuthCard>
 		</OAuthLoginFrame>
 	);

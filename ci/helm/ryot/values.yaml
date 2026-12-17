@@ -33,7 +33,7 @@ config:
   # Public URL the frontend is served on (FRONTEND_URL). Used for share
   # links etc. Example: https://ryot.your-domain.com
   frontendUrl: ""
-  # Disable anonymous Umami telemetry (DISABLE_TELEMETRY).
+  # Disable optional usage analytics (DISABLE_TELEMETRY).
   disableTelemetry: false
   # Allow new users to register via the web UI (USERS_ALLOW_REGISTRATION).
   usersAllowRegistration: true
