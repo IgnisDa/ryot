@@ -10,7 +10,6 @@ import {
 import { useState } from "react";
 import { Link } from "react-router";
 import { $path } from "safe-routes";
-import type { TPlanTypes, TProductTypes } from "~/drizzle/schema.server";
 import type { TPrices } from "../config.server";
 import { getIcon, getIconBg, isPopular } from "./pricing-utils";
 import { Badge } from "./ui/badge";
@@ -20,11 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 export default function Pricing(props: {
 	prices: TPrices;
 	isLoggedIn?: boolean;
-	onClick?: (
-		priceId: string,
-		productType: TProductTypes,
-		planType: TPlanTypes,
-	) => void;
+	onClick?: (priceId: string) => void;
 }) {
 	const [selectedProductTypeIndex, setSelectedProductTypeIndex] = useState(0);
 	const selectedProductType = props.prices[selectedProductTypeIndex];
@@ -70,25 +65,24 @@ export default function Pricing(props: {
 						Choose Your Perfect Plan
 					</h2>
 					<p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8">
-						Ryot Pro is available in two product types:{" "}
-						<button
-							type="button"
-							className={getProductTypeButtonClass(0)}
-							onClick={() => setSelectedProductTypeIndex(0)}
-						>
-							<Cloud className="w-4 h-4" />
-							Cloud
-						</button>{" "}
-						and{" "}
-						<button
-							type="button"
-							className={getProductTypeButtonClass(1)}
-							onClick={() => setSelectedProductTypeIndex(1)}
-						>
-							<Server className="w-4 h-4" />
-							Self Hosted
-						</button>
-						. Choose the one that best fits your needs.
+						{props.prices.map((product, index) => (
+							<button
+								key={product.type}
+								type="button"
+								className={getProductTypeButtonClass(index)}
+								onClick={() => setSelectedProductTypeIndex(index)}
+							>
+								{product.type === "cloud" ? (
+									<>
+										<Cloud className="w-4 h-4" /> Cloud
+									</>
+								) : (
+									<>
+										<Server className="w-4 h-4" /> Self-hosted
+									</>
+								)}
+							</button>
+						))}
 					</p>
 					<div className="mt-4">
 						<Link
@@ -249,11 +243,7 @@ export default function Pricing(props: {
 										onClick={(e) => {
 											if (props.onClick && p.priceId) {
 												e.preventDefault();
-												props.onClick(
-													p.priceId,
-													selectedProductType.type,
-													p.name,
-												);
+												props.onClick(p.priceId);
 											}
 										}}
 									>

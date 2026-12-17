@@ -7180,6 +7180,7 @@ __metadata:
     "@tailwindcss/vite": "npm:4.1.18"
     "@tanstack/react-query": "npm:5.90.21"
     "@tanstack/react-query-devtools": "npm:5.91.3"
+    "@testcontainers/postgresql": "npm:11.11.0"
     "@types/nodemailer": "npm:7.0.9"
     "@types/react": "npm:19.2.14"
     "@types/react-dom": "npm:19.2.3"
@@ -7193,6 +7194,7 @@ __metadata:
     embla-carousel-autoplay: "npm:8.6.0"
     embla-carousel-react: "npm:8.6.0"
     express: "npm:4.21.2"
+    get-port: "npm:7.1.0"
     graphql: "npm:16.12.0"
     graphql-request: "npm:7.4.0"
     humanize-duration-ts: "npm:2.1.1"
@@ -7213,6 +7215,7 @@ __metadata:
     remark-mdx-frontmatter: "npm:5.2.0"
     rollup: "npm:4.50.0"
     safe-routes: "npm:1.0.18"
+    smtp-server: "npm:3.21.11"
     sonner: "npm:2.0.7"
     tailwind-merge: "npm:3.4.0"
     tailwindcss: "npm:4.1.18"
@@ -16724,6 +16727,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nodemailer@npm:10.6.6":
+  version: 10.6.6
+  resolution: "nodemailer@npm:10.6.6"
+  checksum: 10/13128e106f7e69ba8132c19e0622677d65d81230c4a712daa2bca60ef97a9630833873a4a7c42b3c978996dc24867788d968b0fa6dc085ae3ce6abce9325be52
+  languageName: node
+  linkType: hard
+
 "nodemailer@npm:8.0.1":
   version: 8.0.1
   resolution: "nodemailer@npm:8.0.1"
@@ -17803,6 +17813,13 @@ __metadata:
     end-of-stream: "npm:^1.1.0"
     once: "npm:^1.3.1"
   checksum: 10/e0c4216874b96bd25ddf31a0b61a5613e26cc7afa32379217cf39d3915b0509def3565f5f6968fafdad2894c8bbdbd67d340e84f3634b2a29b950cffb6442d9f
+  languageName: node
+  linkType: hard
+
+"punycode.js@npm:2.3.1":
+  version: 2.3.1
+  resolution: "punycode.js@npm:2.3.1"
+  checksum: 10/f0e946d1edf063f9e3d30a32ca86d8ff90ed13ca40dad9c75d37510a04473340cfc98db23a905cc1e517b1e9deb0f6021dce6f422ace235c60d3c9ac47c5a16a
   languageName: node
   linkType: hard
 
@@ -19568,6 +19585,16 @@ __metadata:
   version: 1.5.0
   resolution: "smob@npm:1.5.0"
   checksum: 10/a1ea453bcea89989062626ea30a1fcb42c62e96255619c8641ffa1d7ab42baf415975c67c718127036901b9e487d8bf4c46219e50cec54295412c1227700b8fe
+  languageName: node
+  linkType: hard
+
+"smtp-server@npm:3.21.11":
+  version: 3.21.11
+  resolution: "smtp-server@npm:3.21.11"
+  dependencies:
+    nodemailer: "npm:10.6.6"
+    punycode.js: "npm:2.3.1"
+  checksum: 10/82d09e5eedce8b58b1efd0acb2327b840fcd2c81f1cfefa0885483ed07212fe14685dec0b57b17dfba93694bf22251de3c05b214636332c2fcd4c03b60b980b7
   languageName: node
   linkType: hard
 

@@ -1,15 +1,15 @@
 import { Environment, Paddle } from "@paddle/paddle-node-sdk";
 import { render } from "@react-email/components";
 import { formatDateToNaiveDate } from "@ryot/ts-utils/index";
-import dayjs, { type Dayjs } from "dayjs";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import type { Dayjs } from "dayjs";
+import { and, eq, isNull } from "drizzle-orm";
 import { createTransport } from "nodemailer";
 import * as openidClient from "openid-client";
 import type { ReactElement } from "react";
 import { data } from "react-router";
-import { match } from "ts-pattern";
+
 import z from "zod";
-import type { TPlanTypes } from "~/drizzle/schema.server";
+
 import * as schema from "~/drizzle/schema.server";
 import {
 	getDb,
@@ -138,18 +138,6 @@ export const sendEmail = async (input: {
 	return resp.messageId;
 };
 
-export const calculateRenewalDate = (
-	planType: TPlanTypes,
-	baseDate?: Date | dayjs.Dayjs,
-) => {
-	const date = baseDate ? dayjs(baseDate) : dayjs();
-	return match(planType)
-		.with("free", "lifetime", () => null)
-		.with("yearly", () => date.add(1, "year"))
-		.with("monthly", () => date.add(1, "month"))
-		.exhaustive();
-};
-
 export const getCustomerFromCookie = async (request: Request) => {
 	const cookie = await getWebsiteAuthCookie().parse(
 		request.headers.get("cookie"),
@@ -163,35 +151,13 @@ export const getCustomerFromCookie = async (request: Request) => {
 	});
 };
 
-export const getCustomerWithActivePurchase = async (request: Request) => {
-	const customer = await getCustomerFromCookie(request);
-	if (!customer) return null;
-
-	const activePurchase = await getDb().query.customerPurchases.findFirst({
-		orderBy: [desc(schema.customerPurchases.createdOn)],
+export const getOpenPurchases = (customerId: string) =>
+	getDb().query.customerPurchases.findMany({
 		where: and(
-			eq(schema.customerPurchases.customerId, customer.id),
+			eq(schema.customerPurchases.customerId, customerId),
 			isNull(schema.customerPurchases.cancelledOn),
 		),
 	});
-
-	return {
-		...customer,
-		activePurchase,
-		planType: activePurchase?.planType || null,
-		hasCancelled: !!activePurchase?.cancelledOn,
-		productType: activePurchase?.productType || null,
-		ryotUserId:
-			activePurchase?.productType === "cloud" ? customer.ryotUserId : null,
-		renewOn: activePurchase?.renewOn
-			? formatDateToNaiveDate(activePurchase.renewOn)
-			: null,
-		unkeyKeyId:
-			activePurchase?.productType === "self_hosted"
-				? customer.unkeyKeyId
-				: null,
-	};
-};
 
 export const createUnkeyKey = async (
 	customer: typeof schema.customers.$inferSelect,
