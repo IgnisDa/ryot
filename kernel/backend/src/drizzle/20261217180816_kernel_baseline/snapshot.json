@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "c99cbc3e-9cb6-4a4e-b687-c3476d0fc0ef",
+	"id": "d059e588-f40f-4cac-9fdf-bcea28f7c341",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -67,6 +67,19 @@
 				"n|rel|public.application_revision",
 				"n|type|public.application_revision",
 				"n|rel|public.application_revision_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "assistant_consent"],
+			"writes": [
+				"s|tbl|public.assistant_consent",
+				"n|tbl|public.assistant_consent",
+				"e|tbl|public.assistant_consent",
+				"n|rel|public.assistant_consent",
+				"n|type|public.assistant_consent",
+				"n|rel|public.assistant_consent_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -309,6 +322,32 @@
 				"n|type|public.client_page_composition",
 				"n|rel|public.client_page_composition_pkey",
 				"n|rel|public.client_page_composition_composition_hash_key"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "content_report"],
+			"writes": [
+				"s|tbl|public.content_report",
+				"n|tbl|public.content_report",
+				"e|tbl|public.content_report",
+				"n|rel|public.content_report",
+				"n|type|public.content_report",
+				"n|rel|public.content_report_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "content_report_total"],
+			"writes": [
+				"s|tbl|public.content_report_total",
+				"n|tbl|public.content_report_total",
+				"e|tbl|public.content_report_total",
+				"n|rel|public.content_report_total",
+				"n|type|public.content_report_total",
+				"n|rel|public.content_report_total_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -656,6 +695,19 @@
 				"n|rel|public.event_scope",
 				"n|type|public.event_scope",
 				"n|rel|public.event_scope_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "hidden_entity"],
+			"writes": [
+				"s|tbl|public.hidden_entity",
+				"n|tbl|public.hidden_entity",
+				"e|tbl|public.hidden_entity",
+				"n|rel|public.hidden_entity",
+				"n|type|public.hidden_entity",
+				"n|rel|public.hidden_entity_pkey"
 			],
 			"reads": ["n|sch|public"]
 		},
@@ -1444,6 +1496,44 @@
 		},
 		{
 			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_consent"],
+			"writes": [
+				"s|tbl|public.usage_consent",
+				"n|tbl|public.usage_consent",
+				"e|tbl|public.usage_consent",
+				"n|rel|public.usage_consent",
+				"n|type|public.usage_consent",
+				"n|rel|public.usage_consent_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_day"],
+			"writes": [
+				"s|tbl|public.usage_day",
+				"n|tbl|public.usage_day",
+				"e|tbl|public.usage_day",
+				"n|rel|public.usage_day",
+				"n|type|public.usage_day"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "usage_report"],
+			"writes": [
+				"s|tbl|public.usage_report",
+				"n|tbl|public.usage_report",
+				"e|tbl|public.usage_report",
+				"n|rel|public.usage_report",
+				"n|type|public.usage_report",
+				"n|rel|public.usage_report_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
 			"statementTarget": ["table", "public", "user"],
 			"writes": [
 				"s|tbl|public.user",
@@ -1888,6 +1978,23 @@
 				"n|col|public.backup_staging_reference.run_id",
 				"n|col|public.backup_staging_reference.target_namespace",
 				"n|col|public.backup_staging_reference.target_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "content_report", "content_report_status_idx"],
+			"writes": [
+				"s|idx|public.content_report_status_idx",
+				"n|idx|public.content_report_status_idx",
+				"e|idx|public.content_report_status_idx",
+				"n|rel|public.content_report_status_idx"
+			],
+			"reads": [
+				"n|tbl|public.content_report",
+				"n|sch|public",
+				"n|col|public.content_report.status",
+				"n|col|public.content_report.created_at",
+				"n|col|public.content_report.id"
 			]
 		},
 		{
@@ -2619,6 +2726,52 @@
 				"n|tbl|public.event_reference",
 				"n|sch|public",
 				"n|col|public.event_reference.referenced_event_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "hidden_entity", "hidden_entity_user_idx"],
+			"writes": [
+				"s|idx|public.hidden_entity_user_idx",
+				"n|idx|public.hidden_entity_user_idx",
+				"e|idx|public.hidden_entity_user_idx",
+				"n|rel|public.hidden_entity_user_idx"
+			],
+			"reads": [
+				"n|tbl|public.hidden_entity",
+				"n|sch|public",
+				"n|col|public.hidden_entity.user_id",
+				"n|col|public.hidden_entity.entity_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "hidden_entity", "hidden_entity_everyone_idx"],
+			"writes": [
+				"s|idx|public.hidden_entity_everyone_idx",
+				"n|idx|public.hidden_entity_everyone_idx",
+				"e|idx|public.hidden_entity_everyone_idx",
+				"n|rel|public.hidden_entity_everyone_idx"
+			],
+			"reads": [
+				"n|tbl|public.hidden_entity",
+				"n|sch|public",
+				"n|col|public.hidden_entity.entity_id"
+			]
+		},
+		{
+			"statementType": "create_index",
+			"statementTarget": ["index", "public", "hidden_entity", "hidden_entity_entity_idx"],
+			"writes": [
+				"s|idx|public.hidden_entity_entity_idx",
+				"n|idx|public.hidden_entity_entity_idx",
+				"e|idx|public.hidden_entity_entity_idx",
+				"n|rel|public.hidden_entity_entity_idx"
+			],
+			"reads": [
+				"n|tbl|public.hidden_entity",
+				"n|sch|public",
+				"n|col|public.hidden_entity.entity_id"
 			]
 		},
 		{
@@ -4373,6 +4526,22 @@
 		},
 		{
 			"statementType": "create_index",
+			"statementTarget": ["index", "public", "usage_day", "usage_account_day"],
+			"writes": [
+				"s|idx|public.usage_account_day",
+				"n|idx|public.usage_account_day",
+				"e|idx|public.usage_account_day",
+				"n|rel|public.usage_account_day"
+			],
+			"reads": [
+				"n|tbl|public.usage_day",
+				"n|sch|public",
+				"n|col|public.usage_day.user_id",
+				"n|col|public.usage_day.day"
+			]
+		},
+		{
+			"statementType": "create_index",
 			"statementTarget": [
 				"index",
 				"public",
@@ -4650,6 +4819,25 @@
 				"n|col|public.application_revision.application_id",
 				"n|col|public.application.id",
 				"e|uniqueness|public.application.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "assistant_consent"],
+			"writes": [
+				"s|fk|public.assistant_consent.assistant_consent_user_id_user_id_fkey",
+				"n|fk|public.assistant_consent.assistant_consent_user_id_user_id_fkey",
+				"e|fk|public.assistant_consent.assistant_consent_user_id_user_id_fkey",
+				"n|con|public.assistant_consent.assistant_consent_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.assistant_consent",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.assistant_consent.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
 			]
 		},
 		{
@@ -4995,6 +5183,63 @@
 				"n|col|public.client_artifact_file.artifact_hash",
 				"n|col|public.client_artifact.hash",
 				"e|uniqueness|public.client_artifact.hash"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "content_report"],
+			"writes": [
+				"s|fk|public.content_report.content_report_reporter_id_user_id_fkey",
+				"n|fk|public.content_report.content_report_reporter_id_user_id_fkey",
+				"e|fk|public.content_report.content_report_reporter_id_user_id_fkey",
+				"n|con|public.content_report.content_report_reporter_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.content_report",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.content_report.reporter_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "content_report"],
+			"writes": [
+				"s|fk|public.content_report.content_report_entity_id_entity_id_fkey",
+				"n|fk|public.content_report.content_report_entity_id_entity_id_fkey",
+				"e|fk|public.content_report.content_report_entity_id_entity_id_fkey",
+				"n|con|public.content_report.content_report_entity_id_entity_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.content_report",
+				"n|sch|public",
+				"n|tbl|public.entity",
+				"n|sch|public",
+				"n|col|public.content_report.entity_id",
+				"n|col|public.entity.id",
+				"e|uniqueness|public.entity.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "content_report"],
+			"writes": [
+				"s|fk|public.content_report.content_report_plugin_id_plugin_id_fkey",
+				"n|fk|public.content_report.content_report_plugin_id_plugin_id_fkey",
+				"e|fk|public.content_report.content_report_plugin_id_plugin_id_fkey",
+				"n|con|public.content_report.content_report_plugin_id_plugin_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.content_report",
+				"n|sch|public",
+				"n|tbl|public.plugin",
+				"n|sch|public",
+				"n|col|public.content_report.plugin_id",
+				"n|col|public.plugin.id",
+				"e|uniqueness|public.plugin.id"
 			]
 		},
 		{
@@ -5793,6 +6038,44 @@
 				"n|tbl|public.entity",
 				"n|sch|public",
 				"n|col|public.event_scope.entity_id",
+				"n|col|public.entity.id",
+				"e|uniqueness|public.entity.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "hidden_entity"],
+			"writes": [
+				"s|fk|public.hidden_entity.hidden_entity_user_id_user_id_fkey",
+				"n|fk|public.hidden_entity.hidden_entity_user_id_user_id_fkey",
+				"e|fk|public.hidden_entity.hidden_entity_user_id_user_id_fkey",
+				"n|con|public.hidden_entity.hidden_entity_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.hidden_entity",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.hidden_entity.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "hidden_entity"],
+			"writes": [
+				"s|fk|public.hidden_entity.hidden_entity_entity_id_entity_id_fkey",
+				"n|fk|public.hidden_entity.hidden_entity_entity_id_entity_id_fkey",
+				"e|fk|public.hidden_entity.hidden_entity_entity_id_entity_id_fkey",
+				"n|con|public.hidden_entity.hidden_entity_entity_id_entity_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.hidden_entity",
+				"n|sch|public",
+				"n|tbl|public.entity",
+				"n|sch|public",
+				"n|col|public.hidden_entity.entity_id",
 				"n|col|public.entity.id",
 				"e|uniqueness|public.entity.id"
 			]
@@ -7766,6 +8049,44 @@
 		},
 		{
 			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "usage_consent"],
+			"writes": [
+				"s|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"n|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"e|fk|public.usage_consent.usage_consent_user_id_user_id_fkey",
+				"n|con|public.usage_consent.usage_consent_user_id_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.usage_consent",
+				"n|sch|public",
+				"n|tbl|public.user",
+				"n|sch|public",
+				"n|col|public.usage_consent.user_id",
+				"n|col|public.user.id",
+				"e|uniqueness|public.user.id"
+			]
+		},
+		{
+			"statementType": "create_fk",
+			"statementTarget": ["table", "public", "usage_day"],
+			"writes": [
+				"s|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"n|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"e|fk|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey",
+				"n|con|public.usage_day.usage_day_user_id_usage_consent_user_id_fkey"
+			],
+			"reads": [
+				"n|tbl|public.usage_day",
+				"n|sch|public",
+				"n|tbl|public.usage_consent",
+				"n|sch|public",
+				"n|col|public.usage_day.user_id",
+				"n|col|public.usage_consent.user_id",
+				"e|uniqueness|public.usage_consent.user_id"
+			]
+		},
+		{
+			"statementType": "create_fk",
 			"statementTarget": ["table", "public", "user_plugin"],
 			"writes": [
 				"s|fk|public.user_plugin.user_plugin_user_id_user_id_fkey",
@@ -7882,6 +8203,12 @@
 		},
 		{
 			"schema": "public",
+			"name": "assistant_consent",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{
+			"schema": "public",
 			"name": "assistant_conversation",
 			"isRlsEnabled": false,
 			"entityType": "tables"
@@ -7975,6 +8302,13 @@
 		{
 			"schema": "public",
 			"name": "client_page_composition",
+			"isRlsEnabled": false,
+			"entityType": "tables"
+		},
+		{ "schema": "public", "name": "content_report", "isRlsEnabled": false, "entityType": "tables" },
+		{
+			"schema": "public",
+			"name": "content_report_total",
 			"isRlsEnabled": false,
 			"entityType": "tables"
 		},
@@ -8099,6 +8433,7 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "event_scope", "isRlsEnabled": false, "entityType": "tables" },
+		{ "schema": "public", "name": "hidden_entity", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
 			"name": "idempotency_key",
@@ -8312,6 +8647,9 @@
 			"entityType": "tables"
 		},
 		{ "schema": "public", "name": "upload_intent", "isRlsEnabled": false, "entityType": "tables" },
+		{ "schema": "public", "name": "usage_consent", "isRlsEnabled": false, "entityType": "tables" },
+		{ "schema": "public", "name": "usage_day", "isRlsEnabled": false, "entityType": "tables" },
+		{ "schema": "public", "name": "usage_report", "isRlsEnabled": false, "entityType": "tables" },
 		{ "schema": "public", "name": "user", "isRlsEnabled": false, "entityType": "tables" },
 		{
 			"schema": "public",
@@ -9045,6 +9383,45 @@
 		},
 		{
 			"schema": "public",
+			"table": "assistant_consent",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_consent",
+			"name": "binding",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_consent",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "assistant_conversation",
 			"name": "id",
 			"type": "text",
@@ -9063,6 +9440,19 @@
 			"type": "text",
 			"typeSchema": null,
 			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_conversation",
+			"name": "screenshot_consent",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
 			"dimensions": 0,
 			"default": null,
 			"generated": null,
@@ -9741,6 +10131,19 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "assistant_turn",
+			"name": "consent_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"
@@ -11034,6 +11437,214 @@
 		},
 		{
 			"schema": "public",
+			"table": "content_report",
+			"name": "details",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "resolved_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "subject_name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "subject_detail",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "created_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "reason",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "subject_kind",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "status",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "'open'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "reporter_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "entity_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "plugin_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report_total",
+			"name": "total",
+			"type": "bigint",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report_total",
+			"name": "reason",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report_total",
+			"name": "subject_kind",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "content_report_total",
+			"name": "status",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "data_change",
 			"name": "user_id",
 			"type": "text",
@@ -11361,6 +11972,19 @@
 			"schema": "public",
 			"table": "definition_entity_schema",
 			"name": "editor",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "definition_entity_schema",
+			"name": "restriction",
 			"type": "jsonb",
 			"typeSchema": null,
 			"notNull": false,
@@ -14675,6 +15299,71 @@
 		{
 			"schema": "public",
 			"table": "event_scope",
+			"name": "entity_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "entity_name",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "created_at",
+			"type": "timestamp(3) with time zone",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "now()",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
 			"name": "entity_id",
 			"type": "text",
 			"typeSchema": null,
@@ -22344,6 +23033,136 @@
 		},
 		{
 			"schema": "public",
+			"table": "usage_consent",
+			"name": "country",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_consent",
+			"name": "allowed",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_consent",
+			"name": "destination",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_consent",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
+			"name": "day",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
+			"name": "counts",
+			"type": "jsonb",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
+			"name": "user_id",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_report",
+			"name": "active_month",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_report",
+			"name": "day",
+			"type": "integer",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_report",
+			"name": "singleton",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "user",
 			"name": "image",
 			"type": "text",
@@ -23720,6 +24539,34 @@
 		},
 		{
 			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_status_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "status",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "created_at",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{ "value": "id", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "definition_calendar_source",
 			"name": "definition_calendar_source_slug_idx",
 			"nameExplicit": true,
@@ -24885,6 +25732,73 @@
 			"columns": [
 				{
 					"value": "referenced_event_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_user_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{
+					"value": "entity_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": true,
+			"where": "(\"user_id\" is not null)",
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_everyone_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "entity_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				}
+			],
+			"isUnique": true,
+			"where": "(\"user_id\" is null)",
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_entity_idx",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "entity_id",
 					"isExpression": false,
 					"asc": true,
 					"nullsFirst": false,
@@ -27400,6 +28314,27 @@
 		},
 		{
 			"schema": "public",
+			"table": "usage_day",
+			"name": "usage_account_day",
+			"nameExplicit": true,
+			"columns": [
+				{
+					"value": "user_id",
+					"isExpression": false,
+					"asc": true,
+					"nullsFirst": false,
+					"opclass": null
+				},
+				{ "value": "day", "isExpression": false, "asc": true, "nullsFirst": false, "opclass": null }
+			],
+			"isUnique": true,
+			"where": null,
+			"with": "",
+			"method": "btree",
+			"entityType": "indexes"
+		},
+		{
+			"schema": "public",
 			"table": "user_lifecycle_operation",
 			"name": "user_lifecycle_operation_user_id_idx",
 			"nameExplicit": true,
@@ -27713,6 +28648,19 @@
 		},
 		{
 			"schema": "public",
+			"table": "assistant_consent",
+			"name": "assistant_consent_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "assistant_conversation",
 			"name": "assistant_conversation_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -27930,6 +28878,45 @@
 			"columnsTo": ["hash"],
 			"onUpdate": "NO ACTION",
 			"onDelete": "NO ACTION",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_reporter_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["reporter_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "SET NULL",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_entity_id_entity_id_fkey",
+			"nameExplicit": false,
+			"columns": ["entity_id"],
+			"schemaTo": "public",
+			"tableTo": "entity",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "SET NULL",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_plugin_id_plugin_id_fkey",
+			"nameExplicit": false,
+			"columns": ["plugin_id"],
+			"schemaTo": "public",
+			"tableTo": "plugin",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "SET NULL",
 			"entityType": "fks"
 		},
 		{
@@ -28469,6 +29456,32 @@
 			"schema": "public",
 			"table": "event_scope",
 			"name": "event_scope_entity_id_entity_id_fkey",
+			"nameExplicit": false,
+			"columns": ["entity_id"],
+			"schemaTo": "public",
+			"tableTo": "entity",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_entity_id_entity_id_fkey",
 			"nameExplicit": false,
 			"columns": ["entity_id"],
 			"schemaTo": "public",
@@ -29798,6 +30811,32 @@
 		},
 		{
 			"schema": "public",
+			"table": "usage_consent",
+			"name": "usage_consent_user_id_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "user",
+			"columnsTo": ["id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
+			"name": "usage_day_user_id_usage_consent_user_id_fkey",
+			"nameExplicit": false,
+			"columns": ["user_id"],
+			"schemaTo": "public",
+			"tableTo": "usage_consent",
+			"columnsTo": ["user_id"],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"entityType": "fks"
+		},
+		{
+			"schema": "public",
 			"table": "user_plugin",
 			"name": "user_plugin_user_id_user_id_fkey",
 			"nameExplicit": false,
@@ -29906,6 +30945,14 @@
 			"table": "client_artifact_file",
 			"name": "client_artifact_file_pkey",
 			"columns": ["artifact_hash", "name"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report_total",
+			"name": "content_report_total_pkey",
+			"columns": ["subject_kind", "reason", "status"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -30183,6 +31230,14 @@
 		},
 		{
 			"schema": "public",
+			"table": "assistant_consent",
+			"name": "assistant_consent_pkey",
+			"columns": ["user_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
 			"table": "assistant_conversation",
 			"name": "assistant_conversation_pkey",
 			"columns": ["id"],
@@ -30282,6 +31337,14 @@
 			"table": "client_page_composition",
 			"name": "client_page_composition_pkey",
 			"columns": ["composition_key"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_pkey",
+			"columns": ["id"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -30393,6 +31456,14 @@
 			"schema": "public",
 			"table": "event_scope",
 			"name": "event_scope_pkey",
+			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "hidden_entity",
+			"name": "hidden_entity_pkey",
 			"columns": ["id"],
 			"nameExplicit": false,
 			"entityType": "pks"
@@ -30714,6 +31785,22 @@
 			"table": "upload_intent",
 			"name": "upload_intent_pkey",
 			"columns": ["id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "usage_consent",
+			"name": "usage_consent_pkey",
+			"columns": ["user_id"],
+			"nameExplicit": false,
+			"entityType": "pks"
+		},
+		{
+			"schema": "public",
+			"table": "usage_report",
+			"name": "usage_report_pkey",
+			"columns": ["singleton"],
 			"nameExplicit": false,
 			"entityType": "pks"
 		},
@@ -31274,6 +32361,27 @@
 			"table": "client_artifact",
 			"name": "client_artifact_server_versions_check",
 			"value": "num_nonnulls(\"format\", \"api_version\", \"bridge_version\", \"compiler_version\") = case when \"package_id\" is null then 4 else 0 end",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_status_check",
+			"value": "\"status\" in ('open', 'resolved', 'dismissed')",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_subject_check",
+			"value": "\"entity_id\" is null or \"plugin_id\" is null",
+			"entityType": "checks"
+		},
+		{
+			"schema": "public",
+			"table": "content_report",
+			"name": "content_report_resolution_check",
+			"value": "(\"status\" = 'open') = (\"resolved_at\" is null)",
 			"entityType": "checks"
 		},
 		{

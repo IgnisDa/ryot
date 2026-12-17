@@ -70,9 +70,16 @@ CREATE TABLE "application_revision" (
 	CONSTRAINT "application_revision_pkey" PRIMARY KEY("application_id","revision")
 );
 --> statement-breakpoint
+CREATE TABLE "assistant_consent" (
+	"id" text NOT NULL,
+	"binding" text NOT NULL,
+	"user_id" text PRIMARY KEY
+);
+--> statement-breakpoint
 CREATE TABLE "assistant_conversation" (
 	"id" text PRIMARY KEY,
 	"title" text NOT NULL,
+	"screenshot_consent" text,
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"revision" integer DEFAULT 1 NOT NULL,
 	"next_sequence" integer DEFAULT 1 NOT NULL,
@@ -148,6 +155,7 @@ CREATE TABLE "assistant_tool_output" (
 );
 --> statement-breakpoint
 CREATE TABLE "assistant_turn" (
+	"consent_id" text,
 	"text" text NOT NULL,
 	"id" text PRIMARY KEY,
 	"user_id" text NOT NULL,
@@ -300,6 +308,32 @@ CREATE TABLE "client_page_composition" (
 	"manifest" jsonb NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "content_report" (
+	"details" text,
+	"resolved_at" timestamp(3) with time zone,
+	"subject_name" text NOT NULL,
+	"subject_detail" text NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"reason" text NOT NULL,
+	"subject_kind" text NOT NULL,
+	"status" text DEFAULT 'open' NOT NULL,
+	"reporter_id" text,
+	"entity_id" text,
+	"plugin_id" text,
+	"id" text PRIMARY KEY,
+	CONSTRAINT "content_report_status_check" CHECK ("status" in ('open', 'resolved', 'dismissed')),
+	CONSTRAINT "content_report_subject_check" CHECK ("entity_id" is null or "plugin_id" is null),
+	CONSTRAINT "content_report_resolution_check" CHECK (("status" = 'open') = ("resolved_at" is null))
+);
+--> statement-breakpoint
+CREATE TABLE "content_report_total" (
+	"total" bigint NOT NULL,
+	"reason" text,
+	"subject_kind" text,
+	"status" text,
+	CONSTRAINT "content_report_total_pkey" PRIMARY KEY("subject_kind","reason","status")
+);
+--> statement-breakpoint
 CREATE TABLE "data_change" (
 	"user_id" text,
 	"schema_slug" text,
@@ -335,6 +369,7 @@ CREATE TABLE "definition_entity_schema" (
 	"occurs_at_properties" text[],
 	"browse" jsonb,
 	"editor" jsonb,
+	"restriction" jsonb,
 	"merge_identity_properties" text[] NOT NULL,
 	"library" jsonb,
 	"user_state" jsonb,
@@ -684,6 +719,14 @@ CREATE TABLE "event_scope" (
 	"revision" integer DEFAULT 0 NOT NULL,
 	"event_schema_plugin_id" text,
 	"user_id" text NOT NULL,
+	"entity_id" text NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "hidden_entity" (
+	"entity_name" text NOT NULL,
+	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+	"user_id" text,
+	"id" text PRIMARY KEY,
 	"entity_id" text NOT NULL
 );
 --> statement-breakpoint
@@ -1541,6 +1584,25 @@ CREATE TABLE "upload_intent" (
 	"user_id" text NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "usage_consent" (
+	"country" text,
+	"allowed" boolean NOT NULL,
+	"destination" text NOT NULL,
+	"user_id" text PRIMARY KEY
+);
+--> statement-breakpoint
+CREATE TABLE "usage_day" (
+	"day" integer NOT NULL,
+	"counts" jsonb NOT NULL,
+	"user_id" text NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "usage_report" (
+	"active_month" text,
+	"day" integer NOT NULL,
+	"singleton" boolean PRIMARY KEY
+);
+--> statement-breakpoint
 CREATE TABLE "user" (
 	"image" text,
 	"name" text NOT NULL,
@@ -1682,6 +1744,7 @@ CREATE INDEX "backup_run_expires_at_idx" ON "backup_run" ("expires_at");--> stat
 CREATE UNIQUE INDEX "backup_run_user_active_unique" ON "backup_run" ("user_id") WHERE "status" in ('pending', 'running');--> statement-breakpoint
 CREATE INDEX "backup_staging_record_run_section_id_idx" ON "backup_staging_record" ("run_id","section","id");--> statement-breakpoint
 CREATE INDEX "backup_staging_reference_run_target_idx" ON "backup_staging_reference" ("run_id","target_namespace","target_id");--> statement-breakpoint
+CREATE INDEX "content_report_status_idx" ON "content_report" ("status","created_at","id");--> statement-breakpoint
 CREATE INDEX "definition_calendar_source_slug_idx" ON "definition_calendar_source" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_entity_schema_slug_idx" ON "definition_entity_schema" ("slug");--> statement-breakpoint
 CREATE INDEX "definition_import_source_slug_idx" ON "definition_import_source" ("slug");--> statement-breakpoint
@@ -1724,6 +1787,9 @@ CREATE INDEX "event_user_schema_occurred_at_idx" ON "event" ("user_id","event_sc
 CREATE INDEX "event_user_session_entity_schema_idx" ON "event" ("user_id","session_entity_id","entity_id","event_schema_slug");--> statement-breakpoint
 CREATE INDEX "event_user_session_order_idx" ON "event" ("user_id","session_entity_id","occurred_at","created_at","id" collate "C");--> statement-breakpoint
 CREATE INDEX "event_reference_referenced_event_id_idx" ON "event_reference" ("referenced_event_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "hidden_entity_user_idx" ON "hidden_entity" ("user_id","entity_id") WHERE ("user_id" is not null);--> statement-breakpoint
+CREATE UNIQUE INDEX "hidden_entity_everyone_idx" ON "hidden_entity" ("entity_id") WHERE ("user_id" is null);--> statement-breakpoint
+CREATE INDEX "hidden_entity_entity_idx" ON "hidden_entity" ("entity_id");--> statement-breakpoint
 CREATE INDEX "idempotency_key_created_at_idx" ON "idempotency_key" ("created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_payload_ordinal_unique" ON "import_item" ("run_id","phase","ordinal") WHERE "kind" = 'payload';--> statement-breakpoint
 CREATE UNIQUE INDEX "import_item_batch_ordinal_unique" ON "import_item" ("run_id","ordinal") WHERE "kind" = 'batch';--> statement-breakpoint
@@ -1828,6 +1894,7 @@ CREATE INDEX "upgrade_outcome_admission" ON "upgrade_outcome" ("user_id","admiss
 CREATE INDEX "upgrade_outcome_operation" ON "upgrade_outcome" ("run_id","operation_id");--> statement-breakpoint
 CREATE INDEX "upload_intent_deadline_idx" ON "upload_intent" ("deadline");--> statement-breakpoint
 CREATE INDEX "upload_intent_user_id_kind_idx" ON "upload_intent" ("user_id","kind");--> statement-breakpoint
+CREATE UNIQUE INDEX "usage_account_day" ON "usage_day" ("user_id","day");--> statement-breakpoint
 CREATE INDEX "user_lifecycle_operation_user_id_idx" ON "user_lifecycle_operation" ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "user_lifecycle_operation_user_active_unique" ON "user_lifecycle_operation" ("user_id") WHERE "status" in ('pending', 'running');--> statement-breakpoint
 CREATE INDEX "user_plugin_plugin_id_idx" ON "user_plugin" ("plugin_id");--> statement-breakpoint
@@ -1844,6 +1911,7 @@ ALTER TABLE "apikey" ADD CONSTRAINT "apikey_reference_id_user_id_fkey" FOREIGN K
 ALTER TABLE "application" ADD CONSTRAINT "application_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "application_draft" ADD CONSTRAINT "application_draft_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "application_revision" ADD CONSTRAINT "application_revision_application_id_application_id_fkey" FOREIGN KEY ("application_id") REFERENCES "application"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "assistant_consent" ADD CONSTRAINT "assistant_consent_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_conversation" ADD CONSTRAINT "assistant_conversation_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_inbox" ADD CONSTRAINT "assistant_inbox_7kTv54GGAwnu_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "assistant_message" ADD CONSTRAINT "assistant_message_5nOssrZ23nTD_fkey" FOREIGN KEY ("turn_id","conversation_id","user_id") REFERENCES "assistant_turn"("id","conversation_id","user_id") ON DELETE CASCADE;--> statement-breakpoint
@@ -1861,6 +1929,9 @@ ALTER TABLE "backup_staging_reference" ADD CONSTRAINT "backup_staging_reference_
 ALTER TABLE "backup_staging_run" ADD CONSTRAINT "backup_staging_run_backup_run_id_backup_run_id_fkey" FOREIGN KEY ("backup_run_id") REFERENCES "backup_run"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "calendar_source_override" ADD CONSTRAINT "calendar_source_override_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "client_artifact_file" ADD CONSTRAINT "client_artifact_file_artifact_hash_client_artifact_hash_fkey" FOREIGN KEY ("artifact_hash") REFERENCES "client_artifact"("hash");--> statement-breakpoint
+ALTER TABLE "content_report" ADD CONSTRAINT "content_report_reporter_id_user_id_fkey" FOREIGN KEY ("reporter_id") REFERENCES "user"("id") ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE "content_report" ADD CONSTRAINT "content_report_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE SET NULL;--> statement-breakpoint
+ALTER TABLE "content_report" ADD CONSTRAINT "content_report_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "definition_calendar_source" ADD CONSTRAINT "definition_calendar_source_zr3mUgmh593q_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "definition_entity_schema" ADD CONSTRAINT "definition_entity_schema_cgKz3LGPs2D1_fkey" FOREIGN KEY ("plugin_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "definition_event_schema" ADD CONSTRAINT "definition_event_schema_teyj1WWBsLDW_fkey" FOREIGN KEY ("entity_schema_id") REFERENCES "definition_entity_schema"("id") ON DELETE CASCADE;--> statement-breakpoint
@@ -1903,6 +1974,8 @@ ALTER TABLE "event_reference" ADD CONSTRAINT "event_reference_referencing_event_
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_event_schema_plugin_id_plugin_id_fkey" FOREIGN KEY ("event_schema_plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "event_scope" ADD CONSTRAINT "event_scope_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "hidden_entity" ADD CONSTRAINT "hidden_entity_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "hidden_entity" ADD CONSTRAINT "hidden_entity_entity_id_entity_id_fkey" FOREIGN KEY ("entity_id") REFERENCES "entity"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "idempotency_key" ADD CONSTRAINT "idempotency_key_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "import_activity" ADD CONSTRAINT "import_activity_run_id_import_run_id_fkey" FOREIGN KEY ("run_id") REFERENCES "import_run"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "import_activity" ADD CONSTRAINT "import_activity_run_id_parent_id_import_activity_run_id_id_fkey" FOREIGN KEY ("run_id","parent_id") REFERENCES "import_activity"("run_id","id");--> statement-breakpoint
@@ -2004,6 +2077,8 @@ ALTER TABLE "signal_schedule_evaluation" ADD CONSTRAINT "signal_schedule_evaluat
 ALTER TABLE "two_factor" ADD CONSTRAINT "two_factor_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "upgrade_outcome" ADD CONSTRAINT "upgrade_outcome_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "upload_intent" ADD CONSTRAINT "upload_intent_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "usage_consent" ADD CONSTRAINT "usage_consent_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "usage_day" ADD CONSTRAINT "usage_day_user_id_usage_consent_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "usage_consent"("user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_user_id_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_plugin_id_plugin_id_fkey" FOREIGN KEY ("plugin_id") REFERENCES "plugin"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "user_plugin" ADD CONSTRAINT "user_plugin_active_revision_id_plugin_revision_id_fkey" FOREIGN KEY ("active_revision_id") REFERENCES "plugin_revision"("id") ON DELETE CASCADE;--> statement-breakpoint
