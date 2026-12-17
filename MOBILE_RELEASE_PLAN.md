@@ -57,7 +57,7 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
 
 ## Account deletion
 
-- [ ] **03. Make the existing deletion operation usable by the website.**
+- [x] **03. Make the existing deletion operation usable by the website.**
 
   Move the existing admin deletion contract into [instance-contract](packages/instance-contract/src/account-admin.ts)
   and expose a minimal authenticated status lookup by operation ID. Reuse the
@@ -70,7 +70,7 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
   revocation, managed files, imports, generated backups and database cleanup. Only an authorized
   caller can read status. A queued job must never be reported as completed.
 
-- [ ] **04. Add self-service deletion and the account settings entry point.** Depends on 01 and 03.
+- [x] **04. Add self-service deletion and the account settings entry point.** Depends on 01 and 03.
 
   Add **Settings → Account → Delete account** on all platforms. Explain the scope, offer an export
   before confirmation, and require fresh authentication compatible with the user's sign-in method.
@@ -85,7 +85,7 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
   **Verify** direct requests cannot bypass Cloud billing coordination or target another user. Deleting
   a self-hosted account leaves the instance, other accounts and its Pro key intact.
 
-- [ ] **05. Coordinate Cloud deletion on the website.** Depends on 01–03. Test together with 04.
+- [x] **05. Coordinate Cloud deletion on the website.** Depends on 01–03. Test together with 04.
 
   Provide a public `ryot.io/delete-account` page usable without the app. Direct self-hosted users to
   their own instance. For Cloud, authenticate the customer again and resolve the linked account from
@@ -106,6 +106,27 @@ tests pass. The [release decisions](#release-decisions) remain open even when th
   late webhooks and a fresh Cloud purchase after deletion. The user must be able to finish without
   reopening the app. Check the flows against [Apple's guidance](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion)
   and [Google's in-app and web requirements](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en).
+
+### Account deletion verification
+
+Local validation passed with `bun run check` and root-level `bun turbo check` and `bun turbo test`
+filtered to instance-contract, contract, kernel-messages, kernel-backend, kernel-client, website
+and e2e. The following focused runs passed.
+
+- **03** — `bun turbo test:integration --filter=@ryot-io/kernel-backend` passed all 1,840 tests.
+  Pending status, immediate revocation, operation reuse and cleanup of prior resets are covered.
+- **03–04** — `bun turbo --filter=@ryot-io/e2e test:e2e -- src/api/kernel/backups/lifecycle.test.ts`
+  passed all three tests, including access isolation and authenticated deletion status.
+- **04–05** — `bun turbo --filter=@ryot-io/e2e test:e2e -- src/api/website/cloud-purchase.test.ts`
+  passed all five tests. Coverage includes account mismatch, expired plans, a provider outage,
+  restart, late events, a separate Pro purchase and a new Cloud purchase.
+- **05** — `bun turbo --filter=@ryot-io/website test:e2e -- tests/e2e/browser/account.test.ts tests/e2e/api/billing.test.ts tests/e2e/api/pro-key.test.ts`
+  passed all 13 tests with isolated services.
+
+Before release, verify item 01 on Cloud, rehearse on signed devices, and verify the operational
+targets of 24 hours for live deletion and 30 days for disaster recovery backup expiry before
+publishing those times. Confirm statutory billing retention periods. The completion email covers
+live data. Refunds continue under the existing terms.
 
 ## Privacy and telemetry
 
