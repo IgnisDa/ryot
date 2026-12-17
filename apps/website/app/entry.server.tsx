@@ -3,13 +3,16 @@ import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import { type EntryContext, ServerRouter } from "react-router";
 
+import { startDeletions } from "~/features/account/deletion.server";
 import { startReconciliation } from "~/features/billing/reconcile.server";
 import { WebsiteFailure } from "~/server/effect.server";
 import { runMigrations } from "~/server/migrations.server";
 import { runPromise } from "~/server/runtime.server";
 
 export const startWebsite = () =>
-	runPromise(runMigrations().pipe(Effect.andThen(startReconciliation)));
+	runPromise(
+		runMigrations().pipe(Effect.andThen(startReconciliation), Effect.andThen(startDeletions)),
+	);
 
 if (import.meta.env.DEV) {
 	await runPromise(runMigrations());

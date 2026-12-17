@@ -63,6 +63,9 @@ export const endSubscription = Effect.fn(function* (
 			cause: "Subscription does not belong to the signed-in customer",
 		});
 	}
+	if (state.status === "canceled") {
+		return undefined;
+	}
 	const path = `/subscriptions/${providerId(id)}`;
 	if (provider === "paddle") {
 		yield* requestProvider(provider, path + "/cancel", "POST", { effective_from: "immediately" });

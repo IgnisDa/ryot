@@ -152,7 +152,7 @@ const SignedIn = (props: { redirectTo?: string }) => (
 );
 
 const RegistrationForm = (props: RegistrationSectionProps) => {
-	if (props.configData?.isLoggedIn) {
+	if (props.configData?.isLoggedIn && !props.query.redirectTo?.startsWith("/delete-account")) {
 		return <SignedIn redirectTo={props.query.redirectTo} />;
 	}
 	if (props.query.email) {

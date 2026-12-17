@@ -52,7 +52,7 @@ export const startInbox = Effect.fn(function* () {
 		},
 		findMessage: (email: string, subject?: string) =>
 			Effect.sync(() =>
-				messages.find(
+				messages.findLast(
 					(message) =>
 						(subject === undefined || message.subject === subject) &&
 						[message.to]

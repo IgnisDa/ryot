@@ -1,5 +1,5 @@
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import { createCookie, redirectDocument } from "react-router";
 import { $path } from "safe-routes";
 import { z } from "zod";
@@ -42,7 +42,14 @@ export const signInCustomer = Effect.fn(function* (
 	if (!account) {
 		return yield* new WebsiteFailure({ cause: "Customer registration failed" });
 	}
-	const cookie = yield* fromPromise(() => sessionCookie().serialize(account.id));
+	const signedAt = yield* Clock.currentTimeMillis;
+	const cookie = yield* fromPromise(() =>
+		sessionCookie().serialize({
+			signedAt,
+			id: account.id,
+			deletion: options.redirectTo?.startsWith("/delete-account") ? options.redirectTo : undefined,
+		}),
+	);
 	return redirectDocument(options.redirectTo ?? $path("/me"), {
 		headers: { "Set-Cookie": cookie },
 	});
@@ -55,17 +62,25 @@ export const signOutCustomer = Effect.fn(function* () {
 	return redirectDocument(startUrl, { headers: { "Set-Cookie": cookie } });
 });
 
-export const getCustomerFromCookie = Effect.fn(function* (request: Request) {
+export const getCustomerFromCookie = Effect.fn(function* (request: Request, deletionPath?: string) {
 	const cookie = yield* fromPromise((): Promise<unknown> =>
 		sessionCookie().parse(request.headers.get("cookie")),
 	);
-	const customerId = z.uuid().safeParse(cookie);
-	if (!customerId.success) {
+	const session = z
+		.object({ id: z.uuid(), signedAt: z.number(), deletion: z.string().optional() })
+		.safeParse(cookie);
+	if (
+		!session.success ||
+		(deletionPath &&
+			(session.data.deletion !== deletionPath ||
+				(yield* Clock.currentTimeMillis) - session.data.signedAt > 300000))
+	) {
 		return null;
 	}
-	return yield* fromPromise(() =>
-		getDb().query.customer.findFirst({ where: { id: customerId.data } }),
+	const account = yield* fromPromise(() =>
+		getDb().query.customer.findFirst({ where: { id: session.data.id } }),
 	);
+	return account && account.email !== account.id + "@deleted.invalid" ? account : null;
 });
 
 const proKeyState = (account: typeof customer.$inferSelect) => {

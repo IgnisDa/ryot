@@ -150,6 +150,9 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 			},
 		}),
 	);
+	if (purchase?.retired) {
+		return undefined;
+	}
 	const stateResult = event.subscriptionId
 		? yield* readSubscription(event.provider, event.subscriptionId).pipe(Effect.result)
 		: undefined;
@@ -175,6 +178,9 @@ const processEvent = Effect.fn(function* (account: Customer, incoming: PaymentEv
 	const plan = fallback ?? planFor(state ?? event);
 	if (!plan || (event.orderId && state && planFor(event)?.productType !== plan.productType)) {
 		return yield* new WebsiteFailure({ cause: "Unrecognized or conflicting purchase plan" });
+	}
+	if (account.deletingUserId && plan.productType === "cloud") {
+		return undefined;
 	}
 	const values =
 		fallback && revoked

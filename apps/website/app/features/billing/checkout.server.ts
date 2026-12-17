@@ -128,6 +128,7 @@ export const startCheckout = Effect.fn(function* (
 	const productType = product.type;
 	const customerId = customer.id;
 	if (
+		(productType === "cloud" && customer.deletingUserId !== null) ||
 		customer.purchases.some((p) => p.productType === productType) ||
 		(yield* pendingPayment(customerId, productType))
 	) {

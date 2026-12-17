@@ -1,0 +1,115 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "d44cf250-22a1-4652-adec-e8e8a9a885cd",
+	"prevIds": ["335e93e6-04bb-4ae9-bb88-af51681bf462"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deleting_user_id"],
+			"writes": [
+				"s|col|public.customer.deleting_user_id",
+				"n|col|public.customer.deleting_user_id",
+				"e|col|public.customer.deleting_user_id"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deletion_operation"],
+			"writes": [
+				"s|col|public.customer.deletion_operation",
+				"n|col|public.customer.deletion_operation",
+				"e|col|public.customer.deletion_operation"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deletion_cancelled"],
+			"writes": [
+				"s|col|public.customer.deletion_cancelled",
+				"n|col|public.customer.deletion_cancelled",
+				"e|col|public.customer.deletion_cancelled"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer_purchase", "retired"],
+			"writes": [
+				"s|col|public.customer_purchase.retired",
+				"n|col|public.customer_purchase.retired",
+				"e|col|public.customer_purchase.retired"
+			],
+			"reads": ["n|tbl|public.customer_purchase", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deleting_user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deletion_operation",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deletion_cancelled",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "retired",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

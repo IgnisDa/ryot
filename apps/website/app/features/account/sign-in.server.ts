@@ -99,6 +99,7 @@ export const beginOidcSignIn = Effect.fn(function* (form: FormData) {
 	return redirect(
 		openidClient.buildAuthorizationUrl(config, {
 			scope: "openid email",
+			...(redirectTo?.startsWith("/delete-account") ? { prompt: "login" } : {}),
 			redirect_uri: callbackUrl().href,
 		}).href,
 		{ headers: { "Set-Cookie": cookie } },

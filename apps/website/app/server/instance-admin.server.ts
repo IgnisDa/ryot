@@ -30,3 +30,10 @@ export const setUserDisabled = (userId: UserId, disabled: boolean) =>
 	runAdmin((client) =>
 		client.instanceAdmin.setUserDisabled({ params: { userId }, payload: { disabled } }),
 	);
+
+export const deleteUser = (userId: UserId) =>
+	runAdmin((client) => client.instanceAdmin.deleteUser({ params: { userId } }));
+export const deletionStatus = (operationId: string) =>
+	runAdmin((client) => client.instanceAdmin.deletionStatus({ params: { operationId } }));
+export const resolveDeletionTicket = (ticket: string) =>
+	runAdmin((client) => client.instanceAdmin.resolveDeletionTicket({ payload: { ticket } }));

@@ -297,6 +297,7 @@ export const readLoginCode = Effect.fn(function* (
 export const signInThroughWebsite = Effect.fn(function* (
 	website: Effect.Success<ReturnType<typeof startWebsite>>,
 	email: string,
+	redirectTo?: string,
 ) {
 	const { inbox, origin } = website;
 	const requested = yield* postWebsiteForm(origin, "sendLoginCode", {
@@ -307,7 +308,11 @@ export const signInThroughWebsite = Effect.fn(function* (
 		return yield* new WebsiteFailure({ cause: `Login code request returned ${requested.status}` });
 	}
 	const otpCode = yield* readLoginCode(inbox, email);
-	const verified = yield* postWebsiteForm(origin, "registerWithEmail", { email, otpCode });
+	const verified = yield* postWebsiteForm(origin, "registerWithEmail", {
+		email,
+		otpCode,
+		redirectTo: redirectTo ?? "/me",
+	});
 	const cookie = verified.headers.getSetCookie()[0]?.split(";")[0];
 	if (verified.status !== 302 || !cookie) {
 		return yield* new WebsiteFailure({

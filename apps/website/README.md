@@ -38,3 +38,22 @@ bun turbo --filter=@ryot-io/website check
 bun turbo --filter=@ryot-io/website test test:e2e
 bun turbo --filter=@ryot-io/e2e test:e2e -- src/api/website/cloud-purchase.test.ts
 ```
+
+## Account deletion
+
+The public `/delete-account` page requires a new website sign-in. An app handoff expires after
+15 minutes and must match the linked Cloud account. Confirmation expires after five minutes.
+The website records the target under the customer lock, starts instance deletion to revoke access,
+and cancels only that customer's open Cloud subscription. Startup and a 30-second retry loop resume
+unfinished requests. A failed operation is resubmitted. Only a completed deletion permits unlinking.
+
+Retired purchase references prevent old billing events from restoring access. Keep transaction and
+provider references for accounting and applicable statutory retention requirements. Refunds follow
+the existing terms. Cloud-only customers lose their website identity, contact submissions and support
+threads. Customers with another purchase keep their login and shared support history. Completion
+mail is retried on delivery failure.
+
+Before rollout, verify the official instance reports Cloud deployment, test both payment providers,
+and confirm the operational targets of live deletion within 24 hours and disaster recovery backup
+expiry within 30 days. Confirm actual rotation and restoration procedures before publishing those
+times. Restores must reapply completed deletions before serving traffic.
