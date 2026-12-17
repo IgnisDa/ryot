@@ -1289,7 +1289,6 @@
 	"client.settings.account.delete.export": "先导出备份",
 	"client.settings.account.delete.fresh": "请退出后重新登录，并在五分钟内返回此处。",
 	"client.settings.account.delete.scope": "你将立即失去访问权限。此服务器上的数据、上传的文件和备份将被永久删除。其他账户和自托管许可证不受影响。",
-	"client.settings.account.delete.start": "查看删除详情",
 	"client.settings.account.delete.title": "删除账户",
 	"client.settings.account.profile.generating": "正在生成…",
 	"client.settings.account.profile.name": "名称",

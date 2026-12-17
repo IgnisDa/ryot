@@ -3240,7 +3240,6 @@
 	"client.settings.account.delete.export": "Export a backup first",
 	"client.settings.account.delete.fresh": "Sign out, sign back in and return here within five minutes.",
 	"client.settings.account.delete.scope": "You’ll lose access immediately. Your data, uploads and backups on this server will be permanently deleted. Other accounts and self-hosted licenses are unaffected.",
-	"client.settings.account.delete.start": "Review deletion",
 	"client.settings.account.delete.title": "Delete account",
 	"client.settings.account.passkeys.count": {
 		"message": "{count, plural, =0 {None added} one {# passkey} other {# passkeys}}",

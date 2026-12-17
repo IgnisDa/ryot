@@ -2064,7 +2064,6 @@
 	"client.settings.account.delete.export": "Exportar una copia primero",
 	"client.settings.account.delete.fresh": "Cierra sesión, vuelve a iniciarla y regresa aquí en menos de cinco minutos.",
 	"client.settings.account.delete.scope": "Perderás el acceso de inmediato. Tus datos, archivos y copias de seguridad en este servidor se eliminarán para siempre. Las demás cuentas y licencias de alojamiento propio no cambiarán.",
-	"client.settings.account.delete.start": "Revisar eliminación",
 	"client.settings.account.delete.title": "Eliminar cuenta",
 	"client.settings.account.passkeys.count": "{count, plural, =0 {Ninguna añadida} one {# llave de acceso} other {# llaves de acceso}}",
 	"client.settings.account.passkeys.detail": "Inicia sesión sin contraseña con una llave de acceso guardada en tu dispositivo o en tu gestor de contraseñas.",

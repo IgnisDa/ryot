@@ -960,6 +960,48 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
+		"keeps account deletion separate from sign-out and allows cancellation before confirmation",
+		() =>
+			Effect.gen(function* () {
+				const calls: boolean[] = [];
+				mountView(
+					"/settings/account",
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					makeUserSettingsStub({
+						selfDeletion: (_, confirm) => {
+							calls.push(confirm);
+							return Effect.succeed({ state: "ready" });
+						},
+					}),
+				);
+				const trigger = yield* Effect.promise(() =>
+					screen.findByRole("button", { name: "Delete account" }),
+				);
+				fireEvent.click(trigger);
+				const dialog = yield* Effect.promise(() =>
+					screen.findByRole("dialog", { name: "Delete account" }),
+				);
+				expect(
+					within(dialog).getByRole("link", { name: "Export a backup first" }).getAttribute("href"),
+				).toContain("/settings/backups");
+				expect(
+					within(dialog).getByRole("button", { name: "Permanently delete my account" }),
+				).toBeDefined();
+				fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(screen.queryByRole("dialog", { name: "Delete account" })).toBeNull(),
+					),
+				);
+				expect(calls).toEqual([false]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"disables sign out while it is pending and navigates to /auth on success",
 		() =>
 			Effect.gen(function* () {

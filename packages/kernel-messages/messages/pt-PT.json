@@ -1090,7 +1090,6 @@
 	"client.settings.account.delete.export": "Exportar uma cópia de segurança primeiro",
 	"client.settings.account.delete.fresh": "Termine a sessão, volte a iniciá-la e regresse aqui no prazo de cinco minutos.",
 	"client.settings.account.delete.scope": "O acesso termina imediatamente. Os seus dados, ficheiros e cópias de segurança neste servidor serão eliminados definitivamente. As outras contas e licenças de alojamento próprio não serão afetadas.",
-	"client.settings.account.delete.start": "Rever eliminação",
 	"client.settings.account.delete.title": "Eliminar conta",
 	"client.settings.account.profile.generating": "A gerar…",
 	"client.settings.account.profile.name": "Nome",

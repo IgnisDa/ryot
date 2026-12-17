@@ -5,11 +5,13 @@ import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect } from "effect";
+import type { ReactNode } from "react";
 
 import { SettingsSection } from "#/modules/settings/settings-section";
 
 export function AccountSession(props: {
 	readonly isPending: boolean;
+	readonly children: ReactNode;
 	readonly error: null | Error;
 	readonly onSignOut: () => Effect.Effect<boolean, Error>;
 }) {
@@ -34,7 +36,7 @@ export function AccountSession(props: {
 
 	return (
 		<SettingsSection title={t(kernelMessage("client.settings.account.session.title"))}>
-			<div className="flex flex-col items-start gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Button
 					type="button"
 					variant="secondary"
@@ -48,12 +50,13 @@ export function AccountSession(props: {
 							: kernelMessage("common.action.sign-out"),
 					)}
 				</Button>
-				{props.error !== null && (
-					<StatusMessage tone="error">
-						{formatError(t, props.error, kernelMessage("client.settings.account.session.failed"))}
-					</StatusMessage>
-				)}
+				{props.children}
 			</div>
+			{props.error !== null && (
+				<StatusMessage tone="error">
+					{formatError(t, props.error, kernelMessage("client.settings.account.session.failed"))}
+				</StatusMessage>
+			)}
 		</SettingsSection>
 	);
 }

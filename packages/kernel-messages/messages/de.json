@@ -2064,7 +2064,6 @@
 	"client.settings.account.delete.export": "Zuerst eine Sicherung exportieren",
 	"client.settings.account.delete.fresh": "Melde dich ab und wieder an und kehre innerhalb von fünf Minuten zurück.",
 	"client.settings.account.delete.scope": "Der Zugriff endet sofort. Deine Daten, Uploads und Sicherungen auf diesem Server werden dauerhaft gelöscht. Andere Konten und selbst gehostete Lizenzen bleiben erhalten.",
-	"client.settings.account.delete.start": "Löschung prüfen",
 	"client.settings.account.delete.title": "Konto löschen",
 	"client.settings.account.passkeys.count": "{count, plural, =0 {Keine hinzugefügt} one {# Passkey} other {# Passkeys}}",
 	"client.settings.account.passkeys.detail": "Melde dich ohne Passwort mit einem Passkey an, der auf deinem Gerät oder in deinem Passwortmanager gespeichert ist.",

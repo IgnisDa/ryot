@@ -10,7 +10,8 @@ import {
 	useRyotMutation,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, buttonClassName, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -34,7 +35,6 @@ import { AccountProfile } from "#/modules/settings/account-profile";
 import { AccountSession } from "#/modules/settings/account-session";
 import { AccountTwoFactor } from "#/modules/settings/account-two-factor";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
-import { SettingsSection } from "#/modules/settings/settings-section";
 
 export const Route = createFileRoute("/_authenticated/settings/account")({
 	component: AccountRoute,
@@ -141,84 +141,6 @@ const deletionMutation = createRyotHostMutation<
 	{ hostServices: KernelHostServices },
 );
 
-function AccountDeletion() {
-	const t = useT();
-	const { runtime } = Route.useRouteContext();
-	const navigate = Route.useNavigate();
-	const deletion = useRyotMutation(deletionMutation);
-	const [result, setResult] = useState<Deletion>();
-	const [failed, setFailed] = useState(false);
-	function submit(confirm: boolean) {
-		setFailed(false);
-		runtime.runFork(
-			deletion.mutateEffect(confirm).pipe(
-				Effect.matchCause({
-					onFailure: () => setFailed(true),
-					onSuccess: (next) => {
-						if (next.state === "accepted") {
-							void navigate({ to: "/auth", replace: true, search: { redirect: undefined } });
-						} else {
-							setResult(next);
-						}
-					},
-				}),
-			),
-		);
-	}
-	return (
-		<SettingsSection title={t(kernelMessage("client.settings.account.delete.title"))}>
-			<div className="flex flex-col items-start gap-3">
-				<p>{t(kernelMessage("client.settings.account.delete.scope"))}</p>
-				<Link className="underline" to="/settings/backups" search={{ restore: undefined }}>
-					{t(kernelMessage("client.settings.account.delete.export"))}
-				</Link>
-				{result?.state === "cloud" && (
-					<Button
-						type="button"
-						onClick={() =>
-							runtime.runFork(
-								runtime
-									.runSync(ExternalLinks)
-									.open({
-										url:
-											"https://ryot.io/delete-account?ticket=" + encodeURIComponent(result.ticket),
-									})
-									.pipe(Effect.catchCause(() => Effect.sync(() => setFailed(true)))),
-							)
-						}
-					>
-						{t(kernelMessage("client.settings.account.delete.cloud"))}
-					</Button>
-				)}
-				{result?.state === "reauthenticate" && (
-					<StatusMessage tone="error">
-						{t(kernelMessage("client.settings.account.delete.fresh"))}
-					</StatusMessage>
-				)}
-				{(!result || result.state === "ready") && (
-					<Button
-						type="button"
-						variant="secondary"
-						disabled={deletion.isPending}
-						onClick={() => submit(result?.state === "ready")}
-					>
-						{t(
-							result?.state === "ready"
-								? kernelMessage("client.settings.account.delete.confirm")
-								: kernelMessage("client.settings.account.delete.start"),
-						)}
-					</Button>
-				)}
-				{(failed || result?.state === "denied") && (
-					<StatusMessage tone="error">
-						{t(kernelMessage("client.settings.account.delete.error"))}
-					</StatusMessage>
-				)}
-			</div>
-		</SettingsSection>
-	);
-}
-
 function AccountRoute() {
 	const t = useT();
 	const { server, runtime } = Route.useRouteContext();
@@ -289,13 +211,120 @@ function AccountRoute() {
 					}
 				/>
 				<UsageSettings />
-				{!isDemo && <AccountDeletion />}
 				<AccountSession
 					error={signOut.error}
 					isPending={signOut.isPending}
 					onSignOut={() => signOut.mutateEffect()}
-				/>
+				>
+					{!isDemo && <AccountDeletion />}
+				</AccountSession>
 			</div>
 		</SettingsFrame>
+	);
+}
+
+function AccountDeletion() {
+	const t = useT();
+	const { runtime } = Route.useRouteContext();
+	const navigate = Route.useNavigate();
+	const deletion = useRyotMutation(deletionMutation);
+	const [result, setResult] = useState<Deletion>();
+
+	function submit(confirm: boolean) {
+		runtime.runFork(
+			deletion.mutateEffect(confirm).pipe(
+				Effect.matchCause({
+					onFailure: fail,
+					onSuccess: (next) => {
+						if (next.state === "accepted") {
+							void navigate({ to: "/auth", replace: true, search: { redirect: undefined } });
+						} else {
+							setResult(next);
+						}
+					},
+				}),
+			),
+		);
+	}
+	const close = () => setResult(undefined);
+	const fail = () => setResult({ state: "denied" });
+	function openCloud(ticket: string) {
+		const url = "https://ryot.io/delete-account?ticket=" + encodeURIComponent(ticket);
+		runtime.runFork(
+			runtime
+				.runSync(ExternalLinks)
+				.open({ url })
+				.pipe(Effect.matchCause({ onFailure: fail, onSuccess: close })),
+		);
+	}
+	const title = t(kernelMessage("client.settings.account.delete.title"));
+	return (
+		<>
+			<Button
+				type="button"
+				variant="dangerGhost"
+				onClick={() => submit(false)}
+				loading={!result && deletion.isPending}
+			>
+				<AppIcon name="trash-2" />
+				{title}
+			</Button>
+			{result && (
+				<Dialog
+					title={title}
+					onClose={close}
+					dismissible={!deletion.isPending}
+					closeLabel={t(kernelMessage("common.action.close"))}
+					footer={
+						<div className="flex w-full flex-wrap justify-end gap-2 *:grow">
+							<Button
+								type="button"
+								onClick={close}
+								variant="secondary"
+								disabled={deletion.isPending}
+							>
+								{t(kernelMessage("common.action.cancel"))}
+							</Button>
+							{result.state === "ready" && (
+								<Button
+									type="button"
+									variant="danger"
+									onClick={() => submit(true)}
+									loading={deletion.isPending}
+								>
+									{t(kernelMessage("client.settings.account.delete.confirm"))}
+								</Button>
+							)}
+							{result.state === "cloud" && (
+								<Button type="button" onClick={() => openCloud(result.ticket)}>
+									{t(kernelMessage("client.settings.account.delete.cloud"))}
+								</Button>
+							)}
+						</div>
+					}
+				>
+					<div className="flex flex-col items-start gap-3">
+						<p>{t(kernelMessage("client.settings.account.delete.scope"))}</p>
+						<Link
+							to="/settings/backups"
+							search={{ restore: undefined }}
+							className={buttonClassName("link")}
+						>
+							{t(kernelMessage("client.settings.account.delete.export"))}
+						</Link>
+						{result.state === "reauthenticate" && (
+							<StatusMessage tone="error">
+								{t(kernelMessage("client.settings.account.delete.fresh"))}
+							</StatusMessage>
+						)}
+						{result.state === "denied" && (
+							<StatusMessage tone="error">
+								{t(kernelMessage("client.settings.account.delete.error"))}
+							</StatusMessage>
+						)}
+					</div>
+				</Dialog>
+			)}
+		</>
 	);
 }
