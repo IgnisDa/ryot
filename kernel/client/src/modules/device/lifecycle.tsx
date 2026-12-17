@@ -2,30 +2,15 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { PluginNavigationTarget } from "@ryot-io/plugin-client-contract";
 import { Button } from "@ryot-io/plugin-ui-sdk";
+import type { PluginClientCatalogEntry } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { ManagedRuntime } from "effect";
 import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore } from "react";
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
+import { pluginCapabilityAvailable } from "#/modules/device/availability";
 import { DeviceService } from "#/modules/device/service";
 
 type DeviceRuntime = ManagedRuntime.ManagedRuntime<DeviceService, never>;
-
-export function DeviceScope(props: {
-	readonly scope: ApiScope;
-	readonly runtime: DeviceRuntime;
-	readonly onNavigate: (target: PluginNavigationTarget) => void;
-}) {
-	const navigate = useEffectEvent(props.onNavigate);
-	const { userId, serverUrl } = props.scope;
-	useLayoutEffect(() => {
-		const service = props.runtime.runSync(DeviceService);
-		props.runtime.runFork(service.setScope({ userId, serverUrl }, (target) => navigate(target)));
-		return () => {
-			props.runtime.runFork(service.setScope(undefined));
-		};
-	}, [props.runtime, serverUrl, userId]);
-	return null;
-}
 
 export function DeviceLifecycle(props: { readonly runtime: DeviceRuntime }) {
 	const t = useT();
@@ -77,4 +62,39 @@ export function ReturnShortcutBar(props: {
 			))}
 		</aside>
 	);
+}
+
+export function DeviceScope(props: {
+	readonly scope: ApiScope;
+	readonly runtime: DeviceRuntime;
+	readonly onNavigate: (target: PluginNavigationTarget) => void;
+	readonly catalog: readonly Pick<PluginClientCatalogEntry, "capabilities" | "installationId">[];
+}) {
+	const navigate = useEffectEvent(props.onNavigate);
+	const { userId, serverUrl } = props.scope;
+	useLayoutEffect(() => {
+		const service = props.runtime.runSync(DeviceService);
+		const reconcile = () => {
+			props.runtime.runFork(
+				service.setScope(
+					{ userId, serverUrl },
+					(target) => navigate(target),
+					(id, capability) =>
+						pluginCapabilityAvailable(capability) &&
+						props.catalog.some(
+							(entry) => entry.installationId === id && entry.capabilities?.includes(capability),
+						),
+				),
+			);
+		};
+		reconcile();
+		return service.subscribePermissions(reconcile);
+	}, [props.runtime, props.catalog, serverUrl, userId]);
+	useLayoutEffect(() => {
+		const service = props.runtime.runSync(DeviceService);
+		return () => {
+			props.runtime.runFork(service.setScope(undefined));
+		};
+	}, [props.runtime]);
+	return null;
 }

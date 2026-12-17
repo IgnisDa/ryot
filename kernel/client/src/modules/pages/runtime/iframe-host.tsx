@@ -72,6 +72,30 @@ const afterFlush = (
 		{ signal },
 	);
 
+export function PluginChromeFrame(props: {
+	readonly title: Text;
+	readonly compact: boolean;
+	readonly leading: ReactNode;
+	readonly safeAreaTop: number;
+	readonly children: ReactNode;
+}) {
+	const scrollRootRef = useRef<HTMLDivElement>(null);
+
+	return (
+		<div ref={scrollRootRef} className="ui-scroll-end h-full overflow-y-auto bg-bg">
+			<ScreenFrame
+				title={props.title}
+				compact={props.compact}
+				leading={props.leading}
+				scrollRootRef={scrollRootRef}
+				safeAreaTop={props.safeAreaTop}
+			>
+				{props.children}
+			</ScreenFrame>
+		</div>
+	);
+}
+
 export function PageIframeHost(
 	props: PluginBridgeHostHandlers & {
 		readonly title: Text;
@@ -379,7 +403,6 @@ export function PageIframeHost(
 			onRyotQL: (request) => latest.current.onQuery(request),
 			onAssets: (request) => latest.current.onAssets(request),
 			onUpload: (request) => latest.current.onUpload(request),
-			onDevice: (request) => latest.current.onDevice(request),
 			onNavigate: (request) => latest.current.onNavigate(request),
 			onPageSearch: (request) => latest.current.onPageSearch(request),
 			onCollection: (request) => latest.current.onCollection(request),
@@ -391,7 +414,6 @@ export function PageIframeHost(
 			onDeviceStorage: (request) => latest.current.onDeviceStorage(request),
 			onEditCollection: (request) => latest.current.onEditCollection(request),
 			onAddToCollection: (request) => latest.current.onAddToCollection(request),
-			onIosLiveActivity: (request) => latest.current.onIosLiveActivity(request),
 			onKernelShortcut: (shortcut) => latest.current.onKernelShortcut(shortcut),
 			watchEntities: (interest, onUpdate) => latest.current.watchEntities(interest, onUpdate),
 			onReportEntity: (request) => manageScreen(() => latest.current.onReportEntity(request)),
@@ -429,6 +451,14 @@ export function PageIframeHost(
 					latest.current.onOverlayState(count);
 				}
 			},
+			onDevice: (request) =>
+				updatePending.current || latest.current.inert || !latest.current.active
+					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
+					: latest.current.onDevice(request),
+			onIosLiveActivity: (request) =>
+				updatePending.current || latest.current.inert || !latest.current.active
+					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
+					: latest.current.onIosLiveActivity(request),
 			onNavigateBack: () => {
 				latest.current.onNavigateBack();
 				window.clearTimeout(backSettle.current);
@@ -680,30 +710,6 @@ function PageShortcut(props: { readonly onPress: () => void; readonly shortcut: 
 	});
 	useShortcut(props.shortcut, () => press.current());
 	return null;
-}
-
-function PluginChromeFrame(props: {
-	readonly title: Text;
-	readonly compact: boolean;
-	readonly leading: ReactNode;
-	readonly safeAreaTop: number;
-	readonly children: ReactNode;
-}) {
-	const scrollRootRef = useRef<HTMLDivElement>(null);
-
-	return (
-		<div ref={scrollRootRef} className="ui-scroll-end h-full overflow-y-auto bg-bg">
-			<ScreenFrame
-				title={props.title}
-				compact={props.compact}
-				leading={props.leading}
-				scrollRootRef={scrollRootRef}
-				safeAreaTop={props.safeAreaTop}
-			>
-				{props.children}
-			</ScreenFrame>
-		</div>
-	);
 }
 
 function PluginNotice(props: {

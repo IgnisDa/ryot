@@ -25,6 +25,7 @@ export const DevicePlatformLive = Layer.effect(
 		const delivered = new Map<number, Notification>();
 		let onTap: undefined | ((id: number) => void);
 		let wakeLock: undefined | WakeLockSentinel;
+		let askedForNotifications = false;
 		let awakeWanted = false;
 		let awakeGeneration = 0;
 		const cancelWeb = (id: number) => {
@@ -102,7 +103,7 @@ export const DevicePlatformLive = Layer.effect(
 						}
 					}
 				}),
-			schedule: (id, request) =>
+			schedule: (id, request, isAuthorized) =>
 				Effect.gen(function* () {
 					if (Date.parse(request.deadline) <= (yield* Clock.currentTimeMillis)) {
 						return { status: "done" } as const;
@@ -111,20 +112,21 @@ export const DevicePlatformLive = Layer.effect(
 						if (typeof Notification === "undefined") {
 							return { status: "unsupported" } as const;
 						}
-						const permission =
-							Notification.permission === "default"
-								? yield* Effect.tryPromise({
-										catch: platformError,
-										try: () => Notification.requestPermission(),
-									})
-								: Notification.permission;
-						if (permission !== "granted") {
+						let permission = Notification.permission;
+						if (permission === "default" && !askedForNotifications) {
+							askedForNotifications = true;
+							permission = yield* Effect.tryPromise({
+								catch: platformError,
+								try: () => Notification.requestPermission(),
+							});
+						}
+						if (permission !== "granted" || !isAuthorized()) {
 							return { status: "denied" } as const;
 						}
 						cancelWeb(id);
 						const deliver = Effect.sync(() => {
 							callbacks.delete(id);
-							if (document.visibilityState === "visible") {
+							if (document.visibilityState === "visible" || Notification.permission !== "granted") {
 								return;
 							}
 							const notification = new Notification(request.title, {
@@ -150,7 +152,7 @@ export const DevicePlatformLive = Layer.effect(
 						);
 						return { status: "inexact" } as const;
 					}
-					return yield* scheduleNativeAlert(LocalNotifications, android, id, request);
+					return yield* scheduleNativeAlert(LocalNotifications, android, id, request, isAuthorized);
 				}),
 		};
 	}),

@@ -21,6 +21,8 @@ import { isThemePreference, type ThemePreference } from "#/modules/theme/prefere
 import { clearQueuedPhotos } from "#/modules/trackers/photo-storage";
 import { clearTrackerDrafts } from "#/modules/trackers/records-storage";
 
+import { createPluginPermissions } from "./plugin-permissions";
+
 const RYOT_STORAGE_PREFIX = "ryot:";
 export const THEME_PREFERENCE_KEY = `${RYOT_STORAGE_PREFIX}theme`;
 export const INTERFACE_LOCALE_KEY = `${RYOT_STORAGE_PREFIX}interface-locale`;
@@ -190,189 +192,197 @@ const replaceActionDraft = (
 		),
 	).pipe(Effect.asVoid);
 
-const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Service"] => ({
-	clearServerSelection: Effect.sync(() => storage?.removeItem(SERVER_SELECTION_KEY)),
-	remove: (keys) => Effect.sync(() => keys.forEach((key) => storage?.removeItem(key))),
-	getPendingActions: (scope) => bestEffort([], () => readPendingActions(storage, scope)),
-	keepActionDraft: (scope, draft) => replaceActionDraft(storage, scope, draft.shortcutId, draft),
-	discardActionDraft: (scope, shortcutId) => replaceActionDraft(storage, scope, shortcutId, null),
-	setServerSelection: (origin) => Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
-	setThemePreference: (preference) =>
-		Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
-	dismissUpgradeNotice: (scope) =>
-		bestEffort(undefined, () => storage?.setItem(upgradeNoticeKey(scope), "dismissed")),
-	getUpgradeNoticeDismissed: (scope) =>
-		bestEffort(false, () => storage?.getItem(upgradeNoticeKey(scope)) === "dismissed"),
-	setRememberedProvider: (scope, schemaKey, providerId) =>
-		Effect.sync(() => storage?.setItem(rememberedProviderKey(scope, schemaKey), providerId)),
-	getInterfaceLocale: bestEffort(null, () => {
-		const value = storage?.getItem(INTERFACE_LOCALE_KEY);
-		return isLocaleTag(value) ? value : null;
-	}),
-	getThemePreference: Effect.sync(() => {
-		const value = storage?.getItem(THEME_PREFERENCE_KEY);
-		return isThemePreference(value) ? value : "system";
-	}),
-	setInterfaceLocale: (locale) =>
-		bestEffort(undefined, () =>
-			locale === null
-				? storage?.removeItem(INTERFACE_LOCALE_KEY)
-				: storage?.setItem(INTERFACE_LOCALE_KEY, locale),
-		),
-	getActionDraft: (scope, shortcutId) =>
-		Effect.map(
-			Clock.currentTimeMillis,
-			(now) =>
-				liveActionDrafts(storage, scope, now).find((draft) => draft.shortcutId === shortcutId) ??
-				null,
-		),
-	getRememberedProvider: (scope, schemaKey) =>
-		Effect.sync(() => {
-			const value = storage?.getItem(rememberedProviderKey(scope, schemaKey));
-			return isSandboxProviderId(value) ? value : null;
+const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Service"] => {
+	const permissions = createPluginPermissions(storage);
+	return {
+		permissions,
+		clearServerSelection: Effect.sync(() => storage?.removeItem(SERVER_SELECTION_KEY)),
+		remove: (keys) => Effect.sync(() => keys.forEach((key) => storage?.removeItem(key))),
+		getPendingActions: (scope) => bestEffort([], () => readPendingActions(storage, scope)),
+		keepActionDraft: (scope, draft) => replaceActionDraft(storage, scope, draft.shortcutId, draft),
+		discardActionDraft: (scope, shortcutId) => replaceActionDraft(storage, scope, shortcutId, null),
+		setServerSelection: (origin) =>
+			Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
+		setThemePreference: (preference) =>
+			Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
+		dismissUpgradeNotice: (scope) =>
+			bestEffort(undefined, () => storage?.setItem(upgradeNoticeKey(scope), "dismissed")),
+		getUpgradeNoticeDismissed: (scope) =>
+			bestEffort(false, () => storage?.getItem(upgradeNoticeKey(scope)) === "dismissed"),
+		setRememberedProvider: (scope, schemaKey, providerId) =>
+			Effect.sync(() => storage?.setItem(rememberedProviderKey(scope, schemaKey), providerId)),
+		getInterfaceLocale: bestEffort(null, () => {
+			const value = storage?.getItem(INTERFACE_LOCALE_KEY);
+			return isLocaleTag(value) ? value : null;
 		}),
-	removeDeviceStorageValue: (scope, pluginId, key) => {
-		if (!storage) {
-			return Effect.fail(unavailableDeviceStorageError());
-		}
-		return attemptDeviceStorageAccess(() =>
-			storage.removeItem(deviceStorageKey(scope, pluginId, key)),
-		);
-	},
-	getServerSelection: Effect.sync(() => {
-		const value = storage?.getItem(SERVER_SELECTION_KEY);
-		if (value === null || value === undefined) {
-			return null;
-		}
-		const result = parseServerOrigin(value);
-		return result.ok ? result.origin : null;
-	}),
-	retainPendingAction: (scope, action) =>
-		Effect.suspend(() =>
-			writePendingActions(storage, scope, [
-				...readPendingActions(storage, scope).filter(
-					({ idempotencyKey }) => idempotencyKey !== action.idempotencyKey,
-				),
-				action,
-			]),
-		),
-	releasePendingAction: (scope, idempotencyKey) =>
-		Effect.suspend(() =>
-			writePendingActions(
-				storage,
-				scope,
-				readPendingActions(storage, scope).filter(
-					(action) => action.idempotencyKey !== idempotencyKey,
-				),
+		getThemePreference: Effect.sync(() => {
+			const value = storage?.getItem(THEME_PREFERENCE_KEY);
+			return isThemePreference(value) ? value : "system";
+		}),
+		setInterfaceLocale: (locale) =>
+			bestEffort(undefined, () =>
+				locale === null
+					? storage?.removeItem(INTERFACE_LOCALE_KEY)
+					: storage?.setItem(INTERFACE_LOCALE_KEY, locale),
 			),
-		).pipe(Effect.asVoid),
-	setDeviceState: (state) =>
-		encodeDeviceState(state).pipe(
-			Effect.mapError(deviceStateAccessError),
-			Effect.flatMap((encoded) =>
-				Effect.try({
-					catch: deviceStateAccessError,
-					try: () => storage?.setItem(DEVICE_STATE_KEY, encoded),
-				}),
+		getRememberedProvider: (scope, schemaKey) =>
+			Effect.sync(() => {
+				const value = storage?.getItem(rememberedProviderKey(scope, schemaKey));
+				return isSandboxProviderId(value) ? value : null;
+			}),
+		getActionDraft: (scope, shortcutId) =>
+			Effect.map(
+				Clock.currentTimeMillis,
+				(now) =>
+					liveActionDrafts(storage, scope, now).find((draft) => draft.shortcutId === shortcutId) ??
+					null,
 			),
-		),
-	setRecentDestinations: (scope, destinations) =>
-		encodeRecentDestinations(destinations).pipe(
-			Effect.flatMap((encoded) =>
-				bestEffort(undefined, () => storage?.setItem(recentDestinationsKey(scope), encoded)),
-			),
-			Effect.orElseSucceed(() => undefined),
-		),
-	getRecentDestinations: (scope) =>
-		bestEffort([], () => {
-			const value = storage?.getItem(recentDestinationsKey(scope));
-			if (value === null || value === undefined) {
-				return [];
+		removeDeviceStorageValue: (scope, pluginId, key) => {
+			if (!storage) {
+				return Effect.fail(unavailableDeviceStorageError());
 			}
-			return Option.getOrElse(decodeRecentDestinations(value), () => []);
-		}),
-	getDeviceState: Effect.try({
-		catch: deviceStateAccessError,
-		try: () => storage?.getItem(DEVICE_STATE_KEY),
-	}).pipe(
-		Effect.flatMap((value) =>
-			value === null || value === undefined
-				? Effect.succeed(emptyDeviceState)
-				: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
-		),
-	),
-	getDeviceStorageValue: (scope, pluginId, key) => {
-		if (!storage) {
-			return Effect.fail(unavailableDeviceStorageError());
-		}
-		return attemptDeviceStorageAccess(() => {
-			const value = storage.getItem(deviceStorageKey(scope, pluginId, key));
-			if (value === null) {
+			return attemptDeviceStorageAccess(() =>
+				storage.removeItem(deviceStorageKey(scope, pluginId, key)),
+			);
+		},
+		getServerSelection: Effect.sync(() => {
+			const value = storage?.getItem(SERVER_SELECTION_KEY);
+			if (value === null || value === undefined) {
 				return null;
 			}
-			const decoded = decodeDeviceStorageValue(value);
-			if (Option.isNone(decoded)) {
-				throw new DeviceStorageAccessError({ cause: new Error("Stored plugin value is invalid") });
-			}
-			return decoded.value;
-		});
-	},
-	clearAccountStorage: (scope) =>
-		bestEffort(undefined, () => {
-			writeJournalDraft(journalDraftKey(scope), "");
-			if (storage) {
-				clearTrackerDrafts(storage, scope);
-				for (const key of [recentDestinationsKey, pendingActionsKey, actionDraftsKey]) {
-					const root = key(scope, null);
-					storage.removeItem(root);
-					for (const stored of keysWithPrefix(storage, root + ":app:")) {
-						storage.removeItem(stored);
-					}
+			const result = parseServerOrigin(value);
+			return result.ok ? result.origin : null;
+		}),
+		retainPendingAction: (scope, action) =>
+			Effect.suspend(() =>
+				writePendingActions(storage, scope, [
+					...readPendingActions(storage, scope).filter(
+						({ idempotencyKey }) => idempotencyKey !== action.idempotencyKey,
+					),
+					action,
+				]),
+			),
+		releasePendingAction: (scope, idempotencyKey) =>
+			Effect.suspend(() =>
+				writePendingActions(
+					storage,
+					scope,
+					readPendingActions(storage, scope).filter(
+						(action) => action.idempotencyKey !== idempotencyKey,
+					),
+				),
+			).pipe(Effect.asVoid),
+		setRecentDestinations: (scope, destinations) =>
+			encodeRecentDestinations(destinations).pipe(
+				Effect.flatMap((encoded) =>
+					bestEffort(undefined, () => storage?.setItem(recentDestinationsKey(scope), encoded)),
+				),
+				Effect.orElseSucceed(() => undefined),
+			),
+		getRecentDestinations: (scope) =>
+			bestEffort([], () => {
+				const value = storage?.getItem(recentDestinationsKey(scope));
+				if (value === null || value === undefined) {
+					return [];
 				}
-				keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
-					(key) => storage.removeItem(key),
-				);
+				return Option.getOrElse(decodeRecentDestinations(value), () => []);
+			}),
+		setDeviceState: (state) =>
+			encodeDeviceState(state).pipe(
+				Effect.mapError(deviceStateAccessError),
+				Effect.flatMap((encoded) =>
+					Effect.try({
+						catch: deviceStateAccessError,
+						try: () => storage?.setItem(DEVICE_STATE_KEY, encoded),
+					}),
+				),
+			),
+		getDeviceState: Effect.try({
+			catch: deviceStateAccessError,
+			try: () => storage?.getItem(DEVICE_STATE_KEY),
+		}).pipe(
+			Effect.flatMap((value) =>
+				value === null || value === undefined
+					? Effect.succeed(emptyDeviceState)
+					: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
+			),
+		),
+		getDeviceStorageValue: (scope, pluginId, key) => {
+			if (!storage) {
+				return Effect.fail(unavailableDeviceStorageError());
 			}
-		}).pipe(Effect.andThen(clearQueuedPhotos(scope))),
-	setDeviceStorageValue: (scope, pluginId, key, value) => {
-		if (!storage) {
-			return Effect.fail(unavailableDeviceStorageError());
-		}
-		const entry = deviceStorageKey(scope, pluginId, key);
-		const owner = deviceStorageOwnerPrefix(scope.serverUrl, scope.userId, pluginId);
-		const entryBytes = (storedKey: string, encoded: string) =>
-			utf8ByteLength(storedKey.slice(owner.length)) + utf8ByteLength(encoded);
-		return encodeDeviceStorageValue(value).pipe(
-			Effect.mapError((cause) => new DeviceStorageAccessError({ cause })),
-			// Counting and writing in one synchronous step keeps this tab's writes from racing the bound.
-			Effect.flatMap((encoded) =>
-				Effect.try({
-					catch: (cause) =>
-						isQuotaExceededError(cause)
-							? new DeviceStorageQuotaError()
-							: new DeviceStorageAccessError({ cause }),
-					try: () => {
-						const used = keysWithPrefix(storage, owner)
-							.filter((storedKey) => storedKey !== entry)
-							.reduce(
-								(total, storedKey) =>
-									total + entryBytes(storedKey, storage.getItem(storedKey) ?? ""),
-								0,
-							);
-						if (used + entryBytes(entry, encoded) > DEVICE_STORAGE_PLUGIN_MAX_BYTES) {
-							return false;
+			return attemptDeviceStorageAccess(() => {
+				const value = storage.getItem(deviceStorageKey(scope, pluginId, key));
+				if (value === null) {
+					return null;
+				}
+				const decoded = decodeDeviceStorageValue(value);
+				if (Option.isNone(decoded)) {
+					throw new DeviceStorageAccessError({
+						cause: new Error("Stored plugin value is invalid"),
+					});
+				}
+				return decoded.value;
+			});
+		},
+		clearAccountStorage: (scope) =>
+			bestEffort(undefined, () => {
+				permissions.clear(scope);
+				writeJournalDraft(journalDraftKey(scope), "");
+				if (storage) {
+					clearTrackerDrafts(storage, scope);
+					for (const key of [recentDestinationsKey, pendingActionsKey, actionDraftsKey]) {
+						const root = key(scope, null);
+						storage.removeItem(root);
+						for (const stored of keysWithPrefix(storage, root + ":app:")) {
+							storage.removeItem(stored);
 						}
-						storage.setItem(entry, encoded);
-						return true;
-					},
-				}),
-			),
-			Effect.flatMap((stored) =>
-				stored ? Effect.void : Effect.fail(new DeviceStorageQuotaError()),
-			),
-		);
-	},
-});
+					}
+					keysWithPrefix(storage, deviceStorageOwnerPrefix(scope.serverUrl, scope.userId)).forEach(
+						(key) => storage.removeItem(key),
+					);
+				}
+			}).pipe(Effect.andThen(clearQueuedPhotos(scope))),
+		setDeviceStorageValue: (scope, pluginId, key, value) => {
+			if (!storage) {
+				return Effect.fail(unavailableDeviceStorageError());
+			}
+			const entry = deviceStorageKey(scope, pluginId, key);
+			const owner = deviceStorageOwnerPrefix(scope.serverUrl, scope.userId, pluginId);
+			const entryBytes = (storedKey: string, encoded: string) =>
+				utf8ByteLength(storedKey.slice(owner.length)) + utf8ByteLength(encoded);
+			return encodeDeviceStorageValue(value).pipe(
+				Effect.mapError((cause) => new DeviceStorageAccessError({ cause })),
+				// Counting and writing in one synchronous step keeps this tab's writes from racing the bound.
+				Effect.flatMap((encoded) =>
+					Effect.try({
+						catch: (cause) =>
+							isQuotaExceededError(cause)
+								? new DeviceStorageQuotaError()
+								: new DeviceStorageAccessError({ cause }),
+						try: () => {
+							const used = keysWithPrefix(storage, owner)
+								.filter((storedKey) => storedKey !== entry)
+								.reduce(
+									(total, storedKey) =>
+										total + entryBytes(storedKey, storage.getItem(storedKey) ?? ""),
+									0,
+								);
+							if (used + entryBytes(entry, encoded) > DEVICE_STORAGE_PLUGIN_MAX_BYTES) {
+								return false;
+							}
+							storage.setItem(entry, encoded);
+							return true;
+						},
+					}),
+				),
+				Effect.flatMap((stored) =>
+					stored ? Effect.void : Effect.fail(new DeviceStorageQuotaError()),
+				),
+			);
+		},
+	};
+};
 
 export class ClientStorage extends Context.Service<
 	ClientStorage,
@@ -382,6 +392,7 @@ export class ClientStorage extends Context.Service<
 		readonly getInterfaceLocale: Effect.Effect<null | string>;
 		readonly getThemePreference: Effect.Effect<ThemePreference>;
 		readonly getServerSelection: Effect.Effect<null | ServerOrigin>;
+		readonly permissions: ReturnType<typeof createPluginPermissions>;
 		readonly remove: (keys: readonly string[]) => Effect.Effect<void>;
 		/** Removes what this device keeps for one account: plugin device storage, action drafts, and unconfirmed actions. */
 		readonly clearAccountStorage: (scope: ApiScope) => Effect.Effect<void>;

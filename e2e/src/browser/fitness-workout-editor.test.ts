@@ -327,6 +327,54 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
+it.live("keeps a rest timer after reopening a workout from Home without native alerts", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const name = "Upper body";
+		const { exerciseId } = yield* createExerciseEntityFixture(client, { name: "Bench press" });
+		yield* updateExerciseOverrides(client, { exerciseId, overrides: { normalRestTime: 120 } });
+		yield* createWorkoutTemplateEntityFixture(client, { name, exerciseId });
+		const page = yield* (yield* Playwright.Browser).newPage({
+			viewport: { width: 390, height: 844 },
+		});
+		yield* signInThroughHostedOAuth(page, email, password, {
+			entryPath: "/home",
+			manualPermissions: true,
+		});
+		const allow = page.getByRole("button", { exact: true, name: "Allow data access" });
+		yield* allow.click();
+		const home = page.locator('iframe[title="Home plugin"]').contentFrame();
+		yield* home.getByRole("link", { exact: true, name: `Start ${name}` }).click();
+		yield* allow.click();
+		const frame = pluginFrame(page);
+		const deny = page.getByRole("button", { exact: true, name: "Don’t allow" });
+		yield* page.getByRole("dialog", { name: "Keep the screen awake" }).waitFor();
+		yield* deny.click();
+		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
+		yield* page.getByRole("dialog", { name: "Schedule alerts" }).waitFor();
+		yield* deny.click();
+		const rest = frame.getByRole("timer", { name: "Rest remaining" });
+		yield* rest.waitFor();
+		yield* frame
+			.getByText("Some alerts aren't available on this device.", { exact: true })
+			.waitFor();
+		yield* page.reload();
+		yield* rest.waitFor();
+		yield* frame.getByText("Bench press", { exact: true }).first().waitFor();
+		expect(yield* deny.count).toBe(0);
+		yield* frame.getByRole("button", { exact: true, name: "Skip rest" }).click();
+		yield* rest.waitFor({ state: "hidden" });
+		yield* submitDraft(frame, { review: "Finish", confirm: "Save workout" });
+		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
+		yield* draftHeading(frame, name).waitFor();
+		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
+		const alerts = page.getByRole("listitem").filter({ hasText: "Schedule alerts" });
+		yield* alerts.getByRole("button", { exact: true, name: "Allow" }).click();
+		yield* alerts.getByRole("button", { exact: true, name: "Revoke" }).click();
+		yield* alerts.getByRole("button", { exact: true, name: "Allow" }).waitFor();
+	}).pipe(PlaywrightSpawner.withBrowser),
+);
+
 it.live("starts workouts from list Add and templates while guarding another draft", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();

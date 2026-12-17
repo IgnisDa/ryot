@@ -79,11 +79,24 @@ export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesS
 					yield* setScope(undefined);
 				}
 			});
+			const revoke = (scope: ApiScope, installationId: string) =>
+				mutex.withPermit(
+					Effect.gen(function* () {
+						if (scopeKey === apiScopeKey(scope)) {
+							yield* platform.retainOwners(
+								installations
+									.filter((entry) => entry.installationId !== installationId)
+									.map((entry) => ownerKey(scope, entry)),
+							);
+						}
+					}).pipe(Effect.uninterruptible),
+				);
 			const outcome = (
 				scope: ApiScope,
 				contributors: PreparedClientPage["identity"]["contributors"],
 				active: boolean,
 				request: PluginIosLiveActivityRequest,
+				isAuthorized: () => boolean,
 			): Effect.Effect<PluginIosLiveActivityOutcome> => {
 				const requestedGeneration = generation;
 				return mutex
@@ -105,6 +118,9 @@ export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesS
 							) {
 								return { outcome: "failure", reason: "invalid-request" } as const;
 							}
+							if (!isAuthorized()) {
+								return { outcome: "success", value: { status: "denied" } } as const;
+							}
 							if (request.action === "start" && !active) {
 								return { outcome: "success", value: { status: "foreground-required" } } as const;
 							}
@@ -120,6 +136,9 @@ export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesS
 							if (requestedGeneration !== generation) {
 								return { outcome: "failure", reason: "invalid-request" } as const;
 							}
+							if (!isAuthorized()) {
+								return { outcome: "success", value: { status: "denied" } } as const;
+							}
 							const value = yield* platform.request(ownerKey(scope, installation), request);
 							return { value, outcome: "success" } as const;
 						}),
@@ -129,7 +148,7 @@ export class IosLiveActivitiesService extends Context.Service<IosLiveActivitiesS
 						Effect.orElseSucceed(() => ({ outcome: "failure", reason: "transport" }) as const),
 					);
 			};
-			return { outcome, setScope, clearScope };
+			return { revoke, outcome, setScope, clearScope };
 		}),
 	},
 ) {

@@ -355,7 +355,7 @@ function mount(options: {
 			makeRyotQLApi(options.ryotql === undefined ? {} : { execute: options.ryotql }),
 		).pipe(
 			Layer.provideMerge(OAuthRouteStubs),
-			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub())),
+			Layer.provideMerge(Layer.succeed(ClientStorage, makeStorageStub(entries))),
 		),
 	);
 	const router = getRouter(

@@ -65,24 +65,44 @@ it.live(
 					installationId: "installation-1",
 				},
 			] as const;
-			const view = render(<DeviceScope scope={scope} runtime={runtime} onNavigate={() => {}} />);
+			const catalog = [
+				{ installationId: "installation-1", capabilities: ["scheduled-alerts"] },
+			] as const;
+			const view = render(
+				<DeviceScope scope={scope} catalog={catalog} runtime={runtime} onNavigate={() => {}} />,
+			);
 			try {
 				yield* runtime
 					.runSync(DeviceService)
-					.outcome(scope, contributors, "frame", true, {
-						pluginId,
-						body: "",
-						key: "timer",
-						audible: true,
-						action: "schedule",
-						title: "Timer complete",
-						deadline: "2030-01-01T00:00:00.000Z",
-						target: { packageId, search: "", path: "/editor", kind: "plugin-route" },
-					});
-				view.rerender(<DeviceScope runtime={runtime} scope={{ ...scope }} onNavigate={() => {}} />);
+					.outcome(
+						scope,
+						contributors,
+						"frame",
+						true,
+						{
+							pluginId,
+							body: "",
+							key: "timer",
+							audible: true,
+							action: "schedule",
+							title: "Timer complete",
+							deadline: "2030-01-01T00:00:00.000Z",
+							target: { packageId, search: "", path: "/editor", kind: "plugin-route" },
+						},
+						() => true,
+					);
+				view.rerender(
+					<DeviceScope
+						catalog={catalog}
+						runtime={runtime}
+						scope={{ ...scope }}
+						onNavigate={() => {}}
+					/>,
+				);
 				expect(cancelled).toEqual([]);
 				view.rerender(
 					<DeviceScope
+						catalog={catalog}
 						runtime={runtime}
 						onNavigate={() => {}}
 						scope={{ ...scope, userId: "user-2" }}
@@ -137,11 +157,18 @@ it.live(
 			const first = makeRuntime();
 			const service = first.runSync(DeviceService);
 			yield* service.setScope(scope);
-			yield* service.outcome(scope, contributors, "frame", true, {
-				pluginId,
-				action: "return-shortcut",
-				shortcut: { target, label: { key: "shortcut.resume" } },
-			});
+			yield* service.outcome(
+				scope,
+				contributors,
+				"frame",
+				true,
+				{
+					pluginId,
+					action: "return-shortcut",
+					shortcut: { target, label: { key: "shortcut.resume" } },
+				},
+				() => true,
+			);
 			yield* first.disposeEffect;
 			const restored = makeRuntime();
 			const restoredService = restored.runSync(DeviceService);
@@ -185,11 +212,14 @@ it.live(
 				);
 				expect(navigations).toEqual([target]);
 				view.unmount();
-				yield* restoredService.outcome(scope, contributors, "frame", true, {
-					pluginId,
-					shortcut: null,
-					action: "return-shortcut",
-				});
+				yield* restoredService.outcome(
+					scope,
+					contributors,
+					"frame",
+					true,
+					{ pluginId, shortcut: null, action: "return-shortcut" },
+					() => true,
+				);
 				expect(stored.shortcuts).toEqual([]);
 			} finally {
 				cleanup();

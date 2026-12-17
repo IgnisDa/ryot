@@ -319,6 +319,19 @@ uses its own navigation path.
 Every route has one `<main>`, one `<h1>`, and one `usePageTitle` owner, including pending, error,
 not-found, and plugin-ready branches. The root owns the skip link and route announcer.
 
+## Plugin permissions
+
+Before loading a document, the shell asks for consent to the set of plugin installations
+sharing its JavaScript environment. Each contributor can see the page context, account preferences,
+query results, files and other contributors’ data in that environment. Draft consent is bound to
+the preview code. Revoking data access in **Settings → Plugin preferences** unloads affected frames.
+
+Device requests require a current, active, single-plugin page, a declaration in the installed
+revision and a separate local decision for the server, account and installation. Home, Analytics
+and previews cannot request device access. The platform and OS may still decline. All five device
+features are disabled for plugins on iOS pending Apple approval, including Live Activities.
+The native implementation below describes the platform support behind that gate.
+
 ## Native Builds
 
 `modules/device` owns scheduled alerts, screen-awake demand, foreground haptics, and scoped return

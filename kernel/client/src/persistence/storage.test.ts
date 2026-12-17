@@ -23,6 +23,8 @@ import {
 } from "#/persistence/storage";
 import { FakeBrowserStorage, fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
+import { dataPermissionKey, devicePermissionKey } from "./plugin-permissions";
+
 const unavailable = () => {
 	throw new Error("storage unavailable");
 };
@@ -77,6 +79,32 @@ describe("browser persistence", () => {
 		);
 	});
 
+	layer(fakeClientStorageLayer())((test) => {
+		test.effect(
+			"keeps decisions local to the account, server, installation and exact contributor group",
+			() =>
+				Effect.gen(function* () {
+					const { permissions } = yield* ClientStorage;
+					const key = devicePermissionKey("one", "haptics");
+					const group = dataPermissionKey(["one", "two"]);
+					permissions.decide(signedOut, key, true);
+					permissions.decide(signedOut, group, true);
+					expect(permissions.decision(signedOut, dataPermissionKey(["two", "one"]))).toBe(true);
+					expect(permissions.decision(signedOut, dataPermissionKey(["one"]))).toBeUndefined();
+					expect(
+						permissions.decision(signedOut, devicePermissionKey("new", "haptics")),
+					).toBeUndefined();
+					expect(permissions.decision({ ...signedOut, userId: "second" }, key)).toBeUndefined();
+					expect(permissions.decision({ ...signedOut, serverUrl: twoOrigin }, key)).toBeUndefined();
+					permissions.revokeData(signedOut, "two");
+					expect(permissions.decision(signedOut, group)).toBeUndefined();
+					expect(permissions.decision(signedOut, key)).toBe(true);
+					permissions.decide(signedOut, key, false);
+					expect(permissions.decision(signedOut, key)).toBe(false);
+				}),
+			testTimeout,
+		);
+	});
 	layer(fakeClientStorageLayer())((test) => {
 		test.effect(
 			"persists valid themes and defaults invalid values to system",

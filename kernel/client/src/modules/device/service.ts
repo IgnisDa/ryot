@@ -1,4 +1,5 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import type {
@@ -9,7 +10,7 @@ import type {
 	PluginNavigationTarget,
 } from "@ryot-io/plugin-client-contract";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
-import { Context, Effect, Exit, Layer, Schema, Scope, Semaphore } from "effect";
+import { Context, Effect, Exit, Layer, Result, Schema, Scope, Semaphore } from "effect";
 
 import type { ApiScope } from "#/api/scope";
 import { apiScopeKey } from "#/api/scope";
@@ -20,6 +21,7 @@ import {
 	MAX_NATIVE_ALERT_ID,
 } from "#/modules/device/state";
 import { validatePluginLocation } from "#/modules/plugins/catalog/location";
+import { devicePermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 
 const MAX_PATH_LENGTH = 512;
@@ -47,13 +49,14 @@ export class DevicePlatform extends Context.Service<
 		readonly haptic: (kind: PluginHapticKind) => Effect.Effect<void>;
 		readonly cancel: (id: number) => Effect.Effect<void, DevicePlatformError>;
 		readonly awake: (enabled: boolean) => Effect.Effect<void, DevicePlatformError>;
-		readonly schedule: (
-			id: number,
-			request: ScheduleRequest,
-		) => Effect.Effect<PluginDeviceResult, DevicePlatformError>;
 		readonly nameAlertChannels: (
 			names: AlertChannelNames,
 		) => Effect.Effect<void, DevicePlatformError | AlertChannelsUnsupported>;
+		readonly schedule: (
+			id: number,
+			request: ScheduleRequest,
+			isAuthorized: () => boolean,
+		) => Effect.Effect<PluginDeviceResult, DevicePlatformError>;
 		readonly listen: (
 			tap: (id: number) => void,
 			foreground: (active: boolean) => void,
@@ -73,7 +76,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 			const mutex = Semaphore.makeUnsafe(1);
 			const listeners = createListeners();
 			const alertListeners = createListeners();
-			const demands = new Map<string, { active: boolean; enabled: boolean }>();
+			const demands = new Map<string, { active: boolean; installationId: string }>();
 			let state: DeviceState = emptyDeviceState;
 			let loaded = false;
 			let activeScope: string | undefined;
@@ -100,7 +103,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				const enabled =
 					foreground &&
 					activeScope !== undefined &&
-					[...demands.values()].some((demand) => demand.enabled && demand.active);
+					[...demands.values()].some((demand) => demand.active);
 				if (awake !== enabled) {
 					yield* platform.awake(enabled);
 					awake = enabled;
@@ -163,9 +166,45 @@ export class DeviceService extends Context.Service<DeviceService>()(
 					);
 				}),
 			);
+			const removeAccess = Effect.fn("DeviceService.removeAccess")(function* (
+				remove: (installationId: string, capability: "keep-awake" | "scheduled-alerts") => boolean,
+			) {
+				for (const [frame, demand] of demands) {
+					if (remove(demand.installationId, "keep-awake")) {
+						demands.delete(frame);
+					}
+				}
+				yield* updateAwake();
+				yield* load;
+				const alerts = state.alerts.filter(
+					(alert) =>
+						alert.scope === activeScope && !remove(alert.installationId, "scheduled-alerts"),
+				);
+				for (const alert of state.alerts) {
+					if (!alerts.includes(alert)) {
+						yield* platform.cancel(alert.id);
+					}
+				}
+				if (alerts.length !== state.alerts.length) {
+					yield* commit({ ...state, alerts });
+				}
+			});
+			const revoke = (
+				scope: ApiScope,
+				installationId: string,
+				capability: PluginClientCapability,
+			) =>
+				mutex.withPermit(
+					Effect.suspend(() =>
+						apiScopeKey(scope) === activeScope
+							? removeAccess((id, kind) => id === installationId && kind === capability)
+							: Effect.void,
+					).pipe(Effect.uninterruptible),
+				);
 			const setScope = Effect.fn("DeviceService.setScope")(function* (
 				scope: ApiScope | undefined,
 				onNavigate?: (target: PluginNavigationTarget) => void,
+				allows?: (id: string, capability: PluginClientCapability) => boolean,
 			) {
 				const next = scope === undefined ? undefined : apiScopeKey(scope);
 				if (activeScope !== next) {
@@ -175,18 +214,15 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				navigate = onNavigate;
 				yield* mutex.withPermit(
 					Effect.gen(function* () {
-						yield* load;
-						const boundScope = activeScope;
-						yield* updateAwake();
-						for (const alert of state.alerts) {
-							if (alert.scope !== boundScope) {
-								yield* platform.cancel(alert.id);
-							}
+						if (activeScope !== next) {
+							return;
 						}
-						yield* commit({
-							...state,
-							alerts: state.alerts.filter((alert) => alert.scope === boundScope),
-						});
+						const decisions = scope && allows ? storage.permissions.read(scope) : undefined;
+						yield* removeAccess(
+							(id, capability) =>
+								allows !== undefined &&
+								(!allows(id, capability) || !decisions?.[devicePermissionKey(id, capability)]),
+						);
 						routeTap();
 					}),
 				);
@@ -214,6 +250,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				frame: string,
 				active: boolean,
 				request: Exclude<PluginDeviceRequest, { action: "export-file" }>,
+				isAuthorized: () => boolean,
 			): Effect.Effect<PluginDeviceOutcome> =>
 				mutex
 					.withPermit(
@@ -222,6 +259,9 @@ export class DeviceService extends Context.Service<DeviceService>()(
 							const key = apiScopeKey(scope);
 							if (activeScope !== key) {
 								return { outcome: "failure", reason: "invalid-request" } as const;
+							}
+							if (!isAuthorized()) {
+								return { outcome: "success", value: { status: "denied" } } as const;
 							}
 							if (request.action === "haptic") {
 								if (active && foreground) {
@@ -254,8 +294,16 @@ export class DeviceService extends Context.Service<DeviceService>()(
 								entry.scope === key && entry.installationId === owner.installationId;
 							let value: PluginDeviceResult = { status: "done" };
 							if (request.action === "awake") {
-								demands.set(frame, { active, enabled: request.enabled });
-								yield* updateAwake();
+								if (request.enabled) {
+									demands.set(frame, { active, installationId: owner.installationId });
+								} else {
+									demands.delete(frame);
+								}
+								const applied = yield* Effect.result(updateAwake());
+								if (Result.isFailure(applied)) {
+									demands.delete(frame);
+									return { outcome: "success", value: { status: "denied" } } as const;
+								}
 							} else if (request.action === "return-shortcut") {
 								yield* commit({
 									...state,
@@ -305,7 +353,13 @@ export class DeviceService extends Context.Service<DeviceService>()(
 										],
 									});
 									yield* ensureChannels;
-									value = yield* platform.schedule(id, request);
+									const allowed = () => activeScope === key && isAuthorized();
+									value = allowed()
+										? yield* platform.schedule(id, request, allowed)
+										: { status: "denied" };
+									if (value.status !== "scheduled" && value.status !== "inexact") {
+										yield* commit({ ...state, alerts });
+									}
 								}
 							}
 							return { value, outcome: "success" } as const;
@@ -314,6 +368,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 					.pipe(Effect.orElseSucceed(() => ({ outcome: "failure", reason: "transport" }) as const));
 			return {
 				start,
+				revoke,
 				outcome,
 				setScope,
 				releaseFrame,
@@ -321,6 +376,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				subscribe: listeners.subscribe,
 				shortcuts: () => state.shortcuts,
 				subscribeAlerts: alertListeners.subscribe,
+				subscribePermissions: storage.permissions.subscribe,
 				stop: mutex.withPermit(
 					Effect.gen(function* () {
 						if (listenerScope) {

@@ -3,6 +3,8 @@ import { Context, Effect, Layer } from "effect";
 import { emptyDeviceState } from "#/modules/device/state";
 import { type BrowserStorage, ClientStorage, clientStorageLayer } from "#/persistence/storage";
 
+import { createPluginPermissions } from "./plugin-permissions";
+
 export const makeClientStorageStub = (
 	overrides: Partial<ClientStorage["Service"]> = {},
 ): ClientStorage["Service"] => ({
@@ -25,6 +27,7 @@ export const makeClientStorageStub = (
 	getActionDraft: () => Effect.succeed(null),
 	getPendingActions: () => Effect.succeed([]),
 	removeDeviceStorageValue: () => Effect.void,
+	permissions: createPluginPermissions(undefined),
 	retainPendingAction: () => Effect.succeed(true),
 	getRecentDestinations: () => Effect.succeed([]),
 	getDeviceState: Effect.succeed(emptyDeviceState),

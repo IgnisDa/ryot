@@ -78,25 +78,52 @@ const harness = (
 
 describe("iOS Live Activity authority", () => {
 	it.effect(
+		"ends the revoked installation and refuses stale requests",
+		() =>
+			Effect.gen(function* () {
+				const state = harness();
+				const service = yield* state.service;
+				yield* service.setScope(scope, [
+					installation,
+					{ ...installation, installationId: "second" },
+				]);
+				yield* service.revoke(scope, installation.installationId);
+				expect(state.retained.at(-1)).toEqual(state.retained[0]?.slice(1));
+				expect(yield* service.outcome(scope, contributors, true, request, () => false)).toEqual({
+					outcome: "success",
+					value: { status: "denied" },
+				});
+				expect(state.calls).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
 		"rejects foreign contributors, installations, scopes, and inactive starts",
 		() => {
 			const state = harness();
 			return Effect.gen(function* () {
 				const service = yield* state.service;
 				yield* service.setScope(scope, [installation]);
-				expect(yield* service.outcome(scope, [], true, request)).toEqual({
+				expect(yield* service.outcome(scope, [], true, request, () => true)).toEqual({
 					outcome: "failure",
 					reason: "invalid-request",
 				});
 				expect(
-					yield* service.outcome({ ...scope, userId: "other" }, contributors, true, request),
+					yield* service.outcome(
+						{ ...scope, userId: "other" },
+						contributors,
+						true,
+						request,
+						() => true,
+					),
 				).toEqual({ outcome: "failure", reason: "invalid-request" });
-				expect(yield* service.outcome(scope, contributors, false, request)).toEqual({
+				expect(yield* service.outcome(scope, contributors, false, request, () => true)).toEqual({
 					outcome: "success",
 					value: { status: "foreground-required" },
 				});
 				yield* service.setScope(scope, [{ ...installation, installationId: "replacement" }]);
-				expect(yield* service.outcome(scope, contributors, true, request)).toEqual({
+				expect(yield* service.outcome(scope, contributors, true, request, () => true)).toEqual({
 					outcome: "failure",
 					reason: "invalid-request",
 				});
@@ -113,7 +140,7 @@ describe("iOS Live Activity authority", () => {
 			return Effect.gen(function* () {
 				const service = yield* state.service;
 				yield* service.setScope(scope, [installation]);
-				expect(yield* service.outcome(scope, contributors, true, request)).toEqual({
+				expect(yield* service.outcome(scope, contributors, true, request, () => true)).toEqual({
 					outcome: "success",
 					value: { status: "active" },
 				});
@@ -126,7 +153,7 @@ describe("iOS Live Activity authority", () => {
 				yield* service.setScope(scope, []);
 				expect(state.retained.at(-1)).toEqual([]);
 				yield* service.setScope(undefined);
-				expect(yield* service.outcome(scope, contributors, true, request)).toEqual({
+				expect(yield* service.outcome(scope, contributors, true, request, () => true)).toEqual({
 					outcome: "failure",
 					reason: "invalid-request",
 				});
@@ -152,7 +179,7 @@ describe("iOS Live Activity authority", () => {
 				yield* service.setScope(scope, [installation]);
 				block = true;
 				const pending = yield* Effect.forkChild(
-					service.outcome(scope, contributors, true, request),
+					service.outcome(scope, contributors, true, request, () => true),
 				);
 				yield* Deferred.await(started);
 				const logout = yield* Effect.forkChild(service.setScope(undefined));
@@ -179,24 +206,30 @@ describe("iOS Live Activity authority", () => {
 				yield* service.setScope(scope, [installation]);
 				const text = "界".repeat(96);
 				expect(
-					yield* service.outcome(scope, contributors, true, {
-						...request,
-						content: {
-							...content,
-							title: text,
-							status: text,
-							detail: "界".repeat(160),
-							primary: { text, label: text, kind: "text" },
-							secondary: { text, label: text, kind: "text" },
-							metrics: [
-								{ label: text, value: text },
-								{ label: text, value: text },
-							],
+					yield* service.outcome(
+						scope,
+						contributors,
+						true,
+						{
+							...request,
+							content: {
+								...content,
+								title: text,
+								status: text,
+								detail: "界".repeat(160),
+								primary: { text, label: text, kind: "text" },
+								secondary: { text, label: text, kind: "text" },
+								metrics: [
+									{ label: text, value: text },
+									{ label: text, value: text },
+								],
+							},
 						},
-					}),
+						() => true,
+					),
 				).toEqual({ outcome: "failure", reason: "invalid-request" });
 				expect(state.calls).toEqual([]);
-				expect(yield* service.outcome(scope, contributors, true, request)).toEqual({
+				expect(yield* service.outcome(scope, contributors, true, request, () => true)).toEqual({
 					outcome: "failure",
 					reason: "transport",
 				});

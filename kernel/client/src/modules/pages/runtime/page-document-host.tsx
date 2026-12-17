@@ -1,6 +1,7 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {
 	ChangeCollectionMembersOutcome,
 	ManageCollectionReviewsOutcome,
@@ -41,7 +42,7 @@ import { accountOutcome, pluginUserSettingsOutcome } from "#/modules/pages/bridg
 import type { ClientPageDocument } from "#/modules/pages/documents/state";
 import { PageRecovery } from "#/modules/pages/notice";
 import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
-import { PageIframeHost } from "#/modules/pages/runtime/iframe-host";
+import { PageIframeHost, PluginChromeFrame } from "#/modules/pages/runtime/iframe-host";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import type {
@@ -49,11 +50,13 @@ import type {
 	ShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
 import type { ThemeStore } from "#/modules/theme/store";
+import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
 import { documentOwner } from "./document-key";
 import { isReadOnlyFrame } from "./page-frame";
 import { navigatePageSearch } from "./page-search";
+import { deviceCapability, usePluginPermissions } from "./plugin-permissions";
 
 export function PageDocumentHost(props: {
 	readonly owner: string;
@@ -170,228 +173,303 @@ export function PageDocumentHost(props: {
 		};
 	}, [frameKey, props.runtime]);
 
+	const liveFrame = useRef<string | undefined>(undefined);
+	const frameBinding = JSON.stringify([
+		frameKey,
+		identity.compositionHash,
+		props.freshnessCheckRevision,
+	]);
+	useLayoutEffect(() => {
+		liveFrame.current = props.active && !props.document.inert ? frameBinding : undefined;
+		return () => {
+			liveFrame.current = undefined;
+		};
+	}, [frameBinding, props.active, props.document.inert]);
+	const current = () => frameScope.current === scope && liveFrame.current === frameBinding;
+	const { review, dialog, authorize } = usePluginPermissions({
+		scope,
+		catalog,
+		current,
+		identity,
+		fresh: checkFreshness,
+		embedded: props.embedded,
+		back: props.backInterceptors,
+		active: props.active && !props.document.inert,
+		permissions: props.runtime.runSync(ClientStorage).permissions,
+		decline: () => {
+			void navigate({ href: "/home", replace: true });
+		},
+	});
+	if (review) {
+		return props.embedded === "inline" ? (
+			review
+		) : (
+			<PluginChromeFrame
+				leading={props.edgeLeading}
+				compact={props.navigation.compact}
+				safeAreaTop={viewport.safeAreaTop}
+				title={t(kernelMessage("client.permissions.access"))}
+			>
+				{review}
+			</PluginChromeFrame>
+		);
+	}
 	return (
-		<PageIframeHost
-			page={context}
-			{...(servedCatalogs === undefined ? {} : { servedCatalogs })}
-			theme={props.theme}
-			viewport={viewport}
-			active={props.active}
-			embedded={props.embedded}
-			serverUrl={scope.serverUrl}
-			recovery={<PageRecovery />}
-			inert={props.document.inert}
-			navigation={props.navigation}
-			watchEntities={watchEntities}
-			subscribeResume={subscribeResume}
-			chromeLeading={props.edgeLeading}
-			onCheckFreshness={checkFreshness}
-			onReloadCurrent={props.onReloadCurrent}
-			onOpenDrawer={props.chrome.onOpenDrawer}
-			backInterceptors={props.backInterceptors}
-			chromeTriggerRef={props.chrome.triggerRef}
-			mutationCompleted={ryot.mutationCompleted}
-			onCaptureReady={props.document.onCaptureReady}
-			onKernelShortcut={props.chrome.onKernelShortcut}
-			documentKey={documentOwner(props.document.prepared)}
-			freshnessCheckRevision={props.freshnessCheckRevision}
-			compositionHash={props.document.prepared.composition.hash}
-			onFlushReady={(handler) => {
-				flush.current = handler;
-			}}
-			onUpload={(request) => props.runtime.runSync(Uploads).outcome(scope, request)}
-			onScreenState={(state) => props.presentation.publishReadiness(props.owner, state)}
-			onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
-			title={rendererPlugin === undefined ? props.document.title : t(rendererPlugin.name)}
-			onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
-			onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
-			onNavigateBack={() => {
-				if (!props.embedded) {
-					router.history.back();
+		<>
+			{dialog}
+			<PageIframeHost
+				page={context}
+				{...(servedCatalogs === undefined ? {} : { servedCatalogs })}
+				theme={props.theme}
+				viewport={viewport}
+				active={props.active}
+				embedded={props.embedded}
+				serverUrl={scope.serverUrl}
+				recovery={<PageRecovery />}
+				inert={props.document.inert}
+				navigation={props.navigation}
+				watchEntities={watchEntities}
+				subscribeResume={subscribeResume}
+				chromeLeading={props.edgeLeading}
+				onCheckFreshness={checkFreshness}
+				onReloadCurrent={props.onReloadCurrent}
+				onOpenDrawer={props.chrome.onOpenDrawer}
+				backInterceptors={props.backInterceptors}
+				chromeTriggerRef={props.chrome.triggerRef}
+				mutationCompleted={ryot.mutationCompleted}
+				onCaptureReady={props.document.onCaptureReady}
+				onKernelShortcut={props.chrome.onKernelShortcut}
+				documentKey={documentOwner(props.document.prepared)}
+				freshnessCheckRevision={props.freshnessCheckRevision}
+				compositionHash={props.document.prepared.composition.hash}
+				onFlushReady={(handler) => {
+					flush.current = handler;
+				}}
+				onUpload={(request) => props.runtime.runSync(Uploads).outcome(scope, request)}
+				onScreenState={(state) => props.presentation.publishReadiness(props.owner, state)}
+				onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
+				title={rendererPlugin === undefined ? props.document.title : t(rendererPlugin.name)}
+				onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
+				onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
+				onNavigateBack={() => {
+					if (!props.embedded) {
+						router.history.back();
+					}
+				}}
+				onLoadDocument={() =>
+					props.runtime.runSync(PagesApi).document(scope, { payload: { identity } })
 				}
-			}}
-			onLoadDocument={() =>
-				props.runtime.runSync(PagesApi).document(scope, { payload: { identity } })
-			}
-			onAssets={(request) =>
-				props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
-			}
-			onReleaseResources={() => {
-				props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
-			}}
-			onDeviceStorage={(request) =>
-				props.runtime.runSync(DeviceStorage).outcome(scope, identity.contributors, request)
-			}
-			onEnrichment={(request) =>
-				props.runtime.runSync(PluginEnrichment).outcome(scope, identity.contributors, request)
-			}
-			onEntitySave={(request) =>
-				props.runtime.runSync(PluginEntitySaves).outcome(scope, identity.contributors, request)
-			}
-			onPickEntity={(request) =>
-				props.document.onPickEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
-			}
-			onEditCollection={(request) =>
-				props.document.onEditCollection?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
-			}
-			onAddToCollection={(request) =>
-				props.document.onAddToCollection?.(request) ??
-				Effect.succeed({ kind: "cancelled" as const })
-			}
-			onReportEntity={(request) =>
-				props.document.onReportEntity?.(request) ??
-				Effect.succeed<ReportEntityOutcome>({ kind: "cancelled" })
-			}
-			onManageReminders={(request) =>
-				props.document.onManageReminders?.(request) ??
-				Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" })
-			}
-			onIosLiveActivity={(request) =>
-				props.runtime
-					.runSync(IosLiveActivitiesService)
-					.outcome(scope, identity.contributors, active.current, request)
-			}
-			onManageCollectionReviews={(request) =>
-				props.document.onManageCollectionReviews?.(request) ??
-				Effect.succeed<ManageCollectionReviewsOutcome>({ kind: "cancelled" })
-			}
-			onChangeCollectionMembers={(request) =>
-				props.document.onChangeCollectionMembers?.(request) ??
-				Effect.succeed<ChangeCollectionMembersOutcome>({ kind: "cancelled" })
-			}
-			onUserSettings={(request) =>
-				pluginUserSettingsOutcome({
-					scope,
-					request,
-					contributors: identity.contributors,
-					api: props.runtime.runSync(RyotQLApi),
-					currentScope: () => frameScope.current,
-				})
-			}
-			onQuery={(request) =>
-				props.runtime
-					.runSync(PluginQueriesService)
-					.query({
+				onAssets={(request) =>
+					props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
+				}
+				onReleaseResources={() => {
+					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
+				}}
+				onDeviceStorage={(request) =>
+					props.runtime.runSync(DeviceStorage).outcome(scope, identity.contributors, request)
+				}
+				onEnrichment={(request) =>
+					props.runtime.runSync(PluginEnrichment).outcome(scope, identity.contributors, request)
+				}
+				onEntitySave={(request) =>
+					props.runtime.runSync(PluginEntitySaves).outcome(scope, identity.contributors, request)
+				}
+				onPickEntity={(request) =>
+					props.document.onPickEntity?.(request) ?? Effect.succeed({ kind: "cancelled" as const })
+				}
+				onEditCollection={(request) =>
+					props.document.onEditCollection?.(request) ??
+					Effect.succeed({ kind: "cancelled" as const })
+				}
+				onAddToCollection={(request) =>
+					props.document.onAddToCollection?.(request) ??
+					Effect.succeed({ kind: "cancelled" as const })
+				}
+				onReportEntity={(request) =>
+					props.document.onReportEntity?.(request) ??
+					Effect.succeed<ReportEntityOutcome>({ kind: "cancelled" })
+				}
+				onManageReminders={(request) =>
+					props.document.onManageReminders?.(request) ??
+					Effect.succeed<ManageRemindersOutcome>({ kind: "cancelled" })
+				}
+				onManageCollectionReviews={(request) =>
+					props.document.onManageCollectionReviews?.(request) ??
+					Effect.succeed<ManageCollectionReviewsOutcome>({ kind: "cancelled" })
+				}
+				onChangeCollectionMembers={(request) =>
+					props.document.onChangeCollectionMembers?.(request) ??
+					Effect.succeed<ChangeCollectionMembersOutcome>({ kind: "cancelled" })
+				}
+				onUserSettings={(request) =>
+					pluginUserSettingsOutcome({
 						scope,
 						request,
-						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
-						...(draft === undefined ? {} : { draft: draft.identity }),
+						contributors: identity.contributors,
+						api: props.runtime.runSync(RyotQLApi),
+						currentScope: () => frameScope.current,
 					})
-			}
-			onCalendarSourceVisibility={(request) =>
-				props.runtime
-					.runSync(PluginCalendarSources)
-					.outcome(scope, identity, request)
-					.pipe(
-						Effect.tap((outcome) =>
-							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
+				}
+				onQuery={(request) =>
+					props.runtime
+						.runSync(PluginQueriesService)
+						.query({
+							scope,
+							request,
+							namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
+							...(draft === undefined ? {} : { draft: draft.identity }),
+						})
+				}
+				onCalendarSourceVisibility={(request) =>
+					props.runtime
+						.runSync(PluginCalendarSources)
+						.outcome(scope, identity, request)
+						.pipe(
+							Effect.tap((outcome) =>
+								outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
+							),
+						)
+				}
+				onAccount={() =>
+					accountOutcome({
+						scope,
+						api: props.runtime.runSync(RyotQLApi),
+						currentScope: () => frameScope.current,
+						entitlements: loadEntitlements(scope.serverUrl).pipe(
+							Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
 						),
-					)
-			}
-			onAccount={() =>
-				accountOutcome({
-					scope,
-					api: props.runtime.runSync(RyotQLApi),
-					currentScope: () => frameScope.current,
-					entitlements: loadEntitlements(scope.serverUrl).pipe(
-						Effect.provideService(PublicApi, props.runtime.runSync(PublicApi)),
-					),
-				})
-			}
-			onPageSearch={({ mode, update }) => {
-				if (props.embedded) {
-					return;
+					})
 				}
-				props.document.onPageSearch?.(update);
-				navigatePageSearch(navigate, {
-					update,
-					replace: mode === "replace",
-					entryKey: props.navigation.key,
-					location: router.state.location,
-				});
-			}}
-			onNavigate={(request) => {
-				const navigation = toNavigationRequest(request, catalog, draft);
-				if (props.embedded !== "preview" && navigation !== undefined) {
-					void navigate({
-						href: navigation.href,
-						replace: navigation.replace,
-						state: (current) => ({
-							...current,
-							ryotEntryKey: navigation.replace ? props.navigation.key : createUuid(),
-						}),
+				onPageSearch={({ mode, update }) => {
+					if (props.embedded) {
+						return;
+					}
+					props.document.onPageSearch?.(update);
+					navigatePageSearch(navigate, {
+						update,
+						replace: mode === "replace",
+						entryKey: props.navigation.key,
+						location: router.state.location,
 					});
-				}
-			}}
-			onInvokeOperation={(request) => {
-				const target = props.operationTargets.find(
-					(candidate) => candidate.packageId === request.packageId,
-				);
-				if (target === undefined) {
-					return Effect.succeed({
-						outcome: "failure" as const,
-						reason: "operation-failed" as const,
-					});
-				}
-				return props.runtime
-					.runSync(PluginOperationsService)
-					.invoke({ scope, request, contentHash: target.contentHash });
-			}}
-			onCollection={(request) =>
-				mutateCollection(props.runtime.runSync(CollectionsApi), scope, request).pipe(
-					Effect.tap(() =>
-						request.action === "create"
-							? Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause)
-							: Effect.void,
-					),
-					Effect.tap(() => ryot.mutationCompleted.refresh),
-					Effect.match({
-						onSuccess: (response) => ({ response, outcome: "success" }) as const,
-						onFailure: (error) =>
-							({ outcome: "failure", reason: classifyCollectionFailure(error) }) as const,
-					}),
-				)
-			}
-			onBackgroundOperation={(request, binding) => {
-				const failure = { outcome: "failure", reason: "operation-failed" } as const;
-				const target = resolveBackgroundSubmissionTarget(identity, catalog, request.packageId);
-				if (target === undefined || backgroundSubmissions === null) {
-					return Effect.succeed(failure);
-				}
-				const reservation = backgroundSubmissions.reserve({
-					binding,
-					request,
-					target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
-				});
-				return Effect.succeed(
-					reservation === undefined ? failure : ({ reservation, outcome: "success" } as const),
-				);
-			}}
-			onDevice={(request) => {
-				if (request.action !== "export-file") {
-					return props.runtime
-						.runSync(DeviceService)
-						.outcome(scope, identity.contributors, frameKey, active.current, request);
-				}
-				if (!active.current) {
-					return Effect.succeed({
-						outcome: "success" as const,
-						value: { status: "denied" as const },
-					});
-				}
-				return props.runtime
-					.runSync(FileDownloads)
-					.download(request)
-					.pipe(
-						Effect.match({
-							onFailure: () => ({ outcome: "failure" as const, reason: "transport" as const }),
-							onSuccess: () => ({
-								outcome: "success" as const,
-								value: { status: "done" as const },
+				}}
+				onNavigate={(request) => {
+					const navigation = toNavigationRequest(request, catalog, draft);
+					if (props.embedded !== "preview" && navigation !== undefined) {
+						void navigate({
+							href: navigation.href,
+							replace: navigation.replace,
+							state: (previous) => ({
+								...previous,
+								ryotEntryKey: navigation.replace ? props.navigation.key : createUuid(),
 							}),
-						}),
+						});
+					}
+				}}
+				onInvokeOperation={(request) => {
+					const target = props.operationTargets.find(
+						(candidate) => candidate.packageId === request.packageId,
 					);
-			}}
-		/>
+					if (target === undefined) {
+						return Effect.succeed({
+							outcome: "failure" as const,
+							reason: "operation-failed" as const,
+						});
+					}
+					return props.runtime
+						.runSync(PluginOperationsService)
+						.invoke({ scope, request, contentHash: target.contentHash });
+				}}
+				onIosLiveActivity={(request) =>
+					Effect.gen(function* () {
+						const access = yield* authorize(
+							"live-activities",
+							request.pluginId,
+							request.action === "start",
+						);
+						if (access.status !== "allowed") {
+							return { value: access, outcome: "success" } as const;
+						}
+						return yield* props.runtime
+							.runSync(IosLiveActivitiesService)
+							.outcome(scope, identity.contributors, active.current, request, access.authorized);
+					})
+				}
+				onCollection={(request) =>
+					mutateCollection(props.runtime.runSync(CollectionsApi), scope, request).pipe(
+						Effect.tap(() =>
+							request.action === "create"
+								? Effect.promise(() => router.invalidate()).pipe(Effect.ignoreCause)
+								: Effect.void,
+						),
+						Effect.tap(() => ryot.mutationCompleted.refresh),
+						Effect.match({
+							onSuccess: (response) => ({ response, outcome: "success" }) as const,
+							onFailure: (error) =>
+								({ outcome: "failure", reason: classifyCollectionFailure(error) }) as const,
+						}),
+					)
+				}
+				onBackgroundOperation={(request, binding) => {
+					const failure = { outcome: "failure", reason: "operation-failed" } as const;
+					const target = resolveBackgroundSubmissionTarget(identity, catalog, request.packageId);
+					if (target === undefined || backgroundSubmissions === null) {
+						return Effect.succeed(failure);
+					}
+					const reservation = backgroundSubmissions.reserve({
+						binding,
+						request,
+						target: { ...target, ...(readOnlyFrame ? { readOnlyFrame } : {}) },
+					});
+					return Effect.succeed(
+						reservation === undefined ? failure : ({ reservation, outcome: "success" } as const),
+					);
+				}}
+				onDevice={(request) =>
+					Effect.gen(function* () {
+						const service = props.runtime.runSync(DeviceService);
+						if (request.action === "return-shortcut") {
+							return yield* service.outcome(
+								scope,
+								identity.contributors,
+								frameKey,
+								active.current,
+								request,
+								current,
+							);
+						}
+						const access = yield* authorize(
+							deviceCapability(request),
+							"pluginId" in request ? request.pluginId : undefined,
+							request.action !== "cancel" && (request.action !== "awake" || request.enabled),
+						);
+						if (access.status !== "allowed") {
+							return { value: access, outcome: "success" } as const;
+						}
+						if (request.action !== "export-file") {
+							return yield* service.outcome(
+								scope,
+								identity.contributors,
+								frameKey,
+								active.current,
+								request,
+								access.authorized,
+							);
+						}
+						return yield* props.runtime
+							.runSync(FileDownloads)
+							.download(request, access.authorized)
+							.pipe(
+								Effect.match({
+									onSuccess: () => ({ outcome: "success", value: { status: "done" } }) as const,
+									onFailure: (error) =>
+										error.denied
+											? ({ outcome: "success", value: { status: "denied" } } as const)
+											: ({ outcome: "failure", reason: "transport" } as const),
+								}),
+							);
+					})
+				}
+			/>
+		</>
 	);
 }

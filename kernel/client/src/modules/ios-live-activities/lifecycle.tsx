@@ -3,6 +3,7 @@ import type { ManagedRuntime } from "effect";
 import { useLayoutEffect } from "react";
 
 import type { ApiScope } from "#/api/scope";
+import { pluginCapabilityAvailable } from "#/modules/device/availability";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 
 export function IosLiveActivityScope(props: {
@@ -15,7 +16,12 @@ export function IosLiveActivityScope(props: {
 		props.runtime.runFork(
 			props.runtime
 				.runSync(IosLiveActivitiesService)
-				.setScope({ userId, serverUrl }, props.catalog),
+				.setScope(
+					{ userId, serverUrl },
+					pluginCapabilityAvailable("live-activities")
+						? props.catalog.filter((entry) => entry.capabilities?.includes("live-activities"))
+						: [],
+				),
 		);
 	}, [props.runtime, props.catalog, serverUrl, userId]);
 	useLayoutEffect(

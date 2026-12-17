@@ -90,18 +90,19 @@ export const scheduleNativeAlert = Effect.fn("scheduleNativeAlert")(function* (
 	android: boolean,
 	id: number,
 	request: Extract<PluginDeviceRequest, { action: "schedule" }>,
+	isAuthorized: () => boolean,
 ) {
 	let permission = yield* Effect.tryPromise({
 		catch: platformError,
 		try: () => platform.checkPermissions(),
 	});
-	if (permission.display === "prompt" || permission.display === "prompt-with-rationale") {
+	if (permission.display === "prompt" && isAuthorized()) {
 		permission = yield* Effect.tryPromise({
 			catch: platformError,
 			try: () => platform.requestPermissions(),
 		});
 	}
-	if (permission.display !== "granted") {
+	if (permission.display !== "granted" || !isAuthorized()) {
 		return { status: "denied" } as const;
 	}
 	if (Date.parse(request.deadline) <= (yield* Clock.currentTimeMillis)) {
@@ -134,6 +135,9 @@ export const scheduleNativeAlert = Effect.fn("scheduleNativeAlert")(function* (
 			at: DateTime.toDateUtc(DateTime.makeUnsafe(request.deadline)),
 		},
 	};
+	if (!isAuthorized()) {
+		return { status: "denied" } as const;
+	}
 	const result = yield* Effect.tryPromise({
 		catch: platformError,
 		try: () => platform.schedule({ notifications: [notification] }),

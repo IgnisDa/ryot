@@ -65,6 +65,7 @@ import { ServerService } from "#/modules/server/service";
 import { SetupChanges } from "#/modules/setup-changes/service";
 import type { ThemeStore } from "#/modules/theme/store";
 import { PhotoImages } from "#/modules/trackers/photo-service";
+import { dataPermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 import { makeClientStorage, makeClientStorageStub } from "#/persistence/storage.test-layer";
 
@@ -537,8 +538,19 @@ export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
 });
 
-export const makeStorageStub = (): ClientStorage["Service"] =>
-	makeClientStorageStub({ getServerSelection: Effect.succeed(server) });
+export const makeStorageStub = (entries: PluginClientCatalog = catalog): ClientStorage["Service"] =>
+	makeClientStorageStub({
+		getServerSelection: Effect.succeed(server),
+		permissions: {
+			...makeClientStorageStub().permissions,
+			read: () =>
+				Object.fromEntries(
+					entries
+						.flatMap(({ pluginId, installationId }) => [installationId, `installation-${pluginId}`])
+						.map((id) => [dataPermissionKey([id]), true]),
+				),
+		},
+	});
 
 export const StorageStubLayer = Layer.sync(ClientStorage, makeStorageStub);
 

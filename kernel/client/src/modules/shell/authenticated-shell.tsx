@@ -323,7 +323,12 @@ export function AuthenticatedShell(props: {
 				onNavigateSettings={() => navigate({ href: "/settings" })}
 				swipeToOpen={edge.intent === "drawer" && edge.owner === "kernel"}
 			/>
-			<DeviceScope scope={scope} runtime={runtime} onNavigate={navigateDeviceTarget} />
+			<DeviceScope
+				scope={scope}
+				catalog={catalog}
+				runtime={runtime}
+				onNavigate={navigateDeviceTarget}
+			/>
 			<IosLiveActivityScope scope={scope} runtime={runtime} catalog={catalog} />
 			<NavigationEditorContext value={editorController}>
 				<ClientPagePresentationContext value={presentation}>

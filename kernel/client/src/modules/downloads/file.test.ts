@@ -74,6 +74,31 @@ const request = {
 
 describe("native file downloads", () => {
 	it.live(
+		"removes a generated file without sharing when access is revoked during the write",
+		() =>
+			Effect.gen(function* () {
+				const calls = makeCalls();
+				let allowed = true;
+				const download = makeNativeFileDownload(
+					random,
+					makePorts(calls, {
+						write: () =>
+							Effect.sync(() => {
+								allowed = false;
+							}),
+					}),
+				);
+				const error = yield* Effect.flip(
+					download({ fileName: "report.txt", source: new Blob(["report"]) }, () => allowed),
+				);
+				expect(error.denied).toBe(true);
+				expect(calls.shared).toEqual([]);
+				expect(calls.removed).toEqual(calls.created);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"writes a generated file before sharing it and removes its temporary directory",
 		() =>
 			Effect.gen(function* () {

@@ -140,36 +140,110 @@ describe("device authority", () => {
 					yield* service.start;
 					yield* service.setScope(scope);
 					expect(
-						yield* service.outcome(scope, kernelContributors, "frame", true, {
-							kind: "impact",
-							action: "haptic",
-						}),
+						yield* service.outcome(
+							scope,
+							kernelContributors,
+							"frame",
+							true,
+							{ kind: "impact", action: "haptic" },
+							() => true,
+						),
 					).toEqual({ outcome: "success", value: { status: "done" } });
 					hapticRouting.foreground(false);
 					expect(
-						yield* service.outcome(scope, kernelContributors, "frame", true, {
-							action: "haptic",
-							kind: "selection",
-						}),
+						yield* service.outcome(
+							scope,
+							kernelContributors,
+							"frame",
+							true,
+							{ action: "haptic", kind: "selection" },
+							() => true,
+						),
 					).toEqual({ outcome: "success", value: { status: "done" } });
 					hapticRouting.foreground(true);
 					expect(
-						yield* service.outcome(scope, kernelContributors, "frame", false, {
-							action: "haptic",
-							kind: "selection",
-						}),
+						yield* service.outcome(
+							scope,
+							kernelContributors,
+							"frame",
+							false,
+							{ action: "haptic", kind: "selection" },
+							() => true,
+						),
 					).toEqual({ outcome: "success", value: { status: "done" } });
 					expect(hapticRouting.haptics).toEqual(["impact"]);
 					expect(
-						yield* service.outcome(otherScope, kernelContributors, "frame", true, {
-							action: "haptic",
-							kind: "selection",
-						}),
+						yield* service.outcome(
+							otherScope,
+							kernelContributors,
+							"frame",
+							true,
+							{ action: "haptic", kind: "selection" },
+							() => true,
+						),
 					).toEqual({ outcome: "failure", reason: "invalid-request" });
 					expect(
-						yield* service.outcome(scope, kernelContributors, "frame", true, schedule),
+						yield* service.outcome(scope, kernelContributors, "frame", true, schedule, () => true),
 					).toEqual({ outcome: "failure", reason: "invalid-request" });
 					expect(hapticRouting.scheduled).toEqual([]);
+				}),
+			testTimeout,
+		);
+	});
+	const revoked = harness();
+	layer(revoked.layer)((test) => {
+		test.effect(
+			"clears only the revoked installation and capability, and refuses stale work",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* DeviceService;
+					yield* service.setScope(scope);
+					yield* service.outcome(
+						scope,
+						contributors,
+						"frame",
+						true,
+						{ pluginId, enabled: true, action: "awake" },
+						() => true,
+					);
+					yield* service.outcome(scope, contributors, "frame", true, schedule, () => true);
+					yield* service.revoke(otherScope, "installation-1", "scheduled-alerts");
+					yield* service.revoke(scope, "replacement", "keep-awake");
+					expect(revoked.awake).toEqual([true]);
+					yield* service.revoke(scope, "installation-1", "keep-awake");
+					expect(revoked.awake).toEqual([true, false]);
+					expect(revoked.cancelled).toEqual([]);
+					yield* service.revoke(scope, "installation-1", "scheduled-alerts");
+					expect(revoked.cancelled).toEqual([1]);
+					expect(revoked.stored().alerts).toEqual([]);
+					expect(
+						yield* service.outcome(scope, contributors, "frame", true, schedule, () => false),
+					).toEqual({ outcome: "success", value: { status: "denied" } });
+					expect(revoked.scheduled).toEqual([1]);
+				}),
+			testTimeout,
+		);
+	});
+	const uninstalled = harness();
+	layer(uninstalled.layer)((test) => {
+		test.effect(
+			"removes pending notifications and awake demand when an installation disappears",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* DeviceService;
+					yield* service.setScope(scope);
+					yield* service.outcome(
+						scope,
+						contributors,
+						"frame",
+						true,
+						{ pluginId, enabled: true, action: "awake" },
+						() => true,
+					);
+					yield* service.outcome(scope, contributors, "frame", true, schedule, () => true);
+					yield* service.setScope(scope, undefined, () => false);
+					expect(uninstalled.awake).toEqual([true, false]);
+					expect(uninstalled.cancelled).toEqual([1]);
 				}),
 			testTimeout,
 		);
@@ -188,11 +262,10 @@ describe("device authority", () => {
 					yield* service.start;
 					yield* service.start;
 					yield* service.setScope(scope, (to) => scopedAlerts.navigated.push(to));
-					expect(yield* service.outcome(scope, contributors, "frame", true, schedule)).toEqual({
-						outcome: "success",
-						value: { status: "scheduled" },
-					});
-					yield* service.outcome(scope, contributors, "frame", true, schedule);
+					expect(
+						yield* service.outcome(scope, contributors, "frame", true, schedule, () => true),
+					).toEqual({ outcome: "success", value: { status: "scheduled" } });
+					yield* service.outcome(scope, contributors, "frame", true, schedule, () => true);
 					expect(scopedAlerts.scheduled).toEqual([1, 2]);
 					expect(scopedAlerts.cancelled).toEqual([1]);
 					scopedAlerts.delivered(1);
@@ -202,11 +275,14 @@ describe("device authority", () => {
 					expect(scopedAlerts.navigated).toEqual([]);
 					scopedAlerts.tap(2);
 					expect(scopedAlerts.navigated).toEqual([target]);
-					yield* service.outcome(scope, contributors, "frame", true, {
-						pluginId,
-						key: "timer",
-						action: "cancel",
-					});
+					yield* service.outcome(
+						scope,
+						contributors,
+						"frame",
+						true,
+						{ pluginId, key: "timer", action: "cancel" },
+						() => true,
+					);
 					expect(scopedAlerts.cancelled).toEqual([1, 2]);
 					expect(scopedAlerts.stored().alerts).toEqual([]);
 					expect(scopedAlerts.listens()).toBe(1);
@@ -244,14 +320,12 @@ describe("device authority", () => {
 					coldTap.tap(7);
 					expect(coldTap.navigated).toEqual([target]);
 					expect(coldTap.cancelled).toEqual([7]);
-					expect(yield* service.outcome(scope, contributors, "frame", true, schedule)).toEqual({
-						outcome: "failure",
-						reason: "invalid-request",
-					});
-					expect(yield* service.outcome(otherScope, [], "frame", true, schedule)).toEqual({
-						outcome: "failure",
-						reason: "invalid-request",
-					});
+					expect(
+						yield* service.outcome(scope, contributors, "frame", true, schedule, () => true),
+					).toEqual({ outcome: "failure", reason: "invalid-request" });
+					expect(
+						yield* service.outcome(otherScope, [], "frame", true, schedule, () => true),
+					).toEqual({ outcome: "failure", reason: "invalid-request" });
 				}),
 			testTimeout,
 		);
@@ -265,16 +339,22 @@ describe("device authority", () => {
 					const service = yield* DeviceService;
 					yield* service.start;
 					yield* service.setScope(scope);
-					yield* service.outcome(scope, contributors, "a", true, {
-						pluginId,
-						enabled: true,
-						action: "awake",
-					});
-					yield* service.outcome(scope, contributors, "b", true, {
-						pluginId,
-						enabled: true,
-						action: "awake",
-					});
+					yield* service.outcome(
+						scope,
+						contributors,
+						"a",
+						true,
+						{ pluginId, enabled: true, action: "awake" },
+						() => true,
+					);
+					yield* service.outcome(
+						scope,
+						contributors,
+						"b",
+						true,
+						{ pluginId, enabled: true, action: "awake" },
+						() => true,
+					);
 					yield* service.setFrameActive("a", false);
 					yield* service.setFrameActive("b", false);
 					yield* service.setFrameActive("a", true);
@@ -284,7 +364,7 @@ describe("device authority", () => {
 					awakeDemand.foreground(true);
 					yield* service.setFrameActive("a", true);
 					expect(awakeDemand.awake).toEqual([true, false, true, false, true]);
-					yield* service.outcome(scope, contributors, "a", true, schedule);
+					yield* service.outcome(scope, contributors, "a", true, schedule, () => true);
 					yield* service.releaseFrame("a");
 					expect(awakeDemand.awake).toEqual([true, false, true, false, true, false]);
 					expect(awakeDemand.cancelled).toEqual([]);
@@ -313,10 +393,9 @@ describe("device authority", () => {
 			() =>
 				Effect.gen(function* () {
 					const service = yield* DeviceService;
-					expect(yield* service.outcome(scope, contributors, "frame", true, schedule)).toEqual({
-						outcome: "failure",
-						reason: "transport",
-					});
+					expect(
+						yield* service.outcome(scope, contributors, "frame", true, schedule, () => true),
+					).toEqual({ outcome: "failure", reason: "transport" });
 					expect(unreadableWrites).toBe(0);
 				}),
 			testTimeout,
@@ -363,7 +442,7 @@ describe("device authority", () => {
 					yield* service.start;
 					yield* service.setScope(scope, (to) => navigatedDuringScheduling.push(to));
 					const saving = yield* Effect.forkChild(
-						service.outcome(scope, contributors, "a", true, schedule),
+						service.outcome(scope, contributors, "a", true, schedule, () => true),
 					);
 					yield* Deferred.await(entered);
 					const interrupted = yield* Effect.forkChild(Fiber.interrupt(saving), {
@@ -425,8 +504,8 @@ describe("device authority", () => {
 					const service = yield* DeviceService;
 					yield* service.setScope(scope);
 					yield* service.nameAlertChannels({ silent: Text("Silent"), audible: Text("Audible") });
-					yield* service.outcome(scope, contributors, "frame", true, schedule);
-					yield* service.outcome(scope, contributors, "frame", true, schedule);
+					yield* service.outcome(scope, contributors, "frame", true, schedule, () => true);
+					yield* service.outcome(scope, contributors, "frame", true, schedule, () => true);
 					expect(namings).toEqual(["Audible", "Audible"]);
 				}),
 			testTimeout,

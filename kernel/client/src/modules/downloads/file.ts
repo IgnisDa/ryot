@@ -12,7 +12,11 @@ export type FileDownloadRequest = { readonly fileName: string } & (
 export class FileDownloadError extends Schema.TaggedError<
 	FileDownloadError,
 	{ readonly brand: unique symbol }
->()("FileDownloadError", { cause: Schema.Unknown, status: Schema.optionalKey(Schema.Int) }) {}
+>()("FileDownloadError", {
+	cause: Schema.Unknown,
+	status: Schema.optionalKey(Schema.Int),
+	denied: Schema.optionalKey(Schema.Boolean),
+}) {}
 
 const NativeHttpError = Schema.Struct({ data: Schema.Struct({ httpStatus: Schema.Finite }) });
 const nativeError = (cause: unknown) => {
@@ -22,6 +26,11 @@ const nativeError = (cause: unknown) => {
 		...(Option.isSome(decoded) ? { status: decoded.value.data.httpStatus } : {}),
 	});
 };
+
+const checkAccess = (isAuthorized?: () => boolean) =>
+	isAuthorized && !isAuthorized()
+		? Effect.fail(new FileDownloadError({ denied: true, cause: "revoked" }))
+		: Effect.void;
 
 export const makeNativeFileDownload = (
 	random: SecureRandom.SecureRandom["Service"],
@@ -34,7 +43,10 @@ export const makeNativeFileDownload = (
 		readonly transfer: (request: DownloadFileOptions) => Effect.Effect<void, FileDownloadError>;
 	},
 ) =>
-	Effect.fn("NativeFileDownload")(function* (request: FileDownloadRequest) {
+	Effect.fn("NativeFileDownload")(function* (
+		request: FileDownloadRequest,
+		isAuthorized?: () => boolean,
+	) {
 		const directory = `ryot-download-${yield* random.uuidV4()}`;
 		const fileName = request.fileName.replaceAll(/[\\/]/g, "_");
 		yield* Effect.acquireRelease(ports.create(directory), () => ports.remove(directory));
@@ -45,6 +57,7 @@ export const makeNativeFileDownload = (
 				? ports.write(uri, request.source)
 				: ports.transfer({ path: uri, url: request.url, disableRedirects: true })
 		).pipe(Effect.uninterruptible);
+		yield* checkAccess(isAuthorized);
 		yield* ports.share(uri).pipe(
 			Effect.catchIf(
 				(error) =>
@@ -99,7 +112,12 @@ const nativeFilePorts: Parameters<typeof makeNativeFileDownload>[1] = {
 
 export class FileDownloads extends Context.Service<
 	FileDownloads,
-	{ readonly download: (request: FileDownloadRequest) => Effect.Effect<void, FileDownloadError> }
+	{
+		readonly download: (
+			request: FileDownloadRequest,
+			isAuthorized?: () => boolean,
+		) => Effect.Effect<void, FileDownloadError>;
+	}
 >()("@ryot-io/kernel-client/modules/downloads/file/FileDownloads", {
 	make: Effect.gen(function* () {
 		const downloadNativeFile = makeNativeFileDownload(
@@ -107,9 +125,13 @@ export class FileDownloads extends Context.Service<
 			nativeFilePorts,
 		);
 		return {
-			download: Effect.fn("downloadFile")(function* (request: FileDownloadRequest) {
+			download: Effect.fn("downloadFile")(function* (
+				request: FileDownloadRequest,
+				isAuthorized?: () => boolean,
+			) {
+				yield* checkAccess(isAuthorized);
 				if (Capacitor.isNativePlatform()) {
-					yield* downloadNativeFile(request);
+					yield* downloadNativeFile(request, isAuthorized);
 					return;
 				}
 				yield* Effect.try({

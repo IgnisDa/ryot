@@ -37,8 +37,8 @@ export const createWorkoutTemplateEntityFixture = (
 			entitySchema: workoutTemplateSchema.reference,
 			name: options.name ?? `Workout Template ${yield* randomUuid}`,
 			properties: {
+				supersets: [],
 				comment: options.comment ?? "Upper body template",
-				supersets: [{ exercises: [0], color: "#84CC16" }],
 				exercises: [
 					{
 						exerciseId,

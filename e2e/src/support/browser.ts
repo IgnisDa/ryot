@@ -8,6 +8,7 @@ type BrowserSignInOptions = {
 	readonly entryPath?: string;
 	readonly frontendUrl?: string;
 	readonly captureHistory?: boolean;
+	readonly manualPermissions?: boolean;
 };
 
 export const watchBrowserSessionExchange = (page: Playwright.Page) =>
@@ -29,6 +30,25 @@ export const signInThroughHostedOAuth = (
 	options: BrowserSignInOptions = {},
 ) =>
 	Effect.gen(function* () {
+		if (!options.manualPermissions) {
+			yield* page.addInitScript(() => {
+				if (window !== window.top) {
+					return;
+				}
+				new MutationObserver(() => {
+					for (const button of document.querySelectorAll<HTMLButtonElement>(
+						'[data-testid="allow-plugin-data"]:enabled, [data-testid="deny-plugin-device"]:enabled',
+					)) {
+						button.click();
+					}
+				}).observe(document, {
+					subtree: true,
+					childList: true,
+					attributes: true,
+					attributeFilter: ["disabled"],
+				});
+			});
+		}
 		const frontendUrl = options.frontendUrl ?? getFrontendUrl();
 		yield* page.goto(`${frontendUrl}${options.entryPath ?? "/auth"}`);
 		yield* page.waitForURL((url) => url.pathname === "/oauth/login");
