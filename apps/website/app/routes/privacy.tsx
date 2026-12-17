@@ -1,9 +1,135 @@
+import { Fragment } from "react";
 import { Link } from "react-router";
 import { $path } from "safe-routes";
 
 import { contactEmail } from "~/lib/general";
 
 export const meta = () => [{ title: "Privacy policy | Ryot" }];
+
+const sections = [
+	{
+		id: "storage",
+		title: "Who holds your information",
+		content: (
+			<>
+				<p>
+					On Ryot Cloud, we store your account and sign-in information, settings and the records you
+					add to run and secure your account. On a self-hosted server, the operator controls access,
+					storage, backups and retention. Ask that operator about their practices. Your library
+					isn’t copied to Ryot Cloud when you connect to a self-hosted server.
+				</p>
+				<p>
+					Records can include health or fitness measurements, places, dates, notes and files.
+					Uploads go to your server or its configured storage service. Files and photos can contain
+					location metadata. Share only what you intend others to see. Your device also keeps
+					sign-in details, cached data, drafts and pending uploads. Protect devices and exported
+					files from unauthorized access.
+				</p>
+			</>
+		),
+	},
+	{
+		id: "services",
+		title: "Services you connect",
+		content: (
+			<>
+				<p>
+					Sign-in providers, plugins, imports, integrations, notifications and searches may send
+					credentials, search terms or relevant records to external services. These services handle
+					information under their own policies. Review the services your operator or plugins use
+					before adding sensitive information.
+				</p>
+				<p>
+					After you allow sharing in Ryo, the configured AI service may receive messages,
+					conversation history, attachments and data returned by tools. A gateway can forward these
+					to another provider. Ask your operator about the provider and its retention practices.
+					Analytics permission is separate from AI and plugin access. Stop sharing in Settings under
+					Ryo. Preview screenshots require separate permission for each conversation. You can
+					withdraw it in that chat.
+				</p>
+				<p>
+					When you confirm a Ryo report, your device sends the reason and any explanation or excerpt
+					directly to ryot.io for moderation. No sign-in is required. We receive your IP address for
+					rate limiting and your browser may include your site’s origin. We don’t attach account
+					details, chat history or screenshots. Remove private information from text you include. We
+					delete report content after 90 days and keep aggregate counts.
+				</p>
+			</>
+		),
+	},
+	{
+		id: "statistics",
+		title: "Optional app statistics",
+		content: (
+			<>
+				<p>
+					If you agree, your server counts activity across your devices and sends daily totals to
+					the Umami service shown in the app. Docker defaults to Ryot’s service at umami.diptesh.me.
+					A server operator can choose another recipient. Totals cover active accounts and
+					installations, return visits, platforms, releases, deployment type, plugin use, backup
+					actions, imports, integrations and any country you choose. Private plugins are grouped
+					together.
+				</p>
+				<p>
+					The report excludes account and installation identifiers, page addresses, tracked content,
+					health measurements, locations from your device and conversations. The recipient can see
+					the server’s network address. On a small server, totals may reveal one person’s activity.
+				</p>
+				<p>
+					Declining has no effect on features. In Settings → Account, you can stop sharing and erase
+					pending contributions. The server keeps daily counts until reporting and activity dates
+					through the 90-day return calculation. We keep reported totals to compare usage over time.
+					We can’t isolate your contribution in totals already sent.
+				</p>
+			</>
+		),
+	},
+	{
+		id: "website",
+		title: "Website, purchases and support",
+		content: (
+			<>
+				<p>
+					We use necessary cookies for sign-in and account management. Public marketing pages send
+					cookie-free page views to our Umami service, which receives network and browser
+					information. Paddle or Polar processes payments. We keep your email, purchase references
+					and subscription status to manage access and meet billing obligations. Our email provider
+					delivers sign-in codes and receipts.
+				</p>
+				<p>
+					When you voluntarily contact support or report a problem, we receive the contact
+					information, description and attachments you provide. We use them to investigate and
+					respond. Avoid sending passwords, access keys or sensitive records.
+				</p>
+			</>
+		),
+	},
+	{
+		id: "deletion",
+		title: "Retention and deletion",
+		content: (
+			<>
+				<p>
+					We keep account data while providing the service and support correspondence as needed to
+					resolve requests. Export your records before deleting your account. In Settings → Account,
+					choose Delete account. You can also{" "}
+					<Link to={$path("/delete-account")}>request Cloud deletion online</Link>. For self-hosted
+					accounts use your own server.
+				</p>
+				<p>
+					Cloud deletion revokes access and starts removal of live records and managed files.
+					Recovery copies expire as backups rotate. We retain required billing records and
+					information needed for other purchases. Deleting an account does not erase independent
+					copies held by external services or files you exported.
+				</p>
+				<p>
+					For access, correction, deletion or privacy questions, email{" "}
+					<a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
+				</p>
+			</>
+		),
+	},
+];
 
 export default function Privacy() {
 	return (
@@ -16,96 +142,24 @@ export default function Privacy() {
 						iOS. We don’t sell your data or use it for advertising.
 					</p>
 				</div>
-				<article className="prose">
-					<h2>Who holds your information</h2>
-					<p>
-						On Ryot Cloud, we store your account and sign-in information, settings and the records
-						you add to run and secure your account. On a self-hosted server, the operator controls
-						access, storage, backups and retention. Ask that operator about their practices. Your
-						library isn’t copied to Ryot Cloud when you connect to a self-hosted server.
-					</p>
-					<p>
-						Records can include health or fitness measurements, places, dates, notes and files.
-						Uploads go to your server or its configured storage service. Files and photos can
-						contain location metadata. Share only what you intend others to see. Your device also
-						keeps sign-in details, cached data, drafts and pending uploads. Protect devices and
-						exported files from unauthorized access.
-					</p>
-					<h2>Services you connect</h2>
-					<p>
-						Sign-in providers, plugins, imports, integrations, notifications and searches may send
-						credentials, search terms or relevant records to external services. These services
-						handle information under their own policies. Review the services your operator or
-						plugins use before adding sensitive information.
-					</p>
-					<p>
-						After you allow sharing in Ryo, the configured AI service may receive messages,
-						conversation history, attachments and data returned by tools. A gateway can forward
-						these to another provider. Ask your operator about the provider and its retention
-						practices. Analytics permission is separate from AI and plugin access. Stop sharing in
-						Settings under Ryo. Preview screenshots require separate permission for each
-						conversation. You can withdraw it in that chat.
-					</p>
-					<p>
-						When you confirm a Ryo report, your device sends the reason and any explanation or
-						excerpt directly to ryot.io for moderation. No sign-in is required. We receive your IP
-						address for rate limiting and your browser may include your site’s origin. We don’t
-						attach account details, chat history or screenshots. Remove private information from
-						text you include. We delete report content after 90 days and keep aggregate counts.
-					</p>
-					<h2>Optional app statistics</h2>
-					<p>
-						If you agree, your server counts activity across your devices and sends daily totals to
-						the Umami service shown in the app. Docker defaults to Ryot’s service at
-						umami.diptesh.me. A server operator can choose another recipient. Totals cover active
-						accounts and installations, return visits, platforms, releases, deployment type, plugin
-						use, backup actions, imports, integrations and any country you choose. Private plugins
-						are grouped together.
-					</p>
-					<p>
-						The report excludes account and installation identifiers, page addresses, tracked
-						content, health measurements, locations from your device and conversations. The
-						recipient can see the server’s network address. On a small server, totals may reveal one
-						person’s activity.
-					</p>
-					<p>
-						Declining has no effect on features. In Settings → Account, you can stop sharing and
-						erase pending contributions. The server keeps daily counts until reporting and activity
-						dates through the 90-day return calculation. We keep reported totals to compare usage
-						over time. We can’t isolate your contribution in totals already sent.
-					</p>
-					<h2>Website, purchases and support</h2>
-					<p>
-						We use necessary cookies for sign-in and account management. Public marketing pages send
-						cookie-free page views to our Umami service, which receives network and browser
-						information. Paddle or Polar processes payments. We keep your email, purchase references
-						and subscription status to manage access and meet billing obligations. Our email
-						provider delivers sign-in codes and receipts.
-					</p>
-					<p>
-						When you voluntarily contact support or report a problem, we receive the contact
-						information, description and attachments you provide. We use them to investigate and
-						respond. Avoid sending passwords, access keys or sensitive records.
-					</p>
-					<h2>Retention and deletion</h2>
-					<p>
-						We keep account data while providing the service and support correspondence as needed to
-						resolve requests. Export your records before deleting your account. In Settings →
-						Account, choose Delete account. You can also{" "}
-						<Link to={$path("/delete-account")}>request Cloud deletion online</Link>. For
-						self-hosted accounts use your own server.
-					</p>
-					<p>
-						Cloud deletion revokes access and starts removal of live records and managed files.
-						Recovery copies expire as backups rotate. We retain required billing records and
-						information needed for other purchases. Deleting an account does not erase independent
-						copies held by external services or files you exported.
-					</p>
-					<p>
-						For access, correction, deletion or privacy questions, email{" "}
-						<a href={`mailto:${contactEmail}`}>{contactEmail}</a>.
-					</p>
-				</article>
+				<div className="doc">
+					<nav className="toc" aria-label="Contents">
+						<b>Contents</b>
+						{sections.map(({ id, title }) => (
+							<a key={id} href={`#${id}`}>
+								{title}
+							</a>
+						))}
+					</nav>
+					<article className="prose">
+						{sections.map(({ id, title, content }) => (
+							<Fragment key={id}>
+								<h2 id={id}>{title}</h2>
+								{content}
+							</Fragment>
+						))}
+					</article>
+				</div>
 			</div>
 		</section>
 	);

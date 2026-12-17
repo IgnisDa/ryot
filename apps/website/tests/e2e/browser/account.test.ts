@@ -19,6 +19,10 @@ websiteTest((test) => {
 				yield* fromPromise(() => page.goto(website.origin));
 				yield* fromPromise(() => page.getByRole("link", { name: "Privacy policy" }).click());
 				yield* fromPromise(() =>
+					page.getByRole("link", { name: "Optional app statistics" }).click(),
+				);
+				yield* fromPromise(() => page.waitForURL("**#statistics"));
+				yield* fromPromise(() =>
 					page.getByRole("heading", { name: "Optional app statistics" }).waitFor(),
 				);
 				yield* fromPromise(() =>
