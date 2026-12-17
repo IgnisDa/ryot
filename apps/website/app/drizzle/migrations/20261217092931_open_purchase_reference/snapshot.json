@@ -1,0 +1,144 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "335e93e6-04bb-4ae9-bb88-af51681bf462",
+	"prevIds": ["f0d8375d-319d-4597-81f6-92316bcd55ed"],
+	"footprints": [
+		{
+			"statementType": "recreate_index",
+			"statementTarget": ["index", "public", "billing_event", "billing_event_pending_customer_idx"],
+			"writes": [
+				"s|idx|public.billing_event_pending_customer_idx",
+				"n|idx|public.billing_event_pending_customer_idx",
+				"e|idx|public.billing_event_pending_customer_idx",
+				"n|rel|public.billing_event_pending_customer_idx"
+			],
+			"reads": [
+				"n|tbl|public.billing_event",
+				"n|sch|public",
+				"n|col|public.billing_event.customer_id",
+				"n|col|public.billing_event.product_type"
+			],
+			"sharedWrites": [],
+			"sqlHash": "d001645f37e0e6bf"
+		},
+		{
+			"statementType": "recreate_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"customer_purchase",
+				"customer_purchase_active_product"
+			],
+			"writes": [
+				"s|idx|public.customer_purchase_active_product",
+				"n|idx|public.customer_purchase_active_product",
+				"e|idx|public.customer_purchase_active_product",
+				"n|rel|public.customer_purchase_active_product"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.customer_id",
+				"n|col|public.customer_purchase.product_type"
+			],
+			"sharedWrites": [],
+			"sqlHash": "6ea1c40bd1d2c518"
+		},
+		{
+			"statementType": "add_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|ck|public.customer_purchase.customer_purchase_open_reference",
+				"n|ck|public.customer_purchase.customer_purchase_open_reference",
+				"e|ck|public.customer_purchase.customer_purchase_open_reference",
+				"n|con|public.customer_purchase.customer_purchase_open_reference"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.cancelled_on",
+				"n|col|public.customer_purchase.is_grant",
+				"n|col|public.customer_purchase.provider_subscription_id",
+				"n|col|public.customer_purchase.provider_order_id"
+			]
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": ["s|ck|public.customer_purchase.customer_purchase_reference"],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.provider_subscription_id",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.plan_type",
+				"n|col|public.customer_purchase.provider_order_id",
+				"e|col|public.customer_purchase.provider_subscription_id",
+				"e|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.plan_type",
+				"e|col|public.customer_purchase.provider_order_id"
+			],
+			"sqlHash": "c821d0b13a44591e"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": ["s|ck|public.customer_purchase.customer_purchase_lifetime_grant"],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.is_grant",
+				"n|col|public.customer_purchase.plan_type",
+				"n|col|public.customer_purchase.renew_on",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.provider_price_id",
+				"n|col|public.customer_purchase.provider_product_id",
+				"e|col|public.customer_purchase.is_grant",
+				"e|col|public.customer_purchase.plan_type",
+				"e|col|public.customer_purchase.renew_on",
+				"e|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.provider_price_id",
+				"e|col|public.customer_purchase.provider_product_id"
+			],
+			"sqlHash": "bb73f408369a8974"
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_open_reference",
+				"value": "\"cancelled_on\" is not null or \"is_grant\"\n\t\t\t\tor \"provider_subscription_id\" is not null or \"provider_order_id\" is not null",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"billing_event_pending_customer_idx\"]",
+			"set": { "where": "(\"completed_on\" is null)" }
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"customer_purchase_active_product\"]",
+			"set": { "where": "(\"cancelled_on\" is null)" }
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"customer_purchase\",\"customer_purchase_reference\"]",
+			"set": {
+				"value": "(\n            \"provider_subscription_id\" is null or (\n                \"payment_provider\" is not null and \"plan_type\" in ('monthly','yearly')\n                and length(\"provider_subscription_id\") > 0\n            )) and (\n            \"provider_order_id\" is null or (\n                \"payment_provider\" is not null and \"plan_type\" = 'lifetime'\n                and length(\"provider_order_id\") > 0\n            ))"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"customer_purchase\",\"customer_purchase_lifetime_grant\"]",
+			"set": {
+				"value": "not \"is_grant\" or (\n\t\t\t\t\"plan_type\" = 'lifetime'\n\t\t\t\tand \"renew_on\" is null and \"payment_provider\" is null\n\t\t\t\tand \"provider_price_id\" is null and \"provider_product_id\" is null\n\t\t\t)"
+			}
+		}
+	]
+}

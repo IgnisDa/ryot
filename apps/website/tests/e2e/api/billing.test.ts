@@ -13,6 +13,22 @@ import { websiteTest } from "../support/test";
 
 websiteTest((test) => {
 	test.effect(
+		"requires a billing reference for open purchases while preserving closed history",
+		() =>
+			Effect.gen(function* () {
+				const site = yield* startWebsite();
+				const email = `${yield* randomUuid}@ryot.test`;
+				yield* signInThroughWebsite(site, email);
+				const customerId = yield* site.customerIdFor(email);
+				const purchase = { customerId, planType: "monthly", productType: "cloud" } as const;
+				yield* site.insertPurchase({ ...purchase, cancelledOn: yield* DateTime.nowAsDate });
+				yield* Effect.flip(site.insertPurchase(purchase));
+				expect(yield* site.purchasesFor(customerId)).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
 		"manual Pro grants allow one reusable Cloud checkout on either provider",
 		() =>
 			Effect.gen(function* () {

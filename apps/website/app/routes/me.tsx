@@ -249,7 +249,6 @@ const AccountDetails = ({ account, purchase }: { purchase: Purchase; account: Ac
 	const { customerDetails } = account;
 	const canCancel =
 		!purchase.isCancelling &&
-		purchase.linked &&
 		!purchase.endsOn &&
 		(purchase.planType === "monthly" || purchase.planType === "yearly");
 
@@ -267,9 +266,6 @@ const AccountDetails = ({ account, purchase }: { purchase: Purchase; account: Ac
 				</dl>
 			</div>
 			<div className="acts-list">
-				{!purchase.linked ? (
-					<p>Contact support to manage this purchase or add another plan.</p>
-				) : null}
 				{purchase.productType === "cloud" &&
 				customerDetails.ryotUserId &&
 				!customerDetails.oidcIssuerId ? (

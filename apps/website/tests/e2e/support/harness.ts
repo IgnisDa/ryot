@@ -183,23 +183,27 @@ export const startWebsite = Effect.fn(function* (
 		fromPromise(() =>
 			db.update(customer).set({ unkeyKeyId, proKeyHash: null }).where(eq(customer.id, id)),
 		);
+	const insertPurchase = (purchase: typeof customerPurchase.$inferInsert) =>
+		fromPromise(() => db.insert(customerPurchase).values(purchase));
 	const giveCloudGrant = Effect.fn(function* (customerId: string, ryotUserId: string) {
 		yield* fromPromise(() =>
 			db.update(customer).set({ ryotUserId }).where(eq(customer.id, customerId)),
 		);
-		yield* fromPromise(() =>
-			db
-				.insert(customerPurchase)
-				.values({ customerId, isGrant: true, planType: "lifetime", productType: "cloud" }),
-		);
+		yield* insertPurchase({
+			customerId,
+			isGrant: true,
+			planType: "lifetime",
+			productType: "cloud",
+		});
 	});
 	const giveProGrant = Effect.fn(function* (customerId: string) {
 		yield* giveLegacyProKey(customerId, "key_manual");
-		yield* fromPromise(() =>
-			db
-				.insert(customerPurchase)
-				.values({ customerId, isGrant: true, planType: "lifetime", productType: "self_hosted" }),
-		);
+		yield* insertPurchase({
+			customerId,
+			isGrant: true,
+			planType: "lifetime",
+			productType: "self_hosted",
+		});
 	});
 	const purchasesFor = (customerId: string) =>
 		fromPromise(() =>
@@ -215,6 +219,7 @@ export const startWebsite = Effect.fn(function* (
 		subscriptions,
 		customerIdFor,
 		giveCloudGrant,
+		insertPurchase,
 		giveLegacyProKey,
 	};
 });

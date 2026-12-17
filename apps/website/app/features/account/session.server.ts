@@ -87,14 +87,12 @@ export const getCustomerWithActivePurchases = Effect.fn(function* (request: Requ
 			columns: {
 				id: true,
 				endsOn: true,
-				isGrant: true,
 				renewOn: true,
 				isTrial: true,
 				planType: true,
 				isSuspended: true,
 				productType: true,
 				paymentProvider: true,
-				providerOrderId: true,
 				providerSubscriptionId: true,
 			},
 		}),
@@ -122,7 +120,6 @@ export const getCustomerWithActivePurchases = Effect.fn(function* (request: Requ
 			providerSubscriptionId: purchase.providerSubscriptionId,
 			endsOn: purchase.endsOn ? formatDateToNaiveDate(purchase.endsOn) : null,
 			renewOn: purchase.renewOn ? formatDateToNaiveDate(purchase.renewOn) : null,
-			linked: purchase.isGrant || !!(purchase.providerSubscriptionId ?? purchase.providerOrderId),
 		})),
 	};
 });

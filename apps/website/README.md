@@ -22,16 +22,8 @@ customer's preferred provider. A subscription is identified by its provider and 
 Lifetime sales use the Paddle transaction ID or Polar order ID. Reviewed lifetime grants for both
 products have no payment details. Checkout reuses an unpaid session for the same product.
 
-Before enabling checkout for existing customers, compare their purchases with provider exports.
-Match the provider customer, product, price, billing interval and purchase dates. Check payment and
-refund status for lifetime orders. Review missing or conflicting matches and check for duplicate
-open purchases of the same product before migration. The website preserves the purchase references, grants and checkout sessions from main.
-Finish any pending billing emails before upgrading because the encrypted notice format changes. Accounts with an unlinked open purchase keep their access and can contact
-support. Checkout stays on hold for those accounts until their purchases are linked or marked as
-reviewed grants.
-
 Startup applies migrations before serving requests and starts reconciliation. Every six hours
-the website retries pending events, reports unlinked purchases and refreshes subscriptions from Paddle and
+the website retries pending events and refreshes subscriptions from Paddle and
 Polar. Subscription webhooks use the same provider lookup. A scheduled cancellation keeps access
 through the provider's end date. Check provider read and cancellation permissions before rollout.
 

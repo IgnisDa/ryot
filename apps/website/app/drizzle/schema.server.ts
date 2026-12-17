@@ -146,6 +146,11 @@ export const customerPurchase = pgTable(
 			)`,
 		),
 		check(
+			"customer_purchase_open_reference",
+			sql`${table.cancelledOn} is not null or ${table.isGrant}
+				or ${table.providerSubscriptionId} is not null or ${table.providerOrderId} is not null`,
+		),
+		check(
 			"customer_purchase_reference",
 			sql`(
             ${table.providerSubscriptionId} is null or (

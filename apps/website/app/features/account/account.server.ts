@@ -67,9 +67,7 @@ export const loadAccount = (request: Request) =>
 			isSandbox: !!serverVariables.PADDLE_SANDBOX,
 			clientToken: serverVariables.PADDLE_CLIENT_TOKEN,
 			paymentProvider: customerDetails.paymentProvider,
-			prices: customer.purchases.some((p) => !p.linked)
-				? []
-				: available.filter((product) => !pending(product)),
+			prices: available.filter((product) => !pending(product)),
 		};
 	});
 
@@ -77,7 +75,6 @@ const performAction = (request: Request) =>
 	Effect.gen(function* () {
 		const intent = getActionIntent(request);
 		const customer = yield* getCustomerWithActivePurchases(request);
-		const blocked = customer?.purchases.some((p) => !p.linked);
 		return yield* match(intent)
 			.with("regenerateProKey", () =>
 				Effect.gen(function* () {
@@ -123,7 +120,6 @@ const performAction = (request: Request) =>
 				Effect.gen(function* () {
 					if (
 						!customer ||
-						blocked ||
 						customer.paymentProvider !== (intent === "checkoutPolar" ? "polar" : "paddle")
 					) {
 						return new Response(null, { status: 401 });
