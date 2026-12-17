@@ -1,6 +1,10 @@
 import type { UserLifecycleOperationKind } from "@ryot-io/contract/modules/instance-admin/user-lifecycle";
 import type { AuthorizationContext } from "@ryot-io/contract/oauth";
-import { OAUTH_NATIVE_CLIENT_ID, OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
+import {
+	isFirstPartyCredential,
+	OAUTH_NATIVE_CLIENT_ID,
+	OAUTH_WEB_CLIENT_ID,
+} from "@ryot-io/contract/oauth";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import {
 	InstanceAdminInternalFailure,
@@ -15,10 +19,13 @@ import { AppConfig } from "#platform/config/service";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue, makeJobKind } from "#platform/jobs/queue";
+import { HmacSigner } from "#platform/storage/hmac-signer";
 import { TransientValues } from "#platform/transient-values";
 
 import { classifyAuthState } from "./auth-state";
 import { UserLifecycleRepository } from "./repository";
+
+const deletionPurpose = (userId: UserId) => "account-deletion\0" + userId;
 
 export const UserLifecycleJob = makeJobKind("user-lifecycle", {
 	concurrency: 2,
@@ -33,6 +40,8 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 	"@ryot-io/kernel-backend/modules/accounts/lifecycle/service/UserLifecycleService",
 	{
 		make: Effect.gen(function* () {
+			const signer = yield* HmacSigner;
+
 			const tickets = yield* TransientValues;
 			const random = yield* SecureRandom.SecureRandom;
 			const auth = yield* AuthService;
@@ -146,6 +155,21 @@ export class UserLifecycleService extends Context.Service<UserLifecycleService>(
 				deleteUser: (userId: UserId) => request(userId, "delete"),
 				resolveDeletionTicket: (ticket: string) =>
 					tickets.get("account-delete:" + ticket).pipe(Effect.map((userId) => ({ userId }))),
+				deletionProof: (userId: UserId, authorization: AuthorizationContext) =>
+					authorization.accessClass === "standard" &&
+					!authorization.impersonation &&
+					isFirstPartyCredential(authorization.credential)
+						? signer.sign(deletionPurpose(userId))
+						: Effect.succeed(null),
+				checkDeletion: Effect.fn("UserLifecycleService.checkDeletion")(function* (
+					userId: UserId,
+					proof: string,
+				) {
+					if (!(yield* signer.verify(deletionPurpose(userId), proof))) {
+						return false;
+					}
+					return (yield* repository.completedDeletion(userId)) !== undefined;
+				}),
 				selfDeletion: Effect.fn("UserLifecycleService.selfDeletion")(function* (
 					userId: UserId,
 					authorization: AuthorizationContext,

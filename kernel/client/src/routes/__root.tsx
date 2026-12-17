@@ -6,6 +6,7 @@ import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-ro
 import { Effect } from "effect";
 
 import type { KernelRyotClientStore } from "#/api/ryot-client";
+import { useRemoteDeletionCleanup } from "#/modules/auth/remote-deletion";
 import { DeviceLifecycle } from "#/modules/device/lifecycle";
 import { KernelI18nProvider } from "#/modules/i18n/provider";
 import type { I18nStore } from "#/modules/i18n/store";
@@ -94,6 +95,7 @@ function CheckingServerStatus() {
 
 function RootComponent() {
 	const { i18n, theme, runtime, backInterceptors } = Route.useRouteContext();
+	useRemoteDeletionCleanup(runtime);
 	return (
 		<KernelI18nProvider store={i18n}>
 			<OverlayBackProvider adapter={backInterceptors}>

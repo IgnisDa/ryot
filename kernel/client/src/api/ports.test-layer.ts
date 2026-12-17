@@ -259,11 +259,13 @@ export const makeAccountApi = (overrides: Partial<AccountApi["Service"]> = {}) =
 		selfDeletion: unused,
 		createApiKey: unused,
 		revokeApiKey: unused,
+		checkDeletion: unused,
 		refreshAvatar: unused,
 		updatePreferences: unused,
 		revokeConnectedApp: unused,
 		usage: () => Effect.succeed(null),
 		initializeInterfaceLocale: unused,
+		deletionProof: () => Effect.succeed(null),
 		...overrides,
 	});
 

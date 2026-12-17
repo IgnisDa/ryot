@@ -117,6 +117,11 @@ const sections = [
 					accounts use your own server.
 				</p>
 				<p>
+					Your device checks with your server for account deletion, even after sign-in expires. When
+					the server confirms deletion, the app clears that account’s drafts, queued photos, plugin
+					permissions and stored plugin data on the device.
+				</p>
+				<p>
 					Cloud deletion revokes access and starts removal of live records and managed files. We
 					delete Cloud tickets and contact form messages. If you have a self-hosted purchase
 					history, we keep your website login and other tickets. Otherwise we remove both. We keep

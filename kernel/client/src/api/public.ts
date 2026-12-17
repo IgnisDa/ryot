@@ -1,4 +1,8 @@
-import { type ContractProgram, makeContractClient } from "@ryot-io/contract/client";
+import {
+	type ContractProgram,
+	type ContractRequest,
+	makeContractClient,
+} from "@ryot-io/contract/client";
 import {
 	readServerCompatibility,
 	type ServerCompatibility,
@@ -17,23 +21,26 @@ export class PublicApiError extends Schema.TaggedError<
 const runServerContract = <A, E>(
 	http: HttpClient.HttpClient,
 	origin: ServerOrigin,
-	headers: Record<string, string>,
 	program: ContractProgram<A, E>,
 ) =>
-	makeContractClient(serverApiUrl(origin), headers).pipe(
+	makeContractClient(serverApiUrl(origin), {}).pipe(
 		Effect.flatMap(program),
 		Effect.provideService(HttpClient.HttpClient, http),
+		Effect.mapError((cause) => new PublicApiError({ cause })),
 	);
 
+export const checkAccountDeletion = (
+	http: HttpClient.HttpClient,
+	origin: ServerOrigin,
+	payload: ContractRequest<"accountDeletion", "check">["payload"],
+) => runServerContract(http, origin, (client) => client.accountDeletion.check({ payload }));
+
 const makePublicApi = (http: HttpClient.HttpClient) => {
-	const run = <A, E>(origin: ServerOrigin, program: ContractProgram<A, E>) =>
-		runServerContract(http, origin, {}, program).pipe(
-			Effect.mapError((cause) => new PublicApiError({ cause })),
-		);
 	return {
-		getSystemConfig: (origin: ServerOrigin) => run(origin, (client) => client.system.config()),
+		getSystemConfig: (origin: ServerOrigin) =>
+			runServerContract(http, origin, (client) => client.system.config()),
 		checkHealth: Effect.fn("PublicApi.checkHealth")(function* (origin: ServerOrigin) {
-			yield* run(origin, (client) => client.system.health());
+			yield* runServerContract(http, origin, (client) => client.system.health());
 		}),
 		getServerCompatibility: (origin: ServerOrigin) =>
 			readServerCompatibility(serverApiUrl(origin)).pipe(

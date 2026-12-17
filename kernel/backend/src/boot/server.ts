@@ -19,7 +19,10 @@ import {
 	AuthMiddlewareLive,
 	AuthService,
 } from "#modules/accounts/auth/service";
-import { UserSettingsRoutesLive } from "#modules/accounts/preferences/routes";
+import {
+	AccountDeletionRoutesLive,
+	UserSettingsRoutesLive,
+} from "#modules/accounts/preferences/routes";
 import { ReleaseNotesRoutesLive } from "#modules/accounts/release-notes/routes";
 import { ApplicationsRoutesLive } from "#modules/applications/routes";
 import { UploadsRoutesLive, UploadTransfersRoutesLive } from "#modules/assets/routes";
@@ -138,7 +141,12 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
 	Layer.provide(
-		Layer.mergeAll(EntityUserDataRoutesLive, UserSettingsRoutesLive, ReleaseNotesRoutesLive),
+		Layer.mergeAll(
+			EntityUserDataRoutesLive,
+			AccountDeletionRoutesLive,
+			UserSettingsRoutesLive,
+			ReleaseNotesRoutesLive,
+		),
 	),
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),

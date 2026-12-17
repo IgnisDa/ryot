@@ -348,6 +348,11 @@ describe("browser persistence", () => {
 				Effect.gen(function* () {
 					const service = yield* ClientStorage;
 					const storage = yield* FakeBrowserStorage;
+					yield* service.saveDeletionProof(signedOut, "proof");
+					expect(yield* service.deletionProofs(twoOrigin)).toEqual([]);
+					expect(yield* service.deletionProofs(signedOut.serverUrl)).toEqual([
+						{ proof: "proof", userId: signedOut.userId },
+					]);
 					yield* service.clearAccountStorage(signedOut);
 
 					expect(Object.fromEntries(yield* storage.values)).toEqual({

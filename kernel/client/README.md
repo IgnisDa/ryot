@@ -431,6 +431,13 @@ Web `/auth` redirects to the hosted login immediately. Native `/auth` waits for 
 or change server, so dismissing the browser or completing logout returns to that choice instead of
 reopening the hosted login.
 
+A standard first-party login saves a deletion proof for that server and account. The client checks
+the selected server at startup, on reconnect or return to the foreground, and every minute while
+visible. Confirmed deletion clears the matching account's drafts, queued photos, device grants and
+plugin storage, even after session expiry. A different active login stays signed in. Failed checks
+leave local data intact. A device needs to have obtained a proof before deletion and must reconnect
+to that server to clear local data.
+
 Instance Admin impersonation uses dedicated web/native OAuth clients and replaces the current login. The
 initiating client retains its PKCE verifier while `/oauth/impersonate` redeems a one-use handoff in the
 hosted browser. The web verifier lives in tab-scoped storage, so the web admin opens the handoff in its own

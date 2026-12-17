@@ -179,12 +179,12 @@ const discardQueuedPhotos = (scope: ApiScope, keep: (photo: QueuedPhoto) => bool
 		if (dropped.length > 0) {
 			yield* queue.store.remove(account, dropped);
 		}
-	}).pipe(Effect.ignore);
+	});
 
 export const discardQueuedPhoto = (scope: ApiScope, id: string) =>
-	discardQueuedPhotos(scope, (photo) => photo.id !== id);
+	discardQueuedPhotos(scope, (photo) => photo.id !== id).pipe(Effect.ignore);
 
 export const discardEntryPhotos = (scope: ApiScope, entryId: string) =>
-	discardQueuedPhotos(scope, (photo) => photo.entryId !== entryId);
+	discardQueuedPhotos(scope, (photo) => photo.entryId !== entryId).pipe(Effect.ignore);
 
 export const clearQueuedPhotos = (scope: ApiScope) => discardQueuedPhotos(scope, () => false);

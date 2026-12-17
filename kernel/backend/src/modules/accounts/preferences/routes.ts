@@ -8,6 +8,17 @@ import { UserLifecycleService } from "../lifecycle/service";
 import { UsageService } from "../usage/service";
 import { UserSettingsService } from "./service";
 
+export const AccountDeletionRoutesLive = HttpApiBuilder.group(
+	RyotHttpApi,
+	"accountDeletion",
+	(handlers) =>
+		handlers.handle("check", ({ payload }) =>
+			Effect.flatMap(UserLifecycleService, (service) =>
+				service.checkDeletion(payload.userId, payload.proof).pipe(dieOnDbError),
+			),
+		),
+);
+
 export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account", (handlers) =>
 	handlers
 		.handle("usage", ({ payload }) =>
@@ -16,6 +27,14 @@ export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account
 				return yield* service
 					.command((yield* CurrentUser).id, yield* AuthorizationContext, payload)
 					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("deletionProof", () =>
+			Effect.gen(function* () {
+				return yield* (yield* UserLifecycleService).deletionProof(
+					(yield* CurrentUser).id,
+					yield* AuthorizationContext,
+				);
 			}),
 		)
 		.handle("selfDeletion", ({ payload }) =>

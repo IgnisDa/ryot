@@ -1,6 +1,6 @@
 import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
-import { BackupRunId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
+import { BackupRunId, EntitySchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import { backupRunRecipe, backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
 import { anyOf } from "@ryot-io/testing/matchers";
@@ -29,7 +29,7 @@ import {
 } from "~/fixtures/kernel";
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { assertTaggedError } from "~/support/assertions";
-import { describe, expect, it } from "~/support/effect-test";
+import { assert, describe, expect, it } from "~/support/effect-test";
 import { getApiUrl } from "~/support/harness-target";
 
 describe("backup lifecycle", () => {
@@ -199,7 +199,16 @@ describe("backup lifecycle", () => {
 			assertTaggedError(sourceOwnershipError, "UploadBadRequest");
 
 			const { bytes: archive } = yield* exportAndDownloadBackup(source.client);
+			const proof = yield* source.client.call((c) => c.account.deletionProof());
+			assert(proof, "Expected a deletion proof");
+			const check = (userId: typeof source.userId) =>
+				other.client.call((c) =>
+					c.accountDeletion.check({ payload: { proof, userId: UserId.make(userId) } }),
+				);
+			expect(yield* check(source.userId)).toBe(false);
 			const deletion = yield* deleteUserAndWait(source.userId);
+			expect(yield* check(source.userId)).toBe(true);
+			expect(yield* check(other.userId)).toBe(false);
 			const params = { operationId: deletion.id };
 			assertTaggedError(
 				yield* Effect.flip(other.client.call((c) => c.instanceAdmin.deletionStatus({ params }))),

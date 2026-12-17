@@ -15,6 +15,7 @@ import { AuthRepository } from "#modules/accounts/auth/repository";
 import { AuthService } from "#modules/accounts/auth/service";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
+import { HmacSigner } from "#platform/storage/hmac-signer";
 import { TransientValues } from "#platform/transient-values";
 import { oauthClient, oauthRefreshToken, session, user, verification } from "#schema/tables/auth";
 import { job } from "#schema/tables/jobs";
@@ -51,6 +52,7 @@ const lifecycleLayer = (
 	deployment: "cloud" | "self-hosted" = "self-hosted",
 ) =>
 	UserLifecycleService.layer.pipe(
+		Layer.provide(HmacSigner.layer),
 		Layer.provideMerge(
 			Layer.mergeAll(
 				TransientValues.layer,

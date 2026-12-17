@@ -5,7 +5,10 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Ref } from "effect";
 
 import { decodeServerOrigin, ServerOrigin } from "#/api/origin";
+import { makeAccountApi } from "#/api/ports.test-layer";
+import { PublicApiError } from "#/api/public";
 import { makeAuthorizationState } from "#/modules/auth/authorization";
+import { checkRemoteDeletions } from "#/modules/auth/remote-deletion";
 import { makeRuntimeOAuthClient, RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService } from "#/modules/auth/service";
 import { OAuthTokenError, OAuthTokenService } from "#/modules/auth/token-service";
@@ -127,6 +130,59 @@ const authLayer = (
 	);
 
 describe("authentication service", () => {
+	const removed: string[] = [];
+	let confirmed = false;
+	layer(
+		Layer.mergeAll(
+			authLayer({
+				accessToken: () => Effect.succeed("access-1"),
+				userInfo: () => Effect.succeed(userInfoResponse),
+			}),
+			makeClientStorage({
+				clearAccountStorage: (scope) =>
+					Effect.sync(() => {
+						removed.push(scope.userId);
+					}),
+				deletionProofs: () =>
+					Effect.succeed(
+						[
+							{ proof: "current", userId: "user-1" },
+							{ proof: "expired", userId: "user-2" },
+							{ proof: "other", userId: "user-3" },
+						].filter(({ userId }) => !removed.includes(userId)),
+					),
+			}),
+			makeAccountApi({
+				checkDeletion: (_, proof) =>
+					proof === "current" && !confirmed
+						? Effect.fail(new PublicApiError({ cause: "offline" }))
+						: Effect.succeed(proof === "expired" || (proof === "current" && confirmed)),
+			}),
+		),
+	)((test) => {
+		test.effect(
+			"clears only confirmed deletions, including an account whose session expired",
+			() =>
+				Effect.gen(function* () {
+					const auth = yield* AuthService;
+					const deps = yield* FakeAuthDependencies;
+					yield* auth.settledSession(origin);
+					yield* checkRemoteDeletions(origin);
+					expect(removed).toEqual(["user-2"]);
+					expect(yield* deps.clears).toEqual([]);
+					expect(auth.session(origin).getSnapshot().status).toBe("authenticated");
+					confirmed = true;
+					yield* checkRemoteDeletions(origin);
+					expect(yield* deps.clears).toEqual([
+						"clear-auth",
+						"clear-device:https://example.com:user-1",
+					]);
+					expect(removed).toEqual(["user-2"]);
+				}),
+			testTimeout,
+		);
+	});
+
 	layer(
 		authLayer({
 			accessToken: () => Effect.succeed("access-1"),

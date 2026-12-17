@@ -38,6 +38,9 @@ export const actionDraftsKey = (scope: ApiScope, id = readAppId()) =>
 export const rememberedProviderKey = (scope: ApiScope, schemaKey: string) =>
 	`${RYOT_STORAGE_PREFIX}remembered-provider:${apiScopeKey(scope)}:${schemaKey}`;
 
+const proofPrefix = (origin: ServerOrigin) =>
+	RYOT_STORAGE_PREFIX + "deletion-check:" + origin + ":";
+const proofKey = (scope: ApiScope) => proofPrefix(scope.serverUrl) + scope.userId;
 const upgradeNoticeKey = (scope: ApiScope) =>
 	`${RYOT_STORAGE_PREFIX}upgrade-notice-dismissed:${apiScopeKey(scope)}`;
 
@@ -205,6 +208,8 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			Effect.sync(() => storage?.setItem(SERVER_SELECTION_KEY, origin)),
 		setThemePreference: (preference) =>
 			Effect.sync(() => storage?.setItem(THEME_PREFERENCE_KEY, preference)),
+		saveDeletionProof: (scope, proof) =>
+			bestEffort(undefined, () => storage?.setItem(proofKey(scope), proof)),
 		dismissUpgradeNotice: (scope) =>
 			bestEffort(undefined, () => storage?.setItem(upgradeNoticeKey(scope), "dismissed")),
 		getUpgradeNoticeDismissed: (scope) =>
@@ -307,6 +312,17 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 					: decodeDeviceState(value).pipe(Effect.mapError(deviceStateAccessError)),
 			),
 		),
+		deletionProofs: (origin) =>
+			bestEffort([], () => {
+				if (!storage) {
+					return [];
+				}
+				const prefix = proofPrefix(origin);
+				return keysWithPrefix(storage, prefix).flatMap((key) => {
+					const proof = storage.getItem(key);
+					return proof ? [{ proof, userId: key.slice(prefix.length) }] : [];
+				});
+			}),
 		getDeviceStorageValue: (scope, pluginId, key) => {
 			if (!storage) {
 				return Effect.fail(unavailableDeviceStorageError());
@@ -326,11 +342,15 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			});
 		},
 		clearAccountStorage: (scope) =>
-			bestEffort(undefined, () => {
+			bestEffort(false, () => {
 				permissions.clear(scope);
 				writeJournalDraft(journalDraftKey(scope), "");
 				if (storage) {
 					clearTrackerDrafts(storage, scope);
+					storage.removeItem(upgradeNoticeKey(scope));
+					for (const key of keysWithPrefix(storage, rememberedProviderKey(scope, ""))) {
+						storage.removeItem(key);
+					}
 					for (const key of [recentDestinationsKey, pendingActionsKey, actionDraftsKey]) {
 						const root = key(scope, null);
 						storage.removeItem(root);
@@ -342,7 +362,19 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 						(key) => storage.removeItem(key),
 					);
 				}
-			}).pipe(Effect.andThen(clearQueuedPhotos(scope))),
+				return true;
+			}).pipe(
+				Effect.flatMap((cleared) =>
+					clearQueuedPhotos(scope).pipe(
+						Effect.andThen(
+							cleared
+								? bestEffort(undefined, () => storage?.removeItem(proofKey(scope)))
+								: Effect.void,
+						),
+						Effect.ignore,
+					),
+				),
+			),
 		setDeviceStorageValue: (scope, pluginId, key, value) => {
 			if (!storage) {
 				return Effect.fail(unavailableDeviceStorageError());
@@ -394,7 +426,6 @@ export class ClientStorage extends Context.Service<
 		readonly getServerSelection: Effect.Effect<null | ServerOrigin>;
 		readonly permissions: ReturnType<typeof createPluginPermissions>;
 		readonly remove: (keys: readonly string[]) => Effect.Effect<void>;
-		/** Removes what this device keeps for one account: plugin device storage, action drafts, and unconfirmed actions. */
 		readonly clearAccountStorage: (scope: ApiScope) => Effect.Effect<void>;
 		readonly dismissUpgradeNotice: (scope: ApiScope) => Effect.Effect<void>;
 		readonly setServerSelection: (origin: ServerOrigin) => Effect.Effect<void>;
@@ -402,6 +433,7 @@ export class ClientStorage extends Context.Service<
 		readonly setInterfaceLocale: (locale: null | string) => Effect.Effect<void>;
 		readonly getUpgradeNoticeDismissed: (scope: ApiScope) => Effect.Effect<boolean>;
 		readonly setThemePreference: (preference: ThemePreference) => Effect.Effect<void>;
+		readonly saveDeletionProof: (scope: ApiScope, proof: string) => Effect.Effect<void>;
 		readonly keepActionDraft: (scope: ApiScope, draft: ActionDraft) => Effect.Effect<void>;
 		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;
 		readonly discardActionDraft: (scope: ApiScope, shortcutId: string) => Effect.Effect<void>;
@@ -433,6 +465,9 @@ export class ClientStorage extends Context.Service<
 			schemaKey: string,
 			providerId: ProviderId,
 		) => Effect.Effect<void>;
+		readonly deletionProofs: (
+			origin: ServerOrigin,
+		) => Effect.Effect<ReadonlyArray<{ readonly proof: string; readonly userId: string }>>;
 		readonly removeDeviceStorageValue: (
 			scope: ApiScope,
 			pluginId: PluginId,

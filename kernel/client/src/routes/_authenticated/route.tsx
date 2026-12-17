@@ -8,6 +8,7 @@ import { useEffect, useMemo } from "react";
 import { PluginsApi } from "#/api/plugins";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
 import { AnalyticsProvider } from "#/modules/analytics/provider";
+import { rememberDeletionProof } from "#/modules/auth/remote-deletion";
 import { protectedRouteGuard } from "#/modules/auth/route-gates";
 import { AuthService } from "#/modules/auth/service";
 import { BackgroundSubmissionsProvider } from "#/modules/background-submissions/tray";
@@ -101,6 +102,16 @@ function AuthenticatedLayout() {
 		session.status === "authenticated" &&
 		session.accessClass === "standard" &&
 		session.impersonation === undefined;
+	useEffect(() => {
+		if (!ownSession) {
+			return undefined;
+		}
+		const controller = new AbortController();
+		runtime.runFork(rememberDeletionProof({ userId, serverUrl }).pipe(Effect.ignore), {
+			signal: controller.signal,
+		});
+		return () => controller.abort();
+	}, [runtime, ownSession, serverUrl, userId]);
 	useEffect(
 		() =>
 			runtime.runSync(

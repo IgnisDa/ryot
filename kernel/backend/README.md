@@ -167,3 +167,8 @@ The admin DELETE request returns an operation ID. Poll `GET /api/instance-admin/
 with the admin token. Only `completed` means cleanup finished. An unknown ID or reset returns a null
 status. Resubmitting deletion after interruption reuses the operation. Cleanup retains object paths
 until success, then erases metadata and reset links from completed operations for that account.
+
+Standard first-party sessions can obtain a user-bound signature for checking completed deletion.
+`POST /api/account/deletion/check` accepts this proof after credentials expire. It returns true
+only for a valid signature and a completed deletion for that same user. The proof grants no other
+access. Rotating `SERVER_ADMIN_ACCESS_TOKEN` invalidates existing proofs.

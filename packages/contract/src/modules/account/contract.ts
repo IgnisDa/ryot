@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 import { AuthMiddleware } from "../../auth-middleware";
 import { BadRequest } from "../../errors";
 import { MutationPolicy } from "../../http-annotations";
-import { ApiKeyId, ConnectedAppId } from "../../schema/brands";
+import { ApiKeyId, ConnectedAppId, UserId } from "../../schema/brands";
 import { UserPreferencesPatch } from "../../schema/user-preferences";
 import { AccountName, CreateApiKeyBody, CreatedApiKey } from "./schemas";
 
@@ -41,6 +41,18 @@ const usageCommand = Schema.Union([
 		]),
 	}),
 ]);
+export const AccountDeletionGroup = HttpApiGroup.make("accountDeletion")
+	.annotate(OpenApi.Description, "Confirm remote account deletion after sign-out.")
+	.add(
+		HttpApiEndpoint.post("check", "/account/deletion/check", {
+			success: Schema.Boolean,
+			payload: Schema.Struct({
+				userId: UserId,
+				proof: Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_-]{43}$/)),
+			}),
+		}).annotate(OpenApi.Description, "Check a device proof for completed account deletion."),
+	);
+
 export const AccountGroup = HttpApiGroup.make("account")
 	.annotate(OpenApi.Description, "Manage the current user's settings.")
 	.add(
@@ -108,6 +120,11 @@ export const AccountGroup = HttpApiGroup.make("account")
 			OpenApi.Description,
 			"Revoke an app's OAuth access to the current user's account, including its refresh tokens.",
 		),
+	)
+	.add(
+		HttpApiEndpoint.get("deletionProof", "/account/deletion/proof", {
+			success: Schema.NullOr(Schema.String),
+		}).annotate(OpenApi.Description, "Allow this device to check for deletion after sign-out."),
 	)
 	.add(
 		HttpApiEndpoint.post("selfDeletion", "/account/deletion", {

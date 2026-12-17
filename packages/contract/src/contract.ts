@@ -1,6 +1,6 @@
 import { HttpApi, OpenApi } from "effect/http-api";
 
-import { AccountGroup } from "./modules/account/contract";
+import { AccountDeletionGroup, AccountGroup } from "./modules/account/contract";
 import { ApplicationsGroup } from "./modules/applications/contract";
 import { UploadsGroup, UploadTransfersGroup } from "./modules/assets/contract";
 import { AssistantGroup } from "./modules/assistant/contract";
@@ -59,6 +59,7 @@ export type RyotHttpApiGroups =
 	| typeof NotificationsGroup
 	| typeof ContentReportsGroup
 	| typeof EntityUserDataGroup
+	| typeof AccountDeletionGroup
 	| typeof UploadTransfersGroup
 	| typeof BackupDownloadsGroup
 	| typeof EntityProvidersGroup
@@ -80,6 +81,7 @@ export const RyotHttpApi: HttpApi.HttpApi<"ryot", RyotHttpApiGroups> = HttpApi.m
 	.add(EntityProvidersGroup)
 	.add(EntityUserDataGroup)
 	.add(AccountGroup)
+	.add(AccountDeletionGroup)
 	.add(ApplicationsGroup)
 	.add(UpgradeReportGroup)
 	.add(EventsGroup)
