@@ -12,6 +12,7 @@ import { formatLongDate } from "~/lib/general";
 import { getDb, paymentEnvironment } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 import { sendEmail } from "~/server/mail.server";
+import { transact, type Transaction } from "~/server/transaction.server";
 
 import { findPaymentPlan } from "./catalog";
 import { withCustomerLock } from "./customer-lock.server";
@@ -27,16 +28,6 @@ import {
 import { checkCustomer, latestRevocation, type PaymentEvent, purchaseData } from "./purchase";
 import { formatDateToNaiveDate } from "./renewal";
 import { readSubscription } from "./subscriptions.server";
-
-type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
-
-const transact = <A, E>(run: (tx: Transaction) => Effect.Effect<A, E>) =>
-	Effect.gen(function* () {
-		const context = yield* Effect.context();
-		return yield* fromPromise(() =>
-			getDb().transaction((tx) => Effect.runPromiseWith(context)(run(tx))),
-		);
-	});
 
 const findCustomer = Effect.fn(function* (event: PaymentEvent) {
 	const existing = yield* fromPromise(() =>

@@ -19,6 +19,7 @@ import { getDb, getServerVariables } from "~/server/config.server";
 import { fromPromise, WebsiteFailure } from "~/server/effect.server";
 import { getActionIntent } from "~/server/forms.server";
 import { sendEmail } from "~/server/mail.server";
+import { transact, type Transaction } from "~/server/transaction.server";
 
 import { requireAdmin } from "./admin-session.server";
 import { ticketBodyMaxLength, ticketSubjectMaxLength } from "./limits";
@@ -193,11 +194,6 @@ const notifyRecipient = (input: {
 		),
 	);
 };
-
-type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
-
-const transact = <A>(run: (tx: Transaction) => Effect.Effect<A, WebsiteFailure>) =>
-	fromPromise(() => getDb().transaction((tx) => Effect.runPromise(run(tx))));
 
 const hasOpenTicketCapacity = Effect.fn(function* (tx: Transaction, customerId: string) {
 	yield* fromPromise(() =>
