@@ -1,0 +1,108 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "59ff5417-05da-4cfd-9cd5-67372acc097f",
+	"prevIds": ["de859b2b-09d9-4528-a154-be6bea040b6a"],
+	"footprints": [
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "content_report_total"],
+			"writes": [
+				"s|tbl|public.content_report_total",
+				"n|tbl|public.content_report_total",
+				"e|tbl|public.content_report_total",
+				"n|rel|public.content_report_total",
+				"n|type|public.content_report_total",
+				"n|rel|public.content_report_total_pkey"
+			],
+			"reads": ["n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "content_report_total",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "content_report_total",
+				"name": "subject_kind",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "content_report_total",
+				"name": "reason",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "content_report_total",
+				"name": "status",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "content_report_total",
+				"name": "total",
+				"type": "bigint",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "content_report_total",
+				"name": "content_report_total_pkey",
+				"columns": ["subject_kind", "reason", "status"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		}
+	]
+}

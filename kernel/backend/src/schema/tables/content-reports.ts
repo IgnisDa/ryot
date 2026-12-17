@@ -5,12 +5,31 @@ import type {
 } from "@ryot-io/contract/modules/content-reports/schemas";
 import { generateId } from "better-auth";
 import { isNotNull, isNull, sql } from "drizzle-orm";
-import { check, index, snakeCase, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+	bigint,
+	check,
+	index,
+	primaryKey,
+	snakeCase,
+	text,
+	uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
 import { plugin } from "./core";
 import { entity } from "./entities";
 import { timestamptz } from "./timestamps";
+
+export const contentReportTotal = snakeCase.table(
+	"content_report_total",
+	{
+		total: bigint({ mode: "number" }).notNull(),
+		reason: text().$type<ContentReportReason>().notNull(),
+		subjectKind: text().$type<ContentReportSubjectKind>().notNull(),
+		status: text().$type<Exclude<ContentReportStatus, "open">>().notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.subjectKind, table.reason, table.status] })],
+);
 
 export const contentReport = snakeCase.table(
 	"content_report",

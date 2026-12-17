@@ -22,7 +22,7 @@ import {
 import { RyotQLEngine } from "#modules/ryotql/engine";
 import { DatabaseSession } from "#platform/db/session";
 import { user } from "#schema/tables/auth";
-import { contentReport } from "#schema/tables/content-reports";
+import { contentReport, contentReportTotal } from "#schema/tables/content-reports";
 import { entity } from "#schema/tables/entities";
 import { makeAppConfigLayer } from "#testing/effect";
 
@@ -182,6 +182,19 @@ layer(fixtureLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 					db.select().from(contentReport).where(eq(contentReport.id, report.id)),
 				);
 				expect(dismissed?.status).toBe("dismissed");
+				const session = yield* DatabaseSession;
+				yield* session.run((db) =>
+					db
+						.update(contentReport)
+						.set({ resolvedAt: new Date(0) })
+						.where(eq(contentReport.id, report.id)),
+				);
+				yield* service.expireReports;
+				yield* service.expireReports;
+				expect((yield* reports()).map((row) => row.status)).toEqual(["resolved"]);
+				expect(yield* session.run((db) => db.select().from(contentReportTotal))).toEqual([
+					{ total: 1, status: "dismissed", reason: "misleading", subjectKind: "entity" },
+				]);
 
 				for (const entityId of ["private", "missing"]) {
 					expect(

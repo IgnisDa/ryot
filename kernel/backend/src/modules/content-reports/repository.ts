@@ -6,7 +6,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
-import { contentReport, hiddenEntity } from "#schema/tables/content-reports";
+import { contentReport, contentReportTotal, hiddenEntity } from "#schema/tables/content-reports";
 import { plugin, pluginInstallation, pluginRevision } from "#schema/tables/core";
 import { entity } from "#schema/tables/entities";
 
@@ -99,6 +99,18 @@ export class ContentReportsRepository extends Context.Service<ContentReportsRepo
 				return row ?? null;
 			});
 
+			const expireReports = session.run((db) =>
+				db.execute(sql`
+WITH expired AS (
+ DELETE FROM ${contentReport} WHERE resolved_at <= now() - interval '90 days'
+ RETURNING subject_kind,reason,status
+)
+INSERT INTO ${contentReportTotal} (subject_kind,reason,status,total)
+SELECT subject_kind,reason,status,count(*) FROM expired GROUP BY subject_kind,reason,status
+ON CONFLICT (subject_kind,reason,status) DO UPDATE SET total=content_report_total.total+excluded.total
+`),
+			);
+
 			const closeReport = Effect.fn("ContentReportsRepository.closeReport")(function* (
 				id: string,
 				status: "resolved" | "dismissed",
@@ -151,6 +163,7 @@ export class ContentReportsRepository extends Context.Service<ContentReportsRepo
 				show,
 				closeReport,
 				insertReport,
+				expireReports,
 				lockOpenReport,
 				findSharedEntity,
 				findSystemPlugin,

@@ -102,6 +102,13 @@ const sections = [
 					Reopening a ticket restarts that period when you close it again. Keep passwords, access
 					keys and private records out of requests.
 				</p>
+				<p>
+					The Ryot team reviews reports about shared titles and plugins on Cloud. On a self-hosted
+					server, your administrator reviews them. The server keeps the subject, reason and any
+					details you submit while the report is open. Deleting your account removes the link to
+					you. After 90 days from resolution or dismissal, only counts by category and outcome
+					remain.
+				</p>
 			</>
 		),
 	},

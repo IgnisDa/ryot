@@ -9,6 +9,7 @@ import type { ManagedAssetCollector } from "#modules/assets/storage/managed-asse
 import type { UploadIntentsService } from "#modules/assets/uploads/intents";
 import { AutomationRetention } from "#modules/automations/retention";
 import { BackupsService } from "#modules/backups/service";
+import { ContentReportsService } from "#modules/content-reports/service";
 import { foldRefreshFrequentTask } from "#modules/derived-values/frequent-task";
 import type { FoldMarks } from "#modules/derived-values/marks";
 import { EnrichmentRequests } from "#modules/entities/enrichment/requests";
@@ -56,6 +57,7 @@ const frequentCronTasks: ReadonlyArray<
 		| UploadIntentsService
 		| EntityGraphCollector
 		| SignalScheduleWorker
+		| ContentReportsService
 		| ManagedAssetCollector
 		| NotificationAdmissions
 		| ProviderAssetAdmission
@@ -66,6 +68,14 @@ const frequentCronTasks: ReadonlyArray<
 		| PluginInstallationService
 	>
 > = [
+	{
+		name: "content-report-retention",
+		run: () =>
+			Effect.flatMap(ContentReportsService, (service) => service.expireReports).pipe(
+				Effect.asVoid,
+				Effect.catchCause((cause) => Effect.logWarning("Content report cleanup failed", cause)),
+			),
+	},
 	{
 		name: "daily-usage",
 		run: () =>

@@ -23,7 +23,10 @@ follow the website's Ryo report flow instead.
   exclude hidden entities. Writes are unaffected, so hiding never deletes saved data.
 - `content_report` snapshots the subject's name and schema slug or package ID, so a report stays
   reviewable after the subject changes or is deleted. Reports keep the reporter only while their
-  account exists.
+  account exists. On Cloud the Ryot team handles reports. Self-hosted operators handle their own.
+  Both retain open reports. The frequent job deletes reports 90 days after resolution or dismissal
+  and increments totals by subject kind, reason and outcome in the same statement. This leaves
+  hiding decisions intact.
 - Resolving a title report hides the title for everyone and resolves every open report about it.
   Resolving a plugin report records that the administrator acted in plugin management.
 - A plugin's age suitability is a release decision separate from Media's content classification;

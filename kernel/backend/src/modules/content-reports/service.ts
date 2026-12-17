@@ -99,7 +99,13 @@ export class ContentReportsService extends Context.Service<ContentReportsService
 				);
 			});
 
-			return { review, flagEntity, showEntity, reportPlugin };
+			return {
+				review,
+				flagEntity,
+				showEntity,
+				reportPlugin,
+				expireReports: repository.expireReports,
+			};
 		}),
 	},
 ) {
