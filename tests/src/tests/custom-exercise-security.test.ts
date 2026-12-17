@@ -121,11 +121,11 @@ describe("Custom exercise authorization regressions", () => {
 		);
 	};
 
-	const expectAssetIntact = async (key: string) => {
+	const expectAssetIntact = async (key: string, apiKey = ownerKey) => {
 		const { getPresignedS3Url } = await client.request(
 			GetPresignedS3UrlDocument,
 			{ key },
-			headers(ownerKey),
+			headers(apiKey),
 		);
 		const response = await fetch(getPresignedS3Url);
 		expect(response.ok).toBe(true);
@@ -345,7 +345,7 @@ describe("Custom exercise authorization regressions", () => {
 	it("keeps a client-supplied user prefix inside the uploader's namespace", async () => {
 		const key = await uploadAsset(attackerKey, `users/${ownerId}`);
 		expect(key.startsWith(`uploads/users/${ownerId}/`)).toBe(false);
-		await expectAssetIntact(key);
+		await expectAssetIntact(key, attackerKey);
 		const result = await client.request(
 			DeleteS3ObjectDocument,
 			{ key },

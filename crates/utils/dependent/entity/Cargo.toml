@@ -9,7 +9,6 @@ chrono = { workspace = true }
 futures = { workspace = true }
 itertools = { workspace = true }
 markdown = { workspace = true }
-nanoid = { workspace = true }
 sea-orm = { workspace = true }
 tracing = { workspace = true }
 

@@ -77,6 +77,23 @@ fn user_owns_upload(user_id: &str, key: &str) -> bool {
             .is_some_and(|(owner, _)| owner == user_id)
 }
 
+fn is_legacy_upload(key: &str) -> bool {
+    is_canonical_object_key(key)
+        && key.starts_with("uploads/")
+        && !key.starts_with("uploads/users/")
+}
+
+pub async fn get_presigned_user_download_url(
+    ss: &Arc<SupportingService>,
+    user_id: &str,
+    key: String,
+) -> Result<String> {
+    if !user_owns_upload(user_id, &key) && !is_legacy_upload(&key) {
+        bail!("You are not authorized to access this file");
+    }
+    get_presigned_url(ss, key).await
+}
+
 pub fn ensure_user_can_use_upload(user_id: &str, key: &str, is_existing_asset: bool) -> Result<()> {
     if user_owns_upload(user_id, key) || (is_existing_asset && !key.starts_with("uploads/users/")) {
         return Ok(());

@@ -25,13 +25,14 @@ pub async fn commit_metadata(
     ss: &Arc<SupportingService>,
     ensure_updated: Option<bool>,
 ) -> Result<(metadata::Model, bool)> {
-    let mode = match Metadata::find()
-        .filter(metadata::Column::Identifier.eq(&data.identifier))
-        .filter(metadata::Column::Lot.eq(data.lot))
-        .filter(metadata::Column::Source.eq(data.source))
-        .one(&ss.db)
-        .await?
-    {
+    let find_existing = || {
+        Metadata::find()
+            .filter(metadata::Column::Identifier.eq(&data.identifier))
+            .filter(metadata::Column::Lot.eq(data.lot))
+            .filter(metadata::Column::Source.eq(data.source))
+            .one(&ss.db)
+    };
+    let mode = match find_existing().await? {
         Some(c) => c,
         None => {
             let mut assets = EntityAssets::default();
@@ -41,14 +42,22 @@ pub async fn commit_metadata(
             let c = metadata::ActiveModel {
                 assets: ActiveValue::Set(assets),
                 lot: ActiveValue::Set(data.lot),
-                title: ActiveValue::Set(data.title),
                 source: ActiveValue::Set(data.source),
+                title: ActiveValue::Set(data.title.clone()),
                 is_partial: ActiveValue::Set(Some(true)),
-                identifier: ActiveValue::Set(data.identifier),
                 publish_year: ActiveValue::Set(data.publish_year),
+                identifier: ActiveValue::Set(data.identifier.clone()),
                 ..Default::default()
             };
-            c.insert(&ss.db).await?
+            insert_ignoring_conflict(c, ss).await?;
+            find_existing().await?.ok_or_else(|| {
+                anyhow!(
+                    "Metadata {} ({:?}, {:?}) not found after insert",
+                    data.identifier,
+                    data.source,
+                    data.lot
+                )
+            })?
         }
     };
     let was_updated_successfully = ensure_metadata_updated(&mode.id, ss, ensure_updated).await?;
@@ -62,6 +71,28 @@ pub async fn commit_metadata(
     };
 
     Ok((final_metadata, was_updated_successfully))
+}
+
+async fn find_or_insert_genre(name: &String, ss: &Arc<SupportingService>) -> Result<String> {
+    let find_existing = || {
+        Genre::find()
+            .select_only()
+            .column(genre::Column::Id)
+            .filter(genre::Column::Name.eq(name))
+            .into_tuple::<String>()
+            .one(&ss.db)
+    };
+    if let Some(id) = find_existing().await? {
+        return Ok(id);
+    }
+    let new_genre = genre::ActiveModel {
+        name: ActiveValue::Set(name.clone()),
+        ..Default::default()
+    };
+    insert_ignoring_conflict(new_genre, ss).await?;
+    find_existing()
+        .await?
+        .ok_or_else(|| anyhow!("Genre {name} not found after insert"))
 }
 
 pub async fn change_metadata_associations(
@@ -99,24 +130,10 @@ pub async fn change_metadata_associations(
     }
 
     for name in genres {
-        let maybe_genre = Genre::find()
-            .filter(genre::Column::Name.eq(&name))
-            .one(&ss.db)
-            .await?;
-        let genre = match maybe_genre {
-            Some(g) => g,
-            None => {
-                genre::ActiveModel {
-                    name: ActiveValue::Set(name.clone()),
-                    id: ActiveValue::Set(format!("gen_{}", nanoid!(12))),
-                }
-                .insert(&ss.db)
-                .await?
-            }
-        };
+        let genre_id = find_or_insert_genre(&name, ss).await?;
 
         let intermediate = metadata_to_genre::ActiveModel {
-            genre_id: ActiveValue::Set(genre.id),
+            genre_id: ActiveValue::Set(genre_id),
             metadata_id: ActiveValue::Set(metadata_id.to_owned()),
         };
         MetadataToGenre::insert(intermediate)
