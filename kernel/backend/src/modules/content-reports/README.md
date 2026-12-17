@@ -31,8 +31,7 @@ follow the website's Ryo report flow instead.
   on these clients.
 - Resolving a title report hides the title for everyone and resolves every open report about it.
   Resolving a plugin report records that the administrator acted in plugin management.
-- A plugin's age suitability is a release decision separate from Media's content classification;
-  see `MOBILE_RELEASE_PLAN.md`.
+- Assess a plugin's age suitability separately from the content classification of individual titles.
 
 ## Store policies
 
