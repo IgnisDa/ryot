@@ -221,7 +221,7 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 			"First light",
 		);
 		yield* page.getByRole("button", { name: "Save note" }).click();
-		yield* page.getByText("First light", { exact: true }).waitFor();
+		yield* page.getByRole("link", { exact: true, name: "First light" }).waitFor();
 		yield* page.getByRole("heading", { name: "Recently" }).waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
