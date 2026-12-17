@@ -61,6 +61,14 @@ const polar = common.extend({
 
 type Plan = { planType: TPlanTypes; productType: TProductTypes };
 
+export function latestRevocation(event: PaymentEvent, incoming: PaymentEvent) {
+	const saved = date.safeParse(event.revokedAt).data;
+	if (event === incoming || event.subscriptionId !== incoming.subscriptionId)
+		return saved;
+	const received = date.safeParse(incoming.revokedAt).data;
+	return received && (!saved || received > saved) ? received : saved;
+}
+
 export function checkCustomer(
 	event: PaymentEvent,
 	account: {

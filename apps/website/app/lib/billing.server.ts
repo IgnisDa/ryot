@@ -6,7 +6,6 @@ import {
 } from "node:crypto";
 import dayjs from "dayjs";
 import { and, eq, isNull } from "drizzle-orm";
-import { z } from "zod";
 import {
 	billingEvent,
 	checkoutSession,
@@ -31,7 +30,12 @@ import {
 	sendPurchaseNotice,
 	setPurchaseAccess,
 } from "./provisioning.server";
-import { checkCustomer, type PaymentEvent, purchaseData } from "./purchase";
+import {
+	checkCustomer,
+	latestRevocation,
+	type PaymentEvent,
+	purchaseData,
+} from "./purchase";
 import {
 	createUnkeyKey,
 	getProductAndPlanTypeByPolarIds,
@@ -168,6 +172,7 @@ async function paymentValues(
 	customer: Customer,
 	event: PaymentEvent,
 	purchase: Purchase | undefined,
+	incoming: PaymentEvent,
 ) {
 	const { provider, subscriptionId, orderId } = event;
 	let state: Awaited<ReturnType<typeof readSubscription>> | undefined;
@@ -179,12 +184,9 @@ async function paymentValues(
 				provider === "paddle"
 					? customer.paddleCustomerId
 					: customer.polarCustomerId;
-			const timestamp = z.iso
-				.datetime({ offset: true })
-				.safeParse(event.revokedAt);
-			if (!purchase || owner !== event.providerCustomerId || !timestamp.success)
+			const providerUpdatedOn = latestRevocation(event, incoming);
+			if (!purchase || owner !== event.providerCustomerId || !providerUpdatedOn)
 				throw error;
-			const providerUpdatedOn = new Date(timestamp.data);
 			if (
 				purchase.cancelledOn ||
 				(purchase.providerUpdatedOn &&
@@ -228,8 +230,6 @@ async function applyEvent(
 	const db = getDb();
 	const customerId = customer.id;
 	const event = pending?.pending ?? incoming;
-	if (incoming.revokedAt && event.subscriptionId === incoming.subscriptionId)
-		event.revokedAt = incoming.revokedAt;
 	const { id, provider, providerCustomerId, subscriptionId, orderId } = event;
 	const purchase = await db.query.customerPurchases.findFirst({
 		where: and(
@@ -243,7 +243,7 @@ async function applyEvent(
 		throw new Error("Purchase owner mismatch");
 	if (!purchase && !orderId)
 		throw new Error("Subscription needs reconciliation");
-	const values = await paymentValues(customer, event, purchase);
+	const values = await paymentValues(customer, event, purchase, incoming);
 	if (!values) return;
 	const { productType, providerUpdatedOn } = values;
 	if (

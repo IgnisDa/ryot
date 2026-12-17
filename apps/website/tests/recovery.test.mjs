@@ -5,6 +5,25 @@ import { start } from "./billing-harness.mjs";
 
 const revokedAt = "2027-01-03T00:00:00Z";
 
+test("a Polar retry keeps the newer revocation when deliveries arrive out of order", async (t) => {
+	const { db, pro, order, states, send } = await start(t);
+	assert.equal(await send("polar", order), 200);
+	states.delete(`/v1/subscriptions/${pro.id}`);
+	const data = { ...pro, status: "canceled", customer: order.data.customer };
+	const revoke = (modified_at) =>
+		send("polar", {
+			type: "subscription.revoked",
+			data: { ...data, modified_at },
+		});
+	await db`alter table customer_purchase add constraint interrupt_write check (not is_suspended)`;
+	assert.equal(await revoke(revokedAt), 503);
+	await db`alter table customer_purchase drop constraint interrupt_write`;
+	assert.equal(await revoke("2027-01-02T00:00:00Z"), 200);
+	const [row] = await db`select * from customer_purchase`;
+	assert.equal(row.is_suspended, true);
+	assert.deepEqual(row.provider_updated_on, new Date(revokedAt));
+});
+
 test("a signed Paddle cancellation suspends only the linked plan until the provider confirms it", async (t) => {
 	const { db, cloud, states, send, sale, order, received } = await start(t);
 	assert.equal(await send("paddle", sale), 200);
