@@ -72,9 +72,9 @@ const inventoryResult = strictStruct({
 		strictStruct({ key, state: Schema.Literals(["active", "stale", "ended", "dismissed"]) }),
 	),
 });
-const unsupportedResult = strictStruct({ status: Schema.Literal("unsupported") });
+const unavailableResult = strictStruct({ status: Schema.Literals(["unsupported", "denied"]) });
 
-export const PluginIosLiveActivityListResult = Schema.Union([inventoryResult, unsupportedResult]);
+export const PluginIosLiveActivityListResult = Schema.Union([inventoryResult, unavailableResult]);
 export type PluginIosLiveActivityListResult = typeof PluginIosLiveActivityListResult.Type;
 
 export const PluginIosLiveActivityResult = Schema.Union([

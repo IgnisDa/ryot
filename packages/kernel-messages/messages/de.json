@@ -2583,6 +2583,7 @@
 	"renderer.results-table.title": "Ergebnistabelle",
 	"renderer.results-table.unavailable": "Ergebnisse nicht verfügbar.",
 	"sdk.analytics-export.failed": "Das Bild konnte nicht gespeichert werden. Versuche es erneut.",
+	"sdk.analytics-export.hint": "Halte das Bild gedrückt oder klicke mit der rechten Maustaste darauf, um die Speicheroptionen zu sehen.",
 	"sdk.analytics-export.save": "Bild speichern",
 	"sdk.analytics-export.saving": "Bild wird gespeichert…",
 	"sdk.analytics-export.too-large": "Dieser Bericht ist für ein einzelnes Bild zu groß. Wähle weniger Zeilen oder einen kleineren Bericht.",

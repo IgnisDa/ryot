@@ -650,6 +650,38 @@ describe("workout editor controller", () => {
 		);
 	});
 
+	for (const status of ["denied", "unsupported"] as const) {
+		it.live(
+			`keeps the in-app deadline when scheduling is ${status} without retrying on edits`,
+			() =>
+				Effect.gen(function* () {
+					let now = Date.parse(startTime);
+					const requests: PluginDeviceRequest[] = [];
+					const harness = createController({
+						now: Effect.sync(() => now),
+						pluginId: PluginId.make("fitness-installation"),
+						device: (request) =>
+							Effect.sync(() => {
+								requests.push(request);
+								return { status };
+							}),
+					});
+					yield* harness.controller.load();
+					yield* harness.controller.start(timerDraft());
+					harness.controller.change((current) => ({ ...current, name: "Renamed" }));
+					yield* harness.controller.flush();
+					expect(requests.filter((request) => request.action === "schedule")).toHaveLength(1);
+					now += 60000;
+					yield* harness.controller.reconcile();
+					const completed = decodeWorkoutEditorDraft(harness.stored);
+					expect(
+						completed._tag === "Success" && completed.success.occurrences[0]?.sets[0]?.confirmedAt,
+					).toBe("2026-10-15T10:00:20.000Z");
+				}),
+			testTimeout,
+		);
+	}
+
 	it.live(
 		"keeps background alerts scheduled and reconciles their deadlines once on return",
 		() =>

@@ -4026,6 +4026,7 @@
 	"renderer.results-table.title": "Results table",
 	"renderer.results-table.unavailable": "Results unavailable.",
 	"sdk.analytics-export.failed": "The image couldn't be saved. Try again.",
+	"sdk.analytics-export.hint": "Touch and hold or right-click the image to see saving options.",
 	"sdk.analytics-export.save": "Save image",
 	"sdk.analytics-export.saving": "Saving image…",
 	"sdk.analytics-export.too-large": "This report is too large for one image. Select fewer rows or a smaller report.",

@@ -213,7 +213,11 @@ Register an Effect with `persistence.registerFlush` to make navigation and docum
 for durable input. A failed flush keeps the document open; remove the registration on disposal.
 
 `device` accepts plugin-scoped `schedule`, `cancel`, `awake`, and `return-shortcut` actions.
-The `haptic` action has no plugin owner, so kernel renderers and plugins use the same capability.
+Declare the corresponding `client.capabilities` in the manifest. The host identifies the caller
+from the prepared frame, including for `haptic` and `export-file`. A device or Live Activity call
+can return `denied` when access is refused or `unsupported` when the feature is unavailable.
+Continue without the feature in either case. Keep timer deadlines in the draft, tolerate ordinary
+screen sleep, and avoid retrying a denied request on each edit.
 Scheduling takes one key, UTC deadline, bounded title/body, semantic navigation target, and audible
 flag. It reports `scheduled`, `inexact`, `denied`, or `unsupported`; cancellation removes pending and
 delivered alerts. Native IDs and authenticated scope never cross the bridge. Awake demand and haptics
@@ -230,7 +234,7 @@ submission; `collection-stale` requires reloading the collection before a new mo
 request includes `pluginId`; `start` and `update` also require a key and complete content, while
 `update` never creates an activity. `end` accepts optional final content and `dismissalSeconds` from
 0 to 30. `list` is scoped to that plugin. Starting requires the calling plugin frame to be active in
-the foreground. This capability is supported on iOS 16.2 and later; Android and web are unsupported.
+the foreground. Ryot keeps Live Activities disabled on iOS pending approval. Android and web are unsupported.
 
 Content requires a title, status, primary value, icon, tone, and metrics array (up to two label/value
 pairs). Values can be text, duration, elapsed time from an ISO timestamp, or a countdown with ISO
@@ -666,7 +670,7 @@ renders nested SDK links as static content, including table rows and imported pr
 `AnalyticsReport` supplies the active report's Save image action and report context. Each action
 freezes displayed values and chart output before PNG rendering. Pending work is cancelled on unmount;
 failed saves retry the captured report/image while the report remains unchanged. Changes to displayed
-values or controls invalidate that capture. Successful saves release it.
+values or controls invalidate that capture. Successful saves release it. When sharing is unavailable or denied, the report opens as an image for manual saving.
 The kernel renderer keys this scope by section, reporting selection, and timezone.
 
 The semantic `device({ action: "export-file", source, fileName })` capability passes a nonempty Blob

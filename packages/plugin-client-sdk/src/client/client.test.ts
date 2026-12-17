@@ -569,6 +569,11 @@ describe("Effect-native client capabilities", () => {
 		() =>
 			Effect.gen(function* () {
 				const request = { pluginId: PluginId.make("fixture") };
+				const missing = createRyotClient(createTestRyotAdapter());
+				expect(yield* missing.iosLiveActivities.list(request)).toEqual({ status: "unsupported" });
+				expect(yield* missing.device({ action: "haptic", kind: "selection" })).toEqual({
+					status: "unsupported",
+				});
 				const received: unknown[] = [];
 				const client = createRyotClient(
 					createTestRyotAdapter({
@@ -604,7 +609,7 @@ describe("Effect-native client capabilities", () => {
 	);
 
 	it.live(
-		"accepts complete iOS activity inventories and unsupported listings",
+		"accepts complete iOS activity inventories and unavailable listings",
 		() =>
 			Effect.gen(function* () {
 				for (const value of [
@@ -619,6 +624,7 @@ describe("Effect-native client capabilities", () => {
 						],
 					},
 					{ status: "unsupported" },
+					{ status: "denied" },
 				]) {
 					const client = createRyotClient(
 						createTestRyotAdapter({ iosLiveActivity: () => Effect.succeed(value) }),

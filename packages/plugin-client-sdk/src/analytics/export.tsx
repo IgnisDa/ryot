@@ -5,6 +5,8 @@ import {
 	Button,
 	createReport,
 	entitlementActionLabel,
+	Modal,
+	ModalClose,
 	renderReportPng,
 	ReportExportError,
 	ReportProvider,
@@ -47,6 +49,15 @@ function ReportExport(props: {
 	const schedule = useRyotSchedule();
 	const ready = useReportReady(props.report);
 	const pro = useEntitlement("pro");
+	const [preview, setPreview] = useState<string>();
+	useEffect(
+		() => () => {
+			if (preview !== undefined) {
+				URL.revokeObjectURL(preview);
+			}
+		},
+		[preview],
+	);
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string>();
 	const captured = useRef<undefined | ReportSnapshot>(undefined);
@@ -84,7 +95,9 @@ function ReportExport(props: {
 					action: "export-file",
 					fileName: `ryot-${props.title.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}.png`,
 				});
-				if (result.status !== "done") {
+				if (result.status === "denied" || result.status === "unsupported") {
+					setPreview(URL.createObjectURL(source));
+				} else if (result.status !== "done") {
 					return yield* new AnalyticsImageExportError();
 				}
 				return yield* Effect.void;
@@ -121,6 +134,25 @@ function ReportExport(props: {
 			<Button onClick={save} disabled={!ready || pending || !pro.granted}>
 				{error && !pending ? t(kernelMessage("common.action.try-again")) : label}
 			</Button>
+			{preview === undefined ? null : (
+				<Modal
+					label={props.title}
+					onClose={() => setPreview(undefined)}
+					containerClassName="items-center justify-center p-3"
+					className="flex max-h-full w-full max-w-2xl flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+				>
+					<div className="flex items-center justify-between gap-3">
+						<h2 className="text-heading font-semibold text-text">{props.title}</h2>
+						<ModalClose label={t(kernelMessage("common.action.close"))} />
+					</div>
+					<p className="text-label text-text-muted">
+						{t(kernelMessage("sdk.analytics-export.hint"))}
+					</p>
+					<div className="min-h-0 overflow-y-auto">
+						<img src={preview} alt={props.title} className="w-full" />
+					</div>
+				</Modal>
+			)}
 		</div>
 	);
 }

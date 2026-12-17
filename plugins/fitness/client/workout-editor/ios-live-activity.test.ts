@@ -343,7 +343,7 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 		);
 
 		it.effect(
-			"starts from an empty inventory and stops native work when listing is unsupported",
+			"starts from an empty inventory and stops native work when listing is unavailable",
 			() =>
 				Effect.gen(function* () {
 					const native = iosLiveActivityHarness();
@@ -356,20 +356,20 @@ layer(Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer))(
 					});
 					yield* sync.synchronize(liveDraft(), names);
 					expect(native.requests.map(({ action }) => action)).toEqual(["list", "start"]);
-					const unsupported = iosLiveActivityHarness({
-						listResult: () => ({ status: "unsupported" }),
-					});
-					const unavailable = createWorkoutIosActivitySynchronizer(testFormatters, {
-						t: testKernelText,
-						text: testFitnessText,
-						now: Effect.succeed(now),
-						iosLiveActivities: unsupported.api,
-						pluginId: PluginId.make("fitness"),
-					});
-					yield* unavailable.synchronize(liveDraft(), names);
-					yield* unavailable.synchronize(liveDraft(), names);
-					yield* unavailable.finish(liveDraft(), names, false);
-					expect(unsupported.requests.map(({ action }) => action)).toEqual(["list"]);
+					for (const status of ["denied", "unsupported"] as const) {
+						const unsupported = iosLiveActivityHarness({ listResult: () => ({ status }) });
+						const unavailable = createWorkoutIosActivitySynchronizer(testFormatters, {
+							t: testKernelText,
+							text: testFitnessText,
+							now: Effect.succeed(now),
+							iosLiveActivities: unsupported.api,
+							pluginId: PluginId.make("fitness"),
+						});
+						yield* unavailable.synchronize(liveDraft(), names);
+						yield* unavailable.synchronize(liveDraft(), names);
+						yield* unavailable.finish(liveDraft(), names, false);
+						expect(unsupported.requests.map(({ action }) => action)).toEqual(["list"]);
+					}
 				}),
 			testTimeout,
 		);

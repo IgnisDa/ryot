@@ -46,7 +46,7 @@ export const createWorkoutIosActivitySynchronizer = (
 			return;
 		}
 		const listed = yield* api.list({ pluginId });
-		if (listed.status === "unsupported") {
+		if (listed.status !== "done") {
 			unavailable = true;
 			return;
 		}
@@ -76,7 +76,13 @@ export const createWorkoutIosActivitySynchronizer = (
 		}
 		const request = { key, content, pluginId };
 		const result = yield* previous === undefined ? api.start(request) : api.update(request);
-		if (result.status === "active") {
+		if (
+			result.status === "unsupported" ||
+			result.status === "denied" ||
+			result.status === "disabled"
+		) {
+			unavailable = true;
+		} else if (result.status === "active") {
 			lastPublished = serialized;
 			lastKey = key;
 		}

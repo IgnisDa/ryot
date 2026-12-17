@@ -40,7 +40,7 @@ export const createAlertSynchronizer = (host: {
 		TimerName,
 		{ readonly cancel: () => void; readonly snapshot: TimerSnapshot }
 	>();
-	const scheduledAlerts = new Map<TimerName, TimerSnapshot>();
+	const alertAttempts = new Map<TimerName, TimerSnapshot>();
 	let shortcutSet: boolean | undefined;
 
 	const readNow = Effect.match(ports.now, {
@@ -196,7 +196,7 @@ export const createAlertSynchronizer = (host: {
 		Effect.gen(function* () {
 			const cancelled = yield* runDevice({ key, action: "cancel", pluginId: ports.pluginId });
 			if (cancelled !== undefined && cancelled.status !== "denied") {
-				scheduledAlerts.delete(timer);
+				alertAttempts.delete(timer);
 			}
 		});
 
@@ -204,7 +204,7 @@ export const createAlertSynchronizer = (host: {
 		Effect.gen(function* () {
 			for (const timer of timerNames) {
 				const wanted = draft === undefined ? undefined : desiredTimer(draft, timer);
-				const current = scheduledAlerts.get(timer);
+				const current = alertAttempts.get(timer);
 				if (wanted === undefined) {
 					const draftId = draft?.draftId ?? removedDraftId;
 					const stableKey = draftId === undefined ? undefined : alertKey(draftId, timer);
@@ -218,7 +218,7 @@ export const createAlertSynchronizer = (host: {
 				if (current !== undefined && current.key !== wanted.key) {
 					yield* cancelAlert(timer, current.key);
 				}
-				const prior = scheduledAlerts.get(timer);
+				const prior = alertAttempts.get(timer);
 				if (
 					prior?.key === wanted.key &&
 					prior.deadline === wanted.deadline &&
@@ -248,9 +248,7 @@ export const createAlertSynchronizer = (host: {
 							? result.status
 							: undefined,
 				}));
-				if (result.status === "scheduled" || result.status === "inexact") {
-					scheduledAlerts.set(timer, wanted);
-				}
+				alertAttempts.set(timer, wanted);
 			}
 		});
 

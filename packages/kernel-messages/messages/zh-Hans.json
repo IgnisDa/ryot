@@ -2591,6 +2591,7 @@
 	"renderer.results-table.title": "结果表格",
 	"renderer.results-table.unavailable": "结果不可用。",
 	"sdk.analytics-export.failed": "无法保存图片。请重试。",
+	"sdk.analytics-export.hint": "长按或右键点击图片，查看保存选项。",
 	"sdk.analytics-export.save": "保存图片",
 	"sdk.analytics-export.saving": "正在保存图片…",
 	"sdk.analytics-export.too-large": "此报告过大，无法保存为一张图片。请减少行数或选择较小的报告。",

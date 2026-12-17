@@ -448,7 +448,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 		}
 		const iosLiveActivity = adapter.iosLiveActivity;
 		if (!iosLiveActivity) {
-			return yield* new RyotClientError({ reason: "unsupported-capability" });
+			return yield* decodeCapability(resultSchema, { status: "unsupported" });
 		}
 		return yield* decodeCapability(
 			resultSchema,
@@ -616,7 +616,7 @@ export const createRyotClient = (adapter: RyotClientAdapter) => {
 				}
 				const device = adapter.device;
 				if (!device) {
-					return yield* new RyotClientError({ reason: "unsupported-capability" });
+					return { status: "unsupported" } as const;
 				}
 				return yield* decodeCapability(
 					PluginDeviceResult,

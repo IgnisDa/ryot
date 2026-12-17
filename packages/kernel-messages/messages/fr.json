@@ -2583,6 +2583,7 @@
 	"renderer.results-table.title": "Tableau de résultats",
 	"renderer.results-table.unavailable": "Résultats indisponibles.",
 	"sdk.analytics-export.failed": "Impossible d’enregistrer l’image. Réessayez.",
+	"sdk.analytics-export.hint": "Appuyez longuement ou faites un clic droit sur l’image pour voir les options d’enregistrement.",
 	"sdk.analytics-export.save": "Enregistrer l’image",
 	"sdk.analytics-export.saving": "Enregistrement de l’image…",
 	"sdk.analytics-export.too-large": "Ce rapport est trop volumineux pour une seule image. Sélectionnez moins de lignes ou un rapport plus petit.",

@@ -2589,6 +2589,7 @@
 	"renderer.results-table.title": "Tabela de resultados",
 	"renderer.results-table.unavailable": "Resultados indisponíveis.",
 	"sdk.analytics-export.failed": "Não foi possível guardar a imagem. Tente novamente.",
+	"sdk.analytics-export.hint": "Mantenha a imagem premida ou clique com o botão direito para ver as opções de gravação.",
 	"sdk.analytics-export.save": "Guardar imagem",
 	"sdk.analytics-export.saving": "A guardar imagem…",
 	"sdk.analytics-export.too-large": "Este relatório é grande demais para uma imagem. Selecione menos linhas ou um relatório menor.",
