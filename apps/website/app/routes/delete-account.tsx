@@ -14,67 +14,69 @@ export const meta = () => [
 ];
 export default function DeleteAccount({ loaderData, actionData }: Route.ComponentProps) {
 	const page = actionData ?? loaderData;
+	if (page.state === "pending") {
+		return (
+			<section role="status" className="page wrap deletion-page">
+				<h1 className="page-title">Deletion requested</h1>
+				<p className="lede">
+					We received your request. We’ll email you when deletion finishes. You can close this page.
+				</p>
+			</section>
+		);
+	}
 	return (
-		<section className="page">
-			<div className="wrap split">
-				<div className="page-head">
-					<h1 className="page-title">Delete your Ryot account</h1>
-					<p className="lede">
-						On a self-hosted server, open Settings → Account → Delete account on that server. Its
-						administrator manages backups.
-					</p>
-				</div>
-				<div className="prose">
-					<h2>Ryot Cloud</h2>
-					{page.state === "pending" ? (
-						<p role="status">
-							We received your request. We’ll email you when deletion finishes. You can close this
-							page.
+		<section className="page wrap deletion-page">
+			<h1 className="page-title">Delete your Ryot account</h1>
+			<div className="panel">
+				<h2>Ryot Cloud</h2>
+				<p>
+					Access ends immediately. Your Cloud plan stops renewing, and we permanently delete your
+					data, uploads and exports. There’s no recovery period. Your self-hosted purchases stay
+					available.
+				</p>
+				<p>
+					To keep a copy, download an export from <strong>Settings → Backups</strong> before
+					continuing.
+				</p>
+				<p>
+					We keep required tax and accounting records. Support conversations are erased unless you
+					have another purchase. Disaster recovery copies expire on the backup rotation. Refunds
+					follow our <a href="/terms#refunds">refund policy</a>.
+				</p>
+				{page.state === "confirm" && (
+					<Form method="post">
+						<p>
+							Delete the Cloud account linked to <strong>{page.email}</strong>?
 						</p>
-					) : (
-						<>
-							<p>
-								Access ends immediately. We permanently delete your Cloud data, uploads and exports,
-								and stop Cloud renewal. There’s no recovery period. Self-hosted purchases stay
-								available. Refunds are separate and follow our{" "}
-								<a href="/terms#refunds">refund policy</a>.
+						<input name="proof" type="hidden" value={page.proof} />
+						<button type="submit" name="confirm" value="delete" className="btn btn-danger">
+							Permanently delete my Cloud account
+						</button>
+					</Form>
+				)}
+				{page.state === "invalid" && (
+					<p role="alert">Confirmation expired. Reload this page and try again.</p>
+				)}
+				{(page.state === "login" || page.state === "mismatch") && (
+					<>
+						{page.state === "mismatch" && (
+							<p role="alert">
+								No matching Cloud account was found. Check your sign-in or start again from
+								Settings.
 							</p>
-							<p>
-								We keep billing records required for tax and accounting. We keep shared support
-								history if you have another purchase. Otherwise we erase your support conversations.
-								Disaster recovery copies expire on the backup rotation.
-							</p>
-							<p>To keep a copy, download an export from Settings → Backups before continuing.</p>
-							{page.state === "confirm" && (
-								<Form method="post" className="prose">
-									<p>
-										Delete the Cloud account linked to <strong>{page.email}</strong>?
-									</p>
-									<input name="proof" type="hidden" value={page.proof} />
-									<button type="submit" name="confirm" value="delete" className="btn btn-primary">
-										Permanently delete my Cloud account
-									</button>
-								</Form>
-							)}
-							{page.state === "invalid" && (
-								<p>Confirmation expired. Reload this page and try again.</p>
-							)}
-							{(page.state === "login" || page.state === "mismatch") && (
-								<>
-									{page.state === "mismatch" && (
-										<p role="alert">
-											No matching Cloud account was found. Check your sign-in or start again from
-											Settings.
-										</p>
-									)}
-									<a className="btn btn-primary" href={getLoginUrl(page.path)}>
-										Sign in again to continue
-									</a>
-								</>
-							)}
-						</>
-					)}
-				</div>
+						)}
+						<a className="btn btn-primary" href={getLoginUrl(page.path)}>
+							Sign in again to continue
+						</a>
+					</>
+				)}
+			</div>
+			<div>
+				<h2>Self-hosted Ryot</h2>
+				<p>
+					On your server, open <strong>Settings → Account → Delete account</strong>. Your server
+					administrator manages backups.
+				</p>
 			</div>
 		</section>
 	);
