@@ -684,7 +684,6 @@ function NodeControl(props: NodeProps) {
 					value={value}
 					label={field.label}
 					onChange={props.onChange}
-					className="max-w-full overflow-x-auto"
 					options={schemaChoiceOptions(choices, t, formatters).map((option) =>
 						Object.assign(option, { content: option.label }),
 					)}

@@ -49,7 +49,7 @@ describe("SegmentedControl", () => {
 		expect(selected).toEqual(["list"]);
 	});
 
-	it("stretches the control and its options only when asked to fill", () => {
+	it("fits its options unless asked to fill, and never squeezes a filled option below its label", () => {
 		const { rerender } = render(
 			<SegmentedControl
 				value="grid"
@@ -60,6 +60,7 @@ describe("SegmentedControl", () => {
 		);
 		const group = screen.getByRole("radiogroup", { name: "Layout" });
 		const grid = screen.getByRole("radio", { name: "Grid view" });
+		expect(group.classList.contains("w-fit")).toBe(true);
 		expect(group.classList.contains("w-full")).toBe(false);
 		expect(grid.classList.contains("flex-1")).toBe(false);
 		expect(grid.classList.contains("shrink-0")).toBe(true);
@@ -75,9 +76,10 @@ describe("SegmentedControl", () => {
 			/>,
 		);
 		expect(group.classList.contains("w-full")).toBe(true);
+		expect(group.classList.contains("w-fit")).toBe(false);
 		expect(grid.classList.contains("flex-1")).toBe(true);
 		expect(grid.classList.contains("shrink-0")).toBe(false);
-		expect(grid.classList.contains("min-w-8")).toBe(true);
+		expect(grid.classList.contains("min-w-8")).toBe(false);
 	});
 
 	it("replaces the default option sizing with an override", () => {

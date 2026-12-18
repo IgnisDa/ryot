@@ -24,7 +24,6 @@ export function Appearance(props: { readonly theme: ThemeStore }) {
 	return (
 		<SegmentedControl
 			value={preference}
-			className="self-start"
 			onChange={props.theme.setPreference}
 			label={t(kernelMessage("client.settings.appearance.label"))}
 			options={THEME_OPTIONS.map((option) => ({
