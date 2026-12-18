@@ -1,5 +1,4 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
-import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
 import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -10,14 +9,17 @@ import type {
 import { Button, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect, Semaphore } from "effect";
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 import type { ApiScope } from "#/api/scope";
 import { pluginCapabilityAvailable } from "#/modules/device/availability";
+import { capabilityDetails, capabilityQuestions } from "#/modules/device/capability-copy";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
-import { dataPermissionKey, devicePermissionKey } from "#/persistence/plugin-permissions";
+import { devicePermissionKey } from "#/persistence/plugin-permissions";
 import type { ClientStorage } from "#/persistence/storage";
+
+import { HomeDataConsent, PluginDataConsent } from "./plugin-data-consent";
 
 type Identity = PreparedClientPage["identity"];
 type Permissions = ClientStorage["Service"]["permissions"];
@@ -63,8 +65,10 @@ export function deviceOwner(identity: Identity, catalog: PluginClientCatalog) {
 export function usePluginPermissions(input: {
 	scope: ApiScope;
 	active: boolean;
+	compact: boolean;
 	identity: Identity;
 	decline: () => void;
+	safeAreaBottom: number;
 	back: BackInterceptors;
 	current: () => boolean;
 	permissions: Permissions;
@@ -80,10 +84,12 @@ export function usePluginPermissions(input: {
 	const plugins = identity.contributors.filter((row) => row.kind === "plugin");
 	const preview = identity.kind === "plugin-draft";
 	const [acceptedPreview, setAcceptedPreview] = useState<string>();
-	const dataKey = dataPermissionKey(plugins.map((row) => row.installationId ?? row.contentHash));
+	const owners = plugins.map((row) => row.installationId ?? row.contentHash);
 	const consented = () =>
 		plugins.length === 0 ||
-		(preview ? acceptedPreview === identity.compositionHash : permissions.read(scope)[dataKey]);
+		(preview
+			? acceptedPreview === identity.compositionHash
+			: permissions.allowsData(scope, owners));
 	const owner = input.embedded ? undefined : deviceOwner(identity, catalog);
 	const { open, session } = useHostScreenSession<
 		PluginClientCapability,
@@ -156,57 +162,48 @@ export function usePluginPermissions(input: {
 	const error = failed ? (
 		<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
 	) : null;
-	const description = kernelMessage(
-		plugins.length > 1 ? "client.permissions.shared" : "client.permissions.data",
-	);
-	const review = consented() ? null : (
-		<section className="grid w-full max-w-lg gap-4 py-2 text-body text-text">
-			{input.embedded === "inline" ? (
-				<h2 className="text-heading font-semibold">
-					{t(kernelMessage("client.permissions.access"))}
-				</h2>
-			) : null}
-			<ul className="grid gap-1 text-heading font-semibold wrap-anywhere">
-				{plugins.map((plugin) => {
-					const row = catalog.find((item) => item.pluginId === plugin.pluginId);
-					return (
-						<li key={plugin.pluginId}>
-							{row ? t(row.name) : t(kernelMessage("client.permissions.draft"))}
-						</li>
-					);
-				})}
-			</ul>
-			<p className="text-text-muted">
-				{t(preview ? kernelMessage("client.permissions.preview") : description)}
-			</p>
-			{error}
-			<div className="flex flex-wrap gap-2">
-				<Button
-					disabled={!input.active}
-					data-testid="allow-plugin-data"
-					onClick={() =>
-						preview
-							? setAcceptedPreview(identity.compositionHash)
-							: setFailed(!permissions.decide(scope, dataKey, true))
-					}
-				>
-					{t(kernelMessage("client.permissions.review"))}
-				</Button>
-				{input.embedded === undefined ? (
-					<Button variant="secondary" onClick={input.decline}>
-						{t(kernelMessage("client.permissions.deny"))}
-					</Button>
-				) : null}
-			</div>
-		</section>
-	);
+	const consent = {
+		error,
+		compact: input.compact,
+		disabled: !input.active,
+		onAllow: () =>
+			preview
+				? setAcceptedPreview(identity.compositionHash)
+				: setFailed(!permissions.allowData(scope, owners)),
+		plugins: plugins.map(({ pluginId }) => {
+			const row = catalog.find((item) => item.pluginId === pluginId);
+			return {
+				id: pluginId,
+				icon: row?.icon ?? "puzzle",
+				name: t(row?.name ?? kernelMessage("client.permissions.draft")),
+			};
+		}),
+	};
+	let review: ReactNode = null;
+	if (!consented()) {
+		review =
+			input.embedded === "inline" ? (
+				<HomeDataConsent {...consent} />
+			) : (
+				<PluginDataConsent
+					{...consent}
+					draft={preview}
+					onDecline={input.embedded === undefined ? input.decline : undefined}
+				/>
+			);
+	}
 	const dismiss = () => session?.complete({ kind: "deny" });
 	const dialog =
 		owner && session && input.active ? (
 			<Dialog
+				size="sm"
 				onClose={dismiss}
-				title={t(clientCapabilityLabels[session.request])}
-				closeLabel={t(kernelMessage("common.action.cancel"))}
+				closeButton={false}
+				safeAreaBottom={input.safeAreaBottom}
+				placement={input.compact ? "sheet" : "center"}
+				description={t(capabilityDetails[session.request])}
+				closeLabel={t(kernelMessage("common.action.close"))}
+				title={t(capabilityQuestions[session.request](t(owner.name)))}
 				footer={
 					<>
 						<Button onClick={dismiss} variant="secondary" data-testid="deny-plugin-device">
@@ -217,11 +214,7 @@ export function usePluginPermissions(input: {
 						</Button>
 					</>
 				}
-			>
-				<p className="wrap-anywhere">
-					{t(kernelMessage("client.permissions.question", { name: t(owner.name) }))}
-				</p>
-			</Dialog>
+			/>
 		) : (
 			error
 		);

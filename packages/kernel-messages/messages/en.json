@@ -2807,21 +2807,59 @@
 	"client.permissions.keep-awake": "Keep the screen awake",
 	"client.permissions.live-activities": "Show Live Activities",
 	"client.permissions.file-sharing": "Share files",
-	"client.permissions.title": "Plugin permissions",
-	"client.permissions.data": "This plugin can read your account details, records and files available through Ryot, and make changes you’re allowed to make.",
-	"client.permissions.shared": "These plugins run together. Each can see the others’ data on this page, read your account details, records and files, and make changes you’re allowed to make.",
-	"client.permissions.allow": "Allow",
-	"client.permissions.deny": "Don’t allow",
-	"client.permissions.access": "Data access",
-	"client.permissions.revoke": "Revoke",
-	"client.permissions.question": {
-		"message": "Allow {name} to use this feature on this device?",
+	"client.permissions.ask.haptics": {
+		"message": "Allow {name} to use haptic feedback?",
 		"description": "{name} is the plugin requesting access."
 	},
-	"client.permissions.error": "Couldn’t save permissions. Try again.",
+	"client.permissions.ask.scheduled-alerts": {
+		"message": "Allow {name} to schedule alerts?",
+		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.ask.keep-awake": {
+		"message": "Allow {name} to keep the screen awake?",
+		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.ask.live-activities": {
+		"message": "Allow {name} to show Live Activities?",
+		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.ask.file-sharing": {
+		"message": "Allow {name} to share files?",
+		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.detail.haptics": "You'll feel short taps as you use it.",
+	"client.permissions.detail.scheduled-alerts": "Alerts appear on this device at the times it sets.",
+	"client.permissions.detail.keep-awake": "The screen stays on while it's needed. This uses more battery.",
+	"client.permissions.detail.live-activities": "Progress appears on your Lock Screen and in the Dynamic Island.",
+	"client.permissions.detail.file-sharing": "It can save files to this device or open the share menu.",
+	"client.permissions.title": "Permissions",
+	"client.permissions.allow": "Allow",
+	"client.permissions.deny": "Don't allow",
+	"client.permissions.error": "Couldn't save permissions. Try again.",
 	"client.permissions.draft": "Draft preview",
-	"client.permissions.preview": "This preview can read your account preferences, records and files. Plugins in the preview can see the same data.",
-	"client.permissions.review": "Allow data access",
+	"client.permissions.access": "Data access",
+	"client.permissions.access-detail": "See your account details, records and files, and change your records.",
+	"client.permissions.consent.plugin": {
+		"message": "Allow {name} to use your data?",
+		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.consent.shared": "Allow these plugins to use your data?",
+	"client.permissions.consent.preview": "Allow this preview to use your data?",
+	"client.permissions.consent.abilities": {
+		"message": "{count, plural, one {It will be able to:} other {Each one will be able to:}}",
+		"description": "Introduces the list of things the plugins named above can do. {count} is how many plugins there are."
+	},
+	"client.permissions.consent.account": "See your account details",
+	"client.permissions.consent.records": "See your records and files",
+	"client.permissions.consent.changes": "Add, change and delete records",
+	"client.permissions.consent.others": "See the others' data on this page",
+	"client.permissions.consent.needed": {
+		"message": "{count, plural, =1 {{names} needs access to your data} =2 {{names} need access to your data} other {# plugins need access to your data}}",
+		"description": "A row on Home. {names} is a formatted list of plugin names, used when {count}, the number of plugins, is one or two."
+	},
+	"client.permissions.consent.review": "Review",
+	"client.permissions.consent.not-now": "Not now",
+	"client.permissions.consent.later": "You can change this in Settings, under Plugin preferences.",
 	"client.provider-add.type-title": "What are you adding?",
 	"client.provider-add.filter-types": "Filter item types",
 	"client.provider-add.apply": "Apply",

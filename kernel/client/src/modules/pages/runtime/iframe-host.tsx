@@ -75,6 +75,7 @@ const afterFlush = (
 export function PluginChromeFrame(props: {
 	readonly title: Text;
 	readonly compact: boolean;
+	readonly hideTitle?: true;
 	readonly leading: ReactNode;
 	readonly safeAreaTop: number;
 	readonly children: ReactNode;
@@ -87,6 +88,7 @@ export function PluginChromeFrame(props: {
 				title={props.title}
 				compact={props.compact}
 				leading={props.leading}
+				hideTitle={props.hideTitle}
 				scrollRootRef={scrollRootRef}
 				safeAreaTop={props.safeAreaTop}
 			>

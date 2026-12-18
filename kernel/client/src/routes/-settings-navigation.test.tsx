@@ -22,6 +22,7 @@ import { createBackInterceptors } from "#/modules/navigation/back-interceptors";
 import { pluginBridgeServicesTestLayer } from "#/modules/pages/bridge/services.test-layer";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
+import { createPluginPermissions, devicePermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
 import {
@@ -1531,6 +1532,63 @@ describe("pro instance badge", () => {
 
 				expect(within(sidebar).queryByRole("img", { name: "Ryot Pro" })).toBeNull();
 				expect(screen.getByRole("heading", { name: "Preferences" })).not.toBeNull();
+			}),
+		testTimeout,
+	);
+});
+
+const pluginSettingsQueries = makeRyotQLApi({
+	execute: () =>
+		Effect.succeed({
+			data: {
+				installations: {
+					items: [],
+					type: "rows",
+					pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+				},
+			},
+		}),
+});
+
+describe("plugin preferences", () => {
+	it.live(
+		"lists a plugin without preferences and changes its permissions",
+		() =>
+			Effect.gen(function* () {
+				const scope = { serverUrl: server, userId: authenticated.user.id };
+				yield* Effect.addFinalizer(() => Effect.sync(() => localStorage.clear()));
+				const permissions = createPluginPermissions(localStorage);
+				const awake = devicePermissionKey("installation-1", "keep-awake");
+				permissions.allowData(scope, ["installation-1", "installation-2"]);
+				permissions.decide(scope, awake, false);
+				mountView(
+					"/settings/plugin-preferences",
+					[{ ...catalog[0], capabilities: ["keep-awake", "scheduled-alerts"] }],
+					undefined,
+					undefined,
+					{ ...makeStorageStub(), permissions },
+					undefined,
+					undefined,
+					pluginSettingsQueries,
+				);
+
+				const main = within(yield* Effect.promise(() => screen.findByRole("main")));
+				fireEvent.click(yield* Effect.promise(() => main.findByRole("link", { name: "Fixture" })));
+				const access = yield* Effect.promise(() =>
+					screen.findByRole("switch", { name: "Data access" }),
+				);
+				expect(access.getAttribute("aria-checked")).toBe("true");
+				expect(screen.queryByRole("switch", { name: "Schedule alerts" })).toBeNull();
+
+				fireEvent.click(access);
+				expect(access.getAttribute("aria-checked")).toBe("false");
+				expect(permissions.allowsData(scope, ["installation-1"])).toBe(false);
+				expect(permissions.allowsData(scope, ["installation-2"])).toBe(true);
+				fireEvent.click(access);
+				expect(permissions.allowsData(scope, ["installation-1"])).toBe(true);
+
+				fireEvent.click(screen.getByRole("switch", { name: "Keep the screen awake" }));
+				expect(permissions.decision(scope, awake)).toBe(true);
 			}),
 		testTimeout,
 	);

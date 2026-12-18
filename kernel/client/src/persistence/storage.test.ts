@@ -23,7 +23,7 @@ import {
 } from "#/persistence/storage";
 import { FakeBrowserStorage, fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
-import { dataPermissionKey, devicePermissionKey } from "./plugin-permissions";
+import { devicePermissionKey } from "./plugin-permissions";
 
 const unavailable = () => {
 	throw new Error("storage unavailable");
@@ -81,26 +81,52 @@ describe("browser persistence", () => {
 
 	layer(fakeClientStorageLayer())((test) => {
 		test.effect(
-			"keeps decisions local to the account, server, installation and exact contributor group",
+			"keeps decisions local to the account, server and installation",
 			() =>
 				Effect.gen(function* () {
 					const { permissions } = yield* ClientStorage;
 					const key = devicePermissionKey("one", "haptics");
-					const group = dataPermissionKey(["one", "two"]);
 					permissions.decide(signedOut, key, true);
-					permissions.decide(signedOut, group, true);
-					expect(permissions.decision(signedOut, dataPermissionKey(["two", "one"]))).toBe(true);
-					expect(permissions.decision(signedOut, dataPermissionKey(["one"]))).toBeUndefined();
 					expect(
 						permissions.decision(signedOut, devicePermissionKey("new", "haptics")),
 					).toBeUndefined();
 					expect(permissions.decision({ ...signedOut, userId: "second" }, key)).toBeUndefined();
 					expect(permissions.decision({ ...signedOut, serverUrl: twoOrigin }, key)).toBeUndefined();
-					permissions.revokeData(signedOut, "two");
-					expect(permissions.decision(signedOut, group)).toBeUndefined();
-					expect(permissions.decision(signedOut, key)).toBe(true);
 					permissions.decide(signedOut, key, false);
 					expect(permissions.decision(signedOut, key)).toBe(false);
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"covers each plugin of an approved group but not a group with a new plugin",
+			() =>
+				Effect.gen(function* () {
+					const { permissions } = yield* ClientStorage;
+					expect(permissions.allowsData(signedOut, ["one"])).toBe(false);
+					permissions.allowData(signedOut, ["one", "two"]);
+					expect(permissions.allowsData(signedOut, ["two", "one"])).toBe(true);
+					expect(permissions.allowsData(signedOut, ["one"])).toBe(true);
+					expect(permissions.allowsData(signedOut, ["one", "two", "three"])).toBe(false);
+					expect(permissions.allowsData({ ...signedOut, userId: "second" }, ["one"])).toBe(false);
+					permissions.allowData(signedOut, ["three"]);
+					expect(permissions.allowsData(signedOut, ["one", "three"])).toBe(false);
+				}),
+			testTimeout,
+		);
+		test.effect(
+			"revokes one plugin's data access without changing the others or device decisions",
+			() =>
+				Effect.gen(function* () {
+					const { permissions } = yield* ClientStorage;
+					const scope = { ...signedOut, userId: "revoking" };
+					const key = devicePermissionKey("two", "haptics");
+					permissions.decide(scope, key, true);
+					permissions.allowData(scope, ["one", "two"]);
+					permissions.revokeData(scope, "two");
+					expect(permissions.allowsData(scope, ["two"])).toBe(false);
+					expect(permissions.allowsData(scope, ["one", "two"])).toBe(false);
+					expect(permissions.allowsData(scope, ["one"])).toBe(true);
+					expect(permissions.decision(scope, key)).toBe(true);
 				}),
 			testTimeout,
 		);

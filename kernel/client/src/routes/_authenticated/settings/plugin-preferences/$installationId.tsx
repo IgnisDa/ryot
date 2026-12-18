@@ -23,6 +23,8 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { AuthService } from "#/modules/auth/service";
 import { DemoProtectionMessage, useIsDemoSession } from "#/modules/demo-protection";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
+import { PluginPermissions } from "#/modules/settings/plugin-permissions";
 import {
 	pluginUserSettingQuery,
 	resetPluginUserSettingsMutation,
@@ -49,13 +51,27 @@ function PluginUserSettingsRoute() {
 	const { server, runtime } = Route.useRouteContext();
 	const isDemo = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	const setting = useRyotQuery(pluginUserSettingQuery, { installationId });
-	let content = (
+	const { catalog } = usePluginCatalog();
+	const plugin = catalog.find((entry) => entry.installationId === installationId);
+	const name = setting.data?.name ?? plugin?.name;
+	let content: ReactNode = (
 		<StatusMessage tone="pending">
 			{t(kernelMessage("client.route.settings.plugin-preferences.loading"))}
 		</StatusMessage>
 	);
 	if (setting.data !== undefined) {
-		content = <PluginUserSettingsEditor disabled={isDemo} setting={setting.data} />;
+		const editor = <PluginUserSettingsEditor disabled={isDemo} setting={setting.data} />;
+		content =
+			plugin === undefined ? (
+				editor
+			) : (
+				<section className="grid gap-3">
+					<h2 className="text-label font-semibold text-text-muted">
+						{t(kernelMessage("client.settings.section.preferences"))}
+					</h2>
+					{editor}
+				</section>
+			);
 	} else if (setting.isError) {
 		content = (
 			<StatusMessage tone="error">
@@ -63,23 +79,23 @@ function PluginUserSettingsRoute() {
 			</StatusMessage>
 		);
 	} else if (!setting.isPending) {
-		content = (
-			<p role="status" className="text-body text-text-muted">
-				{t(kernelMessage("client.route.settings.plugin-preferences.not-found"))}
-			</p>
-		);
+		content =
+			plugin === undefined ? (
+				<p role="status" className="text-body text-text-muted">
+					{t(kernelMessage("client.route.settings.plugin-preferences.not-found"))}
+				</p>
+			) : null;
 	}
 
 	return (
 		<SettingsFrame
 			backFallbackHref="/settings/plugin-preferences"
-			title={
-				setting.data === undefined
-					? t(kernelMessage("client.settings.section.plugin-preferences"))
-					: t(setting.data.name)
-			}
+			title={t(name ?? kernelMessage("client.settings.section.plugin-preferences"))}
 		>
-			{content}
+			<div className="grid gap-8">
+				{plugin === undefined ? null : <PluginPermissions plugin={plugin} />}
+				{content}
+			</div>
 		</SettingsFrame>
 	);
 }

@@ -37,7 +37,7 @@ export const signInThroughHostedOAuth = (
 				}
 				new MutationObserver(() => {
 					for (const button of document.querySelectorAll<HTMLButtonElement>(
-						'[data-testid="allow-plugin-data"]:enabled, [data-testid="deny-plugin-device"]:enabled',
+						'[data-testid="review-plugin-data"]:enabled, [data-testid="allow-plugin-data"]:enabled, [data-testid="deny-plugin-device"]:enabled',
 					)) {
 						button.click();
 					}

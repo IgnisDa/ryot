@@ -65,7 +65,6 @@ import { ServerService } from "#/modules/server/service";
 import { SetupChanges } from "#/modules/setup-changes/service";
 import type { ThemeStore } from "#/modules/theme/store";
 import { PhotoImages } from "#/modules/trackers/photo-service";
-import { dataPermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 import { makeClientStorage, makeClientStorageStub } from "#/persistence/storage.test-layer";
 
@@ -543,11 +542,12 @@ export const makeStorageStub = (entries: PluginClientCatalog = catalog): ClientS
 		getServerSelection: Effect.succeed(server),
 		permissions: {
 			...makeClientStorageStub().permissions,
-			read: () =>
-				Object.fromEntries(
-					entries
-						.flatMap(({ pluginId, installationId }) => [installationId, `installation-${pluginId}`])
-						.map((id) => [dataPermissionKey([id]), true]),
+			allowsData: (_scope, owners) =>
+				owners.every((id) =>
+					entries.some(
+						({ pluginId, installationId }) =>
+							id === installationId || id === `installation-${pluginId}`,
+					),
 				),
 		},
 	});

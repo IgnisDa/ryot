@@ -341,17 +341,16 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 			entryPath: "/home",
 			manualPermissions: true,
 		});
-		const allow = page.getByRole("button", { exact: true, name: "Allow data access" });
-		yield* allow.click();
+		yield* page.getByRole("button", { exact: true, name: "Review" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Allow" }).click();
 		const home = page.locator('iframe[title="Home plugin"]').contentFrame();
 		yield* home.getByRole("link", { exact: true, name: `Start ${name}` }).click();
-		yield* allow.click();
 		const frame = pluginFrame(page);
-		const deny = page.getByRole("button", { exact: true, name: "Don’t allow" });
-		yield* page.getByRole("dialog", { name: "Keep the screen awake" }).waitFor();
+		const deny = page.getByRole("button", { exact: true, name: "Don't allow" });
+		yield* page.getByRole("dialog", { name: "Allow Fitness to keep the screen awake?" }).waitFor();
 		yield* deny.click();
 		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
-		yield* page.getByRole("dialog", { name: "Schedule alerts" }).waitFor();
+		yield* page.getByRole("dialog", { name: "Allow Fitness to schedule alerts?" }).waitFor();
 		yield* deny.click();
 		const rest = frame.getByRole("timer", { name: "Rest remaining" });
 		yield* rest.waitFor();
@@ -368,10 +367,14 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor();
 		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
-		const alerts = page.getByRole("listitem").filter({ hasText: "Schedule alerts" });
-		yield* alerts.getByRole("button", { exact: true, name: "Allow" }).click();
-		yield* alerts.getByRole("button", { exact: true, name: "Revoke" }).click();
-		yield* alerts.getByRole("button", { exact: true, name: "Allow" }).waitFor();
+		yield* page.getByRole("link", { exact: true, name: "Fitness" }).click();
+		const alerts = page.getByRole("switch", { exact: true, name: "Schedule alerts" });
+		yield* alerts.waitFor();
+		for (const checked of ["false", "true"]) {
+			expect(yield* alerts.getAttribute("aria-checked")).toBe(checked);
+			yield* alerts.click();
+		}
+		expect(yield* alerts.getAttribute("aria-checked")).toBe("false");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 

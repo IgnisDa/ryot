@@ -1,0 +1,81 @@
+import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { RowGroup, StatusMessage, SwitchRow } from "@ryot-io/plugin-ui-sdk";
+import type { PluginClientCatalogEntry } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { useRouteContext } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { useState, useSyncExternalStore } from "react";
+
+import { capabilityDetails } from "#/modules/device/capability-copy";
+import { DeviceService } from "#/modules/device/service";
+import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
+import { devicePermissionKey } from "#/persistence/plugin-permissions";
+import { ClientStorage } from "#/persistence/storage";
+
+export function PluginPermissions(props: {
+	readonly plugin: Pick<PluginClientCatalogEntry, "capabilities" | "installationId">;
+}) {
+	const t = useT();
+	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
+	const { permissions } = runtime.runSync(ClientStorage);
+	const [failed, setFailed] = useState(false);
+	useSyncExternalStore(permissions.subscribe, () => permissions.snapshot(scope));
+	const { capabilities, installationId } = props.plugin;
+
+	function setData(allow: boolean) {
+		setFailed(
+			!(allow
+				? permissions.allowData(scope, [installationId])
+				: permissions.revokeData(scope, installationId)),
+		);
+	}
+
+	function setCapability(capability: PluginClientCapability, allow: boolean) {
+		const saved = permissions.decide(scope, devicePermissionKey(installationId, capability), allow);
+		setFailed(!saved);
+		if (!saved || allow) {
+			return;
+		}
+		const cleanup: Effect.Effect<void, unknown> =
+			capability === "live-activities"
+				? runtime.runSync(IosLiveActivitiesService).revoke(scope, installationId)
+				: runtime.runSync(DeviceService).revoke(scope, installationId, capability);
+		runtime.runFork(cleanup.pipe(Effect.catch(() => Effect.sync(() => setFailed(true)))));
+	}
+
+	return (
+		<section className="grid gap-2">
+			<h2 className="text-label font-semibold text-text-muted">
+				{t(kernelMessage("client.permissions.title"))}
+			</h2>
+			{failed ? (
+				<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
+			) : null}
+			<RowGroup>
+				<SwitchRow
+					onChange={setData}
+					title={t(kernelMessage("client.permissions.access"))}
+					checked={permissions.allowsData(scope, [installationId])}
+					description={t(kernelMessage("client.permissions.access-detail"))}
+				/>
+				{(capabilities ?? []).map((capability) => {
+					const allowed = permissions.decision(
+						scope,
+						devicePermissionKey(installationId, capability),
+					);
+					return allowed === undefined ? null : (
+						<SwitchRow
+							key={capability}
+							checked={allowed}
+							title={t(clientCapabilityLabels[capability])}
+							description={t(capabilityDetails[capability])}
+							onChange={(allow) => setCapability(capability, allow)}
+						/>
+					);
+				})}
+			</RowGroup>
+		</section>
+	);
+}

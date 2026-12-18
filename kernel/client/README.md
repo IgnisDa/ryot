@@ -323,8 +323,14 @@ not-found, and plugin-ready branches. The root owns the skip link and route anno
 
 Before loading a document, the shell asks for consent to the set of plugin installations
 sharing its JavaScript environment. Each contributor can see the page context, account preferences,
-query results, files and other contributors’ data in that environment. Draft consent is bound to
-the preview code. Revoking data access in **Settings → Plugin preferences** unloads affected frames.
+query results, files and other contributors’ data in that environment. An approval covers any subset
+of its installations, so allowing the plugins on Home also covers their own pages, while a set with
+a new installation asks again. Home shows one row that opens the review; other pages show it in
+place. **Not now** stores nothing. Draft consent is bound to the preview code.
+
+Each plugin's page under **Settings → Plugin preferences** changes its data access and its answered
+device requests. Turning off data access unloads affected frames and keeps the other plugins'
+access.
 
 Device requests require a current, active, single-plugin page, a declaration in the installed
 revision and a separate local decision for the server, account and installation. Home, Analytics

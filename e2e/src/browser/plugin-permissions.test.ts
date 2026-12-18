@@ -17,7 +17,7 @@ it.live("holds plugin code until consent and requires consent again after revoca
 			entryPath: path,
 			manualPermissions: true,
 		});
-		const allow = page.getByRole("button", { exact: true, name: "Allow data access" });
+		const allow = page.getByRole("button", { exact: true, name: "Allow" });
 		yield* allow.waitFor();
 		expect(yield* page.locator("iframe").count).toBe(0);
 		for (const viewport of [desktopViewport, compactViewport]) {
@@ -28,14 +28,19 @@ it.live("holds plugin code until consent and requires consent again after revoca
 				),
 			).toBe(true);
 		}
+		yield* page.getByRole("button", { exact: true, name: "Not now" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/home");
+		yield* page.goto(getFrontendUrl() + path);
 		yield* allow.click();
 		yield* page.locator("iframe").waitFor();
 		yield* page.reload();
 		yield* page.locator("iframe").waitFor();
 		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
-		const revoke = page.getByRole("button", { exact: true, name: "Revoke" });
-		yield* revoke.waitFor();
-		yield* revoke.click();
+		yield* page.getByRole("link", { exact: true, name: "Fixture" }).click();
+		const access = page.getByRole("switch", { exact: true, name: "Data access" });
+		yield* access.waitFor();
+		expect(yield* access.getAttribute("aria-checked")).toBe("true");
+		yield* access.click();
 		yield* page.goto(getFrontendUrl() + path);
 		yield* allow.waitFor();
 		expect(yield* page.locator("iframe").count).toBe(0);

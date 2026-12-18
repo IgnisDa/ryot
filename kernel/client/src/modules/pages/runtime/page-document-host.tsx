@@ -198,6 +198,8 @@ export function PageDocumentHost(props: {
 		fresh: checkFreshness,
 		embedded: props.embedded,
 		back: props.backInterceptors,
+		compact: props.navigation.compact,
+		safeAreaBottom: viewport.safeAreaBottom,
 		active: props.active && !props.document.inert,
 		permissions: props.runtime.runSync(ClientStorage).permissions,
 		decline: () => {
@@ -209,6 +211,7 @@ export function PageDocumentHost(props: {
 			review
 		) : (
 			<PluginChromeFrame
+				hideTitle
 				leading={props.edgeLeading}
 				compact={props.navigation.compact}
 				safeAreaTop={viewport.safeAreaTop}
