@@ -15,7 +15,12 @@ export function Row(props: RowContent) {
 	return <RowLayout element="div" {...props} />;
 }
 
-export function RowGroup({ className, ...props }: ComponentProps<"div">) {
+const InsideRowGroup = createContext(false);
+
+/** True inside a `RowGroup`, whose rows pad themselves away from its border. */
+export const useInsideRowGroup = () => useContext(InsideRowGroup);
+
+export function RowGroup({ children, className, ...props }: ComponentProps<"div">) {
 	return (
 		<div
 			className={clsx(
@@ -23,7 +28,9 @@ export function RowGroup({ className, ...props }: ComponentProps<"div">) {
 				className,
 			)}
 			{...props}
-		/>
+		>
+			<InsideRowGroup value>{children}</InsideRowGroup>
+		</div>
 	);
 }
 
@@ -60,8 +67,11 @@ export function RowLayout(
 	},
 ) {
 	const Element = props.element;
+	const grouped = useInsideRowGroup();
 	return (
-		<Element className={clsx("flex min-h-14 items-center gap-4 px-4 py-3", props.className)}>
+		<Element
+			className={clsx("flex min-h-14 items-center gap-4 py-3", grouped && "px-4", props.className)}
+		>
 			{props.leading}
 			<span className="block min-w-0 flex-1">
 				<span id={props.titleId} className="block text-body font-medium text-text">

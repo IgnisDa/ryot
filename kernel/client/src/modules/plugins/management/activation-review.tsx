@@ -132,7 +132,7 @@ function ReviewSection(props: {
 	readonly rows: readonly (ActivationReviewRow & { readonly key: string })[];
 }) {
 	const items = props.rows.map((row) => (
-		<div key={row.key} role="listitem">
+		<div key={row.key} role="listitem" className={props.inset && "px-4"}>
 			<Row
 				title={row.title}
 				description={

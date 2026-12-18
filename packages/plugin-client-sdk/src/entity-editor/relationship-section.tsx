@@ -1,7 +1,7 @@
 import { EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Card, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	describeSchemaFormFields,
 	type SchemaAssetRenderer,
@@ -163,48 +163,50 @@ function TargetRow(props: {
 	}, [form, initialValues]);
 	const editable = describeSchemaFormFields(schema, t).fields.length > 0;
 	return (
-		<li className="flex flex-col gap-2 rounded-lg border border-border-card bg-surface p-3">
-			<div className="flex flex-row items-center gap-2">
-				<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
-					{target.name}
-				</span>
-				{props.fixed ? null : (
-					<Button
-						size="sm"
-						variant="ghost"
-						onClick={props.onRemove}
-						aria-label={t(
-							kernelMessage("sdk.entity-editor.remove-related", {
-								name: target.name,
-								relationship: definitionName,
-							}),
-						)}
-					>
-						{t(kernelMessage("common.action.remove"))}
-					</Button>
-				)}
-			</div>
-			{editable ? (
-				<SchemaForm
-					form={form}
-					schema={schema}
-					onReorder={props.onReorder}
-					uploadAsset={props.uploadAsset}
-					renderAsset={props.renderAsset}
-					uploadFile={unsupportedFileUpload(t)}
-					onChange={() =>
-						props.onChange(
-							entityPropertiesPayload(
-								schema,
-								form.state.values.fields,
-								"create",
-								target.properties,
-							),
-						)
-					}
-				/>
-			) : null}
-			{props.error === undefined ? null : <FieldMessage>{props.error}</FieldMessage>}
+		<li>
+			<Card padding="none" className="flex flex-col gap-2 p-3">
+				<div className="flex flex-row items-center gap-2">
+					<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
+						{target.name}
+					</span>
+					{props.fixed ? null : (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={props.onRemove}
+							aria-label={t(
+								kernelMessage("sdk.entity-editor.remove-related", {
+									name: target.name,
+									relationship: definitionName,
+								}),
+							)}
+						>
+							{t(kernelMessage("common.action.remove"))}
+						</Button>
+					)}
+				</div>
+				{editable ? (
+					<SchemaForm
+						form={form}
+						schema={schema}
+						onReorder={props.onReorder}
+						uploadAsset={props.uploadAsset}
+						renderAsset={props.renderAsset}
+						uploadFile={unsupportedFileUpload(t)}
+						onChange={() =>
+							props.onChange(
+								entityPropertiesPayload(
+									schema,
+									form.state.values.fields,
+									"create",
+									target.properties,
+								),
+							)
+						}
+					/>
+				) : null}
+				{props.error === undefined ? null : <FieldMessage>{props.error}</FieldMessage>}
+			</Card>
 		</li>
 	);
 }

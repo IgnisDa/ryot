@@ -12,6 +12,7 @@ import { Effect } from "effect";
 import { useEffect } from "react";
 
 import { render } from "../i18n.test-support";
+import { Card } from "../surface";
 import type { SchemaAssetUpload } from "./asset/upload";
 import type { SchemaFileUpload } from "./file/upload";
 import { SchemaForm, useSchemaForm } from "./form";
@@ -58,6 +59,18 @@ const visibilitySchema = {
 		},
 	},
 } satisfies PropertySchema;
+
+const switchesSchema = {
+	fields: {
+		title: { position: 2, label: "Title", type: "string", description: "Title" },
+		sounds: { position: 0, label: "Sounds", type: "boolean", description: "Sounds" },
+		timers: { position: 1, label: "Timers", type: "boolean", description: "Timers" },
+		reminders: { position: 3, type: "boolean", label: "Reminders", description: "Reminders" },
+	},
+} satisfies PropertySchema;
+
+const groupOf = (name: string) =>
+	screen.getByRole("switch", { name }).closest('[class*="divide-y"]');
 
 const uploadSchema = {
 	fields: {
@@ -577,6 +590,26 @@ describe("SchemaForm", () => {
 
 		fireEvent.click(screen.getByRole("switch", { name: "Advanced" }));
 		expect(screen.queryByLabelText("Secret")).toBeNull();
+	});
+
+	it("groups neighbouring switches, except inside a card", () => {
+		const { unmount } = render(
+			<SchemaFormHarness schema={switchesSchema} onSubmit={() => undefined} />,
+		);
+
+		expect(groupOf("Sounds")).not.toBeNull();
+		expect(groupOf("Timers")).toBe(groupOf("Sounds"));
+		expect(groupOf("Reminders")).not.toBeNull();
+		expect(groupOf("Reminders")).not.toBe(groupOf("Sounds"));
+		expect(groupOf("Reminders")?.contains(screen.getByLabelText("Title"))).toBe(false);
+		unmount();
+
+		render(
+			<Card>
+				<SchemaFormHarness schema={switchesSchema} onSubmit={() => undefined} />
+			</Card>,
+		);
+		expect(groupOf("Sounds")).toBeNull();
 	});
 
 	it("renders an upload format as a file control instead of a text box", () => {

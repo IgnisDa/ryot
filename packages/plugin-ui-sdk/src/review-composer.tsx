@@ -16,6 +16,7 @@ import { Dialog } from "./dialog";
 import { Form, useAppForm } from "./form";
 import { RatingInput, useRatingDraft } from "./rating";
 import { StatusMessage } from "./status-message";
+import { RowGroup } from "./surface";
 import { SwitchRow } from "./switch-row";
 
 const isReviewContent = Schema.is(ReviewContent.pipe(Schema.check(requireReviewContent)));
@@ -115,12 +116,14 @@ export function ReviewComposer(props: {
 								{hasText ? (
 									<form.Field name="isSpoiler">
 										{(field) => (
-											<SwitchRow
-												disabled={isSending}
-												checked={field.value}
-												onChange={field.handleChange}
-												title={t(kernelMessage("ui.review.contains-spoilers"))}
-											/>
+											<RowGroup>
+												<SwitchRow
+													disabled={isSending}
+													checked={field.value}
+													onChange={field.handleChange}
+													title={t(kernelMessage("ui.review.contains-spoilers"))}
+												/>
+											</RowGroup>
 										)}
 									</form.Field>
 								) : null}

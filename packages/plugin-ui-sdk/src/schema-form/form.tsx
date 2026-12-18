@@ -16,6 +16,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useForm } from "@tanstack/react-form";
+import clsx from "clsx";
 import { Schema } from "effect";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -25,6 +26,7 @@ import { toDateTimeInput } from "../datetime";
 import { AppIcon } from "../icon";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
+import { RowGroup, useInsideCard, useInsideRowGroup } from "../surface";
 import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
 import { FieldMessage, TextField } from "../text-field";
@@ -45,6 +47,7 @@ import {
 	propertyFormDefault,
 	schemaChoiceOptions,
 	type SchemaFormControl,
+	type SchemaFormField,
 	schemaFormInput,
 	schemaFormIssues,
 	type SchemaFormMode,
@@ -216,8 +219,22 @@ const newArrayItem = (property: AppPropertyDefinition, timeZone: string): JsonVa
 	return property.type === "string" ? "" : null;
 };
 
+const fieldRuns = (fields: readonly SchemaFormField[]) => {
+	const runs: [SchemaFormField, ...SchemaFormField[]][] = [];
+	for (const field of fields) {
+		const run = runs.at(-1);
+		if (field.control === "switch" && run?.[0].control === "switch") {
+			run.push(field);
+		} else {
+			runs.push([field]);
+		}
+	}
+	return runs;
+};
+
 export function SchemaForm(props: SchemaFormProps) {
 	const t = useT();
+	const insideCard = useInsideCard();
 	const root = useRef<HTMLDivElement>(null);
 	const mode = props.mode ?? "create";
 	return (
@@ -271,23 +288,30 @@ export function SchemaForm(props: SchemaFormProps) {
 						)}
 						<props.form.Field name="fields">
 							{(formField) =>
-								description.fields.map((field) => (
-									<SchemaNode
-										mode={mode}
-										addressable
-										input={input}
-										key={field.key}
-										context={props}
-										issues={issues}
-										path={[field.key]}
-										value={values[field.key]}
-										property={field.property}
-										onChange={(value) => {
-											formField.handleChange({ ...formField.value, [field.key]: value });
-											props.onChange();
-										}}
-									/>
-								))
+								fieldRuns(description.fields).map((run) => {
+									const nodes = run.map((field) => (
+										<SchemaNode
+											mode={mode}
+											addressable
+											input={input}
+											key={field.key}
+											context={props}
+											issues={issues}
+											path={[field.key]}
+											value={values[field.key]}
+											property={field.property}
+											onChange={(value) => {
+												formField.handleChange({ ...formField.value, [field.key]: value });
+												props.onChange();
+											}}
+										/>
+									));
+									return run[0].control === "switch" && !insideCard ? (
+										<RowGroup key={run[0].key}>{nodes}</RowGroup>
+									) : (
+										nodes
+									);
+								})
 							}
 						</props.form.Field>
 						{issues
@@ -721,6 +745,7 @@ function NodeControl(props: NodeProps) {
 function SchemaNode(props: NodeProps) {
 	const t = useT();
 	const id = useId();
+	const inRowGroup = useInsideRowGroup();
 	const { value, property } = props;
 	if (
 		isFixedEnumProperty(property) ||
@@ -868,7 +893,7 @@ function SchemaNode(props: NodeProps) {
 			data-invalid={issue !== undefined ? "true" : undefined}
 		>
 			{control === "switch" ? (
-				<div className="flex min-w-0 items-center">
+				<div className={clsx("flex min-w-0 items-center", inRowGroup && clear !== null && "pr-2")}>
 					<div className="min-w-0 flex-1">
 						<SwitchRow
 							title={label}

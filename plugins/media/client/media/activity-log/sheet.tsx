@@ -17,6 +17,7 @@ import {
 	Field,
 	FieldMessage,
 	RadioList,
+	RowGroup,
 	SegmentedControl,
 	StatusMessage,
 	Stepper,
@@ -626,13 +627,15 @@ function EpisodeStep(props: Body) {
 				<StatusMessage tone="pending">{text("log.episodes.earlier-loading")}</StatusMessage>
 			) : null}
 			{summary === undefined || earlier.status !== "ready" ? null : (
-				<SwitchRow
-					title={summary.label}
-					disabled={props.locked}
-					checked={props.backfill}
-					onChange={props.onBackfill}
-					description={summary.detail}
-				/>
+				<RowGroup>
+					<SwitchRow
+						title={summary.label}
+						disabled={props.locked}
+						checked={props.backfill}
+						onChange={props.onBackfill}
+						description={summary.detail}
+					/>
+				</RowGroup>
 			)}
 		</div>
 	);

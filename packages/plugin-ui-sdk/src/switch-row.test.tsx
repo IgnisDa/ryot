@@ -5,6 +5,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 
 import { render } from "./i18n.test-support";
+import { RowGroup } from "./surface";
 import { SwitchRow } from "./switch-row";
 
 function Harness(props: { readonly disabled?: boolean }) {
@@ -19,6 +20,8 @@ function Harness(props: { readonly disabled?: boolean }) {
 		/>
 	);
 }
+
+const row = () => screen.getByText("Mute sounds").closest("label");
 
 describe("SwitchRow", () => {
 	it("names the switch by its title and describes it with its description", () => {
@@ -38,6 +41,19 @@ describe("SwitchRow", () => {
 		expect(screen.getByRole("switch", { name: "Mute sounds" }).getAttribute("aria-checked")).toBe(
 			"true",
 		);
+	});
+
+	it("lines up with its surroundings unless a group's border needs padding", () => {
+		const { unmount } = render(<Harness />);
+		expect(row()?.classList.contains("px-4")).toBe(false);
+		unmount();
+
+		render(
+			<RowGroup>
+				<Harness />
+			</RowGroup>,
+		);
+		expect(row()?.classList.contains("px-4")).toBe(true);
 	});
 
 	it("stays unchanged while disabled", () => {
