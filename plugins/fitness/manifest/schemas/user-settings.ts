@@ -2,7 +2,12 @@ import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { energyUnits, unitSystems } from "../../shared/workout-units";
+import { energyUnits, type UnitSystem, unitSystems } from "../../shared/workout-units";
+
+const unitSystemMessages = {
+	metric: catalogMessage("choice.metric"),
+	imperial: catalogMessage("choice.imperial"),
+} as const satisfies Record<UnitSystem, unknown>;
 
 export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 	unknownKeys: "strict",
@@ -32,16 +37,6 @@ export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 			label: catalogMessage("property.weekly-workout-goal"),
 			hint: catalogMessage("property.weekly-workout-goal-hint"),
 			description: "Workouts you aim to complete each week; Home tracks progress",
-		},
-		unitSystem: {
-			position: 0,
-			type: "enum",
-			defaultValue: "metric",
-			validation: { required: true },
-			choices: staticChoices(unitSystems),
-			label: catalogMessage("property.display-units"),
-			description:
-				"Display weights and distances in metric or imperial units; storage stays metric",
 		},
 		normalRestTime: {
 			position: 1,
@@ -97,6 +92,16 @@ export const fitnessUserSettingsSchema: AuthoredPropertySchema = {
 			label: catalogMessage("property.use-duration-countdowns"),
 			hint: catalogMessage("property.use-duration-countdowns-hint"),
 			description: "Offer a countdown when a duration-based set has a planned duration",
+		},
+		unitSystem: {
+			position: 0,
+			type: "enum",
+			defaultValue: "metric",
+			validation: { required: true },
+			label: catalogMessage("property.display-units"),
+			choices: staticChoices(unitSystems, (system) => unitSystemMessages[system]),
+			description:
+				"Display weights and distances in metric or imperial units; storage stays metric",
 		},
 	},
 };

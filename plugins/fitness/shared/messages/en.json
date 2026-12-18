@@ -43,6 +43,11 @@
 		"description": "Calendar caption of a workout. {count} is how many exercises it contains."
 	},
 	"calendar-source.workouts.name": "Workouts",
+	"choice.imperial": { "message": "Imperial", "description": "Display units in pounds and miles." },
+	"choice.metric": {
+		"message": "Metric",
+		"description": "Display units in kilograms and kilometers."
+	},
 	"client.actions.check-issue.duplicate-id": {
 		"message": "duplicate entry",
 		"description": "A problem that blocks saving a workout draft, worded to follow \"Check the workout:\" in a list."

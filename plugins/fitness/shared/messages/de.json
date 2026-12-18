@@ -31,6 +31,8 @@
 	"browse.sort.oldest-first": "Älteste zuerst",
 	"calendar-source.workouts.caption": "{count, plural, one {# Übung} other {# Übungen}}",
 	"calendar-source.workouts.name": "Trainings",
+	"choice.imperial": "Imperial",
+	"choice.metric": "Metrisch",
 	"client.actions.check-issue.duplicate-id": "doppelter Eintrag",
 	"client.actions.check-issue.invalid-measurement": "ungültiger Messwert",
 	"client.actions.check-issue.invalid-rest": "ungültige Pausenzeit",

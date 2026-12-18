@@ -31,6 +31,8 @@
 	"browse.sort.oldest-first": "Les plus anciens d’abord",
 	"calendar-source.workouts.caption": "{count, plural, one {# exercice} other {# exercices}}",
 	"calendar-source.workouts.name": "Entraînements",
+	"choice.imperial": "Impériales",
+	"choice.metric": "Métriques",
 	"client.actions.check-issue.duplicate-id": "entrée en double",
 	"client.actions.check-issue.invalid-measurement": "mesure invalide",
 	"client.actions.check-issue.invalid-rest": "temps de repos invalide",

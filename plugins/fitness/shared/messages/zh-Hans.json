@@ -1,4 +1,6 @@
 {
+	"choice.imperial": "英制",
+	"choice.metric": "公制",
 	"client.exercise.post-review": "评分或评价",
 	"client.home.muscle-never": "永不",
 	"client.home.muscles-recent": "最近",
