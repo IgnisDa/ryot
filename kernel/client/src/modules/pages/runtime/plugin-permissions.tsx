@@ -3,7 +3,10 @@ import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activa
 import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import type { PluginDeviceRequest } from "@ryot-io/plugin-client-contract";
+import type {
+	PluginDeviceRequest,
+	PluginIosLiveActivityRequest,
+} from "@ryot-io/plugin-client-contract";
 import { Button, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { Effect, Semaphore } from "effect";
@@ -18,6 +21,9 @@ import type { ClientStorage } from "#/persistence/storage";
 
 type Identity = PreparedClientPage["identity"];
 type Permissions = ClientStorage["Service"]["permissions"];
+export const canPromptForLiveActivity = (action: PluginIosLiveActivityRequest["action"]) =>
+	action === "list" || action === "start";
+
 export function deviceCapability(
 	request: Exclude<PluginDeviceRequest, { action: "return-shortcut" }>,
 ): PluginClientCapability {

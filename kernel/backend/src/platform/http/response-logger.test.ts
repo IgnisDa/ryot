@@ -5,7 +5,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Context, Effect, Layer, Logger, type LogLevel, MutableRef, Ref, References } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { logHttpResponse, logHttpResponseAtRoot } from "./response-logger";
+import { annotateHttpResponse, logHttpResponse } from "./response-logger";
 
 type LogEntry = {
 	readonly logLevel: LogLevel.LogLevel;
@@ -39,27 +39,37 @@ const recordedLogsLayer = Layer.unwrap(
 
 layer(recordedLogsLayer)((test) => {
 	test.effect(
-		"logs the route template instead of request path parameters",
+		"logs a rejected authenticated request once with its final status and route template",
 		() =>
 			Effect.gen(function* () {
 				const request = HttpServerRequest.fromWeb(
-					new Request("http://server.test/widgets/private-token/file.js"),
+					new Request("http://server.test/api/widgets/private-token", { method: "POST" }),
 				);
-
-				yield* logHttpResponse(
-					Effect.succeed(HttpServerResponse.empty()),
-					"/widgets/:token/:fileName",
-				).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request));
-
-				const entries = (yield* (yield* RecordedLogs).entries).map(
-					({ annotations }) => annotations,
-				);
-				expect(entries).toContainEqual({
-					"http.status": 204,
-					"http.method": "GET",
-					"http.url": "/widgets/:token/:fileName",
+				const handler = Effect.gen(function* () {
+					annotateHttpResponse(request.modify({ url: "/widgets/private-token" }), {
+						userId: "user",
+						traceId: "trace",
+						"http.url": "/widgets/:token",
+					});
+					return yield* Effect.fail("rejected");
 				});
-				expect(entries.some((entry) => Object.values(entry).includes("private-token"))).toBe(false);
+				const api = handler.pipe(
+					Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
+				);
+				const response = yield* logHttpResponse(api, request, request.url);
+				expect(response.status).toBe(400);
+				expect(yield* (yield* RecordedLogs).entries).toEqual([
+					{
+						logLevel: "Debug",
+						annotations: {
+							userId: "user",
+							traceId: "trace",
+							"http.status": 400,
+							"http.method": "POST",
+							"http.url": "/widgets/:token",
+						},
+					},
+				]);
 			}),
 		testTimeout,
 	);
@@ -67,19 +77,25 @@ layer(recordedLogsLayer)((test) => {
 
 layer(recordedLogsLayer)((test) => {
 	test.effect(
-		"does not duplicate nested response logs",
+		"distinguishes ordinary responses, rate limits and server errors",
 		() =>
 			Effect.gen(function* () {
-				const request = HttpServerRequest.fromWeb(new Request("http://server.test/widgets"));
-				const response = HttpServerResponse.empty();
-				const authenticatedLog = logHttpResponse(Effect.succeed(response), "/widgets", {}, "Debug");
-
-				yield* logHttpResponseAtRoot(authenticatedLog, "/widgets", {}, "Debug").pipe(
-					Effect.provideService(HttpServerRequest.HttpServerRequest, request),
-				);
-
-				const levels = (yield* (yield* RecordedLogs).entries).map(({ logLevel }) => logLevel);
-				expect(levels).toEqual(["Debug"]);
+				for (const status of [204, 429, 500]) {
+					const request = HttpServerRequest.fromWeb(new Request("http://server.test/widgets"));
+					yield* logHttpResponse(
+						Effect.succeed(HttpServerResponse.empty({ status })),
+						request,
+						"/widgets",
+					);
+				}
+				const entries = yield* (yield* RecordedLogs).entries;
+				expect(
+					entries.map(({ logLevel, annotations }) => [logLevel, annotations["http.status"]]),
+				).toEqual([
+					["Debug", 204],
+					["Warn", 429],
+					["Error", 500],
+				]);
 			}),
 		testTimeout,
 	);

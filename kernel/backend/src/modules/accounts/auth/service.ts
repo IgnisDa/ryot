@@ -68,7 +68,7 @@ import { publishImpersonationEnded } from "#modules/live-updates/publish";
 import { CurrentApplication } from "#platform/application";
 import { AppConfig, type AppConfigValue } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
-import { logHttpResponse } from "#platform/http/response-logger";
+import { annotateHttpResponse } from "#platform/http/response-logger";
 import { TransientValues } from "#platform/transient-values";
 import * as authSchema from "#schema/tables/auth";
 
@@ -1128,16 +1128,16 @@ export const makeAuthMiddleware = (
 				return yield* new AuthUnauthorized({ reason: { code: "write-blocked" } });
 			}
 			const span = yield* Effect.catchNoSuchElement(Effect.currentSpan);
-			const annotations = Option.isSome(span)
-				? { userId: user.id, traceId: span.value.traceId }
-				: { userId: user.id };
-			const handler = httpEffect.pipe(
+			annotateHttpResponse(request, {
+				userId: user.id,
+				"http.url": endpoint.path,
+				...(Option.isSome(span) ? { traceId: span.value.traceId } : {}),
+			});
+			return yield* httpEffect.pipe(
 				Effect.provideService(CurrentApplication, app),
 				Effect.provideService(CurrentUser, user),
 				Effect.provideService(AuthorizationContext, authorization),
 			);
-
-			return yield* logHttpResponse(handler, endpoint.path, annotations, "Debug");
 		});
 
 	return {

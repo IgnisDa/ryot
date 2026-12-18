@@ -61,7 +61,7 @@ import { SystemRoutesLive } from "#modules/system/routes";
 import { TestSupportRoutesLive } from "#modules/test-support/routes";
 import { AppConfig } from "#platform/config/service";
 import { RequestLogUrl } from "#platform/http/request-log-url";
-import { logHttpResponseAtRoot } from "#platform/http/response-logger";
+import { logHttpResponse } from "#platform/http/response-logger";
 
 const mimeTypes: Record<string, string> = {
 	ttf: "font/ttf",
@@ -234,12 +234,7 @@ const requestLogger = HttpMiddleware.make((httpApp) =>
 		const logUrl = yield* RequestLogUrl;
 		const request = yield* HttpServerRequest.HttpServerRequest;
 		const url = (yield* logUrl.resolve(request)).replace(/[?#].*$/, "");
-		return yield* logHttpResponseAtRoot(
-			Effect.provideService(httpApp, HttpServerRequest.HttpServerRequest, request),
-			url,
-			{},
-			"Debug",
-		);
+		return yield* logHttpResponse(httpApp, request, url);
 	}),
 );
 

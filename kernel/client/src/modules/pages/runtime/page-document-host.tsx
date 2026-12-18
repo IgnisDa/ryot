@@ -56,7 +56,11 @@ import type { ClientRuntime } from "#/runtime";
 import { documentOwner } from "./document-key";
 import { isReadOnlyFrame } from "./page-frame";
 import { navigatePageSearch } from "./page-search";
-import { deviceCapability, usePluginPermissions } from "./plugin-permissions";
+import {
+	canPromptForLiveActivity,
+	deviceCapability,
+	usePluginPermissions,
+} from "./plugin-permissions";
 
 export function PageDocumentHost(props: {
 	readonly owner: string;
@@ -384,7 +388,7 @@ export function PageDocumentHost(props: {
 						const access = yield* authorize(
 							"live-activities",
 							request.pluginId,
-							request.action === "start",
+							canPromptForLiveActivity(request.action),
 						);
 						if (access.status !== "allowed") {
 							return { value: access, outcome: "success" } as const;

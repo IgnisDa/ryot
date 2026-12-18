@@ -282,7 +282,7 @@ export const buildLegacyS3AssetReportSql = (result: LegacyS3AssetMigrationResult
 			code: "asset-locator-unresolved",
 			count: String(result.unresolved),
 			message:
-				"Some legacy attachments could not be copied into managed storage, because they have no owner, their file type is not an accepted upload type, or the stored object could not be read. Their original locations were left untouched, so the files still load, but they are not tracked as managed assets and will not be cleaned up automatically. Per-file detail is not recorded for attachments.",
+				"Ryot could not copy some attachments into managed storage. The original references were kept, but Ryot cannot serve these files or clean them up automatically. Check that the original files are available in S3, that Ryot can read and write to the bucket, and that each attachment has an owner and a supported file type. This report does not identify individual files.",
 		});
 	}
 	if (result.deletionFailures > 0) {

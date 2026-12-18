@@ -4,7 +4,15 @@ import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 
 import { catalog, preparePluginPage } from "#/routes/-route-fixtures";
 
-import { deviceOwner } from "./plugin-permissions";
+import { canPromptForLiveActivity, deviceOwner } from "./plugin-permissions";
+
+test("plugins can request permission when listing Live Activities before their first start", () => {
+	expect(canPromptForLiveActivity("list")).toBe(true);
+	expect(canPromptForLiveActivity("start")).toBe(true);
+	expect(canPromptForLiveActivity("availability")).toBe(false);
+	expect(canPromptForLiveActivity("update")).toBe(false);
+	expect(canPromptForLiveActivity("end")).toBe(false);
+});
 
 test("only an installed dedicated renderer can use its device grants", () => {
 	const { identity } = preparePluginPage({
