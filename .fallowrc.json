@@ -132,6 +132,11 @@
 				]
 			},
 			{
+				"name": "backend-publishing",
+				"patterns": ["kernel/backend/src/modules/publishing/**"],
+				"publicFiles": ["kernel/backend/src/modules/publishing/{drafts,layer,repository,service}.ts"]
+			},
+			{
 				"name": "backend-collections",
 				"patterns": ["kernel/backend/src/modules/collections/**"],
 				"publicFiles": [
