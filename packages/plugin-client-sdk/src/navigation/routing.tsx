@@ -11,6 +11,7 @@ import {
 	type PluginEntityLocation,
 	type PluginLeadingIntent,
 	type PluginLogicalLocation,
+	sharePath,
 } from "@ryot-io/plugin-client-contract";
 import {
 	type HotkeyChord,
@@ -191,6 +192,7 @@ const navigationTargetHref = (target: RyotNavigationTarget) =>
 				? undefined
 				: savedViewPath(decoded);
 		}),
+		Match.when({ kind: "share" }, sharePath),
 		Match.when({ kind: "kernel-page" }, ({ page }) => kernelPagePaths[page]),
 		Match.exhaustive,
 	);

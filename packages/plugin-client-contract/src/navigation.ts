@@ -137,9 +137,17 @@ export const kernelPagePaths = {
 	"plugin-preferences": "/settings/plugin-preferences",
 } as const satisfies Record<KernelPage, string>;
 
+export const ShareTarget = strictStruct({
+	entityId: EntityId,
+	collection: Schema.Boolean,
+	kind: Schema.Literal("share"),
+});
+export const sharePath = ({ entityId, collection }: typeof ShareTarget.Encoded) =>
+	`/settings/shared-pages?${collection ? "collection" : "item"}=${encodeURIComponent(entityId)}`;
 export const PluginNavigationTarget = Schema.Union([
 	strictStruct({ packageId: PluginPackageId, kind: Schema.Literal("plugin-preferences") }),
 	strictStruct({ reference: SavedViewReference, kind: Schema.Literal("saved-view") }),
+	ShareTarget,
 	strictStruct({ page: KernelPage, kind: Schema.Literal("kernel-page") }),
 	strictStruct({ entityId: EntityId, kind: Schema.Literal("entity") }),
 	strictStruct({
