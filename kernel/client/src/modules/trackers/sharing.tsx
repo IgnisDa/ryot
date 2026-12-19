@@ -5,7 +5,7 @@ import type {
 	TrackerDefinition,
 	TrackerGrant,
 } from "@ryot-io/contract/modules/applications/trackers";
-import type { ApiKeyId } from "@ryot-io/contract/schema/brands";
+import { type ApiKeyId, EntityId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Formatters } from "@ryot-io/i18n/formatters";
 import type { Message } from "@ryot-io/i18n/message";
@@ -42,6 +42,8 @@ import type { AuthenticatedApiError } from "#/api/authenticated";
 import { KernelHostServices } from "#/host-services";
 import { apiKeysQuery } from "#/modules/access/service";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
+import { useEntitlement } from "#/modules/entitlements/context";
+import { SharedPages } from "#/modules/publishing/owner";
 
 import { answerSummary, isStructuredField } from "./records-answers";
 import type { TrackerRecordEntry } from "./records-service";
@@ -162,6 +164,8 @@ export function EntrySharing(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const access = useRyotQuery(trackerAccessQuery, props.entry.id);
+	const pro = useEntitlement("pro");
+	const [publishing, setPublishing] = useState(false);
 	const mutation = useRyotMutation(setTrackerAccessMutation);
 	const formId = useId();
 	const [failure, setFailure] = useState<null | TrackerEditFailure>(null);
@@ -192,6 +196,14 @@ export function EntrySharing(props: {
 				),
 		);
 	};
+	if (publishing) {
+		return (
+			<SharedPages
+				close={props.onClose}
+				source={{ kind: "entry", id: EntityId.make(props.entry.id) }}
+			/>
+		);
+	}
 	const data = access.data;
 	const pending = mutation.isPending;
 	const loadFailed = access.isError && data === undefined;
@@ -252,6 +264,11 @@ export function EntrySharing(props: {
 			}
 		>
 			{body}
+			{pro ? (
+				<Button disabled={pending} variant="secondary" onClick={() => setPublishing(true)}>
+					{t(kernelMessage("client.publishing.link-entry"))}
+				</Button>
+			) : null}
 		</Dialog>
 	);
 }

@@ -288,7 +288,9 @@ it.live("sets up a map and a filter and explains how location and photos stay pr
 		expect(screen.getByRole("switch", { name: /^Map/ })).toBeTruthy();
 		expect(screen.queryByRole("combobox", { name: /^Filter/ })).toBeNull();
 		yield* addField("Photos", "Pictures", 1);
-		expect(screen.getByText("Only you can see these photos.")).toBeTruthy();
+		expect(
+			screen.getByText("Photos stay private unless you include them on a shared page."),
+		).toBeTruthy();
 		yield* addField("Yes or no", "Again", 2);
 		fireEvent.click(screen.getByRole("switch", { name: /^Map/ }));
 		chooseOption(/^Filter/, "Again");
@@ -306,6 +308,8 @@ it.live("sets up a map and a filter and explains how location and photos stay pr
 		expect(form.getByText("Filter by “Again”")).toBeTruthy();
 		expect(form.getByText("Map")).toBeTruthy();
 		expect(form.getByText("Optional. It's never looked up with another service.")).toBeTruthy();
-		expect(form.getByText("Only you can see these photos.")).toBeTruthy();
+		expect(
+			form.getByText("Photos stay private unless you include them on a shared page."),
+		).toBeTruthy();
 	}),
 );

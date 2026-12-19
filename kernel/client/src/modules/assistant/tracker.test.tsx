@@ -329,7 +329,7 @@ it.live(
 						.map((row) => row.textContent),
 				).toEqual([
 					"WhereLocationOptional. It's never looked up with another service.",
-					"ShotsPhotosOnly you can see these photos.",
+					"ShotsPhotosPhotos stay private unless you include them on a shared page.",
 					"AgainYes or no",
 					"VisitsLinks",
 				]);
