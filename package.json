@@ -62,7 +62,7 @@
 		"dev:emails": "turbo run dev --filter=@ryot-io/email-templates",
 		"dev": "turbo run dev --filter=@ryot-io/server --filter=@ryot-io/kernel-client",
 		"setup": "bun run doctor && bun tooling/development/configure.ts && bun run services:up && bun run generate",
-		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && fallow --only dead-code,architecture"
+		"check:repo": "turbo run check:repo @ryot-io/browser-extension#generate && bun tooling/repository/duplicate-functions.ts && fallow --only dead-code,architecture"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",

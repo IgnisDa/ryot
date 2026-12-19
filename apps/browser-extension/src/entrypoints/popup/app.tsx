@@ -18,8 +18,8 @@ import { useEffect, useState } from "react";
 import { match } from "ts-pattern";
 
 import { storage } from "#imports";
+import logo from "~/assets/icon.png";
 
-import logo from "../../assets/icon.png";
 import { STORAGE_KEYS } from "../../lib/constants";
 import { ExtensionStatus, type FormState } from "../../lib/extension-types";
 import { extensionMessage } from "../../lib/i18n";
