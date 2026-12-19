@@ -1085,5 +1085,20 @@
 	"import-failure.no-measurements": "La fila no tiene valores de medición.",
 	"import-failure.exercise-kind": "No se ha podido determinar a partir de sus series cómo se registra el ejercicio.",
 	"import-failure.no-exercises": "El entrenamiento no tiene ejercicios que se puedan importar.",
-	"import-failure.too-large": "El registro es demasiado grande para importarlo."
+	"import-failure.too-large": "El registro es demasiado grande para importarlo.",
+	"publishing.trend": "Entrenamientos a lo largo del tiempo",
+	"publishing.totals": "Totales de entrenamiento",
+	"publishing.measurement": "Medida a lo largo del tiempo",
+	"publishing.metric": "Mostrar",
+	"publishing.metric.workouts": "Entrenamientos",
+	"publishing.metric.active-time": "Tiempo activo",
+	"publishing.metric.repetitions": "Repeticiones",
+	"publishing.period": "Periodo",
+	"publishing.period.rolling-30": "Últimos 30 días",
+	"publishing.period.this-month": "Este mes",
+	"publishing.period.this-year": "Este año",
+	"publishing.period.previous-year": "El año pasado",
+	"publishing.period.all-time": "Todo el tiempo",
+	"publishing.routine.title": "Una rutina de entrenamiento",
+	"publishing.routine.description": "Los ejercicios de una de tus plantillas de entrenamiento, en orden"
 }

@@ -65,6 +65,7 @@ const exercisePropertyField = <Value extends string>(
 	label,
 	type: "enum",
 	kind: "value",
+	sharing: { about: "item" },
 	expression: propertyText(subject, key),
 	choices: Arr.map(values, (value) => ({ value, label: labels[value] })),
 });
@@ -102,6 +103,7 @@ const exerciseRelationshipField = (key: string, label: ManifestText, slug: strin
 		label,
 		kind: "relationship",
 		direction: "outgoing",
+		sharing: { about: "item", included: true },
 		relationship: { owner: { kind: "self" }, slug: RelationshipSchemaSlug.make(slug) },
 	}) as const;
 
@@ -124,6 +126,7 @@ const exerciseBrowse = (): AuthoredEntitySchemaBrowse => {
 				type: "date",
 				kind: "value",
 				key: "lastPerformed",
+				sharing: { about: "owner" },
 				label: catalogMessage("browse.field.last-performed"),
 				expression: maximum(workoutSet, column(workoutSet, "occurredAt"), { where }),
 				sort: {
@@ -137,6 +140,7 @@ const exerciseBrowse = (): AuthoredEntitySchemaBrowse => {
 				kind: "value",
 				type: "number",
 				key: "timesPerformed",
+				sharing: { about: "owner" },
 				expression: timesPerformed(subject),
 				label: catalogMessage("browse.field.times-performed"),
 				sort: {
@@ -156,6 +160,7 @@ const workoutTemplateBrowse = (): AuthoredEntitySchemaBrowse => ({
 			type: "date",
 			kind: "value",
 			key: "created",
+			sharing: { about: "owner" },
 			expression: column(subject, "createdAt"),
 			label: catalogMessage("browse.field.created"),
 			sort: {
@@ -175,6 +180,7 @@ const workoutBrowse = (): AuthoredEntitySchemaBrowse => {
 				type: "date",
 				kind: "value",
 				key: "startedAt",
+				sharing: { about: "owner" },
 				expression: startedAt(subject),
 				label: catalogMessage("browse.field.started"),
 			},
@@ -182,6 +188,7 @@ const workoutBrowse = (): AuthoredEntitySchemaBrowse => {
 				kind: "value",
 				type: "number",
 				key: "exerciseCount",
+				sharing: { about: "owner" },
 				expression: totals.exerciseCount,
 				label: catalogMessage("browse.field.exercise-count"),
 			},
@@ -189,6 +196,7 @@ const workoutBrowse = (): AuthoredEntitySchemaBrowse => {
 				kind: "value",
 				type: "number",
 				key: "setCount",
+				sharing: { about: "owner" },
 				expression: totals.setCount,
 				label: catalogMessage("property.sets"),
 			},
@@ -196,6 +204,7 @@ const workoutBrowse = (): AuthoredEntitySchemaBrowse => {
 				kind: "value",
 				type: "number",
 				key: "personalBests",
+				sharing: { about: "owner" },
 				expression: totals.personalBests,
 				label: catalogMessage("property.personal-bests"),
 			},

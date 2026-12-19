@@ -33,6 +33,7 @@ describe("media browse declarations", () => {
 			"status",
 			"timesCompleted",
 			"userRating",
+			"review",
 			"lastCompletedAt",
 			"lastActivityAt",
 			"releaseDate",

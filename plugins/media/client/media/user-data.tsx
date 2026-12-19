@@ -9,7 +9,7 @@ import {
 	useRyot,
 	useRyotSchedule,
 	useRyotSubmission,
-	useShareItem,
+	useShareAction,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -88,7 +88,7 @@ export function MediaUserDataControl(props: {
 	const text = useMediaMessages();
 	const name = useEntityName()(media);
 	const reminders = useMediaReminders({ entityId: media.id });
-	const share = useShareItem(media.id);
+	const share = useShareAction({ kind: "item", entityId: media.id });
 	const report = useMediaReportItem(media.id);
 	const identity = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	const client = useRyot();

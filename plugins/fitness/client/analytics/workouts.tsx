@@ -1,4 +1,4 @@
-import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
+import { ShareNumbersButton, usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	type RyotQueryResult,
@@ -7,6 +7,7 @@ import {
 import {
 	REPORTING_BUCKET_LIMIT,
 	type ReportingPeriod,
+	reportingRangeValue,
 	selectionForPeriod,
 } from "@ryot-io/plugin-kit/schema";
 import { ChartCard, QueryStatus, Select } from "@ryot-io/plugin-ui-sdk";
@@ -18,6 +19,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk/charts";
 import { useCallback, useState } from "react";
 
+import { sharedTrend } from "../../shared/shared-trend";
 import { useCountUnits, useFitnessMessages } from "../messages";
 import {
 	analyticsConsistencyQuery,
@@ -111,46 +113,6 @@ function HourlyRegion(props: { readonly compact: boolean; readonly input: Analyt
 	);
 }
 
-function TrendRegion(props: {
-	readonly compact: boolean;
-	readonly input: AnalyticsScope;
-	readonly metric: AnalyticsMetric;
-	readonly preferences: AnalyticsDisplayPreferences;
-	readonly onMetricChange: (metric: AnalyticsMetric) => void;
-	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
-}) {
-	const text = useFitnessMessages();
-	const trend = useRyotQuery(analyticsTrendQuery, { ...props.input, metric: props.metric });
-	const [view, setView] = useState<ChartView>("chart");
-	return (
-		<ChartCard
-			title={text("client.analytics.workouts.trend")}
-			description={text("client.analytics.workouts.trend-description")}
-			controls={
-				<Select
-					variant="compact"
-					value={props.metric}
-					onChange={props.onMetricChange}
-					label={text("client.analytics.workouts.trend-show")}
-					choices={analyticsMetrics.map((value) => ({
-						value,
-						label: text("client.analytics.metric.label", { metric: value }),
-					}))}
-				/>
-			}
-		>
-			<TrendChart
-				trend={trend}
-				metric={props.metric}
-				compact={props.compact}
-				preferences={props.preferences}
-				onOpenWorkouts={props.onOpenWorkouts}
-				view={{ value: view, onChange: setView }}
-			/>
-		</ChartCard>
-	);
-}
-
 function ConsistencyRegion(props: { readonly compact: boolean; readonly input: AnalyticsScope }) {
 	const text = useFitnessMessages();
 	const workoutUnit = useCountUnits()("workout");
@@ -188,6 +150,55 @@ function ConsistencyRegion(props: { readonly compact: boolean; readonly input: A
 					)
 				}
 			</QueryStatus>
+		</ChartCard>
+	);
+}
+
+function TrendRegion(props: {
+	readonly compact: boolean;
+	readonly input: AnalyticsScope;
+	readonly metric: AnalyticsMetric;
+	readonly preferences: AnalyticsDisplayPreferences;
+	readonly onMetricChange: (metric: AnalyticsMetric) => void;
+	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
+}) {
+	const text = useFitnessMessages();
+	const trend = useRyotQuery(analyticsTrendQuery, { ...props.input, metric: props.metric });
+	const [view, setView] = useState<ChartView>("chart");
+	return (
+		<ChartCard
+			title={text("client.analytics.workouts.trend")}
+			description={text("client.analytics.workouts.trend-description")}
+			controls={
+				<>
+					<Select
+						variant="compact"
+						value={props.metric}
+						onChange={props.onMetricChange}
+						label={text("client.analytics.workouts.trend-show")}
+						choices={analyticsMetrics.map((value) => ({
+							value,
+							label: text("client.analytics.metric.label", { metric: value }),
+						}))}
+					/>
+					<ShareNumbersButton
+						numbers={sharedTrend}
+						selection={{
+							metric: props.metric,
+							range: reportingRangeValue(props.input.selection.range),
+						}}
+					/>
+				</>
+			}
+		>
+			<TrendChart
+				trend={trend}
+				metric={props.metric}
+				compact={props.compact}
+				preferences={props.preferences}
+				onOpenWorkouts={props.onOpenWorkouts}
+				view={{ value: view, onChange: setView }}
+			/>
 		</ChartCard>
 	);
 }

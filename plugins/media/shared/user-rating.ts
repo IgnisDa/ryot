@@ -3,8 +3,11 @@ import {
 	average,
 	column,
 	eq,
+	isNotNull,
+	latestEventField,
 	literal,
 	propertyNumber,
+	propertyText,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 
@@ -14,13 +17,25 @@ type Column = ReturnType<typeof column>;
 
 export const reviewRating = (review: Table) => propertyNumber(review, "rating");
 
-export const averageUserRating = (alias: string, entityId: Column, schemaPluginId: Column) => {
+const reviewsOf = (alias: string, entityId: Column, schemaPluginId: Column) => {
 	const review = table("event", alias);
-	return average(review, reviewRating(review), {
+	return {
+		review,
 		where: and(
 			eq(column(review, "entityId"), entityId),
 			eq(column(review, "eventSchemaPluginId"), schemaPluginId),
 			eq(column(review, "eventSchemaSlug"), literal("review")),
 		),
-	});
+	};
+};
+
+export const averageUserRating = (alias: string, entityId: Column, schemaPluginId: Column) => {
+	const { where, review } = reviewsOf(alias, entityId, schemaPluginId);
+	return average(review, reviewRating(review), { where });
+};
+
+export const latestReviewText = (alias: string, entityId: Column, schemaPluginId: Column) => {
+	const { where, review } = reviewsOf(alias, entityId, schemaPluginId);
+	const text = propertyText(review, "text");
+	return latestEventField(review, { select: text, where: and(where, isNotNull(text)) });
 };

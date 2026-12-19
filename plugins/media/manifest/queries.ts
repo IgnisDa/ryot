@@ -1,3 +1,4 @@
+import type { PluginQueryPublishing } from "@ryot-io/plugin-kit/manifest";
 import {
 	and,
 	column,
@@ -17,6 +18,8 @@ import {
 	mediaAnalyticsRankingRecipe,
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
+	mediaTotalsRecipe,
+	mediaTotalsTrendRecipe,
 } from "../shared/analytics-recipes";
 import {
 	collectionRecommendationsQuery,
@@ -31,7 +34,7 @@ import {
 import { historyCategory, mediaEventHistoryRecipe } from "../shared/history-recipes";
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
 import { libraryByLifecycleStateRecipe } from "../shared/lifecycle-list-recipes";
-import { mediaCopiesRecipe, ownedMovies } from "../shared/media-copy-recipes";
+import { mediaCopiesRecipe } from "../shared/media-copy-recipes";
 import {
 	creditCharacterSelection,
 	mediaCollectionEventsQuery,
@@ -40,11 +43,11 @@ import {
 	mediaPeopleRecipe,
 	mediaReviewActivityEventSelection,
 	mediaReviewActivityRecipe,
-	publishingReviews,
 } from "../shared/media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { mediaEntityParameters } from "../shared/query-parameters";
+import { publishedPeriods, sharedTrend } from "../shared/shared-trend";
 import { upcomingRecipe } from "../shared/upcoming-recipes";
 
 const reference = { kind: "self" } as const;
@@ -164,20 +167,6 @@ export const mediaDeclaredQueries = {
 		description:
 			"Read a title's complete media and collection history in global event order, together with its credited people. Bind entityId to the title ID; page history and people independently.",
 	},
-	"owned-movies": {
-		kind: "document" as const,
-		title: "List owned movies",
-		document: { queries: { movies: ownedMovies() } },
-		description:
-			"Read movie titles with at least one recorded copy. Each movie appears once, without purchase or copy details.",
-		publishing: {
-			images: true,
-			details: true,
-			output: "movies",
-			presentation: "gallery" as const,
-			label: catalogMessage("publishing.owned-movies"),
-		},
-	},
 	[collectionRecommendationsQuery]: {
 		kind: "document" as const,
 		entitlement: "pro" as const,
@@ -186,26 +175,64 @@ export const mediaDeclaredQueries = {
 		description:
 			"Recommend titles suggested by a collection's members that are not yet in it, ordered by how many members suggest them. Bind collectionId and optionally searchText; page recommendations for more titles.",
 	},
-	"share-review": {
-		title: "Choose a review",
-		kind: "document" as const,
-		document: { queries: { reviews: publishingReviews() } },
-		description: "Select a review to share its text, rating or both.",
-		publishing: {
-			images: true,
-			output: "reviews",
-			presentation: "article" as const,
-			text: catalogMessage("publishing.review-text"),
-			label: catalogMessage("event-schema.review.name"),
-			percent: catalogMessage("browse.field.user-rating"),
-		},
-	},
 	"library-by-state": {
 		kind: "document" as const,
 		title: "Find library titles by state",
 		document: libraryByLifecycleStateRecipe(reference).document,
 		description:
 			"Find titles saved in your media library by lifecycle states and optional media types. Flat titles, shows, and podcasts have separate cursor pages named flat, show, and podcast. A title is listed once it has been processed; processing counts the titles of those media types still waiting for it, says whether a reprocessing of the library is running, and reports whether processing is ready, pending, or failed.",
+	},
+	[sharedTrend.query.query]: {
+		kind: "document" as const,
+		title: "Read one media total over time",
+		document: mediaTotalsTrendRecipe({ reference }).document,
+		description:
+			"Group completed titles, finished episodes, activity entries or known minutes by reporting calendar day, week, month, or year. Choose a metric and reporting period.",
+		publishing: {
+			mark: "bar",
+			category: "at",
+			kind: "series",
+			output: "trend",
+			measure: "value",
+			fixed: { grouping: "auto" },
+			offered: sharedTrend.offered,
+			label: catalogMessage("publishing.trend"),
+		} satisfies PluginQueryPublishing,
+	},
+	totals: {
+		kind: "document" as const,
+		title: "Read media totals",
+		document: mediaTotalsRecipe({ reference }).document,
+		description:
+			"Read completed titles, finished episodes, known minutes and active days over a reporting period, optionally restricted to a title or media type.",
+		publishing: {
+			kind: "totals",
+			offered: { range: publishedPeriods },
+			label: catalogMessage("publishing.totals"),
+			measures: [
+				{
+					output: "totals",
+					key: "titleCompletions",
+					label: catalogMessage("analytics.metric.titles-completed"),
+				},
+				{
+					output: "totals",
+					key: "episodeCompletions",
+					label: catalogMessage("analytics.metric.episodes-finished"),
+				},
+				{
+					unit: "minutes",
+					output: "totals",
+					key: "minutesKnown",
+					label: catalogMessage("publishing.metric.time"),
+				},
+				{
+					output: "totals",
+					key: "activeDays",
+					label: catalogMessage("analytics.summary.active-days"),
+				},
+			],
+		} satisfies PluginQueryPublishing,
 	},
 	reviews: {
 		title: "Read reviews",

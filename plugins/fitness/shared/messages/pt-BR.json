@@ -1085,5 +1085,20 @@
 	"import-failure.no-measurements": "A linha não tem valores de medição.",
 	"import-failure.exercise-kind": "Não foi possível determinar pelas séries como o exercício é acompanhado.",
 	"import-failure.no-exercises": "O treino não tem exercícios que possam ser importados.",
-	"import-failure.too-large": "O registro é grande demais para ser importado."
+	"import-failure.too-large": "O registro é grande demais para ser importado.",
+	"publishing.trend": "Treinos ao longo do tempo",
+	"publishing.totals": "Totais de treino",
+	"publishing.measurement": "Medida ao longo do tempo",
+	"publishing.metric": "Mostrar",
+	"publishing.metric.workouts": "Treinos",
+	"publishing.metric.active-time": "Tempo ativo",
+	"publishing.metric.repetitions": "Repetições",
+	"publishing.period": "Período",
+	"publishing.period.rolling-30": "Últimos 30 dias",
+	"publishing.period.this-month": "Este mês",
+	"publishing.period.this-year": "Este ano",
+	"publishing.period.previous-year": "Ano passado",
+	"publishing.period.all-time": "Todo o período",
+	"publishing.routine.title": "Uma rotina de treino",
+	"publishing.routine.description": "Os exercícios de um dos seus modelos de treino, em ordem"
 }

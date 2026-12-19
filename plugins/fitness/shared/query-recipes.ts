@@ -2,14 +2,16 @@ import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
+	castText,
 	column,
 	defineRecipe,
 	descending,
 	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
-	isNull,
 	join,
+	jsonElementsJoin,
+	jsonPath,
 	literal,
 	parameters,
 	property,
@@ -168,39 +170,46 @@ export const measurementEntryListRecipe = (input: {
 		},
 	});
 };
-const publishedIdentity = (row: Table) => ({
-	id: selectedField(column(row, "id"), Schema.String),
-	name: selectedField(column(row, "name"), Schema.String),
-});
-export const publishingTemplates = (reference: PluginIdentityReference) => {
+export const templateExercisesRecipe = (input: { readonly reference: PluginIdentityReference }) => {
+	const inputParameters = parameters({
+		fields: {
+			templateId: {
+				type: "string",
+				validation: { required: true },
+				description: "Workout template whose exercises to read",
+				label: catalogMessage("entity-schema.workout-template.name"),
+			},
+		},
+	});
 	const template = table("entity", "template");
 	const exercise = table("entity", "exercise");
+	const planned = jsonElementsJoin("inner", "planned", propertyJson(template, "exercises"));
 	return defineRecipe({
-		map: (data) => Result.succeed(data),
+		parameters: inputParameters.schema,
+		map: ({ exercises }) => Result.succeed(exercises),
 		queries: {
-			exercises: selectedRows(exercise, {
+			exercises: selectedRows(template, {
 				limit: 100,
-				selection: publishedIdentity(exercise),
-				orderBy: [ascending(column(exercise, "id"))],
-				where: and(
-					entitySchemaPredicate(exercise, "exercise", reference),
-					isNull(column(exercise, "restriction")),
-				),
-			}),
-			templates: selectedRows(template, {
-				limit: 100,
-				orderBy: [ascending(column(template, "name")), ascending(column(template, "id"))],
-				where: and(
-					entitySchemaPredicate(template, "workout-template", reference),
-					isNull(column(template, "restriction")),
-				),
+				orderBy: [ascending(column(planned, "ordinal"))],
 				selection: {
-					...publishedIdentity(template),
-					references: selectedField(propertyJson(template, "exercises"), JsonValue),
+					id: selectedField(column(exercise, "id"), Schema.String),
+					name: selectedField(column(exercise, "name"), Schema.String),
 				},
+				where: and(
+					entitySchemaPredicate(template, "workout-template", input.reference),
+					eq(column(template, "id"), inputParameters.value("templateId")),
+				),
+				joins: [
+					planned,
+					join(
+						"inner",
+						exercise,
+						eq(column(exercise, "id"), castText(jsonPath(column(planned, "value"), "exerciseId"))),
+					),
+				],
 			}),
 		},
-	}).document;
+	});
 };
 export const workoutTemplateListRecipe = (input: {
 	readonly reference: PluginIdentityReference;

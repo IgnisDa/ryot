@@ -39,7 +39,7 @@ import { sameSchemaOwner } from "../shared/lifecycle-expressions";
 import { mediaHasCopies } from "../shared/media-copy-recipes";
 import { builtinMediaEntitySchemaSlugs, mediaGroupMemberSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
-import { averageUserRating } from "../shared/user-rating";
+import { averageUserRating, latestReviewText } from "../shared/user-rating";
 
 const subject = table("entity", "subject");
 
@@ -126,6 +126,7 @@ const userRatingField = (expression: ScalarExpression): AuthoredBrowseField => (
 	kind: "value",
 	type: "rating",
 	key: "userRating",
+	sharing: { about: "owner" },
 	label: catalogMessage("browse.field.user-rating"),
 	sort: {
 		defaultDirection: "desc",
@@ -133,6 +134,21 @@ const userRatingField = (expression: ScalarExpression): AuthoredBrowseField => (
 		ascending: catalogMessage("browse.sort.lowest-first"),
 		descending: catalogMessage("browse.sort.highest-first"),
 	},
+});
+
+const reviewField = (): AuthoredBrowseField => ({
+	type: "text",
+	key: "review",
+	kind: "value",
+	sharing: { about: "owner" },
+	label: catalogMessage("event-schema.review.name"),
+	expression: libraryMembershipValue(subject, (membership) =>
+		latestReviewText(
+			"libraryReviewText",
+			column(membership, "sourceEntityId"),
+			column(membership, "relationshipSchemaPluginId"),
+		),
+	),
 });
 
 type Choice = { readonly value: string; readonly label: ManifestText };
@@ -162,6 +178,7 @@ const propertyFields = (
 						key: "publishYear",
 						label: catalogMessage("property.publish-year"),
 						expression: propertyNumber(subject, "publishYear"),
+						sharing: { as: "year", about: "item", included: true },
 					} as const,
 				]
 			: []),
@@ -171,6 +188,7 @@ const propertyFields = (
 						kind: "value",
 						type: "number",
 						key: "providerRating",
+						sharing: { about: "item" },
 						label: catalogMessage("property.provider-rating"),
 						expression: propertyNumber(subject, "providerRating"),
 						sort: {
@@ -215,6 +233,7 @@ const titleFields = (
 		type: "enum",
 		key: "status",
 		kind: "value",
+		sharing: { about: "owner" },
 		choices: statusChoices(slug),
 		label: catalogMessage("property.status"),
 		expression: coalesce(summary.lifecycleState, literal("untracked")),
@@ -223,6 +242,7 @@ const titleFields = (
 		kind: "value",
 		type: "number",
 		key: "timesCompleted",
+		sharing: { about: "owner" },
 		label: catalogMessage("browse.field.times-completed"),
 		expression: coalesce(
 			libraryMembershipValue(subject, (membership) => completions(membership).times),
@@ -244,10 +264,12 @@ const titleFields = (
 			),
 		),
 	),
+	reviewField(),
 	{
 		type: "date",
 		kind: "value",
 		key: "lastCompletedAt",
+		sharing: { about: "owner" },
 		label: catalogMessage("browse.field.last-completed"),
 		expression: libraryMembershipValue(subject, (membership) => completions(membership).lastAt),
 		sort: {
@@ -261,6 +283,7 @@ const titleFields = (
 		type: "date",
 		kind: "value",
 		key: "lastActivityAt",
+		sharing: { about: "owner" },
 		expression: recentActivity(subject),
 		label: catalogMessage("property.recent-activity"),
 		sort: {
@@ -274,6 +297,7 @@ const titleFields = (
 		type: "date",
 		kind: "value",
 		key: "releaseDate",
+		sharing: { about: "item" },
 		expression: summary.releaseDate,
 		label: catalogMessage("property.release-date"),
 		sort: {
@@ -287,6 +311,7 @@ const titleFields = (
 		type: "date",
 		kind: "value",
 		key: "addedAt",
+		sharing: { about: "owner" },
 		label: catalogMessage("browse.field.added-at"),
 		expression: libraryMembershipValue(subject, (membership) => column(membership, "createdAt")),
 		sort: {
@@ -302,6 +327,7 @@ const titleFields = (
 		key: "genres",
 		kind: "relationship",
 		direction: "outgoing",
+		sharing: { about: "item", included: true },
 		label: catalogMessage("browse.field.genres"),
 		relationship: {
 			owner: { kind: "self" },
@@ -312,6 +338,7 @@ const titleFields = (
 		key: "owned",
 		kind: "value",
 		type: "boolean",
+		sharing: { about: "owner" },
 		expression: mediaHasCopies(subject),
 		label: catalogMessage("property.owned"),
 	},
@@ -319,6 +346,7 @@ const titleFields = (
 		kind: "value",
 		type: "boolean",
 		key: "monitored",
+		sharing: { about: "owner" },
 		label: catalogMessage("browse.field.monitored"),
 		expression: libraryLinkExists(subject, "browseMonitoring", "media-monitoring"),
 	},
@@ -332,6 +360,7 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 				type: "date",
 				kind: "value",
 				key: "birthDate",
+				sharing: { about: "item" },
 				label: catalogMessage("property.birth-date"),
 				expression: propertyDate(subject, "birthDate"),
 				sort: {
@@ -345,6 +374,7 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 				kind: "value",
 				type: "number",
 				key: "foundedYear",
+				sharing: { as: "year", about: "item" },
 				label: catalogMessage("property.founded-year"),
 				expression: propertyNumber(subject, "foundedYear"),
 				sort: {
@@ -376,6 +406,7 @@ const groupFields = (): readonly AuthoredBrowseField[] => [
 		key: "parts",
 		kind: "value",
 		type: "number",
+		sharing: { about: "item" },
 		expression: groupParts(subject),
 		label: catalogMessage("property.parts"),
 		sort: {

@@ -1085,5 +1085,20 @@
 	"import-failure.no-measurements": "La ligne ne contient aucune valeur de mesure.",
 	"import-failure.exercise-kind": "Impossible de déterminer à partir de ses séries comment l’exercice est suivi.",
 	"import-failure.no-exercises": "La séance ne contient aucun exercice pouvant être importé.",
-	"import-failure.too-large": "L’enregistrement est trop volumineux pour être importé."
+	"import-failure.too-large": "L’enregistrement est trop volumineux pour être importé.",
+	"publishing.trend": "Entraînements au fil du temps",
+	"publishing.totals": "Totaux des entraînements",
+	"publishing.measurement": "Mesure au fil du temps",
+	"publishing.metric": "Afficher",
+	"publishing.metric.workouts": "Entraînements",
+	"publishing.metric.active-time": "Temps actif",
+	"publishing.metric.repetitions": "Répétitions",
+	"publishing.period": "Période",
+	"publishing.period.rolling-30": "30 derniers jours",
+	"publishing.period.this-month": "Ce mois-ci",
+	"publishing.period.this-year": "Cette année",
+	"publishing.period.previous-year": "L’année dernière",
+	"publishing.period.all-time": "Depuis le début",
+	"publishing.routine.title": "Une routine d’entraînement",
+	"publishing.routine.description": "Les exercices de l’un de vos modèles d’entraînement, dans l’ordre"
 }

@@ -43,6 +43,7 @@ import { mediaEntitySchemas } from "./schemas/entity";
 import { builtinRelationshipSchemas } from "./schemas/relationship";
 import { mediaSignalSchemas } from "./schemas/signal";
 import { mediaSignalSchedules } from "./signal-schedules";
+import { mediaStartingPoints } from "./starting-points";
 import { mediaUserStatePolicy } from "./user-state";
 import { watchProviderUserSettingFields } from "./watch-provider-settings";
 
@@ -248,7 +249,7 @@ const mediaPresentationDeclaration = (slug: string) => {
 	const owner = mediaPresentationProjection(slug);
 	return {
 		owner: owner.fields,
-		...publishingFields(mediaEntityPresentationSource(slug), { image: "image", detail: "primary" }),
+		...publishingFields(mediaEntityPresentationSource(slug), { image: "image" }),
 		...(owner.include === undefined ? {} : { ownerIncludes: owner.include }),
 	};
 };
@@ -312,6 +313,7 @@ export const mediaPlugin = definePlugin({
 	savedViews: mediaSavedViews(),
 	queries: mediaDeclaredQueries,
 	configSchema: mediaConfigSchema,
+	startingPoints: mediaStartingPoints,
 	calendarSources: mediaCalendarSources(),
 	signalSchedules: mediaSignalSchedules(),
 	signalSchemas: mediaSignalSchemas("media-monitoring"),

@@ -46,7 +46,7 @@ import {
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
-import { REPORTING_BUCKET_LIMIT, UTC } from "@ryot-io/plugin-kit/schema";
+import { REPORTING_BUCKET_LIMIT, staticChoices, UTC } from "@ryot-io/plugin-kit/schema";
 
 import { MediaActivityDetails } from "./activity-details";
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";
@@ -347,6 +347,98 @@ export const mediaAnalyticsTrendRecipe = (structural: {
 				current: { items: current.items },
 				previous: hasComparison(selection) ? { items: previous.items } : null,
 			}),
+	});
+};
+const currentReporting = (reference: PluginIdentityReference) => ({
+	reference,
+	period: reportingWindow("current"),
+	reporting: { timeZone: reportingTimeZone, grouping: reportingParameters.value("grouping") },
+});
+const totalsParameterFields = {
+	...reportingParameterFields,
+	...consumptionScopeParameterFields,
+	mediaType: mediaTypeParameter,
+};
+export const mediaTotalsRecipe = (structural: { readonly reference: PluginIdentityReference }) => {
+	const { period, ...input } = currentReporting(structural.reference);
+	const source = consumptionRollupDetail(input, "totals", period);
+	return defineRecipe({
+		map: ({ totals }) => Result.succeed(totals),
+		parameters: parameters({ fields: totalsParameterFields }).schema,
+		queries: {
+			totals: selectedAggregate(source.rows.table, {
+				where: filteredRows(source),
+				measures: {
+					...completionMeasures(source.rows),
+					activeDays: activeDays(source.rows),
+					minutesKnown: sumOf(source.rows.measure("minutesKnown")),
+				},
+			}),
+		},
+	});
+};
+const totalsMetrics = [
+	"titleCompletions",
+	"episodeCompletions",
+	"activeObservations",
+	"minutesKnown",
+] as const;
+const totalsTrendParameters = parameters({
+	fields: {
+		...totalsParameterFields,
+		metric: {
+			type: "enum",
+			defaultValue: "titleCompletions",
+			choices: staticChoices(totalsMetrics),
+			label: catalogMessage("publishing.metric"),
+			description: "Total to group over the selected period",
+		},
+	},
+});
+/** One chosen total over time, for readers that take a single value for each date. */
+export const mediaTotalsTrendRecipe = (structural: {
+	readonly reference: PluginIdentityReference;
+}) => {
+	const { period, ...input } = currentReporting(structural.reference);
+	const source = consumptionRollupDetail(input, "totalsTrend", period);
+	const value = (metric: (typeof totalsMetrics)[number]) => source.rows.measure(metric);
+	const metricIs = (metric: (typeof totalsMetrics)[number]) =>
+		eq(totalsTrendParameters.value("metric"), literal(metric));
+	return defineRecipe({
+		parameters: totalsTrendParameters.schema,
+		map: ({ trend }) => Result.succeed(trend.items),
+		queries: {
+			trend: selectedAggregate(source.rows.table, {
+				limit: REPORTING_BUCKET_LIMIT,
+				orderBy: [groupAscending("at")],
+				where: and(filteredRows(source), isNotNull(source.rows.day)),
+				groupBy: {
+					at: selectedField(
+						reportingGroupingExpression((bucket) =>
+							localDate(dateBucket(source.rows.day, { bucket, timeZone: UTC }), { timeZone: UTC }),
+						),
+						Schema.String,
+					),
+				},
+				measures: {
+					value: sumOf(
+						conditional(
+							metricIs("titleCompletions"),
+							value("titleCompletions"),
+							conditional(
+								metricIs("episodeCompletions"),
+								value("episodeCompletions"),
+								conditional(
+									metricIs("activeObservations"),
+									value("activeObservations"),
+									value("minutesKnown"),
+								),
+							),
+						),
+					),
+				},
+			}),
+		},
 	});
 };
 export const mediaAnalyticsHoursRecipe = (structural: {

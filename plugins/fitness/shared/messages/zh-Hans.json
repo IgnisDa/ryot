@@ -1085,5 +1085,20 @@
 	"import-failure.no-measurements": "该行没有测量值。",
 	"import-failure.exercise-kind": "无法根据组数据确定该动作的追踪方式。",
 	"import-failure.no-exercises": "该训练没有可导入的动作。",
-	"import-failure.too-large": "该记录过大，无法导入。"
+	"import-failure.too-large": "该记录过大，无法导入。",
+	"publishing.trend": "训练趋势",
+	"publishing.totals": "训练总计",
+	"publishing.measurement": "测量趋势",
+	"publishing.metric": "显示内容",
+	"publishing.metric.workouts": "训练",
+	"publishing.metric.active-time": "活动时间",
+	"publishing.metric.repetitions": "次数",
+	"publishing.period": "时间段",
+	"publishing.period.rolling-30": "过去 30 天",
+	"publishing.period.this-month": "本月",
+	"publishing.period.this-year": "今年",
+	"publishing.period.previous-year": "去年",
+	"publishing.period.all-time": "全部时间",
+	"publishing.routine.title": "一套训练计划",
+	"publishing.routine.description": "你的一个训练模板中的动作，按顺序排列"
 }

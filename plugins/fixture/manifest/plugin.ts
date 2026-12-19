@@ -54,7 +54,7 @@ export const fixturePlugin = definePlugin({
 				gridPresentation: "move-card",
 				presentation: {
 					owner: movePresentationSource().fields,
-					...publishingFields(movePresentationSource(), { detail: "presentationType" }),
+					entity: movePresentationSource().fields,
 				},
 			},
 			pokemon: {
@@ -63,10 +63,7 @@ export const fixturePlugin = definePlugin({
 				gridPresentation: "pokemon-card",
 				presentation: {
 					owner: pokemonPresentationSource().fields,
-					...publishingFields(pokemonPresentationSource(), {
-						detail: "presentationHeight",
-						image: "presentationArtwork",
-					}),
+					...publishingFields(pokemonPresentationSource(), { image: "presentationArtwork" }),
 				},
 			},
 		},
@@ -153,6 +150,7 @@ export const fixturePlugin = definePlugin({
 						kind: "value",
 						type: "number",
 						label: catalogMessage("property.height"),
+						sharing: { about: "item", included: true },
 						expression: castNumber(
 							jsonPath(column(table("entity", "subject"), "properties"), "height"),
 						),

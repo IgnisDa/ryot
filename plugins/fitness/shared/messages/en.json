@@ -1886,5 +1886,20 @@
 	"import-failure.no-measurements": "The row has no measurement values.",
 	"import-failure.exercise-kind": "Couldn't work out how the exercise is tracked from its sets.",
 	"import-failure.no-exercises": "The workout has no exercises that can be imported.",
-	"import-failure.too-large": "The record is too large to import."
+	"import-failure.too-large": "The record is too large to import.",
+	"publishing.trend": "Workouts over time",
+	"publishing.totals": "Workout totals",
+	"publishing.measurement": "Measurement over time",
+	"publishing.metric": "Show",
+	"publishing.metric.workouts": "Workouts",
+	"publishing.metric.active-time": "Active time",
+	"publishing.metric.repetitions": "Repetitions",
+	"publishing.period": "Period",
+	"publishing.period.rolling-30": "Last 30 days",
+	"publishing.period.this-month": "This month",
+	"publishing.period.this-year": "This year",
+	"publishing.period.previous-year": "Last year",
+	"publishing.period.all-time": "All time",
+	"publishing.routine.title": "A workout routine",
+	"publishing.routine.description": "The exercises in one of your workout templates, in order"
 }

@@ -1,4 +1,8 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	ShareNumbersButton,
+	usePeriodCaption,
+	useRyotViewport,
+} from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type RyotQueryResult,
 	useFormatters,
@@ -10,6 +14,7 @@ import {
 	type Reported,
 	REPORTING_BUCKET_LIMIT,
 	type ReportingPeriod,
+	reportingRangeValue,
 	selectionForPeriod,
 } from "@ryot-io/plugin-kit/schema";
 import {
@@ -30,6 +35,7 @@ import {
 import { useCallback, useMemo, useState } from "react";
 
 import { consumptionMeasureUnits } from "../../shared/consumption-allocation";
+import { sharedTrend } from "../../shared/shared-trend";
 import { type MediaText, useMediaMessages } from "../messages";
 import {
 	type AnalyticsDrillMediaType,
@@ -403,6 +409,15 @@ function TrendRegion(props: {
 							...props.types.map((row) => ({ label: t(row.label), value: row.mediaType })),
 						]}
 					/>
+					{mediaType === undefined ? (
+						<ShareNumbersButton
+							numbers={sharedTrend}
+							selection={{
+								metric: metric === "minutes" ? "minutesKnown" : metric,
+								range: reportingRangeValue(props.input.selection.range),
+							}}
+						/>
+					) : null}
 				</>
 			}
 		>

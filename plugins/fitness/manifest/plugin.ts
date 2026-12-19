@@ -44,6 +44,14 @@ export const fitnessPlugin = definePlugin({
 			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
 		},
 	],
+	startingPoints: {
+		routine: {
+			icon: "dumbbell",
+			title: catalogMessage("publishing.routine.title"),
+			description: catalogMessage("publishing.routine.description"),
+			sections: [{ kind: "item", entitySchemaSlug: "workout-template" }],
+		},
+	},
 	entitySchemas: fitnessEntitySchemas.map((schema) => {
 		const browse = fitnessBrowse(schema.slug);
 		return Object.assign(

@@ -1085,5 +1085,20 @@
 	"import-failure.no-measurements": "Die Zeile enthält keine Messwerte.",
 	"import-failure.exercise-kind": "Aus den Sätzen konnte nicht ermittelt werden, wie die Übung erfasst wird.",
 	"import-failure.no-exercises": "Das Training enthält keine Übungen, die importiert werden können.",
-	"import-failure.too-large": "Der Datensatz ist zu groß für den Import."
+	"import-failure.too-large": "Der Datensatz ist zu groß für den Import.",
+	"publishing.trend": "Trainings im Zeitverlauf",
+	"publishing.totals": "Trainings insgesamt",
+	"publishing.measurement": "Messwert im Zeitverlauf",
+	"publishing.metric": "Anzeigen",
+	"publishing.metric.workouts": "Trainings",
+	"publishing.metric.active-time": "Aktive Zeit",
+	"publishing.metric.repetitions": "Wiederholungen",
+	"publishing.period": "Zeitraum",
+	"publishing.period.rolling-30": "Letzte 30 Tage",
+	"publishing.period.this-month": "Dieser Monat",
+	"publishing.period.this-year": "Dieses Jahr",
+	"publishing.period.previous-year": "Letztes Jahr",
+	"publishing.period.all-time": "Gesamter Zeitraum",
+	"publishing.routine.title": "Ein Trainingsplan",
+	"publishing.routine.description": "Die Übungen aus einer deiner Trainingsvorlagen in der richtigen Reihenfolge"
 }

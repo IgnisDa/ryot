@@ -642,28 +642,6 @@ export const mediaEventSnapshotSelection = (event: Table) => ({
 	properties: selectedField(column(event, "properties"), Schema.Record(Schema.String, Schema.Json)),
 });
 
-export const publishingReviews = () => {
-	const review = table("event", "review");
-	const subject = table("entity", "subject");
-	return selectedRows(review, {
-		limit: 100,
-		orderBy: eventOrderDescending(review),
-		joins: [join("inner", subject, eq(column(review, "entityId"), column(subject, "id")))],
-		where: and(
-			schemaOwnerPredicate(review, "eventSchemaPluginId", { kind: "self" }),
-			eq(column(review, "eventSchemaSlug"), literal("review")),
-			isNull(column(subject, "restriction")),
-		),
-		selection: {
-			id: selectedField(column(review, "id"), EventId),
-			name: selectedField(column(subject, "name"), Schema.String),
-			subject: selectedField(column(review, "entityId"), EntityId),
-			at: selectedField(column(review, "occurredAt"), IsoDateString),
-			text: selectedField(propertyText(review, "text"), Schema.NullOr(Schema.String)),
-			percent: selectedField(propertyNumber(review, "rating"), Schema.NullOr(Schema.Finite)),
-		},
-	}).document;
-};
 export const mediaReviewEventSelection = (event: Table) => ({
 	...mediaEventSnapshotSelection(event),
 	createdAt: selectedField(column(event, "createdAt"), IsoDateString),
