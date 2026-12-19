@@ -1,6 +1,6 @@
 {
 	"$schema": "https://turbo.build/schema.json",
-	"globalDependencies": ["tsconfig.options.json", "bunfig.toml"],
+	"globalDependencies": ["tsconfig.options.json", "tsconfig.effect.json", "bunfig.toml"],
 	"tasks": {
 		"transit": { "dependsOn": ["^transit"] },
 		"dev": { "cache": false, "persistent": true },

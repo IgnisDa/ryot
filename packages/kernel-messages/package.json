@@ -43,7 +43,7 @@
 		"build": "bun run tooling/build-catalogs.ts",
 		"check:references": "bun run tooling/check-references.ts",
 		"test": "ryot-test",
-		"check": "bun --check && bun fmt . --check && oxlint .",
+		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {

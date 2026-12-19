@@ -205,7 +205,7 @@ it.live("retries a committed workout after a lost response and reload without du
 		yield* page.use((native) =>
 			native.route(
 				"**/api/plugins/ryot/fitness/operations/workout-editor-save",
-				// oxlint-disable-next-line effecttsgo/async-function -- Playwright owns this network callback.
+				// @effect-diagnostics-next-line asyncFunction:off -- Playwright owns this network callback.
 				async (route) => {
 					await route.fetch();
 					await route.abort("connectionfailed");

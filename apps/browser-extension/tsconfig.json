@@ -1,5 +1,5 @@
 {
-	"extends": "./.wxt/tsconfig.json",
+	"extends": ["./.wxt/tsconfig.json", "../../tsconfig.effect.json"],
 	"compilerOptions": {
 		"strict": true,
 		"noEmit": true,

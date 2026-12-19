@@ -144,7 +144,7 @@ const expectIsolatedFrame = (frame: Playwright.Locator, selectedApiUrl: string) 
 		const reachable = yield* frame
 			.contentFrame()
 			.locator("html")
-			// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
+			// @effect-diagnostics-next-line asyncFunction:off -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 			.evaluate(async () => {
 				const bootstrap = document.querySelector<HTMLScriptElement>('script[type="module"]');
 				const [artifact, api] = await Promise.allSettled([
@@ -353,7 +353,7 @@ it.live("runs the client plugin lifecycle in a real browser", () =>
 		yield* expectIsolatedFrame(frame, apiUrl);
 		const initialSrcDoc = yield* readSrcDoc(frame);
 		observedSrcDocs.push(initialSrcDoc);
-		// oxlint-disable-next-line effecttsgo/async-function -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
+		// @effect-diagnostics-next-line asyncFunction:off -- Runs in the browser realm via Playwright evaluate; Effect is unavailable there.
 		const typography = yield* home.evaluate(async (element) => {
 			const heading = element.querySelector("h1");
 			const faces = await document.fonts.load('16px "Geist Variable"', "Fixture");
@@ -661,7 +661,7 @@ export default function Home() {
 				});
 			}),
 		);
-		// oxlint-disable-next-line effecttsgo/async-function -- Playwright requires a Promise callback at this browser boundary.
+		// @effect-diagnostics-next-line asyncFunction:off -- Playwright requires a Promise callback at this browser boundary.
 		yield* page.use(async (nativePage) => {
 			const opened = nativePage.waitForEvent("popup");
 			await nativePage

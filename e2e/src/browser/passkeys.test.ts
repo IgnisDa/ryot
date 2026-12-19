@@ -18,7 +18,7 @@ const passkeysSection = (page: Playwright.Page) =>
 
 const addVirtualAuthenticator = (page: Playwright.Page) =>
 	page.use(
-		// oxlint-disable-next-line effecttsgo/async-function -- Playwright's CDP session is Promise-native.
+		// @effect-diagnostics-next-line asyncFunction:off -- Playwright's CDP session is Promise-native.
 		async (native) => {
 			const cdp = await native.context().newCDPSession(native);
 			await cdp.send("WebAuthn.enable");

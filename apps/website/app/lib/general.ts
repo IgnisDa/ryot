@@ -53,7 +53,7 @@ export const queryClient = new QueryClient({
 export const useConfigData = () =>
 	useQuery({
 		queryKey: ["websiteConfig"],
-		// oxlint-disable-next-line effecttsgo/async-function -- TanStack Query owns the Promise-returning queryFn contract.
+		// @effect-diagnostics-next-line asyncFunction:off -- TanStack Query owns the Promise-returning queryFn contract.
 		queryFn: async () => {
 			const response = await fetch("/api/config");
 			if (!response.ok) {

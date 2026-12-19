@@ -30,7 +30,7 @@ import { EntityWatchService } from "#/modules/entity-watches/service";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { PluginManagementService } from "#/modules/plugins/management/service";
 
-// oxlint-disable-next-line effecttsgo/lazy-effect -- Fills service method slots of any arity
+// @effect-diagnostics-next-line lazyEffect:off -- Fills service method slots of any arity
 export const unused = () => Effect.die("not used");
 
 export const makeLiveUpdatesApi = (overrides: Partial<LiveUpdatesApi["Service"]> = {}) =>

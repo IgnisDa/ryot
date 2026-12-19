@@ -1451,7 +1451,7 @@ const runInvocation = Effect.fnUntraced(function* (
 	return yield* completedResponse(state, value, "definition", SANDBOX_LIMITS.execution.resultBytes);
 });
 
-// oxlint-disable-next-line effecttsgo/async-function -- The native isolate entrypoint returns a Promise by contract.
+// @effect-diagnostics-next-line asyncFunction:off -- The native isolate entrypoint returns a Promise by contract.
 const executeSandboxInvocation = async (
 	specifier: string,
 	input: string,

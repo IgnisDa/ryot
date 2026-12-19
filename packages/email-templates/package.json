@@ -3,7 +3,7 @@
 	"private": true,
 	"scripts": {
 		"dev": "email dev --port 6200",
-		"check": "bun --check && bun fmt . --check && oxlint .",
+		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {

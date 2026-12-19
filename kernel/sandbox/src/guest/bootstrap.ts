@@ -145,7 +145,7 @@ const makeApprovedDependencyRuntime = (): ApprovedDependencyRuntime => {
 		() => nativeDateParse(startedAt),
 	);
 
-	// oxlint-disable-next-line effecttsgo/async-function -- The SDK approved-dependency callback is Promise-native.
+	// @effect-diagnostics-next-line asyncFunction:off -- The SDK approved-dependency callback is Promise-native.
 	const withGlobals = async <A>(operation: () => Promise<A>) => {
 		if (!enabled) {
 			return operation();

@@ -424,7 +424,7 @@ export const effectPostgresAuthAdapter = (args: {
 		contexts.set(rootAdapter, args.context);
 		return rootAdapter;
 	};
-	// oxlint-disable-next-line effecttsgo/async-function -- Better Auth requires a Promise-returning context bridge.
+	// @effect-diagnostics-next-line asyncFunction:off -- Better Auth requires a Promise-returning context bridge.
 	const runInCurrentContext = async <A, E>(
 		endpointContext: null | GenericEndpointContext,
 		effect: Effect.Effect<A, E, DatabaseSession>,

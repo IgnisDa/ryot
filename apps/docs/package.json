@@ -7,7 +7,7 @@
 		"build": "bun --bun astro build",
 		"generate": "bun run tooling/generate-configuration.ts && bun run tooling/generate-changelog.ts",
 		"test": "ryot-test",
-		"check": "bun --bun astro sync && bun --check && bun fmt . --check && oxlint . && bun run tooling/check-phrases.ts",
+		"check": "bun --bun astro sync && bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text && bun run tooling/check-phrases.ts",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"devDependencies": {

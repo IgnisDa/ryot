@@ -284,7 +284,7 @@ describe("backups list", () => {
 			Effect.gen(function* () {
 				let complete!: (value: { readonly items: readonly BackupRunItem[] }) => void;
 				mountView("/settings/backups", makeBackupsApi({}), makeUploadsApi(), makeAuthStub(), () =>
-					// oxlint-disable-next-line effecttsgo/new-promise -- This controllable test gate stays pending until the host callback or test releases it.
+					// @effect-diagnostics-next-line newPromise:off -- This controllable test gate stays pending until the host callback or test releases it.
 					Effect.promise(() => new Promise((resolve) => (complete = resolve))),
 				);
 

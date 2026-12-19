@@ -1,4 +1,5 @@
 {
+	"extends": "./tsconfig.effect.json",
 	"compilerOptions": {
 		"noEmit": true,
 		"target": "es2022",

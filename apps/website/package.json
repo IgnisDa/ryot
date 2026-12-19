@@ -8,7 +8,7 @@
 		"test:e2e": "bun ./tests/e2e/run.ts",
 		"build": "bun --bun react-router build",
 		"dev": "bun --bun react-router dev --port 5200 --host",
-		"check": "bun run typecheck && bun fmt . --check && oxlint .",
+		"check": "bun run typecheck && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"fix": "bun fmt . --write && oxlint . --fix",
 		"typecheck": "react-router typegen && safe-routes typegen && bun --check"
 	},

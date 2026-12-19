@@ -1,4 +1,5 @@
 {
+	"extends": "../../tsconfig.effect.json",
 	"exclude": ["node_modules", "src/modules/plugins/test-fixtures/**/*.sandbox.ts"],
 	"compilerOptions": {
 		"noEmit": true,

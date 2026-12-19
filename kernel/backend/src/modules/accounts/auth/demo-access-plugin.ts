@@ -59,7 +59,7 @@ export const demoAccessPlugin = (demoAccountId: null | string): BetterAuthPlugin
 		signInDemo: createAuthEndpoint(
 			"/demo/sign-in",
 			{ method: "POST" },
-			// oxlint-disable-next-line effecttsgo/async-function -- better-auth endpoint handlers are Promise-native and must return ctx.json's value directly; it is typed as a Promise but is a plain object at runtime.
+			// @effect-diagnostics-next-line asyncFunction:off -- better-auth endpoint handlers are Promise-native and must return ctx.json's value directly; it is typed as a Promise but is a plain object at runtime.
 			async (ctx) => {
 				const result = await Effect.runPromise(
 					Effect.gen(function* () {

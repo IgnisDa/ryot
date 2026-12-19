@@ -16,7 +16,7 @@ export const impersonationPlugin = (
 		redeemImpersonation: createAuthEndpoint(
 			"/impersonation/redeem",
 			{ method: "POST" },
-			// oxlint-disable-next-line effecttsgo/async-function -- Better Auth endpoint handlers are Promise-native.
+			// @effect-diagnostics-next-line asyncFunction:off -- Better Auth endpoint handlers are Promise-native.
 			async (ctx) => {
 				const result = await Effect.runPromise(
 					Effect.gen(function* () {

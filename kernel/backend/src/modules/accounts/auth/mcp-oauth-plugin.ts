@@ -53,7 +53,7 @@ export const mcpOAuthPlugin = (origin: string): BetterAuthPlugin => ({
 		before: [
 			{
 				matcher: (ctx) => ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/create-client",
-				// oxlint-disable-next-line effecttsgo/async-function -- Better Auth middleware is Promise-native.
+				// @effect-diagnostics-next-line asyncFunction:off -- Better Auth middleware is Promise-native.
 				handler: createAuthMiddleware(async (ctx) => {
 					if (ctx.path === "/oauth2/create-client") {
 						throw new APIError("FORBIDDEN", { error: "access_denied" });
@@ -86,7 +86,7 @@ export const mcpOAuthPlugin = (origin: string): BetterAuthPlugin => ({
 		consentDetails: createAuthEndpoint(
 			"/oauth2/consent-details",
 			{ method: "POST" },
-			// oxlint-disable-next-line effecttsgo/async-function -- Better Auth endpoint handlers are Promise-native.
+			// @effect-diagnostics-next-line asyncFunction:off -- Better Auth endpoint handlers are Promise-native.
 			async (ctx) => {
 				const body = Schema.decodeUnknownOption(OAuthConsentDetailsRequest)(ctx.body);
 				if (

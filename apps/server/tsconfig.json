@@ -1,4 +1,5 @@
 {
+	"extends": "../../tsconfig.effect.json",
 	"exclude": ["node_modules", "plugins", "src/drizzle"],
 	"compilerOptions": {
 		"noEmit": true,

@@ -73,7 +73,7 @@
 		"test": "ryot-test --parallel=4 --timeout=120000",
 		"test:integration": "bun ./src/testing/run-database-tests.ts --timeout=120000",
 		"db:generate": "bun --bun drizzle-kit generate",
-		"check": "bun --check && bun fmt . --check && oxlint .",
+		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"fix": "bun fmt . --write && oxlint . --fix",
 		"build": "bun run tooling/kernel-script-messages.ts && bun run tooling/kernel-scripts.ts && bun run tooling/sdk-reference.ts && bun run tooling/plugin-templates.ts && bun run tooling/agent-docs.ts",
 		"test:memory": "bun ./src/testing/run-database-tests.ts src/modules/backups/streaming-memory.integration.test.ts --parallel=1 --timeout=120000 --rerun-each 3 --seed 42"

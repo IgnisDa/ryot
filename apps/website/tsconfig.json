@@ -1,4 +1,5 @@
 {
+	"extends": "../../tsconfig.effect.json",
 	"include": ["**/*.ts", "**/*.tsx", ".react-router/types/**/*"],
 	"compilerOptions": {
 		"noEmit": true,

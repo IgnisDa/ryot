@@ -13,7 +13,7 @@ export const loadStylesheet = (href: string): Promise<void> => {
 		return Promise.resolve();
 	}
 	const link = existing ?? document.createElement("link");
-	// oxlint-disable-next-line effecttsgo/new-promise -- DOM stylesheet load/error events have no native Promise API.
+	// @effect-diagnostics-next-line newPromise:off -- DOM stylesheet load/error events have no native Promise API.
 	const loaded = new Promise<void>((resolve, reject) => {
 		let settled = false;
 		const success = () => {

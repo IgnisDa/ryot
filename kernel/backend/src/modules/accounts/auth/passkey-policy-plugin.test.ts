@@ -21,7 +21,7 @@ const registrationStub = (aaguid: string): BetterAuthPlugin => ({
 		verifyRegistration: createAuthEndpoint(
 			"/passkey/verify-registration",
 			{ method: "POST" },
-			// oxlint-disable-next-line effecttsgo/async-function -- Better Auth endpoint handlers are Promise-native.
+			// @effect-diagnostics-next-line asyncFunction:off -- Better Auth endpoint handlers are Promise-native.
 			async (ctx) => {
 				const name: unknown = Reflect.get(ctx.body ?? {}, "name");
 				const created = await ctx.context.adapter.create({

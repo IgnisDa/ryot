@@ -12,6 +12,7 @@
         "oxlint": "1.97.0",
         "oxlint-tsgolint": "7.0.2009",
         "turbo": "2.11.14",
+        "typescript": "7.0.2",
       },
     },
     "apps/browser-extension": {

@@ -793,7 +793,7 @@ describe("bridge page screens", () => {
 								signal.addEventListener("abort", () => {
 									aborted = true;
 								});
-								// oxlint-disable-next-line effecttsgo/new-promise -- This test keeps the injected host request pending to verify cancellation or admission.
+								// @effect-diagnostics-next-line newPromise:off -- This test keeps the injected host request pending to verify cancellation or admission.
 								return new Promise<never>(() => {});
 							}),
 					});
@@ -3380,13 +3380,13 @@ describe("plugin bridge", () => {
 					onRyotQL: () =>
 						Effect.promise((signal) => {
 							signals.push(signal);
-							// oxlint-disable-next-line effecttsgo/new-promise -- This test keeps the injected host request pending to verify cancellation or admission.
+							// @effect-diagnostics-next-line newPromise:off -- This test keeps the injected host request pending to verify cancellation or admission.
 							return new Promise<never>(() => {});
 						}),
 					onOperation: () =>
 						Effect.promise((signal) => {
 							signals.push(signal);
-							// oxlint-disable-next-line effecttsgo/new-promise -- This test keeps the injected host request pending to verify cancellation or admission.
+							// @effect-diagnostics-next-line newPromise:off -- This test keeps the injected host request pending to verify cancellation or admission.
 							return new Promise<never>(() => {});
 						}),
 				});

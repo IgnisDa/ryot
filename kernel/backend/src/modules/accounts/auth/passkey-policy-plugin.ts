@@ -24,7 +24,7 @@ export const passkeyPolicyPlugin = (): BetterAuthPlugin => ({
 		after: [
 			{
 				matcher: (ctx) => ctx.path === "/passkey/verify-registration",
-				// oxlint-disable-next-line effecttsgo/async-function -- Better Auth middleware is Promise-native.
+				// @effect-diagnostics-next-line asyncFunction:off -- Better Auth middleware is Promise-native.
 				handler: createAuthMiddleware(async (ctx) => {
 					const registered = Schema.decodeUnknownOption(RegisteredPasskey)(ctx.context.returned);
 					if (Option.isNone(registered) || registered.value.name) {
@@ -45,7 +45,7 @@ export const passkeyPolicyPlugin = (): BetterAuthPlugin => ({
 		before: [
 			{
 				matcher: (ctx) => passkeyManagementPaths.has(ctx.path ?? ""),
-				// oxlint-disable-next-line effecttsgo/async-function -- Better Auth middleware is Promise-native.
+				// @effect-diagnostics-next-line asyncFunction:off -- Better Auth middleware is Promise-native.
 				handler: createAuthMiddleware(async (ctx) => {
 					const current = await getSessionFromCtx(ctx, {
 						disableRefresh: true,

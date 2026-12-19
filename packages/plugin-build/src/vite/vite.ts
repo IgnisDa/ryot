@@ -140,7 +140,7 @@ const typeScriptTransformPlugin = (
 ): Plugin => ({
 	enforce: "pre",
 	name: "ryot:typescript-transform",
-	// oxlint-disable-next-line effecttsgo/async-function -- Vite plugin hooks are Promise-native and this body only awaits Vite's Oxc transform.
+	// @effect-diagnostics-next-line asyncFunction:off -- Vite plugin hooks are Promise-native and this body only awaits Vite's Oxc transform.
 	async transform(code, id) {
 		if (!/\.(?:[cm]?ts|[jt]sx)(?:\?|$)/.test(id)) {
 			return null;

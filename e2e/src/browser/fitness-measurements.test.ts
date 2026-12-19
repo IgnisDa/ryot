@@ -99,7 +99,7 @@ it.live("logs a single value from Home on a phone after the response is lost", (
 		yield* page.use((native) =>
 			native.route(
 				"**/api/application/actions",
-				// oxlint-disable-next-line effecttsgo/async-function -- Playwright owns this network callback.
+				// @effect-diagnostics-next-line asyncFunction:off -- Playwright owns this network callback.
 				async (route) => {
 					await route.fetch();
 					await route.abort("connectionfailed");

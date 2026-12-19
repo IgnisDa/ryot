@@ -9,7 +9,7 @@ export const userInitializationPlugin = (): BetterAuthPlugin => ({
 		initializationStatus: createAuthEndpoint(
 			"/initialization-status",
 			{ method: "GET" },
-			// oxlint-disable-next-line effecttsgo/async-function -- Better Auth endpoint handlers are Promise-native.
+			// @effect-diagnostics-next-line asyncFunction:off -- Better Auth endpoint handlers are Promise-native.
 			async (ctx) => {
 				const current = await getSessionFromCtx<InitializationUser, Session>(ctx, {
 					disableRefresh: true,

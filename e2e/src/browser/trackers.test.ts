@@ -159,7 +159,7 @@ it.live(
 			yield* page.use((native) =>
 				native.route(
 					"**/api/application/trackers/write",
-					// oxlint-disable-next-line effecttsgo/async-function -- Playwright owns this network callback.
+					// @effect-diagnostics-next-line asyncFunction:off -- Playwright owns this network callback.
 					async (route) => {
 						sent += 1;
 						if (sent === 2) {

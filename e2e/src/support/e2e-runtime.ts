@@ -70,7 +70,7 @@ const e2eLayer = Layer.mergeAll(
 export type E2eServices = Layer.Success<typeof e2eLayer>;
 
 export const provideE2eServices = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-	// oxlint-disable-next-line effecttsgo/strict-effect-provide -- E2E tests, hooks, and scripts are the runtime entrypoints
+	// @effect-diagnostics-next-line strictEffectProvide:off -- E2E tests, hooks, and scripts are the runtime entrypoints
 	Effect.provide(effect, e2eLayer).pipe(
 		// PlaywrightError has no message, so reports would group every browser failure under one.
 		Effect.mapError((error) =>

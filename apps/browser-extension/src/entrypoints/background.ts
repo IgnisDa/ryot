@@ -111,7 +111,7 @@ export default defineBackground(() => {
 		const respond = <A, E>(program: Effect.Effect<A, E, HttpClient.HttpClient>, label: string) => {
 			void Effect.runPromise(
 				program.pipe(
-					// oxlint-disable-next-line effecttsgo/strict-effect-provide -- Each runtime message is a background entrypoint
+					// @effect-diagnostics-next-line strictEffectProvide:off -- Each runtime message is a background entrypoint
 					Effect.provide(FetchHttpClient.layer),
 					Effect.matchCause({
 						onSuccess: (data) => sendResponse({ data, success: true }),

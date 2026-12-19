@@ -17,7 +17,7 @@ export const browserFileCandidate = (file: File): SchemaFileCandidate => ({
 });
 
 const pickBrowserFile = (accept: string): Promise<SchemaFilePickOutcome> =>
-	// oxlint-disable-next-line effecttsgo/new-promise -- The browser file input reports selection and cancellation only through DOM events.
+	// @effect-diagnostics-next-line newPromise:off -- The browser file input reports selection and cancellation only through DOM events.
 	new Promise((resolve) => {
 		chooseBrowserFile(accept, (file) =>
 			resolve(file === null ? CANCELED : { kind: "picked", file: browserFileCandidate(file) }),

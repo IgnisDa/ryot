@@ -31,7 +31,7 @@
 	},
 	"scripts": {
 		"test": "ryot-test --timeout=60000",
-		"check": "bun --check && bun fmt . --check && oxlint .",
+		"check": "bun --check && bun fmt . --check && oxlint . && effect-tsgo diagnostics --project tsconfig.json --strict --format text",
 		"fix": "bun fmt . --write && oxlint . --fix"
 	},
 	"dependencies": {
