@@ -485,19 +485,23 @@ describe("PeriodTrendChart", () => {
 	});
 
 	it("labels the axis by grouping and never splits counts into fractions", () => {
+		const current = [
+			{ value: 1, at: "2025-12-01" },
+			{ value: 3, at: "2026-01-01" },
+		];
 		const months = renderPeriodTrend({
+			current,
 			grouping: "month",
 			previous: undefined,
 			unit: plural("review", "reviews"),
-			current: [
-				{ value: 1, at: "2025-12-01" },
-				{ value: 3, at: "2026-01-01" },
-			],
 		});
-		expect(axisText(months.container)).toEqual<unknown>(
-			expect.arrayContaining(["Dec 25", "Jan 26", "0", "1", "2", "3"]),
-		);
-		expect(axisText(months.container).some((label) => label.includes("."))).toBe(false);
+		const monthYear = testFormatters.dateTime({ month: "short", timeZone: "UTC", year: "2-digit" });
+		const labels = axisText(months.container);
+		for (const { at } of current) {
+			expect(labels).toContain(monthYear.format(new Date(at)));
+		}
+		expect(labels).toEqual<unknown>(expect.arrayContaining(["0", "1", "2", "3"]));
+		expect(labels.some((label) => label.includes("."))).toBe(false);
 		months.unmount();
 		const years = renderPeriodTrend({
 			grouping: "year",
