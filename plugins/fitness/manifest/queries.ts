@@ -1,3 +1,5 @@
+import { publishingPlot } from "@ryot-io/plugin-kit/manifest";
+
 import {
 	fitnessAnalyticsTotalsRecipe,
 	fitnessAnalyticsTrendRecipe,
@@ -7,7 +9,8 @@ import {
 import { exerciseDetailsRecipe } from "../shared/exercise-details-recipes";
 import { recentPersonalBestsRecipe } from "../shared/home-recipes";
 import { measurementSeriesRecipe, measurementSummaryRecipe } from "../shared/measurement-recipes";
-import { workoutDetailRecipe } from "../shared/query-recipes";
+import { catalogMessage } from "../shared/messages.generated";
+import { publishingTemplates, workoutDetailRecipe } from "../shared/query-recipes";
 
 const reference = { kind: "self" } as const;
 const personalBests = recentPersonalBestsRecipe({ reference }).document.queries.recent;
@@ -35,13 +38,6 @@ export const fitnessDeclaredQueries = {
 		document: exerciseDetailsRecipe({ reference }).document,
 		description:
 			"Read one exercise by exerciseId, including its recorded workout history, personal bests, notes, lifetime totals, and monthly activity in the account's reporting time zone.",
-	},
-	"analytics-trend": {
-		kind: "document" as const,
-		title: "Read workout trend",
-		document: fitnessAnalyticsTrendRecipe({ reference }).document,
-		description:
-			"Group one workout or set metric by reporting calendar day, week, month, or year. Choose a metric and reporting period, with an optional recorded exercise, muscle, or equipment filter.",
 	},
 	"analytics-totals": {
 		kind: "document" as const,
@@ -82,5 +78,35 @@ export const fitnessDeclaredQueries = {
 		},
 		description:
 			"Read the most recent recorded sets awarded personal bests, including exercise names and recorded measurements. Set pages.recent.limit to choose how many results to return.",
+	},
+	"share-template": {
+		kind: "document" as const,
+		title: "Choose a workout template",
+		document: publishingTemplates(reference),
+		description:
+			"List templates and exercises to share the exercise names in one template in workout order.",
+		publishing: {
+			output: "templates",
+			related: "exercises",
+			reference: "exerciseId",
+			position: "exerciseOrder",
+			selection: "ordered" as const,
+			label: catalogMessage("entity-schema.workout-template.name"),
+		},
+	},
+	"analytics-trend": {
+		kind: "document" as const,
+		title: "Read workout trend",
+		document: fitnessAnalyticsTrendRecipe({ reference }).document,
+		description:
+			"Group one workout or set metric by reporting calendar day, week, month, or year. Choose a metric and reporting period, with an optional recorded exercise, muscle, or equipment filter.",
+		publishing: {
+			category: "at",
+			measure: "value",
+			output: "workoutTrend",
+			plot: publishingPlot(["bars"], "peak"),
+			label: catalogMessage("client.analytics.workouts.trend"),
+			arguments: { grouping: "day", metric: "workouts", range: "rolling-30" },
+		},
 	},
 };

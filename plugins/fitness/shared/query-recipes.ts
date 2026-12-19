@@ -8,11 +8,13 @@ import {
 	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
+	isNull,
 	join,
 	literal,
 	parameters,
 	property,
 	propertyDate,
+	propertyJson,
 	propertyNumber,
 	propertyText,
 	type Recipe,
@@ -165,6 +167,40 @@ export const measurementEntryListRecipe = (input: {
 			}),
 		},
 	});
+};
+const publishedIdentity = (row: Table) => ({
+	id: selectedField(column(row, "id"), Schema.String),
+	name: selectedField(column(row, "name"), Schema.String),
+});
+export const publishingTemplates = (reference: PluginIdentityReference) => {
+	const template = table("entity", "template");
+	const exercise = table("entity", "exercise");
+	return defineRecipe({
+		map: (data) => Result.succeed(data),
+		queries: {
+			exercises: selectedRows(exercise, {
+				limit: 100,
+				selection: publishedIdentity(exercise),
+				orderBy: [ascending(column(exercise, "id"))],
+				where: and(
+					entitySchemaPredicate(exercise, "exercise", reference),
+					isNull(column(exercise, "restriction")),
+				),
+			}),
+			templates: selectedRows(template, {
+				limit: 100,
+				orderBy: [ascending(column(template, "name")), ascending(column(template, "id"))],
+				where: and(
+					entitySchemaPredicate(template, "workout-template", reference),
+					isNull(column(template, "restriction")),
+				),
+				selection: {
+					...publishedIdentity(template),
+					references: selectedField(propertyJson(template, "exercises"), JsonValue),
+				},
+			}),
+		},
+	}).document;
 };
 export const workoutTemplateListRecipe = (input: {
 	readonly reference: PluginIdentityReference;
